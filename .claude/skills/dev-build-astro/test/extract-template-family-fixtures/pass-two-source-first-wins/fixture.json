@@ -1,0 +1,6 @@
+{
+  "families": [
+    { "family": "services", "composition": "service.json", "expectStatus": "pass" }
+  ],
+  "expectedFiles": ["src/data/services/plumbing.json"]
+}

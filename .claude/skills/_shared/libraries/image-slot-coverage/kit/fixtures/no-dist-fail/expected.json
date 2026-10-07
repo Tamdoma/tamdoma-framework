@@ -1,5 +1,6 @@
 {
   "verdict": "FAIL",
   "fail_code": "IMAGE_COVERAGE_NO_DIST",
-  "citation_includes": ["IMAGE_COVERAGE_NO_DIST"]
+  "approved_authority": "absent",
+  "citation_includes": ["DIST_ROOT_MISSING"]
 }

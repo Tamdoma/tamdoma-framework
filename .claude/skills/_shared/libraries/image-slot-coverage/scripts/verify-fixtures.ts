@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { TEST_SPEC_ROOT_ENV } from '../../repo-paths';
 import { runCoverage } from './lib/coverage-core';
 import { readCoverageContext } from './lib/handoff';
-import type { ApprovedAuthority, CoverageContext, CoverageStatus, EvidenceSource, ImageCoverageReport, SlotClassification } from './lib/types';
+import { ImageCoverageError, type ApprovedAuthority, type CoverageContext, type CoverageStatus, type EvidenceSource, type ImageCoverageReport, type SlotClassification } from './lib/types';
 
 interface FixtureProjectSpec {
   component_map?: Record<string, { requiresImage?: boolean }>;
@@ -15,6 +15,7 @@ interface FixtureProjectSpec {
   dist_files?: Record<string, string>;
   assets?: string[];
   image_manifest?: unknown;
+  build_id?: string;
 }
 
 interface FixtureSpec extends FixtureProjectSpec {
@@ -27,8 +28,10 @@ interface FixtureSpec extends FixtureProjectSpec {
 }
 
 interface ExpectedFixture {
-  verdict: CoverageStatus;
+  verdict?: CoverageStatus;
   fail_code?: 'IMAGE_COVERAGE_NO_DIST';
+  error_code?: string;
+  error_includes?: string[];
   runTwice?: boolean;
   approved_authority?: ApprovedAuthority;
   citation_includes?: string[];
@@ -96,12 +99,13 @@ function runFixtureBody(path: string): FixtureResult {
       ? {
           inputs: {},
           outputs: {
-            dist_path: distPath,
+            dist_root: distPath,
           },
         }
     : {
         inputs: {
           output_path: projectPath,
+          dist_root: distPath,
           component_library_path: projectPath,
           image_slots_path: fixture.image_manifest === undefined ? undefined : join(projectPath, '06-images'),
         },
@@ -123,6 +127,7 @@ function runFixtureBody(path: string): FixtureResult {
   writeJson(testVerifyHandoffPath, {
     inputs: {
       phase_handoff_path: producerHandoffPath,
+      dist_root: fixture.no_project === true ? undefined : distPath,
       previous_phase_handoff_path: fixture.previous_project === undefined ? undefined : previousProducerHandoffPath,
       known_external_allowlist: fixture.allowlist ?? [],
       approved_image_sources: fixture.approved_image_sources ?? [],
@@ -134,9 +139,16 @@ function runFixtureBody(path: string): FixtureResult {
   });
 
   const reportPath = `${logPath}.image-coverage.json`;
-  const report = runCoverage(testVerifyHandoffPath);
-  const firstReport = readFileSync(reportPath, 'utf8');
-  if (expected.runTwice === true) {
+  let report: ImageCoverageReport | undefined;
+  let thrown: ImageCoverageError | undefined;
+  try {
+    report = runCoverage(testVerifyHandoffPath);
+  } catch (error) {
+    if (error instanceof ImageCoverageError) thrown = error;
+    else throw error;
+  }
+  if (expected.runTwice === true && report !== undefined) {
+    const firstReport = readFileSync(reportPath, 'utf8');
     const secondReport = runCoverage(testVerifyHandoffPath);
     const secondReportFile = readFileSync(reportPath, 'utf8');
     if (JSON.stringify(report) !== JSON.stringify(secondReport) || firstReport !== secondReportFile) {
@@ -144,10 +156,10 @@ function runFixtureBody(path: string): FixtureResult {
     }
   }
 
-  const mismatch = expectedMismatch(report, expected);
+  const mismatch = expectedMismatch(report, thrown, expected);
   const message = [
     mismatch,
-    existsSync(reportPath) ? '' : `report was not written to ${reportPath}`,
+    report !== undefined && !existsSync(reportPath) ? `report was not written to ${reportPath}` : '',
     existsSync(logPath) ? `runner wrote to log path ${logPath}` : '',
   ].filter((part) => part.length > 0).join('; ');
   rmSync(tempPath, { force: true, recursive: true });
@@ -187,7 +199,7 @@ function runCanonicalHandoffFixtureBody(name: string): FixtureResult {
       inputs: {
         output_path: `${canonicalRoot}/project`,
         project_path: `${canonicalRoot}/project`,
-        dist_path: `${canonicalRoot}/project/dist`,
+        dist_root: `${canonicalRoot}/project/dist`,
         component_library_path: `${canonicalRoot}/project`,
       },
       outputs: {},
@@ -196,7 +208,7 @@ function runCanonicalHandoffFixtureBody(name: string): FixtureResult {
       inputs: {
         phase_handoff_path: `${canonicalRoot}/producer-handoff.json`,
         project_path: `${canonicalRoot}/project`,
-        dist_path: `${canonicalRoot}/project/dist`,
+        dist_root: `${canonicalRoot}/project/dist`,
       },
       outputs: {
         log_path: `${canonicalRoot}/image-coverage-report.json`,
@@ -214,7 +226,7 @@ function runCanonicalHandoffFixtureBody(name: string): FixtureResult {
     });
     const report = runCoverage(canonicalHandoffPath);
     const reportPath = `${logPath}.image-coverage.json`;
-    const mismatch = expectedMismatch(report, expected);
+    const mismatch = expectedMismatch(report, undefined, expected);
     const message = [
       mismatch,
       existsSync(reportPath) ? '' : 'canonical report was not written under the sandbox root',
@@ -248,6 +260,16 @@ function assertCanonicalContext(context: CoverageContext, expected: Record<strin
 }
 
 function materializeProject(projectPath: string, distPath: string, fixture: FixtureProjectSpec): void {
+  const buildRecord = {
+    site: 'https://example.com',
+    base: '/',
+    built_root: 'dist',
+    build_id: fixture.build_id ?? 'fixture-build',
+    built_at: '2026-01-01T00:00:00.000Z',
+    routes: ['/'],
+  };
+  writeJson(join(projectPath, '.build-published.json'), buildRecord);
+  writeJson(join(distPath, '.build-origin.json'), buildRecord);
   if (fixture.component_map !== undefined) {
     writeJson(join(projectPath, '_component-map.json'), {
       $schema: 'component-map-v1',
@@ -271,8 +293,22 @@ function materializeProject(projectPath: string, distPath: string, fixture: Fixt
   }
 }
 
-function expectedMismatch(report: ImageCoverageReport, expected: ExpectedFixture): string {
+function expectedMismatch(report: ImageCoverageReport | undefined, thrown: ImageCoverageError | undefined, expected: ExpectedFixture): string {
   const problems: string[] = [];
+  if (expected.error_code !== undefined) {
+    if (thrown === undefined) problems.push(`expected thrown ${expected.error_code}, got no error`);
+    else if (thrown.code !== expected.error_code) problems.push(`expected thrown ${expected.error_code}, got ${thrown.code}`);
+  } else if (thrown !== undefined) {
+    problems.push(`unexpected thrown ${thrown.code}: ${thrown.message}`);
+  }
+  for (const needle of expected.error_includes ?? []) {
+    if (thrown === undefined || !thrown.message.includes(needle)) problems.push(`missing error message containing ${needle}`);
+  }
+  if (expected.verdict === undefined) return problems.join('; ');
+  if (report === undefined) {
+    problems.push('expected a report, got no report');
+    return problems.join('; ');
+  }
   if (report.verdict !== expected.verdict) problems.push(`expected verdict ${expected.verdict}, got ${report.verdict}`);
   if (report.fail_code !== expected.fail_code) problems.push(`expected fail_code ${expected.fail_code ?? '(none)'}, got ${report.fail_code ?? '(none)'}`);
   if (expected.approved_authority !== undefined && report.approved_authority !== expected.approved_authority) {

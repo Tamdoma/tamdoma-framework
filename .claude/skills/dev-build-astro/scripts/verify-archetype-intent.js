@@ -7,7 +7,7 @@ const {
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
 const { normalizePathname } = require('./sitemap-slice');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 function parseArgs(args) {
   const parsed = {
@@ -23,8 +23,8 @@ function parseArgs(args) {
     } else if (arg === '--indexability-intent-path') {
       parsed.intentPath = args[index + 1];
       index++;
-    } else if (arg === '--dist-dir') {
-      index++; // value read by parseDistDirName at the call site
+    } else if (arg === '--dist-root') {
+      index++; // value read by parseDistRoot at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -71,7 +71,7 @@ function readIntentManifest(manifestPath, findings) {
   return manifest;
 }
 
-function verifyProject(projectPath, intentRelativePath, distDir = 'dist') {
+function verifyProject(projectPath, intentRelativePath, distPath) {
   const findings = [];
   const manifestPath = path.resolve(projectPath, intentRelativePath);
   const manifest = readIntentManifest(manifestPath, findings);
@@ -79,7 +79,7 @@ function verifyProject(projectPath, intentRelativePath, distDir = 'dist') {
 
   let records;
   try {
-    records = extractMetaSlice(resolveDistDir(distDir, projectPath));
+    records = extractMetaSlice(distPath);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       findings.push(error.message);
@@ -124,7 +124,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
     originalError(message);
   };
 
-  const status = verifyProject(projectPath, '.indexability-intent.json');
+  const status = verifyProject(projectPath, '.indexability-intent.json', path.join(projectPath, 'dist'));
   console.error = originalError;
 
   if (status !== expectedStatus) {
@@ -164,12 +164,25 @@ if (parsed.selfTest) {
   process.exit(selfTest());
 }
 
+const flag = parseDistRoot(process.argv.slice(2));
+if (flag.error) {
+  console.error(`${flag.error.code}: ${flag.error.message}`);
+  process.exit(1);
+}
+
 if (parsed.projectPath === null || parsed.intentPath === null || parsed.intentPath === undefined) {
   console.error('Usage: verify-archetype-intent.js <project-path> --indexability-intent-path <path>');
   process.exit(1);
 }
 
-process.exit(verifyProject(path.resolve(parsed.projectPath), parsed.intentPath, parseDistDirName(process.argv.slice(2))));
+const projectPath = path.resolve(parsed.projectPath);
+const dist = assertDistRoot(projectPath, flag.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+
+process.exit(verifyProject(projectPath, parsed.intentPath, dist.distRoot));
 
 module.exports = {
   verifyProject

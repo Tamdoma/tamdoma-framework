@@ -1,0 +1,10 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "contentArea": {
+    "sections": [
+      { "order": 1, "component": "comp-section-intro", "content_mapping": "intro" },
+      { "order": 2, "component": "comp-section-stats", "shape": "stats", "content_mapping": "props", "consumer": "trust-stats", "props": { "heading": "By the numbers", "stats": [{ "value": "25+", "label": "Years serving Harrison" }] } }
+    ]
+  }
+}

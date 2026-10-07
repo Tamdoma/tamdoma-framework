@@ -12,7 +12,7 @@ Convert route, in order:
 1. `scripts/write-profile.ts` copies kit patterns, fills config slots from the registry, merges the baseline, rewrites chrome to props, moves dist to dist-static.
 2. `scripts/build-seed.ts` writes seed and fill seeds, block registry, static routes, worker redirects, media plan.
 3. `scripts/fill-local.ts` starts the local site, uploads media, round-trips entries with PUT, writes entry IDs and the page map.
-4. `scripts/crawl-compare.ts` crawls every route into dist-emdash and writes the compare report.
+4. `scripts/crawl-compare.ts` crawls every route into dist-emdash and writes the compare report and the publish record (`dist-emdash/.build-origin.json` plus the project `.build-published.json`).
 5. `scripts/run-gates.ts` runs every gate in verification-gates.json with template substitution.
 6. `scripts/export.ts` runs site export and writes the conversion receipt.
 

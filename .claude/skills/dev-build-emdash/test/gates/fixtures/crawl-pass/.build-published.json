@@ -1,0 +1,13 @@
+{
+  "site": "http://127.0.0.1:9999",
+  "base": "/",
+  "built_root": "/fixture/crawl-pass/dist-emdash",
+  "build_id": "fixture-crawl-pass",
+  "built_at": "2026-01-01T00:00:00.000Z",
+  "routes": [
+    "/",
+    "/404",
+    "/about",
+    "/privacy"
+  ]
+}

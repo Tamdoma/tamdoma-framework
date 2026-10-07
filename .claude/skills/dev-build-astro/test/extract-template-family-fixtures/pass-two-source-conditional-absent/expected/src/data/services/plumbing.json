@@ -1,0 +1,14 @@
+{
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-intro",
+    "blocks": [
+      {
+        "heading": "Welcome",
+        "content": "Intro paragraph.",
+        "shape": "body-prose"
+      }
+    ]
+  }
+}

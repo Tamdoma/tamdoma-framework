@@ -1,0 +1,33 @@
+{
+  "$schema": "handoff-v1",
+  "id": "spine-composer",
+  "skill": "design-create-compositions",
+  "mode": "direct",
+  "route": "default",
+  "objective": "Produce the SERVICE template composition for the composition-spine fixture family (pages: plumbing, drain-cleaning; write templates/service.json). Authority declarations must exercise every form: - one section joining the writer sections intro + detail as content_mapping [\"intro\", \"detail\"] with consumer \"service-body\" - one props-only stats section: content_mapping \"props\" with consumer \"trust-stats\" and resolved props.stats[] - one conditional combined section joining extras + promise with consumer \"service-extras\" and conditional true - one plain single-source section: content_mapping \"cta\" The highest-order section must be a non-conditional cta section. Keep templateType service and pages [plumbing, drain-cleaning].",
+  "inputs": {
+    "output_path": ".temp/proof-34b/spine/out-composer",
+    "component_library_path": ".claude/hooks/tests/fixtures/composition-spine/family/component-library",
+    "component_map": ".claude/hooks/tests/fixtures/composition-spine/family/component-library/_component-map.json",
+    "content_path": ".claude/hooks/tests/fixtures/composition-spine/family/content",
+    "ia_path": ".claude/hooks/tests/fixtures/composition-spine/family/ia/architecture.md",
+    "ia_pages": ".claude/hooks/tests/fixtures/composition-spine/family/ia/architecture.md",
+    "design_system_path": ".claude/hooks/tests/fixtures/composition-spine/family/design-system"
+  },
+  "verified_inputs": [
+    "output_path",
+    "component_library_path",
+    "component_map",
+    "content_path",
+    "ia_path",
+    "ia_pages",
+    "design_system_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/spine/out-composer/",
+    "log_path": ".temp/proof-34b/spine/logs/composer.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

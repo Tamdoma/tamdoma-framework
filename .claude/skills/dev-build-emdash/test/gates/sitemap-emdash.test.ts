@@ -14,7 +14,7 @@ function scratchCopy(): string {
 }
 
 function runGate(project: string, extraArgs: string[] = []): { status: number | null; stderr: string; stdout: string } {
-  const result = spawnSync(process.execPath, [GATE, project, "--dist-dir", "dist-emdash", "--runtime", "emdash", ...extraArgs], {
+  const result = spawnSync(process.execPath, [GATE, project, "--dist-root", join(project, "dist-emdash"), "--runtime", "emdash", ...extraArgs], {
     encoding: "utf8",
   });
   return { status: result.status, stderr: result.stderr, stdout: result.stdout };

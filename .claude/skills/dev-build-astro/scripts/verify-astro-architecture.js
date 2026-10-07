@@ -83,6 +83,7 @@ const { checkInlineUrlSynthesis } = require('./lib/architecture/url-synthesis-ch
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
 const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
 const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 
 function runMarkdownFieldSelfTest() {
   const fixtureRoot = process.env.MARKDOWN_FIELD_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
@@ -213,10 +214,23 @@ function runFontDeliverySelfTest(offerSlug) {
     ['missing-note', false, 'missing note'],
   ];
   let failures = 0;
+  // Asserts the fixture's dist/ carries a .build-origin.json matching the
+  // project-root .build-published.json pointer. Returns the dist root either
+  // way so the check-under-test still runs and reports its own outcome.
+  const fixtureDistRoot = (name, projectPath) => {
+    const distRoot = path.join(projectPath, 'dist');
+    const asserted = assertDistRoot(projectPath, distRoot);
+    if (asserted.error) {
+      failures++;
+      console.error('[FAIL] ' + name + ': ' + asserted.error.code + ': ' + asserted.error.message);
+    }
+    return asserted.error ? distRoot : asserted.distRoot;
+  };
   for (const [name, expectedOk, expect] of cases) {
     const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-' + name + '-'));
     fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
-    const result = checkFontDeliveryEvidence(projectPath, { offerSlug });
+    const distRoot = fixtureDistRoot(name, projectPath);
+    const result = checkFontDeliveryEvidence(projectPath, distRoot, { offerSlug });
     const pass = result.ok === expectedOk &&
       (expect === '' || result.message.toLowerCase().includes(expect));
     if (!pass) failures++;
@@ -238,13 +252,13 @@ function runFontDeliverySelfTest(offerSlug) {
     JSON.stringify({ assets_root: '/offers/offer-b/fonts', fonts: [] })
   );
   {
-    const scoped = checkFontDeliveryEvidence(scopedPass, { offerSlug: 'offer-b' });
+    const scoped = checkFontDeliveryEvidence(scopedPass, fixtureDistRoot('scoped-note', scopedPass), { offerSlug: 'offer-b' });
     const pass = scoped.ok === true;
     if (!pass) failures++;
     console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-note' + (pass ? '' : ' got: ' + scoped.message));
     // Corrupt the scoped file: an unbound run must still pass, proving it never reads it.
     fs.writeFileSync(path.join(scopedPass, 'src', 'offers', 'offer-b', 'font-delivery.json'), '{');
-    const unbound = checkFontDeliveryEvidence(scopedPass);
+    const unbound = checkFontDeliveryEvidence(scopedPass, fixtureDistRoot('unbound-ignores-scoped', scopedPass));
     const unboundPass = unbound.ok === true;
     if (!unboundPass) failures++;
     console.log((unboundPass ? '[PASS] ' : '[FAIL] ') + 'unbound-ignores-scoped' + (unboundPass ? '' : ' got: ' + unbound.message));
@@ -258,7 +272,7 @@ function runFontDeliverySelfTest(offerSlug) {
     JSON.stringify({ assets_root: 'public/fonts', fonts: [] })
   );
   {
-    const scoped = checkFontDeliveryEvidence(scopedMissing, { offerSlug: 'offer-b' });
+    const scoped = checkFontDeliveryEvidence(scopedMissing, fixtureDistRoot('scoped-missing-note', scopedMissing), { offerSlug: 'offer-b' });
     const pass = scoped.ok === false && scoped.message.includes('src/offers/offer-b/font-delivery.json');
     if (!pass) failures++;
     console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-missing-note' + (pass ? '' : ' got: ' + scoped.message));
@@ -309,7 +323,7 @@ function runFontDeliverySelfTest(offerSlug) {
     fs.writeFileSync(path.join(mergedPass, 'dist', 'fonts', file), 'x');
   }
   {
-    const scoped = checkFontDeliveryEvidence(mergedPass, { offerSlug: 'offer-b' });
+    const scoped = checkFontDeliveryEvidence(mergedPass, fixtureDistRoot('scoped-merged-notes', mergedPass), { offerSlug: 'offer-b' });
     const pass = scoped.ok === true;
     if (!pass) failures++;
     console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-merged-notes' + (pass ? '' : ' got: ' + scoped.message));
@@ -341,7 +355,7 @@ function runFontDeliverySelfTest(offerSlug) {
     fs.writeFileSync(path.join(mergedUndeclared, 'dist', 'fonts', file), 'x');
   }
   {
-    const scoped = checkFontDeliveryEvidence(mergedUndeclared, { offerSlug: 'offer-b' });
+    const scoped = checkFontDeliveryEvidence(mergedUndeclared, fixtureDistRoot('scoped-merged-undeclared', mergedUndeclared), { offerSlug: 'offer-b' });
     const pass = scoped.ok === false && scoped.message.includes('undeclared');
     if (!pass) failures++;
     console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-merged-undeclared' + (pass ? '' : ' got: ' + scoped.message));
@@ -534,6 +548,17 @@ function main() {
   const offerSlug = offerIdx >= 0 ? args[offerIdx + 1] : null;
   const strict = args.includes('--strict');
   const skipRenderReportCheck = args.includes('--skip-render-report-check');
+  const distRootArg = parseDistRoot(args);
+  if (distRootArg.error) {
+    console.error(distRootArg.error.code + ': ' + distRootArg.error.message);
+    return 1;
+  }
+  const distRootAssert = assertDistRoot(projectPath, distRootArg.distRoot);
+  if (distRootAssert.error) {
+    console.error(distRootAssert.error.code + ': ' + distRootAssert.error.message);
+    return 1;
+  }
+  const distRoot = distRootAssert.distRoot;
 
   console.log('================================================================');
   console.log('       ASTRO ARCHITECTURE COMPLIANCE VERIFICATION');
@@ -904,7 +929,7 @@ function main() {
 
   // Check 21: Font delivery evidence in built output (BLOCKING)
   console.log('--- Check 21: Font Delivery Evidence in Built Output ---');
-  const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath, { offerSlug });
+  const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath, distRoot, { offerSlug });
   if (!fontDeliveryCheck.ok) {
     console.log(`[FAIL] ${fontDeliveryCheck.message}`);
     failures++;

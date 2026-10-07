@@ -72,7 +72,8 @@ test("simple_banner fixture converts with banner preserved and all gates green",
 
   // Transient shared-machine Chrome failures are retryable by contract;
   // same retry shape as route-fidelity's runWithBrowserRetry.
-  const gatesArgs = ["--project", projectDir, "--composition-maps-path", inputs("composition-maps"), "--analytics-config-path", inputs("analytics-config.yaml")];
+  const published: { built_root: string } = JSON.parse(readFileSync(path.join(projectDir, ".build-published.json"), "utf8"));
+  const gatesArgs = ["--project", projectDir, "--dist-root", published.built_root, "--composition-maps-path", inputs("composition-maps"), "--analytics-config-path", inputs("analytics-config.yaml")];
   let gates = run("run-gates.ts", gatesArgs, projectDir);
   for (let i = 0; i < 2 && (gates.out.includes("browser_launch_failed") || gates.out.includes("daemon_start_failed")); i++) {
     await new Promise((resolve) => setTimeout(resolve, 5000));

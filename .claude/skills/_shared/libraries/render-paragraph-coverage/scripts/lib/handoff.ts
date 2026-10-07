@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { resolveRepoPathField } from '../../../repo-paths';
+import { assertDistRoot } from '../../../../../dev-build-astro/scripts/lib/dist-dir.js';
 import { RenderCoverageHalt, type CoverageContext } from './types';
 
 interface TestVerifyHandoff {
@@ -35,7 +35,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
   if (projectPath.length === 0) {
     throw new RenderCoverageHalt('MISSING_INPUT', 'no project_path resolved from test-verify or producer handoff');
   }
-  const distPath = resolveDistPath(testVerifyHandoff, producerHandoff, projectPath);
+  const distPath = resolveDistPath(testVerifyHandoff, projectPath);
   return {
     test_verify_handoff_path: handoffPath,
     phase_handoff_path: producerHandoffPath,
@@ -45,17 +45,16 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
   };
 }
 
-function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, projectPath: string): string {
-  const explicit = firstExistingPath([
-    stringField(testVerifyHandoff.inputs, 'dist_path'),
-    stringField(producerHandoff.inputs, 'dist_path'),
-    stringField(producerHandoff.outputs, 'dist_path'),
-    stringField(producerHandoff.outputs, 'deliverable_dir'),
-  ]);
-  if (explicit.length > 0) return explicit;
-  const projectDist = join(projectPath, 'dist');
-  if (existsSync(projectDist)) return projectDist;
-  throw new RenderCoverageHalt('MISSING_DIST', `no built output found at ${projectDist}; render coverage verifies an existing build`);
+function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, projectPath: string): string {
+  const received = stringField(testVerifyHandoff.inputs, 'dist_root');
+  if (received.length === 0) {
+    throw new RenderCoverageHalt('MISSING_DIST', 'DIST_ROOT_MISSING: no inputs.dist_root supplied');
+  }
+  const result = assertDistRoot(projectPath, resolveRepoPathField(received)) as { distRoot: string; error?: { code: string; message: string } };
+  if (result.error !== undefined) {
+    throw new RenderCoverageHalt('MISSING_DIST', `${result.error.code}: ${result.error.message}`);
+  }
+  return result.distRoot;
 }
 
 function readHandoff(path: string): TestVerifyHandoff {

@@ -75,6 +75,9 @@ inputs:
     - key: site_url
       type: string
       description: "Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE."
+    - key: dist_root
+      type: path
+      description: "Absolute path of the published build root (from `.build-published.json`); required for built-output gates."
   variants:
     - when:
         subroutines: ["phases/mockup-analysis"]

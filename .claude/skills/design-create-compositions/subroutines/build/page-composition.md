@@ -190,6 +190,8 @@ Write to `output_path/custom/[slug].json`:
 }
 ```
 
+`content_source` accepts three forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`. Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
+
 ## Output
 
 One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
@@ -200,7 +202,7 @@ One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
 - [ ] Every section has a valid `component` reference from `_component-map.json`
 - [ ] Section `order` values are sequential (1, 2, 3, ...)
 - [ ] Every section has a `rationale` explaining the component choice
-- [ ] Every section has a `content_source` mapping to the written content
+- [ ] Every section declares exactly one content authority (`content_source` ID or ordered ID list, `content_source: "props"`, or `dataSource`); multi-source and props-only sections carry a `consumer` ID
 - [ ] Image variants used only for image-eligible components with available photos
 - [ ] Background rhythm is consistent (alternating pattern)
 - [ ] All `media_path` values are safe (no `../`, no external URLs)

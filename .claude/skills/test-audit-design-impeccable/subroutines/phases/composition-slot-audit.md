@@ -61,8 +61,9 @@ Apply the slot rules from `kit/contracts.md` to every `custom/*.json` and `templ
 
 | check | section kind | unfilled slot |
 |---|---|---|
-| Content authority | `composition-v1` section | none of `content_source`, `content_mapping`, or `dataSource` present |
-| Content authority | `template-composition-v1` content-area section | neither `content_mapping` nor `dataSource` present |
+| Content authority | `composition-v1` section | none of `content_source` (single ID, ordered ID list, or the `"props"` marker) or `dataSource` present — the `"props"` marker is a filled authority slot |
+| Content authority | `template-composition-v1` content-area section | neither `content_mapping` (same three forms) nor `dataSource` present — the `"props"` marker is a filled authority slot |
+| Content authority conflict | any content-area section | not a slot — two authority branches declared on one section (`content_source`/`content_mapping` plus `dataSource`, or both keys) is a `conflicting` source finding, distinct from `missing`, and unmappable (shape finding) |
 | Image slot | section with `variant: "image"` | neither `image` nor `images` present |
 | Image media | `images[]` entry | entry lacks `media_path` |
 | Sections | whole composition | `sections` (custom) or `contentArea.sections` (template) absent or empty |

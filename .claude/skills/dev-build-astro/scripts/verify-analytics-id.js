@@ -8,7 +8,7 @@ const {
   GA4_ID_PATTERN,
   DENYLIST
 } = require('./analytics-id-rules.js');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 function parseArgs(args) {
   const parsed = {
@@ -24,8 +24,8 @@ function parseArgs(args) {
     } else if (arg === '--analytics-config-path') {
       parsed.analyticsConfigPath = args[index + 1] || '';
       index += 1;
-    } else if (arg === '--dist-dir') {
-      index += 1; // value read by parseDistDirName at the call site
+    } else if (arg === '--dist-root') {
+      index += 1; // value read by parseDistRoot at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -46,8 +46,7 @@ function listHtmlFiles(root) {
   });
 }
 
-function readDistHtml(projectPath, distDir = 'dist') {
-  const distPath = resolveDistDir(distDir, projectPath);
+function readDistHtml(distPath) {
   return listHtmlFiles(distPath).map((filePath) => ({
     filePath,
     content: fs.readFileSync(filePath, 'utf8')
@@ -99,8 +98,8 @@ function validateId(provider, id, filePath) {
   return null;
 }
 
-function verifyAnalyticsId(projectPath, analyticsConfigPath, distDir = 'dist') {
-  const htmlFiles = readDistHtml(projectPath, distDir);
+function verifyAnalyticsId(analyticsConfigPath, distPath) {
+  const htmlFiles = readDistHtml(distPath);
   const loaderIds = extractLoaderIds(htmlFiles);
   const analyticsPresent = hasAnalyticsOutput(loaderIds);
   const findings = [];
@@ -166,7 +165,7 @@ function runFixture(name, expected) {
   const fixtureRoot = path.join(analyticsIdFixtureRoot(), name);
   const configPath = path.join(fixtureRoot, 'analytics-config.yaml');
   const analyticsConfigPath = fs.existsSync(configPath) ? configPath : '';
-  return expectStatus(name, verifyAnalyticsId(fixtureRoot, analyticsConfigPath), expected);
+  return expectStatus(name, verifyAnalyticsId(analyticsConfigPath, path.join(fixtureRoot, 'dist')), expected);
 }
 
 function assertRulesSourceParity() {
@@ -207,4 +206,16 @@ if (parsed.selfTest) {
   process.exit(selfTest());
 }
 
-process.exit(verifyAnalyticsId(path.resolve(parsed.projectPath || '.'), parsed.analyticsConfigPath || '', parseDistDirName(process.argv.slice(2))));
+const flag = parseDistRoot(process.argv.slice(2));
+if (flag.error) {
+  console.error(`${flag.error.code}: ${flag.error.message}`);
+  process.exit(1);
+}
+
+const dist = assertDistRoot(path.resolve(parsed.projectPath || '.'), flag.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+
+process.exit(verifyAnalyticsId(parsed.analyticsConfigPath || '', dist.distRoot));

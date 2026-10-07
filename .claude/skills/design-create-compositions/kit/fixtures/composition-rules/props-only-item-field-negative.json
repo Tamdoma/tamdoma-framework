@@ -1,0 +1,66 @@
+{
+  "name": "props-only-item-field-negative",
+  "expectedHalt": "SECTION_FIELD_EMPTY",
+  "compositions": {
+    "custom/about.json": {
+      "$schema": "composition-v1",
+      "page": "/about/",
+      "pageType": "CUSTOM",
+      "title": "About",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "bg-surface-base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": [
+            "story",
+            "team"
+          ],
+          "consumer": "story-team",
+          "background": "bg-surface-card"
+        },
+        {
+          "order": 3,
+          "component": "comp-section-stats",
+          "variant": "base",
+          "shape": "stats",
+          "content_source": "props",
+          "consumer": "about-stats",
+          "props": {
+            "stats": [
+              {
+                "value": "25+"
+              }
+            ]
+          },
+          "background": "bg-surface-base"
+        },
+        {
+          "order": 4,
+          "component": "comp-section-cta",
+          "variant": "base",
+          "shape": "cta",
+          "content_source": "cta",
+          "background": "bg-surface-elevated"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "about": [
+      "hero",
+      "story",
+      "team",
+      "cta"
+    ]
+  }
+}

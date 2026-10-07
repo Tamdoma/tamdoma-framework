@@ -62,6 +62,9 @@ inputs:
       type: boolean
       description: "Mark the run as the agency canary whose record gates later upgrades."
       default: false
+    - key: dist_root
+      type: path
+      description: "Absolute path of the published build root (from `.build-published.json`); required for built-output gates."
 kit:
   quickref: kit/quickref.md
 routes:

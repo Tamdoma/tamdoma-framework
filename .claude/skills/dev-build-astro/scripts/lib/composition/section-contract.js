@@ -131,14 +131,42 @@ function normalizeRequiredFieldValue(value) {
   return String(value).trim();
 }
 
+function requiredSectionFieldErrors(section, entry) {
+  return declaredSectionRoles(section).flatMap((role) =>
+    (SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [])
+      .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
+      .map((field) => ({ role, field }))
+  );
+}
+
 function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+  for (const { role, field } of requiredSectionFieldErrors(section, entry)) {
+    recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
+  }
+}
+
+function propsOnlyFieldErrors(section, entry) {
+  const errors = requiredSectionFieldErrors(section, entry)
+    .map(({ role, field }) => ({ role, field: field === 'stats' ? 'stats (count=0)' : field }));
   for (const role of declaredSectionRoles(section)) {
-    const requiredFields = SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [];
-    for (const field of requiredFields) {
-      if (normalizeRequiredFieldValue(entry[field]).length === 0) {
-        recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
+    if (role !== 'stats') continue;
+    if (!Array.isArray(entry.stats)) {
+      if (normalizeRequiredFieldValue(entry.stats).length > 0) errors.push({ role, field: 'stats (expected array)' });
+      continue;
+    }
+    for (const [index, item] of entry.stats.entries()) {
+      for (const field of ['value', 'label']) {
+        const value = item !== null && typeof item === 'object' && !Array.isArray(item) ? item[field] : undefined;
+        if (normalizeRequiredFieldValue(value).length === 0) errors.push({ role, field: `stats[${index}].${field}` });
       }
     }
+  }
+  return errors;
+}
+
+function validatePropsOnlySectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+  for (const { role, field } of propsOnlyFieldErrors(section, entry)) {
+    recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
   }
 }
 
@@ -240,6 +268,8 @@ module.exports = {
   recordMessage,
   declaredSectionRoles,
   validateRequiredSectionFields,
+  propsOnlyFieldErrors,
+  validatePropsOnlySectionFields,
   validateSectionContentPurity,
   DISCLAIMER_PHRASES,
   NARRATIVE_FIELD_PATHS_BY_ROLE

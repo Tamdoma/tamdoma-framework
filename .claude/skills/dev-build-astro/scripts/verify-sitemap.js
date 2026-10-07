@@ -10,7 +10,7 @@ const {
   readUrlset,
   sitemapArtifacts
 } = require('./sitemap-slice');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 function findLocProblems(locs, expected, noindex, expectedUrls) {
   const findings = [];
@@ -196,8 +196,7 @@ function expectedPageUrls(distPath, records, origin) {
   return urls;
 }
 
-function verifyDist(projectPath, distDir = 'dist') {
-  const distPath = resolveDistDir(distDir, projectPath);
+function verifyDist(distPath) {
   let records;
   try {
     records = readBuiltRouteIndexability(distPath);
@@ -264,7 +263,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
     originalError(message);
   };
 
-  const status = verifyDist(projectPath);
+  const status = verifyDist(path.join(projectPath, 'dist'));
   console.error = originalError;
 
   if (status !== expectedStatus) {
@@ -365,8 +364,7 @@ function manifestStatus(entry) {
   return null;
 }
 
-function verifyEmdashDist(projectPath, distDir = 'dist', pageEntryMapPath = undefined) {
-  const distPath = resolveDistDir(distDir, projectPath);
+function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
   const findings = [];
 
   if (!fs.existsSync(distPath)) {
@@ -503,10 +501,20 @@ if (require.main === module) {
   }
 
   const projectPath = path.resolve(args[0] || '.');
-  if (flagValue(args, '--runtime') === 'emdash') {
-    process.exit(verifyEmdashDist(projectPath, parseDistDirName(args), flagValue(args, '--page-entry-map')));
+  const parsed = parseDistRoot(args);
+  if (parsed.error) {
+    console.error(`${parsed.error.code}: ${parsed.error.message}`);
+    process.exit(1);
   }
-  process.exit(verifyDist(projectPath, parseDistDirName(args)));
+  const dist = assertDistRoot(projectPath, parsed.distRoot);
+  if (dist.error) {
+    console.error(`${dist.error.code}: ${dist.error.message}`);
+    process.exit(1);
+  }
+  if (flagValue(args, '--runtime') === 'emdash') {
+    process.exit(verifyEmdashDist(projectPath, dist.distRoot, flagValue(args, '--page-entry-map')));
+  }
+  process.exit(verifyDist(dist.distRoot));
 }
 
 module.exports = {

@@ -40,6 +40,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { readPublishedBuild } from "../../dev-build-astro/scripts/lib/dist-dir.js";
 import { mkdir, readFile, symlink, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -171,7 +172,7 @@ interface ConversionStep {
   argv: (projectDir: string) => string[];
 }
 
-const CONVERSION_STEPS: ConversionStep[] = [
+export const CONVERSION_STEPS: ConversionStep[] = [
   {
     name: "write-profile",
     argv: (p) => [
@@ -204,6 +205,7 @@ const CONVERSION_STEPS: ConversionStep[] = [
     argv: (p) => [
       scriptPath("run-gates.ts"),
       "--project", p,
+      "--dist-root", (readPublishedBuild(p) as { built_root: string }).built_root,
       "--composition-maps-path", path.join(p, "inputs", "composition-maps"),
       "--analytics-config-path", path.join(p, "inputs", "analytics-config.yaml"),
     ],

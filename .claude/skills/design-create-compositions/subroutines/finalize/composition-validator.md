@@ -99,8 +99,8 @@ For each composition file:
 2. Verify `sections` array is non-empty
 3. Verify `order` values are sequential (1, 2, 3, ... with no gaps)
 4. Verify every section has a `component` field
-5. Verify every section in CUSTOM compositions has exactly one of `content_source`, `content_mapping`, or `dataSource`
-6. Verify every section in template compositions has exactly one of `content_mapping` or `dataSource`
+5. Verify every section in CUSTOM compositions declares exactly one authority branch: `content_source` (single writer section ID, ordered non-empty list of writer section IDs, or the literal `"props"` marker) or `dataSource`. A section declaring two branches — including `content_source` alongside `dataSource`, or `"props"` inside a list — -> `HALT: CONTENT_AUTHORITY_AMBIGUOUS: [page, section_order]`; an empty list -> `HALT: CONTENT_SOURCE_EMPTY_LIST: [page, section_order]` and a repeated list entry -> `HALT: CONTENT_SOURCE_DUPLICATE: [page, source_id]`.
+6. Verify every section in template compositions declares exactly one authority branch: `content_mapping` (same ID, ID list, or `"props"` marker forms) or `dataSource`.
 7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
 8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
 9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
@@ -154,13 +154,16 @@ Items 2–3 inconsistencies → WARN (not HALT) with list in validation report.
 
 Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the **single authoritative vocabulary artifact** — no other skill emits competing vocabulary data. Downstream skills (`dev-build-astro`) validate their data files against this manifest; they do not produce their own.
 
+Manifest rows are keyed by the **consumer ID** — the resolved `data[...]`/`data.sections[...]` key — never by raw source IDs. Normalize every section first: writer (`content_source`/`content_mapping` ID or ordered list), props-only (`"props"` marker), or canonical (`dataSource`); the consumer ID is the section's `consumer` field, else the bare source ID for a single writer source, else the `<source>--<slug>` derived slice key.
+
 **Process:**
 
 1. For each composition file (custom + template), iterate all sections
-2. For each section with `content_source` or `content_mapping`, count how many times that source appears per page. When the per-page count is 1, the canonical data key IS the metadata section identifier directly. When the per-page count is greater than 1 for a CUSTOM page, emit `consumerCountByPage` metadata for that source and do not emit a single `canonicalDataKey`; `dev-build-astro` derives one `<content_source>--<slug>` key per consumer from the live composition props.
-3. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
-4. Run Gate 8 for each `dataSource` section before writing canonical entries. Only sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`.
-5. Write `_vocabulary-manifest.json` with schema:
+2. For each section, emit one row keyed by its resolved consumer ID: a 1:1 writer source keeps the metadata section identifier as both key and `canonicalDataKey`; a multi-source or props-only section emits `canonicalDataKey` equal to its `consumer` field (required by Gate 4). Writer rows carry `source: "wireframe"`; props-only rows carry `source: "props"`.
+3. When one writer source has more than one consumer on a page (per-edge count across every listed source), emit one shadow row keyed by that source ID with `consumerCountByPage` and no `canonicalDataKey`, in addition to each consumer's own row; `dev-build-astro` derives one `<content_source>--<slug>` key per consumer from the live composition props.
+4. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
+5. Run Gate 8 for each canonical or props-only section before manifest emission. Only canonical sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`; only props-only sections that pass may emit `source: "props"` rows.
+6. Write `_vocabulary-manifest.json` with schema:
 
 ```json
 {
@@ -171,10 +174,16 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
       "pages": ["homepage", "about"],
       "source": "wireframe"
     },
-    "faq": {
-      "canonicalDataKey": "faq",
+    "service-body": {
+      "canonicalDataKey": "service-body",
       "pages": ["plumbing", "electrical"],
-      "source": "wireframe"
+      "source": "wireframe",
+      "sources": ["intro", "detail"]
+    },
+    "trust-stats": {
+      "canonicalDataKey": "trust-stats",
+      "pages": ["plumbing", "electrical"],
+      "source": "props"
     },
     "hub-content": {
       "pages": ["homepage"],
@@ -199,20 +208,20 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 ```
 
 **Rules:**
-- For N=1 sources, the manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
-- For CUSTOM N:1 sources, omit `canonicalDataKey` and record `consumerCountByPage`; the manifest is a visibility aid and cardinality cross-check, not the proof source for derived keys
-- `pages` lists every page slug that declares this section
-- `source` records where the section ID originated (typically `"wireframe"`)
+- For N=1 sources, the manifest key IS the canonical data key — both are the kebab-case consumer ID (the bare section identifier by default)
+- For CUSTOM N:1 sources, the source-keyed shadow row omits `canonicalDataKey` and records `consumerCountByPage`; the manifest is a visibility aid and cardinality cross-check, not the proof source for derived keys
+- Multi-source rows carry `sources` listing the ordered writer section IDs the consumer binds; props-only rows carry `source: "props"`
+- `pages` lists every page slug that declares this consumer
 - Canonical entries use `source: "canonical"` plus `projection` and `variant` fields. Absent `dataSource.variant` emits `"default"` — never for `related-page-routes`, whose rows always carry an explicit `--<page-route-slug>` variant because Gate 8 rejects an absent or `"default"` variant for that projection. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
-- When the same section ID appears across multiple compositions, merge `pages`
-- No heading-text heuristic derivation is needed — the section identifier is used directly
-- `dataSource` manifest rows are emitted only after Gate 8 succeeds, so invalid canonical rows cannot leak into downstream build steps.
+- When the same consumer ID appears across multiple compositions, merge `pages`
+- No heading-text heuristic derivation is needed — the consumer ID is used directly
+- `dataSource` and props-only manifest rows are emitted only after Gate 8 succeeds, so invalid rows cannot leak into downstream build steps.
 
 **Failure mode:** Manifest emission failures are WARN (not HALT) — the manifest is a validation aid, not a structural dependency.
 
 ### Gate 8: Canonical Source Coherence
 
-Run this gate for every section with `dataSource` before Gate 7 writes any canonical manifest entry:
+Normalize each section with `dev-build-astro/scripts/lib/composition/content-authority.js`. For props-only authority, run item 7. For canonical authority, run items 1–6 before Gate 7 writes any canonical manifest entry. Writer authority does not enter this gate:
 
 1. **Mutual exclusion:** HALT if a `composition-v1` section has both `dataSource` and `content_source`, or a `template-composition-v1` section has both `dataSource` and `content_mapping`.
 2. **Projection validation:** `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and `dataSource.projection` must be a production projection in `.claude/docs/canonical-data-sources.md`: `county-grouped-cities`, `service-family-routes`, `location-family-routes`, or `related-page-routes`. Documented extension points are not production behavior.
@@ -220,6 +229,7 @@ Run this gate for every section with `dataSource` before Gate 7 writes any canon
 4. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
 5. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
 6. **DataSource-owned props:** A section whose declared role is `related-links` must not supply `props.links` — `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection (see `.claude/skills/_shared/schemas/section-shape-contract.md`). Reject it here so the row never reaches manifest emission; the `dev-build-astro` composition-coverage verifier blocks the same rule at build time.
+7. **Props-only sections:** A section declared with the `"props"` marker (`content_source: "props"` or `content_mapping: "props"`) must still emit a normal component entry — its `consumer` key, the component, resolved props, and `blocks` (which may be empty). The resolved props must satisfy the component's required item fields and count (a stats band needs a non-empty `stats[]` with `value` and `label` per item). Use the shared `propsOnlyFieldErrors` helper in `dev-build-astro/scripts/lib/composition/section-contract.js` for required fields, stats count, and each stats item’s `value` and `label`. An empty stats payload or missing item field HALTs `SECTION_FIELD_EMPTY` naming the missing field or count.
 
 Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
 
@@ -247,7 +257,8 @@ Run this gate for every non-SECONDARY page:
 
 1. Resolve the page's written file under `content_path`: template pages resolve their `pages[]` slug to the manifest `unit_id`; custom pages resolve their `page` route to the manifest `route`.
 2. Collect every `<!-- section: id -->` marker in the written file.
-3. Require each marker id to be referenced by a composition section — `content_mapping` on the family's template (conditional sections count as receiving) or `content_source` on the custom composition.
+3. Require each marker id to match a source declared on a composition section — a scalar `content_mapping`/`content_source` value or any entry in its list, with conditional sections counting as receiving. A `"props"` marker declares no sources and is implicitly satisfied.
+4. Require every declared writer source to resolve to a marker in the page's written file. A listed source with no matching marker -> `HALT: CONTENT_SOURCE_UNKNOWN: [page, source_id, section_order]`. Sources on conditional sections are exempt; conditional sections with no listed source present in the file are skipped only when all listed sources are absent — a partially present list -> `HALT: UNRESOLVED_CONTENT_SOURCE: [page, absent_source_id]`.
 
 An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page, section_id]`.
 

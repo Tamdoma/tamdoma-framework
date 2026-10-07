@@ -68,7 +68,7 @@ Page files never parse section blocks locally. All `blocks[]` access goes throug
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Joins and unrendered keys: joins to shared datasets (manifest units, content collections, composition maps) key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
+Joins and unrendered keys: page-data entries join by consumer ID — `data.sections[<consumerId>]` on dedicated pages, `data[<consumerId>]` on template pages — where the consumer ID is the composition section's explicit `consumer` field or, for a single-source section, its bare writer section ID. Joins to other shared datasets (manifest units, content collections, composition maps) still key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
 
 Log format:
 

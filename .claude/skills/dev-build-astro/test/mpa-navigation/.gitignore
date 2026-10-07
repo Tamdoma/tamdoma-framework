@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-mpa/
+.build-published.json
 test-results/
 playwright-report/
 .render-coverage-report.json

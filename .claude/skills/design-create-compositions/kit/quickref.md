@@ -51,6 +51,16 @@ Follow buyer journey:
 
 Every composition ends on its CTA — the highest-`order` section is a non-conditional `cta` role. One geo surface per page.
 
+## Content Authority
+
+Every section declares exactly one of three branches:
+
+1. `content_source` / `content_mapping`: a single writer section ID, or an ordered non-empty list of writer section IDs rendered in list order.
+2. `content_source: "props"` / `content_mapping: "props"`: the section renders its resolved `props` alone. The `"props"` token is never a writer ID and never a list member.
+3. `dataSource`: a canonical framework inventory.
+
+A multi-source or props-only section needs a `consumer` field for its consumer ID; a single-source section defaults to its bare source ID.
+
 ## Image Assignment Rules
 
 - Only assign images to sections using `variant: image`

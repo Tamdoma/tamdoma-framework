@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillDir = path.resolve(here, '..', '..');
 const scriptsDir = path.join(skillDir, 'scripts');
-const distDir = path.join(here, 'dist');
+const distDir = path.join(here, 'dist-mpa');
 const NO_STORE = new Set(['/about', '/about.html']);
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -162,6 +162,11 @@ async function main() {
   process.stderr.write(build.stderr);
   if (build.code !== 0) { console.error('mpa-navigation: astro build failed'); process.exit(1); }
 
+  // Decoy: a verifier that ignores --dist-root and joins project/dist itself
+  // lands on this foreign tree (no .build-origin.json) and fails.
+  fs.mkdirSync(path.join(here, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(here, 'dist', 'index.html'), '<!doctype html><html><head><title>decoy</title></head><body>decoy</body></html>\n');
+
   console.log('mpa-navigation: astro check...');
   const check = await run('bunx', ['astro', 'check'], { cwd: here, env: { ...process.env, SITE: 'http://localhost' } });
   process.stdout.write(check.stdout);
@@ -202,19 +207,19 @@ async function main() {
 
   const gates = [
     ['composition-coverage', 'node', [path.join(scriptsDir, 'verify-composition-coverage.js'), '--project-path', here, '--composition-maps-path', path.join(here, 'composition-maps')]],
-    ['astro-architecture', 'node', [path.join(scriptsDir, 'verify-astro-architecture.js'), here, '--composition-maps-path', path.join(here, 'composition-maps'), '--component-library-path', path.join(here, 'component-library'), '--strict']],
-    ['404', 'node', [path.join(scriptsDir, 'verify-404.js'), here]],
-    ['data-granularity', 'node', [path.join(scriptsDir, 'verify-astro-data-granularity.js'), here, '--max-json-kb', '200']],
-    ['markdown-leak', 'node', [path.join(scriptsDir, 'verify-markdown-leak.js'), here]],
-    ['h1-meta-content', 'node', [path.join(scriptsDir, 'verify-h1-meta-content.js'), here]],
+    ['astro-architecture', 'node', [path.join(scriptsDir, 'verify-astro-architecture.js'), here, '--composition-maps-path', path.join(here, 'composition-maps'), '--component-library-path', path.join(here, 'component-library'), '--strict', '--dist-root', distDir]],
+    ['404', 'node', [path.join(scriptsDir, 'verify-404.js'), here, '--dist-root', distDir]],
+    ['data-granularity', 'node', [path.join(scriptsDir, 'verify-astro-data-granularity.js'), here, '--max-json-kb', '200', '--dist-root', distDir]],
+    ['markdown-leak', 'node', [path.join(scriptsDir, 'verify-markdown-leak.js'), here, '--dist-root', distDir]],
+    ['h1-meta-content', 'node', [path.join(scriptsDir, 'verify-h1-meta-content.js'), here, '--dist-root', distDir]],
     ['motion-coverage', 'node', [path.join(scriptsDir, 'verify-motion-coverage.js'), here]],
-    ['sitemap', 'node', [path.join(scriptsDir, 'verify-sitemap.js'), here]],
+    ['sitemap', 'node', [path.join(scriptsDir, 'verify-sitemap.js'), here, '--dist-root', distDir]],
     ['nonindexable-archetypes', 'node', [path.join(scriptsDir, 'verify-nonindexable-archetypes.js'), '--self-test']],
-    ['nav-closure', 'node', [path.join(scriptsDir, 'verify-nav-closure.js'), here, '--composition-maps-path', path.join(here, 'composition-maps'), '--navigation-closure-intent-path', '.navigation-closure-intent.json']],
-    ['consent-lifecycle', 'node', [path.join(scriptsDir, 'verify-consent-lifecycle.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml')]],
-    ['analytics-id', 'node', [path.join(scriptsDir, 'verify-analytics-id.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml')]],
-    ['script-execution', 'node', [path.join(scriptsDir, 'verify-script-execution.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml')]],
-    ['schema-conformance', 'node', [path.join(scriptsDir, 'verify-schema-conformance.js'), here]],
+    ['nav-closure', 'node', [path.join(scriptsDir, 'verify-nav-closure.js'), here, '--composition-maps-path', path.join(here, 'composition-maps'), '--navigation-closure-intent-path', '.navigation-closure-intent.json', '--dist-root', distDir]],
+    ['consent-lifecycle', 'node', [path.join(scriptsDir, 'verify-consent-lifecycle.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
+    ['analytics-id', 'node', [path.join(scriptsDir, 'verify-analytics-id.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
+    ['script-execution', 'node', [path.join(scriptsDir, 'verify-script-execution.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
+    ['schema-conformance', 'node', [path.join(scriptsDir, 'verify-schema-conformance.js'), here, '--dist-root', distDir]],
     ['mockup-prefix', 'node', [path.join(scriptsDir, 'verify-mockup-prefix.js'), '--self-test']],
   ];
   // Isolated blepsis runtime: the shared profile can be pinned to a
@@ -264,7 +269,7 @@ async function main() {
         process.stderr.write(negBuild.stderr);
         if (negBuild.code !== 0) { console.error('mpa-navigation: negative build failed'); failed = true; }
         else {
-          const neg = await run('node', [path.join(scriptsDir, 'verify-sitemap.js'), tmp], { cwd: here });
+          const neg = await run('node', [path.join(scriptsDir, 'verify-sitemap.js'), tmp, '--dist-root', path.join(tmp, 'dist-mpa')], { cwd: here });
           process.stdout.write(neg.stdout);
           process.stderr.write(neg.stderr);
           const combined = neg.stdout + neg.stderr;
@@ -307,7 +312,7 @@ async function main() {
         process.stderr.write(negBuild.stderr);
         if (negBuild.code !== 0) { console.error('mpa-navigation: missing-id build failed'); failed = true; }
         else {
-          const neg = await run('node', [path.join(scriptsDir, 'verify-analytics-id.js'), tmp, '--analytics-config-path', path.join(tmp, 'analytics-config.yaml')], { cwd: here });
+          const neg = await run('node', [path.join(scriptsDir, 'verify-analytics-id.js'), tmp, '--analytics-config-path', path.join(tmp, 'analytics-config.yaml'), '--dist-root', path.join(tmp, 'dist-mpa')], { cwd: here });
           process.stdout.write(neg.stdout);
           process.stderr.write(neg.stderr);
           const combined = neg.stdout + neg.stderr;
@@ -354,7 +359,7 @@ async function main() {
         process.stderr.write(negBuild.stderr);
         if (negBuild.code !== 0) { console.error('mpa-navigation: bound-offer build failed'); failed = true; }
         else {
-          const neg = await run('node', [path.join(scriptsDir, 'verify-analytics-id.js'), tmp], { cwd: here });
+          const neg = await run('node', [path.join(scriptsDir, 'verify-analytics-id.js'), tmp, '--dist-root', path.join(tmp, 'dist-mpa')], { cwd: here });
           process.stdout.write(neg.stdout);
           process.stderr.write(neg.stderr);
           const combined = neg.stdout + neg.stderr;

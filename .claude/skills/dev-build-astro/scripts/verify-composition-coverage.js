@@ -53,6 +53,7 @@ const {
   recordMessage,
   declaredSectionRoles,
   validateRequiredSectionFields,
+  validatePropsOnlySectionFields,
   validateSectionContentPurity,
 } = require('./lib/composition/section-contract.js');
 const {
@@ -68,6 +69,10 @@ const {
   slugifyN1Heading,
   duplicateContentSignature,
 } = require('./lib/composition/n1-source.js');
+const {
+  normalizeContentAuthority,
+  consumerId,
+} = require('./lib/composition/content-authority.js');
 const { extractTsCompositionSections, extractTsDataKeys } = require('./lib/composition/ts-extraction.js');
 const { loadComponentMap } = require('./lib/composition/component-map.js');
 const { validateImagePropWiring } = require('./lib/composition/image-prop-wiring.js');
@@ -213,6 +218,7 @@ function main() {
 
   // Per-page diagnostics for the render-coverage report (telemetry — not used for blocking decisions)
   const perPageDiagnostics = {};
+  const conditionalTemplateKeysByFile = new Map();
   const atomValidation = {
     templatesWithAtoms: new Set(),
     invalidAtomRefs: [],
@@ -289,16 +295,50 @@ function main() {
   }
 
   function expectedCustomSectionKey(section, keyIndex) {
-    const source = section.content_source || section.content_mapping;
-    if (!source) return null;
+    const auth = keyIndex.authorityFor(section);
+    if (!auth.normalized) return null;
+    if (auth.normalized.kind === 'canonical') return null;
+    if (auth.consumer === null) return null;
+    if (auth.normalized.kind === 'props-only' || auth.normalized.sources.length > 1 || hasExplicitConsumer(section)) {
+      return auth.consumer;
+    }
     if (keyIndex.expectedKeys.has(section)) return keyIndex.expectedKeys.get(section);
-    return resolveCanonicalKey(source);
+    return resolveCanonicalKey(auth.consumer);
   }
 
   function manifestConsumerCountForPage(manifestEntry, slug) {
     const counts = manifestEntry && manifestEntry.consumerCountByPage;
     if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return null;
     return Number.isInteger(counts[slug]) ? counts[slug] : null;
+  }
+
+  function hasExplicitConsumer(section) {
+    return !!section && typeof section === 'object' && !Array.isArray(section)
+      && Object.prototype.hasOwnProperty.call(section, 'consumer');
+  }
+
+  // One normalization per composition section per scope, memoized on the section object.
+  // Errors carry the normalizer code and are recorded once; conditional sections
+  // missing any authority stay a silent skip (existing conditional-absent contract).
+  function makeAuthorityResolver(scope) {
+    const cache = new Map();
+    return function authorityFor(section) {
+      if (cache.has(section)) return cache.get(section);
+      const resolved = { normalized: null, consumer: null, error: null };
+      try {
+        resolved.normalized = normalizeContentAuthority(section);
+        resolved.consumer = consumerId(section, resolved.normalized);
+      } catch (error) {
+        resolved.error = error;
+        if (!(error.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional)) {
+          if (error.code !== 'CONTENT_AUTHORITY_INVALID_DATASOURCE') {
+            recordMessage(scope + ': ' + error.code + ' - ' + error.message, strict, violations, warnings);
+          }
+        }
+      }
+      cache.set(section, resolved);
+      return resolved;
+    };
   }
 
   function selectExpectedCustomKey(source, section, sectionKeys) {
@@ -308,15 +348,16 @@ function main() {
     return candidates.find((key) => sectionKeys.has(key)) || candidates[0] || null;
   }
 
-  function buildCustomSourceKeyIndex(sections, slug, sectionKeys) {
+  function buildSourceKeyIndex(sections, slug, sectionKeys, authorityFor, scope) {
     const groups = new Map();
     const expectedKeys = new Map();
     for (const section of sections) {
-      if (hasCanonicalDataSource(section)) continue;
-      const source = section.content_source || section.content_mapping;
-      if (!source) continue;
-      if (!groups.has(source)) groups.set(source, []);
-      groups.get(source).push(section);
+      const auth = authorityFor(section);
+      if (auth.error || !auth.normalized || auth.normalized.kind !== 'writer') continue;
+      for (const source of auth.normalized.sources) {
+        if (!groups.has(source)) groups.set(source, []);
+        groups.get(source).push(section);
+      }
     }
 
     for (const [source, groupedSections] of groups) {
@@ -326,7 +367,7 @@ function main() {
         : null;
       if (manifestEntry && typeof manifestEntry.canonicalDataKey === 'string') {
         recordMessage(
-          `custom/${slug}: N1_SOURCE_MANIFEST_KEY_OVERRIDE - content_source "${source}" has ${groupedSections.length} consumers but _vocabulary-manifest.json declares canonicalDataKey "${manifestEntry.canonicalDataKey}"`,
+          `${scope}: N1_SOURCE_MANIFEST_KEY_OVERRIDE - content_source "${source}" has ${groupedSections.length} consumers but _vocabulary-manifest.json declares canonicalDataKey "${manifestEntry.canonicalDataKey}"`,
           strict,
           violations,
           warnings
@@ -335,7 +376,7 @@ function main() {
       const manifestCount = manifestConsumerCountForPage(manifestEntry, slug);
       if (manifestCount !== null && manifestCount !== groupedSections.length) {
         recordMessage(
-          `custom/${slug}: N1_SOURCE_CARDINALITY_MISMATCH - content_source "${source}" manifest consumerCountByPage.${slug}=${manifestCount} but composition has ${groupedSections.length} consumers`,
+          `${scope}: N1_SOURCE_CARDINALITY_MISMATCH - content_source "${source}" manifest consumerCountByPage.${slug}=${manifestCount} but composition has ${groupedSections.length} consumers`,
           strict,
           violations,
           warnings
@@ -349,14 +390,15 @@ function main() {
         if (!expectedKey) {
           expectedKeys.set(section, null);
           recordMessage(
-            `custom/${slug}: N1_SOURCE_UNRESOLVED - content_source "${source}" section order=${section.order} has no props.eyebrow or props.heading value for derived-key matching`,
+            `${scope}: N1_SOURCE_UNRESOLVED - content_source "${source}" section order=${section.order} has no props.eyebrow or props.heading value for derived-key matching`,
             strict,
             violations,
             warnings
           );
           continue;
         }
-        expectedKeys.set(section, expectedKey);
+        const auth = authorityFor(section);
+        expectedKeys.set(section, hasExplicitConsumer(section) ? auth.consumer : expectedKey);
         if (!keyOwners.has(expectedKey)) keyOwners.set(expectedKey, []);
         keyOwners.get(expectedKey).push(section.order);
       }
@@ -364,7 +406,7 @@ function main() {
       for (const [expectedKey, orders] of keyOwners) {
         if (orders.length > 1) {
           recordMessage(
-            `custom/${slug}: N1_SOURCE_UNRESOLVED - content_source "${source}" derives duplicate key "${expectedKey}" for section orders ${orders.join(', ')}`,
+            `${scope}: N1_SOURCE_UNRESOLVED - content_source "${source}" derives duplicate key "${expectedKey}" for section orders ${orders.join(', ')}`,
             strict,
             violations,
             warnings
@@ -405,13 +447,6 @@ function main() {
   function checkCanonicalDataset(scope, section) {
     if (!hasCanonicalDataSource(section)) return false;
     const dataSource = getCanonicalDataSource(section);
-
-    const source = section.content_source || section.content_mapping;
-    if (source) {
-      const msg = `${scope}: Section order=${section.order} declares dataSource and writer content authority "${source}"`;
-      if (strict) violations.push(msg);
-      else warnings.push(msg);
-    }
 
     const errors = validateCanonicalDataSource(dataSource, `${scope}: Section order=${section.order}`);
     if (errors.length > 0) {
@@ -468,9 +503,9 @@ function main() {
   }
 
   function customSectionExpectsStructuredEntry(section, sectionKeys, keyIndex) {
-    if (hasCanonicalDataSource(section)) return false;
-    const source = section.content_source || section.content_mapping;
-    if (!source) return !section.conditional;
+    const auth = keyIndex.authorityFor(section);
+    if (!auth.normalized) return false;
+    if (auth.normalized.kind === 'canonical') return false;
     const expectedKey = expectedCustomSectionKey(section, keyIndex);
     if (!expectedKey) return !section.conditional;
     return !section.conditional || sectionKeys.has(expectedKey);
@@ -505,7 +540,9 @@ function main() {
             dataKeys = new Set([...sectionKeys, ...topLevelKeys]);
           } catch (e) { /* ignore parse errors in data files */ }
         }
-        const customKeyIndex = buildCustomSourceKeyIndex(composition.sections, slug, sectionKeys);
+        const customAuthorityFor = makeAuthorityResolver(`custom/${slug}`);
+        const customKeyIndex = buildSourceKeyIndex(composition.sections, slug, sectionKeys, customAuthorityFor, `custom/${slug}`);
+        customKeyIndex.authorityFor = customAuthorityFor;
 
         // ---- CUSTOM sections wrapper enforcement ----
         // When a CUSTOM composition exists, the data file MUST have a sections object
@@ -537,24 +574,30 @@ function main() {
         for (const section of composition.sections) {
           totalSections++;
           checkDataSourceOwnedProps(`custom/${slug}`, section);
-          if (checkCanonicalDataset(`custom/${slug}`, section)) {
+          const auth = customAuthorityFor(section);
+          if (auth.normalized && auth.normalized.kind === 'canonical') {
+            checkCanonicalDataset(`custom/${slug}`, section);
             mappedSections++;
             continue;
           }
-          const source = section.content_source || section.content_mapping;
-          if (source) {
-            mappedSections++;
-            const expectedKey = expectedCustomSectionKey(section, customKeyIndex);
-            if (!expectedKey && !isMetadataSectionId(source)) {
-              const msg = `custom/${slug}: content_source "${source}" is not a valid metadata section identifier (expected kebab-case ID matching ^[a-z0-9-]+$)`;
-              if (strict) { violations.push(msg); } else { warnings.push(msg); }
+          if (auth.error) {
+            if (auth.error.code === 'CONTENT_AUTHORITY_INVALID_DATASOURCE' && hasCanonicalDataSource(section)) {
+              checkCanonicalDataset(`custom/${slug}`, section);
+              mappedSections++;
+            } else if (auth.error.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional) {
+              mappedSections++;
             }
-            if (expectedKey && resolvedDataFile && dataKeys.size > 0) {
+            continue;
+          }
+          mappedSections++;
+          const expectedKey = expectedCustomSectionKey(section, customKeyIndex);
+          if (expectedKey) {
+            if (resolvedDataFile && dataKeys.size > 0) {
               // Exact key presence check — use sectionKeys (not merged dataKeys) so a top-level
               // key like "hero" cannot satisfy the check when sections.hero is missing
               const hasExact = sectionKeys.has(expectedKey);
               if (!hasExact) {
-                const msg = `custom/${slug}: content_source "${source}" → expected key "${expectedKey}" not found in data file (keys: ${[...dataKeys].join(', ')})`;
+                const msg = `custom/${slug}: consumer "${auth.consumer}" → expected key "${expectedKey}" not found in data file (keys: ${[...dataKeys].join(', ')})`;
                 if (section.conditional) {
                   continue;
                 } else if (strict) {
@@ -580,7 +623,7 @@ function main() {
                     if (strict) violations.push(msg);
                     else warnings.push(msg);
                   }
-                  validateRequiredSectionFields({
+                  (auth.normalized.kind === 'props-only' ? validatePropsOnlySectionFields : validateRequiredSectionFields)({
                     scope: `custom/${slug}: sections["${expectedKey}"]`,
                     page: slug,
                     sectionId: expectedKey,
@@ -602,13 +645,6 @@ function main() {
                   });
                 }
               }
-            }
-          } else {
-            const msg = `custom/${slug}: Section order=${section.order} missing content_source/content_mapping/dataSource`;
-            if (strict) {
-              violations.push(msg);
-            } else {
-              warnings.push(msg);
             }
           }
         }
@@ -702,8 +738,8 @@ function main() {
           for (const section of composition.sections) {
             // Canonical dataSource sections consume shared datasets, so this is
             // the canonical-source equivalent of the META_KEYS orphan exclusion.
-            if (hasCanonicalDataSource(section)) continue;
-            const source = section.content_source || section.content_mapping || '';
+            const auth = customAuthorityFor(section);
+            if (auth.normalized && auth.normalized.kind === 'canonical') continue;
             const expectedKey = expectedCustomSectionKey(section, customKeyIndex);
             if (expectedKey) referencedKeys.add(expectedKey);
           }
@@ -743,42 +779,44 @@ function main() {
         if (!sections || !Array.isArray(sections)) continue;
 
         // Collect expected template data keys from composition sections (Step 3A key derivation)
+        // The resolved consumer ID is the data key: bare source ID for 1:1 writer
+        // bindings (manifest remap still applies), the explicit `consumer` field for
+        // multi-source and props-only sections, and any 1:1 `consumer` override.
         const expectedTemplateKeys = [];
+        const templateAuthorityFor = makeAuthorityResolver(`template/${templateType}`);
+        const combinedSources = new Set(sections.flatMap((section) => {
+          const auth = templateAuthorityFor(section);
+          return !auth.error && auth.normalized.kind === 'writer' && auth.normalized.sources.length > 1 ? auth.normalized.sources : [];
+        }));
+        const sharedSections = sections.filter((section) => {
+          const auth = templateAuthorityFor(section);
+          return !auth.error && auth.normalized.kind === 'writer' && auth.normalized.sources.some((source) => combinedSources.has(source));
+        });
+        const templateKeyIndex = buildSourceKeyIndex(sharedSections, templateType, new Set(), templateAuthorityFor, `template/${templateType}`);
+        templateKeyIndex.authorityFor = templateAuthorityFor;
         for (const section of sections) {
           totalSections++;
           checkDataSourceOwnedProps(`template/${templateType}`, section);
-          if (checkCanonicalDataset(`template/${templateType}`, section)) {
+          const auth = templateAuthorityFor(section);
+          if (auth.normalized && auth.normalized.kind === 'canonical') {
+            checkCanonicalDataset(`template/${templateType}`, section);
             mappedSections++;
             continue;
           }
-          const source = section.content_mapping;
-          if (source) {
-            const resolvedKey = resolveCanonicalKey(source);
-            if (!resolvedKey) {
-              const msg = `template/${templateType}: content_mapping "${source}" is not a valid metadata section identifier (expected kebab-case ID matching ^[a-z0-9-]+$)`;
-              if (strict) { violations.push(msg); } else { warnings.push(msg); }
-            }
-            if (resolvedKey) {
-              expectedTemplateKeys.push({ key: resolvedKey, order: section.order, conditional: !!section.conditional, component: section.component, section });
+          if (auth.error) {
+            if (auth.error.code === 'CONTENT_AUTHORITY_INVALID_DATASOURCE' && hasCanonicalDataSource(section)) {
+              checkCanonicalDataset(`template/${templateType}`, section);
               mappedSections++;
-            } else {
-              const msg = `template/${templateType}: Section order=${section.order} has unparseable content_mapping "${source}"`;
-              if (strict && !section.conditional) {
-                violations.push(msg);
-              } else {
-                warnings.push(msg);
-              }
+            } else if (auth.error.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional) {
+              // Conditional section without mapping is acceptable
+              mappedSections++;
             }
-          } else if (!section.conditional) {
-            // Non-conditional sections without content_mapping are a problem
-            const msg = `template/${templateType}: Section order=${section.order} missing content_mapping/dataSource (non-conditional)`;
-            if (strict) {
-              violations.push(msg);
-            } else {
-              warnings.push(msg);
-            }
-          } else {
-            // Conditional section without mapping is acceptable
+            continue;
+          }
+
+          const resolvedKey = expectedCustomSectionKey(section, templateKeyIndex);
+          if (resolvedKey) {
+            expectedTemplateKeys.push({ key: resolvedKey, order: section.order, conditional: !!section.conditional, component: section.component, section });
             mappedSections++;
           }
 
@@ -876,7 +914,7 @@ function main() {
                   if (strict) violations.push(msg);
                   else warnings.push(msg);
                 }
-                validateRequiredSectionFields({
+                (templateAuthorityFor(expected.section).normalized.kind === 'props-only' ? validatePropsOnlySectionFields : validateRequiredSectionFields)({
                   scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
                   page: `${templateType}/${path.basename(fname, '.json')}`,
                   sectionId: expected.key,
@@ -935,6 +973,7 @@ function main() {
           // Key-resolution verification for TS modules is handled by the
           // TypeScript Composition Binding section below.
           for (const df of tsFiles) {
+            conditionalTemplateKeysByFile.set(df, new Set(expectedTemplateKeys.filter((entry) => entry.conditional).map((entry) => entry.key)));
             try {
               const content = fs.readFileSync(df, 'utf8');
               const fname = path.basename(df);
@@ -1097,6 +1136,7 @@ function main() {
           for (const expectedKey of expectedKeys) {
             const hasExact = actualKeys.includes(expectedKey);
             const hasCI = actualKeySet.has(expectedKey.toLowerCase());
+            if (!hasExact && !hasCI && conditionalTemplateKeysByFile.get(dataFile)?.has(expectedKey)) continue;
             if (!hasExact) {
               totalSections++;
               if (hasCI) {

@@ -51,12 +51,12 @@ Meta mapping discovery:
 - Glob `<workspace_root>/deliverables/testing/seo-planning/*/meta-mapping.md`.
 - Workspace root not found: emit `INFO: meta_mapping_path unresolved (workspace root not found)` and skip plan-correspondence assertions.
 - Zero matches: emit `INFO: meta_mapping_path unresolved (no seo-planning meta-mapping.md in workspace deliverables)` and skip plan-correspondence assertions.
-- One match: record it as `meta_mapping_path`; the summary script runs in Cross-reference step 2 after `dist_path` is resolved.
+- One match: record it as `meta_mapping_path`; the summary script runs in Cross-reference step 2 after `dist_root` is resolved.
 - Two or more matches: FAIL with `META_PLAN_AMBIGUOUS:<count>`.
 
 Meta plan summary script:
 - `.claude/skills/test-verify/scripts/meta-plan-summary.js` owns the `meta-mapping.md` parse and the rendered slice. Do not re-derive the parse in this subroutine.
-- Invoke it as `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_path>` and read its stdout JSON: `{plan, plan_violations, rendered}`.
+- Invoke it as `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_root>` and read its stdout JSON: `{plan, plan_violations, rendered}`.
 - `plan` rows are `{route, title, description, primary_keyword}` keyed by normalized route; `rendered` rows are the same records `extract-meta-slice.js` emits.
 - Route keys are normalized by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
 - `plan_violations` is data, not a verdict; this subroutine's FAIL verdicts come only from the codes below.
@@ -68,8 +68,8 @@ Indexable route filter:
 - The 404 route is still asserted for the default `noindex` rule.
 
 Cross-reference:
-1. Resolve `dist_path` from the phase handoff or the build artifact named by the phase contract.
-2. Collect the rendered slice, one record per built HTML route. When `meta_mapping_path` is set, run `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_path>` and use its `rendered` array. When `meta_mapping_path` is unset, invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_path>` and collect one JSONL record per built HTML route.
+1. Resolve `dist_root` from `inputs.dist_root`.
+2. Collect the rendered slice, one record per built HTML route. When `meta_mapping_path` is set, run `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_root>` and use its `rendered` array. When `meta_mapping_path` is unset, invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_root>` and collect one JSONL record per built HTML route.
 3. For each indexable route, assert a non-empty `<title>`.
 4. For each indexable route, assert title length is at or below 60 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
 5. For each indexable route, assert a non-empty `<meta name="description" content="...">`.

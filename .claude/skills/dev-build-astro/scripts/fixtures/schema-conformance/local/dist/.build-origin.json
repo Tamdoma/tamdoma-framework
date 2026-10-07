@@ -1,0 +1,12 @@
+{
+  "site": "https://example.com",
+  "base": "/",
+  "built_root": "dist",
+  "build_id": "fixture-local",
+  "built_at": "2026-01-01T00:00:00.000Z",
+  "routes": [
+    "/",
+    "/locations/austin",
+    "/services"
+  ]
+}

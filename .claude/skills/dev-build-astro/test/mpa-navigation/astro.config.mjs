@@ -22,6 +22,7 @@ export default defineConfig({
     },
   ],
   output: 'static',
+  outDir: 'dist-mpa',
   trailingSlash: 'never',
   build: {
     format: 'file',

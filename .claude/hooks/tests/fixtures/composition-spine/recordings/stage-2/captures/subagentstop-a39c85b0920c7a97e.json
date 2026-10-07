@@ -1,0 +1,18 @@
+{
+  "session_id": "63b56c2c-0a51-4f9e-83a2-8dbbe24d2f62",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-spine/63b56c2c-0a51-4f9e-83a2-8dbbe24d2f62.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine",
+  "prompt_id": "a330e599-b9c3-42c5-940a-8724c32f569c",
+  "permission_mode": "auto",
+  "agent_id": "a39c85b0920c7a97e",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-spine/63b56c2c-0a51-4f9e-83a2-8dbbe24d2f62/subagents/agent-a39c85b0920c7a97e.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/proof-34b/spine/logs/composer.log.md\n\n`templates/service.json` already existed from an earlier run. It meets the objective, so I left it unchanged. I rewrote `_vocabulary-manifest.json` because it was wrong.\n\nThe composition passes the repo's own content-authority and props-only checks:\n\n| order | component | content_mapping | consumer | notes |\n|---|---|---|---|---|\n| 1 | comp-section-content | `[\"intro\",\"detail\"]` | service-body | |\n| 2 | comp-section-stats | `\"props\"` | trust-stats | `props.stats` has 2 items, each with value and label |\n| 3 | comp-section-content | `[\"extras\",\"promise\"]` | service-extras | `conditional: true` |\n| 4 | comp-section-cta | `\"cta\"` | cta | non-conditional, highest order |\n\nThe page-level fields are as required: `templateType: \"service\"`, `pages: [\"plumbing\",\"drain-cleaning\"]`, `pageCount: 2`. Backgrounds go base, card, base, elevated, so no two neighbours match even on drain-cleaning, where section 3 drops out.\n\nThe earlier manifest keyed its rows by writer section ID (intro, detail, extras, promise, cta). The validator spec says rows must be keyed by consumer ID. The rows are now service-body (sources intro, detail), trust-stats (source props), service-extras (sources extras, promise) and cta. I also updated `_composition-notes.md` and the log.\n\nTwo things you should know:\n1. `dev-assemble-batch-b1` already ran at 15:41, after the earlier composer outputs (14:51). If it read the old manifest, rerun it against the new one.\n2. The Home page is marked CUSTOM in the IA but has no composition, because the objective only covered the SERVICE template. A full coverage check would fail on that.\n\nFiles:\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine/.temp/proof-34b/spine/out-composer/templates/service.json\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine/.temp/proof-34b/spine/out-composer/_vocabulary-manifest.json\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine/.temp/proof-34b/spine/out-composer/_composition-notes.md\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine/.temp/proof-34b/spine/logs/composer.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -1,0 +1,9 @@
+unit_id: service-template
+unit_type: page
+route: /services/<slug>/
+title: SERVICE template family route
+inputs:
+  template_type: SERVICE
+  composition: recordings/stage-2/output/templates/service.json
+  data_dir: page-data/services
+  pages: [plumbing, drain-cleaning]
