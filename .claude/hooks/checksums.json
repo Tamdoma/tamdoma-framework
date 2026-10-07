@@ -149,7 +149,7 @@
     "tests/hook-syntax.test.ts": "63fecb9835b930beef010cb6df992e7edc6058d5b376c3bb5153ed42bb916a9d",
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
     "tests/hooks-verify-chain.test.ts": "1dcc8d2a3a7f30380546263e693899691ee4c355dd956dc2f9c06e96f446dce3",
-    "tests/inject-context.test.ts": "a87d78f98c026be79900e7cec45a5e88f3c035bcd2c0a7cc9f6946c44d69f78d",
+    "tests/inject-context.test.ts": "30c0d477b1f8ccca5d933324a8df685f790ede7b767cade6e9a9361951dd741d",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/manual-gate-entry.test.ts": "06b5268728ade1e962bb3804622792538c8b0e05d13a0d977a8c5c02dc1c07d9",

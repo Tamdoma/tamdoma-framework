@@ -264,9 +264,8 @@ export const buildContext = (args: {
     const yamlList = handoff.subject_identity
       .map((s) => {
         const lines = [`- name: ${s.name}`, `  resolution: ${s.resolution}`];
-        lines.push(
-          s.api_revision !== undefined ? `  api_revision: ${s.api_revision}` : `  version: ${s.version}`
-        );
+        if (s.api_revision !== undefined) lines.push(`  api_revision: ${s.api_revision}`);
+        else if (s.version !== undefined) lines.push(`  version: ${s.version}`);
         lines.push(`  links: [${(s.links ?? []).join(', ')}]`);
         lines.push(`  unavailable: [${(s.unavailable ?? []).join(', ')}]`);
         return lines.join('\n');
