@@ -1,7 +1,7 @@
 ---
 name: prep/extract-unit-specs
 parent_skill: write-content
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Parses IA deliverable and business data to generate deterministic unit spec YAMLs.
   Produces one spec per page for parallel unit execution.
@@ -275,6 +275,24 @@ For each IA page mapped to `legal-page` (Step 4), read `<business_data_path>/leg
 - File present with content → emit both fields:
   - `inputs.legal_source`: file text byte-identical via a YAML literal block scalar. Choose the chomping indicator to preserve the file's trailing newline: `|` when the file ends in exactly one trailing newline, `|-` when it ends with none, `|+` when it ends in multiple trailing newlines. Emit with every source line indented to block indent, relative indentation preserved; never rewrap, reformat, or trim.
   - `inputs.legal_source_path`: repo-rooted `<business_data_path>/legal/<unit_id>.md` (leading slash as handed off).
+
+For each `legal-page` unit, also read `<business_data_path>/legal/privacy-context.yaml` (one record shared by all legal pages in the batch, distinct from the per-unit legal text above):
+
+- File absent → omit `inputs.privacy_context`; same zero-hit convention as `legal_source`, not a Step 6.5 data gap.
+- File whitespace-only, unparseable as YAML, or missing any of `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`, or `territories.targeted` → log a warning naming the missing keys and omit `inputs.privacy_context`. An invalid record is never emitted; the unit falls back to business address/state for jurisdiction.
+- File valid → emit `inputs.privacy_context` as a nested block carrying the record fields verbatim:
+
+  ```yaml
+  inputs:
+    privacy_context:
+      governing_law: "..."
+      legal_jurisdiction: "..."
+      consent_scope:
+        regions: [us, eu, ...]
+      territories:
+        operating: [...]
+        targeted: [...]
+  ```
 
 ### Step 3: Generate Unit Specs
 
@@ -590,7 +608,7 @@ Every `inputs.*` field must be populated from source data. If data is missing:
 - Set field to `null` with a note
 - Unit will fail fast with clear reason rather than searching shared files
 
-For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs.business_address`, `inputs.contact_email`, and `inputs.effective_date` (from `business_data_path`, all scopes), and add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only.
+For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs.business_address`, `inputs.contact_email`, and `inputs.effective_date` (from `business_data_path`, all scopes), and add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only. When the privacy-context record is present and valid, also emit `inputs.privacy_context` (nested block: `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`, `territories.targeted`); omit it when the record is absent or invalid.
 
 ### Step 4: Determine Unit Types
 
