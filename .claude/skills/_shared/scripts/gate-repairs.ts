@@ -278,7 +278,7 @@ const runDir = (args: string[]): void => {
     fail('cannot parse gate handoff file: ' + args[0] + ': ' + (err instanceof Error ? err.message : String(err)));
   }
   const handoff: GateHandoffLike = isRecord(parsed)
-    ? (parsed as GateHandoffLike)
+    ? (parsed as unknown as GateHandoffLike)
     : fail('gate handoff file is not an object: ' + args[0]);
   process.stdout.write(gateRunDir(handoff) + '\n');
 };
