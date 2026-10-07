@@ -14,7 +14,10 @@ export function mapMockupReferences(content: string, extension: string, map: (re
   const replace = (text: string, pattern: RegExp): string => text.replace(pattern,
     (_match: string, prefix: string, ref: string, suffix: string): string => prefix + map(ref) + suffix);
   if (extension === '.js' || extension === '.mjs') {
-    return replace(content, /(\b(?:from\s*|import\s*(?:\(\s*)?)["'])([^"']+)(["'])/g);
+    const modules: string = content.replace(/(\b(?:from\s*|import\s*(?:\(\s*)?)["'])([^"']+)(["'])/g,
+      (_match: string, prefix: string, ref: string, suffix: string): string =>
+        prefix + (ref.startsWith('.') || ref.startsWith('/') ? map(ref) : ref) + suffix);
+    return replace(modules, /(\bsrc\s*[:=]\s*["'])([^"']+)(["'])/g);
   }
   if (!['.html', '.htm', '.css'].includes(extension)) return content;
   const urls: string = replace(content, /(url\(\s*["']?)([^"')]+)(["']?\s*\))/gi);
@@ -31,8 +34,7 @@ function references(file: string): string[] {
   if (!['.html', '.htm', '.css', '.js', '.mjs'].includes(extension)) return [];
   const refs: Set<string> = new Set<string>();
   mapMockupReferences(readFileSync(file, 'utf8'), extension, (ref: string): string => {
-    const local: boolean = (extension !== '.js' && extension !== '.mjs') || ref.startsWith('.') || ref.startsWith('/');
-    if (local && ref !== '' && !NON_LOCAL.test(ref)) refs.add(ref);
+    if (ref !== '' && !NON_LOCAL.test(ref)) refs.add(ref);
     return ref;
   });
   return [...refs];
