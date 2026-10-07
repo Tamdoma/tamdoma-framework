@@ -1,9 +1,12 @@
-page_slug: /services/a/
+page_slug: service-a
 page_type: SERVICE
+title: Service A
 sections:
   - id: service-detail
+    block_count: 1
     blocks:
       - type: service-detail
         heading: null
         word_count: 0
+        position: first
         sample: ""

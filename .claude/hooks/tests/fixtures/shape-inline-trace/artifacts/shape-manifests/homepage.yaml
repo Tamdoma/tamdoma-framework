@@ -1,9 +1,12 @@
-page_slug: /
+page_slug: homepage
 page_type: CUSTOM
+title: Home
 sections:
   - id: hero
+    block_count: 1
     blocks:
       - type: hero
         heading: null
         word_count: 0
+        position: first
         sample: ""
