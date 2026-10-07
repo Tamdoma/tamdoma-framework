@@ -237,7 +237,10 @@ test("documented convert and import routes forward gate inputs and land evidence
       ? command + " --redirect-map <redirect_map_path>"
       : command;
     const step = command.split(" ")[1]?.split("/").pop() ?? command;
-    const argv = docArgv(effective, docPlaceholders);
+    const gateInputs: Record<string, string> = command.includes("run-gates.ts")
+      ? { ...docPlaceholders, "<dist_root>": (JSON.parse(readFileSync(path.join(projectDir, ".build-published.json"), "utf8")) as { built_root: string }).built_root }
+      : docPlaceholders;
+    const argv = docArgv(effective, gateInputs);
     // run-gates drives the browser-backed script-execution gate; isolate
     // its browser runtime/profile for this run (concurrent workers repin
     // the shared runtime pin file and can fail a launch).

@@ -79,11 +79,12 @@ bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts \
   --project <project_path>
 ```
 
-5. Run the verification gates, forwarding the handoff analytics and composition inputs the gates consume:
+5. Read `built_root` from `<project_path>/.build-published.json` after crawl-compare completes. Pass that exact absolute path as `<dist_root>` to the verification gates, together with the handoff analytics and composition inputs:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/run-gates.ts \
   --project <project_path> \
+  --dist-root <dist_root> \
   --composition-maps-path <composition_maps_path> \
   --analytics-config-path <analytics_config_path>
 ```
