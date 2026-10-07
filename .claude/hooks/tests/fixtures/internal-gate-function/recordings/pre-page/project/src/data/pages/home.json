@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Proofline Services | Home",
+    "description": "Facility maintenance proof fixture."
+  },
+  "sections": {
+    "hero": {
+      "eyebrow": "Facility Maintenance",
+      "heading": "Proofline Services",
+      "subheadline": "Scheduled maintenance and repair for metro buildings"
+    },
+    "services": {
+      "items": [
+        {
+          "title": "Preventive Maintenance",
+          "href": "/services/preventive/",
+          "description": "Scheduled inspections and upkeep."
+        },
+        {
+          "title": "Leak Repair",
+          "href": "/services/leak-repair/",
+          "description": "Rapid response for active leaks."
+        }
+      ]
+    }
+  }
+}

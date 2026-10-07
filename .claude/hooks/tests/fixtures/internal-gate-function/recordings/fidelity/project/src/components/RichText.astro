@@ -1,0 +1,15 @@
+---
+import { md } from '../utils/markdown';
+import { contentAreaClasses } from '../utils/inner-content-styles';
+
+interface Props {
+  /** Markdown — render with set:html={md(body)} */
+  body: string;
+}
+
+const { body } = Astro.props;
+---
+
+<div data-section="rich-text">
+  <div class={contentAreaClasses} set:html={md(body)} />
+</div>

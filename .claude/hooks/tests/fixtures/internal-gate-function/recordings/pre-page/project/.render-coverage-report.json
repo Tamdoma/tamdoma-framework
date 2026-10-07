@@ -1,0 +1,49 @@
+{
+  "renderCoverage": {
+    "timestamp": "2026-10-07T19:38:47.011Z",
+    "strict": true,
+    "totalSections": 2,
+    "mappedSections": 2,
+    "coveragePercent": 100,
+    "orphanKeys": {
+      "violations": [],
+      "warnings": [],
+      "total": 0
+    },
+    "atomValidation": {
+      "templatesWithAtoms": 0,
+      "invalidAtomRefs": [],
+      "missingRoles": []
+    },
+    "canonicalDataSources": {
+      "consumedProjections": []
+    },
+    "imagePropWiring": {
+      "perPage": {
+        "custom/homepage": {
+          "normalizedImages": 0,
+          "requiredSlots": 0,
+          "filledRequiredSlots": 0,
+          "baseVariantSkipped": 0
+        }
+      },
+      "totalRequiredSlots": 0,
+      "filledRequiredSlots": 0,
+      "missingSourceCount": 0,
+      "missingAssetCount": 0,
+      "unsafePathCount": 0,
+      "unverifiableTsCount": 0,
+      "normalizedImages": 0,
+      "baseVariantSkipped": 0
+    },
+    "perPage": {
+      "custom/homepage": {
+        "structured": 0,
+        "total": 2
+      }
+    },
+    "sanctions": {
+      "applied": []
+    }
+  }
+}

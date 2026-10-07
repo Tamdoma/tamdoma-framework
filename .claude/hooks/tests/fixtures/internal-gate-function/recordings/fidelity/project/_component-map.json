@@ -1,0 +1,32 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-section-hero": {
+      "status": "matched",
+      "source": "variant",
+      "astroComponent": "src/components/Hero.astro",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "section-intro"
+      ]
+    },
+    "comp-section-services": {
+      "status": "matched",
+      "source": "variant",
+      "astroComponent": "src/components/Services.astro",
+      "category": "content-blocks",
+      "consumes_shape": [
+        "child-listing"
+      ]
+    },
+    "comp-rich-text": {
+      "status": "matched",
+      "source": "content",
+      "astroComponent": "src/components/RichText.astro",
+      "category": "content-blocks",
+      "consumes_shape": [
+        "body-prose"
+      ]
+    }
+  }
+}
