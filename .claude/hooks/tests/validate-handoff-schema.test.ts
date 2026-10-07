@@ -4140,6 +4140,18 @@ test('direct handoff naming an undeclared route is rejected', () => {
   assertContains(result.errors, 'phase-route-unknown', 'Unknown direct route must fail closed');
 });
 
+test('design-create-components refuses the retired prep route', () => {
+  const skill: string = 'design-create-components';
+  const outputPath: string = createPlaceholderDir('retired-shape-prep');
+  const handoff: Record<string, unknown> = makeSubroutineHandoff(
+    parseSubroutineRequiredInputs(skill, 'phases/whole-skill-default'),
+    { output_path: outputPath, pages: ['homepage'] },
+    { skill, route: 'prep', outputs: { deliverable_dir: outputPath, log_path: '.spec/testing/logs/retired-shape-prep.md' } }
+  );
+  const result: ReturnType<typeof validateHandoffSchema> = validateHandoffSchema(handoff, skill);
+  assertContains(result.errors, 'phase-route-unknown', 'Retired prep route must fail closed');
+});
+
 test('different earlier file output reports candidates and retains existence enforcement', () => {
   writeBasicProvenancePair();
   const handoff = makeProvenanceHandoff(

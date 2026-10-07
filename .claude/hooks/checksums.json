@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-08T05:30:30.236Z",
+  "_generated": "2026-10-08T05:30:30.367Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
@@ -255,7 +255,6 @@
     "tests/gate-route-binding-live-list.test.ts": "c66e1a326c6de2c21ce89bd542b86e91d3e58ea0dbb3e313fb666417b514981f",
     "tests/gate-route-binding-replay.test.ts": "dbdb17eb4e73073fdb4827742a115e8f752944f601a0a386464869337b1407b8",
     "tests/gate-route-binding.test.ts": "36a0b3ce6d7364e1bb934b6623d9dbdd990e7f276160c59e25b0f98e75b5068c",
-    "tests/validate-handoff-schema.test.ts": "74b821f3efe8ef54d993af54b45511a7fdd9e35ed5f58e0fe313f7f897851aef",
     "tests/verification-gates.test.ts": "b35e5669282c0ac1da4b95e6de72d0111b0ba77c2e8a388cd7750712c5d5f028",
     "tests/parallel-execution-mandate.test.ts": "6b0544b1b548f6596adaef5b4dbc92602eb1bffed760f62fd651599557bae1a9",
     "tests/batch-size-fit.test.ts": "61b92a260ceff38da85b8c69d67de6f15386a8234f1f463308d44d795972399d",
@@ -265,6 +264,7 @@
     "tests/check-shape-inline-trace.test.ts": "11e76b5ab2ada4a27ff1f08d432fcf7f595ef7d778eb9b39d3115d0a3f386633",
     "tests/skill-effort-pins.test.ts": "6a4a574330f1817e3248a8f65f932d6dbcc1828f201200001c3de851c5bd4236",
     "tests/validate-phase-sequence.test.ts": "56f898078d08b85172a88ac102d6410315897a24afa452872bcec7357d84d3fb",
+    "tests/validate-handoff-schema.test.ts": "967c502dc7214129bbd1ea2a0395cb39178af426c39183929e366bd7cd3524d1",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
