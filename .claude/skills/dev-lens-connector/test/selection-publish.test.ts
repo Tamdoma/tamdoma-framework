@@ -119,3 +119,18 @@ test('loop-round gallery retains final.html as the canonical artifact', (): void
     expect(html).not.toContain('href="./variant-01-a.html"');
   });
 });
+
+test('dependency closure includes a copied module static src assignment', (): void => {
+  withFixture((root: string): void => {
+    const source: string = join(root, 'outside');
+    const variants: string = join(root, 'mockups');
+    mkdirSync(variants);
+    write(join(source, 'index.html'), '<script type="module" src="js/app.js"></script><img id="hero">');
+    write(join(source, 'js/app.js'), 'document.querySelector("#hero").src = "../assets/logo.svg?v=2#hero";');
+    write(join(source, 'assets/logo.svg'), '<svg/>');
+    const imported: ImportResult = stageImport(join(source, 'index.html'), source, variants);
+    const deps: Array<{ path: string; sha256: string }> = selectedArtifactDeps(variants, relative(variants, imported.artifactAbs));
+    expect(deps.map((file): string => file.path)).toEqual(['assets/logo.svg', 'js/app.js'].map((file): string => relative(variants, join(imported.snapshotDir, file))));
+    expect(readFileSync(join(imported.snapshotDir, 'assets/logo.svg'), 'utf8')).toBe('<svg/>');
+  });
+});
