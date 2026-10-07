@@ -271,11 +271,12 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
     inputs: {
       output_path: '/' + OUTPUT_REL + '/',
       component_library_path: '/' + SCRATCH_REL + '/component-library',
+      component_map: '/' + SCRATCH_REL + '/component-library/_component-map.json',
       content_path: '/' + SCRATCH_REL + '/content',
       ia_path: '/' + SCRATCH_REL + '/ia/ia.md',
       design_system_path: '/' + SCRATCH_REL + '/design-system',
     },
-    verified_inputs: ['output_path', 'component_library_path', 'content_path', 'ia_path', 'design_system_path'],
+    verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'design_system_path'],
     outputs: {
       deliverable_dir: '/' + OUTPUT_REL + '/',
       log_path: logRel,
