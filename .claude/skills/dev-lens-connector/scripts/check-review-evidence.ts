@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { localAssetRefs } from './stage-publish-set';
 import { readActiveSet, selectedArtifactDeps } from '../../_shared/scripts/active-set';
+import { MockupDependencyError, mockupDependencyFiles } from '../../_shared/scripts/mockup-dependencies';
 import { specPath } from '../../../hooks/infrastructure/paths';
 
 const USAGE = 'Usage: bun check-review-evidence.ts --variants-dir <dir> --publish-dir <dir> --summary <summary.json> --round <n> [--state <state.md>]';
@@ -151,6 +152,12 @@ if (import.meta.main) {
     if (selection.selected_artifact_hash !== '' && artifact.hash !== selection.selected_artifact_hash) {
       halt('REVIEW_EVIDENCE_STALE', 'selected artifact ' + artifact.path + ' sha256 ' + artifact.hash
         + ' differs from selected_artifact_hash ' + selection.selected_artifact_hash);
+    }
+    try {
+      mockupDependencyFiles(join(variantsDir, artifact.path), variantsDir);
+    } catch (error) {
+      if (error instanceof MockupDependencyError) halt('REVIEW_EVIDENCE_STALE', error.message);
+      throw error;
     }
     const live = new Map([[artifact.path, artifact.hash], ...selectedArtifactDeps(variantsDir, artifact.path).map((dep) => [dep.path, dep.sha256] as const)]);
     const stale: string[] = [];

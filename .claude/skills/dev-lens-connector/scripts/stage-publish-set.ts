@@ -9,8 +9,9 @@
  * never staged. The staged directory is the Step 3 <publish_dir>.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, extname, join, resolve, sep } from 'node:path';
-import { selectedArtifactDeps, readActiveSet } from '../../_shared/scripts/active-set';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { readActiveSet } from '../../_shared/scripts/active-set';
+import { mockupDependencyFiles } from '../../_shared/scripts/mockup-dependencies';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
@@ -113,7 +114,7 @@ if (import.meta.main) {
   for (const file of ['index.html', ...htmlFiles]) {
     const refs = file === 'index.html'
       ? localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), variantsDir, variantsDir)
-      : { staged: selectedArtifactDeps(variantsDir, file).map((dep) => dep.path), skipped: [] };
+      : { staged: mockupDependencyFiles(join(variantsDir, file), variantsDir).filter((path) => path !== join(variantsDir, file)).map((path) => relative(variantsDir, path)), skipped: [] };
     // The gallery's HTML refs are variant links already covered by intent;
     // only its non-HTML assets (e.g. a presentation logo) are staged.
     const stagedRefs = file === 'index.html' ? refs.staged.filter((rel) => !rel.toLowerCase().endsWith('.html')) : refs.staged;

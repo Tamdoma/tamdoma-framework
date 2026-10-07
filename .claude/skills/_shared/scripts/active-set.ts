@@ -13,7 +13,7 @@ import { load as loadYaml } from 'js-yaml';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { specPath } from '../../../hooks/infrastructure/paths';
 import { resolveRepoPathField } from '../libraries/repo-paths';
-import { mockupDependencyFiles } from './mockup-dependencies';
+import { readMockupDependencies, type MockupDependency } from './mockup-dependencies';
 
 export type ActiveProvenance = 'planned' | 'operator';
 export interface ActiveArtifact {
@@ -139,9 +139,9 @@ export function readActiveSet(args: { variantsDir: string; assignmentsPath?: str
 export function selectedArtifactDeps(variantsDir: string, artifactPath: string): Array<{ path: string; sha256: string }> {
   const root: string = resolve(resolveRepoPathField(variantsDir));
   const htmlPath: string = resolveArtifactAbs(root, artifactPath);
-  return mockupDependencyFiles(htmlPath, root)
-    .filter((file: string): boolean => file !== htmlPath)
-    .map((file: string): { path: string; sha256: string } => ({ path: normalizeSlashes(relative(root, file)), sha256: sha256File(file) }));
+  return readMockupDependencies(htmlPath, root)
+    .filter((dependency: MockupDependency): boolean => dependency.status === 'present' && dependency.path !== htmlPath)
+    .map((dependency: MockupDependency): { path: string; sha256: string } => ({ path: normalizeSlashes(relative(root, dependency.path)), sha256: sha256File(dependency.path) }));
 }
 
 const usage = 'usage: active-set.ts --variants-dir <dir> [--assignments <yaml>] [--state <state.md>]';

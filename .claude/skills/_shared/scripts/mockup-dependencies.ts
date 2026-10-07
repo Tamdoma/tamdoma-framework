@@ -40,28 +40,45 @@ function references(file: string): string[] {
   return [...refs];
 }
 
-export function mockupDependencyFiles(entry: string, root: string): string[] {
+export interface MockupDependency {
+  path: string;
+  status: 'present' | 'missing' | 'outside';
+}
+
+export function readMockupDependencies(entry: string, root: string): MockupDependency[] {
   const absoluteRoot: string = resolve(root);
   const realRoot: string = realpathSync(absoluteRoot);
-  const files: Set<string> = new Set<string>();
+  const files: Map<string, MockupDependency> = new Map<string, MockupDependency>();
   const visit = (file: string): void => {
+    if (files.has(file)) return;
     if (!(file === absoluteRoot || file.startsWith(absoluteRoot + sep))) {
-      throw new MockupDependencyError('ESCAPE', file + ' resolves outside ' + absoluteRoot);
+      files.set(file, { path: file, status: 'outside' });
+      return;
     }
     if (!existsSync(file) || !statSync(file).isFile()) {
-      throw new MockupDependencyError('UNRESOLVED', 'missing required local file ' + file);
+      files.set(file, { path: file, status: 'missing' });
+      return;
     }
     const realFile: string = realpathSync(file);
     if (!(realFile === realRoot || realFile.startsWith(realRoot + sep))) {
-      throw new MockupDependencyError('ESCAPE', file + ' resolves outside ' + realRoot);
+      files.set(file, { path: file, status: 'outside' });
+      return;
     }
-    if (files.has(file)) return;
-    files.add(file);
+    files.set(file, { path: file, status: 'present' });
     for (const ref of references(file)) {
       const clean: string = ref.split(/[?#]/)[0];
       if (clean !== '') visit(clean.startsWith('/') ? resolve(absoluteRoot, '.' + clean) : resolve(dirname(file), clean));
     }
   };
   visit(resolve(entry));
-  return [...files].sort();
+  return [...files.values()].sort((left: MockupDependency, right: MockupDependency): number => left.path.localeCompare(right.path));
+}
+
+export function mockupDependencyFiles(entry: string, root: string): string[] {
+  const dependencies: MockupDependency[] = readMockupDependencies(entry, root);
+  const invalid: MockupDependency | undefined = dependencies.find((dependency: MockupDependency): boolean => dependency.status !== 'present');
+  if (invalid !== undefined) {
+    throw new MockupDependencyError(invalid.status === 'outside' ? 'ESCAPE' : 'UNRESOLVED', invalid.path + ' is ' + invalid.status + ' under ' + root);
+  }
+  return dependencies.map((dependency: MockupDependency): string => dependency.path);
 }
