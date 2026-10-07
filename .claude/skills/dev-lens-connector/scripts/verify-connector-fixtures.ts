@@ -736,8 +736,10 @@ function stage(fixture: PublishFixture, round: number): { status: number | null;
   return runConnectorScript('stage-publish-set.ts', ['--variants-dir', fixture.dir, '--round', String(round), '--out', fixture.outDir]);
 }
 
-function evidence(fixture: PublishFixture, round: number): { status: number | null; stdout: string; stderr: string } {
-  return runConnectorScript('check-review-evidence.ts', ['--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)]);
+function evidence(fixture: PublishFixture, round: number, statePath?: string): { status: number | null; stdout: string; stderr: string } {
+  const args = ['--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)];
+  if (statePath !== undefined) args.push('--state', statePath);
+  return runConnectorScript('check-review-evidence.ts', args);
 }
 
 function expectHaltProcess(result: { status: number | null; stderr: string }, code: string, contains: string[]): string[] {
@@ -876,6 +878,86 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
   }
 }
 
+// --- Selection freshness cases (connectors/publish Step 2.6, round-1 selection record) ---
+
+// Summary over the staged bytes as they currently exist (post-tamper): keeps
+// the staged-vs-summary comparison satisfied so only the selection-hash check
+// can call the staged artifact stale.
+function writeSelectedSummary(fixture: PublishFixture): void {
+  const sharedAssets = ['assets/logo.svg', 'assets/style.css'].map((path) => ({ path, sha256: sha256Hex(join(fixture.outDir, path)) }));
+  writeFileSync(fixture.summaryPath, JSON.stringify({
+    schema: 'variant-review-summary-v1',
+    accepted: true,
+    variants: fixture.variantFiles.map((file, index) => ({
+      id: 'variant-0' + (index + 1),
+      file,
+      files: [{ path: file, sha256: sha256Hex(join(fixture.outDir, file)) }, ...sharedAssets],
+      p1: 'pass',
+      p2: 'distinct',
+      repair: 'none',
+      evidence: '_variant-review/variant-0' + (index + 1) + '.json'
+    })),
+    recheck: { repaired: null, p1: [], p2: [] }
+  }));
+}
+
+function writeSelectionState(fixture: PublishFixture, selectedFile: string): string {
+  const statePath = join(fixture.dir, 'state.md');
+  const hash = sha256Hex(join(fixture.dir, selectedFile));
+  writeFileSync(statePath, [
+    '---',
+    'selected_artifact_path: ' + selectedFile,
+    'selected_artifact_hash: ' + hash,
+    'selection_log:',
+    '  - words: "fixture pick"',
+    '    date: "2026-10-07"',
+    '    source: "operator"',
+    '---',
+    ''
+  ].join('\n'));
+  return statePath;
+}
+
+function recordSelectionFreshnessCases(record: RecordCase): void {
+  const cleanSelected = createPublishFixture();
+  try {
+    writeSummary(cleanSelected, true);
+    const statePath = writeSelectionState(cleanSelected, 'variant-01-alpha.html');
+    const staged = stage(cleanSelected, 1);
+    const checked = evidence(cleanSelected, 1, statePath);
+    record('publish-evidence-selection-clean', [
+      ...failureIf(staged.status !== 0, 'staging exited ' + String(staged.status) + ': ' + staged.stderr),
+      ...failureIf(checked.status !== 0, 'evidence check exited ' + String(checked.status) + ': ' + checked.stderr)
+    ]);
+  } finally {
+    rmSync(cleanSelected.dir, { recursive: true, force: true });
+  }
+
+  const tamperedArtifact = createPublishFixture();
+  try {
+    const statePath = writeSelectionState(tamperedArtifact, 'variant-01-alpha.html');
+    stage(tamperedArtifact, 1);
+    writeFileSync(join(tamperedArtifact.outDir, 'variant-01-alpha.html'), '<!doctype html><html><body>edited after selection</body></html>');
+    // Re-reviewed summary hashes the tampered bytes, so only the recorded
+    // selected_artifact_hash can still call the staged artifact stale.
+    writeSelectedSummary(tamperedArtifact);
+    record('publish-evidence-selection-tampered-artifact', expectHaltProcess(evidence(tamperedArtifact, 1, statePath), 'REVIEW_EVIDENCE_STALE', ['variant-01-alpha.html']));
+  } finally {
+    rmSync(tamperedArtifact.dir, { recursive: true, force: true });
+  }
+
+  const tamperedAsset = createPublishFixture();
+  try {
+    writeSummary(tamperedAsset, true);
+    const statePath = writeSelectionState(tamperedAsset, 'variant-01-alpha.html');
+    stage(tamperedAsset, 1);
+    writeFileSync(join(tamperedAsset.outDir, 'assets', 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg">tampered</svg>');
+    record('publish-evidence-selection-tampered-asset', expectHaltProcess(evidence(tamperedAsset, 1, statePath), 'REVIEW_EVIDENCE_STALE', ['assets/logo.svg']));
+  } finally {
+    rmSync(tamperedAsset.dir, { recursive: true, force: true });
+  }
+}
+
 function recordReviewStateCase(record: RecordCase): void {
   const tempDir = mkdtempSync(join(tmpdir(), 'lens-review-state-'));
   try {
@@ -996,6 +1078,7 @@ async function run(): Promise<void> {
     recordGalleryMaterializationCase(record, gallery.variantFiles);
   });
   await guard('staging-and-evidence-cases', () => recordStagingAndEvidenceCases(record));
+  await guard('selection-freshness-cases', () => recordSelectionFreshnessCases(record));
   await guard('review-state-case', () => recordReviewStateCase(record));
   await guard('halt-inventory-case', () => recordHaltInventoryCase(record));
   reportResults(results);

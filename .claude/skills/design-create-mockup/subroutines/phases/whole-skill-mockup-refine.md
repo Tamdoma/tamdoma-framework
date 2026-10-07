@@ -9,7 +9,7 @@ inputs:
   required:
     - key: chosen_variant_path
       type: path
-      description: "Path to the client-chosen variant HTML (round 1) or the prior final.html (round N re-entry)"
+      description: "Path to the client-chosen variant HTML (round 1) or the prior final.html (round N re-entry). On round 1 the caller resolves this from the selection record (selected_artifact_path in workspace state) when one is recorded; the subroutine receives the resolved path either way"
     - key: annotations_path
       type: path
       description: "Path to the pulled Lens annotation snapshot JSON (annotations.latest.json shape)"

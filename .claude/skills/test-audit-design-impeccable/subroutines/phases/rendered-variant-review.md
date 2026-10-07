@@ -61,7 +61,7 @@ Run:
 bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --variants-dir <variants_dir> --plan <assignments_path> --out [output_path]/_variant-review/
 ```
 
-The script writes `variant-NN.json` plus `variant-NN-360.png` and `variant-NN-1440.png` per top-level `variant-*.html`. The JSON holds measured fields only; this phase owns every verdict.
+The script reviews the active set — the declared plan's variants, or only the recorded selection when workspace state holds one (`--state`, default `.spec/orchestrator/state.md`). It writes `variant-NN.json` plus `variant-NN-360.png` and `variant-NN-1440.png` per measured artifact, and a `missing_output: true` JSON for an artifact the set declares but the directory lacks. The JSON holds measured fields only; this phase owns every verdict.
 
 When the script exits non-zero with `BROWSER_UNAVAILABLE`, end `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` with no findings.json, no emit, and no repairs file written. Missing browser evidence is never a pass.
 
@@ -70,6 +70,8 @@ When the script exits non-zero with `BROWSER_UNAVAILABLE`, end `HALT: VALIDATION
 Judge each variant from its `variant-NN.json` at both viewports. Inspect the screenshots and the variant HTML source when the measured fields are not enough for a judgment.
 
 P1 fails a variant on any of:
+
+- `missing_output: true` in the evidence JSON (the active set declares an artifact that was never written).
 
 - `viewports.360.overflow_x_px` or `viewports.1440.overflow_x_px` greater than 0 (unreadable layout).
 - `console_errors` non-empty.
@@ -139,7 +141,7 @@ Validate the written summary with `bun .claude/skills/test-audit-design-impeccab
 
 ### Step 7: Findings, revised briefs, and repairs emit
 
-Only a validated summary reaches this step. Findings derive from the summary verdicts, one entry per variant:
+Only a validated summary reaches this step. Findings and repairs emit only for artifacts in the active set — never for stray files or unselected variants. Findings derive from the summary verdicts, one entry per variant:
 
 | summary verdict | finding kind | items | spec_path |
 |---|---|---|---|
