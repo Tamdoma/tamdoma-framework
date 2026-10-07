@@ -113,7 +113,7 @@ function stemOf(file) {
 
 async function reviewVariant(browser, serverPort, requests, variantsDir, file, outDir, plan) {
   const stem = stemOf(file);
-  const url = 'http://127.0.0.1:' + serverPort + '/' + encodeURIComponent(file);
+  const url = 'http://127.0.0.1:' + serverPort + '/' + file.split('/').map(encodeURIComponent).join('/');
   const requestBase = requests.length;
   const captures = {};
   for (const width of VIEWPORTS) {
