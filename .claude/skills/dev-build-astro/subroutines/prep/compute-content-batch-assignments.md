@@ -75,17 +75,26 @@ batches:
 
 When `offer_slug` is absent, `output_dir` is omitted, `manifest.yaml` writes to `output_path`, and every path in this document is unchanged.
 
-### Step 1: Enumerate and Classify Page Routes
+### Step 1: Resolve Family Membership
 
-Discover all pages needing content extraction, then classify each into one of three classes:
+Family membership is decided only by the family-membership resolver — never by writer `page_type`, IA `pageType`, folder names, or data files. When `composition_maps_path` is provided, run:
 
-1. If `composition_maps_path` provided:
-   - Read `custom/*.json` files → `custom` pages (agent extraction)
-   - Read `templates/*.json` files → `family` pages (script extraction). Each `templates/[type].json` defines one family named `[type]`; group every page of that template type under its family name.
-   - Pages with no composition map → `secondary` (agent extraction as a single prose block)
-2. If `writer_content_path` provided:
-   - Read `manifest.yaml` → extract all page entries with `status: complete`; classify each by its `page_type` against the template types found above (`custom`/`family`/`secondary`)
-3. Fallback: extract page routes from `component_map` and classify as `custom`
+```
+bun .claude/skills/_shared/scripts/family-membership.ts check \
+  --compositions <composition_maps_path> \
+  --writer-manifest <writer_content_path>/manifest.yaml \
+  --secondary <unit-id list file>
+```
+
+- `--compositions`: the composition maps directory. Custom compositions and template composition `pages[]` lists are read here.
+- `--writer-manifest`: the writer `manifest.yaml` under `writer_content_path`; its `units[]` array is the census every page resolves against.
+- `--secondary`: a file of unit IDs sourced from the page-planner plan YAML `secondary_pages.pages`.
+
+Exit 0: parse stdout `{families: {type: [unit_id...]}, custom: [...], secondary: [...]}` and classify each writer unit: member of a `families` entry → `family` (with the family name); in `custom` → `custom`; in `secondary` → `secondary`. Exit 1: HALT and report the named errors to their producers (`FAMILY_MEMBER_NO_WRITER_PAGE`, `UNASSIGNED_PAGE`, `UNIT_NO_ARTIFACT_NO_ASSIGNMENT`, `PAGE_IN_TWO_FAMILIES`, `CUSTOM_AND_FAMILY`, `DUPLICATE_UNIT_ID`, `DUPLICATE_ROUTE`, `EMPTY_FAMILY`) — the run does not proceed on a partial assignment.
+
+When `writer_content_path` is provided, read `manifest.yaml` and join each `units[]` entry to the resolved sets by `unit_id` (slug) to carry `route`, `path`, and `status` onto the classified item. This join supplies attributes only; the resolver output is the sole membership source.
+
+Fallback: when `composition_maps_path` is absent, extract page routes from `component_map` and classify as `custom`.
 
 Collect into a list with `page_id` (slug), `page_class` (`custom`/`family`/`secondary`), and `family` (template type name, family pages only) per item.
 
@@ -145,7 +154,7 @@ rounds:
     units_in_round: [A]
 ```
 
-`script_families` maps each family name to its page slugs — the work list `scripts/extract-template-family.ts` consumes, one run per family. `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
+`script_families` maps each family name to its resolved member unit_ids from the resolver `families` output — the work list `scripts/extract-template-family.ts` consumes, one run per family. The extractor takes `--members <json file>` carrying that resolved member list plus `--writer-manifest`; it no longer scans `page_type` frontmatter to find members. `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
 
 Example: a site with three families (services, locations, industries) and one CUSTOM page (homepage) yields one agent extraction unit (`homepage`) and one representative review unit per family (`services-plumbing`, `locations-harrison`, `industries-restaurants`) — four agent units in one batch, plus three `script_families` entries.
 
@@ -237,8 +246,8 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 ## Validation Checklist
 
 - [ ] `navigation.json` and `site-chrome.json` consumed as inputs (absence reported, no phase-gate HALT)
-- [ ] Every page classified `custom`, `family`, or `secondary`
-- [ ] `script_families` maps each family name to its page slugs
+- [ ] Every page classified `custom`, `family`, or `secondary` from the `family-membership.ts check` resolver output (never `page_type`, IA `pageType`, folder names, or data files)
+- [ ] `script_families` maps each family name to its resolved member unit_ids from the resolver `families` output
 - [ ] `_content-batch-assignments.candidate.yaml` staged under `.spec/` and published as `_content-batch-assignments.yaml` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering agent units only, each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`context_paths`/`status`
 - [ ] Every manifest unit's `context_paths` names its composition map by class (`custom/<page_id>.json`, `templates/<family>.json`, none for `secondary`), plus `meta-lookup.json` only when that file exists on disk — `context_paths: []` when no entry applies

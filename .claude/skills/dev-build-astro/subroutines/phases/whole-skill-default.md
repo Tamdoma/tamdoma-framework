@@ -155,10 +155,10 @@ Documentation only; execute the process below inline.
 5.4 Polish/verification
 ```
 
-**pageType Branching:**
-- `CUSTOM` pages -> read composition JSON from `composition_maps_path/custom/[slug].json`, use specified components in specified order. **Each CUSTOM page gets its own `.astro` file.**
-- Named template types -> read template composition from `composition_maps_path/templates/[type].json`, use `[slug].astro` with Content Collections
-- `SECONDARY` pages -> prose wrapper (minimal chrome + markdown content)
+**Membership branching** (classes come from `family-membership.ts check`, never from `pageType`):
+- Resolved `custom` members -> read composition JSON from `composition_maps_path/custom/[slug].json`, use specified components in specified order. **Each CUSTOM page gets its own `.astro` file.**
+- Resolved members of a named template family -> read template composition from `composition_maps_path/templates/[type].json`, use `[slug].astro` with Content Collections emitting exactly that family's `pages[]` members
+- Resolved `secondary` members -> prose wrapper (minimal chrome + markdown content)
 
 > **VIOLATION: CUSTOM pages in slug routes.** NEVER use `[slug].astro` or `[...slug].astro` for CUSTOM pages. Each CUSTOM page has a unique composition and MUST receive a dedicated page file. Collapsing CUSTOM pages into a shared dynamic route causes data key mismatches, empty sections, and rendering failures. See the Page File Strategy Gate in the [page-assembly subroutine](page-assembly.md). Enforced by Check 18 in the architecture verifier.
 
@@ -355,19 +355,20 @@ Extract all content from mockup to JSON data files:
 
 #### Step 2: Scan Content Structure
 
-1. Read `manifest.yaml` and treat it as the single source of truth
-2. For each `pages[]` entry:
-   - Resolve the page markdown path: `writer_content_path + pages[].path`
-   - Require `pages[].route` OR frontmatter `route` (do not infer routes from folder names)
-   - Record `slug`, `page_type`, `route`, and absolute markdown path
-3. Process *all* pages in the manifest, regardless of `page_type`
+1. Read `manifest.yaml` and treat its `units[]` array as the single source of truth — the census every page resolves against
+2. For each `units[]` entry:
+   - Resolve the page markdown path: `writer_content_path + units[].path`
+   - Require `units[].route` OR frontmatter `route` (do not infer routes from folder names)
+   - Record `unit_id`, `route`, and absolute markdown path
+3. Resolve each unit's membership class (`custom` / `families` / `secondary`) through `family-membership.ts check` — `--compositions` is `composition_maps_path`, `--writer-manifest` is this `manifest.yaml`, `--secondary` is the planner `secondary_pages.pages` unit-ID list. Writer `unit_type`, frontmatter `page_type`, IA `pageType`, folder names, and data files never decide membership
+4. Process *all* units in the manifest census, whatever class the resolver assigned
 
 **Example manifest entry:**
 ```yaml
-pages:
-  - slug: exhaust-fan-installation
+units:
+  - unit_id: exhaust-fan-installation
+    unit_type: service-page
     path: service-pages/exhaust-fan-installation.md
-    page_type: service
     route: /services/exhaust-fan-installation/
     status: complete
 ```
@@ -505,7 +506,7 @@ Create one module per page/slug; DO NOT create a centralized `services.ts`.
 ```
 src/data/services/
   _types.ts          # shared types (Markdown, ServicePageContent)
-  _registry.ts       # lists slugs + loads one slug's module via import.meta.glob
+  _registry.ts       # resolves members from the composition pages[] + loads one slug's module via import.meta.glob
   exhaust-fan-installation.ts
   lighting-installation.ts
 ```
@@ -546,17 +547,19 @@ export interface ServicePageContent {
 }
 ```
 
-**_registry.ts (per-page loader using import.meta.glob):**
+**_registry.ts (per-page loader bound to the resolved member list):**
 
 ```typescript
 // src/data/services/_registry.ts
+// MEMBERS is the family's resolved member unit_ids — the template
+// composition's pages[] via family-membership.ts check. Folder globs and
+// data files never add members.
+const MEMBERS = ['exhaust-fan-installation', 'lighting-installation'];
+
 const modules = import.meta.glob('./*.ts');
 
 export function listServiceSlugs(): string[] {
-  return Object.keys(modules)
-    .filter((p) => !p.endsWith('/_types.ts') && !p.endsWith('/_registry.ts'))
-    .map((p) => p.replace('./', '').replace(/\.ts$/, ''))
-    .sort();
+  return [...MEMBERS].sort();
 }
 
 export async function loadServiceBySlug(slug: string) {
@@ -896,6 +899,7 @@ import Layout from '../../layouts/Layout.astro';
 import { listServiceSlugs, loadServiceBySlug } from '../../data/services/_registry';
 
 export async function getStaticPaths() {
+  // Resolved member list only — never enumerate the data folder.
   return listServiceSlugs().map((slug) => ({ params: { slug } }));
 }
 
