@@ -19,7 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
-import { loadWriterManifest } from '../../_shared/scripts/family-membership';
+import { loadWriterManifest, type WriterManifest } from '../../_shared/scripts/family-membership';
 import {
   SECTION_SHAPE_BY_ROLE,
   type SectionRole,
@@ -736,7 +736,7 @@ function discoverPages(args: CliArgs): WriterPage[] {
   if (!existsSync(args.writerManifest)) {
     halt('INVALID_INPUT', `--writer-manifest file not found: ${args.writerManifest}`);
   }
-  let manifest;
+  let manifest: WriterManifest;
   try {
     manifest = loadWriterManifest(args.writerManifest);
   } catch (e) {
