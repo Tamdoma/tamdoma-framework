@@ -21,6 +21,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
+import { getSystemErrorName } from 'util';
 
 // Fixed trusted path per design 36a. Trust was accepted by the operator once;
 // path-keyed, it holds across whole-folder rebuilds.
@@ -43,51 +45,28 @@ export class DirtyWorktreeError extends Error {
   }
 }
 
-// The whole-folder rebuild is destructive to any other run against the same
-// consumer, so the build is serialized on a PID lock beside the consumer,
-// held until process exit: a concurrent run waits for the holder's session
-// to finish instead of wiping the consumer mid-session (and this process's
-// own rebuild likewise waits on a live run).
-let mutexLock: string | null = null;
-
-function pidAlive(lock: string): boolean {
-  const pidFile = path.join(lock, 'pid');
-  if (!fs.existsSync(pidFile)) return false;
-  const pid = Number(fs.readFileSync(pidFile, 'utf8').trim());
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
+type ConsumerLockApi = Library<{
+  flock: { args: [FFIType.i32, FFIType.i32]; returns: FFIType.i32 };
+  __errno_location: { args: []; returns: FFIType.ptr };
+}>;
 
 function acquireConsumerMutex(consumerRoot: string): void {
-  const lock = consumerRoot + '.lock';
+  const lock: string = consumerRoot + '.flock';
   fs.mkdirSync(path.dirname(lock), { recursive: true });
-  for (;;) {
-    try {
-      fs.mkdirSync(lock);
-      fs.writeFileSync(path.join(lock, 'pid'), String(process.pid));
-      break;
-    } catch {
-      // EEXIST: wait on a live holder; a stale or half-created lock is
-      // removed only after a grace re-read lets a just-created lock write
-      // its pid.
-      if (pidAlive(lock)) {
-        Bun.sleepSync(5000);
-        continue;
-      }
-      Bun.sleepSync(2000);
-      if (pidAlive(lock)) continue;
-      fs.rmSync(lock, { recursive: true, force: true });
-    }
-  }
-  mutexLock = lock;
-  process.once('exit', () => {
-    if (mutexLock === lock) fs.rmSync(lock, { recursive: true, force: true });
+  const descriptor: number = fs.openSync(lock, 'a', 0o600);
+  const native: ConsumerLockApi = dlopen('libc.so.6', {
+    flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+    __errno_location: { args: [], returns: FFIType.ptr },
   });
+  const result: number = native.symbols.flock(descriptor, 2);
+  const errorCode: number = result === 0 ? 0 : read.i32(native.symbols.__errno_location() as Pointer);
+  native.close();
+  if (result !== 0) {
+    fs.closeSync(descriptor);
+    throw new Error('consumer-lock: flock failed for ' + lock + ': ' + getSystemErrorName(-errorCode));
+  }
+  // Keep the inode and descriptor for the full run; the kernel releases on exit, including SIGKILL.
+  process.once('exit', (): void => fs.closeSync(descriptor));
 }
 
 export class ConsumerTrustError extends Error {
@@ -198,7 +177,7 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
   // the operator action, not a deleted consumer.
   checkConsumerTrust(consumerRoot, options.claudeJsonPath);
 
-  // Whole-folder delete, serialized on the PID lock. Never '.spec' alone:
+  // Whole-folder delete, serialized on the OS lock. Never '.spec' alone:
   // the consumer's own deny rules block it and trust is keyed by the folder
   // path, so a full rebuild is safe.
   acquireConsumerMutex(consumerRoot);
