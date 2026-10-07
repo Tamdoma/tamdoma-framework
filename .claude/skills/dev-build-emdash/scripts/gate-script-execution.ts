@@ -5,7 +5,7 @@
  *
  * The gate first probes the verifier without --base-url. A noop verdict
  * (no analytics config or no container) returns 0 with no server. Any
- * other pass, or a missing dist (write-profile moved it to dist-static/),
+ * other pass, or a build with no HTML,
  * starts the project through kit startLocalEmDash, waits for the origin,
  * runs the verifier with --base-url, then stops the server. Probe
  * failures that a live origin cannot fix (unsupported provider,
@@ -126,7 +126,6 @@ async function main(argv: string[]): Promise<number> {
   }
   const needsLive =
     probe.status === 0 ||
-    probeOut.includes("DIST_ROOT_") ||
     probeOut.includes("SCRIPT_EXECUTION_NO_HTML");
   if (!needsLive) {
     process.stdout.write(probe.stdout?.toString() ?? "");

@@ -239,6 +239,16 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     return exitCode;
   };
 
+  const asserted = assertDistRoot(projectPath, distRoot);
+  if (asserted.error) {
+    return finish(
+      baseReport({ verdict: 'fail', reason: asserted.error.code }),
+      1,
+      `${asserted.error.code}: ${asserted.error.message}`
+    );
+  }
+  const distPath = asserted.distRoot;
+
   if (!analyticsConfigPath) {
     return finish(
       baseReport({ verdict: 'noop', reason: 'no analytics_config_path provided' }),
@@ -286,7 +296,6 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     );
   }
 
-  let distPath = null;
   let baseOrigin = null;
   let htmlFiles;
   if (baseUrl) {
@@ -302,15 +311,6 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       );
     }
   } else {
-    const asserted = assertDistRoot(projectPath, distRoot);
-    if (asserted.error) {
-      return finish(
-        baseReport({ provider: container.type, id, verdict: 'fail', reason: asserted.error.code }),
-        1,
-        `${asserted.error.code}: ${asserted.error.message}`
-      );
-    }
-    distPath = asserted.distRoot;
 
     htmlFiles = listHtmlFiles(distPath).sort();
     if (htmlFiles.length === 0) {
@@ -515,7 +515,7 @@ if (parsed.selfTest) {
       process.exit(1);
     });
 } else {
-  const distRootError = parsed.baseUrl ? null : parsedDistRoot.error;
+  const distRootError = parsedDistRoot.error;
   if (distRootError) {
     console.error(`${distRootError.code}: ${distRootError.message}`);
     process.exit(1);
