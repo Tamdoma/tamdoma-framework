@@ -17,6 +17,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { test, expect } from 'bun:test';
+import { load } from 'js-yaml';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
@@ -609,6 +610,21 @@ test('batch handoff subject_identity renders after Docs declarations; absent fie
   const r3 = run(['dev-assemble-batch', wrongShape]);
   expect(r3.code === 0, 'expected exit 0, got ' + r3.code + ': ' + r3.stderr).toBeTruthy();
   expect(!sectionTitles(r3.stdout).includes('## Subject identity'), 'Subject identity rendered for non-array field').toBeTruthy();
+});
+
+test('batch subject identity preserves unavailable version and API revision without inventing values', () => {
+  const subjects = [
+    { name: 'astro', resolution: 'installed', links: ['https://docs.astro.build'], unavailable: ['version'] },
+    { name: 'google-analytics ga4', resolution: 'planned', links: ['https://developers.google.com/analytics'], unavailable: ['api_revision'] },
+  ];
+  const handoff: string = writeHandoff({
+    subject_identity: subjects,
+    work: { items: [{ unit_id: 'p1', unit_type: 'page', path: '/a.md', spec_path: '/s.yaml', output_path: '/o.md' }] },
+  });
+  const result: RunResult = run(['dev-assemble-batch', handoff]);
+  expect(result.code, result.stderr).toBe(0);
+  const section: string = result.stdout.split('## Subject identity\n\n')[1].split('\n---')[0];
+  expect(load(section)).toEqual(subjects);
 });
 
 test('batch mode missing mapped file exits non-zero', () => {
