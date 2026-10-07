@@ -623,6 +623,18 @@ async function selfTest(): Promise<number> {
         && rootReport.findings.every((finding) => finding.state === 'fail' && finding.ratio === 1),
       'exit ' + rootRun.code + ', findings ' + JSON.stringify(rootReport.findings));
 
+    const opacityProject = path.join(tmp, 'project-ancestor-opacity');
+    const opacityDist = path.join(opacityProject, 'built');
+    writeFile(opacityProject, '.build-published.json', JSON.stringify(ORIGIN));
+    writeFile(opacityDist, '.build-origin.json', JSON.stringify(ORIGIN));
+    writeFile(opacityDist, 'index.html', '<!doctype html><html><body style="background:white"><div style="opacity:.1"><p style="background:white;color:black">Ancestor opacity contrast</p></div></body></html>');
+    const opacityRun = await captureRun([opacityProject, '--dist-root', opacityDist]);
+    const opacityReport = JSON.parse(fs.readFileSync(path.join(opacityProject, REPORT_NAME), 'utf8')) as Report;
+    failures += expectCase('collector/ancestor-opacity',
+      opacityRun.code === 0 && opacityReport.findings.length === VIEWPORTS.length
+        && opacityReport.findings.every((finding) => finding.state === 'unresolved' && finding.reason?.includes('opacity')),
+      'exit ' + opacityRun.code + ', findings ' + JSON.stringify(opacityReport.findings));
+
     if (failures === 0) process.stdout.write('[PASS] text-contrast self-test verified\n');
     return failures === 0 ? 0 : 1;
   } finally {
