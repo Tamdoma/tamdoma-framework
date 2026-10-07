@@ -127,8 +127,8 @@ batches:
 
 test('write-batch repair handoff validates', () => {
   writeFixture('wb/out/service-pages/u1.md', '# u1 needs repair\n');
-  writeFixture('wb/repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-wb.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('wb/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -142,7 +142,7 @@ repairs:
     line: 12
 `);
   const dir = path.join(fixtureRoot, 'wb/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/wb/repairs.yaml', dir, 'wbrp', '.spec/testing/logs/write-batch', 'write-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-wb.yaml', dir, 'wbrp', '.spec/testing/logs/write-batch', 'write-batch');
   expect(r.code === 0, 'write-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
   const u = items.find((i) => i.unit_id === 'wbr1');
@@ -215,8 +215,8 @@ units:
 
 test('dev-extract-batch repair handoff validates', () => {
   writeFixture('dx/out/data/p1.json', '{ "unit": "dx1", "broken": true }\n');
-  writeFixture('dx/repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-dx.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('dx/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -232,7 +232,7 @@ repairs:
   - field: title
 `);
   const dir = path.join(fixtureRoot, 'dx/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/dx/repairs.yaml', dir, 'dxrp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-dx.yaml', dir, 'dxrp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
   expect(r.code === 0, 'dev-extract-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
   const u = items.find((i) => i.unit_id === 'dxr1');
@@ -294,8 +294,8 @@ units:
 test('dev-extract-batch repair refuses an entry missing the context_paths key', () => {
   writeFixture('dxp/out/data/pr1.json', '{ "unit": "dxpr1", "broken": true }\n');
   writeFixture('dxp/specs/pr1.yaml', 'unit_id: dxpr1\n');
-  writeFixture('dxp/repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-dxp.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('dxp/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -308,7 +308,7 @@ repairs:
   - field: title
 `);
   const dir = path.join(fixtureRoot, 'dxp/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/dxp/repairs.yaml', dir, 'dxprp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-dxp.yaml', dir, 'dxprp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
   expect(r.code === 1, 'repair with an entry missing context_paths must exit 1: ' + r.stdout).toBe(true);
   expect(r.stderr.includes('mode repair missing required key context_paths'), 'stderr names the mode and missing key: ' + r.stderr).toBe(true);
   expect(r.stderr.includes('unit dxpr1'), 'stderr names the unit id: ' + r.stderr).toBe(true);
@@ -319,8 +319,8 @@ test('write-satellite-batch repair dispatches a dilutor_choice unit whose path d
   writeFixture('sc/specs/dilutor-choice-cycle-1-idea-d1.json', '{ "slug": "dilutor-choice-cycle-1-idea-d1" }\n');
   // The choice file the entry points at is absent on disk by construction:
   // that is the stale-choice case this repair exists for.
-  writeFixture('sc/repairs.yaml', `blueprint: satellite-network-v2
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-sc.yaml', `blueprint: satellite-network-v2
+output_dir: ${rootRef('sc/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -334,7 +334,7 @@ repairs:
   group: site-1
 `);
   const dir = path.join(fixtureRoot, 'sc/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/sc/repairs.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sc.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
   expect(r.code === 0, 'write-satellite-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
   const u = items.find((i) => i.unit_id === 'site-1/dilutor-choice-cycle-1-idea-d1');
@@ -353,8 +353,8 @@ repairs:
 
 test('write-satellite-batch repair still blocks a page unit whose path is missing', () => {
   writeFixture('sc/specs/page-01.json', '{ "slug": "page-01" }\n');
-  writeFixture('sc/repairs-page-missing.yaml', `blueprint: satellite-network-v2
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-sc-page-missing.yaml', `blueprint: satellite-network-v2
+output_dir: ${rootRef('sc/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -368,7 +368,7 @@ repairs:
   group: site-1
 `);
   const dir = path.join(fixtureRoot, 'sc/handoffs-repair-page');
-  const r = runRepair('.temp/batch-lane-fixtures-test/sc/repairs-page-missing.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sc-page-missing.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
   expect(r.code === 1, 'page repair with missing path must exit 1: ' + r.stdout).toBe(true);
   expect(r.stderr.includes('mode repair key path path not found'), 'stderr names the missing path: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -407,8 +407,8 @@ units:
 test('design-variant-batch repair handoff validates', () => {
   writeFixture('dv/out/variants/v1.html', '<html><body>v1</body></html>\n');
   writeFixture('dv/specs/v1-revised.md', '# revised variant brief v1\n');
-  writeFixture('dv/repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-dv.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('dv/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -426,7 +426,7 @@ repairs:
   - rule: no-dead-links
 `);
   const dir = path.join(fixtureRoot, 'dv/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/dv/repairs.yaml', dir, 'dvrp', '.spec/testing/logs/design-variant-batch', 'design-variant-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-dv.yaml', dir, 'dvrp', '.spec/testing/logs/design-variant-batch', 'design-variant-batch');
   expect(r.code === 0, 'design-variant-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
   const u = items.find((i) => i.unit_id === 'dvr1');

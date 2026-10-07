@@ -118,8 +118,8 @@ batches:
 `);
 
 writeFixture('specs/u2.md', '# spec u2\n');
-writeFixture('repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+writeFixture('gate-test-1/repairs.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -141,8 +141,8 @@ repairs:
   - rule: section-order
 `);
 
-writeFixture('repairs-subject.yaml', `blueprint: test-blueprint
-output_dir: out
+writeFixture('gate-test-1/repairs-subject.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 subject_identity:
@@ -248,7 +248,7 @@ test('create fails when the worker pin matches no pool group', () => {
 test('repair fails on an unknown batch worker naming the skill', () => {
   const dir = path.join(fixtureRoot, 'handoffs-repair-unknown');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs.yaml')),
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -336,7 +336,7 @@ test('objective with newline and quote survives intact', () => {
 
 test('repair emits repair units with extra keys passed through', () => {
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs.yaml')),
     rel(handoffDir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -361,12 +361,12 @@ test('repair emits repair units with extra keys passed through', () => {
   expect(fullUnit!.status === undefined, `status must be stripped: ${JSON.stringify(fullUnit)}`).toBe(true);
   const fullRepair = fullUnit!.repair as Record<string, unknown> | undefined;
   expect(fullRepair !== undefined && fullRepair.kind === 'violations' && Array.isArray(fullRepair.items), `u5 must carry repair: ${JSON.stringify(fullUnit)}`).toBe(true);
-  const batchesFile = path.join(fixtureRoot, 'repairs.yaml.batches.yaml');
+  const batchesFile = path.join(fixtureRoot, 'gate-test-1/repairs.yaml.batches.yaml');
   expect(fs.existsSync(batchesFile), 'sibling .batches.yaml not written').toBe(true);
   const batchesContent = fs.readFileSync(batchesFile, 'utf8');
   expect(/batch_id:\s*1/.test(batchesContent), `batches file missing batch_id line: ${batchesContent}`).toBe(true);
-  expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/repairs.yaml.batches.yaml', `batch_assignments_path: ${h.inputs.batch_assignments_path}`).toBe(true);
-  expect(h.inputs.manifest_path === '/.temp/batch-scripts-test/repairs.yaml', `manifest_path: ${h.inputs.manifest_path}`).toBe(true);
+  expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/gate-test-1/repairs.yaml.batches.yaml', `batch_assignments_path: ${h.inputs.batch_assignments_path}`).toBe(true);
+  expect(h.inputs.manifest_path === '/.temp/batch-scripts-test/gate-test-1/repairs.yaml', `manifest_path: ${h.inputs.manifest_path}`).toBe(true);
   expect('subject_identity' in h, 'subject_identity key must be absent when the envelope lacks it').toBe(false);
 });
 
@@ -388,7 +388,7 @@ test('subject_identity rides manifest (create) and repairs envelope (repair) int
 
   const repairDir = path.join(fixtureRoot, 'handoffs-subject-repair');
   const rr = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-subject.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-subject.yaml')),
     rel(repairDir),
     'subrep', '3',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -426,7 +426,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch
 test('uppercase/underscore id-prefix produces a lane-valid dated basename (repair)', () => {
   const dir = path.join(fixtureRoot, 'handoffs-norm-repair');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs.yaml')),
     rel(dir),
     'REP_PFX', '3',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -456,8 +456,8 @@ test('invalid log dir exits 1 before any handoff file exists (batch)', () => {
 });
 
 test('invalid log dir exits 1 before any handoff file exists (repair)', () => {
-  writeFixture('repairs-invalid-log.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-invalid-log.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -468,11 +468,11 @@ repairs:
   - rule: no-fluff
     line: 12
 `);
-  const sidecar = path.join(fixtureRoot, 'repairs-invalid-log.yaml.batches.yaml');
+  const sidecar = path.join(fixtureRoot, 'gate-test-1/repairs-invalid-log.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-invalid-repair');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-invalid-log.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-invalid-log.yaml')),
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -552,8 +552,8 @@ test('failure on the last batch leaves no earlier handoff file (batch)', () => {
 });
 
 test('repair entries require unit_id and last-batch failure leaves nothing', () => {
-  writeFixture('repairs-missing-unit.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-missing-unit.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 1
 gate_handoff_id: gate-test-1
 repairs:
@@ -570,10 +570,10 @@ repairs:
     line: 5
 `);
   const dir = path.join(fixtureRoot, 'handoffs-atomic-repair');
-  const batchesSidecar = path.join(fixtureRoot, 'repairs-missing-unit.yaml.batches.yaml');
+  const batchesSidecar = path.join(fixtureRoot, 'gate-test-1/repairs-missing-unit.yaml.batches.yaml');
   fs.rmSync(batchesSidecar, { force: true });
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-missing-unit.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-missing-unit.yaml')),
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -850,8 +850,8 @@ units:
 });
 
 test('repair unit missing spec_path fails in preflight', () => {
-  writeFixture('repairs-missing-spec.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-missing-spec.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -863,11 +863,11 @@ repairs:
   - rule: no-fluff
     line: 12
 `);
-  const sidecar = path.join(fixtureRoot, 'repairs-missing-spec.yaml.batches.yaml');
+  const sidecar = path.join(fixtureRoot, 'gate-test-1/repairs-missing-spec.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-repair-missing-spec');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-missing-spec.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-missing-spec.yaml')),
     rel(dir),
     'repmisspec', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -880,8 +880,8 @@ repairs:
 
 test('repair entry missing path is rejected at the envelope boundary', () => {
   writeFixture('specs/repfail2.md', '# spec repfail2\n');
-  writeFixture('repairs-missing-path.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-missing-path.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -893,11 +893,11 @@ repairs:
   - rule: no-fluff
     line: 12
 `);
-  const sidecar = path.join(fixtureRoot, 'repairs-missing-path.yaml.batches.yaml');
+  const sidecar = path.join(fixtureRoot, 'gate-test-1/repairs-missing-path.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-repair-missing-path');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-missing-path.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-missing-path.yaml')),
     rel(dir),
     'repmispath', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -909,8 +909,8 @@ repairs:
 });
 
 test('repair rejects a kind-less entry at the envelope boundary', () => {
-  writeFixture('repairs-kindless.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-kindless.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -918,11 +918,11 @@ repairs:
   unit_type: legal-page
   path: kindless.md
 `);
-  const sidecar = path.join(fixtureRoot, 'repairs-kindless.yaml.batches.yaml');
+  const sidecar = path.join(fixtureRoot, 'gate-test-1/repairs-kindless.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-kindless');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-kindless.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-kindless.yaml')),
     rel(dir),
     'repkindless', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -935,8 +935,8 @@ repairs:
 
 test('repair entry preserves spec_path and extra fields with repo-rooted path', () => {
   writeFixture('specs/rep1.md', '# spec rep1\n');
-  writeFixture('repairs-spec-pass.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-spec-pass.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -953,7 +953,7 @@ repairs:
 `);
   const dir = path.join(fixtureRoot, 'handoffs-repair-spec-pass');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-spec-pass.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-spec-pass.yaml')),
     rel(dir),
     'repspecpass', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -1220,8 +1220,8 @@ units:
 });
 
 test('repair chunks entries in file order within each group and never mixes groups', () => {
-  writeFixture('repairs-grouped.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-grouped.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -1260,11 +1260,11 @@ repairs:
   items:
   - rule: no-fluff
 `);
-  const sidecar = path.join(fixtureRoot, 'repairs-grouped.yaml.batches.yaml');
+  const sidecar = path.join(fixtureRoot, 'gate-test-1/repairs-grouped.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-repairs-grouped');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-grouped.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-grouped.yaml')),
     rel(dir),
     'repgroup', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
@@ -1293,8 +1293,8 @@ repairs:
 
 test('repair still emits a unit whose output file exists on disk', () => {
   writeFixture('out/repair-exists.md', '# already there\n');
-  writeFixture('repairs-disk-exists.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-test-1/repairs-disk-exists.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-test/out
 units_per_batch: 2
 gate_handoff_id: gate-test-1
 repairs:
@@ -1307,7 +1307,7 @@ repairs:
 `);
   const dir = path.join(fixtureRoot, 'handoffs-repair-exists');
   const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repairs-disk-exists.yaml')),
+    rel(path.join(fixtureRoot, 'gate-test-1/repairs-disk-exists.yaml')),
     rel(dir),
     'repexist', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
