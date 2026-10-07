@@ -1,6 +1,5 @@
-page_slug: location-a
+page_slug: /locations/a/
 page_type: LOCATION
-title: Location A
 sections:
   - id: location-detail
     block_count: 1

@@ -1,6 +1,5 @@
-page_slug: product-a
+page_slug: /products/a/
 page_type: PRODUCT
-title: Product A
 sections:
   - id: product-detail
     block_count: 1

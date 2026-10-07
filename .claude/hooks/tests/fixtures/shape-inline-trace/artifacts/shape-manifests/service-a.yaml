@@ -1,6 +1,5 @@
-page_slug: service-a
+page_slug: /services/a/
 page_type: SERVICE
-title: Service A
 sections:
   - id: service-detail
     block_count: 1

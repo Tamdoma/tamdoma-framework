@@ -1,6 +1,5 @@
-page_slug: homepage
+page_slug: /
 page_type: CUSTOM
-title: Home
 sections:
   - id: hero
     block_count: 1

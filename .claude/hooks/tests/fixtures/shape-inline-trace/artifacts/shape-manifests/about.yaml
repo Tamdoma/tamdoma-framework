@@ -1,6 +1,5 @@
-page_slug: about
+page_slug: /about/
 page_type: CUSTOM
-title: About
 sections:
   - id: story
     block_count: 1

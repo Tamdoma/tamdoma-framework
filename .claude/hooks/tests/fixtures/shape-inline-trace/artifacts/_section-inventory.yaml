@@ -1,21 +1,11 @@
 version: 1
+sampled_pages: [homepage, about, service-a, location-a, product-a]
 total_shapes: 5
-total_unique: 5
-variant_sections:
-  - id: hero
-    source: variant
-    background: none
-    decorations: []
-    wrapper: null
-  - id: cards
-    source: variant
-    background: none
-    decorations: []
-    wrapper: grid
+total_unique: 10
 shapes:
   - type: hero
     frequency: 1
-    pages_represented: 1
+    stem_page_count: 2
     page_types: [CUSTOM]
     section_ids: [hero]
     variant_match: comp-section-hero
@@ -27,7 +17,7 @@ shapes:
       word_count: 0
   - type: story
     frequency: 1
-    pages_represented: 1
+    stem_page_count: 2
     page_types: [CUSTOM]
     section_ids: [story]
     variant_match: null
@@ -39,7 +29,7 @@ shapes:
       word_count: 0
   - type: service-detail
     frequency: 1
-    pages_represented: 2
+    stem_page_count: 2
     page_types: [SERVICE]
     section_ids: [service-detail]
     variant_match: null
@@ -51,7 +41,7 @@ shapes:
       word_count: 0
   - type: location-detail
     frequency: 1
-    pages_represented: 2
+    stem_page_count: 2
     page_types: [LOCATION]
     section_ids: [location-detail]
     variant_match: null
@@ -63,7 +53,7 @@ shapes:
       word_count: 0
   - type: pdp-layout
     frequency: 1
-    pages_represented: 1
+    stem_page_count: 1
     page_types: [PRODUCT]
     section_ids: [product-detail]
     variant_match: null
@@ -73,3 +63,38 @@ shapes:
       from_page: product-a
       heading: null
       word_count: 0
+  - type: product-specs
+    page_types: [PRODUCT]
+    variant_match: null
+    status: needs-creation
+    source: content
+    notes: "required by ecommerce coverage contract row 2"
+  - type: subscribe-save
+    page_types: [PRODUCT]
+    variant_match: null
+    status: needs-creation
+    source: content
+    notes: "required by ecommerce coverage contract row 3"
+  - type: cross-sell
+    page_types: [PRODUCT]
+    variant_match: null
+    status: needs-creation
+    source: content
+    notes: "required by ecommerce coverage contract row 4"
+  - type: trust-signal-bar
+    page_types: [PRODUCT]
+    variant_match: null
+    status: needs-creation
+    source: content
+    notes: "required by ecommerce coverage contract row 13"
+  - type: service-cross-link
+    page_types: [PRODUCT]
+    variant_match: null
+    status: needs-creation
+    source: content
+    notes: "required by ecommerce coverage contract row 14"
+variant_only_sections:
+  - section_id: cards
+    variant_match: comp-section-cards
+    page_types: [CUSTOM]
+    notes: "present in chosen variant homepage; no content shape on sampled pages"
