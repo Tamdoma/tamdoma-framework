@@ -7,8 +7,8 @@ import { runStageValid } from '../../workflow/scripts/run-internal-gate-function
 
 const root: string = path.resolve(import.meta.dir, '../../..');
 const revision: string = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const earlierRevision: string = execFileSync('git', ['rev-parse', 'HEAD^'], { cwd: root, encoding: 'utf8' }).trim();
 const recording: string = path.join(import.meta.dir, 'fixtures/internal-gate-function/recordings/fidelity');
-const meta: { source_revision: string } = JSON.parse(fs.readFileSync(path.join(recording, 'meta.json'), 'utf8'));
 const temporary: string = fs.mkdtempSync(path.join(os.tmpdir(), 'internal-gate-resume-'));
 const stage: Parameters<typeof runStageValid>[1] = {
   name: 'fidelity',
@@ -35,7 +35,7 @@ function cachedRun(name: string, sourceRevision: string): string {
 }
 
 test('re-recording at a new revision rejects the earlier live run', () => {
-  expect(runStageValid(cachedRun('earlier-recording', meta.source_revision), stage)).toBeNull();
+  expect(runStageValid(cachedRun('earlier-recording', earlierRevision), stage)).toBeNull();
 });
 
 test('an interrupted proof can reuse a completed run at its current revision', () => {
