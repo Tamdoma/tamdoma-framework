@@ -4,12 +4,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gateRunDir } from '../../skills/_shared/scripts/gate-repairs';
-import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
+import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
 
 const repository: string = resolve(import.meta.dir, '../../..');
 const adapter: string = join(repository, '.claude/skills/_shared/scripts/gate-repairs.ts');
 
-test('guarded gate logs accept findings through the trusted adapter for fail/pass and leave halt untouched', () => {
+test('gate logs lanes accept the findings write under the live Write gate and the adapter handles fail/pass/halt', () => {
   const temporary: string = mkdtempSync(join(tmpdir(), 'gate-findings-write-'));
   const handoff: { id: string; outputs: { log_path: string } } = {
     id: 'gate-findings-write',
@@ -19,12 +19,20 @@ test('guarded gate logs accept findings through the trusted adapter for fail/pas
   const runDirectory: string = gateRunDir(handoff);
   const findingsPath: string = join(runDirectory, 'findings.json');
   writeFileSync(handoffPath, JSON.stringify(handoff));
-  const command: string = `bun .claude/skills/_shared/scripts/gate-repairs.ts write-findings '${handoffPath}'`;
-  expect(classifySpecBashMutation(command, 'website', repository).allowed).toBe(true);
-  expect(classifySpecBashMutation(
-    'cat > /.spec/workspaces/website/logs/testing/test-verify/gate-findings-write/findings.json <<\'EOF\'\n{}\nEOF',
-    'website', repository,
-  ).allowed).toBe(false);
+
+  // Live write boundary: the canonical workspace logs lane carries the
+  // skill-name contract for test-verify, so the receipt path the epilogue
+  // derives is writable; a logs lane owned by an unknown skill stays denied.
+  const lane = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/testing/test-verify/gate-findings-write/findings.json', 'website');
+  expect(lane.blocked, 'canonical test-verify log lane must accept the receipt write').toBe(false);
+  const foreign = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/testing/no-such-skill/x/findings.json', 'website');
+  expect(foreign.blocked, 'logs lane without a registered skill contract must stay denied').toBe(true);
+  const rootLane = decideSkillOutputPath(
+    '.spec/testing/logs/test-verify/gate-findings-write/findings.json', null);
+  expect(rootLane.blocked, 'root test-verify log lane must accept the receipt write').toBe(false);
+
   try {
     for (const verdict of ['fail', 'pass', 'halt'] as const) {
       const document: {
