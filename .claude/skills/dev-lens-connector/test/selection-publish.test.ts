@@ -104,3 +104,18 @@ test('import maps root-absolute HTML, CSS and module references into the isolate
     expect(readFileSync(join(published, relative(variants, join(imported.snapshotDir, 'assets/logo.svg'))), 'utf8')).toBe('<svg/>');
   });
 });
+
+test('loop-round gallery retains final.html as the canonical artifact', (): void => {
+  withFixture((root: string): void => {
+    const variants: string = join(root, 'mockups');
+    const state: string = join(root, 'absent-state.md');
+    write(join(variants, '_variant-assignments.yaml'), 'variants:\n  - {path: variant-01-a.html}\n');
+    write(join(variants, 'variant-01-a.html'), '<html>original</html>');
+    write(join(variants, 'final.html'), '<html>refined canon</html>');
+    const generated: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts'), '--variants-dir', variants, '--title', 'Fixture', '--round', '2', '--state', state], { encoding: 'utf8' });
+    expect(generated.status).toBe(0);
+    const html: string = readFileSync(join(variants, 'index.html'), 'utf8');
+    expect(html).toContain('href="./final.html"');
+    expect(html).not.toContain('href="./variant-01-a.html"');
+  });
+});
