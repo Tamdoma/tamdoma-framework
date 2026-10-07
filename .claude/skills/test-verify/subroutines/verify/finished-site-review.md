@@ -1,0 +1,127 @@
+---
+name: finished-site-review
+parent_skill: test-verify
+inputs:
+  required:
+  - key: phase_handoff_path
+    type: path
+    description: Handoff JSON for the phase being verified
+  - key: previous_phase_handoff_path
+    type: path
+    description: Previous phase handoff; required because page-unit derivation reads the manifest and batch assignments it names.
+  - key: dist_root
+    type: path
+    description: Published built-output directory carrying .build-origin.json; the review covers exactly its route inventory.
+  optional:
+  - key: component_library_path
+    type: path
+    description: Design component library HTML and component map JSON.
+  - key: composition_maps_path
+    type: path
+    description: Per-page composition JSON files.
+  - key: design_system_path
+    type: path
+    description: Design-system deliverable directory holding tokens.yaml (brand colors, typography, accessibility) and design-system.md.
+  - key: page_mockups_path
+    type: path
+    description: Approved per-page mockup HTML directory; the page-level design authority when the phase carries one.
+  - key: project_path
+    type: path
+    description: Project root for source and config reads; built output is read only from dist_root.
+outputs:
+  - key: repairs
+    type: path
+    description: "Repairs envelope at dirname(outputs.log_path)/repairs.json. Emit procedure and findings schema: the test-verify SKILL.md Step 4 Repairs epilogue (every route)."
+  - key: site_review
+    type: path
+    description: "Review record and browser captures at dirname(outputs.log_path)/site-review/ (capture/ plus site-review.json)."
+---
+
+# Finished Site Review
+
+Rendered-review form judgments over the published build: real-browser captures of every route judged against the approved design. This subroutine owns form judgments only; scripted function checks stay with their owning subroutines.
+
+Read:
+- `phase_handoff_path`
+- `previous_phase_handoff_path` (manifest/batch-assignments resolution for page-unit derivation)
+- `inputs.dist_root` — the only built-output read; no project-root, deliverable-dir, or previous-phase fallback and no rebuild
+- `component_library_path` — component internals (`_component-library.html`, `_component-map.json`)
+- `page_mockups_path` when declared — per-page mockup HTML is the page-level design authority
+- `composition_maps_path` — the approved composition for the route (`custom/<slug>.json`, else `templates/<family>.json`) when no page mockup exists; on routes that carry no mockup input at all (for example landing) the composition is the page-level authority
+- `design_system_path` — declared backgrounds and their text pairs (`tokens.yaml`, `design-system.md` inside the directory)
+
+Let `<log_dir>` be the directory containing `outputs.log_path`. Review artifacts write to `<log_dir>/site-review/`.
+
+## Step 1: Capture
+
+Run:
+
+```bash
+bun .claude/skills/test-verify/scripts/run-site-capture.ts --handoff <test-verify-handoff-path> --out <log_dir>/site-review/capture
+```
+
+Exit 0 writes `capture-manifest.json` shaped `{routes:[{url_path, captures:[{width, png, measured_json, png_sha256}]}]}` plus per-route `<slug>-<w>.png` and `<slug>-<w>.json` at widths 360 and 1440, covering exactly the routes in `<dist_root>/.build-origin.json`. Each measured JSON carries `section_surfaces` (per-section id, role, bounding boxes, computed background and text color pair) and `action_inventory` (rendered link/button labels with `href`).
+
+A non-zero exit printing a `DIST_ROOT_*` code or `BROWSER_UNAVAILABLE` on stderr is a `HALT:` propagating that code verbatim. These are the only HALT paths; no review finding ever halts.
+
+## Step 2: Judge
+
+For every route in `capture-manifest.json`, read both PNG widths and the measured JSON beside the approved design inputs and apply the checklist. One finding per defect.
+
+| judgment | question | evidence inputs |
+|---|---|---|
+| `colors` | are the design system's declared surface/foreground pairs delivered on the rendered sections the design assigns them to? | rendered PNGs plus measured `section_surfaces` color pairs vs `design_system_path` declared pairs and `component_library_path` component internals |
+| `rhythm` | do section order and spacing hold on the rendered page after conditional sections drop out? | rendered PNGs plus `section_surfaces` order and bounds vs the page mockup or the approved composition |
+| `missing-action` | is an action the page purpose needs absent everywhere on the rendered route when the approved design shows it? | measured `action_inventory` vs the actions the mockup or composition declares, read against the page purpose |
+| `shape-fit` | was written structure flattened into prose or forced into the wrong block (tables, price lists, galleries, feature rows)? | rendered PNGs and section structure vs the route's written data and the component library's blocks |
+| `status-page` | do generated thank-you, error, and 404 pages fit the project's layout and locale in look and wording? | rendered PNGs and copy vs the project layout, `design_system_path` tokens, and the page's locale |
+
+The checklist is open: sibling leaves append judgment names through their own branches. Record each under its added name.
+
+## Step 3: Findings and site-review.json
+
+Each finding is `{route, judgment, producer, evidence, summary}` where `evidence` cites the PNG path(s), measured-JSON fields, and design artifacts the judgment read, and `summary` is one line.
+
+Producer dispatch:
+
+| finding | producer |
+|---|---|
+| rendered page surface or assembly defect (`colors` on rendered classes, `rhythm` after conditional drop-out, `status-page` markup) | `dev-assemble-batch` |
+| `missing-action` where the page needs a section or action the composition never declares | `design-compose-batch` |
+| `shape-fit` where the writer flattened its own structure | `write-batch` |
+| anything not bindable to a producer artifact (a real component-library gap, operator judgment needed) | `operator` |
+
+Write `<log_dir>/site-review/site-review.json`:
+
+```json
+{
+  "schema_version": "1.0.0",
+  "dist_tree_hash": "<sha256 of the dist tree>",
+  "build_record_hash": "<sha256 of <dist_root>/.build-origin.json>",
+  "routes": [{ "route": "<url_path>", "result": "pass|fail", "judgments": ["<judgment names applied>"] }],
+  "findings": [{ "route": "...", "judgment": "...", "producer": "...", "evidence": ["..."], "summary": "..." }],
+  "unproven": ["<what this review leaves unproven>"],
+  "result": "pass|fail"
+}
+```
+
+`unproven` is required and must be filled — a model-judged review never proves exhaustive coverage of form defects.
+
+## Step 4: Sanctions, verdict, and emit
+
+Run the Step 3 sanctions resolver per finding against its cited artifact scope, then the Step 4 epilogue. Verdict rules differ from the script-check subroutines only here:
+
+- `fail` when an unsanctioned finding names a batch producer (`dev-assemble-batch`, `design-compose-batch`, `write-batch`).
+- `pass` otherwise, including when every finding carries `producer: operator` — operator findings stay listed in `findings.json` and the log as the operator's disposition list, never a batch unit and never a HALT.
+
+Repairs mapping (route `development-render-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| each `{route, judgment, producer, evidence, summary}` finding | `rendered_review` | the judgment name, the route, the summary, and the cited evidence |
+
+Every `findings.json` entry carries `kind: rendered_review` plus the passthrough keys `producer`, `judgment`, and `evidence` copied verbatim from the finding. Batch-producer findings resolve their page to its batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the finding's route; `spec_path` resolution identical — the page's composition map first, then `inputs.component_map`, first existing winning) and carry the unit's `unit_id` and `path`. An unsanctioned batch-producer finding that resolves no unit is unmappable: record it with `kind: unmappable`; emit exits 1 with the finding named and no repairs file is written. `operator` findings are never unmappable: they carry the finding token (`site-review:<route>:<judgment>`) in `unit_id`, the route in `path`, the resolved design artifact in `spec_path` when one resolves, and `producer: operator`; `batch-lane repair` prints them as `OPERATOR_DISPOSITION:<unit_id>:<judgment>` lines and never stages them.
+
+A route the manifest does not carry (for example the finalize-written 404 page) has no repair unit: a batch-producer finding on it is unmappable as above; an operator finding on it stays a disposition entry.
+
+coverage_basis: scope=census; surface=every route in <dist_root>/.build-origin.json; renditions=browser captures at 360 and 1440 plus measured section_surfaces and action_inventory against the approved design inputs

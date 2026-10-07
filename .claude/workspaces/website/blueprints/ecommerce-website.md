@@ -191,6 +191,11 @@ phases:
     checkpoint: false
     scope: render
     parallelizable: true
+    inputs:
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      page_mockups_path: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
     route: render
     repairs_with: dev-assemble-batch
   - name: seo-validation
@@ -1450,6 +1455,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | `ecommerce-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `ecommerce-meta-slice-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `ecommerce-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-ECOM-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
+| `ecommerce-finished-site-review` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-042 | .claude/skills/test-verify/subroutines/verify/finished-site-review.md |
 | `section-shape-alignment` | composition-maps-finalize | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-ECOM-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `ecommerce-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-ECOM-001 | .claude/hooks/validation/validate-parallel-execution.ts |
 | `ecommerce-motion-driver-coverage` | mockups-refine | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |

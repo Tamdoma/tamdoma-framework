@@ -51,6 +51,18 @@ inputs:
     - key: state_path
       type: path
       description: "Workspace runtime state.md carrying the mockup selection record; defaults to the active workspace state (mockup-content route)."
+    - key: component_library_path
+      type: path
+      description: "Design component library HTML and component map JSON."
+    - key: composition_maps_path
+      type: path
+      description: "Per-page composition JSON files."
+    - key: design_system_path
+      type: path
+      description: "Design-system deliverable directory holding tokens.yaml (brand colors, typography, accessibility) and design-system.md."
+    - key: page_mockups_path
+      type: path
+      description: "Approved per-page mockup HTML directory; the page-level design authority when the phase carries one."
 libraries:
   required:
     - path: ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md
@@ -70,6 +82,8 @@ context_loading:
       verify/content-writing-coverage:
         libraries: []
       verify/css-output-coverage:
+        libraries: []
+      verify/finished-site-review:
         libraries: []
       verify/image-coverage:
         libraries: []
@@ -123,10 +137,12 @@ routes:
     - verify/meta-content-coverage
     - verify/nav-render-coverage
     - verify/text-contrast-measurement
+    - verify/finished-site-review
   render-minimal:
     - verify/render-coverage
     - verify/image-coverage
     - verify/text-contrast-measurement
+    - verify/finished-site-review
   fixture-final:
     - verify/render-coverage
   remediation:
@@ -294,6 +310,7 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 | `verify/content-extraction-coverage` |  |  | yes | phase_handoff_path |  |
 | `verify/content-writing-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 | `verify/css-output-coverage` |  |  | yes | phase_handoff_path | verdict |
+| `verify/finished-site-review` | Judges the published build's rendered pages against the approved design: delivered colors, section rhythm, missing actions, writer-shape fit, and status-page look. | Render verification must judge form on the finished site after deterministic coverage checks. | yes | phase_handoff_path, previous_phase_handoff_path, dist_root | verdict, site-review |
 | `verify/image-coverage` | Checks rendered image-bearing slots, literal img src values, local stand-ins, and approved-source provenance when authority is present. | Render verification must prove image slots are not empty, emitted image sources resolve, stand-ins are absent, and approved-authority slots trace to approved image sources. | yes | phase_handoff_path, known_external_allowlist, approved_image_sources, local_provenance_exceptions | verdict |
 | `verify/invariant-adherence` | Verifies operator invariant declarations carried by the phase handoff. | Use when a workspace handoff carries `operator_invariant_refs[]`. | yes | phase_handoff_path, operator_invariant_refs | verdict |
 | `verify/meta-content-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path | verdict |

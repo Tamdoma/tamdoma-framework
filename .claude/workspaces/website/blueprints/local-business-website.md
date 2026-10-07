@@ -202,6 +202,11 @@ phases:
     skill: test-verify
     checkpoint: false
     scope: render
+    inputs:
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      page_mockups_path: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
     route: render
     repairs_with: dev-assemble-batch
   - name: seo-validation
@@ -1559,6 +1564,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-nav-closure` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
 | `local-business-meta-slice-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-909 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `local-business-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-LBW-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
+| `local-business-finished-site-review` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-937 | .claude/skills/test-verify/subroutines/verify/finished-site-review.md |
 | `local-business-canonical-data-source-coverage` | composition-maps-finalize | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LBW-907 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-canonical-section-coverage` | design-components | composition-maps-prep | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |

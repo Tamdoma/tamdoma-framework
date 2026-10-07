@@ -191,6 +191,11 @@ phases:
     checkpoint: false
     scope: render
     parallelizable: true
+    inputs:
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      page_mockups_path: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
     route: render
     repairs_with: dev-assemble-batch
   - name: seo-validation
@@ -1534,6 +1539,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | `national-brand-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `national-brand-meta-slice-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `national-brand-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-NBW-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
+| `national-brand-finished-site-review` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-042 | .claude/skills/test-verify/subroutines/verify/finished-site-review.md |
 | `section-shape-alignment` | composition-maps-finalize | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-NBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `national-brand-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-NBW-001 | .claude/hooks/validation/validate-parallel-execution.ts |
 | `national-brand-motion-driver-coverage` | mockups-refine | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
