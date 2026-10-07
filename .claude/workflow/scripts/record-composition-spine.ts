@@ -302,13 +302,21 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
   });
 
   resetSessionState();
-  const session = await launchSkillSession({
-    consumer: CONSUMER,
-    prompt: 'Invoke the Skill tool with skill "design-create-compositions" and args "' + handoffRel + '". Then stop.',
-    model: LAUNCH_PIN.model,
-    effort: LAUNCH_PIN.effort,
-    skipPermissions: false,
-  });
+  let session: SessionRecord;
+  try {
+    session = await launchSkillSession({
+      consumer: CONSUMER,
+      prompt: 'Invoke the Skill tool with skill "design-create-compositions" and args "' + handoffRel + '". Then stop.',
+      model: LAUNCH_PIN.model,
+      effort: LAUNCH_PIN.effort,
+      skipPermissions: false,
+    });
+  } catch (error) {
+    if (foreignWipe()) {
+      throw new ForeignWipeError('planner: consumer was rebuilt while the session ran (' + (error as Error).message.slice(0, 200) + ')');
+    }
+    throw error;
+  }
   if (foreignWipe()) {
     throw new ForeignWipeError('planner: consumer was rebuilt while the session ran');
   }
@@ -396,13 +404,21 @@ async function runComposer(stageDir: string, handoffFiles: string[]): Promise<{ 
   for (const [i, absPath] of handoffFiles.entries()) {
     const handoffRel = repoRel(absPath);
     resetSessionState();
-    const session = await launchSkillSession({
-      consumer: CONSUMER,
-      prompt: 'Invoke the Skill tool with skill "' + BATCH_SKILL + '" and args "' + handoffRel + '". Then stop.',
-      model: LAUNCH_PIN.model,
-      effort: LAUNCH_PIN.effort,
-      skipPermissions: false,
-    });
+    let session: SessionRecord;
+    try {
+      session = await launchSkillSession({
+        consumer: CONSUMER,
+        prompt: 'Invoke the Skill tool with skill "' + BATCH_SKILL + '" and args "' + handoffRel + '". Then stop.',
+        model: LAUNCH_PIN.model,
+        effort: LAUNCH_PIN.effort,
+        skipPermissions: false,
+      });
+    } catch (error) {
+      if (foreignWipe()) {
+        throw new ForeignWipeError('composer batch ' + (i + 1) + ': consumer was rebuilt while the session ran (' + (error as Error).message.slice(0, 200) + ')');
+      }
+      throw error;
+    }
     if (foreignWipe()) {
       throw new ForeignWipeError('composer batch ' + (i + 1) + ': consumer was rebuilt while the session ran');
     }
@@ -591,7 +607,9 @@ async function main(): Promise<void> {
     handoffFiles = state.handoff_files;
     if (rebuild) await ensureConsumer(true, revision);
     if (!fs.existsSync(path.join(CONSUMER, OUTPUT_REL, 'manifest.yaml'))) {
-      fail('--resume stage2: consumer lost ' + state.output_rel + '/manifest.yaml (foreign wipe); rerun without --resume');
+      log('consumer lost planner outputs (foreign wipe); restoring from the recorded stage-1 dir');
+      await ensureConsumer(false, revision);
+      restoreStage1ToConsumer(stage1Dir);
     }
     log('resumed at stage 2 with ' + handoffFiles.length + ' handoff(s) from ' + prev);
   } else {
