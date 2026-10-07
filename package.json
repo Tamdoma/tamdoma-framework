@@ -12,6 +12,7 @@
     "skills:scan": "bun .claude/hooks/scripts/scan-skill-shape.ts",
     "sections:scan": "bun .claude/hooks/scripts/scan-section-shape-alignment.ts",
     "trace:check-batch-lane": "bun .claude/workflow/scripts/check-batch-lane-trace.ts",
+    "proof:internal-gate-function": "bun .claude/workflow/scripts/run-internal-gate-function-proof.ts",
     "skills:generate-schemas": "bun .claude/skills/dev-cf-pages-deploy/scripts/libraries/generate-schemas.ts",
     "integration": "bun integrations/_runner.ts",
     "integrations:verify": "bun integrations/verify.ts",
