@@ -71,7 +71,7 @@ const SKILL_MD = [
   '## Work',
   '',
   '1. Read the handoff JSON at $ARGUMENTS.',
-  '2. Read the subroutine file .claude/skills/dev-build-astro/subroutines/prep/offer-reservation.md and execute it exactly as written for the handoff inputs. Its paths are repo-relative: resolve the script path, --workspace-root, --project-root and any fs reads against the repository root before invoking, and pass --intake verbatim in its /.spec/... form.',
+  '2. Read the subroutine file .claude/skills/dev-build-astro/subroutines/prep/offer-reservation.md and execute it exactly as written for the handoff inputs.',
   '3. Write your run log at the handoff outputs.log_path with frontmatter carrying status: success and result: done, plus one sentence on what reserve-offer.ts printed.',
   '',
 ].join('\n');

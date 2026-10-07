@@ -62,19 +62,20 @@ Invoke on the `offer-data-extraction-prep` route after `phases/environment-check
 Run `scripts/reserve-offer.ts` once with all five required flags:
 
 ```bash
-bun scripts/reserve-offer.ts \
-  --workspace-root /.spec/workspaces/<workspace> \
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+bun "$REPO_ROOT/.claude/skills/dev-build-astro/scripts/reserve-offer.ts" \
+  --workspace-root "$REPO_ROOT/.spec/workspaces/<workspace>" \
   --slug <offer_slug> \
   --variants <variants joined by ','> \
   --intake <form_intake_path> \
-  --project-root <output_path>
+  --project-root <output_path resolved to an absolute filesystem path under REPO_ROOT>
 ```
 
-- `--workspace-root`: the resolved repo-relative workspace directory `/.spec/workspaces/<workspace>` from `workspace`
+- `--workspace-root`: the absolute workspace directory `$REPO_ROOT/.spec/workspaces/<workspace>` from `workspace`
 - `--slug`: the bound `offer_slug`
 - `--variants`: `variants` joined into a comma-separated list
 - `--intake`: `form_intake_path` verbatim, in its repo-relative `/.spec/...` form — the value is recorded as `forms_source_ref` and must not be resolved to an absolute filesystem path
-- `--project-root`: resolved `output_path`
+- `--project-root`: resolve `output_path` against `REPO_ROOT`, removing its repo-relative leading `/` when present; pass the resulting absolute filesystem path
 
 The script:
 
