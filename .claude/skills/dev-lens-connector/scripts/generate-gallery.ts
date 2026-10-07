@@ -11,6 +11,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
+import { intendedHtmlFiles } from './stage-publish-set';
 
 export function listVariantFiles(variantsDir: string): string[] {
   return readdirSync(variantsDir)
@@ -344,7 +345,7 @@ if (import.meta.main) {
     console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>] [--state <state.md>]');
     process.exit(2);
   }
-  const variantFiles = galleryVariantFiles(variantsDir, args.state);
+  const variantFiles = round === 1 ? galleryVariantFiles(variantsDir, args.state) : intendedHtmlFiles(variantsDir, round, args.state);
   if (variantFiles.length === 0) {
     console.error(`No variant HTML files found in ${variantsDir}`);
     process.exit(1);
