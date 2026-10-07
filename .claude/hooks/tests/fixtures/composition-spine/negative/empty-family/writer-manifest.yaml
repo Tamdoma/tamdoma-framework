@@ -1,0 +1,6 @@
+units:
+  - unit_id: about
+    unit_type: core-about
+    path: content/about.md
+    route: /about/
+    status: complete

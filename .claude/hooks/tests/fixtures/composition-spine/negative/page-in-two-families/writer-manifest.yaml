@@ -1,0 +1,6 @@
+units:
+  - unit_id: contested-page
+    unit_type: service-page
+    path: content/contested-page.md
+    route: /contested-page/
+    status: complete

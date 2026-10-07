@@ -1,0 +1,50 @@
+blueprint: fixture-blueprint
+units:
+  - unit_id: plumbing-repair
+    unit_type: service-page
+    path: content/plumbing-repair.md
+    route: /plumbing-repair/
+    status: complete
+    page_type: service
+  - unit_id: drain-cleaning
+    unit_type: service-page
+    path: content/drain-cleaning.md
+    route: /drain-cleaning/
+    status: complete
+    page_type: service
+  - unit_id: water-heaters
+    unit_type: service-page
+    path: content/water-heaters.md
+    route: /water-heaters/
+    status: complete
+    page_type: service
+  - unit_id: leak-detection
+    unit_type: service-page
+    path: content/leak-detection.md
+    route: /leak-detection/
+    status: complete
+    page_type: service
+  - unit_id: sewer-repair
+    unit_type: service-page
+    path: content/sewer-repair.md
+    route: /sewer-repair/
+    status: complete
+    page_type: service
+  - unit_id: about
+    unit_type: core-about
+    path: content/about.md
+    route: /about/
+    status: complete
+    page_type: service
+  - unit_id: privacy
+    unit_type: legal-page
+    path: content/privacy.md
+    route: /privacy/
+    status: complete
+    page_type: legal
+  - unit_id: sitemap-404
+    unit_type: functional-page
+    path: content/404.md
+    route: /404/
+    status: pending
+    generated: dev-build-astro

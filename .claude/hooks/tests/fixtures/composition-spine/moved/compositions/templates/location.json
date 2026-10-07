@@ -1,0 +1,8 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "LOCATION",
+  "pageCount": 1,
+  "pages": ["plumbing-repair"],
+  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "contentArea": { "sections": [] }
+}
