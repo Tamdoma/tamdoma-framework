@@ -1406,6 +1406,14 @@ function validateRouteContracts(
   if (skill?.routes && route !== null && !(route in skill.routes)) {
     errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes (declared: ${Object.keys(skill.routes).join(', ')})`);
   }
+  if (
+    h.skill === 'dev-build-astro'
+    && route === 'data-extraction-prep'
+    && typeof h.inputs?.offer_slug === 'string'
+    && h.inputs.offer_slug.trim() !== ''
+  ) {
+    errors.push('offer-route-required: inputs.offer_slug is bound but route data-extraction-prep does not reserve offers; use route offer-data-extraction-prep');
+  }
   validateSubroutineOutputParity(h, entries, errors);
   return { entries, phase };
 }
