@@ -1,0 +1,18 @@
+{
+  "consent": {
+    "mode": "simple_banner",
+    "default": "denied",
+    "regions": [
+      "us"
+    ],
+    "required": true
+  },
+  "clarity": true,
+  "conflicts": [],
+  "providers": {
+    "ga4": true,
+    "gtm": true,
+    "clarity": true
+  },
+  "events": []
+}

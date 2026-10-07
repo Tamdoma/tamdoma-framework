@@ -1,0 +1,20 @@
+{
+  "consent": {
+    "mode": "none",
+    "default": "granted",
+    "regions": [
+      "us"
+    ],
+    "required": false
+  },
+  "clarity": false,
+  "conflicts": [
+    "HANDOFF_CONFLICT: consent.regions: handoff=[\"eu\"] record=[\"us\"] (record wins)"
+  ],
+  "providers": {
+    "ga4": true,
+    "gtm": true,
+    "clarity": false
+  },
+  "events": []
+}

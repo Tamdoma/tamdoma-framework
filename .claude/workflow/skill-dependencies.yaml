@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-10-05'
+last_updated: '2026-10-07'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -150,7 +150,7 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/import-receipt.json
     producer_skill: dev-build-emdash
   inputs_derived_path:
-    description: Derived analytics requirements JSON (generated when not provided in handoff)
+    description: Derived analytics requirements JSON (always written; carries privacy_context_path and conflicts[])
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json
     producer_skill: arch-create-analytics-config
   landing_copy_path:
@@ -230,6 +230,13 @@ input_producers:
     format: json
     output_path_pattern: /seo/satellite-network/[network_id]/00-network/pools/
     producer_skill: arch-discover-providers
+  privacy_context_path:
+    canonical_paths:
+      - /.spec/shared/business/legal/privacy-context.yaml
+    description: Confirmed privacy-context record (territories, consent regions, governing law, Clarity).
+    output_path_pattern: /.spec/shared/business/legal/privacy-context.yaml
+    producer_skill: null
+    shared_business_mode: exact
   proposed-redirect-map:
     description: Complete old-URL classification proposal, including unresolved review items.
     format: json

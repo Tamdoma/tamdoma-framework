@@ -1,0 +1,11 @@
+territories:
+  operating: [us]
+  targeted: [us]
+legal_jurisdiction: "United States"
+consent_scope:
+  regions: [us]
+governing_law: "California, USA"
+clarity: off
+source: "info-gathering interview"
+confirmed_by: "client"
+confirmed_at: "2026-01-15"
