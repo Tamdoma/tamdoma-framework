@@ -1521,6 +1521,9 @@ describe('input-manifest-vocabulary', () => {
   // Pre-existing type: object inputs outside the four owned manifests (D3/D6).
   // Entries not observed in the live scan fail as stale; new unlisted defects fail the rule.
   const KNOWN_OBJECT_INPUT_DEFECTS = new Set<string>([
+    // privacy-context-record design: requirements are an inline typed overlay, not a file path.
+    'arch-create-analytics-config:analytics_requirements',
+    'arch-create-analytics-config/prep/analyze-requirements:analytics_requirements',
     'arch-create-analytics-config/apply/execute-api-sequence:desired_state',
     'arch-define-entity:archetype_override',
     'arch-define-entity:pool_paths',

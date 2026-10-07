@@ -123,6 +123,8 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: false
     scope: plan
+    inputs:
+      privacy_context_path: /.spec/shared/business/legal/privacy-context.yaml
     route: plan
   - name: development-data-extraction-prep
     skill: dev-build-astro
@@ -625,6 +627,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Competitive landscape
 - Shipping and returns policies
 - Brand voice (optional)
+- Privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
 
 ---
 
@@ -926,6 +929,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Business goals from `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/goals/metrics.md`
 - Page inventory from IA (routes, template types)
 - Commerce funnel stages (browse -> add-to-cart -> checkout -> purchase)
+- Privacy consent scope and Clarity choice from `/.spec/shared/business/legal/privacy-context.yaml`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`

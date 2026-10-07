@@ -57,7 +57,7 @@ Populate with:
   - api_mode: from input
   - container config: from decisions
   - analytics config: from decisions
-  - goals: from input (with ga4_event mappings)
+  - goals: derived from conversion.md (with ga4_event mappings)
   - privacy config: from decisions
   - tracking config: from decisions
   - security config: from security-hints

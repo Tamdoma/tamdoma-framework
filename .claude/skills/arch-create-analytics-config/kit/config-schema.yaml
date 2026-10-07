@@ -76,7 +76,7 @@ analytics:
         not via environment variable. This simplifies deployment and avoids env var sprawl.
         See implementation-guide.md for GTM setup instructions.
 
-# Goal-based tracking (derived from handoff.inputs.goals)
+# Goal-based tracking (goals always derive from /.spec/shared/business/goals/conversion.md)
 goals:
   type: array
   description: "Goals to track (goal-based tracking input + computed mapping fields)"
@@ -119,8 +119,8 @@ privacy:
       items:
         type: string
         enum: [eu, us_ca, uk, br, us]  # Supported regulatory regions
-      default: [us]
-      description: "Regions where the consent rule applies (empty = apply to all; treated as consent-required); us is the default for a US-only audience"
+      required: true
+      description: "Regions where the consent rule applies; sourced from the privacy-context record consent_scope.regions (empty = apply to all, treated as consent-required); [us] is valid only as a record-confirmed US-only audience"
 
 # Tracking configuration
 tracking:

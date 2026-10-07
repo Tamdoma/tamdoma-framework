@@ -1,7 +1,7 @@
 ---
 name: units/legal-page
 parent_skill: write-content
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Writes legal page content (privacy policy, terms, disclaimer).
 inputs:
@@ -94,6 +94,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
 - `inputs.legal_source`: Verbatim legal text (optional; absent means standard content)
 - `inputs.legal_source_path`: Provenance only (optional; never read, never open any file other than the spec)
+- `inputs.privacy_context`: Confirmed privacy-context record (optional; `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`/`targeted` — absent means fall back to business address)
 
 ## Process
 
@@ -134,7 +135,8 @@ Insert:
 - Business name
 - Contact information
 - Effective date
-- State/jurisdiction
+- Governing law for terms: use `inputs.privacy_context.governing_law` when the privacy context is present, even when `legal_jurisdiction` is absent.
+- State/jurisdiction: use `inputs.privacy_context.legal_jurisdiction` when present; otherwise derive from `inputs.business_address` (address state)
 
 ### Step 3a: Paragraph Validation Pass
 

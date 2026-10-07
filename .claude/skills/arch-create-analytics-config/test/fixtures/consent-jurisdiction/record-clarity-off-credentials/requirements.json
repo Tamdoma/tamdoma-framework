@@ -1,0 +1,8 @@
+{
+  "providers": {
+    "clarity": true
+  },
+  "clarity": {
+    "project_id": "abc123xyz"
+  }
+}

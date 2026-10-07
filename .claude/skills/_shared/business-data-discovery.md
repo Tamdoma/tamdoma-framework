@@ -26,6 +26,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
    | Testimonials | `<business_data_path>/customers/testimonials.md` | Read |
    | Team | `<business_data_path>/team/overview.md` | Read |
    | Legal text | `<business_data_path>/legal/<unit_id>.md` | Read |
+   | Privacy/consent record | `<business_data_path>/legal/privacy-context.yaml` | Read |
    | Logos | `<business_data_path>/media/photos/logos/*` | Glob |
    | Goals | `<business_data_path>/goals/` | Glob `*.md` |
    | Solutions | `<business_data_path>/solutions/` | Glob `*.md` |
@@ -42,6 +43,22 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
 3. **Semantic discovery** - when structural paths return nothing for a category, invoke
    `discovery/semantic-search` with the category's query keywords from the templates table.
    Read: `/.claude/skills/_shared/subroutines/discovery/semantic-search.md`
+
+The privacy/consent record is the authority for confirmed consent regions and the Clarity on/off choice. Its shape:
+
+```yaml
+territories:
+  operating: [ ... ]   # where the business operates
+  targeted: [ ... ]    # where the site targets visitors
+legal_jurisdiction: "..."   # optional; jurisdiction named on legal pages
+consent_scope:
+  regions: [us|us_ca|eu|uk|br, ...]  # confirmed consent regions; [] = global/unknown, deny-first
+governing_law: "..."  # governing law for terms
+clarity: on | off     # client's explicit Clarity choice
+source: "..."
+confirmed_by: "..."
+confirmed_at: "YYYY-MM-DD"
+```
 
 ## Fallback Chain
 

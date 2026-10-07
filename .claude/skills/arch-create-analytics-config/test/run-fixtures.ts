@@ -1,24 +1,37 @@
 #!/usr/bin/env bun
 
 /**
- * Consent jurisdiction fixture suite (plan D6).
+ * Consent jurisdiction fixture suite (plan D10).
  *
- * Mirrors analyze-requirements Step 2 (absent-regions jurisdiction check plus
- * the consent_required risk conditions) and the Step 0c/0d derivation for
- * derived-path cases, over fixtures/consent-jurisdiction/<case>/.
+ * Mirrors the record-based contract landed in Wave 1:
+ * - prep/load-handoff.md Steps 4-5: retired `inputs.goals` (RETIRED_INPUT) and
+ *   privacy-context record loading (missing/unparseable/incomplete → MISSING_INPUT).
+ * - prep/analyze-requirements.md Step 0c: record-derived base plus a presence
+ *   overlay of supplied analytics_requirements on recognized keys; record-owned
+ *   keys (consent.regions, providers.clarity) emit HANDOFF_CONFLICT and keep the
+ *   record value.
+ * - analyze-requirements.md Steps 1-2/6: container type, consent risk conditions
+ *   and mode/default derivation, then the Clarity-GTM and GA4 INVALID_CONFIG
+ *   halts (mirrored in the doc's computation order).
+ * - decisions/clarity-decision.md: providers.clarity is always boolean from the
+ *   record; Clarity on + non-GTM container → INVALID_CONFIG.
  *
- * Fixture layout per case:
- * - requirements.json: the analytics_requirements object (absent file = derived path)
- * - signals/*.md: business-signal texts (absent dir = no evidence)
- * - attended: empty flag file meaning the blocking question gets answered
- * - prompt_answer: one Step 0c option label
- * - expected.json: { halt: "MISSING_INPUT" } or { consent: { mode, default, regions, required } }
+ * Fixture layout per case dir under fixtures/consent-jurisdiction/<case>/:
+ * - record.yaml: the privacy-context record (absent file = missing record)
+ * - requirements.json: the analytics_requirements overlay (absent = none supplied)
+ * - handoff-goals.json: flag file; presence means the handoff carried inputs.goals
+ * - expected.json: { "halt": "<NAME>" } or the full mirror output
+ *   { consent: { mode, default, regions, required }, clarity: <bool>,
+ *     conflicts: [<string>], providers: { ga4, gtm, clarity }, events: [...] }
+ *   compared canonically (providers/events included so presence-overlay cases
+ *   like overlay-false-kept observe kept false/[] values).
  *
  * Run: bun run test:consent-jurisdiction
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import * as yaml from 'js-yaml';
 
 type ConsentMode = 'none' | 'simple_banner' | 'external_cmp';
 type ConsentDefault = 'granted' | 'denied';
@@ -30,143 +43,54 @@ interface ConsentOutcome {
   required: boolean;
 }
 
-type Expected = { halt: 'MISSING_INPUT' } | { consent: ConsentOutcome };
-type Actual = { halt: string } | { consent: ConsentOutcome };
+type Expected = { halt: string } | {
+  consent: ConsentOutcome;
+  clarity: boolean;
+  conflicts: string[];
+  providers: Record<string, unknown>;
+  events: unknown[];
+};
 
-interface AnalyticsRequirements {
-  providers?: Record<string, boolean | undefined>;
-  consent?: { required?: boolean; regions?: string[]; mode?: string };
-  ad_tags?: unknown;
+type Actual = { halt: string } | {
+  consent: ConsentOutcome;
+  clarity: boolean;
+  conflicts: string[];
+  providers: Record<string, unknown>;
+  events: unknown[];
+};
+
+type RequirementsOverlay = Record<string, unknown>;
+
+interface PrivacyContextRecord {
+  territories: { operating: unknown[]; targeted: unknown[] };
+  legal_jurisdiction?: unknown;
+  consent_scope: { regions: string[] };
+  governing_law: unknown;
+  clarity: 'on' | 'off';
+  source: unknown;
+  confirmed_by: unknown;
+  confirmed_at: unknown;
 }
 
 const testDir: string = import.meta.dir;
 const fixtureRoot: string = join(testDir, 'fixtures', 'consent-jurisdiction');
 const analyzeRequirementsPath: string = join(testDir, '..', 'subroutines', 'prep', 'analyze-requirements.md');
+const clarityDecisionPath: string = join(testDir, '..', 'subroutines', 'decisions', 'clarity-decision.md');
 
 const OPT_IN_REGIONS: string[] = ['eu', 'uk', 'br'];
 
-// Step 0c response map (analyze-requirements.md); skipped/unknown fails closed.
-function mapPromptAnswer(promptAnswer: string | null): { regions: string[]; required: boolean } {
-  if (promptAnswer === 'Opt-in regions') return { regions: ['eu'], required: true };
-  if (promptAnswer === 'California only') return { regions: ['us_ca'], required: false };
-  return { regions: [], required: true };
-}
-
-// Step 0d build for derived-path cases.
-function deriveRequirements(promptAnswer: string | null): AnalyticsRequirements {
-  return { providers: { ga4: true, gtm: true }, consent: mapPromptAnswer(promptAnswer) };
-}
-
-const US_STATE_NAMES: string[] = [
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
-  'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa',
-  'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan',
-  'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada',
-  'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina',
-  'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island',
-  'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont',
-  'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'
+// analyze-requirements Step 0c recognized overlay keys (record-owned keys flagged).
+const RECOGNIZED_KEYS: string[] = [
+  'providers.ga4', 'providers.gtm', 'providers.clarity', 'clarity.project_id',
+  'consent.required', 'consent.regions', 'consent.mode', 'container.type', 'events'
 ];
+const RECORD_OWNED_KEYS: string[] = ['consent.regions', 'providers.clarity'];
 
-const US_INDICATORS_CI: string[] = ['USA', 'United States', 'America', ...US_STATE_NAMES];
-const NON_US_INDICATORS_CI: string[] = [
-  'EU', 'Europe', 'UK', 'United Kingdom', 'Brazil', 'GDPR', 'LGPD',
-  'Canada', 'international', 'global', 'worldwide'
+// load-handoff Step 5 required record keys.
+const RECORD_REQUIRED_KEYS: string[] = [
+  'territories.operating', 'territories.targeted', 'consent_scope.regions',
+  'governing_law', 'clarity', 'source', 'confirmed_by', 'confirmed_at'
 ];
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function containsWord(haystack: string, needle: string, caseSensitive: boolean): boolean {
-  return new RegExp('\\b' + escapeRegExp(needle) + '\\b', caseSensitive ? '' : 'i').test(haystack);
-}
-
-// Plan implementation note: US indicators present AND non-US indicators
-// absent; no signals at all is not US-only. "US" matches uppercase only so
-// the English pronoun "us" is not treated as a jurisdiction signal.
-function classifySignals(signalTexts: string[]): boolean {
-  const combined: string = signalTexts.join('\n');
-  if (combined.trim() === '') return false;
-  const hasUs: boolean = containsWord(combined, 'US', true)
-    || US_INDICATORS_CI.some((needle) => containsWord(combined, needle, false));
-  if (!hasUs) return false;
-  return !NON_US_INDICATORS_CI.some((needle) => containsWord(combined, needle, false));
-}
-
-// D2 rule: absent regions resolves via signals, else the Step 0c question.
-function jurisdictionCheck(
-  signalTexts: string[],
-  attended: boolean,
-  promptAnswer: string | null
-): { halt: 'MISSING_INPUT' } | { regions: string[]; required: boolean } {
-  if (classifySignals(signalTexts)) return { regions: ['us'], required: false };
-  if (!attended) return { halt: 'MISSING_INPUT' };
-  return mapPromptAnswer(promptAnswer);
-}
-
-// D2/D3 rule: jurisdiction check plus clarity/ad-tag risk conditions and the
-// existing mode/default derivation.
-function step2(
-  requirements: AnalyticsRequirements,
-  signalTexts: string[],
-  attended: boolean,
-  promptAnswer: string | null
-): Actual {
-  let regions: string[];
-  let baseRequired: boolean;
-  const explicitMode: string | undefined = requirements.consent?.mode;
-  if (requirements.consent?.regions === undefined) {
-    const checked = jurisdictionCheck(signalTexts, attended, promptAnswer);
-    if ('halt' in checked) return checked;
-    regions = checked.regions;
-    baseRequired = (requirements.consent?.required ?? false) || checked.required;
-  } else {
-    regions = requirements.consent.regions;
-    baseRequired = requirements.consent.required ?? false;
-  }
-  const hasOptInRegion: boolean = regions.some((region) => OPT_IN_REGIONS.includes(region));
-  const regionsApplyToAll: boolean = regions.length === 0;
-  const clarityRisk: boolean = requirements.providers?.['clarity'] === true;
-  const adTagRisk: boolean = Boolean(requirements.ad_tags)
-    || Object.entries(requirements.providers ?? {})
-      .some(([key, value]) => !['ga4', 'gtm', 'clarity'].includes(key) && Boolean(value));
-  const required: boolean = baseRequired || regionsApplyToAll || hasOptInRegion || clarityRisk || adTagRisk;
-  let mode: ConsentMode;
-  if (required && explicitMode === 'none') return { halt: 'INVALID_CONFIG' };
-  else if (required && explicitMode === 'external_cmp') mode = 'external_cmp';
-  else if (required) mode = 'simple_banner';
-  else if (explicitMode === 'simple_banner' || explicitMode === 'external_cmp' || explicitMode === 'none') mode = explicitMode;
-  else mode = 'none';
-  const consentDefault: ConsentDefault = mode === 'none' ? 'granted' : 'denied';
-  return { consent: { mode, default: consentDefault, regions, required } };
-}
-
-interface FixtureInput {
-  requirements: AnalyticsRequirements | null;
-  signals: string[];
-  attended: boolean;
-  promptAnswer: string | null;
-  expected: Expected;
-}
-
-function loadFixture(caseName: string): FixtureInput {
-  const dir: string = join(fixtureRoot, caseName);
-  const requirementsPath: string = join(dir, 'requirements.json');
-  const requirements: AnalyticsRequirements | null = existsSync(requirementsPath)
-    ? (JSON.parse(readFileSync(requirementsPath, 'utf8')) as AnalyticsRequirements)
-    : null;
-  const signalsDir: string = join(dir, 'signals');
-  const signals: string[] = existsSync(signalsDir)
-    ? readdirSync(signalsDir).filter((file) => file.endsWith('.md')).sort()
-      .map((file) => readFileSync(join(signalsDir, file), 'utf8'))
-    : [];
-  const attended: boolean = existsSync(join(dir, 'attended'));
-  const promptPath: string = join(dir, 'prompt_answer');
-  const promptAnswer: string | null = existsSync(promptPath) ? readFileSync(promptPath, 'utf8').trim() : null;
-  const expected: Expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')) as Expected;
-  return { requirements, signals, attended, promptAnswer, expected };
-}
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -177,41 +101,213 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function getPath(source: Record<string, unknown>, dotted: string): unknown {
+  let node: unknown = source;
+  for (const part of dotted.split('.')) {
+    if (node === null || typeof node !== 'object') return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return node;
+}
+
+function setPath(target: Record<string, unknown>, dotted: string, value: unknown): void {
+  const parts = dotted.split('.');
+  let node: Record<string, unknown> = target;
+  for (const part of parts.slice(0, -1)) {
+    const next = node[part];
+    if (next === null || typeof next !== 'object' || Array.isArray(next)) {
+      node[part] = {};
+    }
+    node = node[part] as Record<string, unknown>;
+  }
+  node[parts[parts.length - 1]] = value;
+}
+
+// Flatten a supplied overlay object into dotted leaf paths (key presence at leaf level).
+function flattenOverlay(overlay: Record<string, unknown>, prefix: string = ''): string[] {
+  const paths: string[] = [];
+  for (const [key, value] of Object.entries(overlay)) {
+    const dotted = prefix === '' ? key : prefix + '.' + key;
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      paths.push(...flattenOverlay(value as Record<string, unknown>, dotted));
+    } else {
+      paths.push(dotted);
+    }
+  }
+  return paths;
+}
+
+// load-handoff Step 5: load and validate the record. Returns the record or a halt.
+function loadRecord(caseDir: string): PrivacyContextRecord | { halt: 'MISSING_INPUT' } {
+  const recordPath: string = join(caseDir, 'record.yaml');
+  if (!existsSync(recordPath)) return { halt: 'MISSING_INPUT' };
+  let parsed: unknown;
+  try {
+    parsed = yaml.load(readFileSync(recordPath, 'utf8'));
+  } catch {
+    return { halt: 'MISSING_INPUT' };
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { halt: 'MISSING_INPUT' };
+  const record = parsed as Record<string, unknown>;
+  for (const key of RECORD_REQUIRED_KEYS) {
+    if (getPath(record, key) === undefined) return { halt: 'MISSING_INPUT' };
+  }
+  const regions: unknown = getPath(record, 'consent_scope.regions');
+  if (!Array.isArray(regions)) return { halt: 'MISSING_INPUT' };
+  if (record.clarity !== 'on' && record.clarity !== 'off') return { halt: 'MISSING_INPUT' };
+  return record as unknown as PrivacyContextRecord;
+}
+
+// analyze-requirements Step 0c: record-derived base plus presence overlay.
+function buildEffectiveRequirements(
+  record: PrivacyContextRecord,
+  overlay: RequirementsOverlay | null
+): { requirements: Record<string, unknown>; conflicts: string[] } {
+  const requirements: Record<string, unknown> = {
+    providers: {
+      ga4: true,
+      gtm: true,
+      clarity: record.clarity === 'on'
+    },
+    consent: {
+      regions: record.consent_scope.regions
+    },
+    spa_mode: false
+  };
+  const conflicts: string[] = [];
+
+  if (overlay !== null) {
+    for (const key of flattenOverlay(overlay)) {
+      if (!RECOGNIZED_KEYS.includes(key)) continue; // unrecognized keys are logged and dropped
+      const overlayValue: unknown = getPath(overlay, key);
+      const recordValue: unknown = getPath(requirements, key);
+      if (RECORD_OWNED_KEYS.includes(key) && canonical(overlayValue) !== canonical(recordValue)) {
+        conflicts.push(
+          'HANDOFF_CONFLICT: ' + key + ': handoff=' + JSON.stringify(overlayValue)
+          + ' record=' + JSON.stringify(recordValue) + ' (record wins)'
+        );
+        continue; // record value wins; do not apply
+      }
+      setPath(requirements, key, overlayValue); // presence check: explicit false and [] are kept
+    }
+  }
+  return { requirements, conflicts };
+}
+
+// analyze-requirements Step 2 + Step 6, followed by clarity-decision.md.
+function runMirror(caseDir: string): Actual {
+  // load-handoff Step 4: retired goals input halts before record processing.
+  if (existsSync(join(caseDir, 'handoff-goals.json'))) return { halt: 'RETIRED_INPUT' };
+
+  const loaded = loadRecord(caseDir);
+  if ('halt' in loaded) return { halt: loaded.halt };
+  const record: PrivacyContextRecord = loaded;
+
+  const requirementsPath: string = join(caseDir, 'requirements.json');
+  const overlay: RequirementsOverlay | null = existsSync(requirementsPath)
+    ? (JSON.parse(readFileSync(requirementsPath, 'utf8')) as RequirementsOverlay)
+    : null;
+
+  const { requirements, conflicts } = buildEffectiveRequirements(record, overlay);
+
+  const providers = requirements.providers as Record<string, unknown>;
+  const consent = requirements.consent as Record<string, unknown>;
+  const container = requirements.container as Record<string, unknown> | undefined;
+
+  // Step 1: container type.
+  const containerType: string = container?.type === 'ga4-direct' ? 'ga4-direct' : 'gtm';
+
+  // Step 2: consent computation (providers.clarity resolved ahead of it).
+  const regions: string[] = consent.regions as string[];
+  const hasOptInRegion: boolean = regions.some((region) => OPT_IN_REGIONS.includes(region));
+  const regionsApplyToAll: boolean = regions.length === 0;
+  const clarityRisk: boolean = providers.clarity === true;
+  const adTagRisk: boolean = Boolean(requirements.ad_tags)
+    || Object.entries(providers).some(([key, value]) => !['ga4', 'gtm', 'clarity'].includes(key) && Boolean(value));
+  const required: boolean = Boolean(consent.required)
+    || regionsApplyToAll || hasOptInRegion || clarityRisk || adTagRisk;
+
+  const explicitMode: unknown = consent.mode;
+  let mode: ConsentMode;
+  if (required && explicitMode === 'none') return { halt: 'INVALID_CONFIG' };
+  else if (required && explicitMode === 'external_cmp') mode = 'external_cmp';
+  else if (required) mode = 'simple_banner';
+  else if (explicitMode === 'simple_banner' || explicitMode === 'external_cmp' || explicitMode === 'none') mode = explicitMode;
+  else mode = 'none';
+  const consentDefault: ConsentDefault = (mode === 'simple_banner' || mode === 'external_cmp') ? 'denied' : 'granted';
+
+  // Step 6 + clarity-decision.md Step 2: Clarity requires GTM.
+  const clarityEnabled: boolean = providers.clarity === true;
+  if (clarityEnabled && containerType !== 'gtm') return { halt: 'INVALID_CONFIG' };
+
+  // Step 6: GA4 is required.
+  if (providers.ga4 === false) return { halt: 'INVALID_CONFIG' };
+
+  return {
+    consent: { mode, default: consentDefault, regions, required },
+    clarity: clarityEnabled,
+    conflicts,
+    providers: { ga4: providers.ga4, gtm: providers.gtm, clarity: providers.clarity },
+    events: (requirements.events ?? []) as unknown[]
+  };
+}
+
 function runCase(caseName: string): boolean {
-  const fixture: FixtureInput = loadFixture(caseName);
-  const requirements: AnalyticsRequirements = fixture.requirements
-    ?? deriveRequirements(fixture.attended ? fixture.promptAnswer : null);
-  const actual: Actual = step2(requirements, fixture.signals, fixture.attended, fixture.promptAnswer);
-  if (canonical(actual) === canonical(fixture.expected)) {
+  const caseDir: string = join(fixtureRoot, caseName);
+  const expected: Expected = JSON.parse(readFileSync(join(caseDir, 'expected.json'), 'utf8')) as Expected;
+  const actual: Actual = runMirror(caseDir);
+  if (canonical(actual) === canonical(expected)) {
     console.log('[PASS] ' + caseName);
     return true;
   }
-  console.error('fixture ' + caseName + ' expected ' + JSON.stringify(fixture.expected) + ' got ' + JSON.stringify(actual));
+  console.error('fixture ' + caseName + ' expected ' + JSON.stringify(expected) + ' got ' + JSON.stringify(actual));
   return false;
 }
 
-const DOC_MARKERS: string[] = ['MISSING_INPUT', '[us]', 'info.md', 'audience.md', 'segments.md'];
+// Doc-marker guard: the record-based contract is documented and the prompt-era
+// machinery is gone.
+const REQUIRED_ANALYZE_MARKERS: string[] = ['privacy-context', 'consent_scope', 'HANDOFF_CONFLICT', 'RETIRED_INPUT'];
+const FORBIDDEN_ANALYZE_MARKERS: string[] = [
+  'AskUserQuestion',
+  'info.md', 'audience.md', 'segments.md' // signals-inference sources removed with the prompt path
+];
 
 function checkDocMarkers(): boolean {
-  const source: string = readFileSync(analyzeRequirementsPath, 'utf8');
-  const missing: string[] = DOC_MARKERS.filter((marker) => !source.includes(marker));
+  let ok = true;
+  const analyze: string = readFileSync(analyzeRequirementsPath, 'utf8');
+  const missing: string[] = REQUIRED_ANALYZE_MARKERS.filter((marker) => !analyze.includes(marker));
   if (missing.length > 0) {
     console.error('doc-drift: analyze-requirements.md missing markers: ' + missing.join(', '));
-    return false;
+    ok = false;
   }
-  console.log('[PASS] doc-markers (analyze-requirements.md jurisdiction check)');
-  return true;
+  const present: string[] = FORBIDDEN_ANALYZE_MARKERS.filter((marker) => analyze.includes(marker));
+  if (present.length > 0) {
+    console.error('doc-drift: analyze-requirements.md still contains removed prompt/signals markers: ' + present.join(', '));
+    ok = false;
+  }
+  const clarityDecision: string = readFileSync(clarityDecisionPath, 'utf8');
+  if (clarityDecision.includes('AskUserQuestion')) {
+    console.error('doc-drift: clarity-decision.md still contains AskUserQuestion');
+    ok = false;
+  }
+  if (ok) {
+    console.log('[PASS] doc-markers (analyze-requirements.md record contract, no AskUserQuestion)');
+  }
+  return ok;
 }
 
 const CASES: string[] = [
-  'supplied-absent-regions-eu-signals',
-  'supplied-absent-regions-us-only',
-  'supplied-empty-regions',
-  'supplied-us-clarity',
-  'supplied-absent-regions-attended-optin',
-  'supplied-absent-regions-us-only-required-true',
-  'derived-california-only',
-  'derived-no-answer'
+  'record-us-opt-out',
+  'record-eu-opt-in',
+  'record-global-empty-regions',
+  'record-clarity-on-us',
+  'record-clarity-on-ga4-direct',
+  'record-clarity-off-credentials',
+  'missing-record',
+  'missing-consent-scope',
+  'goals-input-retired',
+  'overlay-conflict-record-wins',
+  'overlay-false-kept'
 ];
 
 let failures = 0;
