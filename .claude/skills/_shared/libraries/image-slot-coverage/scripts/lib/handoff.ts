@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { assertDistRoot } from '../../../../../dev-build-astro/scripts/lib/dist-dir.js';
-import type { ApprovedImageSource, CoverageContext, KnownExternalAllowlistEntry, LocalProvenanceException } from './types';
+import type { ApprovedImageSource, CoverageContext, DistResolution, KnownExternalAllowlistEntry, LocalProvenanceException } from './types';
 import { ImageCoverageError } from './types';
 import { normalizeProvenanceSrc } from './src-resolution';
 
@@ -91,7 +91,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     previous_phase_handoff_path: previousProducerHandoffPath,
     log_path: resolveRepoPathField(testVerifyHandoff.outputs.log_path),
     project_path: projectPath,
-    dist_path: distPath,
+    ...distPath,
     component_map_paths: componentMapCandidates(testVerifyHandoff, producerHandoff, previousProducerHandoff, projectPath),
     composition_maps_path: firstPresentPath([
       testVerifyHandoff.inputs.composition_maps_path,
@@ -193,16 +193,15 @@ function resolveProjectPath(testVerifyHandoff: TestVerifyHandoff, producerHandof
   return '';
 }
 
-function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, projectPath: string): string {
+function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, projectPath: string): DistResolution {
   const received = testVerifyHandoff.inputs.dist_root;
   if (received.length === 0) {
-    throw new ImageCoverageError('MISSING_INPUT', 'DIST_ROOT_MISSING: no inputs.dist_root supplied');
+    return { dist_path: '', dist_error: 'DIST_ROOT_MISSING: no inputs.dist_root supplied' };
   }
   const result = assertDistRoot(projectPath, resolveRepoPathField(received)) as { distRoot: string; error?: { code: string; message: string } };
-  if (result.error !== undefined) {
-    throw new ImageCoverageError('MISSING_INPUT', `${result.error.code}: ${result.error.message}`);
-  }
-  return result.distRoot;
+  return result.error === undefined
+    ? { dist_path: result.distRoot }
+    : { dist_path: '', dist_error: `${result.error.code}: ${result.error.message}` };
 }
 
 function componentMapCandidates(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, previousProducerHandoff: ProducerHandoff, projectPath: string): string[] {

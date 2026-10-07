@@ -100,13 +100,16 @@ export interface ImageCoverageReport {
   halt?: ImageCoverageHalt;
 }
 
-export interface CoverageContext {
+export type DistResolution = { dist_path: string; dist_error?: never } | { dist_path: ''; dist_error: string };
+
+export type CoverageContext = CoverageInputs & DistResolution;
+
+interface CoverageInputs {
   test_verify_handoff_path: string;
   phase_handoff_path: string;
   previous_phase_handoff_path: string;
   log_path: string;
   project_path: string;
-  dist_path: string;
   component_map_paths: string[];
   composition_maps_path: string;
   render_coverage_report_path: string;

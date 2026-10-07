@@ -13,8 +13,8 @@ export function buildReport(context: CoverageContext, pages: PageCoverage[]): Im
   };
 }
 
-export function buildNoDistReport(context: CoverageContext): ImageCoverageReport {
-  const message = 'No dist_root was present in the verifier or producer handoff, and no built output could be resolved.';
+export function buildNoDistReport(context: CoverageContext & { dist_error: string }): ImageCoverageReport {
+  const message = context.dist_error;
   return {
     verdict: 'FAIL',
     fail_code: 'IMAGE_COVERAGE_NO_DIST',

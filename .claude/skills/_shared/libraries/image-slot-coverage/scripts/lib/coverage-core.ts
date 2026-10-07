@@ -9,7 +9,7 @@ import type { ImageCoverageReport } from './types';
 
 export function runCoverage(handoffPath: string): ImageCoverageReport {
   const context = readCoverageContext(handoffPath);
-  if (context.dist_path.length === 0) {
+  if (context.dist_error !== undefined) {
     const report = buildNoDistReport(context);
     writeJsonReport(report, `${context.log_path}.image-coverage.json`, context.log_path);
     return report;

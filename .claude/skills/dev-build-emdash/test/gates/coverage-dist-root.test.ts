@@ -24,7 +24,7 @@ test('coverage rejects the current missing or nonexistent root despite producer 
       }, outputs: { log_path: join(scratch, 'report.json') } }));
       const code: string = current === '' ? 'DIST_ROOT_MISSING' : 'DIST_ROOT_NOT_FOUND';
       expect(() => readRender(handoff)).toThrow(code);
-      expect(() => readImage(handoff)).toThrow(code);
+      expect(readImage(handoff).dist_error).toContain(code);
     }
     writeFileSync(handoff, JSON.stringify({ inputs: { phase_handoff_path: producer, project_path: project, dist_root: dist }, outputs: { log_path: join(scratch, 'report.json') } }));
     expect(readRender(handoff).dist_path).toBe(dist);
