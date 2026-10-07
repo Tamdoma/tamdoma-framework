@@ -6,7 +6,7 @@ Merge and deduplicate content shape manifests from all pages into a unified sect
 
 ## When to Use
 
-Invoke during Step 4c of design-create-components (Round 2, sequential). Runs after all `prep/content-shape-extraction` batches complete.
+Invoke during Step 4c of design-create-components. Runs after the inline `prep/content-shape-extraction` extraction over the sampled pages completes.
 
 ## Input
 

@@ -97,7 +97,7 @@ phases:
   - name: design-components
     skill: design-create-components
     checkpoint: false
-    route: prep
+    route: default
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
