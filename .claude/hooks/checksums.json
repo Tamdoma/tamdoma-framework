@@ -271,7 +271,7 @@
     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
     "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
     "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
-    "tests/apply-change-proof.test.ts": "18f3c20474b4a36fbaf396e55734a0af31a5195258a9d76d58caafe86da0922e",
-    "tests/apply-change-routes.test.ts": "4cf9c7f6851b418c49d317b27fe35c1df7ae2577b65badef124a3148d69b7414"
+    "tests/apply-change-proof.test.ts": "f9f481a92445346f92cac13613c00087b23cc88ce8ec8d36aded8a27bd479824",
+    "tests/apply-change-routes.test.ts": "0c252b314ed32cdf11c4ff11f8cb77064548d971d98fd4829578404b937528c8"
   }
 }
