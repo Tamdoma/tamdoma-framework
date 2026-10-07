@@ -3,7 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 // D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
 // cannot import framework code.
@@ -86,7 +86,7 @@ function dataRouteFindings(projectPath, map) {
   return findings;
 }
 
-function verifyDist(projectPath, distDir = 'dist') {
+function verifyDist(projectPath, distPath) {
   const mapPath = path.join(projectPath, '.page-map.json');
   if (!fs.existsSync(mapPath)) {
     console.error(`PAGE_MAP_MISSING:${mapPath}`);
@@ -103,7 +103,6 @@ function verifyDist(projectPath, distDir = 'dist') {
 
   const findings = validateEntries(map);
   if (findings.length === 0) {
-    const distPath = resolveDistDir(distDir, projectPath);
     const distRoutes = new Set(walkHtmlFiles(distPath).map((file) => normalizeRoute(routeFromFile(distPath, file))));
     const entryRoutes = new Set(map.map((entry) => normalizeRoute(entry.route)));
 
@@ -151,7 +150,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
     originalError(message);
   };
 
-  const status = verifyDist(projectPath);
+  const status = verifyDist(projectPath, path.join(projectPath, 'dist'));
   console.error = originalError;
 
   if (status !== expectedStatus) {
@@ -242,7 +241,17 @@ if (require.main === module) {
   }
 
   const projectPath = path.resolve(args[0] || '.');
-  process.exit(verifyDist(projectPath, parseDistDirName(args)));
+  const parsed = parseDistRoot(args);
+  if (parsed.error) {
+    console.error(`${parsed.error.code}: ${parsed.error.message}`);
+    process.exit(1);
+  }
+  const dist = assertDistRoot(projectPath, parsed.distRoot);
+  if (dist.error) {
+    console.error(`${dist.error.code}: ${dist.error.message}`);
+    process.exit(1);
+  }
+  process.exit(verifyDist(projectPath, dist.distRoot));
 }
 
 module.exports = {

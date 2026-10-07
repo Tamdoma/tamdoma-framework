@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 
 const path = require('path');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const {
   extractMetaSlice,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
 
-function verifyDist(projectPath, distDir = 'dist') {
-  const distPath = resolveDistDir(distDir, projectPath);
+function verifyDist(distPath) {
   let records;
   try {
     records = extractMetaSlice(distPath);
@@ -47,7 +46,7 @@ function selfTest() {
   let failures = 0;
   const cases = [['pass', 0], ['fail', 1], ['missing', 1], ['empty', 1]];
   for (const [name, expected] of cases) {
-    const status = verifyDist(path.join(fixtureRoot, name));
+    const status = verifyDist(path.join(fixtureRoot, name, 'dist'));
     if (status !== expected) {
       console.error(`[FAIL] fixture ${name}: expected exit ${expected}, got ${status}`);
       failures += 1;
@@ -64,4 +63,14 @@ if (args.includes('--self-test')) {
 }
 
 const projectPath = path.resolve(args[0] || '.');
-process.exit(verifyDist(projectPath, parseDistDirName(args)));
+const parsed = parseDistRoot(args);
+if (parsed.error) {
+  console.error(`${parsed.error.code}: ${parsed.error.message}`);
+  process.exit(1);
+}
+const dist = assertDistRoot(projectPath, parsed.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+process.exit(verifyDist(dist.distRoot));

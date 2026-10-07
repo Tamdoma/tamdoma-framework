@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parse } = require('node-html-parser');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 function findRefreshRedirects(html) {
   return Array.from(html.matchAll(/<meta\b[^>]*>/gi))
@@ -35,8 +35,8 @@ function headHasNoindex(head) {
   return content.split(',').some((token) => token.trim().toLowerCase() === 'noindex');
 }
 
-function verifyDist(projectPath, distDir = 'dist') {
-  const htmlPath = path.join(resolveDistDir(distDir, projectPath), '404.html');
+function verifyDist(distPath) {
+  const htmlPath = path.join(distPath, '404.html');
 
   if (!fs.existsSync(htmlPath)) {
     console.error(`MISSING_404_HTML: ${htmlPath}`);
@@ -84,7 +84,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
     originalError(message);
   };
 
-  const status = verifyDist(projectPath);
+  const status = verifyDist(path.join(projectPath, 'dist'));
   console.error = originalError;
 
   if (status !== expectedStatus) {
@@ -133,7 +133,17 @@ if (args.includes('--self-test')) {
 }
 
 const projectPath = path.resolve(args[0] || '.');
-process.exit(verifyDist(projectPath, parseDistDirName(args)));
+const parsed = parseDistRoot(args);
+if (parsed.error) {
+  console.error(`${parsed.error.code}: ${parsed.error.message}`);
+  process.exit(1);
+}
+const dist = assertDistRoot(projectPath, parsed.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+process.exit(verifyDist(dist.distRoot));
 
 module.exports = {
   findRefreshRedirects,

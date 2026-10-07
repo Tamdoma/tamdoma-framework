@@ -2,15 +2,16 @@
  * Verify Astro data granularity + dist JSON size budget
  *
  * Usage:
- *   bun verify-astro-data-granularity.js <project-path> --max-json-kb 200
+ *   bun verify-astro-data-granularity.js <project-path> --dist-root <abs> --max-json-kb 200
  *
  * Checks:
  * 1. Fails if "known bad" centralized bundles exist (common names).
  * 2. Fails if any built dist JSON file exceeds a configurable size budget.
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 function walkFiles(dir) {
   const out = [];
@@ -29,11 +30,7 @@ function formatBytes(n) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function main() {
-  const args = process.argv.slice(2);
-  const projectPath = args[0] || '.';
-  const maxJsonKbFlagIndex = args.indexOf('--max-json-kb');
-  const maxJsonKb = maxJsonKbFlagIndex >= 0 ? Number(args[maxJsonKbFlagIndex + 1]) : 200;
+function verifyGranularity(projectPath, distPath, maxJsonKb) {
   const maxJsonBytes = Math.floor(maxJsonKb * 1024);
 
   console.log(`Verifying Astro data granularity in: ${path.resolve(projectPath)}`);
@@ -53,7 +50,7 @@ function main() {
     for (const p of foundBad) console.error(`  - ${p}`);
     console.error('\nThese files violate data granularity rules.');
     console.error('Each page route must have its own content file.');
-    process.exit(1);
+    return 1;
   }
 
   console.log('OK: No centralized bundles found in src/data/.\n');
@@ -74,17 +71,16 @@ function main() {
   }
 
   // Check 3: dist/ JSON size budget
-  const distDir = resolveDistDir(args, projectPath);
-  const distName = path.basename(distDir);
+  const distName = path.basename(distPath);
   const distLabel = `${distName}/`;
-  if (!fs.existsSync(distDir)) {
+  if (!fs.existsSync(distPath)) {
     console.log(`INFO: ${distLabel} folder not found (build may not have run yet).`);
     console.log('Run "npm run build" first, then re-run this verification.\n');
     console.log(`OK: Source checks passed. Skipping ${distLabel} check.`);
-    process.exit(0);
+    return 0;
   }
 
-  const jsonFiles = walkFiles(distDir).filter((f) => f.toLowerCase().endsWith('.json'));
+  const jsonFiles = walkFiles(distPath).filter((f) => f.toLowerCase().endsWith('.json'));
   const sized = jsonFiles
     .map((f) => ({ f, size: fs.statSync(f).size }))
     .sort((a, b) => b.size - a.size);
@@ -108,11 +104,79 @@ function main() {
       console.error(`  - ${x.f} (${formatBytes(x.size)})`);
     }
     console.error('\nSplit these files by page and use import.meta.glob() loaders.');
-    process.exit(1);
+    return 1;
   }
 
   console.log(`OK: All ${distName} JSON files within budget.`);
   console.log('\nData granularity verification PASSED.');
+  return 0;
 }
 
-main();
+function writeFixtureFile(root, relativePath, content) {
+  const filePath = path.join(root, relativePath);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content);
+}
+
+function selfTest() {
+  const cases = [
+    ['pass', { 'dist/small.json': '{}' }, 0],
+    ['over-budget', { 'dist/big.json': JSON.stringify({ data: 'x'.repeat(2048) }) }, 1],
+    ['bad-bundle', { 'src/data/pages.json': '[]' }, 1],
+    ['no-dist', { 'src/pages/index.astro': '' }, 0]
+  ];
+
+  let failures = 0;
+  for (const [name, files, expectedStatus] of cases) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `data-granularity-${name}-`));
+    try {
+      for (const [relativePath, content] of Object.entries(files)) {
+        writeFixtureFile(projectPath, relativePath, content);
+      }
+      const status = verifyGranularity(projectPath, path.join(projectPath, 'dist'), 1);
+      if (status !== expectedStatus) {
+        console.error(`[FAIL] fixture ${name}: expected exit ${expectedStatus}, got ${status}`);
+        failures += 1;
+      }
+    } finally {
+      fs.rmSync(projectPath, { recursive: true, force: true });
+    }
+  }
+  if (failures > 0) return 1;
+
+  console.log('[PASS] astro data granularity fixtures verified');
+  return 0;
+}
+
+const args = process.argv.slice(2);
+if (args.includes('--self-test')) {
+  process.exit(selfTest());
+}
+
+let projectPath = '.';
+for (let index = 0; index < args.length; index += 1) {
+  const arg = args[index];
+  if (arg === '--dist-root' || arg === '--max-json-kb') {
+    index += 1;
+    continue;
+  }
+  if (!arg.startsWith('--')) {
+    projectPath = arg;
+    break;
+  }
+}
+
+const maxJsonKbFlagIndex = args.indexOf('--max-json-kb');
+const maxJsonKb = maxJsonKbFlagIndex >= 0 ? Number(args[maxJsonKbFlagIndex + 1]) : 200;
+
+const parsed = parseDistRoot(args);
+if (parsed.error) {
+  console.error(`${parsed.error.code}: ${parsed.error.message}`);
+  process.exit(1);
+}
+const dist = assertDistRoot(path.resolve(projectPath), parsed.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+process.exit(verifyGranularity(projectPath, dist.distRoot, maxJsonKb));
