@@ -611,6 +611,18 @@ async function selfTest(): Promise<number> {
         && unresolvedReport.report.schemes.join(',') === 'light',
       'exit ' + unresolvedRun.code + ', findings ' + JSON.stringify(unresolvedReport.findings.slice(0, 2)));
 
+    const rootProject = path.join(tmp, 'project-root-background');
+    const rootDist = path.join(rootProject, 'built');
+    writeFile(rootProject, '.build-published.json', JSON.stringify(ORIGIN));
+    writeFile(rootDist, '.build-origin.json', JSON.stringify(ORIGIN));
+    writeFile(rootDist, 'index.html', '<!doctype html><html style="background:#000;color:#000"><body><p>Root background contrast</p></body></html>');
+    const rootRun = await captureRun([rootProject, '--dist-root', rootDist]);
+    const rootReport = JSON.parse(fs.readFileSync(path.join(rootProject, REPORT_NAME), 'utf8')) as Report;
+    failures += expectCase('collector/root-background',
+      rootRun.code === 1 && rootReport.findings.length === VIEWPORTS.length
+        && rootReport.findings.every((finding) => finding.state === 'fail' && finding.ratio === 1),
+      'exit ' + rootRun.code + ', findings ' + JSON.stringify(rootReport.findings));
+
     if (failures === 0) process.stdout.write('[PASS] text-contrast self-test verified\n');
     return failures === 0 ? 0 : 1;
   } finally {
