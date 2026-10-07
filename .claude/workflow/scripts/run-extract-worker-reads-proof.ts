@@ -409,7 +409,7 @@ async function main(): Promise<number> {
     blueprint: BLUEPRINT,
     phase: PREP_PHASE,
     workspace: WS,
-    objective: 'Fresh-site scaffold through ' + PREP_PHASE + ' for the extract-worker-reads proof. Run the shared-data prepass (write src/data/shared/meta-lookup.json from meta_mapping_path) and prep/compute-content-batch-assignments — stage the candidate, run batch-lane fit, and publish _content-batch-assignments.yaml before ending. Skip steps whose declared inputs are absent from this handoff (font_delivery_path, analytics_config_path, media manifests): those inputs are not provided and their steps are out of this proof's scope.',
+    objective: 'Fresh-site scaffold through ' + PREP_PHASE + ' for the extract-worker-reads proof. Run the shared-data prepass (write src/data/shared/meta-lookup.json from meta_mapping_path) and prep/compute-content-batch-assignments — stage the candidate, run batch-lane fit, and publish _content-batch-assignments.yaml before ending. Skip steps whose declared inputs are absent from this handoff (font_delivery_path, analytics_config_path, media manifests): those inputs are not provided and their steps are out of scope for this proof.',
     skipped_phases: skippedPhaseNames(PREP_PHASE),
     inputs,
     verified_inputs: Object.keys(inputs),
