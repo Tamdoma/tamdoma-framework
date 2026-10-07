@@ -16,7 +16,7 @@ const {
   classifyNavigationHref,
   loadNavigationSpec
 } = require('./lib/navigation');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 function parseArgs(args) {
   const parsed = {
@@ -36,8 +36,8 @@ function parseArgs(args) {
     } else if (arg === '--navigation-closure-intent-path') {
       parsed.intentPath = args[index + 1];
       index++;
-    } else if (arg === '--dist-dir') {
-      index++; // value read by parseDistDirName at the call site
+    } else if (arg === '--dist-root') {
+      index++; // value read by parseDistRoot at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -114,7 +114,7 @@ function normalizedIntentEntries(manifest) {
   }));
 }
 
-function verifyProject(projectPath, compositionMapsPath, intentRelativePath, distDir = 'dist') {
+function verifyProject(projectPath, compositionMapsPath, intentRelativePath, distPath) {
   const findings = [];
   const specPath = path.join(compositionMapsPath, '_navigation-spec.json');
   if (!fs.existsSync(specPath)) {
@@ -134,7 +134,7 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
 
   let records;
   try {
-    records = extractMetaSlice(resolveDistDir(distDir, projectPath));
+    records = extractMetaSlice(distPath);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       findings.push(error.message);
@@ -207,7 +207,7 @@ function captureRun(projectPath, compositionMapsPath, intentPath) {
     originalLog(message);
   };
 
-  const status = verifyProject(projectPath, compositionMapsPath, intentPath);
+  const status = verifyProject(projectPath, compositionMapsPath, intentPath, path.join(projectPath, 'dist'));
   console.error = originalError;
   console.log = originalLog;
 
@@ -270,12 +270,25 @@ if (parsed.selfTest) {
   process.exit(selfTest());
 }
 
+const flag = parseDistRoot(process.argv.slice(2));
+if (flag.error) {
+  console.error(`${flag.error.code}: ${flag.error.message}`);
+  process.exit(1);
+}
+
 if (parsed.projectPath === null || parsed.compositionMapsPath === null || parsed.intentPath === null || parsed.intentPath === undefined) {
   console.error('Usage: verify-nav-closure.js <project-path> --composition-maps-path <path> --navigation-closure-intent-path <path>');
   process.exit(1);
 }
 
-process.exit(verifyProject(path.resolve(parsed.projectPath), path.resolve(parsed.compositionMapsPath), parsed.intentPath, parseDistDirName(process.argv.slice(2))));
+const projectPath = path.resolve(parsed.projectPath);
+const dist = assertDistRoot(projectPath, flag.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+
+process.exit(verifyProject(projectPath, path.resolve(parsed.compositionMapsPath), parsed.intentPath, dist.distRoot));
 
 module.exports = {
   verifyProject

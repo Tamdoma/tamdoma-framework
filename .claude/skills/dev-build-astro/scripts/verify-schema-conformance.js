@@ -8,7 +8,7 @@ const {
   routeFromFile,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
-const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 const TOKEN_PATTERN = /\[[A-Za-z][A-Za-z0-9_ -]*\]/g;
 
@@ -26,8 +26,8 @@ function parseArgs(args) {
     } else if (arg === '--schema-recommendations-path') {
       parsed.schemaRecommendationsPath = args[index + 1] || '';
       index += 1;
-    } else if (arg === '--dist-dir') {
-      index += 1; // value read by parseDistDirName at the call site
+    } else if (arg === '--dist-root') {
+      index += 1; // value read by parseDistRoot at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -194,8 +194,7 @@ function verifyGraph(route, graphBlock, descriptor) {
   return findings;
 }
 
-function readRouteRecords(projectPath, distDir = 'dist') {
-  const distPath = resolveDistDir(distDir, projectPath);
+function readRouteRecords(distPath) {
   return walkHtmlFiles(distPath).sort().map((htmlFile) => ({
     filePath: htmlFile,
     route: routeFromFile(distPath, htmlFile),
@@ -245,10 +244,10 @@ function reportResult(result) {
   return result.status;
 }
 
-function verifyRoutesResult(projectPath, descriptors, distDir = 'dist') {
+function verifyRoutesResult(descriptors, distPath) {
   let records;
   try {
-    records = readRouteRecords(projectPath, distDir);
+    records = readRouteRecords(distPath);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       return {
@@ -270,11 +269,11 @@ function verifyRoutesResult(projectPath, descriptors, distDir = 'dist') {
   };
 }
 
-function verifyRoutes(projectPath, descriptors, distDir = 'dist') {
-  return reportResult(verifyRoutesResult(projectPath, descriptors, distDir));
+function verifyRoutes(descriptors, distPath) {
+  return reportResult(verifyRoutesResult(descriptors, distPath));
 }
 
-function verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, expectedPath, distDir = 'dist') {
+function verifySchemaConformanceResult(schemaRecommendationsPath, expectedPath, distPath) {
   if (!schemaRecommendationsPath) {
     return {
       status: 0,
@@ -293,11 +292,11 @@ function verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, e
   }
 
   const descriptors = expectedPath ? readJson(expectedPath) : null;
-  return verifyRoutesResult(projectPath, descriptors, distDir);
+  return verifyRoutesResult(descriptors, distPath);
 }
 
-function verifySchemaConformance(projectPath, schemaRecommendationsPath, expectedPath, distDir = 'dist') {
-  return reportResult(verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, expectedPath, distDir));
+function verifySchemaConformance(schemaRecommendationsPath, expectedPath, distPath) {
+  return reportResult(verifySchemaConformanceResult(schemaRecommendationsPath, expectedPath, distPath));
 }
 
 function expectStatus(name, actual, expected) {
@@ -328,9 +327,9 @@ function runFixture(name, expected, expectedFinding) {
     ? path.join(fixtureRoot, 'missing-schema-recommendations.json')
     : schemaRecommendationsPath;
   const result = verifySchemaConformanceResult(
-    fixtureRoot,
     readableSchemaPath,
-    fs.existsSync(expectedPath) ? expectedPath : null
+    fs.existsSync(expectedPath) ? expectedPath : null,
+    path.join(fixtureRoot, 'dist')
   );
   reportResult(result);
   return expectStatus(name, result.status, expected) || expectFinding(name, result, expectedFinding);
@@ -369,9 +368,20 @@ if (parsed.selfTest) {
   process.exit(selfTest());
 }
 
+const flag = parseDistRoot(process.argv.slice(2));
+if (flag.error) {
+  console.error(`${flag.error.code}: ${flag.error.message}`);
+  process.exit(1);
+}
+
+const dist = assertDistRoot(path.resolve(parsed.projectPath || '.'), flag.distRoot);
+if (dist.error) {
+  console.error(`${dist.error.code}: ${dist.error.message}`);
+  process.exit(1);
+}
+
 process.exit(verifySchemaConformance(
-  path.resolve(parsed.projectPath || '.'),
   parsed.schemaRecommendationsPath || '',
   null,
-  parseDistDirName(process.argv.slice(2))
+  dist.distRoot
 ));
