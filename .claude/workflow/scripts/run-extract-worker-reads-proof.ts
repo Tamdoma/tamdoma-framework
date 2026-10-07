@@ -553,7 +553,12 @@ async function main(): Promise<number> {
   }
   const homeHandoff = emitted.find((h) =>
     emittedItems(h).some((item) => String(item.unit_id) === 'home'))!;
+  // Mid-blueprint dispatch: record the uncovered earlier phases so the
+  // phase-sequence gate admits the forward jump (run-context-acceptance does
+  // the same for its slot handoff).
+  homeHandoff.skipped_phases = skippedPhaseNames(String(homeHandoff.phase ?? ''));
   const homeHandoffAbs = handoffFiles[emitted.indexOf(homeHandoff)];
+  writeJson(homeHandoffAbs, homeHandoff);
   const homeHandoffRel = '/' + path.relative(CONSUMER, homeHandoffAbs).split(path.sep).join('/');
 
   // --- Worker session --------------------------------------------------------
