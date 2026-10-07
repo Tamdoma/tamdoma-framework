@@ -1,0 +1,101 @@
+{
+  "label": "live",
+  "source_revision": "cd62d62af2b06242a3765c335e610f32abdead0f",
+  "sessions": [
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"design-create-components\" and args \"/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+      "session_id": "0ceaea7b-5a4f-439a-a688-a535817736c1",
+      "dispatches": [
+        {
+          "session_id": "0ceaea7b-5a4f-439a-a688-a535817736c1",
+          "skill": "design-create-components",
+          "handoff_path": "/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json",
+          "tool_use_id": "toolu_01AZfT6rEYrUP5DL7RGMdhe4",
+          "agent_id": "a868eb850e0703d57",
+          "child_transcript_path": "child-transcript.jsonl",
+          "dispatched_at": "2026-10-07T15:54:15.631Z",
+          "stopped_at": "2026-10-07T15:57:25.586Z"
+        }
+      ]
+    }
+  ],
+  "gates": [],
+  "extension": {
+    "fixture": "stem-sampling",
+    "capture_command": [
+      "claude",
+      "-p",
+      "--output-format",
+      "json",
+      "--model",
+      "claude-sonnet-5-5",
+      "--effort",
+      "high",
+      "Invoke the Skill tool with skill \"design-create-components\" and args \"/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json\". Then stop.",
+      "--allowedTools",
+      "Skill"
+    ],
+    "claude_version": "2.1.292 (Claude Code)",
+    "captured_at": "2026-10-07T15:54:11.665Z",
+    "handoff_path": "/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json",
+    "expected_samples": [
+      "homepage",
+      "about",
+      "service-a",
+      "location-a",
+      "product-a"
+    ],
+    "sampled_unit_ids": [
+      "homepage",
+      "about",
+      "service-a",
+      "location-a",
+      "product-a"
+    ],
+    "stem_totals": {
+      "CUSTOM": 2,
+      "SERVICE": 2,
+      "LOCATION": 2,
+      "PRODUCT": 1
+    },
+    "shape_manifest_paths": [
+      "artifacts/shape-manifests/about.yaml",
+      "artifacts/shape-manifests/homepage.yaml",
+      "artifacts/shape-manifests/location-a.yaml",
+      "artifacts/shape-manifests/product-a.yaml",
+      "artifacts/shape-manifests/service-a.yaml"
+    ],
+    "section_inventory_path": "artifacts/_section-inventory.yaml",
+    "section_inventory_write_count": 1,
+    "child_tier": {
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "source": "frontmatter-pin"
+    },
+    "artifact_sha256": {
+      "child-transcript.jsonl": "eb6c8d288bc36ab9c053ce340bef3f3abc3512405ffcb2ad1bfcb55552e5deec",
+      "artifacts/_sample-list.yaml": "a35693ee2c652df6647d53ad970946b5bcb7321d44d12ed29d84f5b3ed087a0e",
+      "artifacts/_section-inventory.yaml": "316fd828d8eb395d7c3af9bf80515aac378a35900a64a36cf1a14f2f442cf4a1",
+      "artifacts/content/manifest.yaml": "da132541025812c3e47ad4e74e00c95d6776277075043ad2f324e9ec2162c296",
+      "artifacts/handoff.json": "2f02555ede4056fcc2d14752cb0c6e05101bf3d8e12ff7413857c4a7da0f6adc",
+      "artifacts/shape-manifests/about.yaml": "1b17ffe425d8bc0d6af7b5276098c4f933d938c1f5ec09d3769d2db5b61f46aa",
+      "artifacts/shape-manifests/homepage.yaml": "7dfb0d3a6e80ed9d07c90c5a69a8b15c39296dfa72c5ace483b834fcd5e1fffd",
+      "artifacts/shape-manifests/location-a.yaml": "c32933840426849332c71d56eb446caa9aa3434d4a2786db47d33f40ccf6eae0",
+      "artifacts/shape-manifests/product-a.yaml": "7a49b25e084fc9d8639181cdb6718706e8b3a97cb086779c3bfa237c887cb529",
+      "artifacts/shape-manifests/service-a.yaml": "58c233630daf1185ba26bbdd9da2781d9b480da5db193373132e0fc26e2cd5fa"
+    }
+  }
+}

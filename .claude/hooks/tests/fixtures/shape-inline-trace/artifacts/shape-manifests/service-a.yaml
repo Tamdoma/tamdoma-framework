@@ -1,0 +1,9 @@
+page_slug: /services/a/
+page_type: SERVICE
+sections:
+  - id: service-detail
+    blocks:
+      - type: service-detail
+        heading: null
+        word_count: 0
+        sample: ""

@@ -1,0 +1,9 @@
+page_slug: /about/
+page_type: CUSTOM
+sections:
+  - id: story
+    blocks:
+      - type: story
+        heading: null
+        word_count: 0
+        sample: ""

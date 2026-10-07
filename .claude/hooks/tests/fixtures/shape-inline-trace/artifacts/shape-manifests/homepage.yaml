@@ -1,0 +1,9 @@
+page_slug: /
+page_type: CUSTOM
+sections:
+  - id: hero
+    blocks:
+      - type: hero
+        heading: null
+        word_count: 0
+        sample: ""

@@ -1,0 +1,9 @@
+page_slug: /products/a/
+page_type: PRODUCT
+sections:
+  - id: product-detail
+    blocks:
+      - type: pdp-layout
+        heading: null
+        word_count: 0
+        sample: ""

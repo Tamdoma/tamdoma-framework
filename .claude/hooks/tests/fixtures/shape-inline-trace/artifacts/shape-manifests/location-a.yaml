@@ -1,0 +1,9 @@
+page_slug: /locations/a/
+page_type: LOCATION
+sections:
+  - id: location-detail
+    blocks:
+      - type: location-detail
+        heading: null
+        word_count: 0
+        sample: ""
