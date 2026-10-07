@@ -32,6 +32,7 @@ import { activeWorkspace } from '../../../hooks/infrastructure/paths';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { validateBatchReads } from './check-batch-reads';
 import { parseRepairsEnvelope, resolveUnitsPerBatch } from './repairs-envelope';
+import { gateReceiptDirs, type GateHandoffLike } from './gate-repairs';
 import {
   batchHandoffJson,
   createBatchItems,
@@ -364,6 +365,11 @@ const repair = (args: string[]): void => {
   const gateId = gateHandoff.id;
   if (envelope.gate_handoff_id !== jqRender(gateId)) {
     fail('GATE_HANDOFF_ID_MISMATCH:' + envelope.gate_handoff_id + ':' + jqRender(gateId));
+  }
+  const receiptDirs = gateReceiptDirs(gateHandoff as GateHandoffLike);
+  const receiptDir = dirname(rAbs);
+  if (!receiptDirs.includes(receiptDir)) {
+    fail('GATE_RECEIPT_UNBOUND:' + receiptDir + ':' + receiptDirs[0]);
   }
   const logField = isRecord(gateHandoff.outputs) ? gateHandoff.outputs.log_path : undefined;
   const gateLogAbs = typeof logField === 'string' && logField !== '' ? absPath(logField) : '';
