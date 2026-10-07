@@ -131,25 +131,24 @@ function normalizeRequiredFieldValue(value) {
   return String(value).trim();
 }
 
+function requiredSectionFieldErrors(section, entry) {
+  return declaredSectionRoles(section).flatMap((role) =>
+    (SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [])
+      .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
+      .map((field) => ({ role, field }))
+  );
+}
+
 function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
-  for (const role of declaredSectionRoles(section)) {
-    const requiredFields = SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [];
-    for (const field of requiredFields) {
-      if (normalizeRequiredFieldValue(entry[field]).length === 0) {
-        recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
-      }
-    }
+  for (const { role, field } of requiredSectionFieldErrors(section, entry)) {
+    recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
   }
 }
 
 function propsOnlyFieldErrors(section, entry) {
-  const errors = [];
+  const errors = requiredSectionFieldErrors(section, entry)
+    .map(({ role, field }) => ({ role, field: field === 'stats' ? 'stats (count=0)' : field }));
   for (const role of declaredSectionRoles(section)) {
-    for (const field of SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || []) {
-      if (normalizeRequiredFieldValue(entry[field]).length === 0) {
-        errors.push({ role, field: field === 'stats' ? 'stats (count=0)' : field });
-      }
-    }
     if (role !== 'stats') continue;
     if (!Array.isArray(entry.stats)) {
       if (normalizeRequiredFieldValue(entry.stats).length > 0) errors.push({ role, field: 'stats (expected array)' });
