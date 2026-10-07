@@ -1,0 +1,3 @@
+[
+  {"match": "/api/v2/context", "status": 500, "bodyFile": "error.json", "headers": {}}
+]
