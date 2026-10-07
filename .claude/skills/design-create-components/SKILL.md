@@ -58,8 +58,6 @@ context_loading:
           - libraries/tailwind-rule.md
           - libraries/naming-convention.md
           - libraries/aesthetic-doctrine.md
-      prep/compute-batch-assignments:
-        libraries: []
       prep/content-shape-extraction:
         libraries: []
       targeted/apply-change:
@@ -74,30 +72,6 @@ context_loading:
         libraries:
           - libraries/tailwind-rule.md
           - libraries/aesthetic-doctrine.md
-parallelizable: true
-parallel_max: 5
-parallel_reason: "Content shape extraction (prep round) is parallelizable; build and finalize are sequential"
-unit_execution:
-  spec_path_pattern: "[output_path]/"
-  manifest_path_pattern: "[output_path]/manifest.yaml"
-  batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
-  subroutine_path: "design-shape-extraction-batch"
-  batching:
-    units_per_agent_per_round: 8
-  allowed_prep:
-    - "prep/compute-batch-assignments"
-parallel_dimension: pages
-output_structure: per-page
-shared_inputs:
-  - design_system_path
-  - content_path
-  - chosen_variant_path
-unique_inputs:
-  - batch_assignments_path
-  - batch_id
-parallel_notes: |
-  Only the prep round (content-shape-extraction) is parallelizable.
-  Build and finalize rounds are sequential and must not be batch-spawned.
 inputs:
   required:
     - key: output_path
@@ -138,8 +112,6 @@ inputs:
 routes:
   default:
     - phases/whole-skill-default
-  prep:
-    - prep/compute-batch-assignments
   targeted:
     - targeted/apply-change
 ---
@@ -174,7 +146,6 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `analysis/shape-merge` | Deduplicates content shapes across pages and merges them with variant sections. | Content-derived components need consolidation. | yes | content_path, pages | merged shape inventory |
 | `build/component-construction` | Builds `_component-library.html`, `_component-map.json`, carried `_variant-code/`, `_motion-record.json`, and component notes from the gap table. | Gap analysis is complete and deliverables should be written. | yes | gap_table, chosen_variant_path, design_system_path | component library, map, notes, `_variant-code/`, `_motion-record.json` |
 | `phases/whole-skill-default` | Executes the full component extraction sequence for omitted-target Direct Mode. | Full design component library extraction or omitted-target whole-skill default path. | yes | output_path, chosen_variant_path, design_system_path, content_path | component library, map, notes, execution log |
-| `prep/compute-batch-assignments` | Partitions pages into content-shape extraction batches. | Preparation is needed before batch extraction. | yes | output_path, pages, content_path | `_batch-assignments.yaml`, manifest |
 | `prep/content-shape-extraction` | Extracts semantic content shapes from writer pages. | Page content needs component shape analysis. | yes | content_path, pages | content shape inventory |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing component-library artifact edits. | A bounded component library, component map, or component notes change is requested. | yes | component_library_path | affected_files |
 | `validation/markdown-field-coverage` | Validates that writer-prose-rendering components declare `markdownFields` and structural containers omit empty declarations. | Component map markdown typing needs validation before dev-build-astro consumes it. | yes | component_map_path, component_library_path | validation notes |
