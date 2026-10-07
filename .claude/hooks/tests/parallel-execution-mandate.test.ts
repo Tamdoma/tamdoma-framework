@@ -31,7 +31,6 @@ interface CatalogEntry {
 
 const UNIT_EXECUTION_SKILLS = [
   'arch-create-wireframe',
-  'design-create-components',
   'design-create-compositions',
   'design-create-mockup',
   'test-audit-deliverable',
@@ -47,7 +46,6 @@ const WEBSITE_UNIT_EXECUTION_PHASE_NAMES = [
   'mockups-prep',
   'mockups-finalize',
   'mockups-refine',
-  'design-components',
   'composition-maps-prep',
   'composition-maps-finalize',
   'seo-validation'
@@ -68,7 +66,6 @@ const BLUEPRINT_PHASE_NAMES: Record<string, string[]> = {
     'mockups-prep',
     'mockups-finalize',
     'mockups-refine',
-    'design-components',
     'composition-maps'
   ]
 };
@@ -101,9 +98,9 @@ function assertNoticeMeta(result: { notices?: Array<{ code: string; meta?: Recor
   }
 
   const expected = {
-    skill: 'design-create-components',
+    skill: 'write-content',
     blueprint: 'local-business-website',
-    phase: 'design-components',
+    phase: 'content-writing-prep',
     applies_to_round: '2026-05-24-test-round',
     reason: 'Fixture needs one collapsed compatibility run.',
     authorized_by: 'implementation-test'
@@ -121,6 +118,18 @@ function designHandoff(overrides: Record<string, unknown> = {}): Record<string, 
     mode: 'blueprint',
     blueprint: 'local-business-website',
     phase: 'design-components',
+    inputs: {},
+    ...overrides
+  };
+}
+
+function writeContentHandoff(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    '$schema': 'handoff-v1',
+    skill: 'write-content',
+    mode: 'blueprint',
+    blueprint: 'local-business-website',
+    phase: 'content-writing-prep',
     inputs: {},
     ...overrides
   };
@@ -152,33 +161,33 @@ function runParallelRule(invocation: Record<string, unknown>) {
   return parallelRule.run(invocation, { phase: 'pre' });
 }
 
-function validateDesign(subroutines: string[], inputs: Record<string, unknown> = {}) {
+function validateWriteContent(subroutines: string[], inputs: Record<string, unknown> = {}) {
   return validateParallelExecution({
     taskContent: '',
-    fullSkillPath: './.claude/skills/design-create-components/SKILL.md',
-    skillName: 'design-create-components',
+    fullSkillPath: './.claude/skills/write-content/SKILL.md',
+    skillName: 'write-content',
     workItems: ['homepage', 'about'],
     handoffSubroutines: subroutines,
     handoffInputs: inputs,
     blueprint: 'local-business-website',
-    phase: 'design-components'
+    phase: 'content-writing-prep'
   });
 }
 
-function validateDesignWithoutUnitEvidence(
+function validateWriteContentWithoutUnitEvidence(
   subroutines: string[] | undefined,
   inputs: Record<string, unknown> = {},
   workItems?: string[]
 ) {
   return validateParallelExecution({
     taskContent: '',
-    fullSkillPath: './.claude/skills/design-create-components/SKILL.md',
-    skillName: 'design-create-components',
+    fullSkillPath: './.claude/skills/write-content/SKILL.md',
+    skillName: 'write-content',
     workItems,
     handoffSubroutines: subroutines,
     handoffInputs: inputs,
     blueprint: 'local-business-website',
-    phase: 'design-components'
+    phase: 'content-writing-prep'
   });
 }
 
@@ -240,11 +249,11 @@ test('(a) Agent monolithic handoff without unit evidence is accepted', () => {
 });
 
 test('(b) allowed prep is accepted and batch/* targets are refused by pure validator', () => {
-  const prep = validateDesign(['prep/compute-batch-assignments']);
+  const prep = validateWriteContent(['prep/extract-unit-specs']);
   expect(prep.allowed, 'prep should be accepted').toBe(true);
 
   // post-D9: batch/* is not an admitted partition; a fired dispatch naming it is refused.
-  const batch = validateDesign(['batch/shape-extraction-batch']);
+  const batch = validateWriteContent(['batch/shape-extraction-batch']);
   expect(batch.allowed, 'batch target should be refused').toBe(false);
   expect(batch.code, 'batch target mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
@@ -252,9 +261,9 @@ test('(b) allowed prep is accepted and batch/* targets are refused by pure valid
 test('(c) valid handoff-level parallel override accepts and preserves notice meta', () => {
   const result = runParallelRule(makeInvocation(
     'Agent',
-    'design-create-components',
-    './.claude/skills/design-create-components/SKILL.md',
-    designHandoff({
+    'write-content',
+    './.claude/skills/write-content/SKILL.md',
+    writeContentHandoff({
       work: { items: ['homepage', 'about'] },
       options: {
         parallel_override: {
@@ -272,9 +281,9 @@ test('(c) valid handoff-level parallel override accepts and preserves notice met
 test('(d) invalid handoff-level parallel override still refuses with mandate code', () => {
   const result = runParallelRule(makeInvocation(
     'Agent',
-    'design-create-components',
-    './.claude/skills/design-create-components/SKILL.md',
-    designHandoff({
+    'write-content',
+    './.claude/skills/write-content/SKILL.md',
+    writeContentHandoff({
       work: { items: ['homepage', 'about'] },
       options: {
         parallel_override: {
@@ -312,9 +321,9 @@ test('(f) Direct-mode Skill handoff without unit evidence is accepted by shared 
 test('(g) Direct-mode Skill handoff with work.items is refused once by same helper path', () => {
   const result = runParallelRule(makeInvocation(
     'Skill',
-    'design-create-components',
-    './.claude/skills/design-create-components/SKILL.md',
-    designHandoff({
+    'write-content',
+    './.claude/skills/write-content/SKILL.md',
+    writeContentHandoff({
       mode: 'direct',
       blueprint: null,
       phase: null,
@@ -386,11 +395,11 @@ test('(k) unit-based batching rejects unlisted prep by pure validator', () => {
 });
 
 test('each dispatch-unit-evidence signal fires the existing mandate or lane check', () => {
-  const workItems = validateDesign(['phases/whole-skill-default']);
+  const workItems = validateWriteContent(['phases/whole-skill-default']);
   expect(workItems.allowed, 'truthy work.items should fire the mandate').toBe(false);
   expect(workItems.code, 'work.items mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 
-  const unitSpecKey = validateDesignWithoutUnitEvidence(
+  const unitSpecKey = validateWriteContentWithoutUnitEvidence(
     ['phases/whole-skill-default'],
     { unit_spec_path: '' }
   );
@@ -421,35 +430,52 @@ test('each dispatch-unit-evidence signal fires the existing mandate or lane chec
 
 test('manifest, allowed prep, batch targets, omitted targets, and blank work inventory are not unit-evidence signals', () => {
   // post-D9: batch/* entries no longer count as unit evidence.
-  const batchTarget = validateDesignWithoutUnitEvidence(['batch/shape-extraction-batch']);
+  const batchTarget = validateWriteContentWithoutUnitEvidence(['batch/shape-extraction-batch']);
   expect(batchTarget.allowed, 'batch target alone should not fire the mandate').toBe(true);
   expect(batchTarget.warning || '', 'batch target warning').toContain('parallel-unknown');
 
-  const manifestOnly = validateDesignWithoutUnitEvidence(
+  const manifestOnly = validateWriteContentWithoutUnitEvidence(
     ['phases/whole-skill-default'],
-    { manifest_path: '/.spec/design/components/manifest.yaml' }
+    { manifest_path: '/.spec/writing/manifest.yaml' }
   );
   expect(manifestOnly.allowed, 'manifest_path alone should not fire the mandate').toBe(true);
   expect(manifestOnly.warning || '', 'manifest-only warning').toContain('parallel-unknown');
 
-  const allowedPrep = validateDesignWithoutUnitEvidence(['prep/compute-batch-assignments']);
+  const allowedPrep = validateWriteContentWithoutUnitEvidence(['prep/extract-unit-specs']);
   expect(allowedPrep.allowed, 'allowed_prep membership should not fire the mandate').toBe(true);
   expect(allowedPrep.warning || '', 'allowed prep warning').toContain('parallel-unknown');
 
-  const omittedTargets = validateDesignWithoutUnitEvidence(undefined);
+  const omittedTargets = validateWriteContentWithoutUnitEvidence(undefined);
   expect(omittedTargets.allowed, 'omitted targets should not fire the mandate').toBe(true);
   expect(omittedTargets.warning || '', 'omitted target warning').toContain('parallel-unknown');
 
-  const emptyTargets = validateDesignWithoutUnitEvidence([]);
+  const emptyTargets = validateWriteContentWithoutUnitEvidence([]);
   expect(emptyTargets.allowed, 'empty targets should not fire the mandate').toBe(true);
   expect(emptyTargets.warning || '', 'empty target warning').toContain('parallel-unknown');
 
-  const blankWorkItems = validateDesignWithoutUnitEvidence(
+  const blankWorkItems = validateWriteContentWithoutUnitEvidence(
     ['phases/whole-skill-default'],
     {},
     ['', '']
   );
   expect(blankWorkItems.allowed, 'blank-only work.items should not fire the mandate').toBe(true);
+});
+
+test('post-retire: design-create-components without unit_execution accepts whole-skill dispatch with work.items', () => {
+  // W1 retired design-create-components' unit_execution/parallelizable surface: the skill now
+  // walks validateNonParallelizableSkill, which returns allowed when fm.unit_execution is
+  // undefined. The mandate no longer fires for it even with truthy work.items.
+  const result = validateParallelExecution({
+    taskContent: '',
+    fullSkillPath: './.claude/skills/design-create-components/SKILL.md',
+    skillName: 'design-create-components',
+    workItems: ['homepage', 'about'],
+    handoffSubroutines: ['phases/whole-skill-default'],
+    handoffInputs: {},
+    blueprint: 'local-business-website',
+    phase: 'design-components'
+  });
+  expect(result.allowed, 'retired unit_execution skill should take the non-parallelizable allowed path').toBe(true);
 });
 
 test('ordered non-batch targets pass without evidence and mixed fired dispatches retain per-entry refusal', () => {
@@ -467,8 +493,8 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(authoredNonBatch.warning || '', 'ordered non-batch warning').toContain('parallel-unknown');
 
   // post-D9: batch/* is not an admitted partition, so a fired mixed dispatch is refused.
-  const batchMixedWithDirect = validateDesign(
-    ['batch/shape-extraction-batch', 'validation/visual-validation'],
+  const batchMixedWithDirect = validateWriteContent(
+    ['batch/shape-extraction-batch', 'structure/paragraph-validation'],
     {}
   );
   expect(batchMixedWithDirect.allowed, 'batch plus direct target should retain refusal').toBe(false);
@@ -485,17 +511,17 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(unitsMixedWithDirect.code, 'units mixed mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
-test('shipped unit-execution catalog remains 7 skills and 88 lane-shaped entries', () => {
+test('shipped unit-execution catalog remains 6 skills and 78 lane-shaped entries', () => {
   const catalog = discoverUnitExecutionCatalog();
   expect(catalog.skills, 'unit_execution skill set').toEqual(UNIT_EXECUTION_SKILLS);
 
   const batchEntries = catalog.entries.filter((entry) => entry.partition === 'batch');
   const unitEntries = catalog.entries.filter((entry) => entry.partition === 'units');
   const nonUnitEntries = catalog.entries.filter((entry) => entry.partition !== 'units');
-  expect(catalog.entries.length, 'catalog entry count').toBe(88);
+  expect(catalog.entries.length, 'catalog entry count').toBe(78);
   expect(batchEntries.length, 'batch partition is deleted').toBe(0);
   expect(unitEntries.length, 'units entry count').toBe(16);
-  expect(nonUnitEntries.length, 'non-units entry count').toBe(72);
+  expect(nonUnitEntries.length, 'non-units entry count').toBe(62);
 
   let laneShapedAdmits = 0;
   for (const entry of catalog.entries) {
@@ -513,7 +539,7 @@ test('shipped unit-execution catalog remains 7 skills and 88 lane-shaped entries
     expect(result.allowed, `lane-shaped dispatch ${entry.skill}/${entry.target}`).toBe(true);
     laneShapedAdmits++;
   }
-  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(88);
+  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(78);
 
   let noEvidenceAdmits = 0;
   for (const entry of nonUnitEntries) {
@@ -527,7 +553,7 @@ test('shipped unit-execution catalog remains 7 skills and 88 lane-shaped entries
     expect(result.allowed, `no-evidence dispatch ${entry.skill}/${entry.target}`).toBe(true);
     noEvidenceAdmits++;
   }
-  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(72);
+  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(62);
 
   const nonUnitPartitions = [...new Set(nonUnitEntries.map((entry) => entry.partition))].sort();
   const representativeByPartition = new Map<string, CatalogEntry>();
@@ -536,7 +562,12 @@ test('shipped unit-execution catalog remains 7 skills and 88 lane-shaped entries
       representativeByPartition.set(entry.partition, entry);
     }
   }
-  expect([...representativeByPartition.keys()].sort(), 'representative non-units partition set').toEqual(nonUnitPartitions);
+  // post-retire: every shipped prep/* entry is in its skill's unit_execution.allowed_prep,
+  // so 'prep' has no non-admitted representative; all other partitions do.
+  expect(
+    [...representativeByPartition.keys()].sort(),
+    'representative non-units partition set'
+  ).toEqual(nonUnitPartitions.filter((partition) => partition !== 'prep'));
   for (const [partition, entry] of representativeByPartition) {
     const result = validateParallelExecution({
       taskContent: '',
@@ -548,6 +579,19 @@ test('shipped unit-execution catalog remains 7 skills and 88 lane-shaped entries
     });
     expect(result.allowed, `fired representative partition ${partition}`).toBe(false);
     expect(result.code, `representative mandate code ${partition}`).toBe(PARALLEL_EXECUTION_MANDATE_CODE);
+  }
+
+  // Fired allowed_prep dispatches are the admitted counterpart: unit evidence does not refuse them.
+  for (const entry of nonUnitEntries.filter((e) => e.allowedPrep)) {
+    const result = validateParallelExecution({
+      taskContent: '',
+      fullSkillPath: `./.claude/skills/${entry.skill}/SKILL.md`,
+      skillName: entry.skill,
+      workItems: ['catalog-unit'],
+      handoffSubroutines: [entry.target],
+      handoffInputs: {}
+    });
+    expect(result.allowed, `fired allowed_prep ${entry.skill}/${entry.target}`).toBe(true);
   }
 
   for (const entry of catalog.entries) {
