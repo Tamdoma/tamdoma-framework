@@ -6,7 +6,7 @@ description: |
   Builds production-ready Astro websites with component-first architecture. Converts HTML/Tailwind mockups into Astro components by analyzing sections, extracting content to JSON, and building presentation-only components. Uses Svelte for islands (interactive components). Implements Content Collections, View Transitions, and modern security patterns (CSP, middleware auth). Includes BLOCKING checkpoint gates and post-execution verification to enforce architecture compliance.
 model: claude-opus-5-5
 effort: medium
-tools: Read, Write, Glob, Grep, Bash
+tools: Read, Write, Glob, Grep, Bash, WebSearch, WebFetch
 output-type: log
 workspace: development
 # Input Manifest (handoff.inputs.* contract)
@@ -241,7 +241,7 @@ parallel_notes: "5.0 config/foundation (sequential); 5.1a schema definition (seq
 
 # CC2.x Skill Tool Configuration
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash]
+allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 docs:

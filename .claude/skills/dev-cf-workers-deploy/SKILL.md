@@ -9,7 +9,7 @@ effort: medium
 output-type: artifact
 workspace: development
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash]
+allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 inputs:
