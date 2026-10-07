@@ -1,4 +1,4 @@
-blueprint: fixture-blueprint
+blueprint: local-business-website
 units:
   - unit_id: plumbing-repair
     unit_type: service-page
