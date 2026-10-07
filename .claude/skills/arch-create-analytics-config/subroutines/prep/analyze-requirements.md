@@ -11,9 +11,6 @@ inputs:
     - key: privacy_context_path
       type: path
       description: "Path to the confirmed privacy-context record (loaded by load-handoff)"
-    - key: privacy_context
-      type: object
-      description: "Parsed privacy-context record (consent_scope.regions, clarity on|off)"
   optional:
     - key: analytics_requirements
       type: object
