@@ -21,7 +21,7 @@
             "variant": "base",
             "shape": "hero",
             "content_mapping": "hero",
-            "background": "bg-surface-base",
+            "background": "base",
             "conditional": false
           },
           {
@@ -30,7 +30,7 @@
             "variant": "base",
             "shape": "cta",
             "content_mapping": "cta",
-            "background": "bg-surface-card",
+            "background": "card",
             "conditional": true
           }
         ]

@@ -51,6 +51,7 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `ia_pages` | array | Yes | All pages from IA with pageType classifications |
 | `content_path` | string | Yes | Writer deliverables root containing `manifest.yaml` and written page files |
 | `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
+| `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
 
 ## Process
 
@@ -134,6 +135,7 @@ For each composition file:
 8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
 9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
 10. When `mediaSource` is present: verify it is `{ kind: "manifest", manifest_path: "/.spec/..." }`; `manifest_path` must pass Gate 3's manifest-specific `/.spec/` path-safety rule
+11. When `background` or `bodyBackground` carries a string value: verify it resolves to a background name declared in the design system at `design_system_path` — a legacy `bg-surface-<name>` value matches declared name `<name>`. `bodyBackground` accepts only a declared name. An unmatched string -> `HALT: BACKGROUND_UNDECLARED: [page, section_id or body]`. Omitted/empty `background` and `{ "component_owned": ... }` values need no name check.
 
 ### Gate 4.5: Template Atom Validation
 
@@ -173,11 +175,10 @@ Validation failures → **HALT** with explicit list.
 ### Gate 6: Consistency Check
 
 Cross-reference compositions for consistency:
-1. Adjacent sections within a page must not share the same `background` class — background parity is an error. Violations → `HALT: BACKGROUND_PARITY: [page, section_ids]`.
-2. Chrome components (header, footer) should be consistent across template types
-3. Image assignments should be semantically appropriate (no team photos on product pages)
+1. Chrome components (header, footer) should be consistent across template types
+2. Image assignments should be semantically appropriate (no team photos on product pages)
 
-Items 2–3 inconsistencies → WARN (not HALT) with list in validation report.
+Items 1–2 inconsistencies → WARN (not HALT) with list in validation report.
 
 ### Gate 7: Vocabulary Manifest Emission
 
@@ -394,6 +395,5 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Composition Structure validated (CTA-terminal and one geo surface per page)
 - [ ] Orphan Section Coverage validated against written section markers
 - [ ] Candidate Bindings check ran over every composition file and every member page, all findings halted
-- [ ] Background parity violations halted as errors
 - [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
 - [ ] Validation report written to `_composition-notes.md`

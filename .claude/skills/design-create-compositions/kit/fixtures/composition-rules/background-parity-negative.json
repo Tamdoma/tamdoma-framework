@@ -1,6 +1,6 @@
 {
   "name": "background-parity-negative",
-  "expectedHalt": "BACKGROUND_PARITY",
+  "expectedHalt": null,
   "compositions": {
     "custom/about.json": {
       "$schema": "composition-v1",
@@ -14,7 +14,7 @@
           "variant": "base",
           "shape": "hero",
           "content_source": "hero",
-          "background": "bg-surface-base"
+          "background": "base"
         },
         {
           "order": 2,
@@ -22,7 +22,7 @@
           "variant": "base",
           "shape": "body-prose",
           "content_source": "story",
-          "background": "bg-surface-base"
+          "background": "base"
         },
         {
           "order": 3,
@@ -30,7 +30,7 @@
           "variant": "base",
           "shape": "cta",
           "content_source": "cta",
-          "background": "bg-surface-card"
+          "background": "card"
         }
       ]
     }

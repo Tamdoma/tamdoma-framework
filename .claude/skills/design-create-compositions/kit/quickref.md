@@ -33,13 +33,9 @@ Creates per-page composition JSON files that map written content to design compo
 | Comparison table | `comp-comparison-*` | Side-by-side or matrix |
 | Process steps | `comp-steps-*` | Numbered or timeline |
 
-## Background Rhythm
+## Section Background
 
-Apply alternating backgrounds for visual rhythm:
-1. `bg-surface-base` — default for most sections
-2. `bg-surface-card` — alternating surface
-3. `bg-surface-elevated` — CTA and emphasized sections
-4. Follow the pattern from the chosen variant
+Three states: inherit (omit or empty), a declared background name, or `component_owned` (`{ "component": "<comp-*>", "variant": "<variant>" }`) when the component paints its own surface.
 
 ## Section Ordering Principles
 

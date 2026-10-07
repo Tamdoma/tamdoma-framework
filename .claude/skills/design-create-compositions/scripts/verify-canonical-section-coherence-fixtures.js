@@ -176,7 +176,6 @@ for (const code of [
   'CTA_TERMINAL_MISSING',
   'GEO_SURFACE_MULTIPLE',
   'ORPHAN_SECTION',
-  'BACKGROUND_PARITY',
 ]) {
   if (collectCase(`docs: ${code} documented`, () =>
     assert(

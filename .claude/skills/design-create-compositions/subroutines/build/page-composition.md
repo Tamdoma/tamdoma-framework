@@ -99,11 +99,13 @@ When wireframes are not available (direct) or `wireframe_path` is null (batch), 
 
 #### Step 4: Assign Backgrounds
 
-Apply alternating background rhythm from the variant aesthetic (batch: read `work.items[].tokens_path`; direct: `design_tokens` object) using the closed semantic surface vocabulary:
-- Primary sections: `bg-surface-base`
-- Alternating sections: `bg-surface-card`
-- CTA sections: `bg-surface-elevated`
-- Follow the pattern established in the component library
+Read the backgrounds the design system declares (batch: `work.items[].tokens_path`; direct: `design_tokens` object) and assign each section one of the three background states:
+
+- Omitted or empty `""`: the section inherits the page surface
+- `"<declared-name>"`: a background the design system declares (emitted as `bg-surface-<name>`); legacy `bg-surface-<name>` values resolve by name match, and an unmatched name is a validation error
+- `{ "component_owned": { "component": "<comp-*>", "variant": "<variant>" } }`: the component paints its own surface and the build adds no background
+
+Judge the section rhythm per the approved design; there is no alternation mandate.
 
 #### Step 5: Assign Images
 
@@ -198,7 +200,7 @@ Write to `output_path/custom/[slug].json`:
         },
         "shown": ["headingLine1", "headingLine2", "body"]
       },
-      "background": "bg-surface-base",
+      "background": "base",
       "decorations": []
     }
   ]
@@ -219,7 +221,6 @@ One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
 - [ ] Every section has a `rationale` explaining the component choice
 - [ ] Every section declares exactly one content authority (`content_source` ID or ordered ID list, `content_source: "props"`, or `dataSource`); multi-source and props-only sections carry a `consumer` ID
 - [ ] Image variants used only for image-eligible components with available photos
-- [ ] Background rhythm is consistent (alternating pattern)
 - [ ] All `media_path` values are safe (no `../`, no external URLs)
 - [ ] When `mockup_path` is provided: enriched sections use `props` only for component-facing visual decisions
 - [ ] When `mockup_path` is provided: multi-image sections use `images` with one entry per distinct slot

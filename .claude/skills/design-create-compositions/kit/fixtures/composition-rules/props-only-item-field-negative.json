@@ -14,7 +14,7 @@
           "variant": "base",
           "shape": "hero",
           "content_source": "hero",
-          "background": "bg-surface-base"
+          "background": "base"
         },
         {
           "order": 2,
@@ -26,7 +26,7 @@
             "team"
           ],
           "consumer": "story-team",
-          "background": "bg-surface-card"
+          "background": "card"
         },
         {
           "order": 3,
@@ -42,7 +42,7 @@
               }
             ]
           },
-          "background": "bg-surface-base"
+          "background": "base"
         },
         {
           "order": 4,
@@ -50,7 +50,7 @@
           "variant": "base",
           "shape": "cta",
           "content_source": "cta",
-          "background": "bg-surface-elevated"
+          "background": "elevated"
         }
       ]
     }

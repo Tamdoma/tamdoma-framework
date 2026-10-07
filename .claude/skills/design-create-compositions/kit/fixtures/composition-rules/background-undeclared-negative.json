@@ -1,0 +1,42 @@
+{
+  "name": "background-undeclared-negative",
+  "expectedHalt": "BACKGROUND_UNDECLARED",
+  "declaredBackgrounds": ["base", "card", "elevated"],
+  "compositions": {
+    "custom/about.json": {
+      "$schema": "composition-v1",
+      "page": "/about/",
+      "pageType": "CUSTOM",
+      "title": "About",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": "story",
+          "background": "bg-surface-neon"
+        },
+        {
+          "order": 3,
+          "component": "comp-section-cta",
+          "variant": "base",
+          "shape": "cta",
+          "content_source": "cta",
+          "background": "elevated"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "about": ["hero", "story", "cta"]
+  }
+}
