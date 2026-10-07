@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-07T22:45:13.763Z",
+  "_generated": "2026-10-07T22:45:17.098Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
@@ -65,7 +65,7 @@
     "infrastructure/hook-state-checkpoint.ts": "e5713f90af8929327275899e471457ef0d7a812aa523991d584032b4a3d75a86",
     "infrastructure/skill-registry.ts": "69be0f7b747adbddf25c9ef4578bee8b16a3fa5b8720efac78087308e3e969ef",
     "infrastructure/validation-profile.ts": "8691dba646bdeb3359e033a0af2bacf6f9eb98d184762307d8cf2ae8b329c5ff",
-    "infrastructure/log-facts.ts": "10dc7a11ecf11fcc519b0734c24da59b747609feffc35bcd216be0a56317ac6d",
+    "infrastructure/log-facts.ts": "3e40fd63d1b6881db952da087f0ecdff8847e601b352ffb30cf333a4ee248515",
     "posttool/dispatch-costs.ts": "e34b8d27193f3d0329be726afc6c0572cbf2ebd4cb4bc3605bdfb76028609595",
     "posttool/posttool-core.ts": "e5aa47bdf10513da61b9fe9b32410772cb28e812eacf4915311bbb516fb90c15",
     "posttool/posttool-failure-skill.ts": "d65bd79e167c46128d6918fd85841cfe2a16c330a4c0593db23bce5da0306c22",
@@ -237,7 +237,6 @@
     "tests/validate-partner-identity.test.ts": "a438c3e23f5854709c79cbaa61c0edf07d7ec725699813399234e172720ddd93",
     "tests/validate-yaml-frontmatter.test.ts": "5d2aa3e1dccca4d4e98ecc07e2b4f7676ce6839ba0b814140eecc0eb69323eab",
     "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
-    "tests/log-facts.test.ts": "525df0e9130873778093ebfff255f7233cfa0e8e9c42379ba3e200c7e85ee2b2",
     "tests/validate-log-route.test.ts": "dd7d781c6fab7a18d7299352bb14e2b1a74e5a974b94408d6c461c03fcc8579c",
     "tests/batch-lane-fixtures.test.ts": "e399216b032c72afc95294d773afe959b0df904a5cd04ccfbff886bc41cedbae",
     "tests/batch-scripts.test.ts": "8ad40cea22744169010cfec72ba659d96783d19156572590fb467d39fb04f448",
@@ -252,6 +251,7 @@
     "tests/validation-profile.test.ts": "382dc8bfd0cd6b905fac00c166f54ce29364bbc9fd925033e057779efad8c561",
     "tests/log-facts-contract.test.ts": "bacc46966066f25715ec48fdc1a235c033359c8006d9f7a933d5361e735149fe",
     "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+    "tests/log-facts.test.ts": "e981166bdca7f7af8584b8a4f13c164aeeb7296792d2240441ff1cb72adc9649",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
