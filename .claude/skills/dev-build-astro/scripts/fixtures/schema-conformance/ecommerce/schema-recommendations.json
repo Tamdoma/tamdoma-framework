@@ -1,9 +1,0 @@
-{
-  "scope": "ecommerce",
-  "pageTypes": {
-    "HOME": ["Organization", "WebSite"],
-    "PRODUCT": ["Product", "Offer"],
-    "CATEGORY": ["ItemList", "CollectionPage"],
-    "FUNCTIONAL": ["WebPage"]
-  }
-}

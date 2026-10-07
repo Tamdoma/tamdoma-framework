@@ -8,6 +8,7 @@ const {
   routeFromFile,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
+const { parseSchemaPlan } = require('../../_shared/libraries/schema-plan');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 const TOKEN_PATTERN = /\[[A-Za-z][A-Za-z0-9_ -]*\]/g;
@@ -36,32 +37,52 @@ function parseArgs(args) {
   return parsed;
 }
 
-function readJson(jsonPath) {
-  return JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-}
-
-function schemaSpecUnconsumedFinding(schemaRecommendationsPath, error) {
-  return `SCHEMA_SPEC_UNCONSUMED:${schemaRecommendationsPath}:${error.message}`;
-}
-
-function schemaSpecReadError(error) {
-  return error instanceof SyntaxError ||
-    error.code === 'ENOENT' ||
-    error.code === 'EACCES' ||
-    error.code === 'EPERM' ||
-    error.code === 'EISDIR';
-}
-
-function readSchemaRecommendations(schemaRecommendationsPath) {
+function readPlan(schemaRecommendationsPath) {
+  let markdown;
   try {
-    readJson(schemaRecommendationsPath);
-    return null;
+    markdown = fs.readFileSync(schemaRecommendationsPath, 'utf8');
   } catch (error) {
-    if (schemaSpecReadError(error)) {
-      return schemaSpecUnconsumedFinding(schemaRecommendationsPath, error);
-    }
-    throw error;
+    return { finding: `SCHEMA_SPEC_UNCONSUMED:${schemaRecommendationsPath}:${error.message}` };
   }
+
+  const result = parseSchemaPlan(markdown);
+  if (result.error) {
+    return { finding: `${result.error.code}:${schemaRecommendationsPath}:${result.error.message}` };
+  }
+  return { plan: result.plan };
+}
+
+function canonicalToken(name) {
+  return name.trim().toLowerCase().replace(/[\s_]+/g, '-');
+}
+
+function isDeclaredToken(match, planTokens) {
+  return planTokens.includes(canonicalToken(match.slice(1, -1)));
+}
+
+function resolveTokens(pattern, routeTokens) {
+  return pattern.replace(TOKEN_PATTERN, (match) => {
+    const name = canonicalToken(match.slice(1, -1));
+    return Object.prototype.hasOwnProperty.call(routeTokens, name) ? routeTokens[name] : match;
+  });
+}
+
+// '*' in an @id pattern is a wildcard; every other character is literal.
+function idMatcher(pattern) {
+  if (pattern.includes('*')) {
+    const expression = new RegExp('^' + pattern.split('*').map(
+      (part) => part.replace(/[.*+?^$(){}|\[\]\\]/g, '\\$&')
+    ).join('.*') + '$');
+    return (id) => expression.test(id);
+  }
+  return (id) => id === pattern;
+}
+
+function resolveRef(template, value, routeTokens) {
+  return resolveTokens(
+    Object.prototype.hasOwnProperty.call(template.ids, value) ? template.ids[value] : value,
+    routeTokens
+  );
 }
 
 function robotsContent(root) {
@@ -103,26 +124,28 @@ function arrayFromType(value) {
   return [];
 }
 
-function collectTypes(value, types) {
+function collectObjects(value, objects) {
   if (Array.isArray(value)) {
-    for (const item of value) collectTypes(item, types);
-    return types;
+    for (const item of value) collectObjects(item, objects);
+    return objects;
   }
+  if (!value || typeof value !== 'object') return objects;
 
-  if (!value || typeof value !== 'object') return types;
-
-  for (const type of arrayFromType(value['@type'])) {
-    types.add(type);
-  }
+  objects.push(value);
   for (const child of Object.values(value)) {
-    collectTypes(child, types);
+    collectObjects(child, objects);
   }
-
-  return types;
+  return objects;
 }
 
 function graphTypes(graph) {
-  return collectTypes(graph, new Set());
+  const types = new Set();
+  for (const node of collectObjects(graph, [])) {
+    for (const type of arrayFromType(node['@type'])) {
+      types.add(type);
+    }
+  }
+  return types;
 }
 
 function collectIds(value, state) {
@@ -153,41 +176,76 @@ function residualTokens(value) {
   return Array.from(new Set(serialized.match(TOKEN_PATTERN) || []));
 }
 
-function verifyGraph(route, graphBlock, descriptor) {
+function verifyPlannedContent(route, template, routeTokens, content) {
   const findings = [];
-  const graph = graphBlock['@graph'];
-  const idState = collectIds(graph, {
-    definitions: new Set(),
-    references: new Set()
-  });
+  const objects = collectObjects(content, []);
+  const types = graphTypes(content);
+  const idNodes = objects.filter((node) => typeof node['@id'] === 'string');
 
-  for (const reference of idState.references) {
-    if (!idState.definitions.has(reference)) {
-      findings.push(`SCHEMA_DANGLING_ID:${route}:${reference}`);
-    }
-  }
-
-  const tokens = residualTokens(graphBlock);
-  for (const token of tokens) {
-    findings.push(`SCHEMA_RESIDUAL_TOKEN:${route}:${token}`);
-  }
-
-  if (!descriptor) return findings;
-
-  const types = graphTypes(graph);
-  for (const requiredType of descriptor.requiredTypes || []) {
+  for (const requiredType of template.required_entities) {
     if (!types.has(requiredType)) {
       findings.push(`SCHEMA_MISSING_ENTITY:${route}:${requiredType}`);
+      findings.push(`SCHEMA_PLANNED_CONTENT_MISSING:${route}:${requiredType}`);
     }
   }
-  for (const forbiddenType of descriptor.forbiddenTypes || []) {
-    if (types.has(forbiddenType)) {
-      findings.push(`SCHEMA_WRONG_SCOPE:${route}:${forbiddenType}`);
+
+  for (const [type, properties] of Object.entries(template.required_properties)) {
+    if (!types.has(type)) continue;
+    const typeNodes = objects.filter((node) => arrayFromType(node['@type']).includes(type));
+    for (const property of properties) {
+      if (!typeNodes.some((node) => Object.prototype.hasOwnProperty.call(node, property))) {
+        findings.push(`SCHEMA_PLANNED_CONTENT_MISSING:${route}:${type}.${property}`);
+      }
     }
   }
-  for (const requiredId of descriptor.requiredIds || []) {
-    if (!idState.definitions.has(requiredId)) {
-      findings.push(`SCHEMA_MISSING_ID:${route}:${requiredId}`);
+
+  const resolvedIds = {};
+  for (const [logicalId, pattern] of Object.entries(template.ids)) {
+    const resolved = resolveTokens(pattern, routeTokens);
+    resolvedIds[logicalId] = resolved;
+    if (!idNodes.some((node) => idMatcher(resolved)(node['@id']))) {
+      findings.push(`SCHEMA_MISSING_ID:${route}:${resolved}`);
+    }
+  }
+
+  for (const relationship of template.required_relationships) {
+    const from = resolveRef(template, relationship.from, routeTokens);
+    const to = resolveRef(template, relationship.to, routeTokens);
+    const fromMatches = idMatcher(from);
+    const toMatches = idMatcher(to);
+    const satisfied = idNodes
+      .filter((node) => fromMatches(node['@id']))
+      .some((node) => {
+        const value = node[relationship.via];
+        const values = Array.isArray(value) ? value : [value];
+        return values.some((entry) => (
+          toMatches(typeof entry === 'string' ? entry : (entry && entry['@id']))
+        ));
+      });
+    if (!satisfied) {
+      findings.push(
+        `SCHEMA_PLANNED_CONTENT_MISSING:${route}:${from}->${relationship.via}->${to}`
+      );
+    }
+  }
+
+  // Wrong scope: an entity the plan names by id whose @type is not a type the
+  // bound template declares. The plan schema carries no forbiddenTypes; the
+  // bound template's declared types are the scope rule.
+  const allowedTypes = new Set([
+    ...template['@type'],
+    ...template.required_entities,
+    ...Object.keys(template.required_properties)
+  ]);
+  for (const resolved of Object.values(resolvedIds)) {
+    if (resolved.includes('[')) continue; // unresolved pattern; SCHEMA_MISSING_ID covers it
+    const matches = idMatcher(resolved);
+    for (const node of idNodes.filter((candidate) => matches(candidate['@id']))) {
+      for (const type of arrayFromType(node['@type'])) {
+        if (!allowedTypes.has(type)) {
+          findings.push(`SCHEMA_WRONG_SCOPE:${route}:${type}`);
+        }
+      }
     }
   }
 
@@ -202,38 +260,72 @@ function readRouteRecords(distPath) {
   }));
 }
 
-function inspectRoutes(records, descriptors) {
+// plan === null is unbound mode: noindex skip and generic checks only.
+function inspectRoutes(records, plan) {
   const findings = [];
-  for (const record of records) {
-    if (robotsContent(record.root).includes('noindex')) continue;
+  const review = [];
+  const seenRoutes = new Set();
 
-    const jsonLdBlockCount = jsonLdNodes(record.root).length;
-    const parsedBlocks = jsonLdNodes(record.root).map((node) => parseJsonLd(node, record.route));
+  for (const record of records) {
+    const binding = plan ? plan.routes[record.route] : null;
+    if (!binding && robotsContent(record.root).includes('noindex')) continue;
+    seenRoutes.add(record.route);
+
+    const nodes = jsonLdNodes(record.root);
+    const parsedBlocks = nodes.map((node) => parseJsonLd(node, record.route));
+    const parseFailures = parsedBlocks.some((block) => block.finding);
     for (const block of parsedBlocks) {
       if (block.finding) findings.push(block.finding);
     }
-    if (parsedBlocks.some((block) => block.finding)) continue;
 
-    const graphBlocks = parsedBlocks.filter(isBoundGraphBlock);
-    if (graphBlocks.length > 1 || (graphBlocks.length === 1 && jsonLdBlockCount > 1)) {
-      findings.push(`SCHEMA_DOUBLE_JSONLD:${record.route}:${jsonLdBlockCount}`);
-      continue;
+    const graphBlocks = parsedBlocks.filter((block) => !block.finding && isBoundGraphBlock(block));
+    if (nodes.length > 1) {
+      review.push(`SCHEMA_REVIEW:DOUBLE_JSONLD:${record.route}`);
     }
-
-    const descriptor = descriptors ? descriptors[record.route] : null;
-    if (graphBlocks.length === 0) {
-      findings.push(`SCHEMA_MISSING_ENTITY:${record.route}:bound @graph`);
-      continue;
+    if ((nodes.length > 0 && graphBlocks.length !== 1) || (nodes.length === 0 && !binding)) {
+      review.push(`SCHEMA_REVIEW:GRAPH_PACKAGING:${record.route}`);
     }
+    if (parseFailures) continue;
 
-    findings.push(...verifyGraph(record.route, graphBlocks[0], descriptor));
+    // Content checks run across every ld+json block on the page; content is
+    // still verified even when packaging is under review.
+    const idState = collectIds(parsedBlocks, { definitions: new Set(), references: new Set() });
+    for (const reference of idState.references) {
+      if (!idState.definitions.has(reference)) {
+        findings.push(`SCHEMA_DANGLING_ID:${record.route}:${reference}`);
+      }
+    }
+    for (const token of residualTokens(parsedBlocks)) {
+      if (!plan || isDeclaredToken(token, plan.tokens)) {
+        findings.push(`SCHEMA_RESIDUAL_TOKEN:${record.route}:${token}`);
+      }
+    }
+    if (binding) {
+      findings.push(...verifyPlannedContent(
+        record.route,
+        plan.templates[binding.template],
+        binding.tokens,
+        parsedBlocks
+      ));
+    }
   }
 
-  return findings;
+  if (plan) {
+    for (const route of Object.keys(plan.routes)) {
+      if (!seenRoutes.has(route)) {
+        findings.push(`SCHEMA_PLANNED_ROUTE_MISSING:${route}`);
+      }
+    }
+  }
+
+  return { findings, review };
 }
 
 function reportResult(result) {
   for (const finding of result.findings) {
+    console.error(finding);
+  }
+  for (const finding of result.review) {
     console.error(finding);
   }
 
@@ -244,7 +336,7 @@ function reportResult(result) {
   return result.status;
 }
 
-function verifyRoutesResult(descriptors, distPath) {
+function verifyRoutesResult(plan, distPath) {
   let records;
   try {
     records = readRouteRecords(distPath);
@@ -253,50 +345,56 @@ function verifyRoutesResult(descriptors, distPath) {
       return {
         status: 1,
         findings: [error.message],
+        review: [],
         message: ''
       };
     }
     throw error;
   }
 
-  const findings = inspectRoutes(records, descriptors);
+  const { findings, review } = inspectRoutes(records, plan);
   return {
     status: findings.length > 0 ? 1 : 0,
     findings,
-    message: findings.length > 0
-      ? `schema-conformance: ${findings.length} findings`
-      : 'schema-conformance: ok'
+    review,
+    message: [
+      findings.length > 0
+        ? `schema-conformance: ${findings.length} findings`
+        : 'schema-conformance: ok',
+      `schema-conformance: ${review.length} review findings`
+    ].join('\n')
   };
 }
 
-function verifyRoutes(descriptors, distPath) {
-  return reportResult(verifyRoutesResult(descriptors, distPath));
+function verifyRoutes(plan, distPath) {
+  return reportResult(verifyRoutesResult(plan, distPath));
 }
 
-function verifySchemaConformanceResult(schemaRecommendationsPath, expectedPath, distPath) {
+function verifySchemaConformanceResult(schemaRecommendationsPath, distPath) {
   if (!schemaRecommendationsPath) {
     return {
       status: 0,
       findings: [],
+      review: [],
       message: 'schema-conformance: ok (no schema recommendations binding)'
     };
   }
 
-  const schemaSpecFinding = readSchemaRecommendations(schemaRecommendationsPath);
-  if (schemaSpecFinding) {
+  const planResult = readPlan(schemaRecommendationsPath);
+  if (planResult.finding) {
     return {
       status: 1,
-      findings: [schemaSpecFinding],
+      findings: [planResult.finding],
+      review: [],
       message: ''
     };
   }
 
-  const descriptors = expectedPath ? readJson(expectedPath) : null;
-  return verifyRoutesResult(descriptors, distPath);
+  return verifyRoutesResult(planResult.plan, distPath);
 }
 
-function verifySchemaConformance(schemaRecommendationsPath, expectedPath, distPath) {
-  return reportResult(verifySchemaConformanceResult(schemaRecommendationsPath, expectedPath, distPath));
+function verifySchemaConformance(schemaRecommendationsPath, distPath) {
+  return reportResult(verifySchemaConformanceResult(schemaRecommendationsPath, distPath));
 }
 
 function expectStatus(name, actual, expected) {
@@ -309,7 +407,8 @@ function expectStatus(name, actual, expected) {
 
 function expectFinding(name, result, expectedFinding) {
   if (!expectedFinding) return 0;
-  if (result.findings.some((finding) => finding.startsWith(expectedFinding))) return 0;
+  const all = result.findings.concat(result.review);
+  if (all.some((finding) => finding.startsWith(expectedFinding))) return 0;
   console.error(`fixture ${name} expected finding ${expectedFinding}`);
   return 1;
 }
@@ -320,15 +419,13 @@ function schemaConformanceFixtureRoot() {
 
 function runFixture(name, expected, expectedFinding) {
   const fixtureRoot = path.join(schemaConformanceFixtureRoot(), name);
-  const schemaPath = path.join(fixtureRoot, 'schema-recommendations.json');
-  const expectedPath = path.join(fixtureRoot, 'expected.json');
-  const schemaRecommendationsPath = name === 'no-binding' ? '' : schemaPath;
-  const readableSchemaPath = name === 'unreadable-binding'
-    ? path.join(fixtureRoot, 'missing-schema-recommendations.json')
-    : schemaRecommendationsPath;
+  const schemaRecommendationsPath = name === 'no-binding'
+    ? ''
+    : name === 'unreadable-binding'
+      ? path.join(fixtureRoot, 'missing-schema-recommendations.md')
+      : path.join(fixtureRoot, 'schema-recommendations.md');
   const result = verifySchemaConformanceResult(
-    readableSchemaPath,
-    fs.existsSync(expectedPath) ? expectedPath : null,
+    schemaRecommendationsPath,
     path.join(fixtureRoot, 'dist')
   );
   reportResult(result);
@@ -344,12 +441,16 @@ function selfTest() {
     ['wrong-scope', 1, 'SCHEMA_WRONG_SCOPE:/:Plumber'],
     ['dangling-id', 1, 'SCHEMA_DANGLING_ID:/:https://local.example/#organization'],
     ['residual-token', 1, 'SCHEMA_RESIDUAL_TOKEN:/:[Business Name]'],
-    ['double-jsonld', 1, 'SCHEMA_DOUBLE_JSONLD:/:2'],
+    ['double-jsonld', 0, 'SCHEMA_REVIEW:DOUBLE_JSONLD:/'],
     ['missing-id', 1, 'SCHEMA_MISSING_ID:/:https://national.example/#missing'],
     ['malformed-jsonld', 1, 'SCHEMA_JSONLD_PARSE:/'],
+    ['planned-route-missing', 1, 'SCHEMA_PLANNED_ROUTE_MISSING:/contact/'],
+    ['planned-content-missing', 1, 'SCHEMA_PLANNED_CONTENT_MISSING:/products/widget/:'],
+    ['noindex-planned', 1, 'SCHEMA_MISSING_ENTITY:/cart/:WebPage'],
+    ['no-marker', 1, 'SCHEMA_PLAN_MISSING:'],
+    ['malformed-marker', 1, 'SCHEMA_PLAN_PARSE:'],
     ['no-binding', 0, null],
-    ['unreadable-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:'],
-    ['malformed-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:']
+    ['unreadable-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:']
   ];
 
   let failures = 0;
@@ -382,6 +483,5 @@ if (dist.error) {
 
 process.exit(verifySchemaConformance(
   parsed.schemaRecommendationsPath || '',
-  null,
   dist.distRoot
 ));

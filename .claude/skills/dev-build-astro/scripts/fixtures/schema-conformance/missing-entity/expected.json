@@ -1,7 +1,0 @@
-{
-  "/products/widget/": {
-    "requiredTypes": ["Product", "Offer"],
-    "forbiddenTypes": [],
-    "requiredIds": ["https://shop.example/products/widget/#product"]
-  }
-}
