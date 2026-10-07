@@ -212,7 +212,6 @@ const extensionCases = blueprintFiles.flatMap(({ qualified, fm }) =>
 const WORKERS = [
   'arch-template-build-batch',
   'design-compose-batch',
-  'design-shape-extraction-batch',
   'design-variant-batch',
   'dev-assemble-batch',
   'dev-extract-batch',
