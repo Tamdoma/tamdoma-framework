@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-08T08:27:58.231Z",
+  "_generated": "2026-10-08T08:28:02.161Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
@@ -267,7 +267,10 @@
     "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
     "tests/composition-authority-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
     "tests/batch-size-fit.test.ts": "d45f4eafdd0863b855721d2b4de63b62ea871e3c78355293cc4b5dc78245a874",
-    "tests/composition-spine.test.ts": "b79c8d773e19a831c23a543c7586d2e3a40e96e0c23fbfe783385e7d6981c3e7",
+    "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
+    "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
+    "tests/composition-spine.test.ts": "6ba30c2984ffcfa65a3cca9b1dff63661013388bdd9bd9f1e4a2d4ad015fcc8c",
+    "tests/reader-consistency.test.ts": "15983a31514a3056e90a017905d3aad5a8c0c9c98d1cd478ecc5fc2b4d90b2cb",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
