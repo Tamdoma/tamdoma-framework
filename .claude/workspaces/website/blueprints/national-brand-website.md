@@ -123,6 +123,8 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: false
     scope: plan
+    inputs:
+      privacy_context_path: /.spec/shared/business/legal/privacy-context.yaml
     route: plan
   - name: development-data-extraction-prep
     skill: dev-build-astro
@@ -620,7 +622,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Actions:**
 1. Orchestrator presents folder structure to user
 2. User populates files with business information
-3. Orchestrator validates required files exist
+3. Orchestrator validates required files exist, including the privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
 4. User confirms all info provided
 
 ---
@@ -942,6 +944,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Page inventory from IA (routes, template types)
 - Funnel stages (awareness → consideration → decision)
 - Composition maps from Phase 4d (for event placement context)
+- Privacy consent scope and Clarity choice from `/.spec/shared/business/legal/privacy-context.yaml`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`

@@ -95,6 +95,8 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: false
     scope: plan
+    inputs:
+      privacy_context_path: /.spec/shared/business/legal/privacy-context.yaml
     route: plan
   - name: development-data-extraction-prep
     skill: dev-build-astro
@@ -391,6 +393,8 @@ Every skill phase receives deterministic deliverable verification before the orc
 |-- brand/
 |   |-- voice.md
 |   `-- assets/
+|-- legal/
+|   `-- privacy-context.yaml
 |-- voc/
 |   |-- testimonials.md
 |   `-- research.md
@@ -420,6 +424,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 - `/.spec/shared/business/goals/conversion.md`
 - `/.spec/shared/business/integrations/form-access-key.txt`
 - `/.spec/shared/business/integrations/ad-pixel-config.md`
+- `/.spec/shared/business/legal/privacy-context.yaml`
 
 **Recommended Files:**
 - `/.spec/shared/business/brand/voice.md`
@@ -706,7 +711,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.spec/shared/business/integrations/ad-pixel-config.md`
 - `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/`
 - Landing routes implied by Phase 3d
-- Optional consent or heatmap preferences collected during execution
+- Privacy consent scope and Clarity choice from `/.spec/shared/business/legal/privacy-context.yaml`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
