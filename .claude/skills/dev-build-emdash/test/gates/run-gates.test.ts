@@ -14,7 +14,9 @@ function scratchCopy(): string {
 }
 
 function runGates(project: string): { status: number | null; stdout: string } {
-  const result = spawnSync(process.execPath, [RUN_GATES, "--project", project], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [RUN_GATES, "--project", project, "--dist-root", join(project, "dist-emdash")], {
+    encoding: "utf8",
+  });
   return { status: result.status, stdout: result.stdout };
 }
 

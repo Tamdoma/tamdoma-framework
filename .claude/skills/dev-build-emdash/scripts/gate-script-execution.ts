@@ -28,23 +28,28 @@ const POLL_INTERVAL_MS = 1500;
 interface GateArgs {
   projectPath: string;
   analyticsConfigPath: string;
+  distRoot: string;
   port: number | undefined;
   localId: string;
 }
 
 function usage(): string {
-  return "usage: bun gate-script-execution.ts <project> [--analytics-config-path <path>] [--port <n>] [--local-id <id>]";
+  return "usage: bun gate-script-execution.ts <project> [--analytics-config-path <path>] [--dist-root <path>] [--port <n>] [--local-id <id>]";
 }
 
 function parseArgs(argv: string[]): GateArgs | undefined {
   let projectPath: string | undefined;
   let analyticsConfigPath = "";
+  let distRoot = "";
   let port: number | undefined;
   let localId = DEFAULT_LOCAL_ID;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     if (arg === "--analytics-config-path") {
       analyticsConfigPath = argv[i + 1] ?? "";
+      i++;
+    } else if (arg === "--dist-root") {
+      distRoot = argv[i + 1] ?? "";
       i++;
     } else if (arg === "--port") {
       const raw = argv[i + 1] ?? "";
@@ -59,7 +64,7 @@ function parseArgs(argv: string[]): GateArgs | undefined {
     }
   }
   if (projectPath === undefined) return undefined;
-  return { projectPath, analyticsConfigPath, port, localId };
+  return { projectPath, analyticsConfigPath, distRoot, port, localId };
 }
 
 /** Free ephemeral port: bind :0, read the assignment, release it. */
@@ -98,6 +103,7 @@ async function waitForOrigin(origin: string): Promise<void> {
 function verifyArgs(args: GateArgs, baseUrl: string | undefined): string[] {
   const out = [VERIFY_SCRIPT, args.projectPath];
   if (args.analyticsConfigPath !== "") out.push("--analytics-config-path", args.analyticsConfigPath);
+  if (args.distRoot !== "") out.push("--dist-root", args.distRoot);
   if (baseUrl !== undefined) out.push("--base-url", baseUrl);
   return out;
 }
@@ -120,7 +126,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const needsLive =
     probe.status === 0 ||
-    probeOut.includes("SCRIPT_EXECUTION_DIST_MISSING") ||
+    probeOut.includes("DIST_ROOT_") ||
     probeOut.includes("SCRIPT_EXECUTION_NO_HTML");
   if (!needsLive) {
     process.stdout.write(probe.stdout?.toString() ?? "");

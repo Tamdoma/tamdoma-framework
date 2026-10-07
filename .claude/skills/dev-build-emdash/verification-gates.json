@@ -11,8 +11,8 @@
       "script": "../dev-build-astro/scripts/verify-404.js",
       "args": [
         "${project_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies the EmDash crawl emits a real dist-emdash/404.html and rejects meta-refresh redirect stubs. Requires the head robots meta to carry the noindex token and zero canonical, og:url, or twitter:url head tags.",
       "timeout_ms": 15000
@@ -26,8 +26,8 @@
       "script": "../dev-build-astro/scripts/verify-markdown-leak.js",
       "args": [
         "${project_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies no markdown emphasis tokens, HTML comment markers, or authoring lexemes leak into rendered dist-emdash HTML outside script, style, pre, and code blocks.",
       "timeout_ms": 30000
@@ -41,8 +41,8 @@
       "script": "../dev-build-astro/scripts/verify-h1-meta-content.js",
       "args": [
         "${project_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies every indexable route in dist-emdash carries exactly one non-empty h1.",
       "timeout_ms": 15000
@@ -56,8 +56,8 @@
       "script": "../dev-build-astro/scripts/verify-page-map.js",
       "args": [
         "${project_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies page-map against dist-emdash: the map exists with the entry shape, every crawl route has an entry, every entry has a crawl route, and declared data route fields equal their entry route.",
       "timeout_ms": 15000
@@ -73,8 +73,8 @@
         "${project_path}",
         "--indexability-intent-path",
         ".indexability-intent.json",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies routes stamped through the nonindexable archetype intent manifest are crawled and carry robots noindex in dist-emdash output.",
       "timeout_ms": 15000
@@ -92,8 +92,8 @@
         "${composition_maps_path}",
         "--navigation-closure-intent-path",
         ".navigation-closure-intent.json",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies every indexable crawled route is resident in the canonical navigation inventory or declared in the closure intent, and every internal navigation href resolves to a crawled route.",
       "timeout_ms": 15000
@@ -107,8 +107,8 @@
       "script": "../dev-build-astro/scripts/verify-schema-conformance.js",
       "args": [
         "${project_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies bound schema builds emit one Schema.org graph JSON-LD block per indexable route. Runs with no binding when the handoff carries no recommendations path.",
       "timeout_ms": 15000
@@ -124,8 +124,8 @@
         "${project_path}",
         "--analytics-config-path",
         "${analytics_config_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist-emdash HTML.",
       "timeout_ms": 15000
@@ -141,8 +141,8 @@
         "${project_path}",
         "--analytics-config-path",
         "${analytics_config_path}",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies shipped dist-emdash HTML contains provider-appropriate public analytics IDs from loader query params.",
       "timeout_ms": 15000
@@ -158,8 +158,8 @@
         "${project_path}",
         "--max-json-kb",
         "200",
-        "--dist-dir",
-        "dist-emdash"
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Verifies no dist-emdash JSON exceeds 200KB budget.",
       "timeout_ms": 15000
@@ -173,8 +173,8 @@
       "script": "../dev-build-astro/scripts/verify-sitemap.js",
       "args": [
         "${project_path}",
-        "--dist-dir",
-        "dist-emdash",
+        "--dist-root",
+        "${dist_root}",
         "--runtime",
         "emdash"
       ],
@@ -204,7 +204,9 @@
       "args": [
         "${project_path}",
         "--analytics-config-path",
-        "${analytics_config_path}"
+        "${analytics_config_path}",
+        "--dist-root",
+        "${dist_root}"
       ],
       "description": "Runtime gate: starts the local EmDash site and drives it through the browser adapter to prove the declared analytics container executes.",
       "timeout_ms": 60000

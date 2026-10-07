@@ -43,6 +43,9 @@ inputs:
   - key: analytics_config_path
     type: path
     description: "Path to analytics-config.yaml (from arch-create-analytics-config)"
+  - key: dist_root
+    type: path
+    description: "Absolute path of the published build root (from `.build-published.json`); required for built-output gates."
 outputs:
   - key: verification_report
     type: object
@@ -74,6 +77,7 @@ Invoke on the page-assembly-finalize route after phases/build-verify, before the
 | `media_manifest_path` | string | No | Path to media manifest JSON |
 | `team_data_path` | string | No | Path to structured team JSON |
 | `analytics_config_path` | string | No | Path to analytics-config.yaml |
+| `dist_root` | path | No | Absolute path of the published build root (from `.build-published.json`); required for built-output gates |
 
 ## Process
 
@@ -156,11 +160,11 @@ Runs before the skill reports completion.
 (cd <project-path> && npm run build)
 
 # With mockup path:
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict
+bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict --dist-root <dist-root>
 # Without mockup path (composition_maps_path-primary flow):
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path> --composition-maps-path <composition-path> --strict
+bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path> --composition-maps-path <composition-path> --strict --dist-root <dist-root>
 
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <project-path> --max-json-kb 200
+bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <project-path> --max-json-kb 200 --dist-root <dist-root>
 
 bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js <project-path>
 
@@ -169,31 +173,31 @@ bun .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js --proj
 bun .claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js
 
 # Content safety checks
-bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path>
+bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path> --dist-root <dist-root>
 # Expect: exit 0 — no raw markdown syntax in built HTML outside script/style/pre/code
 
-bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path>
+bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path> --dist-root <dist-root>
 # Expect: exit 0 - exactly one non-empty H1 in each built HTML route
 
-bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>
-# Expect: exit 0 - dist/.build-origin.json parses with {"site", "base"}, below-limit builds expose one flat sitemap.xml whose <loc> entries equal the record-derived URLs with indexable-route parity (or legitimate multi-file output), and every indexable route's canonical/og:url/twitter:url head tag matches that URL
+bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path> --dist-root <dist-root>
+# Expect: exit 0 - <dist-root>/.build-origin.json parses with {"site", "base", "built_root", "build_id", "built_at", "routes"}, below-limit builds expose one flat sitemap.xml whose <loc> entries equal the record-derived URLs with indexable-route parity (or legitimate multi-file output), and every indexable route's canonical/og:url/twitter:url head tag matches that URL
 
-bun .claude/skills/dev-build-astro/scripts/verify-404.js <project-path>
-# Expect: exit 0 - dist/404.html is a real page with the noindex robots token and no canonical, og:url, or twitter:url head tags
+bun .claude/skills/dev-build-astro/scripts/verify-404.js <project-path> --dist-root <dist-root>
+# Expect: exit 0 - <dist-root>/404.html is a real page with the noindex robots token and no canonical, og:url, or twitter:url head tags
 
-bun .claude/skills/dev-build-astro/scripts/verify-page-map.js <project-path>
+bun .claude/skills/dev-build-astro/scripts/verify-page-map.js <project-path> --dist-root <dist-root>
 # Expect: exit 0 - .page-map.json covers every dist route with the entry shape and no PAGE_MAP_* findings
 
-bun .claude/skills/dev-build-astro/scripts/verify-archetype-intent.js <project-path> --indexability-intent-path .indexability-intent.json
+bun .claude/skills/dev-build-astro/scripts/verify-archetype-intent.js <project-path> --indexability-intent-path .indexability-intent.json --dist-root <dist-root>
 # Expect: exit 0 - manifest-listed archetype routes exist in dist and carry robots noindex
 
-bun .claude/skills/dev-build-astro/scripts/verify-nav-closure.js <project-path> --composition-maps-path <composition-path> --navigation-closure-intent-path .navigation-closure-intent.json
+bun .claude/skills/dev-build-astro/scripts/verify-nav-closure.js <project-path> --composition-maps-path <composition-path> --navigation-closure-intent-path .navigation-closure-intent.json --dist-root <dist-root>
 # Expect: exit 0 - all indexable built routes are navigation-resident or declared, and all internal navigation hrefs build
 
-bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path>
+bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path> --dist-root <dist-root>
 # Expect: exit 0 - analytics output has a closed consent lifecycle, or no analytics output exists
 
-bun .claude/skills/dev-build-astro/scripts/verify-schema-conformance.js <project-path> --schema-recommendations-path <schema-recommendations-path>
+bun .claude/skills/dev-build-astro/scripts/verify-schema-conformance.js <project-path> --schema-recommendations-path <schema-recommendations-path> --dist-root <dist-root>
 # Expect: exit 0 - no binding passes as not applicable; readable bindings emit one bound @graph per indexable route with same-page @id resolution and no residual producer tokens
 
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5

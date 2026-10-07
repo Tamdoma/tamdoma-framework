@@ -96,6 +96,9 @@ outputs:
   - key: build_report
     type: string
     description: "Build verification report with build status, route generation, data artifact sizes, and mockup coverage"
+  - key: dist_root
+    type: path
+    description: "Absolute path of the built root; published record at `.build-published.json`"
 ---
 
 # Subroutine: phases/build-verify
@@ -141,7 +144,7 @@ build command returns. Do not run a second prune command or hand-edit
 
 **Expected outcomes:**
 - 0 build errors
-- `dist/` folder populated
+- Built root (`dist_root`) populated
 - All routes generate HTML
 - Bundle size reasonable
 
@@ -149,7 +152,7 @@ build command returns. Do not run a second prune command or hand-edit
 
 **Checks:**
 - [ ] Build completed without errors
-- [ ] `dist/` directory exists
+- [ ] Built root (`dist_root`) exists
 - [ ] All expected HTML files generated
 - [ ] No missing route files
 
@@ -157,9 +160,9 @@ build command returns. Do not run a second prune command or hand-edit
 
 **REQUIRED when site has public JSON or JSON endpoints.**
 
-List largest JSON files in `dist/`:
+List largest JSON files in the built root (`dist_root`):
 ```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js . --max-json-kb 200
+bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js . --max-json-kb 200 --dist-root <dist-root>
 ```
 
 Or manually (Windows PowerShell):

@@ -15,6 +15,7 @@ const STUB_BIN_DIR = new URL(
 const stubEnv = { ...process.env, PATH: STUB_BIN_DIR + ":" + process.env.PATH };
 
 const CONTAINER_ID = "GTM-STUB123";
+const BUILD_ID = "fixture-script-base-url";
 
 function scratchProject(): string {
   const dir = mkdtempSync(join(tmpdir(), "script-base-url-proj-"));
@@ -27,6 +28,19 @@ function scratchProject(): string {
     join(dir, "src", "data", "analytics.public.json"),
     JSON.stringify({ gtm_container_id: CONTAINER_ID }),
   );
+  const dist = join(dir, "dist-emdash");
+  mkdirSync(dist, { recursive: true });
+  writeFileSync(join(dist, "index.html"), "<html><body><h1>t</h1></body></html>");
+  const record = JSON.stringify({
+    site: "http://localhost",
+    base: "/",
+    built_root: dist,
+    build_id: BUILD_ID,
+    built_at: "2026-01-01T00:00:00.000Z",
+    routes: ["/"],
+  });
+  writeFileSync(join(dist, ".build-origin.json"), record);
+  writeFileSync(join(dir, ".build-published.json"), record);
   return dir;
 }
 
@@ -58,6 +72,8 @@ test(
         project,
         "--analytics-config-path",
         join(project, "analytics-config.yaml"),
+        "--dist-root",
+        join(project, "dist-emdash"),
         "--base-url",
         origin,
       ],
@@ -88,6 +104,8 @@ test("--base-url rejects a non-absolute URL", () => {
         project,
         "--analytics-config-path",
         join(project, "analytics-config.yaml"),
+        "--dist-root",
+        join(project, "dist-emdash"),
         "--base-url",
         "not-a-url",
       ],

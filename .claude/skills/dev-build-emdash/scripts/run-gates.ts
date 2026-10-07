@@ -41,7 +41,7 @@ function usage(): string {
   return [
     "usage: bun run-gates.ts --project <path> [--base-url <url>] [--resolve <host:443:ip>]",
     "                         [--composition-maps-path <path>] [--analytics-config-path <path>]",
-    "                         [--input <key=value>]...",
+    "                         [--dist-root <path>] [--input <key=value>]...",
   ].join("\n");
 }
 
@@ -65,6 +65,7 @@ function parseInputs(argv: string[]): Record<string, string> {
     ["--resolve", "resolve"],
     ["--composition-maps-path", "composition_maps_path"],
     ["--analytics-config-path", "analytics_config_path"],
+    ["--dist-root", "dist_root"],
   ];
   for (const [flag, key] of passthrough) {
     const value = readFlagValue(argv, flag);
