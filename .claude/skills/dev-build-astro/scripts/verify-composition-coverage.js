@@ -346,7 +346,7 @@ function main() {
     return candidates.find((key) => sectionKeys.has(key)) || candidates[0] || null;
   }
 
-  function buildCustomSourceKeyIndex(sections, slug, sectionKeys, authorityFor) {
+  function buildSourceKeyIndex(sections, slug, sectionKeys, authorityFor, scope) {
     const groups = new Map();
     const expectedKeys = new Map();
     for (const section of sections) {
@@ -365,7 +365,7 @@ function main() {
         : null;
       if (manifestEntry && typeof manifestEntry.canonicalDataKey === 'string') {
         recordMessage(
-          `custom/${slug}: N1_SOURCE_MANIFEST_KEY_OVERRIDE - content_source "${source}" has ${groupedSections.length} consumers but _vocabulary-manifest.json declares canonicalDataKey "${manifestEntry.canonicalDataKey}"`,
+          `${scope}: N1_SOURCE_MANIFEST_KEY_OVERRIDE - content_source "${source}" has ${groupedSections.length} consumers but _vocabulary-manifest.json declares canonicalDataKey "${manifestEntry.canonicalDataKey}"`,
           strict,
           violations,
           warnings
@@ -374,7 +374,7 @@ function main() {
       const manifestCount = manifestConsumerCountForPage(manifestEntry, slug);
       if (manifestCount !== null && manifestCount !== groupedSections.length) {
         recordMessage(
-          `custom/${slug}: N1_SOURCE_CARDINALITY_MISMATCH - content_source "${source}" manifest consumerCountByPage.${slug}=${manifestCount} but composition has ${groupedSections.length} consumers`,
+          `${scope}: N1_SOURCE_CARDINALITY_MISMATCH - content_source "${source}" manifest consumerCountByPage.${slug}=${manifestCount} but composition has ${groupedSections.length} consumers`,
           strict,
           violations,
           warnings
@@ -388,7 +388,7 @@ function main() {
         if (!expectedKey) {
           expectedKeys.set(section, null);
           recordMessage(
-            `custom/${slug}: N1_SOURCE_UNRESOLVED - content_source "${source}" section order=${section.order} has no props.eyebrow or props.heading value for derived-key matching`,
+            `${scope}: N1_SOURCE_UNRESOLVED - content_source "${source}" section order=${section.order} has no props.eyebrow or props.heading value for derived-key matching`,
             strict,
             violations,
             warnings
@@ -404,7 +404,7 @@ function main() {
       for (const [expectedKey, orders] of keyOwners) {
         if (orders.length > 1) {
           recordMessage(
-            `custom/${slug}: N1_SOURCE_UNRESOLVED - content_source "${source}" derives duplicate key "${expectedKey}" for section orders ${orders.join(', ')}`,
+            `${scope}: N1_SOURCE_UNRESOLVED - content_source "${source}" derives duplicate key "${expectedKey}" for section orders ${orders.join(', ')}`,
             strict,
             violations,
             warnings
@@ -539,7 +539,7 @@ function main() {
           } catch (e) { /* ignore parse errors in data files */ }
         }
         const customAuthorityFor = makeAuthorityResolver(`custom/${slug}`);
-        const customKeyIndex = buildCustomSourceKeyIndex(composition.sections, slug, sectionKeys, customAuthorityFor);
+        const customKeyIndex = buildSourceKeyIndex(composition.sections, slug, sectionKeys, customAuthorityFor, `custom/${slug}`);
         customKeyIndex.authorityFor = customAuthorityFor;
 
         // ---- CUSTOM sections wrapper enforcement ----
@@ -782,6 +782,16 @@ function main() {
         // multi-source and props-only sections, and any 1:1 `consumer` override.
         const expectedTemplateKeys = [];
         const templateAuthorityFor = makeAuthorityResolver(`template/${templateType}`);
+        const combinedSources = new Set(sections.flatMap((section) => {
+          const auth = templateAuthorityFor(section);
+          return !auth.error && auth.normalized.kind === 'writer' && auth.normalized.sources.length > 1 ? auth.normalized.sources : [];
+        }));
+        const sharedSections = sections.filter((section) => {
+          const auth = templateAuthorityFor(section);
+          return !auth.error && auth.normalized.kind === 'writer' && auth.normalized.sources.some((source) => combinedSources.has(source));
+        });
+        const templateKeyIndex = buildSourceKeyIndex(sharedSections, templateType, new Set(), templateAuthorityFor, `template/${templateType}`);
+        templateKeyIndex.authorityFor = templateAuthorityFor;
         for (const section of sections) {
           totalSections++;
           checkDataSourceOwnedProps(`template/${templateType}`, section);
@@ -802,10 +812,7 @@ function main() {
             continue;
           }
 
-          const resolvedKey = auth.consumer === null ? null
-            : (auth.normalized.kind === 'props-only' || auth.normalized.sources.length > 1 || hasExplicitConsumer(section))
-              ? auth.consumer
-              : resolveCanonicalKey(auth.consumer);
+          const resolvedKey = expectedCustomSectionKey(section, templateKeyIndex);
           if (resolvedKey) {
             expectedTemplateKeys.push({ key: resolvedKey, order: section.order, conditional: !!section.conditional, component: section.component, section });
             mappedSections++;

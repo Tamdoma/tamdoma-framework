@@ -23,6 +23,7 @@ import {
   type ShapeKind,
 } from '../../_shared/schemas/section-shape-contract';
 import contentAuthority from './lib/composition/content-authority.js';
+import n1Source from './lib/composition/n1-source.js';
 
 type ContentAuthority =
   | { kind: 'writer'; sources: string[] }
@@ -32,6 +33,12 @@ type ContentAuthority =
 const { normalizeContentAuthority, consumerId } = contentAuthority as {
   normalizeContentAuthority: (section: CompositionSection) => ContentAuthority;
   consumerId: (section: CompositionSection, normalized: ContentAuthority) => string;
+};
+
+const { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading } = n1Source as {
+  normalizeN1MatchText: (value: string) => string;
+  customN1MatchHeadings: (section: CompositionSection) => string[];
+  slugifyN1Heading: (value: string) => string;
 };
 
 interface ParsedGroup {
@@ -497,6 +504,37 @@ function checkRequiredFields(
   }
 }
 
+function resolveSharedSourceSlices(
+  sourceConsumers: Map<string, CompositionSection[]>,
+  parsed: Map<string, string>,
+  combinedSources: Set<string>,
+  slug: string
+): Map<CompositionSection, Map<string, ContentUnit>> {
+  const bindings: Map<CompositionSection, Map<string, ContentUnit>> = new Map();
+  for (const [source, consumers] of sourceConsumers) {
+    if (consumers.length === 1 || !combinedSources.has(source) || !parsed.has(source)) continue;
+    const units: ContentUnit[] = splitUnits(parsed.get(source)!).units.filter((unit) => unit.h3);
+    const claimed: Set<string> = new Set();
+    for (const section of consumers) {
+      const matches: ContentUnit[] = customN1MatchHeadings(section)
+        .map((heading) => units.filter((unit) => normalizeN1MatchText(unit.heading) === normalizeN1MatchText(heading)))
+        .find((candidates) => candidates.length > 0) ?? [];
+      if (matches.length !== 1 || claimed.has(slugifyN1Heading(matches[0].heading))) {
+        halt('N1_SOURCE_UNRESOLVED', `${slug}/${source}: order=${section.order}; available H3 headings: ${units.map((unit) => unit.heading).join(', ')}`);
+      }
+      const unit: ContentUnit = matches[0];
+      claimed.add(slugifyN1Heading(unit.heading));
+      if (!bindings.has(section)) bindings.set(section, new Map());
+      bindings.get(section)!.set(source, unit);
+    }
+    for (const unit of units) {
+      if (!claimed.has(slugifyN1Heading(unit.heading))) console.warn(`WARN: ORPHAN_CONTENT:${slug}:${source}:${unit.heading}`);
+    }
+    console.log(`N1_SOURCE_SLICED: ${slug}/${source}: ${consumers.length} consumers`);
+  }
+  return bindings;
+}
+
 function extractPage(
   page: WriterPage,
   sections: CompositionSection[],
@@ -505,6 +543,8 @@ function extractPage(
   const parsed = parseSections(page.body, page.slug);
   const heroHeading = page.body.match(/^#\s+(.+)$/m)?.[1].trim() ?? '';
   const referenced = new Set<string>();
+  const sourceConsumers: Map<string, CompositionSection[]> = new Map();
+  const combinedSources: Set<string> = new Set();
   const authorityCache = new Map<CompositionSection, ContentAuthority>();
   const authorityOf = (section: CompositionSection): ContentAuthority => {
     let normalized = authorityCache.get(section);
@@ -518,7 +558,13 @@ function extractPage(
     try {
       const normalized = authorityOf(section);
       if (normalized.kind === 'writer') {
-        for (const source of normalized.sources) referenced.add(source);
+        for (const source of normalized.sources) {
+          referenced.add(source);
+          if (normalized.sources.length > 1) combinedSources.add(source);
+          if (section.conditional && normalized.sources.every((id) => !parsed.has(id))) continue;
+          if (!sourceConsumers.has(source)) sourceConsumers.set(source, []);
+          sourceConsumers.get(source)!.push(section);
+        }
       }
     } catch (error) {
       const cause = error as Error & { code?: string };
@@ -530,6 +576,7 @@ function extractPage(
     if (!referenced.has(id)) console.warn(`WARN: ORPHAN_CONTENT:${page.slug}:${id}`);
   }
 
+  const sliceBindings: Map<CompositionSection, Map<string, ContentUnit>> = resolveSharedSourceSlices(sourceConsumers, parsed, combinedSources, page.slug);
   const entries: Record<string, unknown> = {};
   const claimedConsumers = new Set<string>();
   let structuredCount = 0;
@@ -571,7 +618,11 @@ function extractPage(
 
     let cid: string;
     try {
-      cid = consumerId(section, authority);
+      const slice: ContentUnit | undefined = authority.kind === 'writer' && authority.sources.length === 1
+        ? sliceBindings.get(section)?.get(authority.sources[0]) : undefined;
+      cid = consumerId(section.consumer === undefined && slice !== undefined
+        ? { ...section, consumer: `${authority.kind === 'writer' ? authority.sources[0] : ''}--${slugifyN1Heading(slice.heading)}` }
+        : section, authority);
     } catch (error) {
       const cause = error as Error & { code?: string };
       halt(cause.code ?? 'CONSUMER_ID_INVALID', `${page.slug}: ${cause.message}`);
@@ -603,7 +654,8 @@ function extractPage(
     }
 
     const groups: ParsedGroup[] = authority.sources.map((source) => {
-      const markdown = parsed.get(source)!;
+      const slice: ContentUnit | undefined = sliceBindings.get(section)?.get(source);
+      const markdown: string = slice === undefined ? parsed.get(source)! : `### ${slice.heading}\n${slice.body}`;
       const { sectionHeading, units } = splitUnits(markdown);
       const kind = detectShapeKind(markdown, units);
       const projected: Record<string, unknown> = {};

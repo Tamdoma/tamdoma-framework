@@ -44,4 +44,4 @@ function duplicateContentSignature(entry) {
   return hasContent ? JSON.stringify({ body, blocks }) : '';
 }
 
-module.exports = { customN1MatchHeadings, slugifyN1Heading, duplicateContentSignature };
+module.exports = { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading, duplicateContentSignature };
