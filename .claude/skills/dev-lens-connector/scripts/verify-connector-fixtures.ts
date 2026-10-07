@@ -653,7 +653,6 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
   try {
     const variantsSource = join(fixtureRoot, 'gallery/variants');
     for (const file of variantFiles) copyFileSync(join(variantsSource, file), join(publishTemp, file));
-    copyFileSync(join(variantsSource, variantFiles[0]), join(publishTemp, 'final.html'));
     writeFileSync(join(publishTemp, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
     const presentationPath = join(presentationTemp, 'gallery-presentation.json');
     copyFileSync(join(fixtureRoot, 'gallery/presentation.json'), presentationPath);
@@ -664,7 +663,7 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
       '--title',
       'Fixture Gallery',
       '--round',
-      '3',
+      '1',
       '--presentation',
       presentationPath
     ], { encoding: 'utf8' });
@@ -708,7 +707,7 @@ function createPublishFixture(): PublishFixture {
   }
   writeFileSync(join(dir, 'index.html'), generateGalleryHtml(variantFiles, 'Fixture Gallery', 1));
   writeFileSync(join(dir, 'variant-01-brief.md'), '# brief');
-  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n')); 
+  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
   writeFileSync(join(dir, '_variant-review', 'variant-01.json'), '{}');
   return {
     dir,
