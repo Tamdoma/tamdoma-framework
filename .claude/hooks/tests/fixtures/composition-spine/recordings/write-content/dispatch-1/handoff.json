@@ -1,0 +1,107 @@
+{
+  "$schema": "handoff-v1",
+  "id": "spine-writing-r1-b1",
+  "mode": "blueprint",
+  "skill": "write-batch",
+  "objective": "# Objective\n\nWrite every page the batch handoff carries. Write each unit's page to its\nwork item path under the content deliverables directory and write the batch\nlog to outputs.log_path.\n",
+  "blueprint": "local-business-website",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.temp/composition-spine-2240839/content/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/_batch-assignments.yaml",
+    "output_path": "/.temp/composition-spine-2240839/content/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/composition-spine-2240839/content/",
+    "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-10-07-spine-writing-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "plumbing-repair",
+        "unit_type": "service-page",
+        "path": "/.temp/composition-spine-2240839/content/service-pages/plumbing-repair.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/plumbing-repair.yaml",
+        "route": "/plumbing-repair/",
+        "title": "Plumbing Repair in Fairbrook, OH",
+        "batch_id": 1,
+        "batch_sequence": 0,
+        "output_path": "/.temp/composition-spine-2240839/content/service-pages/plumbing-repair.md"
+      },
+      {
+        "unit_id": "drain-cleaning",
+        "unit_type": "service-page",
+        "path": "/.temp/composition-spine-2240839/content/service-pages/drain-cleaning.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/drain-cleaning.yaml",
+        "route": "/drain-cleaning/",
+        "title": "Drain Cleaning in Fairbrook, OH",
+        "batch_id": 1,
+        "batch_sequence": 1,
+        "output_path": "/.temp/composition-spine-2240839/content/service-pages/drain-cleaning.md"
+      },
+      {
+        "unit_id": "water-heaters",
+        "unit_type": "service-page",
+        "path": "/.temp/composition-spine-2240839/content/service-pages/water-heaters.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/water-heaters.yaml",
+        "route": "/water-heaters/",
+        "title": "Water Heater Service in Fairbrook, OH",
+        "batch_id": 1,
+        "batch_sequence": 2,
+        "output_path": "/.temp/composition-spine-2240839/content/service-pages/water-heaters.md"
+      },
+      {
+        "unit_id": "leak-detection",
+        "unit_type": "service-page",
+        "path": "/.temp/composition-spine-2240839/content/service-pages/leak-detection.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/leak-detection.yaml",
+        "route": "/leak-detection/",
+        "title": "Leak Detection in Fairbrook, OH",
+        "batch_id": 1,
+        "batch_sequence": 3,
+        "output_path": "/.temp/composition-spine-2240839/content/service-pages/leak-detection.md"
+      },
+      {
+        "unit_id": "sewer-repair",
+        "unit_type": "service-page",
+        "path": "/.temp/composition-spine-2240839/content/service-pages/sewer-repair.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/sewer-repair.yaml",
+        "route": "/sewer-repair/",
+        "title": "Sewer Repair in Fairbrook, OH",
+        "batch_id": 1,
+        "batch_sequence": 4,
+        "output_path": "/.temp/composition-spine-2240839/content/service-pages/sewer-repair.md"
+      },
+      {
+        "unit_id": "about",
+        "unit_type": "core-about",
+        "path": "/.temp/composition-spine-2240839/content/core-pages/about.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/about.yaml",
+        "route": "/about/",
+        "title": "About Spine Fixture Plumbing",
+        "batch_id": 1,
+        "batch_sequence": 5,
+        "output_path": "/.temp/composition-spine-2240839/content/core-pages/about.md"
+      },
+      {
+        "unit_id": "privacy",
+        "unit_type": "legal-page",
+        "path": "/.temp/composition-spine-2240839/content/legal-pages/privacy.md",
+        "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml",
+        "route": "/privacy/",
+        "title": "Privacy Policy",
+        "batch_id": 1,
+        "batch_sequence": 6,
+        "output_path": "/.temp/composition-spine-2240839/content/legal-pages/privacy.md"
+      }
+    ]
+  }
+}

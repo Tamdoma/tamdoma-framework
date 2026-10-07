@@ -1,6 +1,11 @@
 {
   "recordings": [
     {
+      "recording": "write-content",
+      "kind": "writer",
+      "expected": "manifest-and-pages"
+    },
+    {
       "recording": "page-planner",
       "kind": "planner",
       "expected": "members-complete"

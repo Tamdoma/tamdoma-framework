@@ -1,0 +1,42 @@
+unit_id: "privacy"
+unit_type: "legal-page"
+content_origin: authored
+output_relpath: "legal-pages/privacy.md"
+route: "/privacy/"
+
+inputs:
+  seo:
+    title: "Privacy Policy"
+    description: "How Spine Fixture Plumbing collects, uses, and protects your information."
+    keywords: ["privacy policy", "privacy"]
+  business:
+    name: "Spine Fixture Plumbing"
+  business_address: "410 Maple Run, Suite 200, Fairbrook, OH 44077"
+  contact_email: "hello@spinefixtureplumbing.example"
+  effective_date: "2026-01-01"
+  voice:
+    core_theme: "Fixed right the first time, priced before we start."
+    tone: ["plain-spoken", "reassuring", "competent, never salesy"]
+    sample_phrases:
+      - "We quote the price before we touch a pipe."
+      - "If it leaks, drips, or backs up, we find it and fix it."
+    page_guidance: "Neutral and precise"
+    vocabulary:
+      use: ["licensed", "insured", "flat-rate", "guaranteed", "same-day"]
+      avoid: ["cheap", "premium", "world-class", "cutting-edge"]
+  sections:
+    - "hero"
+    - "body"
+  internal_links: []
+
+source:
+  path: "/.temp/composition-spine-2240839/ia/ia.md"
+  section: "Page inventory: Privacy Policy"
+  notes: null
+
+batch:
+  batch_id: 1
+  sequence: 6
+
+status: pending
+reason: null

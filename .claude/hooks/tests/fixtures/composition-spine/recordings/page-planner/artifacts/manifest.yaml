@@ -6,38 +6,38 @@ units:
     unit_type: custom
     path: custom/about.json
     content_files:
-      - /.temp/composition-spine-127542/content/about.md
+      - /.temp/composition-spine-2240839/content/core-pages/about.md
     members: null
-    component_map_path: /.temp/composition-spine-127542/component-library/_component-map.json
-    tokens_path: /.temp/composition-spine-127542/design-system/tokens.yaml
-    wireframe_path: null
+    component_map_path: /.temp/composition-spine-2240839/component-library/_component-map.json
+    tokens_path: /.temp/composition-spine-2240839/design-system/tokens.yaml
+    wireframe_path: /.temp/composition-spine-2240839/wireframes/custom.md
     mockup_path: null
     status: pending
   - unit_id: service
     unit_type: template
     path: templates/service.json
     content_files:
-      - /.temp/composition-spine-127542/content/plumbing-repair.md
-      - /.temp/composition-spine-127542/content/drain-cleaning.md
-      - /.temp/composition-spine-127542/content/water-heaters.md
+      - /.temp/composition-spine-2240839/content/service-pages/plumbing-repair.md
+      - /.temp/composition-spine-2240839/content/service-pages/drain-cleaning.md
+      - /.temp/composition-spine-2240839/content/service-pages/water-heaters.md
     members:
       - unit_id: plumbing-repair
         route: /plumbing-repair/
-        source_ref: /.temp/composition-spine-127542/content/plumbing-repair.md
+        source_ref: /.temp/composition-spine-2240839/content/service-pages/plumbing-repair.md
       - unit_id: drain-cleaning
         route: /drain-cleaning/
-        source_ref: /.temp/composition-spine-127542/content/drain-cleaning.md
+        source_ref: /.temp/composition-spine-2240839/content/service-pages/drain-cleaning.md
       - unit_id: water-heaters
         route: /water-heaters/
-        source_ref: /.temp/composition-spine-127542/content/water-heaters.md
+        source_ref: /.temp/composition-spine-2240839/content/service-pages/water-heaters.md
       - unit_id: leak-detection
         route: /leak-detection/
-        source_ref: /.temp/composition-spine-127542/content/leak-detection.md
+        source_ref: /.temp/composition-spine-2240839/content/service-pages/leak-detection.md
       - unit_id: sewer-repair
         route: /sewer-repair/
-        source_ref: /.temp/composition-spine-127542/content/sewer-repair.md
-    component_map_path: /.temp/composition-spine-127542/component-library/_component-map.json
-    tokens_path: /.temp/composition-spine-127542/design-system/tokens.yaml
-    wireframe_path: /.temp/composition-spine-127542/wireframes/service.md
+        source_ref: /.temp/composition-spine-2240839/content/service-pages/sewer-repair.md
+    component_map_path: /.temp/composition-spine-2240839/component-library/_component-map.json
+    tokens_path: /.temp/composition-spine-2240839/design-system/tokens.yaml
+    wireframe_path: /.temp/composition-spine-2240839/wireframes/service.md
     mockup_path: null
     status: pending

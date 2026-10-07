@@ -6,8 +6,8 @@
     ".claude/workflow/scripts/record-composition-spine.ts"
   ],
   "claude_version": "2.1.292 (Claude Code)",
-  "source_revision": "c78ac5a7632a0c3eae1cb1bbdf1f0f0b2e72963f",
-  "recorded_at_utc": "2026-10-07T14:50:40.651Z",
+  "source_revision": "d5cadd1fe4a48962ccc7b939b6225ed153722fc7",
+  "recorded_at_utc": "2026-10-07T16:39:12.375Z",
   "launch": {
     "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
     "model": "claude-sonnet-5-5",

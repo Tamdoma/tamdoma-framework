@@ -1,24 +1,33 @@
 /**
- * composition spine test (plan D6, brief-5)
+ * composition spine test (plan D6, brief-5 + brief-6)
  *
- * Twelve-stage spine per design.md's stage table. This leaf owns stages 1 and
- * 4 and created this file; later leaves replace their labelled stand-ins.
+ * Twelve-stage spine per design.md's stage table. This leaf owns stages 1, 2
+ * and 4 and created this file; later leaves replace their labelled stand-ins.
  *
  * Stage 1 (family-membership-resolver, REAL): replays the committed
  * page-planner recording under fixtures/composition-spine/recordings/
  * page-planner/. Asserts the recorded manifest's template unit carries the
- * complete SERVICE family member list (joined against the committed live
+ * complete SERVICE family member list (joined against the recorded writer
  * census: IA pageType=SERVICE rows), _batch-assignments names the family
  * unit, fit.txt shows batch-lane.ts fit accounted for it, and the unit's
- * hand-written content_files stay <= 3 while members >= 5 (members are not
- * samples).
+ * content_files stay <= 3 while members >= 5 (members are not samples).
+ *
+ * Stage 2 (family-membership-resolver, REAL; brief-6): replays the committed
+ * write-content recording under recordings/write-content/. Asserts the
+ * recorded writer artifacts carry a real writer manifest (units[] with
+ * unit_type/path/route and existing page files under artifacts/content/)
+ * reproducing the committed census (5+ SERVICE members + decoy custom +
+ * secondary), and that the planner recording's template members join into
+ * the recorded writer manifest unit_ids — the planner consumed the writer's
+ * real output, not a hand-written copy. Tier checks replay on every writer
+ * dispatch (prep write-content + write-batch workers).
  *
  * Stage 4 (family-membership-resolver, REAL): runs the real
- * family-membership.ts check CLI on the committed live census
- * (live/content/manifest.yaml + live/secondary.txt) against the recorded
- * composer output (recordings/design-compose-batch/artifacts/compositions)
- * and asserts resolved families.service equals the recorded template
- * pages[] member set.
+ * family-membership.ts check CLI on the recorded writer census
+ * (recordings/write-content/artifacts/content/manifest.yaml +
+ * live/secondary.txt) against the recorded composer output
+ * (recordings/design-compose-batch/artifacts/compositions) and asserts
+ * resolved families.service equals the recorded template pages[] member set.
  *
  * Tier-check replay: recomputes checkChildTier on each recorded composer
  * dispatch against its committed child transcript, expected pin from
@@ -44,6 +53,8 @@ const liveDir = path.join(fixtureRoot, 'live');
 const recRoot = path.join(fixtureRoot, 'recordings');
 const plannerRec = path.join(recRoot, 'page-planner');
 const composerRec = path.join(recRoot, 'design-compose-batch');
+const writerRec = path.join(recRoot, 'write-content');
+const writerManifestPath = path.join(writerRec, 'artifacts', 'content', 'manifest.yaml');
 const resolverScript = path.join(repoRoot, '.claude/skills/_shared/scripts/family-membership.ts');
 
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;
@@ -53,6 +64,9 @@ interface ManifestUnit {
   unit_id: string;
   unit_type: string;
   path?: string;
+  route?: string;
+  status?: string;
+  generated?: string;
   members?: { unit_id: string; route: string; source_ref: string }[] | null;
   content_files?: string[];
 }
@@ -87,12 +101,10 @@ function readYaml<T>(file: string): T {
   return yaml.load(fs.readFileSync(file, 'utf8')) as T;
 }
 
-// The committed fixture census the live runs consumed: writer units from
-// live/content/manifest.yaml.
-function liveCensus(): { unit_id: string; generated?: string }[] {
-  const manifest = readYaml<{ units?: { unit_id: string; generated?: string }[] }>(
-    path.join(liveDir, 'content', 'manifest.yaml'),
-  );
+// The census the live planner/composer consumed: the recorded writer
+// manifest's units[].
+function writerCensus(): ManifestUnit[] {
+  const manifest = readYaml<{ units?: ManifestUnit[] }>(writerManifestPath);
   return manifest.units ?? [];
 }
 
@@ -143,10 +155,10 @@ function metaErrors(dir: string): string[] {
 // Recording health (meta contract, both recordings)
 // ---------------------------------------------------------------------------
 
-test('recordings index lists the planner and composer recordings', () => {
+test('recordings index lists the writer, planner and composer recordings', () => {
   const index = readJson(path.join(recRoot, 'recordings.json'));
   const names = ((index.recordings as { recording: string }[]) ?? []).map((r) => r.recording).sort();
-  expect(names).toEqual(['design-compose-batch', 'page-planner']);
+  expect(names).toEqual(['design-compose-batch', 'page-planner', 'write-content']);
   for (const name of names) {
     expect(fs.statSync(path.join(recRoot, name), { throwIfNoEntry: false })?.isDirectory()).toBe(true);
     expect(metaErrors(path.join(recRoot, name)), name + ' meta.json').toEqual([]);
@@ -170,7 +182,7 @@ test('stage 1: recorded planner manifest carries the complete family members lis
   expect(memberIds, 'manifest members vs IA SERVICE census').toEqual(expected);
   expect(memberIds.length).toBeGreaterThanOrEqual(5);
 
-  const censusIds = new Set(liveCensus().map((u) => u.unit_id));
+  const censusIds = new Set(writerCensus().map((u) => u.unit_id));
   for (const id of memberIds) {
     expect(censusIds.has(id), 'member ' + id + ' missing from writer census').toBe(true);
   }
@@ -207,19 +219,56 @@ test('stage 1: published batch assignments carry the family unit and fit account
 });
 
 // ---------------------------------------------------------------------------
-// Stages 2-3, 5-12: labelled stand-ins (minimal committed-fixture presence)
+// Stage 2: real writer output the planner consumed -- real replay (brief-6)
+// ---------------------------------------------------------------------------
+
+test('stage 2: recorded writer artifacts are a real writer manifest covering the census', () => {
+  expect(fs.existsSync(writerManifestPath), 'recorded writer manifest.yaml').toBe(true);
+  expect(fs.existsSync(path.join(writerRec, 'artifacts', 'unit-specs', '_batch-assignments.yaml')),
+    'recorded writer _batch-assignments.yaml').toBe(true);
+
+  const manifest = readYaml<{ units?: ManifestUnit[] }>(writerManifestPath);
+  const units = manifest.units ?? [];
+  expect(units.length).toBeGreaterThanOrEqual(7);
+
+  const contentRoot = path.join(writerRec, 'artifacts', 'content');
+  const unitIds = units.map((u) => u.unit_id);
+  for (const u of units) {
+    expect(typeof u.unit_type === 'string' && u.unit_type !== '', 'unit ' + u.unit_id + ' unit_type').toBe(true);
+    expect(typeof u.path === 'string' && u.path !== '', 'unit ' + u.unit_id + ' path').toBe(true);
+    expect(typeof u.route === 'string' && u.route.startsWith('/'), 'unit ' + u.unit_id + ' route').toBe(true);
+    expect(fs.existsSync(path.join(contentRoot, u.path!)), 'unit ' + u.unit_id + ' page file ' + u.path).toBe(true);
+  }
+
+  // The writer reproduced the committed census: every IA SERVICE row plus the
+  // decoy custom (writer page_type collides with a family type) and the
+  // secondary unit.
+  const serviceIds = units.filter((u) => u.unit_type === 'service-page').map((u) => u.unit_id).sort();
+  expect(serviceIds, 'writer service units vs IA SERVICE census').toEqual(iaServiceMembers());
+  expect(serviceIds.length).toBeGreaterThanOrEqual(5);
+  expect(unitIds).toContain('about');
+  expect(unitIds).toContain('privacy');
+
+  // Join rule per brief-6 AC4: every member the planner published for the
+  // family unit exists as a unit_id in the recorded writer manifest.
+  const plannerManifest = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'));
+  const family = plannerManifest.units.find((u) => u.unit_id === SERVICE_FAMILY)!;
+  const censusIdSet = new Set(unitIds);
+  for (const m of family.members!) {
+    expect(censusIdSet.has(m.unit_id), 'planner member ' + m.unit_id + ' absent from writer manifest').toBe(true);
+  }
+  // Route agreement: planner member routes resolve against writer routes.
+  const routes = new Map(units.map((u) => [u.unit_id, u.route]));
+  for (const m of family.members!) {
+    expect(routes.get(m.unit_id), 'planner member ' + m.unit_id + ' route').toBe(m.route);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Stages 3, 5-12: labelled stand-ins (minimal committed-fixture presence)
 // ---------------------------------------------------------------------------
 
 const STAND_INS: { stage: number; owner: string; label: string; assert: () => void }[] = [
-  {
-    stage: 2,
-    owner: 'writer+composer output (outside leaf; this leaf re-recorded the composer half)',
-    label: 'stage 2 stand-in: recorded composer output present pending its owner leaf',
-    assert: () => {
-      expect(fs.existsSync(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'))).toBe(true);
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy', 'compositions'))).toBe(true);
-    },
-  },
   {
     stage: 3,
     owner: 'section-content-authority',
@@ -241,7 +290,7 @@ const STAND_INS: { stage: number; owner: string; label: string; assert: () => vo
     owner: 'agent-content-extraction',
     label: 'stage 6 stand-in: extraction output fixture presence',
     assert: () => {
-      expect(fs.existsSync(path.join(liveDir, 'content'))).toBe(true);
+      expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
     },
   },
   {
@@ -249,7 +298,7 @@ const STAND_INS: { stage: number; owner: string; label: string; assert: () => vo
     owner: 'agent-content-extraction (candidate-binding-check contract)',
     label: 'stage 7 stand-in: post-extraction function check fixture presence',
     assert: () => {
-      expect(fs.existsSync(path.join(liveDir, 'content'))).toBe(true);
+      expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
     },
   },
   {
@@ -304,14 +353,14 @@ for (const s of STAND_INS) {
 // Stage 4: family resolver + complete assignment check (real CLI run)
 // ---------------------------------------------------------------------------
 
-test('stage 4: resolver on the live census resolves the recorded pages[] set', () => {
+test('stage 4: resolver on the recorded writer census resolves the recorded pages[] set', () => {
   const compositions = path.join(composerRec, 'artifacts', 'compositions');
   expect(fs.existsSync(compositions), 'recorded composer compositions dir').toBe(true);
 
   const proc = Bun.spawnSync([
     'bun', resolverScript, 'check',
     '--compositions', compositions,
-    '--writer-manifest', path.join(liveDir, 'content', 'manifest.yaml'),
+    '--writer-manifest', writerManifestPath,
     '--secondary', path.join(liveDir, 'secondary.txt'),
   ], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
   const stdout = proc.stdout.toString();
@@ -332,6 +381,45 @@ test('stage 4: resolver on the live census resolves the recorded pages[] set', (
 // ---------------------------------------------------------------------------
 // Composer child tier check (replayed on committed transcripts)
 // ---------------------------------------------------------------------------
+
+test('writer recording: checkChildTier passes on every recorded dispatch', () => {
+  const meta = readJson(path.join(writerRec, 'meta.json')) as unknown as Meta;
+  const expected = meta.child;
+  expect(expected && typeof expected.model === 'string' && typeof expected.effort === 'string',
+    'writer meta.child must record the observed model+effort').toBe(true);
+
+  // dispatch-N dirs carry the write-batch workers; the prep dispatch's
+  // session.json sits at the recording root.
+  const dispatchDirs = fs.readdirSync(writerRec)
+    .filter((name) => /^dispatch-\d+$/.test(name))
+    .sort();
+  expect(dispatchDirs.length).toBeGreaterThan(0);
+  expect(dispatchDirs.length).toBe((meta.tier_checks?.length ?? 0) - 1);
+
+  const sessions = [
+    path.join(writerRec, 'session.json'),
+    ...dispatchDirs.map((d) => path.join(writerRec, d, 'session.json')),
+  ];
+  for (const [i, sessionPath] of sessions.entries()) {
+    const stored = readJson(sessionPath) as { dispatch: SkillDispatchRecord };
+    const dir = path.dirname(sessionPath);
+    const transcriptPath = path.join(dir, 'transcript.jsonl');
+    const entries = fs.readFileSync(transcriptPath, 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line) as TranscriptEntry);
+    const assistant = entries.filter((e) => e.type === 'assistant');
+    expect(assistant.length, sessionPath + ' assistant entries').toBeGreaterThan(0);
+
+    const result = checkChildTier(
+      { ...stored.dispatch, child_transcript_path: transcriptPath },
+      { path: transcriptPath, entries },
+      { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
+    );
+    expect(result, sessionPath + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
+    expect(meta.tier_checks![i]!.pass).toBe(true);
+  }
+});
 
 test('composer recording: checkChildTier passes on every recorded dispatch', () => {
   const meta = readJson(path.join(composerRec, 'meta.json')) as unknown as Meta;
