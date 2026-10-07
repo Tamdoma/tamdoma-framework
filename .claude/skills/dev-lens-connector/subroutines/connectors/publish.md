@@ -63,7 +63,7 @@ The staged directory is the complete intended serving set: the generated gallery
 ### Step 2.6: Check Review Evidence
 
 ```bash
-bun .claude/skills/dev-lens-connector/scripts/check-review-evidence.ts --publish-dir "<deliverable_dir>/_lens-publish/round-NNN/" --summary "<variants_dir>/_variant-review/summary.json" --round "<round>"
+bun .claude/skills/dev-lens-connector/scripts/check-review-evidence.ts --variants-dir "<variants_dir>" --publish-dir "<deliverable_dir>/_lens-publish/round-NNN/" --summary "<variants_dir>/_variant-review/summary.json" --round "<round>"
 ```
 
 Runs before anything uploads. Round 1 requires a present summary with `accepted: true` and every staged file's SHA-256 equal to the summary `files[]`; a missing summary ends `HALT: REVIEW_EVIDENCE_MISSING`, a mismatch or unaccepted summary ends `HALT: REVIEW_EVIDENCE_STALE`, and a staged set with no variant HTML fails. Loop rounds require a staged `final.html` and record `review: none (refine round)`. Keep the printed hash list for Step 6.

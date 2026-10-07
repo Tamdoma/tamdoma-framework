@@ -828,7 +828,7 @@ function recordSelectionPublishCases(record: RecordCase): void {
 }
 
 function evidence(fixture: PublishFixture, round: number, statePath?: string): { status: number | null; stdout: string; stderr: string } {
-  const args = ['--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)];
+  const args = ['--variants-dir', fixture.dir, '--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)];
   if (statePath !== undefined) args.push('--state', statePath);
   return runConnectorScript('check-review-evidence.ts', args);
 }

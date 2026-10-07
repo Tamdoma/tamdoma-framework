@@ -71,7 +71,7 @@ test('imported CSS and module dependencies are hashed and staged transitively', 
     for (const file of dependencies) expect(readFileSync(join(published, file.path))).toEqual(readFileSync(join(variants, file.path)));
     const summary: string = join(root, 'summary.json');
     write(summary, JSON.stringify({ accepted: true, variants: [{ files: [{ path: artifact, sha256: hash }, ...dependencies] }] }));
-    const args: string[] = [join(repo, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), '--publish-dir', published, '--summary', summary, '--round', '1', '--state', state];
+    const args: string[] = [join(repo, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), '--variants-dir', variants, '--publish-dir', published, '--summary', summary, '--round', '1', '--state', state];
     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(0);
     write(join(published, prefix, 'js/dep.js'), 'export const x=2;');
     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
