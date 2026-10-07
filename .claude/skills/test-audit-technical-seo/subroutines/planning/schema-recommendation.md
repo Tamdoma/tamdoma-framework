@@ -1,6 +1,7 @@
 ---
 name: schema-recommendation
 parent_skill: test-audit-technical-seo
+version: "1.0.1"
 inputs:
   required:
   - key: scope
@@ -390,7 +391,30 @@ BreadcrumbList schema should be included in the same `@graph` array for consiste
 
 ## Output
 
-Returns schema-recommendations.md containing self-contained JSON-LD templates per page type.
+Returns schema-recommendations.md containing self-contained JSON-LD templates per page type, plus one machine plan block (below).
+
+## Machine Plan
+
+End schema-recommendations.md with exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
+
+Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
+
+```json
+{
+  "plan_format": "schema-plan/v1",
+  "scope": "local",
+  "producer_revision": "schema-recommendation@<this file's frontmatter version>",
+  "tokens": ["site-url", "business-name", "..."],
+  "templates": { "<NAME>": {"@type": ["..."], "ids": {"<logical>": "<@id pattern>"}, "required_entities": ["..."], "required_properties": {"<type>": ["<prop>"]}, "required_relationships": [{"from": "<@id>", "via": "<prop>", "to": "<@id>"}]} },
+  "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
+}
+```
+
+- `scope`: `"local"`.
+- `producer_revision`: `schema-recommendation@` + the `version` in this file's frontmatter.
+- `tokens`: canonical name of every substitution token the plan uses. Bracket tokens inside graphs keep their existing spelling (`[Home_URL]`, `[site-url]` → `home-url`/`site-url`; `[Business Name]` → `business-name`).
+- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry restates the template's example graph: `@type` values, `ids` (`organization` → `[site-url]#organization`, `location` → `[site-url]/locations/[city-slug]#location`, `service` → the page's `#service` @id pattern, `webpage` → the page's `#webpage` @id pattern), `required_entities` (every logical id the graph must define), `required_properties` per type, and `required_relationships` mirroring the examples — SERVICE*/SERVICE-LOCATION: `service.provider → organization`; LOCATION: `location.parentOrganization → organization` and `webpage.mainEntity → location`; HOME/CUSTOM/SECONDARY-*: `webpage.mainEntity → organization`. Add nothing the examples do not already require.
+- `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
 
 ## Validation
 
@@ -401,3 +425,4 @@ Returns schema-recommendations.md containing self-contained JSON-LD templates pe
 - [ ] **No Dangling References:** No `@id` is referenced without the entity being defined on the same page.
 - [ ] **Efficiency Check:** Is JSON-LD in `<head>` (first 14kb)?
 - [ ] **Business Type Check:** Schema matches PLB/SAB context?
+- [ ] **Machine Plan Check:** Exactly one `<!-- schema-plan:v1 -->` + fenced json block at the end; `scope` is `local`; every page-inventory route binds a declared template; plan requirements mirror the templates, nothing extra.
