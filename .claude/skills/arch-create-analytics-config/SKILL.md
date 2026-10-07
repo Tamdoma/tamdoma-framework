@@ -151,10 +151,12 @@ produces:
 docs:
   - library: gtm
     query: container and tag API representation
-    version_source: "literal:GTM API v2"
+    version_source: "literal:v2"
+    subject: "Google Tag Manager — GTM tagmanager API v2"
   - library: ga4
     query: property and data stream admin API
-    version_source: "literal:GA4 Admin API v1"
+    version_source: "literal:v1beta"
+    subject: "Google Analytics 4 — GA4 Admin API v1beta"
 routes:
   default:
     - prep/analyze-requirements

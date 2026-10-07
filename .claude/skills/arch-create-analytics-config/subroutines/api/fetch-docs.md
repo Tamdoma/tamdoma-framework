@@ -33,7 +33,7 @@ Retrieves relevant implementation documentation from external sources (via conte
 
 | Input | Source | Description |
 |-------|--------|-------------|
-| `skill.docs` | Skill frontmatter `docs:` list | Declared docs entries (library, query, version_source, source_url) to preload |
+| `skill.docs` | Skill frontmatter `docs:` list | Declared docs entries (library, query, version_source, source_url, optional subject) to preload |
 
 ## Process
 
@@ -47,13 +47,18 @@ docs_to_fetch = []
 # docs_to_fetch is the skill's declared `docs:` frontmatter list.
 # Each entry resolves `version` from its `version_source`
 # (`literal:<value>` → the value verbatim) and carries
-# {library, query, version, source_url?, reason}.
+# {library, query, version, subject, source_url?, reason}.
+# subject is the identity of what the docs describe: the entry's
+# `subject` frontmatter field when present, otherwise the resolved
+# package name + version.
 FOR each entry in skill.docs:
   version = entry.version_source after the "literal:" prefix
+  subject = entry.subject if present, else "{entry.library} {version}"
   docs_to_fetch.push({
     library: entry.library,
     query: entry.query,
     version: version,
+    subject: subject,
     source_url: entry.source_url,
     reason: "Declared docs entry {entry.library}/{entry.query}"
   })
@@ -65,23 +70,64 @@ Log: "Documentation to fetch: {docs_to_fetch.length} queries"
 
 ```
 fetched_docs = []
+rejected_candidates = []
 fetch_errors = []
 
 FOR each doc in docs_to_fetch:
   TRY:
-    Invoke subroutine: connectors/context7
+    Invoke subroutine: connectors/context7 in search mode
       library: {doc.library}
       query: {doc.query}
-      version: {doc.version}
-      source_url: {doc.source_url}
 
     IF result is DOCS_UNAVAILABLE:
       fetch_errors.push({
         library: doc.library,
         query: doc.query,
-        error: "DOCS_UNAVAILABLE"
+        error: "DOCS_UNAVAILABLE: {cause}"
       })
-      Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query}"
+      Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query} ({cause})"
+      CONTINUE
+
+    # The agent judges the returned candidates against the doc's subject
+    # identity. Rejected candidates are recorded to lookup diagnostics as
+    # { subject, candidate, reason_rejected }, never into evidence.
+    FOR each candidate not matching the doc's subject or {doc.version}:
+      rejected_candidates.push({
+        subject: doc.subject,
+        candidate: candidate.id,
+        reason_rejected: <why the candidate does not serve the subject/version>
+      })
+
+    IF no acceptable candidate:
+      # When the requested version or API revision is unestablished or
+      # non-versioned, run the web-search step (WebSearch/WebFetch of the
+      # versioned docs, release notes, changelog, or API reference for the
+      # revision actually used). Web results pass the same identity judgment
+      # and record final_url + served_version; rejected hits go to
+      # rejected_candidates the same way.
+      IF the web-search step also yields nothing acceptable:
+        fetch_errors.push({
+          library: doc.library,
+          query: doc.query,
+          error: "DOCS_UNAVAILABLE: no acceptable candidate"
+        })
+        Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query} (no acceptable candidate)"
+        CONTINUE
+
+    Invoke subroutine: connectors/context7 in fetch mode
+      library_id: {picked LIBRARY_ID}
+      query: {doc.query}
+      requested_version: {doc.version}
+      subject: {doc.subject}
+      reason: {doc.reason}
+
+    IF result is DOCS_UNAVAILABLE:
+      fetch_errors.push({
+        library: doc.library,
+        query: doc.query,
+        error: "DOCS_UNAVAILABLE: {cause}"
+      })
+      Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query} ({cause})"
     ELSE:
       fetched_docs.push({
         library: doc.library,
@@ -112,7 +158,7 @@ IF fetch_errors.length > 0:
 
 ### Step 4: Return Fetched Documentation
 
-`implementation-guide.md` and the execution log cite `source_id`/`source_url`/`evidence_version`/`fetched_at` per entry — the excerpt stays in context and is never written into a deliverable or `log_path`. The consuming `output/write-deliverables` step uses the in-context evidence, not a persisted copy.
+`implementation-guide.md` and the execution log cite the canonical evidence row per entry (`subject`, `source_identity`, `final_url`, `requested_version`, `served_version`, `fetched_at`, `reason`, `proof`) — the excerpt stays in context and is never written into a deliverable or `log_path`. `proof` is `yes` only when `served_version` equals `requested_version` verbatim; content served for another release keeps its real `served_version` label and is marked `proof: no`, and unversioned content keeps `unversioned`. The consuming `output/write-deliverables` step uses the in-context evidence, not a persisted copy.
 
 ```
 DOCS_FETCHED
@@ -123,13 +169,25 @@ Errors: {fetch_errors.length}
 --- FETCHED_DOCS ---
 {FOR each doc in fetched_docs:}
 ## {doc.library}/{doc.query}
-source_id: {doc.evidence.source_id}
-source_url: {doc.evidence.source_url}
-evidence_version: {doc.evidence.evidence_version}
+subject: {doc.evidence.subject}
+source_identity: {doc.evidence.source_identity}
+final_url: {doc.evidence.final_url}
+requested_version: {doc.evidence.requested_version}
+served_version: {doc.evidence.served_version}
 fetched_at: {doc.evidence.fetched_at}
+reason: {doc.evidence.reason}
+proof: {yes if served_version equals requested_version verbatim, else no}
 ---
 {END FOR}
 --- END FETCHED_DOCS ---
+
+--- REJECTED_CANDIDATES ---
+{FOR each rej in rejected_candidates:}
+- subject: {rej.subject}
+  candidate: {rej.candidate}
+  reason_rejected: {rej.reason_rejected}
+{END FOR}
+--- END REJECTED_CANDIDATES ---
 
 --- FETCH_ERRORS ---
 {FOR each err in fetch_errors:}

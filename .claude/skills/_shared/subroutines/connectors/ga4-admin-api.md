@@ -293,6 +293,7 @@ MEASUREMENT_ID=$(echo "$RESPONSE" | jq -r '.webStreamData.measurementId')
 ## Notes
 
 - GA4 Admin API v1beta is the current version
+- The API revision reference for the served docs is `https://developers.google.com/analytics/devguides/config/admin/v1` (GA4 Admin API v1beta REST reference), used by the web-search step when the revision must be established
 - Rate limits: 120 requests per minute per project
 - Property creation requires `analytics.edit` scope
 - Data streams are created under properties, not accounts

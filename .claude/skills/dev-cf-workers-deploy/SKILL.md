@@ -235,7 +235,7 @@ For `prep`, run:
 bun .claude/skills/dev-cf-workers-deploy/scripts/run-prep.ts "$ARGUMENTS"
 ```
 
-In `prep/emit-deploy-config`, emitting `wrangler.jsonc` against the pinned Wrangler is a `version-sensitive-api` boundary — when the preloaded evidence does not cover a config field being emitted, invoke `connectors/context7` with `library: wrangler`, the real question, and the version read from `data/wrangler-version.txt`.
+In `prep/emit-deploy-config`, emitting `wrangler.jsonc` against the pinned Wrangler is a `version-sensitive-api` boundary — when the preloaded evidence does not cover a config field being emitted, invoke `connectors/context7` with `library: wrangler`, the real question, and the version read from `data/wrangler-version.txt`. The execution log records the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup (`proof: yes` only when `served_version` equals `requested_version` verbatim; rejected candidates go to lookup diagnostics as `{subject, candidate, reason_rejected}`), never the excerpt.
 
 For `bring_up`, run:
 
