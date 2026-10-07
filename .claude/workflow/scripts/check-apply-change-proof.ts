@@ -11,7 +11,7 @@
  * validateHandoffSchema.
  *
  * With --record and every case passing, each case's handoff.json and
- * changed-files.json plus a meta.json ({model, argv, captured_at:
+ * changed-files.json, worker.log.md and a meta.json ({model, argv, captured_at:
  * finished_at, session_id, leaf_revision}) are copied to
  * .claude/hooks/tests/fixtures/apply-change-routes/recordings/<case>/ under
  * the current checkout. --record refuses when any case fails.
@@ -159,6 +159,14 @@ function checkCase(caseDir: string): CaseOutcome {
     return done({ failure: 'launch-error', detail: evidence.launch_error.slice(0, 300) }, evidence);
   }
 
+  const logPath: string = path.join(caseDir, name + '.log.md');
+  if (!fs.existsSync(logPath)) {
+    return done({ failure: 'worker-log-missing', detail: logPath }, evidence);
+  }
+  if (fs.readFileSync(logPath, 'utf8').trim() === '') {
+    return done({ failure: 'worker-log-empty', detail: logPath }, evidence);
+  }
+
   const caseName = evidence.case as ApplyChangeCase;
   let changed: unknown;
   try {
@@ -200,6 +208,7 @@ function writeRecordings(outcomes: CaseOutcome[]): void {
     for (const file of ['handoff.json', 'changed-files.json']) {
       fs.copyFileSync(path.join(result.dir, file), path.join(destDir, file));
     }
+    fs.copyFileSync(path.join(result.dir, result.name + '.log.md'), path.join(destDir, 'worker.log.md'));
     const meta = {
       model: evidence.model,
       argv: evidence.argv,
@@ -222,7 +231,7 @@ const USAGE = [
   'changed-files.json through assertDiffTouchesOnlyTarget, and handoff.json',
   'through validateHandoffSchema. Exit 1 names the first failing case; exit 0',
   'prints the per-case pass table. --record exports handoff.json,',
-  'changed-files.json and meta.json to',
+  'changed-files.json, worker.log.md and meta.json to',
   '.claude/hooks/tests/fixtures/apply-change-routes/recordings/<case>/ and runs',
   'only when every recorded case passes.',
 ].join('\n') + '\n';
