@@ -191,7 +191,7 @@ For each CUSTOM page:
    - Import page data
    - Render components in the exact order specified by `sections[].order`
    - Pass data to components via props
-   - Apply `background` classes from composition
+   - Resolve `background` per section (three states): omitted/`""` inherits the body surface (no class emitted); `"<name>"` applies the `bg-surface-<name>` class (legacy `bg-surface-*` strings resolve by name match); `{"component_owned": {"component": ..., "variant": ...}}` emits nothing (the named component + variant paints the surface)
    - Apply `decorations` from composition
 5. **Apply overflow handling** — For each section whose component has `contentArea.maxParagraphs` or whose composition has `overflow: true`: apply the Overflow Implementation Pattern (Principle 6) using the resolved strategy. Strategy resolution: composition `overflowStrategy` > component `overflowStrategies[0]` > `"subsection"`. Then render by strategy:
    - `"subsection"`: Split content, render overflow partition as a separate visual block below the parent section using `contentArea.overflow` classes
@@ -215,7 +215,7 @@ import data from '../data/pages/about.json';
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
   <HeroSplit {...data.sections.hero} />
-  <ContentBlock {...data.sections.story} className="bg-surface-card text-role-body" />
+  <ContentBlock {...data.sections.story} className="bg-surface-linen text-role-body" />
 </BaseLayout>
 ```
 
@@ -341,7 +341,7 @@ const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
 const bodyBlocks = blocks.filter((block) => block.shape === 'body-prose');
 const calloutBlocks = blocks.filter((block) => block.shape === 'callout');
 ---
-<SectionSpecialtyBody background="bg-surface-base" foregroundRole="text-role-body">
+<SectionSpecialtyBody background="base" foregroundRole="text-role-body">
   {introBlocks[0] && <SectionLabel {...introBlocks[0]} />}
   {introBlocks[1] && <SectionHeading {...introBlocks[1]} />}
   <ContentBody blocks={bodyBlocks} />
@@ -398,7 +398,7 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] SECONDARY pages use prose wrapper layout
 - [ ] All component imports match the composition's `component` references
 - [ ] Page data imports match the content extraction output
-- [ ] Background classes applied from composition
+- [ ] Section backgrounds resolved per the three-state contract (inherit, `bg-surface-<name>`, or component-owned)
 - [ ] Conditional sections check for content presence before rendering
 - [ ] Svelte islands used only for interactive components
 - [ ] No hardcoded content in page files (all from data imports)

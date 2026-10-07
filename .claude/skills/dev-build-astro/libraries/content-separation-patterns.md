@@ -391,17 +391,17 @@ This section owns the detailed overflow and content area class declarations cons
 When a section's content is too large to fit gracefully, the overflow goes into a **subsection** below. Subsections are distinct visual regions -- not merged blobs, not unrelated blocks.
 
 - **Every section can have a subsection.** This is expected, designed-for behavior -- not an edge case.
-- **Subsections use a transitional background.** One step away on the palette from the parent section (e.g., warm gold parent -> beige subsection, beige parent -> offwhite subsection). Never the same background as the parent.
+- **Subsections generally use a surface distinct from the parent.** A neighboring declared background or a related transitional color keeps the subsection visually separate; an identical surface can read as an undifferentiated blob.
 - **Parent decorative boundaries stay visible.** Do not hide bottom rules/bars when a subsection follows. The boundary marks where the section ends and the subsection begins.
-- **OverflowContent is the standard subsection component.** Its `variant` prop controls the subsection background. The variant must always differ from the parent section's background.
-- **Map-driven overflow styling:** When the component map includes a `contentArea.overflow` specification for a component, use those exact classes for the subsection wrapper, container, and content. The component skill owns the visual treatment; the dev skill owns the trigger decision (whether content actually overflows). When `contentArea.overflow` is absent, apply the existing transitional-background heuristic.
+- **OverflowContent is the standard subsection component.** Its `variant` prop controls the subsection background; prefer a variant visually distinct from the parent section's background.
+- **Map-driven overflow styling:** When the component map includes a `contentArea.overflow` specification for a component, use those exact classes for the subsection wrapper, container, and content. The component skill owns the visual treatment; the dev skill owns the trigger decision (whether content actually overflows). When `contentArea.overflow` is absent, apply the neighboring-surface guidance above.
 - **Overflow threshold:** When `contentArea.maxParagraphs` is set, count paragraphs in the content source. If count exceeds `maxParagraphs`, apply overflow treatment. If not set, use visual judgment (existing behavior).
 - **Multi-strategy overflow resolution:** The `contentArea.overflowStrategies` array lists available strategies in priority order. The composition map may override with `section.overflowStrategy`. Resolution order:
   1. If composition section has `overflowStrategy`: use that specific strategy
   2. Else if component has `overflowStrategies`: use `overflowStrategies[0]` (default)
   3. Else: use `"subsection"` (legacy default)
   Available strategies: `"subsection"` (new visual block with `overflow` classes), `"accordion"` (collapsible `<details>` regions), `"readmore"` (truncate with JS toggle).
-- **VIOLATION:** A subsection sharing the same background as its parent with no visible boundary between them. This produces an undifferentiated blob.
+- **Watch for:** a subsection sharing the same background as its parent with no visible boundary between them reads as an undifferentiated blob.
 
 - **Overflow trigger precedence:**
   1. `section.overflow === false` -> forced off (no overflow regardless of content length)
@@ -424,7 +424,7 @@ When a section's content is too large to fit gracefully, the overflow goes into 
   const overflowConfig = componentMap[componentName]?.contentArea?.overflow;
   const strategies = componentMap[componentName]?.contentArea?.overflowStrategies ?? ['subsection'];
 
-  // 2. Fallback classes when component map has no overflow config (transitional-background heuristic)
+  // 2. Fallback classes when component map has no overflow config (neighboring-surface guidance)
   const wrapperCls = overflowConfig?.wrapperClasses ?? 'bg-surface-card py-16';
   const containerCls = overflowConfig?.containerClasses ?? 'max-w-6xl mx-auto px-6';
   const contentCls = overflowConfig?.contentClasses ?? 'prose prose-lg max-w-3xl text-role-body';
@@ -454,6 +454,12 @@ When a section's content is too large to fit gracefully, the overflow goes into 
   // 6. Resolve strategy: composition override > component default > "subsection"
   const strategy = strategyOverride ?? strategies[0] ?? 'subsection';
 
+  // Section background is three-state: omitted/"" inherits (no class),
+  // "<name>" emits bg-surface-<name>, component_owned emits nothing.
+  const sectionCls = typeof section.background === 'string' && section.background
+    ? `bg-surface-${section.background.replace(/^bg-surface-/, '')}`
+    : '';
+
   // 7. Render each partition through md() separately
   const mainHtml = md(mainParagraphs.join('\n\n'));
   const overflowHtml = overflowParagraphs.length
@@ -462,7 +468,7 @@ When a section's content is too large to fit gracefully, the overflow goes into 
   ---
 
   <!-- 8. Main section renders mainHtml + inline overflow strategies -->
-  <section class={`${section.background} text-role-body`}>
+  <section class={`${sectionCls} text-role-body`}>
     <div class="max-w-3xl mx-auto px-6">
       <Fragment set:html={mainHtml} />
 
@@ -522,7 +528,7 @@ When a section's content is too large to fit gracefully, the overflow goes into 
   Notes:
   - Partitioning content-unit arrays with `.slice()` is allowed -- it preserves all content across partitions (no truncation). See Prohibition 6 clarification.
   - `set:html` requires `md()` -- same sanitization invariant as Step 3b.
-  - Overflow wrapper class MUST differ from parent section background. The fallback classes (`bg-surface-card`, semantic role-bearing prose) are a safety net -- component map overflow config should always be preferred.
+  - Prefer an overflow wrapper surface distinct from the parent section's. The fallback classes (`bg-surface-card`, semantic role-bearing prose) are a safety net -- component map overflow config should always be preferred.
 
 #### Content Rendering Pattern: `md()` + `contentAreaClasses`
 

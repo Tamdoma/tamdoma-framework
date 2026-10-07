@@ -192,8 +192,7 @@ Converting sections to components is step 1. Step 2 is composing them with visua
 **Rule:** When building custom pages (not homepage, not dynamic routes), vary at least two of these across the page:
 
 1. **Header style** — centered (`SectionHeaderCentered`) vs editorial/left-aligned (`SectionHeaderEditorial`)
-2. **Background** — alternate between page colors (e.g., offwhite → beige → offwhite) to create visual rhythm
-3. **Dividers** — add `SectionDivider` between thematic breaks, not between every section
-4. **Section type** — mix editorial sections, card grids, process steps, FAQ sections. Don't repeat the same section type back-to-back
+2. **Dividers** — add `SectionDivider` between thematic breaks, not between every section
+3. **Section type** — mix editorial sections, card grids, process steps, FAQ sections. Don't repeat the same section type back-to-back
 
 **For reusable projects:** Consider creating section composition components (`EditorialSection`, `CenteredSection`, `CardGridSection`, `ProcessSection`, `FaqSection`) that bundle header + content + background logic so new pages can compose from a small vocabulary of pre-wired sections.

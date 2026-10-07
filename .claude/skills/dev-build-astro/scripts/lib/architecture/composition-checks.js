@@ -217,20 +217,6 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict) {
                 }
               }
             }
-
-            // Check 3: Background-class parity for sections with specified backgrounds
-            for (const section of sortedSections) {
-              if (!section.component || !section.background) continue;
-              const variants = compIdToPascalVariants(section.component);
-              // Check if the route file contains the expected background class near the component
-              if (!routeContent.includes(section.background)) {
-                if (strict) {
-                  violations.push(`Template ${templateType}: Background "${section.background}" for ${section.component} not found in route file`);
-                } else {
-                  console.log(`  [WARN] Template ${templateType}: Background "${section.background}" for ${section.component} not found in route file`);
-                }
-              }
-            }
           }
           if (!dynamicRoute) {
             if (strict) {
