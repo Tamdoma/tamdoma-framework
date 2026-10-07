@@ -73,7 +73,7 @@ bun scripts/reserve-offer.ts \
 - `--workspace-root`: the resolved repo-relative workspace directory `/.spec/workspaces/<workspace>` from `workspace`
 - `--slug`: the bound `offer_slug`
 - `--variants`: `variants` joined into a comma-separated list
-- `--intake`: resolved `form_intake_path`
+- `--intake`: `form_intake_path` verbatim, in its repo-relative `/.spec/...` form — the value is recorded as `forms_source_ref` and must not be resolved to an absolute filesystem path
 - `--project-root`: resolved `output_path`
 
 The script:
