@@ -195,13 +195,14 @@ function resolveBackground(evidence: ElementEvidence): { color?: Rgba; reason?: 
   if (evidence.pseudoBackgrounds.length > 0) {
     return { reason: 'pseudo-element background: ' + evidence.pseudoBackgrounds.join('; ') };
   }
+  const opacityLayer: LayerEvidence | undefined = evidence.layers.find((layer) => layer.opacity < 1);
+  if (opacityLayer !== undefined) {
+    return { reason: 'opacity ' + opacityLayer.opacity + ' layer at ' + opacityLayer.selector };
+  }
   const layers: Rgba[] = [];
   for (const layer of evidence.layers) {
     if (layer.image !== 'none') {
       return { reason: 'background image or gradient at ' + layer.selector + ': ' + layer.image.slice(0, 120) };
-    }
-    if (layer.opacity < 1) {
-      return { reason: 'opacity ' + layer.opacity + ' layer at ' + layer.selector };
     }
     let color: Rgba;
     try {
