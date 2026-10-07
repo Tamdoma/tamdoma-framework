@@ -166,8 +166,8 @@ const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
       project_root: resolveDeployPathField(handoff.inputs.project_root),
       project_config_path: resolveDeployPathField(handoff.inputs.project_config_path),
       ...(typeof inputs.registry_path === "string" ? { registry_path: resolveDeployPathField(inputs.registry_path) } : {}),
-      ...(typeof inputs.analytics_config_path === "string"
-        ? { analytics_config_path: resolveDeployPathField(inputs.analytics_config_path) }
+      ...(typeof inputs.dist_root === "string"
+        ? { dist_root: resolveDeployPathField(inputs.dist_root) }
         : {}),
     },
     outputs: {
@@ -1230,8 +1230,33 @@ export const loadAnalyticsHeaders = async (configPath: string): Promise<Record<s
   return analyticsSecurityHeaders(artifact, configPath);
 };
 
+const isHeadersBlockStart = (line: string): boolean => line.trim() !== "" && !line.startsWith(" ") && !line.startsWith("\t") && !line.trimStart().startsWith("#");
+
+export const loadBuiltHeaders = async (distRoot: string): Promise<Record<string, string> | null> => {
+  let content: string;
+  try {
+    content = await readFile(path.join(distRoot, "_headers"), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  const lines = content.split("\n");
+  const blockStart = lines.findIndex((line) => isHeadersBlockStart(line) && line.trim() === "/*");
+  if (blockStart === -1) return null;
+  const blockEndOffset = lines.slice(blockStart + 1).findIndex(isHeadersBlockStart);
+  const blockEnd = blockEndOffset === -1 ? lines.length : blockStart + 1 + blockEndOffset;
+  const headers: Record<string, string> = {};
+  for (let index = blockStart + 1; index < blockEnd; index += 1) {
+    if (lines[index].trimStart().startsWith("#")) continue;
+    const match = /^\s*([^:\s][^:]*?):\s*(.*)$/.exec(lines[index]);
+    if (match === null) continue;
+    headers[match[1].trim()] = match[2].trim();
+  }
+  return Object.keys(headers).length > 0 ? headers : null;
+};
+
 const mergePublicHeaders = (existing: string | null, headers: Record<string, string>): string => {
-  const isBlockStart = (line: string): boolean => line.trim() !== "" && !line.startsWith(" ") && !line.startsWith("\t") && !line.trimStart().startsWith("#");
+  const isBlockStart = isHeadersBlockStart;
   if (existing === null) {
     return ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ""].join("\n");
   }
@@ -1880,14 +1905,14 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       assertSitemapFinalizerPair(handoff);
     }
     await assertAstroBuildScript(handoff);
-    if (!emdash && handoff.inputs.analytics_config_path !== undefined) {
-      const headers = await loadAnalyticsHeaders(handoff.inputs.analytics_config_path);
+    if (!emdash && handoff.inputs.dist_root !== undefined) {
+      const headers = await loadBuiltHeaders(handoff.inputs.dist_root);
       if (headers === null) {
         console.warn(JSON.stringify({
-          event: "analytics_security_headers_absent",
-          config_path: handoff.inputs.analytics_config_path,
+          event: "csp_headers_absent",
+          dist_root: handoff.inputs.dist_root,
         }));
-      } else if (Object.keys(headers).length > 0) {
+      } else {
         await writePublicHeaders(handoff.inputs.project_root, headers);
       }
     }

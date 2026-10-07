@@ -4517,7 +4517,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'dev-cf-pages-deploy', entry: 'validation/preflight', required: ['site_root', 'network_config_path', 'ledger_path'] },
   { skill: 'dev-cf-workers-deploy', entry: 'phases/bring-up', required: ['project_root', 'project_config_path', 'registry_path'] },
   { skill: 'dev-cf-workers-deploy', entry: 'phases/go-live', required: ['project_root', 'project_config_path', 'registry_path'] },
-  { skill: 'dev-cf-workers-deploy', entry: 'prep/emit-deploy-config', required: ['project_root', 'project_config_path'], optional: ['analytics_config_path'] },
+  { skill: 'dev-cf-workers-deploy', entry: 'prep/emit-deploy-config', required: ['project_root', 'project_config_path'], optional: ['dist_root'] },
   { skill: 'dev-cf-workers-deploy', entry: 'prep/resolve-deploy-target', required: ['project_config_path'] },
   { skill: 'dev-cf-workers-deploy', entry: 'validation/preflight', required: ['project_root', 'registry_path', 'project_config_path'] },
   { skill: 'dev-cf-workers-setup', entry: 'phases/doctor', required: ['registry_path'] },

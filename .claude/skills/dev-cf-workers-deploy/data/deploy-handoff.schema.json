@@ -85,7 +85,7 @@
               },
               "canonical_host": { "type": "string" },
               "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
-              "analytics_config_path": { "type": "string" },
+              "dist_root": { "type": "string" },
               "runtime": { "enum": ["static", "emdash"] },
               "emdash_placement": {
                 "type": "object",
