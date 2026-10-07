@@ -376,6 +376,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `targeted/apply-site-annotations` | Apply one built-site Lens snapshot to bounded Astro sources and append proof only after build/regression gates pass. | A site-client-review fix round has a durable annotation snapshot. | no | output_path, project_name, annotations_path | applied_annotations_path, affected_files |
 | `targeted/missing-fields` | Repair an extracted content data file that a gate flagged for missing fields; changes only the flagged parts. | A repair unit carries `repair.kind: missing_fields`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
 | `targeted/failing-checks` | Repair an assembled page that a gate flagged for failing checks; changes only the flagged parts. | A repair unit carries `repair.kind: failing_checks`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
+| `targeted/rendered-review` | Repair an assembled page that the rendered review flagged for surface, structure, rhythm, or status-page defects; changes only the flagged parts. | A repair unit carries `repair.kind: rendered_review`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
 
 ## Dispatch and Local Planning
 
