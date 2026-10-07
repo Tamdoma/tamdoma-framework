@@ -102,7 +102,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: data-extraction-prep
-    route: data-extraction-prep
+    route: offer-data-extraction-prep
   - name: development-data-extraction
     skill: dev-extract-batch
     checkpoint: false
@@ -352,7 +352,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 16 | `composition-maps` | design-create-compositions | skill | No | No |
 | 17 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
 | 18 | `analytics-config` | arch-create-analytics-config | plan | No | No |
-| 19 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No | No |
+| 19 | `development-data-extraction-prep` | dev-build-astro | offer-data-extraction-prep | No | No |
 | 20 | `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
 | 21 | `development-component-build` | dev-build-astro | component-build | No | Yes |
 | 22 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
@@ -736,7 +736,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 
 #### Phase 4a: Development Data Extraction
 - **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
-- **Skills:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
+- **Skills:** dev-build-astro (routes `offer-data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
 - **Scope:** `data-extraction-prep` / `data-extraction` / `data-extraction-finalize`
 - **Type:** log
 - **Checkpoint:** No
@@ -1009,7 +1009,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | 3d | design-create-compositions | artifact | `/.spec/workspaces/[workspace]/deliverables/design/compositions/` |
 | 3d-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3e | arch-create-analytics-config (`plan`) | artifact | `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/` |
-| 4a | dev-build-astro (`data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch | log | structured data files + execution log |
+| 4a | dev-build-astro (`offer-data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch | log | structured data files + execution log |
 | 4b | dev-build-astro (`component-build`) | log | Astro components + execution log |
 | 4c | dev-build-astro (`page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch | log | built Astro package + variant manifest + execution log |
 | 5 | (internal) | system | pre-deploy validation report |

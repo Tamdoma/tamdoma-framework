@@ -1810,7 +1810,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
     'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
     'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
-    'dev-build-astro/prep/offer-reservation.inputs.optional.output_path',
+    'dev-build-astro/prep/offer-reservation.inputs.required.output_path',
     'dev-build-astro/prep/shared-data-prepass.inputs.required.output_path',
     'dev-build-astro/targeted/apply-change.inputs.required.output_path',
     'dev-build-astro/targeted/apply-site-annotations.inputs.required.output_path',
@@ -3566,6 +3566,40 @@ function makeAstroArtifactRootHandoff(outputPath: string): Record<string, unknow
   };
 }
 
+function makeAstroRouteHandoff(
+  route: string,
+  inputOverrides: Record<string, unknown> = {},
+  verifiedInputs?: string[]
+): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {
+    output_path: 'website/test-project',
+    project_name: 'test-project',
+    component_map: createPlaceholder('offer-route-component-map.json'),
+    business_data_path: '.spec/shared/business/'
+  };
+  for (const [key, value] of Object.entries(inputOverrides)) {
+    if (value === undefined) {
+      delete inputs[key];
+      continue;
+    }
+    inputs[key] = value;
+  }
+  return {
+    $schema: 'handoff-v1',
+    id: 'astro-route-' + route,
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    route,
+    inputs,
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-build-astro/test.md'
+    },
+    verified_inputs: verifiedInputs ?? ['output_path', 'component_map', 'business_data_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
 function makePagesDeployHandoff(networkRoot?: string): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
@@ -5196,6 +5230,58 @@ test('ordinary path inputs retain on-disk existence validation', () => {
   (handoff.inputs as Record<string, unknown>).network_config_path = '.spec/_test-subroutine-contracts/missing-network-config.json';
   const result = validateHandoffSchema(handoff, 'dev-cf-pages-deploy');
   assertContains(result.errors, 'references non-existent file', 'Unclassed paths should retain existence checks');
+});
+
+test('data-extraction-prep route refuses a bound offer_slug naming offer-data-extraction-prep', () => {
+  writeWorkspaceState('website');
+  const handoff = makeAstroRouteHandoff('data-extraction-prep', { offer_slug: 'offer-b' });
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertContains(result.errors, 'offer-route-required', 'Bound offer_slug must be refused on data-extraction-prep');
+  assertContains(result.errors, 'offer-data-extraction-prep', 'Refusal must name the offer route');
+});
+
+const OFFER_RESERVATION_INPUTS: Record<string, unknown> = {
+  offer_slug: 'offer-b',
+  workspace: 'website',
+  output_path: 'website/test-project',
+  form_intake_path: '.spec/shared/business/integrations/offers/offer-b/form-access-key.txt',
+  variants: ['v-a']
+};
+
+test('offer-data-extraction-prep accepts all reservation inputs without route refusal', () => {
+  writeWorkspaceState('website');
+  const handoff = {
+    ...makeAstroRouteHandoff('offer-data-extraction-prep', {
+      ...OFFER_RESERVATION_INPUTS,
+      form_intake_path: createPlaceholder('offer-form-intake.txt')
+    }, ['output_path', 'component_map', 'business_data_path', 'form_intake_path']),
+    outputs: { log_path: '.spec/development/logs/dev-build-astro/test.md' }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.errors).toEqual([]);
+  expect(result.valid).toBe(true);
+  assertNotContains(result.errors, 'offer-route-required', 'Offer route must not be refused');
+  for (const key of Object.keys(OFFER_RESERVATION_INPUTS)) {
+    assertNotContains(result.errors, 'Missing required input: ' + key, 'Reservation input ' + key + ' must be satisfied');
+  }
+  assertNotContains(result.errors, 'phase-route-unknown', 'Offer route must be declared in dev-build-astro routes');
+});
+
+for (const missing of ['variants', 'form_intake_path']) {
+  test('offer-data-extraction-prep fails when ' + missing + ' is omitted', () => {
+    writeWorkspaceState('website');
+    const handoff = makeAstroRouteHandoff('offer-data-extraction-prep', { ...OFFER_RESERVATION_INPUTS, [missing]: undefined }, ['output_path', 'component_map', 'business_data_path']);
+    const result = validateHandoffSchema(handoff, 'dev-build-astro');
+    assertContains(result.errors, 'Missing required input: ' + missing, 'Omitted ' + missing + ' must fail on the offer route');
+  });
+}
+
+test('data-extraction-prep without offer_slug needs no workspace input and no offer-route refusal', () => {
+  writeWorkspaceState('website');
+  const handoff = makeAstroRouteHandoff('data-extraction-prep');
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertNotContains(result.errors, 'offer-route-required', 'Unbound data-extraction-prep must not be refused');
+  assertNotContains(result.errors, 'Missing required input: workspace', 'workspace must not be required on data-extraction-prep');
 });
 
 test('global workspace handoff without classed inputs remains valid', () => {
