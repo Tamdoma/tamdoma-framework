@@ -45,8 +45,9 @@ const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const DELIVERABLES_REL = WS_REL + '/deliverables/trace';
 const CONTENT_REL = DELIVERABLES_REL + '/content';
 const DESIGN_REL = DELIVERABLES_REL + '/design';
-// [project] segment required: deliverables/[category]/[skill]/[project]/...
-const OUTPUT_REL = DELIVERABLES_REL + '/components/trace';
+// deliverables/[agent]/[skill-dir]/[project]/... — the folder after
+// deliverables/ must be a known agent ('design'), not the workspace name.
+const OUTPUT_REL = WS_REL + '/deliverables/design/components/trace';
 const HANDOFFS_REL = WS_REL + '/orchestrator/handoffs';
 function logRel(date: string): string {
   // logs/[category]/[skill]/[YYYY-MM-DD]-[task].md
