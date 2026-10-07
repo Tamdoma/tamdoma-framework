@@ -246,6 +246,13 @@ test('repair unit missing spec_path refused naming batch-missing-read', () => {
   expect(r.stderr.includes('spec_path'), `stderr should name the key: ${r.stderr}`).toBeTruthy();
 });
 
+for (const caseName of ['compositions', 'write-content']) {
+  test(`recorded worker log is retained: ${caseName}`, () => {
+    const log: string = fs.readFileSync(path.join(recordingsRoot, caseName, 'worker.log.md'), 'utf8');
+    expect(log.trim().length).toBeGreaterThan(0);
+  });
+}
+
 test('recorded apply-change runs replay: handoff validates and diff touches only the target', async () => {
   if (!fs.existsSync(recordingsRoot)) {
     throw new Error(`recordings absent: ${recordingsRoot} — proof recordings are a required artifact`);
