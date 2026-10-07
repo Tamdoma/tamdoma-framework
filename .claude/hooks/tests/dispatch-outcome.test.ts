@@ -248,6 +248,26 @@ describe('completeDispatch outcome evaluator', () => {
     expect(stepCommits()).toEqual([]);
   });
 
+  for (const status of ['', 'status: failed\n']) {
+    test('FAILED facts block completion with ' + (status === '' ? 'no status' : 'failed status'), () => {
+      const dispatch = seedDispatch('failed-facts', { expected_pin: undefined });
+      delete dispatch.expected_pin;
+      const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      fs.writeFileSync(absolute, '---\nskill: ' + SKILL + '\nresult: FAILED\ncoverage: complete\n' + status + '---\nThe run failed.\n');
+
+      completeDispatch(dispatch, {
+        skillName: SKILL,
+        argsPath: dispatch.handoff_path,
+        handoff: handoffFor(dispatch.log_path),
+        toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+      });
+
+      expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/FAILED/);
+      expect(stepCommits()).toEqual([]);
+    });
+  }
+
   test('clean run records no failure_evidence and progresses', () => {
     const dispatch = seedDispatch('clean', { expected_pin: undefined });
     delete dispatch.expected_pin;

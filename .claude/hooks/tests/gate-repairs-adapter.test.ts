@@ -340,3 +340,23 @@ test('the envelope boundary rejects non-array repairs, missing gate_handoff_id a
   expect(/REPAIRS_ENVELOPE_INVALID:repairs[^\w\[]/.test(r.stderr), 'stderr must reject the repairs field: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
+
+for (const [format, content] of [
+  ['facts', '---\nskill: write-batch\nresult: FAILED\ncoverage: complete\n---\nThe gate failed.\n'],
+  ['json', JSON.stringify({ status: 'failed', halt_code: 'BROWSER_UNAVAILABLE' })]
+]) {
+  test('repair refuses FAILED outcome in ' + format + ' gate log', () => {
+    writeFixture('logs/failed-' + format + '.md', content);
+    const log = rootRef('logs/failed-' + format + '.md');
+    const id = 'gate-failed-' + format;
+    const handoff = gateHandoff(id, log);
+    const env = writeJson('repairs-env', {
+      blueprint: 'bp', output_dir: rootRef('repair-out'), gate_handoff_id: id, repairs: []
+    });
+    const dir = path.join(fixtureRoot, 'handoffs-failed-' + format);
+    const r = runRepair(env, handoff, dir);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('GATE_LOG_HALTED:' + log);
+    expect(emittedIn(dir)).toEqual([]);
+  });
+}
