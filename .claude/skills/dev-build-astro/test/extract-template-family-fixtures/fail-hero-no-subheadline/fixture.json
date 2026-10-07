@@ -4,7 +4,7 @@
       "family": "services",
       "composition": "service.json",
       "expectStatus": "fail",
-      "expectIncludes": ["SECTION_FIELD_EMPTY: plumbing/hero:hero:subheadline"]
+      "expectIncludes": ["SECTION_FIELD_EMPTY: plumbing/hero:shown:subheadline"]
     }
   ]
 }

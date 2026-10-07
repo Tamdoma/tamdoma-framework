@@ -3,7 +3,7 @@
   "slug": "homepage",
   "expectStatus": "fail",
   "expectIncludes": [
-    "SECTION_FIELD_EMPTY:homepage/hero:hero:eyebrow"
+    "SECTION_FIELD_EMPTY:homepage/hero:shown:eyebrow"
   ],
   "composition": {
     "$schema": "composition-v1",
@@ -14,7 +14,18 @@
         "order": 1,
         "component": "comp-hero",
         "shape": "hero",
-        "content_source": "hero"
+        "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero",
+          "props": {
+            "eyebrow": { "ref": "hero" },
+            "heading": { "ref": "hero" },
+            "subheadline": { "ref": "hero" }
+          },
+          "shown": ["eyebrow", "heading", "subheadline"]
+        }
       }
     ]
   },

@@ -3,8 +3,8 @@
   "slug": "homepage",
   "expectStatus": "fail",
   "expectIncludes": [
-    "SECTION_FIELD_EMPTY:homepage/cta:cta:ctaText",
-    "SECTION_FIELD_EMPTY:homepage/cta:cta:ctaHref"
+    "SECTION_FIELD_EMPTY:homepage/cta:shown:ctaText",
+    "SECTION_FIELD_EMPTY:homepage/cta:shown:ctaHref"
   ],
   "composition": {
     "$schema": "composition-v1",
@@ -15,7 +15,19 @@
         "order": 1,
         "component": "comp-cta",
         "shape": "cta",
-        "content_source": "cta"
+        "content_source": "cta",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": ["cta"],
+          "component": "comp-cta",
+          "props": {
+            "headline": { "ref": "cta" },
+            "body": { "ref": "cta" },
+            "ctaText": { "ref": "cta" },
+            "ctaHref": { "ref": "cta" }
+          },
+          "shown": ["headline", "body", "ctaText", "ctaHref"]
+        }
       }
     ]
   },
