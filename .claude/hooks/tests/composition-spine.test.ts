@@ -35,8 +35,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect } from 'bun:test';
 import * as yaml from 'js-yaml';
-import { checkChildTier } from '../workflow/scripts/lib/session-trace';
-import type { SkillDispatchRecord, TranscriptEntry } from '../workflow/scripts/lib/session-trace';
+import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
+import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 
 const repoRoot = path.resolve(import.meta.dir, '../../..');
 const fixtureRoot = path.join(repoRoot, '.claude/hooks/tests/fixtures/composition-spine');

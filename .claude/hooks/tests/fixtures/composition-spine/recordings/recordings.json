@@ -1,0 +1,14 @@
+{
+  "recordings": [
+    {
+      "recording": "page-planner",
+      "kind": "planner",
+      "expected": "members-complete"
+    },
+    {
+      "recording": "design-compose-batch",
+      "kind": "composer",
+      "expected": "pages-complete"
+    }
+  ]
+}

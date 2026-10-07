@@ -1,0 +1,79 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pageCount": 5,
+  "bodyBackground": "bg-surface-base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "pages": ["plumbing-repair", "drain-cleaning", "water-heaters", "leak-detection", "sewer-repair"],
+  "chrome": {
+    "header": "comp-header-main",
+    "footer": "comp-footer-main",
+    "sidebar": null,
+    "breadcrumbs": "comp-breadcrumb"
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "variant": "base",
+        "content_mapping": "hero",
+        "shape": "hero",
+        "rationale": "Wireframe section 1: H1, value line and primary CTA label; base variant because media is not assigned in batch mode",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 2,
+        "component": "comp-section-service-intro",
+        "variant": "base",
+        "content_mapping": "service-intro",
+        "shape": "body-prose",
+        "rationale": "Wireframe section 2: two paragraphs on service scope map to the dedicated service intro component",
+        "background": "bg-surface-card",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 3,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "Wireframe section 3: ordered list of 3-5 steps maps to the process steps component",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 4,
+        "component": "comp-section-benefits",
+        "variant": "base",
+        "content_mapping": "benefits",
+        "shape": "list-items",
+        "rationale": "Wireframe section 4: bullet list of 3-5 benefits maps to the benefits component",
+        "background": "bg-surface-card",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 5,
+        "component": "comp-block-cta",
+        "variant": "base",
+        "content_mapping": "cta",
+        "shape": "cta",
+        "rationale": "Wireframe section 5: closing contact paragraph; terminal non-conditional CTA",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      }
+    ]
+  }
+}

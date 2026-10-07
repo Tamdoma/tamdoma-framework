@@ -1,0 +1,17 @@
+{
+  "session_id": "d0ad48c6-4367-4077-b4d2-08a38bb535f0",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/d0ad48c6-4367-4077-b4d2-08a38bb535f0.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "06469a46-234a-42e4-aa3c-72679727e832",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-compose-batch",
+    "args": "/.spec/workspaces/spine/orchestrator/handoffs/spine-compositions-r1-b1.json"
+  },
+  "tool_use_id": "toolu_01CcZNQqPdLZPrFC3QLNsnst"
+}

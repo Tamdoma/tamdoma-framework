@@ -1,0 +1,43 @@
+blueprint: local-business-website
+skill: design-create-compositions
+status: in_progress
+units:
+  - unit_id: about
+    unit_type: custom
+    path: custom/about.json
+    content_files:
+      - /.temp/composition-spine-127542/content/about.md
+    members: null
+    component_map_path: /.temp/composition-spine-127542/component-library/_component-map.json
+    tokens_path: /.temp/composition-spine-127542/design-system/tokens.yaml
+    wireframe_path: null
+    mockup_path: null
+    status: pending
+  - unit_id: service
+    unit_type: template
+    path: templates/service.json
+    content_files:
+      - /.temp/composition-spine-127542/content/plumbing-repair.md
+      - /.temp/composition-spine-127542/content/drain-cleaning.md
+      - /.temp/composition-spine-127542/content/water-heaters.md
+    members:
+      - unit_id: plumbing-repair
+        route: /plumbing-repair/
+        source_ref: /.temp/composition-spine-127542/content/plumbing-repair.md
+      - unit_id: drain-cleaning
+        route: /drain-cleaning/
+        source_ref: /.temp/composition-spine-127542/content/drain-cleaning.md
+      - unit_id: water-heaters
+        route: /water-heaters/
+        source_ref: /.temp/composition-spine-127542/content/water-heaters.md
+      - unit_id: leak-detection
+        route: /leak-detection/
+        source_ref: /.temp/composition-spine-127542/content/leak-detection.md
+      - unit_id: sewer-repair
+        route: /sewer-repair/
+        source_ref: /.temp/composition-spine-127542/content/sewer-repair.md
+    component_map_path: /.temp/composition-spine-127542/component-library/_component-map.json
+    tokens_path: /.temp/composition-spine-127542/design-system/tokens.yaml
+    wireframe_path: /.temp/composition-spine-127542/wireframes/service.md
+    mockup_path: null
+    status: pending

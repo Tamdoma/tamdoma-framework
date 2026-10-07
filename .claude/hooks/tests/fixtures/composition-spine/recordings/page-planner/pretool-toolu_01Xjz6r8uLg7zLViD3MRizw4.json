@@ -1,0 +1,17 @@
+{
+  "session_id": "ce00f568-fe24-49e8-a537-1a347651bfe6",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/ce00f568-fe24-49e8-a537-1a347651bfe6.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "6bc55bee-011a-4928-a329-7a42c5567752",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-compositions",
+    "args": "/.spec/workspaces/spine/orchestrator/handoffs/spine-planner-001.json"
+  },
+  "tool_use_id": "toolu_01Xjz6r8uLg7zLViD3MRizw4"
+}

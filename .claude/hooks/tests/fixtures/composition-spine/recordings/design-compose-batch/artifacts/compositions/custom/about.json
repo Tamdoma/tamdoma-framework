@@ -1,0 +1,44 @@
+{
+  "$schema": "composition-v1",
+  "page": "/about/",
+  "pageType": "CUSTOM",
+  "title": "About",
+  "bodyBackground": "bg-surface-base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "variant": "base",
+      "rationale": "Awareness opener for the about page; base variant because no photo is assigned in batch mode",
+      "content_source": "hero",
+      "shape": "hero",
+      "background": "bg-surface-base",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 2,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Company story is long-form prose, which the base content section renders",
+      "content_source": "story",
+      "shape": "body-prose",
+      "background": "bg-surface-card",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-block-cta",
+      "variant": "base",
+      "rationale": "Closing contact call to action ends the page on the action stage",
+      "content_source": "cta",
+      "shape": "cta",
+      "background": "bg-surface-base",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}
