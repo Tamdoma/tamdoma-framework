@@ -394,7 +394,7 @@ function restoreStage1ToConsumer(stageDir: string): void {
   }
   const staged = path.join(stageDir, 'handoffs');
   for (const file of fs.readdirSync(staged).filter((f) => f.endsWith('.json'))) {
-    copyFile(path.join(staged, file), path.join(CONSUMER, HANDOFF_DIR_REL.slice(1), file));
+    copyFile(path.join(staged, file), path.join(CONSUMER, HANDOFF_DIR_REL, file));
   }
 }
 
