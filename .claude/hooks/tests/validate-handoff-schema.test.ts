@@ -5337,8 +5337,83 @@ test('pretool-skill creates declared output directories before enforcement', () 
   expect(fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'logs')), 'log_path parent must be created by pretool-skill').toBe(true);
 }, { timeout: 120000 });
 
-describe('handoff-schema-skipped-phases', () => {
-const SKIP_BLUEPRINT = 'website/phase-skip-fixture';
+console.log('');
+console.log('Unit spec business bindings (write-content):');
+
+function makeUnitSpecHandoff(unitSpecContent: string | null, specName: string): Record<string, unknown> {
+  if (unitSpecContent !== null) {
+    fs.writeFileSync(path.join(TEST_DIR, specName), unitSpecContent, 'utf8');
+  }
+  const handoff = makeSubroutineHandoff(routeRequiredInputs);
+  (handoff.inputs as Record<string, unknown>).unit_spec_path = `.spec/_test-subroutine-contracts/${specName}`;
+  (handoff.verified_inputs as string[]).push('unit_spec_path');
+  return handoff;
+}
+
+test('write-content unit dispatch with missing spec file errors naming unit_spec_path', () => {
+  const handoff = makeUnitSpecHandoff(null, 'unit-spec-unreadable.yaml');
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'unit_spec_path', 'Missing spec file should name unit_spec_path');
+});
+
+test('write-content unit dispatch with absent business.name errors naming inputs.business.name', () => {
+  const handoff = makeUnitSpecHandoff(
+    'unit_id: fixture\nunit_type: service-page\ninputs:\n  business:\n    usps: ["Licensed"]\n',
+    'unit-spec-no-name.yaml'
+  );
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'inputs.business.name', 'Absent business.name should be named');
+});
+
+test('write-content unit dispatch with bracket token business.name errors naming inputs.business.name', () => {
+  const handoff = makeUnitSpecHandoff(
+    'unit_id: fixture\nunit_type: service-page\ninputs:\n  business:\n    name: "[business-name]"\n    usps: ["Licensed"]\n',
+    'unit-spec-token-name.yaml'
+  );
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'inputs.business.name', 'Token business.name should be named');
+});
+
+test('write-content unit dispatch with empty usps on service-page errors naming inputs.business.usps', () => {
+  const handoff = makeUnitSpecHandoff(
+    'unit_id: fixture\nunit_type: service-page\ninputs:\n  business:\n    name: Fixture Business\n    usps: []\n',
+    'unit-spec-empty-usps.yaml'
+  );
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'inputs.business.usps', 'Empty usps should be named');
+});
+
+test('write-content unit dispatch with token usps element errors naming inputs.business.usps', () => {
+  const handoff = makeUnitSpecHandoff(
+    'unit_id: fixture\nunit_type: service-page\ninputs:\n  business:\n    name: Fixture Business\n    usps: ["Licensed", "[usp]"]\n',
+    'unit-spec-token-usps.yaml'
+  );
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'inputs.business.usps', 'Token usps element should be named');
+});
+
+test('write-content unit dispatch with resolved bindings produces no new errors', () => {
+  const handoff = makeUnitSpecHandoff(
+    'unit_id: fixture\nunit_type: service-page\ninputs:\n  business:\n    name: Fixture Business\n    usps: ["Licensed"]\n',
+    'unit-spec-valid.yaml'
+  );
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertNotContains(result.errors, 'inputs.business.', 'Resolved bindings should produce no business errors');
+  assertNotContains(result.errors, 'unit_spec_path', 'Readable spec should produce no spec error');
+  expect(result.valid, 'Resolved spec handoff should validate: ' + JSON.stringify(result.errors)).toBe(true);
+});
+
+test('write-content unit dispatch without usps passes for a unit type that does not require it', () => {
+  const handoff = makeUnitSpecHandoff(
+    'unit_id: fixture\nunit_type: product-page\ninputs:\n  business:\n    name: Fixture Business\n',
+    'unit-spec-product-page.yaml'
+  );
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertNotContains(result.errors, 'inputs.business.', 'Product page without usps should produce no business errors');
+  expect(result.valid, 'Product page spec handoff should validate: ' + JSON.stringify(result.errors)).toBe(true);
+});
+
+describe('handoff-schema-skipped-phases', () => {const SKIP_BLUEPRINT = 'website/phase-skip-fixture';
 const SKIP_TARGET_PHASE = 'component-build';
 const SKIP_SKILL = 'design-create-components';
 const DECLARED_VARIANT_TEMPLATE = '/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html';

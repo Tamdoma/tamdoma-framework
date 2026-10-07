@@ -360,6 +360,7 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
   'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
   'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'test-audit-deliverable': { model: 'claude-sonnet-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/test-audit-deliverable.md' } },
   'write-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
   'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
   'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },

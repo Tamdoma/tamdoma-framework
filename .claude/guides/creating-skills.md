@@ -17,7 +17,7 @@ Every SKILL.md MUST include:
 Every skill MUST have a Validation Checklist section with:
 - At least 3 domain-specific checks
 - Output existence verification
-- Placeholder text check
+- Authored-completion check (agent review, not a token scan)
 - Handoff notes requirement
 
 Example:
@@ -28,7 +28,7 @@ Example:
 Before completing, verify:
 
 - [ ] Output file exists at specified path
-- [ ] No placeholder text remains ([TODO], [TBD], etc.)
+- [ ] No unfinished authored content remains (agent review, not a placeholder scan)
 - [ ] [Domain-specific check 1]
 - [ ] [Domain-specific check 2]
 - [ ] [Domain-specific check 3]

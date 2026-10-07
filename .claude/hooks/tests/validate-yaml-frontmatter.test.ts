@@ -160,6 +160,132 @@ project_binding: offer_slug
   expect(result.message, 'Error should name the offending key').toContain('offer_slug');
 });
 
+const CONFIG_PATH = '.spec/config.md';
+
+function validateConfig(content: string): ReturnType<typeof validateYamlFrontmatter> {
+  return validateYamlFrontmatter(CONFIG_PATH, content);
+}
+
+test('config mode blueprint without blueprint is blocked naming blueprint', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: blueprint
+started: 2026-01-15
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, false, 'Blueprint mode without blueprint should be blocked');
+  expect(result.message, 'Error should name blueprint').toContain('blueprint');
+});
+
+test('config mode blueprint with bracket token blueprint is blocked naming blueprint', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: blueprint
+blueprint: "[blueprint-name]"
+started: 2026-01-15
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, false, 'Bracket token blueprint should be blocked');
+  expect(result.message, 'Error should name blueprint').toContain('blueprint');
+});
+
+test('config required field holding a bracket token is blocked naming the field', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: direct
+started: "[start-date]"
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, false, 'Required field with bracket token should be blocked');
+  expect(result.message, 'Error should name started').toContain('started');
+});
+
+test('config started holding an empty string is blocked naming started', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: direct
+started: ""
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, false, 'Empty-string required date field should be blocked');
+  expect(result.message, 'Error should name started').toContain('started');
+});
+
+test('config started null pre-start template state is allowed', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: direct
+started: null
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, true, `Null started template state should validate: ${result.message}`);
+});
+
+test('config mode blueprint with real blueprint value is allowed', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: blueprint
+blueprint: website/local-business-website
+started: 2026-01-15
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, true, `Real blueprint value should validate: ${result.message}`);
+});
+
+test('config mode direct without blueprint is allowed', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: direct
+started: 2026-01-15
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, true, `Direct mode should validate: ${result.message}`);
+});
+
+test('config body containing quoted wording is still allowed', () => {
+  const result = validateConfig(`---
+_schema_version: "1.1.0"
+mode: direct
+started: 2026-01-15
+validation_profile: balanced
+---
+
+# Config
+
+Status note: "Coming Soon" appears in prose.
+`);
+
+  assertEqual(result.allowed, true, `Quoted wording in body should validate: ${result.message}`);
+});
+
 test('bound advertising-landing-page frontmatter validates', () => {
   const advertisingPath = path.join(
     process.cwd(),

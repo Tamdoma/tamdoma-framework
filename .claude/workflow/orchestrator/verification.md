@@ -13,10 +13,12 @@ After a non-manual, non-internal skill phase completes, hooks verify:
 2. legacy top-level deliverable paths still resolve when present
 3. output paths declared in the handoff exist on disk
 4. canonical deliverables referenced by the handoff or log exist
-5. canonical deliverables do not contain placeholder text
+5. scanned canonical deliverables do not contain the literal tokens `[TODO]`, `[PLACEHOLDER]`, or `[Your `, or a case-insensitive `lorem ipsum` match
 6. shared outputs promote successfully before progression
 
 If these checks fail, progression does not advance.
+
+This token check does not judge authored completion. `test-audit-deliverable` owns that judgment, including whether text is quoted client copy or unfinished authored content.
 
 ## Explicit Verification Phases
 

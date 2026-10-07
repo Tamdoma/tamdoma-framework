@@ -12,6 +12,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { load as loadYaml } from 'js-yaml';
 import { getSkillByName, getSkillEffortPin, getSkillInputs } from '../infrastructure/skill-registry';
 import {
   activeWorkspace,
@@ -166,6 +167,20 @@ const CONTROL_CHARACTER_PATTERN = new RegExp('[\\u0000-\\u001F\\u007F]');
 
 /** Framework/operational skill prefixes exempt from the business_data_path check */
 const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'cast-'];
+
+/** Unresolved binding token: trimmed value shaped like [some-placeholder] */
+const UNRESOLVED_BINDING_PATTERN: RegExp = /^\s*\[.*\]\s*$/i;
+
+/** Unit types whose contracts.md block requires inputs.business.usps */
+const USPS_REQUIRED_UNIT_TYPES: ReadonlySet<string> = new Set([
+  'service-page',
+  'location-page',
+  'solution-page',
+  'industry-page',
+  'resource-page',
+  'case-study-page',
+  'core-pricing'
+]);
 
 function resolveHandoffPhaseContext(
   h: HandoffObject,
@@ -1640,6 +1655,50 @@ function validateBusinessDataPath(h: HandoffObject, errors: string[], warnings: 
 }
 
 /**
+ * Business binding check for write-content unit dispatches: when the handoff
+ * carries inputs.unit_spec_path, the unit spec is the declared owner of
+ * inputs.business.* values. Unreadable spec fails closed; required business
+ * keys must be resolved (non-empty, non-token) per write-content/kit/contracts.md.
+ */
+function validateBusinessBindings(h: HandoffObject, errors: string[]): void {
+  if (h.skill !== 'write-content' || !h.inputs) {
+    return;
+  }
+  const specPath = h.inputs.unit_spec_path;
+  if (typeof specPath !== 'string' || specPath.trim() === '') {
+    return;
+  }
+
+  let spec: unknown;
+  try {
+    spec = loadYaml(fs.readFileSync(resolveRepoPathField(specPath), 'utf8'));
+  } catch (error) {
+    errors.push(`Invalid unit_spec_path value: "${specPath}" — spec unreadable: ${(error as Error).message}`);
+    return;
+  }
+
+  const business = isRecord(spec) && isRecord(spec.inputs)
+    ? spec.inputs.business
+    : undefined;
+  const name = isRecord(business) ? business.name : undefined;
+  if (typeof name !== 'string' || name.trim() === '' || UNRESOLVED_BINDING_PATTERN.test(name)) {
+    errors.push(`inputs.business.name: required business binding is unresolved in unit spec "${specPath}" (got ${JSON.stringify(name)})`);
+  }
+
+  const unitType = isRecord(spec) ? spec.unit_type : undefined;
+  if (typeof unitType === 'string' && USPS_REQUIRED_UNIT_TYPES.has(unitType)) {
+    const usps = isRecord(business) ? business.usps : undefined;
+    const resolved =
+      Array.isArray(usps) &&
+      usps.length > 0 &&
+      usps.every((usp) => typeof usp === 'string' && usp.trim() !== '' && !UNRESOLVED_BINDING_PATTERN.test(usp));
+    if (!resolved) {
+      errors.push(`inputs.business.usps: required business binding is unresolved in unit spec "${specPath}" (got ${JSON.stringify(usps)})`);
+    }
+  }
+}
+
+/**
  * Validate a handoff object against the handoff-v1 schema
  */
 function validateHandoffSchema(
@@ -1679,6 +1738,7 @@ function validateHandoffSchema(
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
   validateManifestInputs(h, manifest, { errors, warnings }, inPhaseInputProvenance, absentByDecision);
   validateBusinessDataPath(h, errors, warnings);
+  validateBusinessBindings(h, errors);
 
   // Dispatch-time fit: build the same context the page lines inject and refuse it
   // when it cannot be built or does not fit the page budget. Skips when the file is

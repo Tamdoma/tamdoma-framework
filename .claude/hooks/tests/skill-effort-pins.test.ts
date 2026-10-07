@@ -25,6 +25,10 @@ const SONNET_HIGH: ReadonlySet<string> = new Set([
   'meta-batch-slot-10'
 ]);
 
+const SONNET_MEDIUM: ReadonlySet<string> = new Set([
+  'test-audit-deliverable'
+]);
+
 const EXPECTED_HIGH: ReadonlySet<string> = new Set([
   'admin-design-mini-blueprint',
   'arch-create-ia',
@@ -59,7 +63,7 @@ interface SkillPin {
 }
 
 function expectedModel(name: string): string {
-  return SONNET_HIGH.has(name) ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL;
+  return SONNET_HIGH.has(name) || SONNET_MEDIUM.has(name) ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL;
 }
 
 function expectedEffort(name: string): Effort {
@@ -146,11 +150,15 @@ test('live pins match the design table', () => {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
   expect(counts).toEqual({ high: 21, low: 4, medium: 59 });
-  const sonnetHigh = pins
+  const sonnet = pins
     .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
     .map((pin) => pin.name)
     .sort();
-  expect(sonnetHigh).toEqual([...SONNET_HIGH].sort());
+  expect(sonnet).toEqual([...SONNET_HIGH, ...SONNET_MEDIUM].sort());
+  for (const name of [...SONNET_MEDIUM]) {
+    const pin = pins.find((entry) => entry.name === name);
+    expect(pin?.effort).toBe('medium');
+  }
   for (const name of [...SONNET_HIGH]) {
     const pin = pins.find((entry) => entry.name === name);
     expect(pin?.effort).toBe('high');

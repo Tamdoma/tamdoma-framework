@@ -1,5 +1,5 @@
 name: config-schema
-version: "1.0.0"
+version: "1.1.0"
 description: Validates config.md frontmatter
 
 required_fields:
@@ -21,6 +21,8 @@ fields:
   started:
     type: date
     format: "YYYY-MM-DD"
+    nullable: true
+    description: "Project start date; null while the project template is unstarted"
 
   validation_profile:
     type: enum
