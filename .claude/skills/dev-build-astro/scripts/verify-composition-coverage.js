@@ -806,12 +806,54 @@ function main() {
           : fs.existsSync(altFamilyDir) ? altFamilyDir
           : null;
 
+        // Family membership scope: a composition's pages[] is the resolved member
+        // list (family-membership.ts check). A data file whose slug is not a member
+        // is stale — e.g., the page moved to another family — and cannot stand in
+        // as family coverage. Compositions without pages[] keep validating every
+        // file in the family directory.
+        const memberSlugs = Array.isArray(composition.pages)
+          ? new Set(composition.pages.map((p) => String(p)))
+          : null;
+
+        const foundJsonFiles = resolvedFamilyDir
+          ? walkFiles(resolvedFamilyDir, '.json').filter(f => !path.basename(f).startsWith('_'))
+          : [];
+        const foundTsFiles = resolvedFamilyDir
+          ? walkFiles(resolvedFamilyDir, '.ts').filter(f => !path.basename(f).startsWith('_'))
+          : [];
+        if (memberSlugs !== null) {
+          for (const member of [...memberSlugs].sort()) {
+            const hasFile = foundJsonFiles.some((f) => path.basename(f, '.json') === member)
+              || foundTsFiles.some((f) => path.basename(f, '.ts') === member);
+            if (!hasFile) {
+              const msg = `template/${templateType}: Member "${member}" in composition pages[] has no data file under src/data/${templateType.toLowerCase()}(s)`;
+              if (strict) violations.push(msg);
+              else warnings.push(msg);
+            }
+          }
+        }
+
         if (resolvedFamilyDir) {
-          // Validate ALL template data files for flat key structure and section-entry contract
-          const jsonFiles = walkFiles(resolvedFamilyDir, '.json')
-            .filter(f => !path.basename(f).startsWith('_'));
-          const tsFiles = walkFiles(resolvedFamilyDir, '.ts')
-            .filter(f => !path.basename(f).startsWith('_'));
+          const jsonFiles = [];
+          for (const f of foundJsonFiles) {
+            if (memberSlugs === null || memberSlugs.has(path.basename(f, '.json'))) {
+              jsonFiles.push(f);
+              continue;
+            }
+            const msg = `template/${templateType}: Data file ${path.basename(f)} not in composition pages[] — stale member data file`;
+            if (strict) violations.push(msg);
+            else warnings.push(msg);
+          }
+          const tsFiles = [];
+          for (const f of foundTsFiles) {
+            if (memberSlugs === null || memberSlugs.has(path.basename(f, '.ts'))) {
+              tsFiles.push(f);
+              continue;
+            }
+            const msg = `template/${templateType}: TS module ${path.basename(f)} not in composition pages[] — stale member data file`;
+            if (strict) violations.push(msg);
+            else warnings.push(msg);
+          }
 
           // Check JSON data files (full contract verification)
           for (const df of jsonFiles) {

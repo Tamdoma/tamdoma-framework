@@ -4,18 +4,22 @@
  *
  * Usage:
  *   bun extract-template-family.ts --family <slug> --composition <templates/[type].json>
+ *       --members <json> --writer-manifest <manifest.yaml>
  *       --writer <deliverables-dir> --out <project-root> [--meta-lookup <path>]
  *
- * Writes src/data/<family>/<slug>.json for every writer page whose frontmatter
- * page_type matches the composition's templateType. Implements the template branch
+ * Writes src/data/<family>/<unit_id>.json for every resolved family member in
+ * --members (the families[family] list emitted by family-membership.ts check),
+ * located via the writer manifest's units[].path join — never by page_type or
+ * folder scan. Implements the template branch
  * of phases/content-extraction.md Step 3 Mode A: metadata-boundary truncation,
  * section-marker parsing, content_mapping resolution, shape_kind projection,
  * composition props/images merge, required-field validation, meta-lookup override.
  * CUSTOM N:1 slicing is out of scope.
  */
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import yaml from 'js-yaml';
+import { loadWriterManifest } from '../../_shared/scripts/family-membership';
 import {
   SECTION_SHAPE_BY_ROLE,
   type SectionRole,
@@ -89,6 +93,8 @@ const BLOCK_SHAPE_BY_KIND: Record<ShapeKind, string> = {
 interface CliArgs {
   family: string;
   composition: string;
+  members: string;
+  writerManifest: string;
   writer: string;
   out: string;
   metaLookup?: string;
@@ -110,7 +116,6 @@ interface CompositionSection {
 
 interface TemplateComposition {
   $schema?: string;
-  templateType?: string;
   contentArea?: { sections?: CompositionSection[] };
 }
 
@@ -142,12 +147,14 @@ function parseArgs(argv: string[]): CliArgs {
     }
     args[key.slice(2)] = value;
   }
-  for (const required of ['family', 'composition', 'writer', 'out']) {
+  for (const required of ['family', 'composition', 'members', 'writer-manifest', 'writer', 'out']) {
     if (!args[required]) halt('INVALID_INPUT', `missing required --${required}`);
   }
   return {
     family: args.family!,
     composition: args.composition!,
+    members: args.members!,
+    writerManifest: args['writer-manifest']!,
     writer: args.writer!,
     out: args.out!,
     metaLookup: args['meta-lookup'],
@@ -710,40 +717,49 @@ function extractPage(
   return { ...data, ...entries };
 }
 
-function walkMarkdown(dir: string): string[] {
-  const out: string[] = [];
-  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
-  for (const ent of entries) {
-    const full = join(dir, ent.name);
-    if (ent.isDirectory()) out.push(...walkMarkdown(full));
-    else if (ent.isFile() && ent.name.endsWith('.md')) out.push(full);
+function loadMembers(file: string): string[] {
+  if (!existsSync(file)) halt('INVALID_INPUT', `--members file not found: ${file}`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    halt('INVALID_INPUT', `${file}: members JSON failed to parse: ${e instanceof Error ? e.message : String(e)}`);
   }
-  return out;
+  if (!Array.isArray(parsed) || parsed.some((m) => typeof m !== 'string' || m.length === 0)) {
+    halt('INVALID_INPUT', `${file}: --members must be a JSON array of unit_id strings`);
+  }
+  return parsed as string[];
 }
 
-function discoverPages(writerDir: string, templateType: string): WriterPage[] {
+function discoverPages(args: CliArgs): WriterPage[] {
+  const members = loadMembers(args.members);
+  if (!existsSync(args.writerManifest)) {
+    halt('INVALID_INPUT', `--writer-manifest file not found: ${args.writerManifest}`);
+  }
+  let manifest;
+  try {
+    manifest = loadWriterManifest(args.writerManifest);
+  } catch (e) {
+    halt('INVALID_INPUT', `${args.writerManifest}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const unitsById = new Map(manifest.units.map((u) => [u.unit_id, u]));
   const pages: WriterPage[] = [];
-  for (const file of walkMarkdown(writerDir)) {
+  for (const member of members) {
+    const unit = unitsById.get(member);
+    if (unit === undefined) {
+      halt('INVALID_INPUT', `member ${member}: no unit in ${args.writerManifest}`);
+    }
+    if (unit.path === null) {
+      halt('INVALID_INPUT', `member ${member}: manifest unit carries no path`);
+    }
+    const file = join(args.writer, unit.path);
+    if (!existsSync(file)) {
+      halt('INVALID_INPUT', `member ${member}: writer page not found at ${file}`);
+    }
     const { frontmatter, body } = parseFrontmatter(readFileSync(file, 'utf8'));
-    const pageType =
-      typeof frontmatter.page_type === 'string' ? frontmatter.page_type.toLowerCase() : '';
-    if (pageType.length === 0) {
-      console.warn(`WARN: ${file} has no page_type frontmatter - skipped`);
-      continue;
-    }
-    if (pageType !== templateType) continue;
-    const slug = frontmatter.slug;
-    if (typeof slug !== 'string' || slug.length === 0) {
-      halt('INVALID_INPUT', `${file}: missing slug frontmatter`);
-    }
-    pages.push({
-      file,
-      slug,
-      route: typeof frontmatter.route === 'string' ? frontmatter.route : undefined,
-      body: truncateAtMetadataBoundary(body),
-    });
+    const route =
+      unit.route ?? (typeof frontmatter.route === 'string' ? frontmatter.route : undefined);
+    pages.push({ file, slug: member, route, body: truncateAtMetadataBoundary(body) });
   }
   return pages;
 }
@@ -754,9 +770,6 @@ function main(): void {
   if (composition.$schema !== 'template-composition-v1') {
     halt('INVALID_INPUT', `${args.composition}: $schema must be "template-composition-v1"`);
   }
-  const templateType = (
-    composition.templateType ?? basename(args.composition, '.json')
-  ).toLowerCase();
   const sections = composition.contentArea?.sections;
   if (!Array.isArray(sections) || sections.length === 0) {
     halt('INVALID_INPUT', `${args.composition}: contentArea.sections must be a non-empty array`);
@@ -766,9 +779,9 @@ function main(): void {
       ? (JSON.parse(readFileSync(args.metaLookup, 'utf8')) as Record<string, unknown>)
       : null;
 
-  const pages = discoverPages(args.writer, templateType);
+  const pages = discoverPages(args);
   if (pages.length === 0) {
-    halt('INVALID_INPUT', `no writer pages with page_type "${templateType}" under ${args.writer}`);
+    halt('INVALID_INPUT', `--members lists no resolved members for family "${args.family}"`);
   }
   pages.sort((a, b) => a.slug.localeCompare(b.slug));
 
