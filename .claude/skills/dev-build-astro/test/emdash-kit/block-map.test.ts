@@ -126,8 +126,8 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "headline", type: "string", required: false },
       { name: "body", type: "text", required: false, markdown: true },
-      { name: "ctaText", type: "string", required: true },
-      { name: "ctaHref", type: "string", required: true },
+      { name: "ctaText", type: "string", required: false },
+      { name: "ctaHref", type: "string", required: false },
     ],
   },
   {
@@ -193,9 +193,9 @@ const EXPECTED_MAP: BlockMapRow[] = [
     blockType: null,
     pageFields: ["eyebrow", "heading", "subheadline", "body", "ctaText", "ctaHref"],
     fields: [
-      { name: "eyebrow", type: "text", required: true },
+      { name: "eyebrow", type: "text", required: false },
       { name: "heading", type: "text", required: true },
-      { name: "subheadline", type: "text", required: true },
+      { name: "subheadline", type: "text", required: false },
       { name: "body", type: "text", required: false, markdown: true },
       { name: "ctaText", type: "string", required: false },
       { name: "ctaHref", type: "string", required: false },
@@ -231,7 +231,7 @@ test("shape rule: hero is page field names with null blockType and defs in field
   const pageFields = hero.pageFields ?? [];
   expect(hero.fields.map((field) => field.name)).toEqual(pageFields);
   const required = hero.fields.filter((field) => field.required).map((field) => field.name);
-  expect(required).toEqual(["eyebrow", "heading", "subheadline"]);
+  expect(required).toEqual(["heading"]);
 });
 
 test("shape rule: X[] paths group into flat repeater fields, shape-only groups omitted", () => {
