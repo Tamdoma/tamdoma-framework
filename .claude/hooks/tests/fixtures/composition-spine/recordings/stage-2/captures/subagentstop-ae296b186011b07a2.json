@@ -1,0 +1,18 @@
+{
+  "session_id": "7c64640e-8034-40da-a504-35906beeee1f",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/7c64640e-8034-40da-a504-35906beeee1f.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4",
+  "prompt_id": "3d614648-f707-4251-9a35-b22af47d7ca7",
+  "permission_mode": "auto",
+  "agent_id": "ae296b186011b07a2",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/7c64640e-8034-40da-a504-35906beeee1f/subagents/agent-ae296b186011b07a2.jsonl",
+  "last_assistant_message": "The SERVICE template composition already meets the objective, so I made no changes. A previous run had written `.temp/proof-34b/spine/out-composer/templates/service.json`. I re-checked it against the handoff and the skill contract.\n\nChecks I re-ran:\n1. **Candidate bindings:** `check-candidate-bindings.js` exited 0 with no findings for either page, plumbing or drain-cleaning.\n2. **Stats section:** `propsOnlyFieldErrors` returned no errors for `trust-stats`.\n\nWhat the file contains:\n- `templateType` is `service` and `pages` is `[plumbing, drain-cleaning]`.\n- There are four sections, each using one of the four authority forms:\n  1. `service-body` joins `[\"intro\",\"detail\"]`. `blocks` refs `intro` and `detail` refs `detail`.\n  2. `trust-stats` is props-only with two resolved `stats[]` items.\n  3. `service-extras` joins `[\"extras\",\"promise\"]` and is conditional. `blocks` refs `extras` and `promise` refs `promise`.\n  4. `cta` is a plain single-source section and is the last section. It is not conditional.\n- `binding.shown` lists only props the stub components render: `blocks`, `stats`, and `headline`/`body`/`ctaText`/`ctaHref`.\n- Backgrounds go base, card, base, elevated, so no two adjacent sections match.\n- Every writer section marker is used. Drain-cleaning has neither `extras` nor `promise`, so the conditional section is skipped on that page.\n\nThe other existing files are consistent with this one and I left them as they were:\n- `.temp/proof-34b/spine/out-composer/_vocabulary-manifest.json`\n- `.temp/proof-34b/spine/out-composer/_composition-notes.md`\n\nDONE\nLog: .temp/proof-34b/spine/logs/composer.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}

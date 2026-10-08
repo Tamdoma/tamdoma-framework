@@ -1,6 +1,6 @@
 {
   "pipeline": "page-content-spine (12 stages)",
-  "note": "Stages 2, 3 and 10 are asserted surfaces of this test; the rest are labelled stand-ins per brief-4 criterion 5. Provenance names the artifact or run each stage maps to in this fixture.",
+  "note": "Stages 2, 3, 5 and 10 are asserted surfaces of this test; the rest are labelled stand-ins per brief-4 criterion 5. Provenance names the artifact or run each stage maps to in this fixture.",
   "stages": [
     {
       "n": 1,
@@ -28,9 +28,9 @@
     },
     {
       "n": 5,
-      "name": "media/image-slot resolution",
-      "mode": "stand-in",
-      "provenance": "absent by design: the fixture family declares no image slots; no artifact needed"
+      "name": "design-time function check (candidate-binding-check)",
+      "mode": "real",
+      "provenance": "composition-spine.test.ts stage-5 describe: design-create-compositions/scripts/lib/candidate-binding.js buildInventory + checkBinding over every pages[] member of the recorded stage-2 composition; the former media/image-slot resolution stand-in folds in here (absent by design: the fixture family declares no image slots)"
     },
     {
       "n": 6,

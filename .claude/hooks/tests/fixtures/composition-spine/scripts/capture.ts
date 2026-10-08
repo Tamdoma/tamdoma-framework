@@ -25,11 +25,11 @@ import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmat
 import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-// Private consumer for this lane: the brief's trusted consumer dir pattern at a
-// lane-specific sibling, so concurrent proof lanes do not collide on
-// .temp/hook-capture or .spec state. Trust is accepted via
-// acceptConsumerTrust (the resolution the claude trust dialog prescribes).
-const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine';
+// The brief's trusted consumer dir pattern resolved to this lane's sibling:
+// the shared proof-34b consumer is raced by concurrent lanes on
+// .temp/hook-capture, so this lane captures through consumer-u4 (trust
+// accepted via acceptConsumerTrust).
+const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4';
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const SPINE_TMP = '.temp/proof-34b/spine';
@@ -88,8 +88,12 @@ function syncConsumer(): void {
   }
   const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
   if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  // Clear stale orchestration leases left by earlier crashed sessions.
+  // Clear stale orchestration leases and leftover proof-lane state the
+  // pending-log gate blocks on (shared consumer dirs accumulate prior lanes'
+  // unread .spec logs; the pretool-skill gate refuses new Skill calls until
+  // they are gone).
   fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  fs.rmSync(path.join(CONSUMER, '.temp', 'gate-route-binding'), { recursive: true, force: true });
 }
 
 function skillPin(skill: string): { model: string; effort: string } {
@@ -173,6 +177,8 @@ async function stage2(): Promise<void> {
       '- one conditional combined section joining extras + promise with consumer "service-extras" and conditional true',
       '- one plain single-source section: content_mapping "cta"',
       'The highest-order section must be a non-conditional cta section.',
+      'Every content-area section must carry a binding object per the skill contract (kit/contracts.md "Candidate Binding"): { consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" } | { "literal": <value> } }, shown: string[] }, with consumer_id equal to the resolved consumer ID, sources the normalized writer-source list (empty for props-only sections), and shown the props the design renders.',
+      'Every source listed in binding.sources must be claimed by at least one binding.props ref on that section (a multi-source section needs one ref per source across its props). The stub components in this fixture render only these prop names: comp-section-content renders blocks; comp-section-stats renders stats (array of {value, label}); comp-section-cta renders headline, body, ctaText, ctaHref. binding.shown entries must come from the target component\u2019s renderable prop names; binding.props may name additional prop keys to claim each declared source.',
       'Keep templateType service and pages [plumbing, drain-cleaning].',
     ].join(' '),
     inputs: {

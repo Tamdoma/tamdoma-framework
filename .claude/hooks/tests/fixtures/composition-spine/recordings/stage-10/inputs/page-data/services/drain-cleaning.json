@@ -24,11 +24,11 @@
     "stats": [
       {
         "value": "Same-week",
-        "label": "Appointments in Harrison"
+        "label": "Service appointments"
       },
       {
-        "value": "Licensed",
-        "label": "Plumbers on every job"
+        "value": "Harrison",
+        "label": "Local service area"
       }
     ]
   },
@@ -39,13 +39,13 @@
     "blocks": [
       {
         "heading": "Schedule Drain Cleaning",
-        "content": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
+        "content": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](#book)",
         "shape": "cards"
       }
     ],
     "headline": "Schedule Drain Cleaning",
-    "body": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
+    "body": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](#book)",
     "ctaText": "Clear my drain",
-    "ctaHref": "/contact/"
+    "ctaHref": "#book"
   }
 }

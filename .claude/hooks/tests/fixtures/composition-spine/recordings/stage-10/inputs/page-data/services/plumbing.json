@@ -24,11 +24,11 @@
     "stats": [
       {
         "value": "Same-week",
-        "label": "Appointments in Harrison"
+        "label": "Service appointments"
       },
       {
-        "value": "Licensed",
-        "label": "Plumbers on every job"
+        "value": "Harrison",
+        "label": "Local service area"
       }
     ]
   },
@@ -56,13 +56,13 @@
     "blocks": [
       {
         "heading": "Schedule Plumbing Service",
-        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](#book)",
         "shape": "cards"
       }
     ],
     "headline": "Schedule Plumbing Service",
-    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](#book)",
     "ctaText": "Book a plumber",
-    "ctaHref": "/contact/"
+    "ctaHref": "#book"
   }
 }

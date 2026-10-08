@@ -5,7 +5,10 @@
   "bodyBackground": "bg-surface-base",
   "svgSymbols": [],
   "globalDecorations": [],
-  "pages": ["plumbing", "drain-cleaning"],
+  "pages": [
+    "plumbing",
+    "drain-cleaning"
+  ],
   "chrome": {
     "header": "comp-header-main",
     "footer": "comp-footer-main",
@@ -18,10 +21,32 @@
         "order": 1,
         "component": "comp-section-content",
         "variant": "base",
-        "content_mapping": ["intro", "detail"],
+        "content_mapping": [
+          "intro",
+          "detail"
+        ],
         "consumer": "service-body",
         "shape": "body-prose",
-        "rationale": "Both sample pages (plumbing, drain-cleaning) open with an intro heading plus a detail subsection of short prose; one content block renders them in order as the service body",
+        "rationale": "Both sample pages (plumbing, drain-cleaning) open with an intro H2 plus a detail H3 of short prose; one content block renders them in order as the service body",
+        "binding": {
+          "consumer_id": "service-body",
+          "sources": [
+            "intro",
+            "detail"
+          ],
+          "component": "comp-section-content",
+          "props": {
+            "blocks": {
+              "ref": "intro"
+            },
+            "detail": {
+              "ref": "detail"
+            }
+          },
+          "shown": [
+            "blocks"
+          ]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -34,11 +59,39 @@
         "content_mapping": "props",
         "consumer": "trust-stats",
         "shape": "stats",
-        "rationale": "Trust band between the service body and the action steps; no writer section carries stats, so the band renders its resolved props alone from claims both sample pages state",
+        "rationale": "Trust band after the service body; no writer section carries stats, so the band renders resolved props drawn from claims both sample pages state (same-week booking, Harrison service area)",
         "props": {
           "stats": [
-            { "value": "Same-week", "label": "Appointments in Harrison" },
-            { "value": "Licensed", "label": "Plumbers on every job" }
+            {
+              "value": "Same-week",
+              "label": "Service appointments"
+            },
+            {
+              "value": "Harrison",
+              "label": "Local service area"
+            }
+          ]
+        },
+        "binding": {
+          "consumer_id": "trust-stats",
+          "sources": [],
+          "component": "comp-section-stats",
+          "props": {
+            "stats": {
+              "literal": [
+                {
+                  "value": "Same-week",
+                  "label": "Service appointments"
+                },
+                {
+                  "value": "Harrison",
+                  "label": "Local service area"
+                }
+              ]
+            }
+          },
+          "shown": [
+            "stats"
           ]
         },
         "background": "bg-surface-card",
@@ -50,10 +103,32 @@
         "order": 3,
         "component": "comp-section-content",
         "variant": "base",
-        "content_mapping": ["extras", "promise"],
+        "content_mapping": [
+          "extras",
+          "promise"
+        ],
         "consumer": "service-extras",
         "shape": "body-prose",
-        "rationale": "Plumbing carries extras and promise prose subsections, drain-cleaning carries neither; one conditional content block renders them together when present",
+        "rationale": "Plumbing carries extras and promise H3 prose, drain-cleaning carries neither; one conditional content block renders them together when present",
+        "binding": {
+          "consumer_id": "service-extras",
+          "sources": [
+            "extras",
+            "promise"
+          ],
+          "component": "comp-section-content",
+          "props": {
+            "blocks": {
+              "ref": "extras"
+            },
+            "promise": {
+              "ref": "promise"
+            }
+          },
+          "shown": [
+            "blocks"
+          ]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -66,7 +141,34 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "Every sample page ends on a booking CTA with a contact link; the elevated CTA band closes the page",
+        "rationale": "Every sample page ends on a booking CTA with an in-page link; the elevated band closes the page",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": [
+            "cta"
+          ],
+          "component": "comp-section-cta",
+          "props": {
+            "headline": {
+              "ref": "cta"
+            },
+            "body": {
+              "ref": "cta"
+            },
+            "ctaText": {
+              "ref": "cta"
+            },
+            "ctaHref": {
+              "ref": "cta"
+            }
+          },
+          "shown": [
+            "headline",
+            "body",
+            "ctaText",
+            "ctaHref"
+          ]
+        },
         "background": "bg-surface-elevated",
         "decorations": [],
         "wrapper": null,

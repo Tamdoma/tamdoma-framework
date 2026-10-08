@@ -31,7 +31,7 @@ Camera inspection finds the blockage before any cutting or jetting.
 
 Same-week drain cleaning slots open every weekday in Harrison.
 
-[Clear my drain](/contact/)
+[Clear my drain](#book)
 
 <!-- METADATA -->
 
