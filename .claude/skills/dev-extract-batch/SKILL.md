@@ -20,7 +20,6 @@ batch:
     missing_fields: targeted/missing-fields
   reads:
     create: [spec_path, context_paths]
-    review: [spec_path, path, context_paths]
     repair: [spec_path, path, context_paths]
 ---
 
@@ -52,7 +51,9 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 1.** Read every `work.items[].spec_path`, every `work.items[].path`, and every entry of `work.items[].context_paths` in one message (one Read call per path, all in parallel).
 
-**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. For a `review_only` unit, the file at `path` was already produced by the family's extraction script: read it and the writer source at `spec_path`, verify the extraction is faithful (all marked sections present, required fields populated, props applied), rewrite `output_path` only when a correction is unambiguous. Record the review outcome in the `outputs.log_path` frontmatter `units[]` entry, not the body: PASS and CORRECTED are `result: done` (CORRECTED lists each correction under `findings[]`), FAIL is `result: failed` with `findings[]` naming the reason, and an unattempted unit is `result: not_run`. Do not re-extract from scratch. No verification re-read.
+**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries: parse each listed writer source separately keeping heading and unit boundaries, project the ordered groups into one component entry per consumer ID, and write structured entries (items, rows, cells, and captions as arrays and objects, never flattened into prose). For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. Record each unit outcome in the `outputs.log_path` frontmatter `units[]` entry, not the body: `result: done` for a performed unit (corrections listed under `findings[]`), `result: failed` with `findings[]` naming the reason, and `result: not_run` for an unattempted unit. No verification re-read.
+
+Extraction rules: keep a section H2 as the entry heading or a block even when an H3 follows directly; HTML anchor comments never enter entries; the hero entry is the section whose composition declares the hero role (consumer `hero`), never a positional guess; the page H1 feeds the hero `heading` only, never `subheadline`. Structure choice is yours; a form question you cannot resolve is a finding in the log frontmatter `findings[]`, never a halt.
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 

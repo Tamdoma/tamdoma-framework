@@ -58,12 +58,7 @@ When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and
 
 Coverage scope is the resolved member set from `family-membership.ts check` — every `custom`, `families`, and `secondary` unit the resolver returned. A data file for a unit outside the resolved set never counts as coverage: a stale file left behind by a member moved to another family does not cover that member.
 
-After all integrations complete, run the content coverage verification from `phases/content-extraction.md` Step 4 across the resolved member set (not per-page):
-
-1. Count section blocks across all source pages
-2. Count keys in all generated data files
-3. Calculate coverage percentage
-4. Thresholds: average < 90% -> WARN; any page < 50% -> HALT
+After all integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and no blank shown value on the approved saved revision. The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
 
 ### Step 4.1: Hero Data Gate
 
