@@ -25,6 +25,7 @@ import type { TraceReceipt } from '../../workflow/scripts/lib/session-trace';
 const repoRoot = path.resolve(import.meta.dir, '..', '..', '..');
 const checker = path.join(repoRoot, '.claude', 'workflow', 'scripts', 'check-shape-inline-trace.ts');
 const HEAD = Bun.spawnSync(['git', '-C', repoRoot, 'rev-parse', 'HEAD']).stdout.toString().trim();
+const SKILL_TREE: string = Bun.spawnSync(['git', '-C', repoRoot, 'rev-parse', 'HEAD:.claude/skills/design-create-components']).stdout.toString().trim();
 const PIN = skillPinFromFile(path.join(repoRoot, '.claude', 'skills', 'design-create-components', 'SKILL.md'));
 const FIXTURE_DIR = path.join(repoRoot, '.claude', 'hooks', 'tests', 'fixtures', 'shape-inline-trace');
 
@@ -163,6 +164,7 @@ function writePassingFixture(): Fixture {
     gates: [],
     extension: {
       fixture: 'stem-sampling',
+      source_skill_tree: SKILL_TREE,
       capture_command: argv,
       claude_version: '2.1.280',
       captured_at: '2026-10-02T10:12:00Z',
@@ -220,6 +222,38 @@ test('synthetic passing fixture exits 0', () => {
   const { code, result } = runChecker(fixture.receiptPath, fixture.dir);
   expect(result).toEqual({ pass: true, failure: null });
   expect(code).toBe(0);
+});
+
+test('recorded skill source replays in a fresh shallow checkout without the source commit', () => {
+  const fixture: Fixture = writePassingFixture();
+  const recorded: Receipt = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'trace-receipt.json'), 'utf8')) as Receipt;
+  fixture.receipt.source_revision = recorded.source_revision;
+  fixture.save();
+  const checkout: string = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'shape-inline-checkout-')), 'checkout');
+  cleanupPaths.push(path.dirname(checkout));
+  const clone: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(
+    ['git', 'clone', '--no-local', '--no-tags', '--depth', '1', repoRoot, checkout],
+    { stdout: 'pipe', stderr: 'pipe' }
+  );
+  expect(clone.exitCode, clone.stderr.toString()).toBe(0);
+  const source: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(['git', '-C', checkout, 'cat-file', '-e', recorded.source_revision + '^{commit}']);
+  expect(source.exitCode).not.toBe(0);
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(checkout, 'node_modules'), 'dir');
+  const replay: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(
+    ['bun', path.join(checkout, '.claude/workflow/scripts/check-shape-inline-trace.ts'), '--receipt', fixture.receiptPath],
+    { cwd: checkout, stdout: 'pipe', stderr: 'pipe' }
+  );
+  expect(replay.exitCode, replay.stderr.toString()).toBe(0);
+  expect(JSON.parse(replay.stdout.toString())).toEqual({ pass: true, failure: null });
+}, { timeout: 30000 });
+
+test('changed skill source is rejected even when the source revision is HEAD', () => {
+  const fixture: Fixture = writePassingFixture();
+  fixture.receipt.extension.source_skill_tree = '0'.repeat(40);
+  fixture.save();
+  const { code, result } = runChecker(fixture.receiptPath, fixture.dir);
+  expect(code).not.toBe(0);
+  expect(result.failure).toBe('revision-mismatch');
 });
 
 test('extra dispatch to the retired batch worker exits non-zero with batch-skill-dispatch', () => {
