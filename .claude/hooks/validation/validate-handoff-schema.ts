@@ -32,6 +32,7 @@ import {
   type EffectivePhasesResult,
   type ParsedPhase
 } from '../infrastructure/phase-actor';
+import { resolveBlueprint } from '../infrastructure/blueprint-resolution';
 import {
   declaredOutputShape,
   loadSubroutineInputs,
@@ -183,6 +184,29 @@ const USPS_REQUIRED_UNIT_TYPES: ReadonlySet<string> = new Set([
   'core-pricing'
 ]);
 
+// Blueprint identity is canonical, not textual. A handoff may name the active
+// blueprint by bare name, qualified package/name, or the repo path batch-lane
+// copies from the plan manifest; all forms pass only when they resolve to the
+// same blueprint file. Anything else, including an unresolvable handoff value,
+// is a mismatch.
+function blueprintFileKey(ref: string): string | null {
+  const resolved = resolveBlueprint(ref);
+  if (resolved !== null) return resolved.path;
+  const trimmed = ref.trim().replace(/^\/+/, '');
+  if (!trimmed.endsWith('.md') || trimmed.includes('..')) return null;
+  const abs = resolveRepoPathField('/' + trimmed);
+  return fs.existsSync(abs) ? abs : null;
+}
+
+function sameBlueprintIdentity(handoffBlueprint: string, resolvedBlueprint: string): boolean {
+  if (handoffBlueprint === resolvedBlueprint) return true;
+  const handoffPath = blueprintFileKey(handoffBlueprint);
+  if (handoffPath === null) return false;
+  const resolvedPath = blueprintFileKey(resolvedBlueprint);
+  if (resolvedPath === null) return false;
+  return handoffPath === resolvedPath;
+}
+
 function resolveHandoffPhaseContext(
   h: HandoffObject,
   errors: string[],
@@ -199,7 +223,7 @@ function resolveHandoffPhaseContext(
   if (resolution.status === 'unavailable') {
     return { phases: null, phaseOrder: undefined };
   }
-  if (h.blueprint && resolution.blueprint !== h.blueprint) {
+  if (h.blueprint && !sameBlueprintIdentity(h.blueprint, resolution.blueprint)) {
     errors.push(`handoff-blueprint-mismatch: handoff declares ${h.blueprint} but active workspace resolves ${resolution.blueprint}`);
     return { phases: null, phaseOrder: undefined };
   }
