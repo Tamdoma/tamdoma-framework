@@ -440,3 +440,23 @@ describe('write-policy CLI', () => {
     );
   });
 });
+
+test('font delivery preserves local Fontsource and mixed local/provider font requests', () => {
+  for (const fonts of [
+    [{ family: 'Inter', source: 'google', embed_url: 'https://fonts.googleapis.com/css2?family=Inter' }],
+    [{ family: 'Local', source: 'local', files: [{ path: 'local.woff2' }] },
+      { family: 'Provider', source: 'provider-embed', embed_url: 'https://use.typekit.net/kit.css' }],
+  ]) {
+    const dir: string = tmpdir();
+    try {
+      const result: RunResult = runWritePolicy(dir, { '--font-delivery': ['font-delivery.json'] }, {
+        'font-delivery.json': JSON.stringify({ fonts }),
+      });
+      expect(result.status).toBe(0);
+      const directive: string = cspLine(result.headersText).split('; ').find((value: string) => value.startsWith('font-src ')) as string;
+      expect(directive.split(' ')).toContain("'self'");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
