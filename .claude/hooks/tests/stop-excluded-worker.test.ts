@@ -286,15 +286,18 @@ function seedFixtureSkill(): void {
   ].join('\n'));
 }
 
-test('unattested completion refuses until forced', () => {
+test('unattested completion stays blocking even when forced', () => {
   const { handoffA } = seedAll();
   seedDispatches([{ key: handoffA, task: 'task-c5', handoff: handoffA, completed: true }]);
   const refused = runStop(['task-c5', '--still-ms', '20']);
   expect(refused.status).toBe(1);
   expect(refused.stderr).toContain('STOP_EXCLUDED_UNATTESTED');
   const forced = runStop(['task-c5', '--still-ms', '20', '--force']);
-  expect(forced.status, 'stdout=' + forced.stdout + ' stderr=' + forced.stderr).toBe(0);
-  expect(forced.stdout).toContain('forced');
+  expect(forced.status, 'stdout=' + forced.stdout + ' stderr=' + forced.stderr).toBe(1);
+  expect(forced.stderr).toContain('STOP_EXCLUDED_UNATTESTED');
+  expect(readHookState(true).termination_records ?? {}).toEqual({});
+  expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) => entry.includes('unconfirmed-termination'))).toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'other-worker' }).allowed).toBe(false);
 });
 
 test('taskstop capture attests termination without other evidence', () => {
