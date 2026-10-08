@@ -1,0 +1,8 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentSection from '../components/ContentSection.astro';
+import data from '../data/pages/about.json';
+---
+<BaseLayout title={data.title}>
+<ContentSection heading={data.sections.main.heading} body={data.sections.main.body} />
+</BaseLayout>

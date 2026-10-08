@@ -1,53 +1,42 @@
 # Landing Page Copy: [Project Name]
 
-## Rule of One Definition
-
-| Element | Definition |
-|---------|------------|
-| **One Reader** | [Specific person this is written for] |
-| **One Idea** | [Controlling idea for entire page] |
-| **One Promise** | [Singular transformation] |
-| **One Offer** | [Single CTA action] |
-
----
-
 ## Hero Section
 
+### Page Title
+[Names the offer's main concepts and entities, persuasive]
+
 ### Headline
-[VOC-based headline using customer language]
+[Headline in the client's voice]
 
 ### Subheadline
 [Clarifies the promise - what they get and how]
 
 ### Primary CTA
-**Button:** [Passes "I Want To" test]
-**Click Trigger:** [Risk reversal text below button]
+**Button:** [Names the CTA action]
+**Click Trigger:** [Text below the button]
 
 ---
 
-## Problem/Agitation Section
+## Problem Section
 
 ### Problem Statement
 [State the issue in their words]
-
-### Agitation
-[Twist the knife - make pain visceral]
 
 ---
 
 ## Benefits Section
 
 ### Benefit 1
-**Headline:** [Benefit], even if [objection]
-**Supporting copy:** [Specific details, numbers]
+**Headline:** [Benefit]
+**Supporting copy:** [Details from the business records]
 
 ### Benefit 2
-**Headline:** [Benefit], even if [objection]
-**Supporting copy:** [Specific details, numbers]
+**Headline:** [Benefit]
+**Supporting copy:** [Details from the business records]
 
 ### Benefit 3
-**Headline:** [Benefit], even if [objection]
-**Supporting copy:** [Specific details, numbers]
+**Headline:** [Benefit]
+**Supporting copy:** [Details from the business records]
 
 ---
 
@@ -78,8 +67,8 @@
 3. [Field name] - [Why needed]
 
 ### Submit Button
-**Button:** [Passes "I Want To" test]
-**Click Trigger:** [Risk reversal - no spam, no credit card, etc.]
+**Button:** [Names the CTA action]
+**Click Trigger:** [Text below the button]
 
 ---
 
@@ -103,19 +92,7 @@
 
 ### CTA
 **Button:** [Same as primary CTA - consistency]
-**Click Trigger:** [Risk reversal]
-
----
-
-## 7 Sweeps Verification
-
-- [ ] **Clarity:** Impossible to misunderstand
-- [ ] **Voice:** Matches brand tone
-- [ ] **"So What?":** Every claim shows benefit
-- [ ] **Prove It:** All claims have proof
-- [ ] **Specificity:** No vague words
-- [ ] **Emotion:** Sensory/emotional language present
-- [ ] **Zero Risk:** No friction words near CTAs
+**Click Trigger:** [Text below the button]
 
 ---
 

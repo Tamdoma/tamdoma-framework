@@ -1,0 +1,2 @@
+DONE
+Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-08-month-end-close-review-prep.md

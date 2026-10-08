@@ -3,9 +3,7 @@ name: write-draft-landing-copy
 version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
-  Writes conversion-focused landing page copy using Joanna Wiebe's Copyhackers methodology.
-  Applies Voice of Customer (VOC) research, the Rule of One, PAS formula, and the 7 Sweeps
-  editing process to create copy that converts ad traffic into leads.
+  Writes landing page copy for one campaign offer in the client's own voice, using customers' sourced words and facts from business records.
 model: claude-sonnet-5-5
 effort: high
 tools: Read, Write, Glob, Grep, Bash
@@ -18,42 +16,6 @@ argument-kind: handoff
 workspace: writing
 kit:
   quickref: kit/quickref.md
-libraries:
-  required:
-    - path: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md
-      purpose: Complete Copyhackers conversion copywriting methodology
-# Input Manifest
-context_loading:
-  mode: conditional
-  always:
-    libraries:
-      - ../_shared/libraries/copywriting/joanna-wiebe-methodology.md
-  targets:
-    full:
-      libraries: []
-    subroutines:
-      extraction/voc-phrases:
-        libraries: []
-      framework/rule-of-one:
-        libraries: []
-      prep/awareness-stage-classifier:
-        libraries: []
-      prep/section-sequence-planner:
-        libraries: []
-      prep/trust-signal-planner:
-        libraries: []
-      prep/voc-research-synthesis:
-        libraries: []
-      sections/benefits:
-        libraries: []
-      sections/hero:
-        libraries: []
-      targeted/apply-change:
-        libraries: []
-      validation/rule-of-one:
-        libraries: []
-      validation/seven-sweeps:
-        libraries: []
 inputs:
   required:
     - key: wireframe_path
@@ -81,26 +43,25 @@ inputs:
     - key: brand_voice
       type: string
       description: "Brand voice guidelines if available"
+    - key: neutral_draft_approval
+      type: string
+      description: "Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it"
 routes:
   default:
     - prep/voc-research-synthesis
     - prep/awareness-stage-classifier
-    - prep/trust-signal-planner
     - prep/section-sequence-planner
+    - prep/trust-signal-planner
     - sections/hero
     - sections/benefits
-    - framework/rule-of-one
-    - validation/rule-of-one
-    - validation/seven-sweeps
   prep:
     - prep/voc-research-synthesis
     - prep/awareness-stage-classifier
-    - prep/trust-signal-planner
     - prep/section-sequence-planner
+    - prep/trust-signal-planner
   execution:
-    - framework/rule-of-one
-    - validation/rule-of-one
-    - validation/seven-sweeps
+    - sections/hero
+    - sections/benefits
   targeted:
     - targeted/apply-change
 ---
@@ -121,13 +82,16 @@ routes:
 
 ## Purpose
 
-Write high-converting landing page copy for advertising campaigns using Joanna Wiebe's conversion copywriting methodology. This skill transforms wireframe sections into persuasive copy that speaks in the customer's voice and moves readers to action.
+Write landing page copy for one campaign offer in the client's own voice, using customers' sourced words and facts from business records.
 
-## Core Philosophy
+## Writer brief
 
-**"Copywriters don't write copy; they assemble it."** - Joanna Wiebe
-
-The most effective copy is "swiped" directly from customer language. Every line must have one job: move the reader closer to conversion.
+1. **Voice.** Read `/.spec/shared/business/brand/approved-copy.md` whole first, then `/.spec/shared/business/brand/voice.md` whole. Approved copy wins on tone. A line marked exact wording is used word for word when used. The approval line at the top of each file names the approver, date and scope. Newer owner direction supersedes older. Intake forms never count as approved.
+2. **Customer words.** Use customers' own words only from sourced quotes in the business records (testimonials, research), as recorded.
+3. **Voice-of-customer method.** Follow Joanna Wiebe's voice-of-customer method. Learn how customers describe the problem, the outcome they want, what they tried, what made them act and what held them back. Let those words shape the headline, proof and objections.
+4. **Page job.** Sell the campaign's one offer to its one audience and ask for the one CTA action from the handoff. The headline, benefits and proof promise only what this offer delivers. An approved line or customer quote about the client's other services keeps its meaning: use it as what the client does, never as what this offer gives.
+5. **Facts from records.** Every number, name, price, result and claim comes from the business records or the handoff. No record, no claim.
+6. **Clear sentences.** Write sentences a busy reader understands on first pass.
 
 ---
 
@@ -154,6 +118,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `primary_pain` | string | Yes | The main problem/frustration the audience faces |
 | `voc_data` | string | No | Voice of Customer data (reviews, testimonials, survey responses) |
 | `brand_voice` | string | No | Brand voice guidelines if available |
+| `neutral_draft_approval` | string | No | Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it |
 | `cta_goal` | string | Yes | Primary action (call, form submit, purchase) |
 
 ---
@@ -180,10 +145,20 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### Step 1: Input Validation (BLOCKING)
 
+Voice source check. It runs for routes prep, execution and default, not targeted, before any prep or drafting output:
+
+```
+[ ] /.spec/shared/business/brand/approved-copy.md or /.spec/shared/business/brand/voice.md exists
+```
+
+If neither file exists: `HALT: MISSING_VOICE_SOURCE`. The exception is a handoff carrying `inputs.neutral_draft_approval`. Then write a plain neutral draft and record the approval in the execution log.
+
+Input checks:
+
 ```
 [ ] wireframe_path exists and contains section structure
 [ ] offer_description is specific (not vague marketing speak)
-[ ] target_audience describes ONE person (Rule of One)
+[ ] target_audience names one audience
 [ ] primary_pain is a real frustration (not a feature gap)
 [ ] cta_goal is a single clear action
 ```
@@ -208,68 +183,25 @@ If `voc_data` NOT provided:
 - Use offer description and target audience to infer likely pain points
 - Flag in output that copy should be validated with real VOC data
 
-### Step 3: Apply Rule of One
+### Step 3: Copy Prep
 
-Define before writing:
+Routes prep and default run all four prep subroutines, in this order, each writing its file under `prep/`:
 
-| Element | Definition |
-|---------|------------|
-| **One Reader** | Write to this single person: [from target_audience] |
-| **One Idea** | The controlling idea for the entire page |
-| **One Promise** | The singular transformation being promised |
-| **One Offer** | The single CTA (no competing actions) |
+1. `prep/voc-research-synthesis` writes `voc-synthesis.md`.
+2. `prep/awareness-stage-classifier` writes `awareness-and-offer-mode.md`.
+3. `prep/section-sequence-planner` writes `section-sequence.md`.
+4. `prep/trust-signal-planner` reads `section-sequence.md` and writes `trust-signal-plan.md`.
 
 ### Step 4: Write Section Copy
 
-For each wireframe section, write copy following this order:
+For each wireframe section, write copy following the Writer brief. Sections:
 
-**Hero Section:**
-1. Headline: Use VOC language or PAS hook
-2. Subheadline: Clarify the promise
-3. CTA: Apply "I Want To" test
-4. Click Trigger: Add risk reversal text
-
-**Benefits Section:**
-- Lead with transformation, not features
-- Use "Even If" technique for each benefit
-- Front-load the most important benefit
-
-**Social Proof Section:**
-- Use specific, sticky testimonial quotes
-- Include concrete results (numbers, timeframes)
-
-**Form Section:**
-- Minimal fields (3-5 max)
-- Value-focused CTA button text
-- Click triggers below button
-
-**Objection Handling:**
-- Address top 3 objections explicitly
-- Use FAQ format if appropriate
-
-### Step 5: Apply 7 Sweeps Editing
-
-Run each sweep as a separate pass:
-
-| Sweep | Check | Action |
-|-------|-------|--------|
-| 1. Clarity | Can this be misunderstood? | Simplify until impossible to misread |
-| 2. Voice | Does it sound like the brand? | Adjust tone markers |
-| 3. "So What?" | Every claim - so what? | Rewrite to show benefit |
-| 4. Prove It | Any claim without proof? | Add testimonial, data, or screenshot reference |
-| 5. Specificity | Any vague words? | Replace "fast" -> "under 2 minutes" |
-| 6. Emotion | Using sensory/emotional words? | Add feeling language |
-| 7. Zero Risk | Words implying work/risk? | "Sign up" -> "Get access" |
-
-### Step 6: Button & Micro-Copy Check
-
-For every button:
-- [ ] Completes "I want to..." (e.g., "Get my free guide")
-- [ ] Uses first-person "My" (test against "Your")
-- [ ] Has click trigger nearby (risk reversal)
-
-Bad: "Submit", "Learn More", "Click Here"
-Good: "Show me the results", "Get my free audit", "Start my trial"
+- Hero: page title, headline, subheadline, CTA button, text under the button
+- Benefits
+- Social proof
+- Form
+- Objections or FAQ
+- Final CTA
 
 ### Step 7: Write Legal Page Copy
 
@@ -320,16 +252,13 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `extraction/voc-phrases` | Extract Voice of Customer phrases from provided data or infer from context. | Invoke during Step 2 of write-draft-landing-copy. | yes | voc_data, offer_description, target_audience, primary_pain | Returns extracted or inferred VOC phrases. |
-| `framework/rule-of-one` | Define the four elements of the Rule of One before writing copy. | Invoke during Step 3 of write-draft-landing-copy. | yes | target_audience, offer_description, primary_pain, cta_goal | Returns Rule of One framework for the page. |
 | `prep/awareness-stage-classifier` | Classify the audience into one awareness stage, separate offer commitment from awareness, and recommend the... | Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no upstream dependency and prod... | yes | campaign_brief, audience_notes, conversion_goal, context_note, Unaware | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-of... |
 | `prep/section-sequence-planner` | Define the conversion-first section order the landing page should use so copy drafting and mockup work inhe... | Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy mode. This subroutine docum... | yes | campaign_brief, awareness_mode, voc_synthesis, Short, Long | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence... |
 | `prep/trust-signal-planner` | Map each available trust signal to the hesitation point and page section where it can do the most conversio... | Invoke during Phase 2a after `prep/section-sequence-planner` has produced the page order. This subroutine d... | yes | campaign_brief, audience_notes, section_sequence, testimonials, brand_assets | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-pla... |
 | `prep/voc-research-synthesis` | Turn raw VOC inputs into one research document that rankings, objections, sticky phrases, and strategic not... | Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw customer language or when equival... | yes | voc_phrases, testimonials, voc_research, campaign_brief, Pain Points | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md... |
-| `sections/benefits` | Write benefits section focusing on transformations, not features. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes | voc_phrases, rule_of_one, wireframe_spec, offer_description | Returns complete benefits section copy. |
-| `sections/hero` | Write hero section copy using VOC language and PAS formula. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes | voc_phrases, rule_of_one, wireframe_spec | Returns complete hero section copy. |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing landing-page copy edits. | A bounded landing-copy change is requested without rerunning VOC, Rule of One, section writing, or validation. | yes | landing_copy_path | affected_files |
-| `validation/rule-of-one` | Validate the finished landing-page draft against one audience, one offer, one CTA action, and one controlli... | Invoke during Phase 2b after the main page draft and approved variants exist. Use `.claude/skills/write-dra... | yes | landing_page, landing_variants, conversion_goal | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/validation/rule-of-on... |
-| `validation/seven-sweeps` | Apply 7 Sweeps editing process to all page copy. | Invoke during Step 5 of write-draft-landing-copy. | yes | page_copy, brand_voice | Returns edited copy with all sweeps applied. |
+| `sections/benefits` | Write the offer's benefits from business records in the client's voice, most important first. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes | voc_phrases, wireframe_spec, offer_description, target_audience, cta_goal | Returns complete benefits section copy. |
+| `sections/hero` | Write hero section copy and the page title from the Writer brief. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes | voc_phrases, wireframe_spec, offer_description, target_audience, cta_goal | Returns complete hero section copy. |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing landing-page copy edits. | A bounded landing-copy change is requested without rerunning prep or section writing. | yes | landing_copy_path | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
@@ -368,94 +297,7 @@ execution_log_entry:
 
 ## Validation Checklist
 
-### Rule of One
-- [ ] Copy speaks to ONE specific person
-- [ ] ONE controlling idea runs through entire page
-- [ ] ONE clear promise (transformation)
-- [ ] ONE CTA repeated (no competing actions)
-
-### VOC Integration
-- [ ] Headline uses customer language (or flags for VOC validation)
-- [ ] Pain points described in customer words
-- [ ] Benefits match customer desires
-
-### Conversion Elements
-- [ ] Hero CTA visible above fold
-- [ ] All buttons pass "I Want To" test
-- [ ] Click triggers present near CTAs
-- [ ] Objections addressed before form
-- [ ] Social proof includes specifics
-
-### 7 Sweeps Complete
-- [ ] Clarity sweep done
-- [ ] Voice sweep done
-- [ ] "So What?" sweep done
-- [ ] Prove It sweep done
-- [ ] Specificity sweep done
-- [ ] Emotion sweep done
-- [ ] Zero Risk sweep done
-
 ### Technical
 - [ ] Field mapping table complete
 - [ ] Legal pages written
 - [ ] No placeholder text remains
-
----
-
-## Quality Criteria
-
-### Good Landing Page Copy
-- Uses exact customer language from VOC data
-- Every section has one clear job
-- Benefits stated as transformations, not features
-- Specific numbers and timeframes throughout
-- CTAs create desire, not obligation
-- Objections handled before the ask
-
-### Bad Landing Page Copy
-- Generic marketing speak ("best in class", "innovative solution")
-- Multiple competing CTAs
-- Features listed without benefits
-- Vague claims ("fast", "easy", "affordable")
-- No social proof or unspecific testimonials
-- Risk/friction words near buttons
-
----
-
-## Tone & Style: "The Smart, No-Nonsense Best Friend"
-
-**Use:**
-- Contractions ("You're" not "You are")
-- Sentence fragments for rhythm
-- Direct questions to simulate dialogue
-- Parentheticals for asides (like this)
-- Specific details over vague claims
-
-**Avoid:**
-- Corporate jargon
-- Passive voice
-- Hedging language ("might", "could", "possibly")
-- Exclamation points (earned excitement only)
-- Buzzwords without substance
-
----
-
-## Key Formulas
-
-### PAS (Problem - Agitation - Solution)
-1. **Problem:** State the issue in their words
-2. **Agitation:** Twist the knife (make pain visceral)
-3. **Solution:** Present offer as the relief
-
-### The "Even If" Rule
-Structure: "Get [Benefit] even if [Big Objection]"
-Example: "Get a full workout in 20 minutes, even if you have zero equipment."
-
-### Value Proposition Test
-Complete: "This is the one that [specific differentiation]"
-
----
-
-## References
-
-- `../_shared/libraries/copywriting/joanna-wiebe-methodology.md` - Complete methodology guide

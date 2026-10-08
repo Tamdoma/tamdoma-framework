@@ -137,7 +137,7 @@ For each artifact in the active set, use **targeted Grep searches** (not full-fi
 node .claude/skills/_shared/libraries/motion-vocabulary/scripts/run-mockup-coverage.js <variant-html-path>
 ```
 
-The CLI must exit 0 for every variant. Record its pass/fail and emitted finding codes with that variant's validation results.
+The CLI must exit 0 for every variant. Record its pass/fail and emitted finding codes with that variant's validation results. Re-run with `--record` and record the printed JSON's artifact path and sha256 in the execution log per variant so the verdict is bound to that revision of the file.
 
 | Check | Grep Pattern | Pass Criteria |
 |-------|-------------|---------------|

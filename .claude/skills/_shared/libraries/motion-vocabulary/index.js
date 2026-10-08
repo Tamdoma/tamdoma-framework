@@ -60,6 +60,29 @@ function embeddedRecord(record, kind, content, offset) {
   return { path: record.path, kind, content, baseLine: location.line, baseColumn: location.column };
 }
 
+const EXECUTABLE_SCRIPT_TYPES = new Set([
+  'module',
+  'text/javascript',
+  'application/javascript',
+  'text/ecmascript',
+  'application/ecmascript',
+  'text/jscript',
+  'text/livescript',
+  'text/x-ecmascript',
+  'text/x-javascript'
+]);
+
+function scriptIsExecutable(attributesText) {
+  const attributes = new Map();
+  for (const match of attributesText.matchAll(/([^\s/>"'=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+    const name = match[1].toLowerCase();
+    if (!attributes.has(name)) attributes.set(name, match[2] ?? match[3] ?? match[4] ?? '');
+  }
+  if (attributes.has('src')) return false;
+  const type = (attributes.get('type') ?? '').trim().toLowerCase();
+  return type === '' || EXECUTABLE_SCRIPT_TYPES.has(type);
+}
+
 function extractMarkupSourceRecords(record) {
   try {
     parseHtml(record.content);
@@ -73,13 +96,15 @@ function extractMarkupSourceRecords(record) {
     records.push(embeddedRecord(record, 'js', frontmatter[1], frontmatter.index + frontmatter[0].indexOf(frontmatter[1])));
   }
 
-  for (const match of record.content.matchAll(/<(style|script)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
-    records.push(embeddedRecord(record, match[1].toLowerCase() === 'style' ? 'css' : 'js', match[2], match.index + match[0].indexOf(match[2])));
+  for (const match of record.content.matchAll(/<(style|script)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
+    const isStyle = match[1].toLowerCase() === 'style';
+    if (!isStyle && !scriptIsExecutable(match[2] ?? '')) continue;
+    records.push(embeddedRecord(record, isStyle ? 'css' : 'js', match[3], match.index + match[0].indexOf(match[3])));
   }
 
   for (const match of record.content.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
     const tagStart = record.content.lastIndexOf('<', match.index);
-    const tagPrefix = record.content.slice(tagStart, match.index + match[0].length);
+    const tagPrefix = record.content.slice(tagStart).match(/^<(?:[^>"']|"[^"]*"|'[^']*')*>/)[0];
     const tagName = tagPrefix.match(/^<([A-Za-z][\w-]*)/)?.[1]?.toLowerCase() ?? '*';
     const id = tagPrefix.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1];
     const classes = tagPrefix.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1].trim().split(/\s+/).filter(Boolean) ?? [];
@@ -139,9 +164,8 @@ function selectorHasNativeState(selector) {
   return /:(hover|focus-visible|checked|target)\b/i.test(selector) || /\[open(?:[\]=]|$)/i.test(selector);
 }
 
-function selectorLooksLikeReveal(selector, rule) {
-  if (/\b(data-animate|reveal|motion)\b/i.test(selector)) return true;
-  return rule.nodes.some((node) => node.type === 'decl' && /^(transition|animation|will-change)$/.test(node.prop.toLowerCase()));
+function selectorLooksLikeReveal(selector) {
+  return /\bdata-animate\b/i.test(selector);
 }
 
 function ruleSelectorParts(selector) {
@@ -303,7 +327,7 @@ function extractCssEvidence(records, selectorParts) {
       const declarations = rule.nodes.filter((node) => node.type === 'decl');
       const visible = declarations.filter((decl) => isVisibleDeclaration(decl.prop.toLowerCase(), decl.value));
       if (visible.length > 0) terminalRules.push({ selector: rule.selector, declarations: visible });
-      if (selectorIsExcluded(rule.selector) || !selectorLooksLikeReveal(rule.selector, rule)) return;
+      if (selectorIsExcluded(rule.selector) || !selectorLooksLikeReveal(rule.selector)) return;
       for (const decl of declarations.filter((entry) => isPersistentHide(entry.prop.toLowerCase(), entry.value))) {
         const animationValue = declarations
           .filter((entry) => entry.prop.toLowerCase() === 'animation' || entry.prop.toLowerCase() === 'animation-name')
@@ -328,7 +352,7 @@ function extractCssEvidence(records, selectorParts) {
     });
   }
 
-  for (const record of records.filter((entry) => entry.kind === 'inline-style')) {
+  for (const record of records.filter((entry) => entry.kind === 'inline-style' && selectorLooksLikeReveal(entry.selector))) {
     const root = parseCssRecord({ ...record, content: `x{${record.content}}` });
     root.walkDecls((decl) => {
       if (!isPersistentHide(decl.prop.toLowerCase(), decl.value)) return;

@@ -1,0 +1,27 @@
+{
+  "schema": "motion-probe-map-v1",
+  "artifact": {
+    "path": "drawer.html",
+    "sha256": "7996492585a5f341d520207311ce291a7e8886a76648e1f034dcc5ee1bb89c3a"
+  },
+  "items": [
+    {
+      "id": "drawer-panel",
+      "source": "requirement:menu drawer opens",
+      "target": "#drawer",
+      "state": "controlled",
+      "controls": [
+        {
+          "selector": "#menu-btn",
+          "kind": "toggle"
+        }
+      ]
+    },
+    {
+      "id": "promo-video",
+      "source": "requirement:promo video autoplays",
+      "unmapped": true,
+      "next_action": "no video element in markup; confirm requirement or add target selector"
+    }
+  ]
+}

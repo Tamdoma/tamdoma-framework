@@ -3,7 +3,7 @@
  *
  * Six-stage spine from the design's stage table. A stage whose owner leaves
  * have not merged is a test.todo naming those owners: reported blocked, never
- * passed. Stage 4 has one case per lane; only the satellite lane is real here.
+ * passed. Stage 4 has real landing and satellite cases.
  *
  * Stage 4 satellite lane: replays one real write-satellite-batch run recorded
  * under fixtures/client-voice-spine/satellite-write/recording/ (claude-sonnet-5-5,
@@ -19,6 +19,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, describe, expect, test } from 'bun:test';
+import { caseDir, childEntries, PROJECT_REL, readText, recordedSession, tierOf } from './fixtures/client-voice-spine/replay';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
@@ -292,7 +293,6 @@ describe('stage 3: prep', () => {
 
 describe('stage 4: write', () => {
   test.todo('stage 4 write, website lane: blocked until website-writing-brief merge');
-  test.todo('stage 4 write, landing lane: blocked until landing-writing-brief merge');
   test.todo('stage 4 write, pitch lane: blocked until pitch-writing-brief merge');
 
   describe('satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed)', () => {
@@ -400,4 +400,94 @@ describe('stage 5: review', () => {
 
 describe('stage 6: verify', () => {
   test.todo('stage 6 verify: blocked until copy-gates-cleanup merge');
+});
+
+const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
+const VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
+
+// Same token list as landing-writer-context.test.ts, applied to the recorded child transcript.
+const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const pathTokens: string[] = ['joanna-wiebe-methodology', 'framework/rule-of-one', 'validation/rule-of-one', 'validation/seven-sweeps'];
+const wordTokens: string[] = [
+  'SPO', 'Trojan Horse', 'Russian Doll', 'Citation Nugget', 'Entity Anchoring', 'Bursty',
+  'Token Proximity', 'Simulated Specificity', 'Double Duty', 'vectorized', '12 principles',
+  'Rule of One', 'Sweep', 'PAS', 'Even If', 'I Want To', 'twist the knife', 'best friend',
+];
+const forbidden: { label: string; pattern: RegExp }[] = [
+  ...pathTokens.map((t) => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') })),
+  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, 'i') })),
+  { label: 'word cap', pattern: /\b\d+(\s*[-–]\s*\d+)?\s+words?\b/i },
+];
+
+const happy: string = caseDir('happy');
+const projectDir: string = path.join(happy, PROJECT_REL);
+const prep = recordedSession('happy', '01-copy-prep');
+const execution = recordedSession('happy', '02-copy-execution');
+const verify = recordedSession('happy', '03-copy-verify');
+
+// Level-2 sections of landing-page.md as [heading, body].
+function pageSections(page: string): [string, string][] {
+  return page
+    .split(/^## /m)
+    .slice(1)
+    .map((chunk): [string, string] => {
+      const [heading, ...body] = chunk.split('\n');
+      return [heading.trim(), body.join('\n').trim()];
+    });
+}
+
+describe('stage 4 write, landing (replayed)', () => {
+  test('checkChildTier passes on every recorded dispatch at its declared pin', () => {
+    expect(prep.expectedChild).toEqual(WRITER_PIN);
+    expect(execution.expectedChild).toEqual(WRITER_PIN);
+    expect(verify.expectedChild).toEqual(VERIFY_PIN);
+    for (const rec of [prep, execution, verify]) {
+      expect(rec.session.dispatches.length).toBe(1);
+      expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+    }
+  });
+
+  test('copy-execution child transcript carries no formula stock', () => {
+    // Attachment entries are harness context (global CLAUDE.md, the skill list, tool schemas), not the writer's own context.
+    const text: string = childEntries(execution)
+      .filter((entry) => entry.type !== 'attachment')
+      .map((entry) => JSON.stringify(entry))
+      .join('\n');
+    const leaks: string[] = forbidden.flatMap(({ label, pattern }) => {
+      const match = pattern.exec(text);
+      return match ? [`"${label}" in copy-execution transcript: "${match[0]}"`] : [];
+    });
+    expect(childEntries(execution).length).toBeGreaterThan(0);
+    expect(leaks).toEqual([]);
+  });
+
+  const sequence: string = readText(projectDir, 'prep/section-sequence.md');
+  const sequenceNames: string[] = [...sequence.matchAll(/^\d+\.\s+\*\*([^*]+)\*\*/gm)].map((m) => m[1].trim());
+  const sections = pageSections(readText(projectDir, 'landing-page.md'));
+
+  test('every section in section-sequence.md has real copy in landing-page.md', () => {
+    expect(sequenceNames.length).toBeGreaterThan(0);
+    // The page opens with the sequence in order. Extra sections after it (final CTA, footer) are allowed.
+    expect(sections.length).toBeGreaterThanOrEqual(sequenceNames.length);
+    for (const [i, name] of sequenceNames.entries()) {
+      const [heading, body] = sections[i];
+      expect(body.length, `section ${name} (page heading "${heading}") is blank`).toBeGreaterThan(40);
+      // A bracketed prompt such as [Insert benefit]. Markdown links are followed by "(".
+      expect(body, `section ${name} has placeholder text`).not.toMatch(/\[[^\]]*\](?!\()/);
+    }
+  });
+
+  test('hero Page Title differs from the Headline', () => {
+    const hero: string = sections[0][1];
+    const field = (label: string): string => new RegExp(`^\\*\\*${label}:\\*\\*\\s*(.+)$`, 'm').exec(hero)?.[1].trim() ?? '';
+    expect(field('Page Title')).not.toBe('');
+    expect(field('Headline')).not.toBe('');
+    expect(field('Page Title')).not.toBe(field('Headline'));
+  });
+
+  test('copy-verify log reports PASS', () => {
+    const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-08-month-end-close-review-copy-verify.md');
+    expect(log).toMatch(/Verdict:?\s*PASS/);
+    expect(verify.returnText.trimStart()).toMatch(/^PASS/);
+  });
 });

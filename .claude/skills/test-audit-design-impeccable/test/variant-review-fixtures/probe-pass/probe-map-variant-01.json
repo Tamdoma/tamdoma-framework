@@ -1,0 +1,15 @@
+{
+  "schema": "motion-probe-map-v1",
+  "artifact": {
+    "path": "variant-01-reveal.html",
+    "sha256": "de4c7fcabaaabbe1dea779199ac7b2ad49c2aead6fa73f7ffd95db152c701c93"
+  },
+  "items": [
+    {
+      "id": "reveal-section",
+      "source": "section_id:reveal",
+      "target": "#reveal",
+      "state": "scrolled"
+    }
+  ]
+}

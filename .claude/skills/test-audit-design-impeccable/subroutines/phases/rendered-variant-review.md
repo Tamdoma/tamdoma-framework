@@ -65,6 +65,31 @@ The script reviews the active set — the declared plan's variants, or only the 
 
 When the script exits non-zero with `BROWSER_UNAVAILABLE`, end `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` with no findings.json, no emit, and no repairs file written. Missing browser evidence is never a pass.
 
+### Step 1.5: Probe
+
+The measure step covers what the page does on its own; the probe covers what the page must do in response to the user. Before judging, author one probe map per artifact in the active set at `[output_path]/_variant-review/probe-map-variant-NN.json` (schema `motion-probe-map-v1`):
+
+```json
+{
+  "schema": "motion-probe-map-v1",
+  "artifact": { "path": "variant-NN-<slug>.html", "sha256": "<sha256 of the artifact file bytes>" },
+  "items": [
+    {
+      "id": "short-id",
+      "source": "section_id:<id> | <hard_requirement id> | <verbatim content quote>",
+      "target": "<CSS selector of the element that must become visible>",
+      "state": "initial | scrolled | controlled",
+      "controls": [{ "selector": "<button/link selector>", "kind": "toggle | modal", "close": "<optional close selector>" }]
+    },
+    { "id": "short-id", "source": "...", "unmapped": true, "next_action": "what an operator must do" }
+  ]
+}
+```
+
+Inventory comes from the variant's own markup plus the plan's `section_ids`, `hard_requirements`, and content requirements: every element that is hidden until a scroll, click, or other interaction is a probe item. `initial` = visible on load; `scrolled` = visible only after scrolling; `controlled` = visible only after a mapped control runs (toggle for accordions/drawers/menus, modal for dialogs). If a required motion target cannot be expressed as a selector, map it as `unmapped: true` with a concrete `next_action`; unmapped items record `unknown` and never count as pass evidence.
+
+Then rerun the Step 1 command — it reruns measure plus probe in one pass — and read `variant-NN-probe.json` beside `variant-NN.json`. A single-artifact review without a probe map leaves the motion requirement unevidenced: treat that like `PLAN_REQUIREMENTS_MISSING`, never a vacuous pass. The probe records statuses only (`visible | not_visible | control_no_effect | unknown`); judgment stays here. Probe coverage is declared reveals and mapped widgets only — undeclared motion the agent did not map is not probed.
+
 ### Step 2: Judge P1 (functional, per variant)
 
 Judge each variant from its `variant-NN.json` at both viewports. Inspect the screenshots and the variant HTML source when the measured fields are not enough for a judgment.
@@ -84,6 +109,8 @@ P1 fails a variant on any of:
 - `root_absolute_refs` non-empty (paths that break under the Lens prefix).
 - `structure_signature.section_order` missing a `section_ids` entry the plan requires, or a `hard_requirements` entry visibly unmet in the rendered page.
 - `motion_observed` empty when the variant's brief promises signature motion.
+- A `probe`-recorded item that must be visible in its reachable state (`scrolled`, `controlled`, or `initial` as the map declares) but records `not_visible` — for example a scroll reveal that never appears or a drawer that stays hidden after its control runs.
+- A probe item recording `control_no_effect` or `unknown`. These are judged, never silently passed; name them in the variant's findings items (an `unmapped` item with an actionable `next_action` is a coverage gap to record, not an automatic P1 fail; a `control_no_effect` on a required control is a P1 fail).
 
 ### Step 2b: Judge landing (only when the plan has `meta.landing: true`)
 
@@ -128,14 +155,15 @@ Write `[output_path]/_variant-review/summary.json`:
       "p1": "pass|fail",
       "p2": "distinct|converged|not_applicable",
       "repair": "none|pending|repaired|halted",
-      "evidence": "[output_path]/_variant-review/variant-NN.json"
+      "evidence": "[output_path]/_variant-review/variant-NN.json",
+      "probe": "variant-NN-probe.json | null"
     }
   ],
   "recheck": { "repaired": null, "p1": [], "p2": [] }
 }
 ```
 
-`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `accepted` is true only when every variant has `p1: pass` and `p2` is not `converged` (`distinct` on a multi-artifact set, `not_applicable` on a single-artifact set). A variant awaiting repair is `repair: pending`.
+`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `probe` is the probe record filename from the variant's `motion_probe` evidence field, or `null` when no probe map was authored. `accepted` is true only when every variant has `p1: pass` and `p2` is not `converged` (`distinct` on a multi-artifact set, `not_applicable` on a single-artifact set). A variant awaiting repair is `repair: pending`.
 
 Validate the written summary with `bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --summary [output_path]/_variant-review/summary.json`; a non-zero exit means the summary violates the state rules and must be corrected before the verdict stands.
 

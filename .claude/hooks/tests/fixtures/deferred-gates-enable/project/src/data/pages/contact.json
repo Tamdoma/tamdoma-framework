@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Contact"
+  },
+  "title": "Contact",
+  "sections": {
+    "main": {
+      "sectionId": "main",
+      "parseStatus": "structured",
+      "component": "comp-contact-section",
+      "blocks": [],
+      "heading": "Reach us",
+      "body": "Call or message any time."
+    }
+  }
+}

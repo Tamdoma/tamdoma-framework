@@ -3,7 +3,7 @@ name: targeted/apply-change
 parent_skill: write-draft-landing-copy
 version: "1.0.0"
 description: |
-  Focused modification to existing landing-page copy artifacts without rerunning the full VOC, Rule of One, section, or validation workflow.
+  Focused modification to existing landing-page copy artifacts without rerunning prep or section writing.
 inputs:
   required:
     - key: landing_copy_path
@@ -21,7 +21,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 ## Domain Notes
 
-- Load the shared Copyhackers methodology library.
+- Follow the Writer brief in SKILL.md.
 - Read `_principles/principles-write.md` before editing.
-- Preserve the Rule of One, CTA goal, and wireframe section contract.
+- Preserve the one offer, audience, CTA goal and wireframe section contract.
 - Do not introduce a competing offer, audience, or primary action.

@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+<style>
+[data-animate] { opacity: 0; transition: opacity .2s; }
+[data-animate].motion-visible { opacity: 1; }
+</style>
+<script type="application/json" id="font-delivery">{"fonts": ["Inter var"], "note": "data block, never parsed as JS"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article"}</script>
+</head>
+<body>
+<section data-animate>Revealed content</section>
+<script>
+document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));
+</script>
+</body>
+</html>

@@ -25,7 +25,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -40,6 +40,7 @@ import {
 } from '../../../_shared/libraries/page-measure.mjs';
 import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
 import { disallowedFiles } from './lib/disallowed-assets.mjs';
+import { assertMapBinding, runMotionProbe } from './lib/motion-probe.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..', '..');
@@ -95,9 +96,13 @@ function stemOf(file) {
   return m ? m[0] : basename(file).replace(/\.html$/i, '');
 }
 
+function variantUrl(serverPort, file) {
+  return 'http://127.0.0.1:' + serverPort + '/' + file.split('/').map(encodeURIComponent).join('/');
+}
+
 async function reviewVariant(browser, serverPort, requests, variantsDir, file, outDir, plan) {
   const stem = stemOf(file);
-  const url = 'http://127.0.0.1:' + serverPort + '/' + file.split('/').map(encodeURIComponent).join('/');
+  const url = variantUrl(serverPort, file);
   const requestBase = requests.length;
   const captures = {};
   for (const width of VIEWPORTS) {
@@ -196,6 +201,21 @@ async function run(variantsDir, planPath, outDir, statePath) {
       }
       const result = await reviewVariant(
         browser, started.port, started.requests, variantsDir, artifact.path, outDir, plan);
+      // Probe stage: a probe-map-<stem>.json the reviewing agent wrote into
+      // --out during the measure window drives the recorded motion probe.
+      // Malformed map JSON or an artifact identity mismatch is fail-closed:
+      // the error propagates and the run dies, leaving earlier evidence.
+      const mapPath = join(outDir, 'probe-map-' + stem + '.json');
+      if (existsSync(mapPath)) {
+        const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+        assertMapBinding(map, artifact.path, join(variantsDir, artifact.path));
+        const probe = await runMotionProbe(browser, variantUrl(started.port, artifact.path), map);
+        const probeName = stem + '-probe.json';
+        writeFileSync(join(outDir, probeName), JSON.stringify(probe, null, 2) + '\n');
+        result.motion_probe = probeName;
+      } else {
+        result.motion_probe = null;
+      }
       writeFileSync(join(outDir, stem + '.json'), JSON.stringify(result, null, 2) + '\n');
     }
     process.stdout.write('reviewed ' + artifacts.length + ' variant(s) -> ' + outDir + '\n');
@@ -227,6 +247,7 @@ const SELF_TEST_CASES = [
       if (json.industry_frame !== 'local-business') errs.push('industry_frame not copied');
       if (JSON.stringify(json.structure_signature.section_order) !== JSON.stringify(['hero', 'services', 'contact'])) errs.push('section_order wrong');
       if (json.focus_order.length < 2) errs.push('focus_order too short');
+      if (json.motion_probe !== null) errs.push('motion_probe must be null without a probe map');
       return errs;
     },
   },
@@ -289,6 +310,81 @@ const SELF_TEST_CASES = [
       const errs = [];
       if (!existsSync(join(outDir, 'variant-01-360.png'))) errs.push('missing 360 png');
       if (readdirSync(outDir).some((f) => f.startsWith('extra-scratch'))) errs.push('stray html was reviewed');
+      return errs;
+    },
+  },
+  // Probe cases: each fixture dir carries probe-map-variant-01.json beside
+  // its variant page; seed copies it into --out before the run so the probe
+  // stage picks it up exactly as an agent-authored map would be.
+  {
+    name: 'probe-pass',
+    seed(outDir) {
+      copyFileSync(
+        join(FIXTURES_DIR, 'probe-pass', 'probe-map-variant-01.json'),
+        join(outDir, 'probe-map-variant-01.json'));
+    },
+    check(json, outDir) {
+      const errs = [];
+      if (json.motion_probe !== 'variant-01-probe.json') errs.push('motion_probe=' + json.motion_probe);
+      const probePath = join(outDir, 'variant-01-probe.json');
+      if (json.motion_probe !== null && !existsSync(probePath)) { errs.push('probe record missing'); return errs; }
+      if (errs.length > 0) return errs;
+      const probe = JSON.parse(readFileSync(probePath, 'utf8'));
+      if (probe.schema !== 'motion-probe-v1') errs.push('probe schema=' + probe.schema);
+      if (probe.artifact.path !== 'variant-01-reveal.html') errs.push('probe artifact.path=' + probe.artifact.path);
+      const item = probe.items.find((i) => i.id === 'reveal-section');
+      if (!item) errs.push('reveal-section item missing');
+      else {
+        if (item.status !== 'visible') errs.push('status=' + item.status);
+        if (item.checks?.before?.visible !== false) errs.push('before.visible not false');
+        if (item.checks?.after?.visible !== true) errs.push('after.visible not true');
+        if (item.loads?.js_off !== 'not_visible') errs.push('loads.js_off=' + item.loads?.js_off);
+        if (item.loads?.reduced_motion !== 'visible') errs.push('loads.reduced_motion=' + item.loads?.reduced_motion);
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'probe-no-effect',
+    seed(outDir) {
+      copyFileSync(
+        join(FIXTURES_DIR, 'probe-no-effect', 'probe-map-variant-01.json'),
+        join(outDir, 'probe-map-variant-01.json'));
+    },
+    check(json, outDir) {
+      const errs = [];
+      if (json.motion_probe !== 'variant-01-probe.json') errs.push('motion_probe=' + json.motion_probe);
+      const probe = JSON.parse(readFileSync(join(outDir, 'variant-01-probe.json'), 'utf8'));
+      const item = probe.items.find((i) => i.id === 'hidden-panel');
+      if (!item) errs.push('hidden-panel item missing');
+      else {
+        if (item.status !== 'control_no_effect') errs.push('status=' + item.status);
+        if (item.controls?.[0]?.effect !== false) errs.push('control effect not false');
+        if (item.checks?.after?.visible !== false) errs.push('after.visible not false');
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'probe-unmapped',
+    seed(outDir) {
+      copyFileSync(
+        join(FIXTURES_DIR, 'probe-unmapped', 'probe-map-variant-01.json'),
+        join(outDir, 'probe-map-variant-01.json'));
+    },
+    check(json, outDir) {
+      const errs = [];
+      const probe = JSON.parse(readFileSync(join(outDir, 'variant-01-probe.json'), 'utf8'));
+      const mapped = probe.items.find((i) => i.id === 'acc-panel');
+      const unmapped = probe.items.find((i) => i.id === 'promo-video');
+      if (mapped?.status !== 'visible') errs.push('acc-panel status=' + mapped?.status);
+      if (!unmapped) errs.push('promo-video item missing');
+      else {
+        if (unmapped.status !== 'unknown') errs.push('unmapped status=' + unmapped.status);
+        if (unmapped.next_action !== 'no video element in markup; confirm requirement or add target selector') {
+          errs.push('next_action=' + unmapped.next_action);
+        }
+      }
       return errs;
     },
   },
@@ -385,6 +481,7 @@ async function runSelfTestCase(c, noState) {
   const caseDir = c.setup ? c.setup() : (c.dir ?? join(FIXTURES_DIR, c.name));
   const outDir = join(SELF_TEST_OUT, c.name);
   rmSync(outDir, { recursive: true, force: true });
+  if (c.seed) { mkdirSync(outDir, { recursive: true }); c.seed(outDir); }
   try {
     const r = await runCaseChild([fileURLToPath(import.meta.url),
       '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],

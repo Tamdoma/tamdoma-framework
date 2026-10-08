@@ -1,0 +1,7 @@
+{
+  "verdict": "acceptable",
+  "reasons": [
+    "reviews-strip: visible after scroll, no P1 failure",
+    "quote-drawer: visible after #faq-toggle, control had effect, no P1 failure"
+  ]
+}

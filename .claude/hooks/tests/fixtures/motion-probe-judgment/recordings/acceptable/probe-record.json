@@ -1,0 +1,116 @@
+{
+  "schema": "motion-probe-v1",
+  "artifact": {
+    "path": "acceptable.html",
+    "sha256": "0eebb509cc024f5a0c904e35ed03cf28493f51221481b1d1e2eabfbc160a2d3c"
+  },
+  "items": [
+    {
+      "id": "reviews-strip",
+      "source": "Neighbors on our work",
+      "status": "visible",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 345,
+            "h": 290.8125,
+            "top": 1960.8125,
+            "left": 0
+          },
+          "in_viewport": false,
+          "scroll_y": 0,
+          "visible": false
+        },
+        "after": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 345,
+            "h": 290.8125,
+            "top": 321.8125,
+            "left": 0
+          },
+          "in_viewport": true,
+          "scroll_y": 1639,
+          "visible": true
+        }
+      },
+      "controls": [],
+      "loads": {
+        "initial": "not_visible",
+        "reduced_motion": "visible",
+        "js_off": "visible"
+      }
+    },
+    {
+      "id": "quote-drawer",
+      "source": "More reviews and our warranty terms",
+      "status": "visible",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": false,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 287,
+            "h": 128,
+            "top": 2226.625,
+            "left": 29
+          },
+          "in_viewport": false,
+          "scroll_y": 0,
+          "visible": false
+        },
+        "after": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 287,
+            "h": 128,
+            "top": 443.625,
+            "left": 29
+          },
+          "in_viewport": true,
+          "scroll_y": 1783,
+          "visible": true
+        }
+      },
+      "controls": [
+        {
+          "selector": "#faq-toggle",
+          "kind": "toggle",
+          "clicked": true,
+          "effect": true,
+          "aria_expanded_before": null,
+          "aria_expanded_after": null
+        }
+      ],
+      "loads": {
+        "initial": "not_visible",
+        "reduced_motion": "visible",
+        "js_off": "visible"
+      }
+    }
+  ]
+}

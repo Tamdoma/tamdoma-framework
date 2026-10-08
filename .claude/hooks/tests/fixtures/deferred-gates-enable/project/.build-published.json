@@ -1,0 +1,16 @@
+{
+  "site": "https://example.com",
+  "base": "/",
+  "format": "directory",
+  "trailing_slash": "always",
+  "built_root": "build",
+  "build_id": "deferred-gates-fixture",
+  "built_at": "2026-01-01T00:00:00.000Z",
+  "routes": [
+    "/",
+    "/404",
+    "/about",
+    "/contact",
+    "/noindex"
+  ]
+}

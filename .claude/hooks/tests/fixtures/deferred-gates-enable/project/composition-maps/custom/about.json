@@ -1,0 +1,1 @@
+{"$schema": "composition-v1", "page": "/about", "pageType": "CUSTOM", "title": "About", "sections": [{"order": 1, "component": "comp-content-section", "variant": "base", "content_source": "main"}]}

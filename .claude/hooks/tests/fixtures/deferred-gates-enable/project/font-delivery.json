@@ -1,0 +1,16 @@
+{
+  "assets_root": "public/fonts",
+  "fonts": [{
+    "family": "system-ui",
+    "roles": ["ui"],
+    "faces": [{"weight_min": 400, "weight_max": 400, "style": "normal"}],
+    "variable_axes": [],
+    "language_coverage": [],
+    "source": "system",
+    "files": [],
+    "embed_url": null,
+    "license_evidence": "",
+    "access": {"status": "not-needed", "evidence": "", "owner": "operator"},
+    "chosen_by": "variant"
+  }]
+}

@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Home"
+  },
+  "title": "Home",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-section",
+      "blocks": [],
+      "heading": "Example Plumbing Co",
+      "body": "Full-service plumbing across the metro area."
+    },
+    "main": {
+      "sectionId": "main",
+      "parseStatus": "structured",
+      "component": "comp-content-section",
+      "heading": "Why call us",
+      "body": "Licensed plumbers answer around the clock.",
+      "blocks": []
+    }
+  }
+}

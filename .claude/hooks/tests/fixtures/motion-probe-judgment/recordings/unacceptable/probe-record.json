@@ -1,0 +1,116 @@
+{
+  "schema": "motion-probe-v1",
+  "artifact": {
+    "path": "unacceptable.html",
+    "sha256": "9f0a284d1af4634b958bbd60f3fb5f368569c67c965b0e020436f2fc2ebab996"
+  },
+  "items": [
+    {
+      "id": "hero-headline",
+      "source": "Simple pricing, no surprises",
+      "status": "visible",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 313,
+            "h": 96,
+            "top": 81,
+            "left": 16
+          },
+          "in_viewport": true,
+          "scroll_y": 0,
+          "visible": true
+        },
+        "after": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 313,
+            "h": 96,
+            "top": 81,
+            "left": 16
+          },
+          "in_viewport": true,
+          "scroll_y": 0,
+          "visible": true
+        }
+      },
+      "controls": [],
+      "loads": {
+        "initial": "visible",
+        "reduced_motion": "visible",
+        "js_off": "visible"
+      }
+    },
+    {
+      "id": "pricing-table",
+      "source": "Tap below to open the full comparison table with per-visit pricing.",
+      "status": "control_no_effect",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": false,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": "div#pricing-wrap[display:none]",
+          "rect": {
+            "w": 0,
+            "h": 0,
+            "top": 0,
+            "left": 0
+          },
+          "in_viewport": false,
+          "scroll_y": 0,
+          "visible": false
+        },
+        "after": {
+          "found": true,
+          "check_visibility": false,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": "div#pricing-wrap[display:none]",
+          "rect": {
+            "w": 0,
+            "h": 0,
+            "top": 0,
+            "left": 0
+          },
+          "in_viewport": false,
+          "scroll_y": 1148,
+          "visible": false
+        }
+      },
+      "controls": [
+        {
+          "selector": "#pricing-btn",
+          "kind": "toggle",
+          "clicked": true,
+          "effect": false,
+          "aria_expanded_before": null,
+          "aria_expanded_after": null
+        }
+      ],
+      "loads": {
+        "initial": "not_visible",
+        "reduced_motion": "not_visible",
+        "js_off": "not_visible"
+      }
+    }
+  ]
+}

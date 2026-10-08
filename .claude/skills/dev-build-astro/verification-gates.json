@@ -32,7 +32,6 @@
     {
       "id": "architecture-compliance",
       "routes": ["default", "build-verify", "page-assembly-finalize"],
-      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict", "--dist-root", "${dist_root}"],
@@ -69,7 +68,6 @@
     {
       "id": "sitemap-shape",
       "routes": ["default", "build-verify", "page-assembly-finalize"],
-      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-sitemap.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
@@ -106,7 +104,6 @@
     {
       "id": "consent-lifecycle",
       "routes": ["default", "build-verify", "page-assembly-finalize"],
-      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-consent-lifecycle.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
@@ -125,7 +122,6 @@
     {
       "id": "schema-conformance",
       "routes": ["default", "build-verify", "page-assembly-finalize"],
-      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-schema-conformance.js",
       "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}", "--dist-root", "${dist_root}"],

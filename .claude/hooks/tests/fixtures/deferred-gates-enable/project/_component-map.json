@@ -1,0 +1,1 @@
+{"components": {"comp-hero-section": {"astroComponent": "HeroSection"}, "comp-content-section": {"astroComponent": "ContentSection"}, "comp-contact-section": {"astroComponent": "ContactSection"}, "comp-not-found-section": {"astroComponent": "NotFoundSection"}}}
