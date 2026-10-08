@@ -17,10 +17,14 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 1. Resolve `project_path` and `dist_path`. Missing dist is a halt, not a rebuild; there is no build fallback.
 2. Enumerate every `.html` file under `dist_path` and derive its route.
 3. Walk `src/data/**/*.json`, skipping `shared/`, `_*` files, and `.ts` data modules into `skipped_files`.
-4. Collect `blocks[].content` strings recursively (under `sections`, top-level section entries, and nested entries) plus top-level `content` for SECONDARY prose pages.
-5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize.
+4. Collect `blocks[].content` strings recursively (under `sections`, top-level section entries, and nested entries) plus top-level `content` for SECONDARY prose pages. Collect typed payloads separately (see Typed Payloads): price-list items, feature-row fields, table cells, gallery captions, and scalar props.
+5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize. Typed values are matched atomically (no paragraph splitting).
 6. Pair each data file to one built route (see Pairing).
-7. PASS only when every extracted paragraph at or above the prose floor appears in its paired route's normalized HTML text.
+7. PASS only when every extracted paragraph at or above the prose floor, and every typed payload, appears in its paired route's normalized HTML text.
+
+## Typed Payloads
+
+`collectTypedValues` walks each data file for strings and finite numbers outside the prose path: item, row, cell, caption, and scalar-prop values at any depth. Skipped keys (never visible rendered text): pipeline metadata (`sectionId`, `parseStatus`, `component`, `shape`), prose-owned `content`, `heading` (not collected), link/image targets (`href`, `src`, `url`, `target`, `alt`), locators (`id`, `route`, `slug`), and the `meta`/`template`/`layout` subtrees. Each kept value becomes one typed paragraph matched by substring against the route corpus with no prose-floor skip, so short values such as `$50` still verify. Empty-after-normalization values are dropped.
 
 ## Pairing
 

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
 import { RenderCoverageHalt, type DataFile, type SkippedFile, type WriterParagraph } from './types';
@@ -96,6 +97,13 @@ function extractDataParagraphs(file: string, archetypeStems: Set<string>): Write
     paragraphs.push(...extractParagraphsFromLines(lines, file));
     lineOffset += lines.length;
   }
+  const typedValues: string[] = [];
+  collectTypedValues(value, typedValues);
+  for (const typed of typedValues) {
+    lineOffset += 1;
+    const paragraph = toTypedParagraph(typed, file, lineOffset);
+    if (paragraph !== null) paragraphs.push(paragraph);
+  }
   return paragraphs;
 }
 
@@ -139,6 +147,44 @@ function isContentReference(record: Record<string, unknown>, content: string): b
   if (!Object.prototype.hasOwnProperty.call(record, content)) return false;
   const sibling = record[content];
   return typeof sibling === 'object' && sibling !== null;
+}
+
+// Keys whose values are never visible rendered text: pipeline metadata,
+// prose-path-owned content, dropped headings (never collected), link/image
+// targets (attributes, absent from the text corpus), and the meta subtree.
+const TYPED_SKIP_KEYS = new Set([
+  'sectionId', 'parseStatus', 'component', 'shape', 'content', 'heading',
+  'href', 'src', 'url', 'target', 'id', 'route', 'slug', 'meta',
+  'template', 'layout', 'alt',
+]);
+
+function collectTypedValues(value: unknown, out: string[]): void {
+  if (typeof value === 'string') {
+    out.push(value);
+    return;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    out.push(String(value));
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectTypedValues(item, out);
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (TYPED_SKIP_KEYS.has(key)) continue;
+      collectTypedValues(child, out);
+    }
+  }
+}
+
+function toTypedParagraph(value: string, file: string, line: number): WriterParagraph | null {
+  const text = stripInlineMarkdown(stripHtmlComments(value)).replace(/\r\n/g, '\n').split('\n').join(' ').trim();
+  if (text.length === 0) return null;
+  const normalized = normalizeText(text);
+  if (normalized.length === 0) return null;
+  return { id: `${file}:${line}:typed`, file, line, text, normalized, typed: true };
 }
 
 function stripHtmlComments(text: string): string {

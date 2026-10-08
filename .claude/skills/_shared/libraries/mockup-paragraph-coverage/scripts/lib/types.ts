@@ -15,6 +15,9 @@ export interface WriterSentence {
   text: string;
   normalized: string;
   skip?: SkipMarker;
+  // Typed payload (render census only): short structured values such as
+  // prices and stats are matched even below MIN_PROSE_CHARS.
+  typed?: boolean;
 }
 
 export interface WriterFile {
