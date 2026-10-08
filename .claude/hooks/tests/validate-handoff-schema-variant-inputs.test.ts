@@ -10,6 +10,8 @@
  */
 
 import { expect, test } from 'bun:test';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import type { HandoffObject } from '../types/contracts';
 import {
   resolveEffectiveInputManifest,
@@ -153,6 +155,33 @@ test('an empty supplied brief file is refused by nonempty', () => {
     result.errors.some((error) => error.includes('supplied_briefs[0]') && error.includes('empty')),
     `expected an empty-file refusal, got: ${JSON.stringify(result.errors)}`
   ).toBe(true);
+});
+
+test('a directory supplied as a brief is refused before planning', () => {
+  const result = validateHandoffSchema(
+    makePlannerHandoff({ ...BASE_INPUTS, variant_count: 1, supplied_briefs: ['.claude/skills/design-create-mockup'] }, ['supplied_briefs']),
+    SKILL
+  );
+  expect(result.valid).toBe(false);
+  expect(result.errors.some((error: string): boolean => error.includes('supplied_briefs[0]'))).toBe(true);
+});
+
+test('an unreadable supplied brief is refused before planning', () => {
+  const directory: string = mkdtempSync(join(import.meta.dir, 'fixtures/variant-inputs-'));
+  const brief: string = join(directory, 'brief.md');
+  writeFileSync(brief, 'Operator brief');
+  chmodSync(brief, 0o000);
+  try {
+    const result = validateHandoffSchema(
+      makePlannerHandoff({ ...BASE_INPUTS, variant_count: 1, supplied_briefs: [relative(process.cwd(), brief)] }, ['supplied_briefs']),
+      SKILL
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error: string): boolean => error.includes('supplied_briefs[0]'))).toBe(true);
+  } finally {
+    chmodSync(brief, 0o600);
+    rmSync(directory, { recursive: true });
+  }
 });
 
 test('targeted apply-change handoff with a missing mockup_path is refused', () => {
