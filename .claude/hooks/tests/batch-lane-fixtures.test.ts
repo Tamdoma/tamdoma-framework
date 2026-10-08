@@ -622,8 +622,8 @@ units:
 `);
   writeFixture('sr/out/src/pages/index.astro', '<h1>Home</h1>\n');
   writeFixture('sr/out/src/pages/about.astro', '<h1>About</h1>\n');
-  writeFixture('sr/repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-sr.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('sr/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -641,7 +641,7 @@ repairs:
   - img-alt-missing
 `);
   const dir = path.join(fixtureRoot, 'sr/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/sr/repairs.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sr.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
   expect(r.code === 0, 'dev-assemble-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
   const byId = new Map(items.map((u) => [u.unit_id as string, u.schema_facts]));
@@ -660,8 +660,8 @@ units:
   status: pending
 `);
   writeFixture('sx/out/src/pages/index.astro', '<h1>Home</h1>\n');
-  writeFixture('sx/repairs.yaml', `blueprint: test-blueprint
-output_dir: out
+  writeFixture('gate-fixture-1/repairs-sx.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('sx/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -673,7 +673,7 @@ repairs:
   - SCHEMA_RESIDUAL_TOKEN
 `);
   const dir = path.join(fixtureRoot, 'sx/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/sx/repairs.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sx.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
   expect(r.code === 1, 'repair with a SCHEMA_ finding and no schema_facts must exit 1: ' + r.stdout).toBe(true);
   expect(r.stderr.includes('SCHEMA_FACTS_MISSING:homepage'), 'stderr names the unit: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);

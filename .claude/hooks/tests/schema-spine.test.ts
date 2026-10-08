@@ -534,7 +534,9 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
     const gateDir = path.join(dir, 'gate');
     fs.mkdirSync(gateDir, { recursive: true });
     const findingsPath = path.join(gateDir, 'findings.json');
-    const repairsPath = path.join(gateDir, 'repairs.json');
+    const runDir = path.join(gateDir, gateId);
+    fs.mkdirSync(runDir, { recursive: true });
+    const repairsPath = path.join(runDir, 'repairs.json');
     fs.writeFileSync(findingsPath, JSON.stringify({
       route: 'development-render-verify',
       verdict: 'fail',
@@ -549,7 +551,7 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
         items: findings,
       }],
     }, null, 2) + '\n');
-    fs.writeFileSync(path.join(gateDir, 'log.md'), '# gate run\n\n## Summary\nChecked schema conformance.\n');
+    fs.writeFileSync(path.join(gateDir, 'log.md'), '---\nskill: development-render-verify\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nChecked schema conformance.\n\nCoverage: complete\n');
     fs.writeFileSync(path.join(gateDir, 'gate-handoff.json'), JSON.stringify({
       $schema: 'handoff-v1', id: gateId,
       outputs: { log_path: repoRel(path.join(gateDir, 'log.md')) },
