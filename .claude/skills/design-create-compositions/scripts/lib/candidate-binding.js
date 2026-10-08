@@ -360,15 +360,17 @@ function normalizeRouteValue(route) {
   return normalized.length === 0 ? '/' : normalized;
 }
 
-// Allowed ref values: no javascript:/data:/.. segments, no external URLs;
+// Allowed ref values: no javascript:/data:/.. segments or protocol-relative URLs;
 // internal links must normalize onto page.routes; media values must live
 // under /.spec/ or /public/.
 function refValueResolves(value, media, routes) {
   const text = String(value).trim();
   if (/^(javascript|data):/i.test(text)) return false;
   if (/(^|\/)\.\.(\/|$)/.test(text)) return false;
-  if (/^\/\//.test(text) || /^[a-z][a-z0-9+.-]*:\/\//i.test(text)) return false;
+  if (/^\/\//.test(text)) return false;
   if (media) return text.startsWith('/.spec/') || text.startsWith('/public/');
+  if (/^https?:\/\//i.test(text)) return URL.canParse(text);
+  if (/^(tel|mailto|sms):\S+$/i.test(text)) return true;
   if (EXTERNAL_SCHEME.test(text)) return false;
   if (text.startsWith('#')) return text.length > 1;
   if (!text.startsWith('/')) return false;
