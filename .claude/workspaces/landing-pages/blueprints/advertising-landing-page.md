@@ -1082,7 +1082,6 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - `landing-page.md` exists
 - `landing-page-variants.md` exists
 - `disclaimer.md` and `privacy-policy.md` exist
-- Rule of One and Seven Sweeps validation completed
 
 **Failure action:** retry
 
