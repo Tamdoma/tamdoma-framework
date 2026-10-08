@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-08T05:30:30.801Z",
+  "_generated": "2026-10-08T05:30:30.954Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
@@ -261,10 +261,10 @@
     "tests/context-paging-walk.test.ts": "2de594ab388cd1237fd6e3f8865a9ab9bdde69b579ccfc4383f2f486b39661d9",
     "tests/slot-render.test.ts": "17d5df9ffb49d2d2a0f91bd419c0fed84835c227587b7569f3f67a24644b205f",
     "tests/validate-parallel-execution.test.ts": "d7d4ed043c5df80c7904bf18974e13ecb35ddc5feec78d8d4a3e82657a431c7b",
-    "tests/check-shape-inline-trace.test.ts": "11e76b5ab2ada4a27ff1f08d432fcf7f595ef7d778eb9b39d3115d0a3f386633",
     "tests/skill-effort-pins.test.ts": "6a4a574330f1817e3248a8f65f932d6dbcc1828f201200001c3de851c5bd4236",
     "tests/validate-phase-sequence.test.ts": "56f898078d08b85172a88ac102d6410315897a24afa452872bcec7357d84d3fb",
     "tests/validate-handoff-schema.test.ts": "967c502dc7214129bbd1ea2a0395cb39178af426c39183929e366bd7cd3524d1",
+    "tests/check-shape-inline-trace.test.ts": "8e35205ba02fef85841e3ce36f1e8c49ec3adc7e8134d6ee30257cade3aefc85",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",

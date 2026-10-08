@@ -35,6 +35,7 @@ import {
   countWritesToPath,
   readTranscriptEntries,
   skillPinFromFile,
+  skillSourceTree,
   summarizeSampleList,
   type ShapeInlineExtension,
 } from './check-shape-inline-trace';
@@ -324,6 +325,7 @@ async function main(): Promise<void> {
 
   const extension: ShapeInlineExtension = {
     fixture: 'stem-sampling',
+    source_skill_tree: skillSourceTree(head),
     capture_command: session.argv,
     claude_version: claudeVersion,
     captured_at: nowIso,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * CHECK SHAPE INLINE TRACE - verifies a shape-inline trace receipt against the
- * D8/D9 condition set: live HEAD match, receipt shape, exactly one Skill
+ * D8/D9 condition set: captured skill tree match, receipt shape, exactly one Skill
  * dispatch naming design-create-components, zero dispatches to the retired
  * design-shape-extraction-batch worker, zero child tool_use naming
  * compute-batch-assignments or writing _batch-assignments.yaml, a replayed
@@ -24,6 +24,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
+import { execFileSync } from 'child_process';
 import {
   checkChildTier,
   type SkillDispatchRecord,
@@ -36,6 +37,7 @@ import { defaultRoot } from './shared-utils';
 
 export interface ShapeInlineExtension {
   fixture: 'stem-sampling';
+  source_skill_tree: string;
   capture_command: string[];           // recorded argv verbatim
   claude_version: string;              // recorded at run time
   captured_at: string;                 // ISO UTC
@@ -83,46 +85,8 @@ export function readTranscriptEntries(filePath: string): TranscriptEntry[] {
     .map((line) => JSON.parse(line) as TranscriptEntry);
 }
 
-function liveHead(): string {
-  const proc = Bun.spawnSync(['git', '-C', defaultRoot(), 'rev-parse', 'HEAD'], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (proc.exitCode !== 0) {
-    console.error('check-shape-inline-trace: git rev-parse HEAD failed: ' + proc.stderr.toString().trim());
-    process.exit(2);
-  }
-  return proc.stdout.toString().trim();
-}
-
-function isAncestor(revision: string): boolean {
-  const proc = Bun.spawnSync(['git', '-C', defaultRoot(), 'merge-base', '--is-ancestor', revision, 'HEAD'], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  return proc.exitCode === 0;
-}
-
-// Tree hash of <commit>:<path>, or null when the commit/path pair does not
-// resolve in this object store.
-function subtreeHash(commit: string, dir: string): string | null {
-  const proc = Bun.spawnSync(['git', '-C', defaultRoot(), 'ls-tree', commit, '--', dir], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (proc.exitCode !== 0) return null;
-  const line = proc.stdout.toString().trim();
-  const match = line.match(/^\d+\s+tree\s+([0-9a-f]{40})\t/);
-  return match ? match[1] : null;
-}
-
-const RECORDED_SKILL_DIR = '.claude/skills/' + SKILL_NAME;
-
-function sourceBindingValid(sourceRevision: string): boolean {
-  if (sourceRevision === liveHead() || isAncestor(sourceRevision)) return true;
-  const recordedTree = subtreeHash(sourceRevision, RECORDED_SKILL_DIR);
-  const headTree = subtreeHash('HEAD', RECORDED_SKILL_DIR);
-  return recordedTree !== null && recordedTree === headTree;
+export function skillSourceTree(revision: string): string {
+  return execFileSync('git', ['-C', defaultRoot(), 'rev-parse', revision + ':.claude/skills/' + SKILL_NAME], { encoding: 'utf8' }).trim();
 }
 
 // Receipt paths are receipt-relative (committed fixture) or absolute (live run
@@ -136,7 +100,9 @@ function checkShape(receipt: Receipt): CheckResult | null {
   if (!receipt.sessions || !receipt.gates || !ext) return fail('shape-invalid');
   if (receipt.sessions.length !== 1) return fail('shape-invalid');
   if (receipt.gates.length !== 0) return fail('shape-invalid');
+  if (typeof receipt.source_revision !== 'string' || !/^[0-9a-f]{40}$/.test(receipt.source_revision)) return fail('shape-invalid');
   if (ext.fixture !== 'stem-sampling') return fail('shape-invalid');
+  if (typeof ext.source_skill_tree !== 'string' || !/^[0-9a-f]{40}$/.test(ext.source_skill_tree)) return fail('shape-invalid');
   if (!Array.isArray(ext.capture_command) || ext.capture_command.length === 0) return fail('shape-invalid');
   if (typeof ext.claude_version !== 'string' || ext.claude_version === '') return fail('shape-invalid');
   if (typeof ext.captured_at !== 'string' || ext.captured_at === '') return fail('shape-invalid');
@@ -288,19 +254,10 @@ function checkOutputArtifacts(receipt: Receipt, receiptDir: string): CheckResult
 }
 
 export function checkShapeInlineTrace(receipt: Receipt, receiptDir: string): CheckResult {
-  // A committed receipt binds to the skill source it recorded, not to commit
-  // identity: a merge rebase rewrites every commit SHA on the branch, so a
-  // literal revision/ancestor pin can never survive the required solo merge.
-  // `git ls-tree` at the recorded commit and at HEAD yields identical subtree
-  // hashes whenever the skill source under test is unchanged — which is the
-  // invariant that makes the recording valid evidence. A rebase that actually
-  // changes the skill source produces a different tree hash and still fails.
-  if (!sourceBindingValid(receipt.source_revision)) {
-    return fail('revision-mismatch');
-  }
-
   const shape = checkShape(receipt);
   if (shape) return shape;
+
+  if (receipt.extension.source_skill_tree !== skillSourceTree('HEAD')) return fail('revision-mismatch');
 
   const dispatches = receipt.sessions.flatMap((session) => session.dispatches);
   if (dispatches.some((dispatch) => dispatch.skill === RETIRED_WORKER)) return fail('batch-skill-dispatch');
