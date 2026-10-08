@@ -29,18 +29,26 @@ import type {
   EvidenceMeta
 } from '../infrastructure/effort-evidence';
 import {
+  buildSignalOrigin,
   clearEffortFailure,
   isSlotSkillName,
   readHookState,
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
+  signalOriginRetired,
   takeDeferredProgression,
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
+
+// Untyped require: active-set sits under skills/_shared/scripts, outside the
+// hooks tsconfig's checked set.
+const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
+  readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
+};
 
 function readEvidenceRecords(filePath: string): EffortEvidenceRecord[] {
   let content: string;
@@ -131,15 +139,18 @@ function rebuildRecord(record: EffortEvidenceRecord): EffortEvidenceRecord | nul
   return next;
 }
 
-function writeFailure(dispatchId: string, skill: string, handoffPath: string | null, record: EffortEvidenceRecord): void {
+export function writeFailure(dispatchId: string, skill: string, handoffPath: string | null, record: EffortEvidenceRecord): void {
   if (record.status !== 'mismatch') return;
+  const origin = handoffPath !== null && handoffPath !== ''
+    ? buildSignalOrigin(resolveDispatchByWindowKey(normalizeRepoRelative(handoffPath)), parseHandoff(handoffPath), handoffPath)
+    : null;
   setEffortFailure(dispatchId, {
     skill,
     phase: phaseOf(handoffPath),
     handoff_path: handoffPath,
     status: record.status,
     record_id: record.record_id
-  });
+  }, origin === null ? undefined : { origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) });
 }
 
 function applyDeferredProgression(dispatchId: string): void {
@@ -253,5 +264,7 @@ function main(): void {
   console.log(JSON.stringify({ reconciled: Object.keys(summary).length, results: summary }, null, 2));
 }
 
-main();
-process.exit(0);
+if (import.meta.main) {
+  main();
+  process.exit(0);
+}

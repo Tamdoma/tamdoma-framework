@@ -25,8 +25,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { load as loadYaml } from 'js-yaml';
-import { withProgression } from '../../hooks/infrastructure/hook-state';
-import type { ProgressionOutcome } from '../../hooks/infrastructure/hook-state';
+import { appendRetiredSignal, signalOriginRetired, withProgression } from '../../hooks/infrastructure/hook-state';
+import type { HookStateData, ProgressionOutcome } from '../../hooks/infrastructure/hook-state';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { activeWorkspace, normalizeRepoRelative, specPath } from '../../hooks/infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError, rewriteFrontmatter, splitFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
@@ -234,6 +234,60 @@ function renderRetiredList(rows: Array<{ path: string; retired_at: string }>): s
   return '\n' + rows.map((row) => '  - ' + JSON.stringify(row)).join('\n');
 }
 
+// Move pre-existing excluded-only signals into the retired store so state
+// reads retired, never blocking, from the selection on. Runs inside the
+// same locked write as the retirement record.
+function migrateRetiredSignals(state: HookStateData, retiredPaths: Set<string>, retiredAt: string): void {
+  if (retiredPaths.size === 0) {
+    return;
+  }
+  if (state.pending_halt && signalOriginRetired(state.pending_halt.origin, retiredPaths)) {
+    appendRetiredSignal(state, {
+      kind: 'halt',
+      skill: state.pending_halt.skill,
+      reason: state.pending_halt.reason,
+      origin: state.pending_halt.origin ?? null,
+      retired_at: retiredAt
+    });
+    delete state.pending_halt;
+  }
+  const gate = state.pending_verification_gate;
+  if (gate && signalOriginRetired(gate.origin, retiredPaths)) {
+    appendRetiredSignal(state, {
+      kind: 'verification',
+      skill: gate.skill,
+      reason: 'verification gate failed: ' + gate.gateId,
+      origin: gate.origin ?? null,
+      retired_at: retiredAt
+    });
+    delete state.pending_verification_gate;
+  }
+  for (const [key, failure] of Object.entries(state.effort_failures ?? {})) {
+    if (signalOriginRetired(failure.origin, retiredPaths)) {
+      appendRetiredSignal(state, {
+        kind: 'effort',
+        skill: failure.skill,
+        reason: 'effort ' + failure.status + ': ' + failure.record_id,
+        origin: failure.origin ?? null,
+        retired_at: retiredAt
+      });
+      delete state.effort_failures![key];
+    }
+  }
+  for (const [key, deferred] of Object.entries(state.deferred_progressions ?? {})) {
+    if (signalOriginRetired(deferred.origin, retiredPaths)) {
+      appendRetiredSignal(state, {
+        kind: 'deferred',
+        skill: deferred.skillName,
+        reason: 'deferred progression for ' + deferred.skillName,
+        origin: deferred.origin ?? null,
+        retired_at: retiredAt
+      });
+      delete state.deferred_progressions![key];
+    }
+  }
+}
+
 function renderField(key: string, renderedValue: string): string {
   if (renderedValue === '') return key + ':';
   return renderedValue.startsWith('\n') ? key + ':' + renderedValue : key + ': ' + renderedValue;
@@ -305,6 +359,7 @@ function admitSelected(artifactAbs: string, words: string, source: SelectionSour
     const retiredAt = new Date().toISOString();
     const retired = retiredPlanEntries(artifactAbs, variantsDir)
       .map((entry) => ({ path: entry, retired_at: retiredAt }));
+    migrateRetiredSignals(state, new Set(retired.map((row) => normalizeRepoRelative(row.path))), retiredAt);
     return {
       result: { status: 'selected', path: artifactRepoRelative, hash, source },
       write: (c: string) => {

@@ -16,6 +16,7 @@ import {
   readEffectivePhaseSnapshot
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
+import { appendRetiredSignal } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
   ConfirmedTermination,
@@ -28,6 +29,8 @@ import type {
   CohortTracker,
   PendingSkillStop,
   PendingVerificationGateState,
+  RetiredSignal,
+  SignalOrigin,
   SkillDispatch,
   SlotDispatch
 } from './hook-state-core';
@@ -454,6 +457,55 @@ export function handoffWritePaths(handoff: ParsedHandoff | null): string[] {
   return paths;
 }
 
+export function handoffUnitIds(handoff: ParsedHandoff | null): string[] {
+  if (handoff === null) {
+    return [];
+  }
+  const work = (handoff as unknown as { work?: unknown }).work;
+  if (work === null || typeof work !== 'object' || Array.isArray(work)) {
+    return [];
+  }
+  const items = (work as { items?: unknown }).items;
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const ids: string[] = [];
+  for (const item of items) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      continue;
+    }
+    const value = (item as Record<string, unknown>).unit_id;
+    if (typeof value === 'string' && value !== '') {
+      ids.push(value);
+    }
+  }
+  return ids;
+}
+
+export function buildSignalOrigin(dispatch: SkillDispatch | null, handoff: ParsedHandoff | null, argsPath: string): SignalOrigin | null {
+  const dispatchId = dispatch?.window_key ?? (argsPath !== '' ? normalizeRepoRelative(argsPath) : '');
+  if (dispatchId === '') {
+    return null;
+  }
+  const ids = handoffUnitIds(handoff);
+  return { dispatch_id: dispatchId, unit_id: ids.length === 1 ? ids[0] : '' };
+}
+
+// True when the origin attributes work that is entirely retired: at least
+// one written path and every written path in the retired set. Missing
+// origin, unresolvable handoff, and empty path lists all keep blocking.
+export function signalOriginRetired(origin: SignalOrigin | null | undefined, retiredPaths: Set<string>): boolean {
+  if (!origin || origin.dispatch_id === '' || retiredPaths.size === 0) {
+    return false;
+  }
+  const handoff = parseHandoffFile(origin.dispatch_id)?.handoff ?? null;
+  if (handoff === null) {
+    return false;
+  }
+  const paths = handoffWritePaths(handoff);
+  return paths.length > 0 && paths.every((written) => retiredPaths.has(normalizeRepoRelative(written)));
+}
+
 export function dispatchWritesRetired(dispatch: SkillDispatch, retiredPaths: Set<string>): boolean {
   if (retiredPaths.size === 0 || dispatch.handoff_path === '') {
     return false;
@@ -606,10 +658,28 @@ export function takePendingInlineCompletion(dispatchId: string): PendingInlineCo
   });
 }
 
-export function setEffortFailure(dispatchId: string, failure: EffortFailure): void {
+export interface SignalWriteOptions {
+  origin?: SignalOrigin | null;
+  // Invoked inside the state mutation: true retires the signal instead of
+  // writing the blocking entry. The callback reads the retired set fresh so
+  // a concurrent selection lands on one side, never lost.
+  isRetired?: () => boolean;
+}
+
+export function setEffortFailure(dispatchId: string, failure: EffortFailure, opts?: SignalWriteOptions): void {
   mutateHookStateStrict((state) => {
+    if (opts?.isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'effort',
+        skill: failure.skill,
+        reason: 'effort ' + failure.status + ': ' + failure.record_id,
+        origin: opts?.origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
     state.effort_failures = state.effort_failures || {};
-    state.effort_failures[dispatchId] = failure;
+    state.effort_failures[dispatchId] = opts?.origin ? { ...failure, origin: opts.origin } : failure;
   });
 }
 
@@ -627,10 +697,20 @@ export function listEffortFailures(): Record<string, EffortFailure> {
   return readHookState(true).effort_failures ?? {};
 }
 
-export function putDeferredProgression(dispatchId: string, progression: DeferredProgression): void {
+export function putDeferredProgression(dispatchId: string, progression: DeferredProgression, opts?: SignalWriteOptions): void {
   mutateHookStateStrict((state) => {
+    if (opts?.isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'deferred',
+        skill: progression.skillName,
+        reason: 'deferred progression for ' + progression.skillName,
+        origin: opts?.origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
     state.deferred_progressions = state.deferred_progressions || {};
-    state.deferred_progressions[dispatchId] = progression;
+    state.deferred_progressions[dispatchId] = opts?.origin ? { ...progression, origin: opts.origin } : progression;
   });
 }
 
@@ -1024,10 +1104,25 @@ export function setPendingVerificationGate(gate: {
   script: string;
   phase: string;
   output: string;
+  origin?: SignalOrigin | null;
+  isRetired?: () => boolean;
 }): void {
   mutateHookStateStrict((state) => {
+    if (gate.isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'verification',
+        skill: gate.skill,
+        reason: 'verification gate failed: ' + gate.gateId,
+        origin: gate.origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
+    const { isRetired: _retired, origin, ...stored } = gate;
+    void _retired;
     state.pending_verification_gate = {
-      ...gate,
+      ...stored,
+      ...(origin ? { origin } : {}),
       set_at: Date.now()
     };
   });

@@ -62,6 +62,7 @@ export interface PendingHaltState {
   missingInputs: string[];
   reason: string;
   timestamp: number;
+  origin?: SignalOrigin;
 }
 
 export interface ParallelOverrideState {
@@ -76,6 +77,29 @@ export interface PendingVerificationGateState {
   phase: string;
   output: string;     // stderr/stdout from failed script
   set_at: number;
+  origin?: SignalOrigin;
+}
+
+// Attribution for a HALT/verification/effort/deferred signal. dispatch_id is
+// the dispatch window key, which is the normalized handoff path for handoff
+// dispatches; unit_id is the handoff's single unit id, or '' when the
+// handoff holds zero or many units.
+export interface SignalOrigin {
+  dispatch_id: string;
+  unit_id: string;
+}
+
+export interface RetiredSignal {
+  kind: 'halt' | 'verification' | 'effort' | 'deferred';
+  skill: string;
+  reason: string;
+  origin: SignalOrigin | null;
+  retired_at: string;
+}
+
+export function appendRetiredSignal(state: HookStateData, signal: RetiredSignal): void {
+  state.retired_signals = state.retired_signals || [];
+  state.retired_signals.push(signal);
 }
 
 export interface CohortTracker {
@@ -115,12 +139,14 @@ export interface EffortFailure {
   handoff_path: string | null;
   status: 'mismatch' | 'unverified';
   record_id: string;
+  origin?: SignalOrigin;
 }
 
 export interface DeferredProgression {
   skillName: string;
   logPath: string;
   handoff_path: string | null;
+  origin?: SignalOrigin;
   // Entries written before the checked-progression leaf lack opened_at; no
   // admission time is invented for them. Such an entry can never pass the
   // checked completion and must drain (be deleted) before the phase closes.
@@ -185,6 +211,7 @@ export interface HookStateData {
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
   termination_records?: Record<string, ConfirmedTermination>;
+  retired_signals?: RetiredSignal[];
   pending_inline_completions?: Record<string, PendingInlineCompletion>;
   effort_failures?: Record<string, EffortFailure>;
   deferred_progressions?: Record<string, DeferredProgression>;

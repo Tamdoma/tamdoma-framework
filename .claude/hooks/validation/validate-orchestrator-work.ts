@@ -48,8 +48,8 @@ import type { ParsedHandoff } from '../types';
 // Untyped require: active-set sits under skills/_shared/scripts, outside
 // the hooks tsconfig, same as the context-build require in
 // validate-handoff-schema.ts.
-const { readRetiredSet } = require('../../skills/_shared/scripts/active-set') as {
-  readRetiredSet: (args: { statePath?: string }) => Array<{ path: string; retired_at: string }>;
+const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
+  readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
 };
 
 // ============================================================================
@@ -359,7 +359,7 @@ function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Wr
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
     if (typeof caller.agentId === 'string' && caller.agentId !== '' && matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
-      const retired = new Set(readRetiredSet({}).map((row) => normalizeRepoRelative(row.path)));
+      const retired = readRetiredPathSet({});
       const terminationBlock = terminationBlockForPath(normalizeRepoRelative(filePath), retired);
       if (terminationBlock !== null) {
         const message = `[tamdoma][BLOCK][unconfirmed-termination] Cannot write: ${terminationBlock}; confirm termination first path=${filePath}`;
@@ -436,11 +436,10 @@ function validateRetiredDispatch(handoffPath: string | null, handoff: ParsedHand
   if (!handoff) {
     return { allowed: true };
   }
-  const retired = readRetiredSet({});
-  if (retired.length === 0) {
+  const retiredPaths = readRetiredPathSet({});
+  if (retiredPaths.size === 0) {
     return { allowed: true };
   }
-  const retiredPaths = new Set(retired.map((row) => normalizeRepoRelative(row.path)));
   const hit = handoffWritePaths(handoff)
     .map((written) => ({ raw: written, normalized: normalizeRepoRelative(written) }))
     .find((written) => retiredPaths.has(written.normalized));

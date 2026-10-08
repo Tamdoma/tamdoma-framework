@@ -18,6 +18,7 @@ import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from 
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { captureHookStdin } from '../posttool/dispatch-costs';
 import {
+  buildSignalOrigin,
   claimSlotDispatch,
   isSlotSkillName,
   mutateHookStateStrict,
@@ -26,6 +27,7 @@ import {
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
+  signalOriginRetired,
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
@@ -131,13 +133,17 @@ function reconcileOneInline(
     if (record.status === 'verified' || record.status === 'no-model-request') {
       completeDispatch(null, { ...taken.ctx, handoff }, held);
     } else if (record.status === 'mismatch') {
+      const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
+        readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
+      };
+      const origin = buildSignalOrigin(dispatch, handoff, taken.ctx.argsPath);
       setEffortFailure(dispatchId, {
         skill: taken.skill,
         phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
         handoff_path: record.handoff_path,
         status: 'mismatch',
         record_id: record.record_id
-      });
+      }, origin === null ? undefined : { origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) });
     }
     return;
   }
