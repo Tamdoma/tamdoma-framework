@@ -27,6 +27,7 @@ import type { ParsedHandoff } from '../types';
 
 const SKILL = 'test-residue-runner';
 const SESSION = 'sess-residue-runner';
+const SOURCE_ROOT = process.cwd();
 
 let project: TempProjectRoot;
 let skillDir = '';
@@ -375,6 +376,163 @@ describe('residue gate runner', () => {
     recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
     fs.writeFileSync(seed.unitAbs, 'v2-changed');
     expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  });
+
+  function seedProject(label: string): { projectPath: string; distRoot: string; indexAbs: string } {
+    const projectPath = path.join(project.root, 'site-' + label);
+    const distRoot = path.join(projectPath, 'dist');
+    fs.mkdirSync(distRoot, { recursive: true });
+    const distTarget = path.join(project.root, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js');
+    if (!fs.existsSync(distTarget)) {
+      fs.mkdirSync(path.dirname(distTarget), { recursive: true });
+      fs.copyFileSync(
+        path.join(SOURCE_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js'),
+        distTarget
+      );
+    }
+    const indexAbs = path.join(distRoot, 'index.html');
+    fs.writeFileSync(indexAbs, '<html>build ' + label + '</html>');
+    return { projectPath, distRoot, indexAbs };
+  }
+
+  function publishBuild(seed: { projectPath: string; distRoot: string }, buildId: string): void {
+    fs.writeFileSync(path.join(seed.projectPath, '.build-published.json'), JSON.stringify({
+      site: 'https://example.com', base: '/', built_root: seed.distRoot, build_id: buildId,
+      built_at: new Date().toISOString(), routes: ['/']
+    }, null, 2));
+    fs.writeFileSync(path.join(seed.distRoot, '.build-origin.json'), JSON.stringify({ build_id: buildId }, null, 2));
+  }
+
+  test('dist-using gate binds the published build; edited output voids acceptance', () => {
+    const seed = seedProject('bind');
+    writeScript('build-check.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'build-check', type: 'script', script: 'scripts/build-check.ts', blocking: true, args: ['${project_path}', '${dist_root}'] }]);
+    const dispatch = seedDispatch('build-bind');
+    publishBuild(seed, 'build-1');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(1);
+    expect(problems[0].bindings?.build?.root).toBe(seed.distRoot);
+    expect(problems[0].bindings?.build?.build_id).toBe('build-1');
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    fs.writeFileSync(seed.indexAbs, '<html>edited</html>');
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  });
+
+  test('checker binds evaluator request scope; new manifest revision voids', () => {
+    const dir = 'triage-eval-scope';
+    const manifestRel = dir + '/manifest.yaml';
+    const manifestAbs = path.join(project.root, manifestRel);
+    fs.mkdirSync(path.dirname(manifestAbs), { recursive: true });
+    const manifestBody = 'blueprint: b\noutput_dir: /\nunits:\n  - unit_id: u-eval\n';
+    fs.writeFileSync(manifestAbs, manifestBody);
+    const { requestIdFor: ridFor } = require('../../skills/_shared/scripts/unit-outcomes') as { requestIdFor: (m: unknown) => string };
+    const rid = ridFor({ blueprint: 'b', output_dir: '/', units: [{ unit_id: 'u-eval' }] });
+    fs.writeFileSync(path.join(project.root, dir, 'unit-outcomes.json'), JSON.stringify({
+      schema_version: 1,
+      requests: { [rid]: { phase: 'build', manifest_path: manifestRel, units: { 'u-eval': { unit_id: 'u-eval', kind: 'ordinary', disposition: 'failed', request_id: rid, attempt_id: 'a1', artifact_revision: {}, input_revision: 'in', evidence: { log_path: null, result: 'done', outputs: [], findings: [] }, recorded_at: '', attempts: [] } } } }
+    }));
+    writeScript('eval-fail.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'eval-fail', type: 'script', script: 'scripts/eval-fail.ts', blocking: true }]);
+    const dispatch = seedDispatch('eval-scope');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { manifest_path: manifestRel });
+    (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-eval' }] };
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(1);
+    expect(problems[0].bindings?.evaluator?.request_id).toBe(rid);
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    fs.writeFileSync(manifestAbs, manifestBody + '  - unit_id: u-new\n');
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+    fs.writeFileSync(manifestAbs, manifestBody);
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    fs.writeFileSync(path.join(project.root, dir, 'unit-outcomes.json'), JSON.stringify({ schema_version: 1, requests: { [rid]: { phase: 'build', manifest_path: manifestRel, units: {} } } }));
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+    fs.rmSync(path.join(project.root, dir, 'unit-outcomes.json'));
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+  });
+
+  test('leftover unit findings bind evaluator scope; new request voids', () => {
+    const dir = 'triage-eval-left';
+    const manifestRel = dir + '/manifest.yaml';
+    const manifestAbs = path.join(project.root, manifestRel);
+    fs.mkdirSync(path.dirname(manifestAbs), { recursive: true });
+    const manifestBody = 'blueprint: b\noutput_dir: /\nunits:\n  - unit_id: u-lf\n';
+    fs.writeFileSync(manifestAbs, manifestBody);
+    const { requestIdFor: ridFor } = require('../../skills/_shared/scripts/unit-outcomes') as { requestIdFor: (m: unknown) => string };
+    const rid = ridFor({ blueprint: 'b', output_dir: '/', units: [{ unit_id: 'u-lf' }] });
+    fs.writeFileSync(path.join(project.root, dir, 'unit-outcomes.json'), JSON.stringify({
+      schema_version: 1,
+      requests: { [rid]: { phase: 'build', manifest_path: manifestRel, units: { 'u-lf': { unit_id: 'u-lf', kind: 'ordinary', disposition: 'failed', request_id: rid, attempt_id: 'a1', artifact_revision: {}, input_revision: 'in', evidence: { log_path: null, result: 'failed', outputs: [], findings: [] }, recorded_at: '', attempts: [] } } } }
+    }));
+    const logPath = '.spec/testing/logs/' + SKILL + '/eval-left.md';
+    const logAbs = path.join(project.root, logPath);
+    fs.mkdirSync(path.dirname(logAbs), { recursive: true });
+    fs.writeFileSync(logAbs, 'log bytes');
+    recordLeftoverProblems(logPath, {
+      skill: SKILL, outcome: 'PARTIAL',
+      coverage: { kind: 'residue', obligations: ['rough edge remains'] },
+      units: [{ unit_id: 'u-lf', result: 'failed', outputs: [], findings: ['rough edge'] }],
+      inventory: [], local_plans: []
+    }, 'build', {
+      dispatchKey: null,
+      handoff: { id: 'h-lf', inputs: { manifest_path: manifestRel }, work: { items: [{ unit_id: 'u-lf' }] } } as unknown as ParsedHandoff,
+      handoffPath: null
+    });
+    const unitProblem = readTriageProblems().find((problem) => problem.obligation === 'u-lf')!;
+    expect(unitProblem.bindings?.evaluator?.request_id).toBe(rid);
+    recordAnswer(unitProblem.problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
+    expect(residueDisposition(readHookState(), unitProblem.problem_id).status).toBe('accepted');
+    fs.writeFileSync(manifestAbs, manifestBody + '  - unit_id: u-new\n');
+    expect(residueDisposition(readHookState(), unitProblem.problem_id).status).toBe('void');
+  });
+
+  test('evidence gate on dist binds the build', () => {
+    const seed = seedProject('evdist');
+    const relRoot = 'site-evdist/dist';
+    fs.writeFileSync(path.join(seed.projectPath, '.build-published.json'), JSON.stringify({
+      site: 'https://example.com', base: '/', built_root: relRoot, build_id: 'build-9',
+      built_at: new Date().toISOString(), routes: ['/']
+    }));
+    writeGates([{ id: 'ev-dist', type: 'evidence', blocking: true, evidence: { path: '${dist_root}/index.html', mustContain: ['no-such-token'] } }]);
+    const dispatch = seedDispatch('ev-dist');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(1);
+    expect(problems[0].bindings?.build?.root).toBe(relRoot);
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    fs.writeFileSync(path.join(seed.distRoot, 'index.html'), '<html>edited</html>');
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  });
+
+  test('gate without dist args binds no build; rebuild voids', () => {
+    const seed = seedProject('nodist');
+    writeScript('plain-check.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'plain-check', type: 'script', script: 'scripts/plain-check.ts', blocking: true }]);
+    const dispatch = seedDispatch('nobuild');
+    publishBuild(seed, 'build-1');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(1);
+    expect(problems[0].bindings?.build).toBeUndefined();
   });
 
   test('recordLeftoverProblems saves residue obligations and unit findings', () => {

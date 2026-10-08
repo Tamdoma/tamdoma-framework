@@ -10,6 +10,10 @@
 
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { load as loadYaml } from 'js-yaml';
+import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
+import { readPublishedBuildRecord } from './published-build';
 import { checkerProblemId, effortProblemId, haltProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
 import type {
   HardBreakBoundary,
@@ -17,6 +21,7 @@ import type {
   ResidueAcceptance,
   TriageAnswer,
   TriageBindings,
+  TriageBuildBinding,
   TriageProblem,
   TriageProblemKind,
   TriageRecommendation
@@ -32,6 +37,26 @@ export type {
   TriageProblemKind,
   TriageRecommendation
 };
+
+// Untyped require: unit-outcomes sits under skills/_shared/scripts, outside
+// the hooks tsconfig's checked set (same precedent as skill-completion).
+// Lazy so a missing evaluator never breaks the admission import graph.
+type OutcomesApi = {
+  readOutcomes: (manifestDir: string) => {
+    requests: Record<string, { units: Record<string, { current?: boolean }> }>;
+  };
+  requestIdFor: (manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }) => string;
+};
+let outcomesApi: OutcomesApi | null | undefined;
+function unitOutcomes(): OutcomesApi | null {
+  if (outcomesApi !== undefined) return outcomesApi;
+  try {
+    outcomesApi = require('../../skills/_shared/scripts/unit-outcomes') as OutcomesApi;
+  } catch {
+    outcomesApi = null;
+  }
+  return outcomesApi;
+}
 
 export { checkerProblemId, effortProblemId, haltProblemId, triageProblemId };
 
@@ -298,46 +323,106 @@ function fileSha(absolute: string): string | null {
   }
 }
 
+/** Evaluator scope: the pinned request must still be the manifest's live request with every obligated unit current. */
+function evaluatorCurrent(bindings: TriageBindings): boolean {
+  const scope = bindings.evaluator;
+  if (scope === undefined) return true;
+  const api = unitOutcomes();
+  if (api === null) return true;
+  let manifest: unknown;
+  try {
+    const abs = resolveRepoPathField(scope.manifest_path);
+    if (!fs.existsSync(abs)) return true;
+    manifest = loadYaml(fs.readFileSync(abs, 'utf8'));
+  } catch {
+    return true;
+  }
+  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) return true;
+  let requestId: string;
+  try {
+    requestId = api.requestIdFor(manifest as { blueprint?: unknown; output_dir?: unknown; units?: unknown });
+  } catch {
+    return true;
+  }
+  if (requestId !== scope.request_id) return false;
+  let store: ReturnType<OutcomesApi['readOutcomes']>;
+  try {
+    store = api.readOutcomes(path.dirname(resolveRepoPathField(scope.manifest_path)));
+  } catch {
+    return true;
+  }
+  const request = store.requests[scope.request_id];
+  if (request === undefined) return true;
+  return scope.unit_ids.every((unitId) => request.units[unitId]?.current === true);
+}
+
+/** Published-build scope: record identity must match and the dist tree must rehash. */
+export function buildCurrent(build: TriageBuildBinding): boolean {
+  try {
+    const record = readPublishedBuildRecord(build.project_path);
+    if (record !== null) {
+      if (typeof record.build_id === 'string' && record.build_id !== build.build_id) return false;
+      const builtAt = typeof record.built_at === 'string' || typeof record.built_at === 'number' ? String(record.built_at) : null;
+      if (builtAt !== null && builtAt !== build.built_at) return false;
+    }
+  } catch {
+    // Unreadable record: the tree hash below still decides.
+  }
+  try {
+    return treeHashSync(resolveRepoPathField(build.root), []) === build.tree_sha;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Recheck recorded bindings against live bytes: every bound artifact must
  * still match (a deleted artifact voids); manifest and attempt bindings
  * void on mismatch but skip when their files are gone (infra files with
  * their own lifecycle; never silently treated as current on mismatch).
  */
+function attemptCurrent(bindings: TriageBindings): boolean {
+  if (bindings.attempt === undefined || bindings.attempt.path === null) return true;
+  let parsed: { id?: unknown; inputs?: unknown };
+  try {
+    const abs = resolveRepoPathField(bindings.attempt.path);
+    if (!fs.existsSync(abs)) return true;
+    parsed = JSON.parse(fs.readFileSync(abs, 'utf8')) as { id?: unknown; inputs?: unknown };
+  } catch {
+    return true;
+  }
+  if (parsed.id !== bindings.attempt.id) return false;
+  const inputsSha = createHash('sha256').update(canonicalJson(parsed.inputs ?? null)).digest('hex');
+  return inputsSha === bindings.attempt.inputs_sha;
+}
+
+function manifestCurrent(bindings: TriageBindings): boolean {
+  if (bindings.manifest === undefined) return true;
+  try {
+    const abs = resolveRepoPathField(bindings.manifest.path);
+    if (!fs.existsSync(abs)) return true;
+    return fileSha(abs) === bindings.manifest.sha;
+  } catch {
+    return false;
+  }
+}
+
+function artifactsCurrent(bindings: TriageBindings): boolean {
+  for (const [declared, sha] of Object.entries(bindings.artifacts)) {
+    const resolved = resolveDeclaredArtifact(declared);
+    if (resolved === '' || fileSha(resolved) !== sha) return false;
+  }
+  return true;
+}
+
 function bindingsCurrent(problem: TriageProblem): boolean {
   const bindings = problem.bindings;
   if (bindings === undefined) return true;
-  for (const [declared, sha] of Object.entries(bindings.artifacts)) {
-    const resolved = resolveDeclaredArtifact(declared);
-    if (process.env.RESIDUE_DEBUG === '1') console.log('DBG art', JSON.stringify(declared), '->', JSON.stringify(resolved), 'sha?', fileSha(resolved) === sha);
-    if (resolved === '' || fileSha(resolved) !== sha) return false;
-  }
-  if (bindings.manifest !== undefined) {
-    try {
-      const abs = resolveRepoPathField(bindings.manifest.path);
-      if (process.env.RESIDUE_DEBUG === '1') console.log('DBG man', abs, fs.existsSync(abs), fileSha(abs) === bindings.manifest!.sha);
-      if (fs.existsSync(abs)) {
-        if (fileSha(abs) !== bindings.manifest.sha) return false;
-      }
-    } catch {
-      return false;
-    }
-  }
-  if (bindings.attempt !== undefined && bindings.attempt.path !== null) {
-    let parsed: { id?: unknown; inputs?: unknown };
-    try {
-      const abs = resolveRepoPathField(bindings.attempt.path);
-      if (!fs.existsSync(abs)) return true;
-      parsed = JSON.parse(fs.readFileSync(abs, 'utf8')) as { id?: unknown; inputs?: unknown };
-    } catch {
-      return true;
-    }
-    if (process.env.RESIDUE_DEBUG === '1') console.log('DBG att', JSON.stringify(parsed.id), JSON.stringify(bindings.attempt!.id), JSON.stringify(canonicalJson(parsed.inputs ?? null)), 'want', JSON.stringify(bindings.attempt!.inputs_sha));
-    if (parsed.id !== bindings.attempt.id) return false;
-    const inputsSha = createHash('sha256').update(canonicalJson(parsed.inputs ?? null)).digest('hex');
-    if (inputsSha !== bindings.attempt.inputs_sha) return false;
-  }
-  return true;
+  return artifactsCurrent(bindings)
+    && manifestCurrent(bindings)
+    && attemptCurrent(bindings)
+    && evaluatorCurrent(bindings)
+    && (bindings.build === undefined || buildCurrent(bindings.build));
 }
 
 /**
@@ -355,13 +440,11 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
     return { status: 'hard-break', current: true };
   }
   const acceptance = state.residue_acceptances?.[problemId];
-  if (process.env.RESIDUE_DEBUG === '1') console.log('DBG accept?', problemId, JSON.stringify(acceptance), 'fresh', JSON.stringify(fresh));
   if (acceptance !== undefined) {
     if (fresh?.phaseEnteredAt !== undefined && fresh.phaseEnteredAt !== null
       && acceptance.entered_at !== null && fresh.phaseEnteredAt !== acceptance.entered_at) {
       return { status: 'void', current: false };
     }
-    if (process.env.RESIDUE_DEBUG === '1') console.log('DBG artifact', artifactCurrent(problem), 'bindings', bindingsCurrent(problem));
     if (!artifactCurrent(problem)) {
       return { status: 'void', current: false };
     }

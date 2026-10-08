@@ -126,6 +126,7 @@ export interface GateRun {
   phase: string;
   at: number;
   artifacts: Record<string, string>;
+  build?: TriageBuildBinding;
 }
 
 export function gateRunKey(skill: string, gateId: string, phase: string): string {
@@ -147,10 +148,26 @@ export type TriageProblemKind = 'leftover' | 'checker' | 'unknown' | 'hard-break
 export type TriageRecommendation = 'fix' | 'harmless';
 export type TriageAnswer = 'good enough' | 'fix';
 
+export interface TriageBuildBinding {
+  project_path: string;
+  root: string;
+  tree_sha: string;
+  build_id: string;
+  built_at: string;
+}
+
+export interface TriageEvaluatorScope {
+  manifest_path: string;
+  request_id: string;
+  unit_ids: string[];
+}
+
 export interface TriageBindings {
   artifacts: Record<string, string>;
   manifest?: { path: string; sha: string };
   attempt?: { path: string | null; id: string; inputs_sha: string };
+  evaluator?: TriageEvaluatorScope;
+  build?: TriageBuildBinding;
 }
 
 export interface TriageProblem {

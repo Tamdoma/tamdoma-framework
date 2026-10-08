@@ -23,6 +23,7 @@ import type {
   EffortFailure,
   ExpectedPin,
   FindingGate,
+  GateRun,
   HookStateData,
   PendingInlineCompletion,
   PendingLogReadState,
@@ -33,7 +34,8 @@ import type {
   SignalOrigin,
 
   SkillDispatch,
-  SlotDispatch
+  SlotDispatch,
+  TriageBuildBinding
 } from './hook-state-core';
 import type { ParsedHandoff } from '../types';
 
@@ -775,10 +777,12 @@ export function clearEffortFailure(dispatchId: string): void {
  * gate that ran also resolves its unknowns: the skipped-unknown for this
  * gate and any runner-unknown for this skill and phase.
  */
-export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now(), artifacts: Record<string, string> = {}): void {
+export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now(), artifacts: Record<string, string> = {}, build?: TriageBuildBinding): void {
   mutateHookStateStrict((state) => {
     state.gate_runs = state.gate_runs || {};
-    state.gate_runs[gateRunKey(skill, gateId, phase)] = { skill, gateId, phase, at: now, artifacts };
+    const run: GateRun = { skill, gateId, phase, at: now, artifacts };
+    if (build !== undefined) run.build = build;
+    state.gate_runs[gateRunKey(skill, gateId, phase)] = run;
     for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
       if (problem.kind === 'unknown'
         && (problem.location === `unknown:${skill}:${gateId}:${phase}`

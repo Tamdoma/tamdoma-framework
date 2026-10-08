@@ -98,6 +98,12 @@ beforeAll(() => {
       ]
     }, null, 2)
   );
+  const distTarget = path.join(project.root, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js');
+  fs.mkdirSync(path.dirname(distTarget), { recursive: true });
+  fs.copyFileSync(
+    path.join(previousCwd, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js'),
+    distTarget
+  );
   process.chdir(project.root);
 });
 
@@ -189,6 +195,32 @@ describe('close branch', () => {
 
     recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 10);
     expect(closeRefusals(ENTERED_AT)).toEqual([]);
+  });
+
+  test('gate run against a rebuilt or edited build does not cover the close', () => {
+    const projDir = path.join(project.root, 'site-cover');
+    const distDir = path.join(projDir, 'dist');
+    fs.mkdirSync(distDir, { recursive: true });
+    const indexAbs = path.join(distDir, 'index.html');
+    fs.writeFileSync(indexAbs, '<html>v1</html>');
+    const publish = (buildId: string): void => {
+      fs.writeFileSync(path.join(projDir, '.build-published.json'), JSON.stringify({
+        site: 'https://example.com', base: '/', built_root: distDir, build_id: buildId,
+        built_at: new Date().toISOString(), routes: ['/']
+      }));
+    };
+    publish('build-1');
+    const { treeHashSync: coverHash } = require('../../skills/_shared/libraries/tree-hash') as { treeHashSync: (root: string, exclusions: string[]) => string };
+    const record = JSON.parse(fs.readFileSync(path.join(projDir, '.build-published.json'), 'utf8')) as { build_id: string; built_at: string };
+    recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 10, {}, {
+      project_path: projDir, root: distDir, tree_sha: coverHash(distDir, []), build_id: record.build_id, built_at: record.built_at
+    });
+    expect(closeRefusals(ENTERED_AT)).toEqual([]);
+    fs.writeFileSync(indexAbs, '<html>v2</html>');
+    expect(closeRefusals(ENTERED_AT).join(';')).toContain('g-run');
+    fs.writeFileSync(indexAbs, '<html>v1</html>');
+    publish('build-2');
+    expect(closeRefusals(ENTERED_AT).join(';')).toContain('g-run');
   });
 
   test('gate run against changed bytes does not cover the close', () => {

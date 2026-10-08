@@ -32,6 +32,7 @@ import type {
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
 import { createHash } from 'node:crypto';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { readRetiredPathSet } from '../../skills/_shared/scripts/active-set';
 import {
@@ -452,7 +453,7 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
       }
       if (typeof gate.id !== 'string') continue;
       const run = state.gate_runs?.[`${skillName.toLowerCase()}::${gate.id}::${from}`];
-      if (!run || run.at <= enteredAt || !runArtifactsCurrent(run.artifacts ?? {})) missing.push(gate.id);
+      if (!run || run.at <= enteredAt || !runArtifactsCurrent(run.artifacts ?? {}) || (run.build !== undefined && !buildCurrent(run.build))) missing.push(gate.id);
     }
     return missing;
   } catch {
