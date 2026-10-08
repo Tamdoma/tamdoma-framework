@@ -24,12 +24,6 @@
  * (.claude/hooks/tests/fixtures/unit-outcome/<kind>/): the seeded-file
  * snapshot materializes into a temp root, CLAUDE_PROJECT_DIR pins at that
  * root, and the evaluator's repo-relative resolution works verbatim.
- * KNOWN FIXTURE DEFECT (re-record needed, not patched per brief section 5):
- * .gitignore excludes .spec/ and .temp/, so seeded entries under those
- * prefixes never reached the commit. The recorded worker log is restored
- * verbatim from the fixture's byte-identical log.md; extraction-review's
- * whole snapshot sits under the ignored prefixes, so only stages 1-2 run
- * for it and the missing mirror carries a test.failing tripwire.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -83,10 +77,8 @@ const stripRecordedAt = (outcome: UnitOutcome): UnitOutcome => {
 };
 
 // Materialization copied from check-unit-outcome-proof.test.ts (same sha256 +
-// byte-length verification per seeded entry), with two defect-workaround
-// additions: extraSources restores a seeded path from committed fixture bytes
-// (the recorded worker log), and entries whose bytes were never committed are
-// reported in skipped[] instead of throwing.
+// byte-length verification per seeded entry), with one addition: entries
+// absent from the mirror are reported in skipped[] instead of throwing.
 const materialize = (
   dir: string,
   extraSources: Record<string, string> = {},
@@ -195,11 +187,8 @@ describe.each(RECORDED_KINDS.map((kind) => [kind]))('recorded kind: %s', (kind) 
   const evidence = recordedEvidence(kind);
   const run = (): Replay => replay(kind, 'handoff.json', evidence.log_path, 'log.md');
 
-  test('stage 1: seeded snapshot materializes; only gitignored .spec/.temp entries absent', () => {
-    const { skipped } = run();
-    for (const entry of skipped) {
-      expect(entry.startsWith('.spec/') || entry.startsWith('.temp/')).toBe(true);
-    }
+  test('stage 1: seeded snapshot materializes whole', () => {
+    expect(run().skipped).toEqual([]);
   });
 
   test('stage 2: readLogFacts reproduces the recorded facts', () => {
@@ -207,9 +196,7 @@ describe.each(RECORDED_KINDS.map((kind) => [kind]))('recorded kind: %s', (kind) 
   });
 });
 
-// Stages 3-4 for the two fully-seeded kinds (extraction-review's snapshot is
-// uncommitted; see the defect tripwire below).
-describe.each(['satellite-update', 'rendered-review'].map((kind) => [kind]))(
+describe.each(RECORDED_KINDS.map((kind) => [kind]))(
   'recorded kind stages 3-4: %s',
   (kind) => {
     const evidence = recordedEvidence(kind);
@@ -243,26 +230,7 @@ describe.each(['satellite-update', 'rendered-review'].map((kind) => [kind]))(
   },
 );
 
-// Fixture defect tripwire: passes while extraction-review's snapshot is
-// missing, fails once a proper re-record lands (then remove the workarounds).
-describe('extraction-review snapshot defect (fixture gap, not patched)', () => {
-  test.failing('seeded snapshot bytes are committed (blocked by .gitignore on .spec/+.temp/)', () => {
-    const dir = path.join(FIXTURE_ROOT, 'extraction-review');
-    const missing = loadSeededFiles(dir).filter(
-      (file) => !fs.existsSync(path.join(dir, 'files', file.path))
-        && file.path.replace(/^\/+/, '') !== recordedEvidence('extraction-review').log_path.replace(/^\/+/, ''),
-    );
-    expect(missing).toEqual([]);
-  });
 
-  test.skip('stage 3: evaluateAttempt reproduces recorded dispositions (blocked: snapshot uncommitted)', () => {
-    // Unblocked by the tripwire above.
-  });
-
-  test.skip('stage 4: recorded done units are complete (blocked: snapshot uncommitted)', () => {
-    // Unblocked by the tripwire above.
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Stage 1-4, ordinary generation batch (owner: log-facts-reader criterion 7;
