@@ -1,7 +1,7 @@
 {
   "label": "live",
-  "source_revision": "9d6b73686b737178fc5d3788ce942164aa9c82e2",
-  "date": "2026-10-07T18:02:55.710Z",
+  "source_revision": "efe5dad5e4f46eafe1f5cd146c7367ecca1b034a",
+  "date": "2026-10-08T00:14:26.808Z",
   "model": "claude-sonnet-4-5",
   "effort": "medium",
   "argv": [
@@ -17,7 +17,7 @@
     "--allowedTools",
     "Skill"
   ],
-  "session_id": "0c7557ca-89d7-4c1e-a63f-dc98d70f7430",
+  "session_id": "7f72f25e-e5c9-4de1-a070-c7c429810e05",
   "handoff": {
     "$schema": "handoff-v1",
     "id": "gate-live-1",
@@ -36,7 +36,7 @@
       ],
       "apply_to": "phase",
       "selection_reason": "recorded run exercises the revision receipt field",
-      "generated_at": "2026-10-07T18:01:10.464Z"
+      "generated_at": "2026-10-08T00:13:48.668Z"
     },
     "objective": "Verify the content-writing phase output against its wireframe contract.",
     "inputs": {
@@ -86,7 +86,7 @@
     "repairs": "{\n  \"blueprint\": \"gate-receipts-live\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"gate_handoff_id\": \"gate-live-1\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r1\",\n  \"repairs\": [\n    {\n      \"unit_id\": \"unit-page-1\",\n      \"kind\": \"missing_sections\",\n      \"items\": [\n        \"faq\"\n      ],\n      \"path\": \"page-1.md\",\n      \"spec_path\": \"/.spec/testing/gate-live/specs/page-1.md\"\n    }\n  ]\n}\n",
     "prior_findings": "{\n  \"gate_handoff_id\": \"prior-run-1\",\n  \"blueprint\": \"gate-receipts-live\",\n  \"route\": \"content-writing-verify\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r0\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"verdict\": \"pass\",\n  \"findings\": []\n}\n",
     "prior_repairs": "{\n  \"blueprint\": \"gate-receipts-live\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"gate_handoff_id\": \"prior-run-1\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r0\",\n  \"repairs\": []\n}\n",
-    "log": "---\ngate_handoff_id: gate-live-1\nphase: content-writing-verify\nartifact_revision: r1\nverdict: FAIL\n---\n\n# Verification Log: gate-live-1\n\nRoute: local-plan: verify/content-writing-coverage, verify/proper-noun-consistency\n\n## Summary\n\nunit-page-1 omits the wireframe-required `faq` section. Proper nouns pass: no surfaces on either phase.\n\nCoverage: complete\n\n## Deliverables Reviewed\n\n- /.spec/testing/gate-live/wireframe.md\n- /.spec/testing/gate-live/manifest.yaml\n- /.spec/testing/gate-live/specs/page-1.md\n- /.spec/testing/gate-live/deliverables/page-1.md\n- /.spec/testing/gate-live/proper-noun-evidence.json\n\n## Coverage Findings\n\n- F1 FAIL missing_sections: `faq` (wireframe.md:5) absent from deliverables/page-1.md. Not sanctioned.\n- Title keyword check skipped: no primary keyword source.\n- Proper-noun consistency PASS.\n\n## Final Verdict\n\nFAIL\n- [/.spec/testing/gate-live/deliverables/page-1.md] missing section `faq`\n\n## Coverage Basis\n\ncoverage_basis: scope=census; surface=every required wireframe section plus person/credential/affiliation surfaces; renditions=written content deliverable, evidence records\n",
+    "log": "---\nskill: test-verify\nresult: DONE\ncoverage: complete\nlocal_plans:\n  - verify/content-writing-coverage\n  - verify/proper-noun-consistency\n---\n\n# Test Verify: gate-live-1\n\n## Summary\n\nVerified the content-writing phase (revision r1, unit-page-1) against its wireframe and proper-noun evidence. The `faq` section required by the wireframe is missing from the written page. Proper-noun consistency passes because neither phase has a person, credential, or affiliation surface.\n\n## Deliverables Reviewed\n\n- /.spec/orchestrator/handoffs/content-writing.json\n- /.spec/orchestrator/handoffs/composition.json\n- /.spec/testing/gate-live/manifest.yaml\n- /.spec/testing/gate-live/wireframe.md\n- /.spec/testing/gate-live/specs/page-1.md\n- /.spec/testing/gate-live/deliverables/page-1.md\n- /.spec/testing/gate-live/proper-noun-evidence.json\n\n## Coverage Findings\n\n### verify/content-writing-coverage: FAIL\n\n- [/.spec/testing/gate-live/wireframe.md:5] requires section `faq`. [/.spec/testing/gate-live/deliverables/page-1.md] has only `## intro` (line 3). Section `faq` is missing. Unit `unit-page-1`, kind `missing_sections`. Sanctions check: not matched.\n- [/.spec/testing/gate-live/deliverables/page-1.md:5] section `intro` has real copy.\n- Title keyword check skipped for /page-1/. The unit spec carries no `inputs.seo.keywords.primary` and no seo-planning `meta-mapping.md` exists.\n\n### verify/proper-noun-consistency: PASS\n\n- [/.spec/testing/gate-live/proper-noun-evidence.json] has zero records.\n- The writing deliverable has no person, credential, or affiliation surface. The composition handoff declares no artifact with such a surface. Both phases are silent.\n\n## Final Verdict\n\nFAIL\n- [/.spec/testing/gate-live/deliverables/page-1.md] missing required section `faq` from [/.spec/testing/gate-live/wireframe.md:5]\n\n## Coverage Basis\n\ncoverage_basis: scope=census; surface=every required wireframe section for /page-1/ plus routes with a resolvable primary keyword (none), and every person/credential/affiliation surface on the writing and composition phases; renditions=written content deliverable, evidence records\n",
     "phase_handoff": "{\n  \"$schema\": \"handoff-v1\",\n  \"id\": \"h-content-writing\",\n  \"mode\": \"blueprint\",\n  \"skill\": \"write-content\",\n  \"blueprint\": \"gate-receipts-live\",\n  \"phase\": \"content-writing\",\n  \"objective\": \"Write every page unit the manifest carries.\",\n  \"inputs\": {\n    \"manifest_path\": \"/.spec/testing/gate-live/manifest.yaml\",\n    \"wireframe_path\": \"/.spec/testing/gate-live/wireframe.md\",\n    \"business_data_path\": \"/.spec/shared/business/\"\n  },\n  \"outputs\": {\n    \"deliverable_dir\": \"/.spec/testing/gate-live/deliverables/\",\n    \"log_path\": \"/.spec/testing/gate-runs/2026-10-07-content-writing.md\"\n  },\n  \"work\": {\n    \"items\": [\n      {\n        \"unit_id\": \"unit-page-1\"\n      }\n    ]\n  }\n}\n"
   },
   "seeded_files": [
