@@ -1,0 +1,37 @@
+# Residue Triage
+
+## Scope
+
+**Read this when:** a step ends with problems (worker leftovers, failed checker complaints, unrun checks, hard breaks).
+**Skip this when:** the step is clean.
+
+## Report every problem in plain words
+
+When a step ends with problems, report every problem. One item per problem, each with:
+
+1. what failed
+2. where: artifact path, checker id, or residue line
+3. downstream effect: what it affects if left as is
+4. recommendation: `fix` or `harmless`, with the evidence and uncertainty behind it
+
+Unproven harmlessness means recommending `fix`. Never compress problems away: every observed problem is listed.
+
+## The operator decides per problem
+
+Only the operator's per-problem answer creates acceptance: `good enough` accepts one problem, `fix` routes it to the normal repair or rerun path. Batched replies map onto the listed problems; an ambiguous reply leaves the unmatched problems open. Never record acceptance without an operator answer.
+
+Accepted residue is its own terminal outcome, scoped to the named obligations, the artifact revision, and the accepting operator. It never impersonates `Coverage: complete` and never skips unrelated gates. An accepted checker complaint is recorded as operator-accepted, never as passed. Skipped required checks run against the accepted revision before close. Acceptance is never recorded as retirement.
+
+## Hard breaks are reported, never offered
+
+Invalid contract or input, failed context delivery, execution failure, and effort veto are hard breaks. Report them with the same fields, but never offer them as acceptable. An acceptance attempt for a hard break is refused.
+
+## Recording answers
+
+Answers are recorded with the real acceptance script, which writes the acceptance and attempts the allowed transition in one checked operation:
+
+```sh
+bun .claude/workflow/scripts/record-residue-acceptance.ts --report <triage-report.json> --answers <operator-answers.txt> [--operator <id>]
+```
+
+Use `--print-report` to dump the current triage report as JSON. The answers file carries one `problem_id: good enough|fix` per line.

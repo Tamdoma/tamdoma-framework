@@ -88,4 +88,5 @@ skill completes
 
 - `test-verify` is modeled as a normal skill phase, not hidden hook behavior.
 - Verification-gate scripts remain separate from deliverable verification and may still block progression for skill-specific contract failures.
+- When a step ends with problems, triage follows [residue-triage.md](./residue-triage.md): report every problem in plain words and take the operator's per-problem answer.
 - Manual and internal phases do not receive automatic deliverable verification beyond normal log handling rules.
