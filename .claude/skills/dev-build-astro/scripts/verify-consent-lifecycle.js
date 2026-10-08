@@ -5,11 +5,13 @@ const path = require('path');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const yaml = require('js-yaml');
 const { parse } = require('node-html-parser');
+const babelParser = require('@babel/parser');
+const traverse = require('@babel/traverse').default;
+const { isExecutableInlineScript } = require('./lib/mockup-prefix/script-references');
 
 const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const LOADER_SOURCE_MARKERS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js'];
 const DYNAMIC_LOADER_PATTERN = /googletagmanager\.com\/(?:gtm\.js|gtag\/js)[^'"<>\s]*\bid=/;
-const CONSENT_CALL_PATTERN = /(?<!['"`])gtag\(\s*['"]consent['"]\s*,\s*['"](?:default|update)['"]/;
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
 const BANNER_ACCEPT_LISTENER_PATTERN = /addEventListener\(\s*['"]click['"]\s*,/g;
 const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
@@ -59,7 +61,7 @@ function readDistHtml(distPath) {
 
 function scriptBodies(root) {
   return root.querySelectorAll('script')
-    .filter((script) => script.getAttribute('src') === undefined)
+    .filter((script) => isExecutableInlineScript(new Map(Object.entries(script.attributes))))
     .map((script) => script.rawText);
 }
 
@@ -69,12 +71,35 @@ function hasLoaderScriptSrc(root) {
   ));
 }
 
+function hasAnalyticsOperations(body, filePath) {
+  const ast = babelParser.parse(body, { sourceType: 'unambiguous', sourceFilename: filePath });
+  let present = false;
+  traverse(ast, {
+    CallExpression({ node }) {
+      const callee = node.callee;
+      const callsGtag = callee.type === 'Identifier' && callee.name === 'gtag';
+      const [operation, action] = node.arguments;
+      if (callsGtag && operation?.type === 'StringLiteral' && operation.value === 'consent'
+        && action?.type === 'StringLiteral' && ['default', 'update'].includes(action.value)) {
+        present = true;
+      }
+    },
+    StringLiteral(pathRef) {
+      if (!DYNAMIC_LOADER_PATTERN.test(pathRef.node.value)) return;
+      const assignment = pathRef.findParent(({ node }) => node.type === 'AssignmentExpression');
+      if (assignment && assignment.node.left.type === 'MemberExpression'
+        && !assignment.node.left.computed && assignment.node.left.property.name === 'src') {
+        present = true;
+      }
+    },
+  });
+  return present;
+}
+
 function hasAnalyticsOutput(htmlFiles) {
-  return htmlFiles.some(({ root }) => (
+  return htmlFiles.some(({ root, filePath }) => (
     hasLoaderScriptSrc(root)
-    || scriptBodies(root).some((body) => (
-      DYNAMIC_LOADER_PATTERN.test(body) || CONSENT_CALL_PATTERN.test(body)
-    ))
+    || scriptBodies(root).some((body) => hasAnalyticsOperations(body, filePath))
   ));
 }
 
