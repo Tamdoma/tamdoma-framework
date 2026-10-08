@@ -228,3 +228,34 @@ test('colliding forked write stays refused until confirmation', () => {
   const allowed = validateOrchestratorWork('Write', { file_path: target }, { agentId: 'agent-task-c4' });
   expect(allowed.allowed).toBe(true);
 });
+
+test('completed excluded window still blocks another worker until confirmation', () => {
+  const { handoffA, handoffB } = seedAll();
+  seedDispatches([
+    { key: handoffA, task: 'task-excluded', handoff: handoffA, completed: true },
+    { key: handoffB, task: 'task-selected', handoff: handoffB, completed: false }
+  ]);
+  const { closeDeclaredOutputWindow } = require('../infrastructure/hook-state');
+  closeDeclaredOutputWindow(handoffA);
+  expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) => entry.includes('task-excluded'))).toBe(true);
+  const blocked = validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'agent-task-selected' });
+  expect(blocked.allowed).toBe(false);
+  recordTermination(handoffA, { dispatch_id: handoffA, task_id: 'task-excluded', stopped_at: new Date().toISOString(), confirmed: true });
+  expect(validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'agent-task-selected' }).allowed).toBe(true);
+});
+
+test('expired excluded window still blocks another worker until confirmation', () => {
+  const { handoffA, handoffB } = seedAll();
+  seedDispatches([
+    { key: handoffA, task: 'task-expired', handoff: handoffA, completed: false },
+    { key: handoffB, task: 'task-selected', handoff: handoffB, completed: false }
+  ]);
+  const { mutateHookStateStrict } = require('../infrastructure/hook-state');
+  mutateHookStateStrict((state: { active_declared_output_windows: Record<string, { expires_at: number }> }) => {
+    state.active_declared_output_windows[handoffA].expires_at = Date.now() - 1;
+  });
+  const blocked = validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'agent-task-selected' });
+  expect(blocked.allowed).toBe(false);
+  recordTermination(handoffA, { dispatch_id: handoffA, task_id: 'task-expired', stopped_at: new Date().toISOString(), confirmed: true });
+  expect(validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'agent-task-selected' }).allowed).toBe(true);
+});
