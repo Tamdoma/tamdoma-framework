@@ -1,0 +1,36 @@
+{
+  "$schema": "handoff-v1",
+  "id": "schema-spine-producer-local",
+  "mode": "direct",
+  "skill": "test-audit-technical-seo",
+  "route": "planning-local",
+  "blueprint": null,
+  "phase": null,
+  "objective": "Run planning-local schema and meta planning for the spine-local IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.",
+  "inputs": {
+    "scope": "planning",
+    "ia_path": "/.spec/workspaces/schema-spine/deliverables/architecture/spine-local-ia/ia.md",
+    "business_name": "Spine Plumbing Co",
+    "business_type": "SAB",
+    "business_scope": "LOCAL",
+    "has_ecommerce": false,
+    "business_schema_type": "Plumber"
+  },
+  "verified_inputs": [
+    "scope",
+    "ia_path",
+    "business_name",
+    "business_type"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/",
+    "log_path": "/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-local.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  },
+  "session_run": {
+    "model": "sonnet",
+    "effort": "high"
+  }
+}

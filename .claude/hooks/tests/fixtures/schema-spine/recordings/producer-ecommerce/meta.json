@@ -1,0 +1,17 @@
+{
+  "stage": "producer-ecommerce",
+  "skill": "test-audit-technical-seo",
+  "source": "claude -p skill session via launchSkillSession, trusted consumer /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "framework_revision": "9f2382e23bf4b1cbb30806a2e9668c51fa2fda61",
+  "date": "2026-10-08T02:09:36.858Z",
+  "model": "sonnet/high",
+  "capture_command": "bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage producer-ecommerce",
+  "claude_version": "2.1.293 (Claude Code)",
+  "session_id": "e84aac19-949a-46c9-8e8a-42446eff977e",
+  "launch": {
+    "model": "sonnet",
+    "effort": "high",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \"/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json\". Then stop."
+  }
+}

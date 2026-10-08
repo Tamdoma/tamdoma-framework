@@ -1,0 +1,17 @@
+{
+  "stage": "producer-local",
+  "skill": "test-audit-technical-seo",
+  "source": "claude -p skill session via launchSkillSession, trusted consumer /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "framework_revision": "9f2382e23bf4b1cbb30806a2e9668c51fa2fda61",
+  "date": "2026-10-08T03:53:06.702Z",
+  "model": "sonnet/high",
+  "capture_command": "bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage producer-local",
+  "claude_version": "2.1.293 (Claude Code)",
+  "session_id": "6e66e131-d30f-4d94-8845-c6141a3cd680",
+  "launch": {
+    "model": "sonnet",
+    "effort": "high",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \"/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-local.json\". Then stop."
+  }
+}

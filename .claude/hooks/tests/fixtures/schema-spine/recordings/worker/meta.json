@@ -1,0 +1,17 @@
+{
+  "stage": "worker",
+  "skill": "dev-assemble-batch",
+  "source": "claude -p skill session via launchSkillSession, trusted consumer /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "framework_revision": "9f2382e23bf4b1cbb30806a2e9668c51fa2fda61",
+  "date": "2026-10-08T04:09:28.992Z",
+  "model": "sonnet/high",
+  "capture_command": "bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage worker",
+  "claude_version": "2.1.293 (Claude Code)",
+  "session_id": "2dc261a7-4472-46fa-b072-ca0eef6e0d66",
+  "launch": {
+    "model": "sonnet",
+    "effort": "high",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"dev-assemble-batch\" and args \"/.spec/workspaces/schema-spine/orchestrator/handoffs/schema-spine-assembly-r1-b1.json\". Then stop."
+  }
+}

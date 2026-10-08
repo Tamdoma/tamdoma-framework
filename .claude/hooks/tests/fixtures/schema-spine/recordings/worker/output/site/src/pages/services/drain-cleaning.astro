@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContentBlock from '../../components/ContentBlock.astro';
+import { sectionParts } from '../../utils/section-content';
+import data from '../../data/pages/drain-cleaning.json';
+
+const organizationId = 'https://spine.example.com#organization';
+const serviceId = 'https://spine.example.com/services/drain-cleaning/#service';
+
+const schemaGraph = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Plumber',
+      '@id': organizationId,
+      name: 'Spine Plumbing Co',
+      url: 'https://spine.example.com',
+      telephone: '+1-555-013-4477',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12 Foundry Row',
+        addressLocality: 'Harrison',
+        addressRegion: 'OH',
+        postalCode: '45030',
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: 39.2615,
+        longitude: -84.8124,
+      },
+    },
+    {
+      '@type': 'Service',
+      '@id': serviceId,
+      name: 'Drain Cleaning',
+      url: 'https://spine.example.com/services/drain-cleaning/',
+      description: data.meta.description,
+      provider: { '@id': organizationId },
+      areaServed: { '@type': 'City', name: 'Harrison' },
+    },
+  ],
+};
+
+const schemaJson = JSON.stringify(schemaGraph).replace(/<\/script/gi, '<\\/script');
+JSON.parse(schemaJson);
+const sectionBlocks = sectionParts(data.sections.body);
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+  <script type="application/ld+json" set:html={schemaJson} />
+  <ContentBlock {...data.sections.body} blocks={sectionBlocks} />
+</BaseLayout>

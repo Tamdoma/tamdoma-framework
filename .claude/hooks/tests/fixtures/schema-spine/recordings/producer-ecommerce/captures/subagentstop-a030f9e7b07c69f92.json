@@ -1,0 +1,18 @@
+{
+  "session_id": "e84aac19-949a-46c9-8e8a-42446eff977e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e84aac19-949a-46c9-8e8a-42446eff977e.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "05e7a9d7-da73-4abd-8dcb-761f0f378e86",
+  "permission_mode": "auto",
+  "agent_id": "a030f9e7b07c69f92",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e84aac19-949a-46c9-8e8a-42446eff977e/subagents/agent-a030f9e7b07c69f92.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-ecommerce.md",
+  "background_tasks": [],
+  "session_crons": []
+}

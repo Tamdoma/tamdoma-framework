@@ -1,0 +1,45 @@
+blueprint: schema-spine-test
+skill: dev-build-astro
+status: in_progress
+output_dir: /.temp/schema-spine/site
+units:
+  - unit_id: home
+    unit_type: page
+    path: src/pages/index.astro
+    status: pending
+    spec_path: /.temp/schema-spine/specs/home.yaml
+    composition_path: /.temp/schema-spine/compositions/home.json
+    data_files:
+      - /.temp/schema-spine/site/src/data/pages/home.json
+    schema_facts:
+      {"route":"/","template":"HOME","graph":{"@type":["Plumber","WebPage"],"ids":{"organization":"https://spine.example.com#organization","webpage":"https://spine.example.com#webpage"},"required_entities":["Plumber","WebPage"],"required_properties":{"Plumber":["name","description","url","telephone","email","address","geo","openingHoursSpecification","sameAs","priceRange","logo"],"WebPage":["url","mainEntity"]},"required_relationships":[{"from":"webpage","via":"mainEntity","to":"organization"}]},"token_values":{"site-url":"https://spine.example.com","city-slug":"harrison","business-name":"Spine Plumbing Co","business description":"Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.","business-schema-type":"Plumber","phone":"+1-555-013-4477","email":"dispatch@spine.example.com","street":"12 Foundry Row","city":"Harrison","state":"OH","zip":"45030","lat":"39.2615","long":"-84.8124","logo-url":"https://spine.example.com/logo.png","price-range":"$$","facebook-url":"https://facebook.com/spineplumbingco","instagram-url":"https://instagram.com/spineplumbingco","opens":"08:00","closes":"18:00","page-url":"https://spine.example.com/","page-name":"Home"},"required_relationships":[{"from":"webpage","via":"mainEntity","to":"organization"}]}
+  - unit_id: contact
+    unit_type: page
+    path: src/pages/contact.astro
+    status: pending
+    spec_path: /.temp/schema-spine/specs/contact.yaml
+    composition_path: /.temp/schema-spine/compositions/contact.json
+    data_files:
+      - /.temp/schema-spine/site/src/data/pages/contact.json
+    schema_facts:
+      {"route":"/contact/","template":"SECONDARY-CONTACT","graph":{"@type":["Plumber","ContactPage"],"ids":{"organization":"https://spine.example.com#organization","webpage":"https://spine.example.com/contact/#webpage"},"required_entities":["Plumber","ContactPage"],"required_properties":{"Plumber":["name","url","telephone","address","geo"],"ContactPage":["url","mainEntity"]},"required_relationships":[{"from":"webpage","via":"mainEntity","to":"organization"}]},"token_values":{"site-url":"https://spine.example.com","city-slug":"harrison","business-name":"Spine Plumbing Co","business description":"Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.","business-schema-type":"Plumber","phone":"+1-555-013-4477","email":"dispatch@spine.example.com","street":"12 Foundry Row","city":"Harrison","state":"OH","zip":"45030","lat":"39.2615","long":"-84.8124","logo-url":"https://spine.example.com/logo.png","price-range":"$$","facebook-url":"https://facebook.com/spineplumbingco","instagram-url":"https://instagram.com/spineplumbingco","opens":"08:00","closes":"18:00","page-url":"https://spine.example.com/contact/","page-name":"Contact"},"required_relationships":[{"from":"webpage","via":"mainEntity","to":"organization"}]}
+  - unit_id: drain-cleaning
+    unit_type: page
+    path: src/pages/services/drain-cleaning.astro
+    status: pending
+    spec_path: /.temp/schema-spine/specs/drain-cleaning.yaml
+    composition_path: /.temp/schema-spine/compositions/drain-cleaning.json
+    data_files:
+      - /.temp/schema-spine/site/src/data/pages/drain-cleaning.json
+    schema_facts:
+      {"route":"/services/drain-cleaning/","template":"SERVICE","graph":{"@type":["Plumber","Service"],"ids":{"organization":"https://spine.example.com#organization","service":"https://spine.example.com/services/drain-cleaning/#service"},"required_entities":["Plumber","Service"],"required_properties":{"Plumber":["name","url","telephone","address","geo"],"Service":["name","provider","areaServed","description"]},"required_relationships":[{"from":"service","via":"provider","to":"organization"}]},"token_values":{"site-url":"https://spine.example.com","city-slug":"harrison","business-name":"Spine Plumbing Co","business description":"Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.","business-schema-type":"Plumber","phone":"+1-555-013-4477","email":"dispatch@spine.example.com","street":"12 Foundry Row","city":"Harrison","state":"OH","zip":"45030","lat":"39.2615","long":"-84.8124","logo-url":"https://spine.example.com/logo.png","price-range":"$$","facebook-url":"https://facebook.com/spineplumbingco","instagram-url":"https://instagram.com/spineplumbingco","opens":"08:00","closes":"18:00","service-name":"Drain Cleaning","page-url":"https://spine.example.com/services/drain-cleaning/","page-name":"Drain Cleaning","area-name":"Harrison"},"required_relationships":[{"from":"service","via":"provider","to":"organization"}]}
+  - unit_id: thank-you
+    unit_type: page
+    path: src/pages/thank-you.astro
+    status: pending
+    spec_path: /.temp/schema-spine/specs/thank-you.yaml
+    composition_path: /.temp/schema-spine/compositions/thank-you.json
+    data_files:
+      - /.temp/schema-spine/site/src/data/pages/thank-you.json
+    schema_facts:
+      {"route":"/thank-you/","template":"CUSTOM","graph":{"@type":["Plumber","WebPage"],"ids":{"organization":"https://spine.example.com#organization","webpage":"https://spine.example.com/thank-you/#webpage"},"required_entities":["Plumber","WebPage"],"required_properties":{"Plumber":["name","url","telephone","address","geo"],"WebPage":["url","mainEntity"]},"required_relationships":[{"from":"webpage","via":"mainEntity","to":"organization"}]},"token_values":{"site-url":"https://spine.example.com","city-slug":"harrison","business-name":"Spine Plumbing Co","business description":"Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.","business-schema-type":"Plumber","phone":"+1-555-013-4477","email":"dispatch@spine.example.com","street":"12 Foundry Row","city":"Harrison","state":"OH","zip":"45030","lat":"39.2615","long":"-84.8124","logo-url":"https://spine.example.com/logo.png","price-range":"$$","facebook-url":"https://facebook.com/spineplumbingco","instagram-url":"https://instagram.com/spineplumbingco","opens":"08:00","closes":"18:00","page-url":"https://spine.example.com/thank-you/","page-name":"Thank You"},"required_relationships":[{"from":"webpage","via":"mainEntity","to":"organization"}]}

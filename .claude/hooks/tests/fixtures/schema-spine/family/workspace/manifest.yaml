@@ -1,0 +1,4 @@
+name: schema-spine
+scope: named
+default_artifact_root: schema-spine/
+default_planning_root: .spec/workspaces/schema-spine/

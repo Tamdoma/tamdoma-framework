@@ -1,0 +1,17 @@
+{
+  "session_id": "e84aac19-949a-46c9-8e8a-42446eff977e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e84aac19-949a-46c9-8e8a-42446eff977e.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "05e7a9d7-da73-4abd-8dcb-761f0f378e86",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-technical-seo",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json"
+  },
+  "tool_use_id": "toolu_01KK2yfEnaBFmFzEzN51VeXN"
+}

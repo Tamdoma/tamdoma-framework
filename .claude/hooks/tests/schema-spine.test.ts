@@ -1,0 +1,604 @@
+/**
+ * schema-spine test (schema-machine-plan brief-6)
+ *
+ * End-to-end spine replay for the schema chain: recorded real producer
+ * artifacts -> shared reader -> injector + batch-lane create -> recorded real
+ * dev-assemble-batch output -> real astro build -> published build record ->
+ * the verbatim finalize Step 9 verifier on --dist-root -> repair dispatch.
+ * Plus the plan D12 negative matrix.
+ *
+ * - stages 1-3 replay committed 'claude -p' recordings of real
+ *   test-audit-technical-seo planning runs (local is the spine plan; national
+ *   and ecommerce replay through the reader only, per plan D10)
+ * - stage 7 replays the committed 'claude -p' recording of a real
+ *   dev-assemble-batch run whose handoff work.items carry injected
+ *   schema_facts; the recorded pages feed the fixture Astro project
+ * - stages 4-6 and 8-10 run real code: parseSchemaPlan, inject-schema-facts.ts,
+ *   batch-lane.ts create/repair, bunx astro build, pattern-build-origin.cjs
+ *   (byte-identical kit copy inside fixture-site), verify-schema-conformance.js
+ * - pure replay: no network, no claude spawn, writes only under the repo .temp
+ *   scratch (repo-relative path contract for batch-lane/verifier inputs)
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+import { test, expect, describe } from 'bun:test';
+import * as yaml from 'js-yaml';
+import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import schemaPlan from '../../skills/_shared/libraries/schema-plan/index.js';
+
+interface TemplateGraph {
+  '@type': string[];
+  ids: Record<string, string>;
+  required_entities: string[];
+  required_properties: Record<string, string[]>;
+  required_relationships: { from: string; via: string; to: string }[];
+}
+interface Plan {
+  plan_format: string;
+  scope: string;
+  producer_revision: string;
+  tokens: string[];
+  templates: Record<string, TemplateGraph>;
+  routes: Record<string, { template: string; tokens: Record<string, string> }>;
+}
+interface SchemaFacts {
+  route: string;
+  template: string;
+  graph: Record<string, unknown>;
+  token_values: Record<string, string>;
+  required_relationships: { from: string; via: string; to: string }[];
+}
+
+const { parseSchemaPlan } = schemaPlan as {
+  parseSchemaPlan: (markdown: string) => { plan: Plan } | { error: { code: string; message: string } };
+};
+
+const ROOT = path.resolve(import.meta.dir, '..', '..');
+const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'schema-spine');
+const REC = path.join(FIXTURES, 'recordings');
+const SITE = path.join(FIXTURES, 'fixture-site');
+const GIT_ROOT = path.resolve(ROOT, '..');
+const SCRATCH = path.join(GIT_ROOT, '.temp', 'schema-spine-test');
+const INJECTOR = path.join(ROOT, 'skills', '_shared', 'scripts', 'inject-schema-facts.ts');
+const BATCH_LANE = path.join(ROOT, 'skills', '_shared', 'scripts', 'batch-lane.ts');
+const GATE_REPAIRS = path.join(ROOT, 'skills', '_shared', 'scripts', 'gate-repairs.ts');
+const VERIFIER = path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'verify-schema-conformance.js');
+const FINALIZE_MD = path.join(ROOT, 'skills', 'dev-build-astro', 'subroutines', 'finalize', 'page-assembly-finalize.md');
+const LOG_DIR = '/.spec/development/logs/dev-assemble-batch';
+
+const PRODUCER_STAGES = ['producer-local', 'producer-national', 'producer-ecommerce'] as const;
+const PLAN_MD = path.join(REC, 'producer-local', 'output', 'schema-recommendations.md');
+
+interface SessionJson {
+  argv: string[];
+  cwd: string;
+  session_id: string;
+  dispatches: {
+    session_id: string;
+    skill: string;
+    handoff_path: string;
+    tool_use_id: string;
+    agent_id: string;
+    child_transcript_path: string;
+    dispatched_at: string;
+    stopped_at: string;
+  }[];
+}
+
+const readJson = (abs: string): any => JSON.parse(fs.readFileSync(abs, 'utf8'));
+
+const loadSession = (recDir: string): SessionJson => readJson(path.join(recDir, 'session.json')) as SessionJson;
+
+const transcriptEntries = (recDir: string): TranscriptEntry[] =>
+  fs.readFileSync(path.join(recDir, 'transcript-child.jsonl'), 'utf8')
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as TranscriptEntry);
+
+const skillPin = (skill: string): { model: string; effort: string } => {
+  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+};
+
+const run = (cmd: string[], cwd: string): { status: number; stdout: string; stderr: string } => {
+  const r = spawnSync(cmd[0], cmd.slice(1), { cwd, encoding: 'utf8' });
+  return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+};
+
+// batch-lane/gate-repairs resolve '/...' against the git root; ROOT is .claude.
+const repoRel = (abs: string): string => '/' + path.relative(GIT_ROOT, abs);
+
+function copyDir(src: string, dest: string): void {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, e.name);
+    const d = path.join(dest, e.name);
+    if (e.isDirectory()) copyDir(s, d);
+    else if (e.isFile()) fs.copyFileSync(s, d);
+  }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function collectObjects(value: unknown, out: Record<string, unknown>[]): Record<string, unknown>[] {
+  if (Array.isArray(value)) { for (const v of value) collectObjects(v, out); return out; }
+  if (isRecord(value)) {
+    out.push(value);
+    for (const v of Object.values(value)) collectObjects(v, out);
+  }
+  return out;
+}
+
+// '@id' pattern match, same rule as the verifier: '*' is a wildcard, the rest literal.
+const idMatcher = (pattern: string): ((id: string) => boolean) => {
+  if (!pattern.includes('*')) return (id) => id === pattern;
+  const re = new RegExp('^' + pattern.split('*').map((p) => p.replace(/[.*+?^$(){}|\[\]\\]/g, '\\$&')).join('.*') + '$');
+  return (id) => re.test(id);
+};
+
+// Recorded session contract: one dispatch of the expected skill, the pinned
+// parent launch argv (--allowedTools Skill, sonnet/high), a child transcript at
+// the skill's declared pin, and provenance meta.json keys.
+function assertRecording(stage: string, expectedSkill: string): SessionJson {
+  const recDir = path.join(REC, stage);
+  const session = loadSession(recDir);
+  expect(session.dispatches.length, stage + ' dispatch count').toBe(1);
+  expect(session.dispatches[0].skill).toBe(expectedSkill);
+  expect(session.argv).toContain('--allowedTools');
+  expect(session.argv).toContain('Skill');
+  expect(session.argv).toContain('sonnet');
+  expect(session.argv).toContain('high');
+  expect(session.cwd.replace(/\/$/, '')).toBe('/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer');
+  const tier = checkChildTier(
+    session.dispatches[0],
+    { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
+    skillPin(expectedSkill),
+  );
+  expect(tier.pass, stage + ' child tier: ' + tier.failure).toBe(true);
+  const meta = readJson(path.join(recDir, 'meta.json')) as Record<string, unknown>;
+  for (const key of ['source', 'framework_revision', 'date', 'model', 'capture_command']) {
+    expect(typeof meta[key], stage + ' meta.' + key).toBe('string');
+  }
+  return session;
+}
+
+const PLAN = (() => {
+  const parsed = parseSchemaPlan(fs.readFileSync(PLAN_MD, 'utf8'));
+  if ('error' in parsed && parsed.error) throw new Error('recorded local plan failed to parse: ' + parsed.error.code);
+  return (parsed as { plan: Plan }).plan;
+})();
+const PLANNED_ROUTES = Object.keys(PLAN.routes).sort();
+
+const UNIT_FOR_ROUTE: Record<string, { unit: string; file: string }> = {
+  '/': { unit: 'home', file: 'src/pages/index.astro' },
+  '/services/drain-cleaning/': { unit: 'drain-cleaning', file: 'src/pages/services/drain-cleaning.astro' },
+  '/contact/': { unit: 'contact', file: 'src/pages/contact.astro' },
+  '/thank-you/': { unit: 'thank-you', file: 'src/pages/thank-you.astro' },
+};
+
+const distRel = (route: string): string =>
+  route === '/' ? 'index.html' : route.replace(/^\//, '') + 'index.html';
+
+const distHtml = (project: string, route: string): string =>
+  fs.readFileSync(path.join(project, 'dist', distRel(route)), 'utf8');
+
+const writeDistHtml = (project: string, route: string, html: string): void =>
+  fs.writeFileSync(path.join(project, 'dist', distRel(route)), html);
+
+// Injected schema_facts map, computed once by the real injector.
+let FACTS: Record<string, SchemaFacts> | null = null;
+const schemaFacts = (): Record<string, SchemaFacts> => {
+  if (FACTS) return FACTS;
+  const r = run(['bun', INJECTOR, PLAN_MD, path.join(FIXTURES, 'family', 'facts.json')], ROOT);
+  if (r.status !== 0) throw new Error('injector failed: ' + r.stderr);
+  FACTS = JSON.parse(r.stdout) as Record<string, SchemaFacts>;
+  return FACTS;
+};
+
+// The manifest the compute-assignments lane leaves at <output_dir>/manifest.yaml
+// with schema_facts attached per unit; pass a unit filter to drop facts.
+function writeManifest(dir: string, dropFactsFor?: string): string {
+  const facts = schemaFacts();
+  const units = PLANNED_ROUTES.map((route) => {
+    const meta = UNIT_FOR_ROUTE[route];
+    const unit: Record<string, unknown> = {
+      unit_id: meta.unit,
+      unit_type: 'page',
+      path: meta.file,
+      status: 'pending',
+      spec_path: repoRel(path.join(FIXTURES, 'family', 'specs', meta.unit + '.yaml')),
+    };
+    if (meta.unit !== dropFactsFor) unit.schema_facts = facts[route];
+    return unit;
+  });
+  const manifestPath = path.join(dir, 'manifest.yaml');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(manifestPath, yaml.dump({
+    blueprint: 'schema-spine-test',
+    skill: 'dev-build-astro',
+    status: 'in_progress',
+    output_dir: 'site',
+    units,
+  }));
+  return manifestPath;
+}
+
+// Stage 8: real astro build over fixture-site + the recorded worker pages.
+let builtProject: string | null = null;
+function buildSite(): string {
+  if (builtProject) return builtProject;
+  const project = path.join(SCRATCH, 'site');
+  fs.rmSync(project, { recursive: true, force: true });
+  copyDir(SITE, project);
+  copyDir(path.join(REC, 'worker', 'output', 'site', 'src', 'pages'), path.join(project, 'src', 'pages'));
+  const build = run(['bunx', 'astro', 'build'], project);
+  expect(build.status, 'astro build failed: ' + build.stdout + build.stderr).toBe(0);
+  builtProject = project;
+  return project;
+}
+
+// The verbatim finalize Step 9 verifier invocation on a project dir.
+const verify = (project: string, mdPath: string): { status: number; stdout: string; stderr: string } =>
+  run(['node', VERIFIER, project,
+    '--schema-recommendations-path', mdPath,
+    '--dist-root', path.join(project, 'dist')], project);
+
+// Clone a built project (dist intact, .build-* records preserved) for a
+// negative variant without rebuilding.
+function cloneProject(name: string): string {
+  const src = buildSite();
+  const dest = path.join(SCRATCH, 'variants', name);
+  fs.rmSync(dest, { recursive: true, force: true });
+  copyDir(src, dest);
+  return dest;
+}
+
+interface JsonLdBlocks { blocks: Record<string, unknown>[]; spans: [number, number][] }
+function jsonLdBlocks(html: string): JsonLdBlocks {
+  const re = /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g;
+  const blocks: Record<string, unknown>[] = [];
+  const spans: [number, number][] = [];
+  for (const m of html.matchAll(re)) {
+    blocks.push(JSON.parse(m[1]) as Record<string, unknown>);
+    spans.push([m.index!, m.index! + m[0].length]);
+  }
+  return { blocks, spans };
+}
+
+// Edit one page's ld+json through parsed blocks; reserialize in place.
+function rewriteJsonLd(html: string, mutate: (block: Record<string, unknown>) => void): string {
+  const { blocks, spans } = jsonLdBlocks(html);
+  let out = html;
+  for (let i = spans.length - 1; i >= 0; i--) {
+    mutate(blocks[i]);
+    out = out.slice(0, spans[i][0]) +
+      '<script type="application/ld+json">' + JSON.stringify(blocks[i]) + '</script>' +
+      out.slice(spans[i][1]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+
+fs.rmSync(SCRATCH, { recursive: true, force: true });
+fs.mkdirSync(SCRATCH, { recursive: true });
+
+describe('stage table', () => {
+  const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
+    pipeline: string;
+    stages: { n: number; name: string; mode: string; provenance: string }[];
+  };
+
+  test('lists all 10 stages exactly once', () => {
+    expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  test('recording stages are 1,2,3,7; the rest run real code', () => {
+    for (const s of stages.stages) {
+      if ([1, 2, 3, 7].includes(s.n)) expect(s.mode).toBe('recording');
+      else expect(s.mode).toBe('real');
+      expect(s.name.length).toBeGreaterThan(0);
+      expect(s.provenance.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('stages 1-3: producer recordings', () => {
+  for (const stage of PRODUCER_STAGES) {
+    test(stage + ' records one test-audit-technical-seo dispatch with the pinned tier', () => {
+      assertRecording(stage, 'test-audit-technical-seo');
+      const handoff = readJson(path.join(REC, stage, 'handoff.json'));
+      expect(handoff.$schema).toBe('handoff-v1');
+      expect(fs.existsSync(path.join(REC, stage, 'output', 'schema-recommendations.md'))).toBe(true);
+    });
+  }
+});
+
+describe('stage 4: shared reader over the recorded plans', () => {
+  const expected = { 'producer-local': 'local', 'producer-national': 'national', 'producer-ecommerce': 'ecommerce' };
+
+  for (const [stage, scope] of Object.entries(expected)) {
+    test(stage + ' artifact parses to scope ' + scope, () => {
+      const md = fs.readFileSync(path.join(REC, stage, 'output', 'schema-recommendations.md'), 'utf8');
+      const parsed = parseSchemaPlan(md);
+      expect('error' in parsed, stage + ' parse error: ' + JSON.stringify(parsed)).toBe(false);
+      const plan = (parsed as { plan: Plan }).plan;
+      expect(plan.scope).toBe(scope);
+      expect(plan.producer_revision.length).toBeGreaterThan(0);
+      expect(Object.keys(plan.routes).length).toBeGreaterThan(0);
+      for (const binding of Object.values(plan.routes)) {
+        expect(plan.templates[binding.template], stage + ' route binds undeclared template ' + binding.template).toBeDefined();
+      }
+    });
+  }
+
+  test('local plan binds exactly the fixture routes', () => {
+    expect(PLANNED_ROUTES).toEqual(Object.keys(UNIT_FOR_ROUTE).sort());
+  });
+});
+
+describe('stage 5: schema-facts injection', () => {
+  test('injector resolves every planned route with no residual declared token', () => {
+    const facts = schemaFacts();
+    expect(Object.keys(facts).sort()).toEqual(PLANNED_ROUTES);
+    for (const route of PLANNED_ROUTES) {
+      expect(facts[route].route).toBe(route);
+      expect(facts[route].template).toBe(PLAN.routes[route].template);
+      const residual = JSON.stringify(facts[route].graph).match(/\[[A-Za-z][A-Za-z0-9_ -]*\]/g) ?? [];
+      const declared = new Set(PLAN.tokens);
+      const left = residual.filter((t) =>
+        declared.has(t.slice(1, -1).trim().toLowerCase().replace(/[\s_]+/g, '-')));
+      expect(left, 'unresolved declared tokens on ' + route + ': ' + left.join(',')).toEqual([]);
+    }
+  });
+
+  test('a facts file missing one planned route halts dispatch with SCHEMA_FACTS_MISSING', () => {
+    const source = readJson(path.join(FIXTURES, 'family', 'facts.json')) as { routes: Record<string, unknown> };
+    const trimmed = { ...source, routes: { ...source.routes } };
+    delete trimmed.routes['/services/drain-cleaning/'];
+    const bad = path.join(SCRATCH, 'facts-missing-route.json');
+    fs.writeFileSync(bad, JSON.stringify(trimmed));
+    const r = run(['bun', INJECTOR, PLAN_MD, bad], ROOT);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('SCHEMA_FACTS_MISSING:/services/drain-cleaning/');
+  });
+});
+
+describe('stage 6: batch-lane create carries schema_facts into work.items', () => {
+  test('the emitted batch handoff binds every planned route facts', () => {
+    const dir = path.join(SCRATCH, 'lane');
+    const manifestPath = writeManifest(dir);
+    fs.writeFileSync(path.join(dir, '_batch-assignments.yaml'), yaml.dump({
+      config: { units_per_agent_per_round: 8 },
+      batches: [{ batch_id: 1, unit_ids: PLANNED_ROUTES.map((r) => UNIT_FOR_ROUTE[r].unit) }],
+    }));
+    fs.writeFileSync(path.join(dir, 'objective.md'), 'Assemble the schema-spine fixture pages.\n');
+    const handoffDir = path.join(dir, 'handoffs');
+    const r = run(['bun', BATCH_LANE, 'create',
+      repoRel(manifestPath), repoRel(path.join(dir, '_batch-assignments.yaml')),
+      repoRel(handoffDir), 'spine-assembly', '1', repoRel(path.join(dir, 'objective.md')),
+      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], ROOT);
+    expect(r.status, 'batch-lane create stderr: ' + r.stderr).toBe(0);
+    const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
+    expect(files.length, 'create output: ' + r.stdout).toBe(1);
+    const handoff = readJson(path.join(handoffDir, files[0])) as { work: { items: { unit_id: string; schema_facts?: SchemaFacts }[] } };
+    const items = handoff.work.items;
+    expect(items.length).toBe(PLANNED_ROUTES.length);
+    for (const item of items) {
+      const route = PLANNED_ROUTES.find((rt) => UNIT_FOR_ROUTE[rt].unit === item.unit_id)!;
+      expect(item.schema_facts, 'work.items ' + item.unit_id + ' lacks schema_facts').toBeDefined();
+      expect(item.schema_facts!.route).toBe(route);
+      expect(item.schema_facts!.template).toBe(PLAN.routes[route].template);
+    }
+  });
+});
+
+describe('stage 7: dev-assemble-batch recording', () => {
+  const recDir = path.join(REC, 'worker');
+
+  test('records one dev-assemble-batch dispatch on an injected handoff', () => {
+    assertRecording('worker', 'dev-assemble-batch');
+    const handoff = readJson(path.join(recDir, 'handoff.json'));
+    expect(handoff.$schema).toBe('handoff-v1');
+    const items = handoff.work.items as { unit_id: string; schema_facts?: SchemaFacts }[];
+    expect(items.length).toBe(PLANNED_ROUTES.length);
+    for (const item of items) {
+      expect(item.schema_facts, 'recorded handoff item ' + item.unit_id + ' lacks schema_facts').toBeDefined();
+    }
+  });
+
+  test('recorded output pages exist for every planned route', () => {
+    for (const route of PLANNED_ROUTES) {
+      const file = path.join(recDir, 'output', 'site', UNIT_FOR_ROUTE[route].file);
+      expect(fs.existsSync(file), 'recorded page missing: ' + file).toBe(true);
+    }
+  });
+});
+
+describe('stages 8-9: real astro build, published record, live verifier', () => {
+  test('astro build emits every planned route plus the build records', () => {
+    const project = buildSite();
+    for (const route of PLANNED_ROUTES) {
+      expect(fs.existsSync(path.join(project, 'dist', distRel(route))), 'missing dist route ' + route).toBe(true);
+    }
+    const origin = readJson(path.join(project, 'dist', '.build-origin.json')) as { build_id: string };
+    const published = readJson(path.join(project, '.build-published.json')) as { build_id: string };
+    expect(origin.build_id).toBe(published.build_id);
+  });
+
+  test('the thank-you route ships a noindex robots meta', () => {
+    expect(distHtml(buildSite(), '/thank-you/').toLowerCase()).toContain('name="robots" content="noindex"');
+  });
+
+  test('finalize Step 9 verifier invocation passes on the built output', () => {
+    const r = verify(buildSite(), PLAN_MD);
+    expect(r.status, 'verifier stderr: ' + r.stderr).toBe(0);
+    expect(r.stdout).toContain('schema-conformance: ok');
+  });
+
+  test('finalize Step 9 documents the verifier and no src/pages grep', () => {
+    const md = fs.readFileSync(FINALIZE_MD, 'utf8');
+    const step9 = md.slice(md.indexOf('### Step 9'));
+    const step10 = step9.indexOf('Step 10');
+    const body = step9.slice(0, step10 === -1 ? undefined : step10);
+    expect(body).toContain('verify-schema-conformance.js');
+    expect(body).toContain('--dist-root');
+    expect(body).not.toContain('src/pages');
+  });
+});
+
+describe('stage 10: repair dispatch carries schema_facts', () => {
+  // Shared: a failing development-render-verify findings doc -> gate-repairs
+  // emit -> batch-lane repair against the injected manifest under site-out.
+  function repairRun(dir: string, dropFactsFor: string | undefined, gateId: string, finding: string) {
+    const outdir = path.join(dir, 'site');
+    writeManifest(outdir, dropFactsFor);
+    const gateDir = path.join(dir, 'gate');
+    fs.mkdirSync(gateDir, { recursive: true });
+    const findingsPath = path.join(gateDir, 'findings.json');
+    const repairsPath = path.join(gateDir, 'repairs.json');
+    fs.writeFileSync(findingsPath, JSON.stringify({
+      route: 'development-render-verify',
+      verdict: 'fail',
+      blueprint: 'schema-spine-test',
+      output_dir: repoRel(outdir),
+      units_per_batch: 8,
+      gate_handoff_id: gateId,
+      findings: [{
+        unit_id: 'drain-cleaning',
+        path: 'src/pages/services/drain-cleaning.astro',
+        kind: 'failing_checks',
+        items: [finding],
+      }],
+    }, null, 2) + '\n');
+    fs.writeFileSync(path.join(gateDir, 'log.md'), '# gate run\n\n## Summary\nChecked schema conformance.\n');
+    fs.writeFileSync(path.join(gateDir, 'gate-handoff.json'), JSON.stringify({
+      $schema: 'handoff-v1', id: gateId,
+      outputs: { log_path: repoRel(path.join(gateDir, 'log.md')) },
+    }, null, 2) + '\n');
+    fs.writeFileSync(path.join(dir, 'objective.md'), 'Repair the schema-spine fixture page.\n');
+
+    const emit = run(['bun', GATE_REPAIRS, 'emit', repoRel(findingsPath), repoRel(repairsPath)], ROOT);
+    expect(emit.status, 'gate-repairs emit stderr: ' + emit.stderr).toBe(0);
+    const handoffDir = path.join(dir, 'handoffs');
+    const repair = run(['bun', BATCH_LANE, 'repair',
+      repoRel(repairsPath), repoRel(handoffDir), 'spine-repair', '2',
+      repoRel(path.join(dir, 'objective.md')), LOG_DIR, 'development-page-assembly', 'dev-assemble-batch',
+      repoRel(path.join(gateDir, 'gate-handoff.json'))], ROOT);
+    return { repair, handoffDir };
+  }
+
+  test('a failing planned route emits a repair handoff carrying that route facts', () => {
+    const { repair, handoffDir } = repairRun(
+      path.join(SCRATCH, 'repair'), undefined, 'spine-gate-1',
+      'SCHEMA_PLANNED_CONTENT_MISSING:/services/drain-cleaning/:#service->provider->#organization');
+    expect(repair.status, 'batch-lane repair stderr: ' + repair.stderr).toBe(0);
+    const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBe(1);
+    const handoff = readJson(path.join(handoffDir, files[0])) as {
+      work: { items: { unit_id: string; repair?: { kind: string }; schema_facts?: SchemaFacts }[] };
+    };
+    expect(handoff.work.items.length).toBe(1);
+    expect(handoff.work.items[0].unit_id).toBe('drain-cleaning');
+    expect(handoff.work.items[0].repair?.kind).toBe('failing_checks');
+    expect(handoff.work.items[0].schema_facts?.route).toBe('/services/drain-cleaning/');
+  });
+
+  test('a repair unit with SCHEMA findings and no manifest schema_facts is refused', () => {
+    const { repair } = repairRun(
+      path.join(SCRATCH, 'repair-missing-facts'), 'drain-cleaning', 'spine-gate-2',
+      'SCHEMA_MISSING_ENTITY:/services/drain-cleaning/:Service');
+    expect(repair.status).toBe(1);
+    expect(repair.stderr).toContain('SCHEMA_FACTS_MISSING:drain-cleaning');
+  });
+});
+
+describe('negative matrix (plan D12)', () => {
+  test('planned route removed from built output names SCHEMA_PLANNED_ROUTE_MISSING', () => {
+    const project = cloneProject('route-missing');
+    fs.rmSync(path.join(project, 'dist', 'contact'), { recursive: true, force: true });
+    const r = verify(project, PLAN_MD);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('SCHEMA_PLANNED_ROUTE_MISSING:/contact/');
+  });
+
+  test('a required relationship removed from a built page names route and edge', () => {
+    const project = cloneProject('relationship-missing');
+    const route = '/services/drain-cleaning/';
+    const facts = schemaFacts()[route];
+    const rel = facts.required_relationships.find((r) => r.via === 'provider')
+      ?? facts.required_relationships[0];
+    // rel.from may be a logical id ('service'); resolve it through graph.ids.
+    const fromPattern = (facts.graph.ids as Record<string, string>)[rel.from] ?? rel.from;
+    const fromMatches = idMatcher(fromPattern);
+    let removed = false;
+    const mutated = rewriteJsonLd(distHtml(project, route), (block) => {
+      for (const obj of collectObjects(block, [])) {
+        if (typeof obj['@id'] === 'string' && fromMatches(obj['@id']) && rel.via in obj) {
+          delete obj[rel.via];
+          removed = true;
+        }
+      }
+    });
+    expect(removed, 'no built node carried ' + rel.from + '.' + rel.via).toBe(true);
+    writeDistHtml(project, route, mutated);
+    const r = verify(project, PLAN_MD);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('SCHEMA_PLANNED_CONTENT_MISSING:' + route);
+    expect(r.stderr).toContain(rel.via);
+  });
+
+  test('a planned noindex route is still checked', () => {
+    const project = cloneProject('noindex-planned');
+    const route = '/thank-you/';
+    expect(distHtml(project, route).toLowerCase()).toContain('noindex');
+    // Remove the node defining one resolved non-organization @id.
+    const ids = (schemaFacts()[route].graph.ids ?? {}) as Record<string, string>;
+    const victim = Object.values(ids).find((p) => !p.includes('#organization')) ?? Object.values(ids)[0];
+    let removed = false;
+    const matches = idMatcher(victim);
+    const mutated = rewriteJsonLd(distHtml(project, route), (block) => {
+      const graph = block['@graph'];
+      if (Array.isArray(graph)) {
+        block['@graph'] = graph.filter((node) => {
+          const id = isRecord(node) ? node['@id'] : undefined;
+          const keep = !(typeof id === 'string' && matches(id));
+          if (!keep) removed = true;
+          return keep;
+        });
+      }
+    });
+    expect(removed, 'no built node carried @id ' + victim).toBe(true);
+    writeDistHtml(project, route, mutated);
+    const r = verify(project, PLAN_MD);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(route);
+  });
+
+  test('schema-recommendations.md without the marker fails SCHEMA_PLAN_MISSING', () => {
+    const stripped = fs.readFileSync(PLAN_MD, 'utf8').replace(/<!--\s*schema-plan:v1\s*-->[\s\S]*$/, '');
+    const noMarker = path.join(SCRATCH, 'no-marker.md');
+    fs.writeFileSync(noMarker, stripped);
+    const r = verify(buildSite(), noMarker);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('SCHEMA_PLAN_MISSING');
+  });
+
+  test('a second valid ld+json block degrades to SCHEMA_REVIEW findings, exit 0', () => {
+    const project = cloneProject('double-jsonld');
+    const route = '/';
+    const html = distHtml(project, route);
+    const { blocks, spans } = jsonLdBlocks(html);
+    expect(blocks.length).toBeGreaterThan(0);
+    const dup = html.slice(spans[0][0], spans[0][1]);
+    writeDistHtml(project, route, html.slice(0, spans[0][1]) + dup + html.slice(spans[0][1]));
+    const r = verify(project, PLAN_MD);
+    expect(r.status, 'verifier stderr: ' + r.stderr).toBe(0);
+    expect(r.stderr).toContain('SCHEMA_REVIEW:DOUBLE_JSONLD:' + route);
+  });
+});

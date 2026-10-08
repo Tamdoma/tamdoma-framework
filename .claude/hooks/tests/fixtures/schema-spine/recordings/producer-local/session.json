@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "sonnet",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \"/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-local.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "6e66e131-d30f-4d94-8845-c6141a3cd680",
+  "dispatches": [
+    {
+      "session_id": "6e66e131-d30f-4d94-8845-c6141a3cd680",
+      "skill": "test-audit-technical-seo",
+      "handoff_path": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-local.json",
+      "tool_use_id": "toolu_01Tkh6XjWp5eiCTPFNpjbuqA",
+      "agent_id": "a25e40d1b13db3193",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/6e66e131-d30f-4d94-8845-c6141a3cd680/subagents/agent-a25e40d1b13db3193.jsonl",
+      "dispatched_at": "2026-10-08T03:47:43.093Z",
+      "stopped_at": "2026-10-08T03:52:43.760Z"
+    }
+  ]
+}

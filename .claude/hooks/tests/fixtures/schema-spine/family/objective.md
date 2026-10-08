@@ -1,0 +1,1 @@
+Assemble the four schema-spine fixture pages from their unit specs: dedicated Astro page files under src/pages/, rendered through BaseLayout + ContentBlock, with the unit's schema_facts emitted as the single JSON-LD @graph block per libraries/schema-graph-rendering.md.

@@ -1,0 +1,18 @@
+{
+  "session_id": "6dcdead4-4785-450c-9083-df3133229280",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/6dcdead4-4785-450c-9083-df3133229280.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "aff8845f-380e-405d-b3f9-2ee4a69ad880",
+  "permission_mode": "auto",
+  "agent_id": "a67224d28c520748c",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/6dcdead4-4785-450c-9083-df3133229280/subagents/agent-a67224d28c520748c.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-national.md",
+  "background_tasks": [],
+  "session_crons": []
+}

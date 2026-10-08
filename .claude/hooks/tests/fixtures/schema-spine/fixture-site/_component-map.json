@@ -1,0 +1,12 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-content-block": {
+      "astroComponent": "components/ContentBlock.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "markdownFields": ["content"]
+    }
+  }
+}

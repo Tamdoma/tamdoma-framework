@@ -1,0 +1,17 @@
+{
+  "session_id": "2dc261a7-4472-46fa-b072-ca0eef6e0d66",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/2dc261a7-4472-46fa-b072-ca0eef6e0d66.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "845a72b8-fe40-4b12-9b5e-b01111670edf",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "dev-assemble-batch",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/schema-spine-assembly-r1-b1.json"
+  },
+  "tool_use_id": "toolu_01E7HH31CkZaX7eKdrg7LgXF"
+}
