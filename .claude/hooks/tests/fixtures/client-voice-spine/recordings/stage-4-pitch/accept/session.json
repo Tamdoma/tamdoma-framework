@@ -13,17 +13,17 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/accept-sonnet55-high/consumer",
-  "session_id": "b279696b-a5eb-447d-b565-f8c781f00969",
+  "session_id": "4ea4555d-6fa2-4281-bef0-0e406d1f5bf5",
   "dispatches": [
     {
-      "session_id": "b279696b-a5eb-447d-b565-f8c781f00969",
+      "session_id": "4ea4555d-6fa2-4281-bef0-0e406d1f5bf5",
       "skill": "write-draft-pitch-copy",
       "handoff_path": ".temp/client-voice-spine/handoffs/pitch-copy.json",
-      "tool_use_id": "toolu_01VmPtJHRj1afBM3Wif7TwC8",
-      "agent_id": "ae53765e4558dde76",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-accept-sonnet55-high-consumer/b279696b-a5eb-447d-b565-f8c781f00969/subagents/agent-ae53765e4558dde76.jsonl",
-      "dispatched_at": "2026-10-08T12:41:03.875Z",
-      "stopped_at": "2026-10-08T12:41:55.673Z"
+      "tool_use_id": "toolu_01NN54HtcHKewvRC5AwmBRAi",
+      "agent_id": "a4f0b5fe21ab9d4cd",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-accept-sonnet55-high-consumer/4ea4555d-6fa2-4281-bef0-0e406d1f5bf5/subagents/agent-a4f0b5fe21ab9d4cd.jsonl",
+      "dispatched_at": "2026-10-08T23:04:00.162Z",
+      "stopped_at": "2026-10-08T23:04:46.036Z"
     }
   ]
 }

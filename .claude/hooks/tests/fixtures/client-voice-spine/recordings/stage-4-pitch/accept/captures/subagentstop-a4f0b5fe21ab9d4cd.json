@@ -1,0 +1,18 @@
+{
+  "session_id": "4ea4555d-6fa2-4281-bef0-0e406d1f5bf5",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-accept-sonnet55-high-consumer/4ea4555d-6fa2-4281-bef0-0e406d1f5bf5.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/accept-sonnet55-high/consumer",
+  "prompt_id": "9e304e8e-047e-4c77-b86e-df108e796b9b",
+  "permission_mode": "auto",
+  "agent_id": "a4f0b5fe21ab9d4cd",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-accept-sonnet55-high-consumer/4ea4555d-6fa2-4281-bef0-0e406d1f5bf5/subagents/agent-a4f0b5fe21ab9d4cd.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/client-voice-spine/logs/pitch-copy.md",
+  "background_tasks": [],
+  "session_crons": []
+}

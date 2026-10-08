@@ -8,10 +8,11 @@ inventory:
 
 # Pitch copy log
 
-Wrote copy for sections s1 to s4 to `.temp/client-voice-spine/out/pitch-copy.json`.
+Wrote copy for sections s1 to s4 of `northgate-hollow-brook`.
 
-- Voice: `brand/approved-copy.md` does not exist. Used `brand/voice.md` (approved by Ellis Grant, voice description only, no exact wording).
-- Agency facts (Northgate Studio, Ellis Grant, 2017, about 60 sites, four people, Montclair NJ) come from `.spec/shared/business/business/info.md`.
-- Prospect facts (70% referrals, "Google us and two other clinics..." quote, 2015 site, same-therapist question, one page per therapist, $12k-18k range, same therapist from evaluation to discharge) come from manifest entries `discovery-notes` and `record-business-info`.
-- Proper noun allowlist recorded in the artifact with owners.
-- `markdownFields`: body, points, cta.
+- Speaker: Northgate Studio (agency) to Hollow Brook Physical Therapy (prospect).
+- Voice: `brand/approved-copy.md` does not exist. `brand/voice.md` exists and declares a voice description, not exact wording, so it guided tone only: straight talk, the client's own numbers, no agency buzzwords.
+- Customer words: Dana's referral line in s1 is verbatim from the discovery notes. The same-therapist question in s2 is verbatim from the discovery notes. The "yes, one therapist from evaluation to discharge" answer comes from the prospect's info record.
+- Facts: 70% referrals, 2015 site, no mobile support, no service pages, one page per therapist and the $12k-18k range come from the discovery notes. Agency facts come from `business/info.md`.
+- Narration: numbers spelled out for TTS, no markup.
+- Evidence: `proper_noun_allowlist` holds six entries (three agency, three prospect). No halt conditions hit.
