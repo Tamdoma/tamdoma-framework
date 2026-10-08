@@ -1,0 +1,18 @@
+{
+  "session_id": "5ec248f8-8581-4a45-bfbb-21251f101039",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/5ec248f8-8581-4a45-bfbb-21251f101039.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "1747fabf-38ec-4671-8d70-55f4d9b7625f",
+  "permission_mode": "auto",
+  "agent_id": "a69328add3caa7964",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/5ec248f8-8581-4a45-bfbb-21251f101039/subagents/agent-a69328add3caa7964.jsonl",
+  "last_assistant_message": "PARTIAL\nLog: /.spec/development/logs/dev-assemble-batch/2026-10-08-schema-spine-assembly-r1-b1.md\nCoverage: residue: home: schema_facts.graph closes \"08:00\" conflicts with token_values.closes \"18:00\", emitted verbatim, producer fix needed",
+  "background_tasks": [],
+  "session_crons": []
+}

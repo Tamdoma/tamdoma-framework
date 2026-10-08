@@ -4,17 +4,14 @@ import ContentBlock from '../components/ContentBlock.astro';
 import { sectionParts } from '../utils/section-content';
 import data from '../data/pages/thank-you.json';
 
-const organizationId = 'https://spine.example.com#organization';
-const webpageId = 'https://spine.example.com/thank-you/#webpage';
-
 const schemaGraph = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'Plumber',
-      '@id': organizationId,
+      '@id': 'https://spine.example.com/#organization',
       name: 'Spine Plumbing Co',
-      url: 'https://spine.example.com',
+      url: 'https://spine.example.com/',
       telephone: '+1-555-013-4477',
       address: {
         '@type': 'PostalAddress',
@@ -25,25 +22,22 @@ const schemaGraph = {
       },
       geo: {
         '@type': 'GeoCoordinates',
-        latitude: 39.2615,
-        longitude: -84.8124,
+        latitude: '39.2615',
+        longitude: '-84.8124',
       },
     },
     {
       '@type': 'WebPage',
-      '@id': webpageId,
+      '@id': 'https://spine.example.com/thank-you/#webpage',
       url: 'https://spine.example.com/thank-you/',
-      name: 'Thank You',
-      mainEntity: { '@id': organizationId },
+      mainEntity: { '@id': 'https://spine.example.com/#organization' },
     },
   ],
 };
-
-const schemaJson = JSON.stringify(schemaGraph).replace(/<\/script/gi, '<\\/script');
-JSON.parse(schemaJson);
-const sectionBlocks = sectionParts(data.sections.body);
+const jsonLd: string = JSON.stringify(schemaGraph).replace(/<\/script/gi, '<\\/script');
+JSON.parse(jsonLd);
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description} noIndex={true}>
-  <script type="application/ld+json" set:html={schemaJson} />
-  <ContentBlock {...data.sections.body} blocks={sectionBlocks} />
+  <script type="application/ld+json" set:html={jsonLd} />
+  <ContentBlock blocks={sectionParts(data.sections.body)} className="bg-surface-base" />
 </BaseLayout>

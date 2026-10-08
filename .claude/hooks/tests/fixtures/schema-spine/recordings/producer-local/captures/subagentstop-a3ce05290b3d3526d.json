@@ -1,0 +1,18 @@
+{
+  "session_id": "73db6f23-9137-4852-bc22-5f057c9d1286",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/73db6f23-9137-4852-bc22-5f057c9d1286.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "ec897e86-3c7f-497e-94ae-eda0732a4581",
+  "permission_mode": "auto",
+  "agent_id": "a3ce05290b3d3526d",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/73db6f23-9137-4852-bc22-5f057c9d1286/subagents/agent-a3ce05290b3d3526d.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-local.md\n\nThe run covered all 4 routes in the IA (`/`, `/services/drain-cleaning/`, `/contact/`, `/thank-you/`). The machine plan resolves every `@id` and relationship to a full URL, and the checks found no problems.\n\n## Files written\n\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md`\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md`\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-local.md`\n\n`content-cluster-map.md` was not written because the `planning-local` route doesn't include that step.\n\n## Checks run\n\n- **Meta mapping:** `meta-plan-summary.js` reported `plan_violations: []`. Titles are 52-56 characters and descriptions 151-160, all unique.\n- **Machine plan:** `parseSchemaPlan` accepts it with scope `local`, 9 templates and 4 routes, each route bound to a declared template.\n- **Tokens:** every bracket token used in the graphs is declared, and every declared token is used.\n- **Routes:** each route's tokens map has `site-url` set to `https://spine.example.com/` and its own `page-url`. Filling those into each template's ids and relationships leaves no bracket literal.\n\n## Decisions to review\n\n- **F1:** The schema subroutine is inconsistent. Its examples use `[Home_URL]`, `[Service_URL]` and `[Current_URL]`, but its machine-plan spec and the kit template use `[site-url]` and `[page-url]`. I used `[site-url]` and `[page-url]` everywhere, because those are the tokens the objective says to stamp and the verifier fills `@id`s only from route tokens. Fixing the subroutine examples would remove this ambiguity.\n- **F2:** I set `@type` to `Plumber` directly instead of keeping `[Business_Schema_Type]`. The verifier compares `@type` as literal text and never fills tokens in it.\n- **F3:** `/contact/` uses the SECONDARY-CONTACT template. `/thank-you/` (noindex) uses CUSTOM, a generic WebPage, because the subroutine only has About and Contact variants for secondary pages.\n- **F4:** I left phone, address, map coordinates, hours, email, logo, social links and descriptions as tokens because the IA doesn't give them. A facts file has to supply them before the build.\n\nA hook blocked my first two writes of the log until I added a `Route: planning-local` line and a `Coverage: complete` line.",
+  "background_tasks": [],
+  "session_crons": []
+}

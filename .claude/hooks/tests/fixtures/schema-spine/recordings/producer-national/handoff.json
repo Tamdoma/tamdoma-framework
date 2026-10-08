@@ -6,7 +6,7 @@
   "route": "planning-national",
   "blueprint": null,
   "phase": null,
-  "objective": "Run planning-national schema and meta planning for the spine-national IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/.",
+  "objective": "Run planning-national schema and meta planning for the spine-national IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.",
   "inputs": {
     "scope": "planning",
     "ia_path": "/.spec/workspaces/schema-spine/deliverables/architecture/spine-national-ia/ia.md",

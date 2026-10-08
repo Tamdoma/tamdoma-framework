@@ -4,17 +4,14 @@ import ContentBlock from '../../components/ContentBlock.astro';
 import { sectionParts } from '../../utils/section-content';
 import data from '../../data/pages/drain-cleaning.json';
 
-const organizationId = 'https://spine.example.com#organization';
-const serviceId = 'https://spine.example.com/services/drain-cleaning/#service';
-
 const schemaGraph = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'Plumber',
-      '@id': organizationId,
+      '@id': 'https://spine.example.com/#organization',
       name: 'Spine Plumbing Co',
-      url: 'https://spine.example.com',
+      url: 'https://spine.example.com/',
       telephone: '+1-555-013-4477',
       address: {
         '@type': 'PostalAddress',
@@ -25,27 +22,24 @@ const schemaGraph = {
       },
       geo: {
         '@type': 'GeoCoordinates',
-        latitude: 39.2615,
-        longitude: -84.8124,
+        latitude: '39.2615',
+        longitude: '-84.8124',
       },
     },
     {
       '@type': 'Service',
-      '@id': serviceId,
+      '@id': 'https://spine.example.com/services/drain-cleaning/#service',
       name: 'Drain Cleaning',
-      url: 'https://spine.example.com/services/drain-cleaning/',
-      description: data.meta.description,
-      provider: { '@id': organizationId },
+      provider: { '@id': 'https://spine.example.com/#organization' },
       areaServed: { '@type': 'City', name: 'Harrison' },
+      description: 'Scheduled drain cleaning that clears blockages, restores full pipe flow, and keeps Harrison homes running.',
     },
   ],
 };
-
-const schemaJson = JSON.stringify(schemaGraph).replace(/<\/script/gi, '<\\/script');
-JSON.parse(schemaJson);
-const sectionBlocks = sectionParts(data.sections.body);
+const jsonLd: string = JSON.stringify(schemaGraph).replace(/<\/script/gi, '<\\/script');
+JSON.parse(jsonLd);
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
-  <script type="application/ld+json" set:html={schemaJson} />
-  <ContentBlock {...data.sections.body} blocks={sectionBlocks} />
+  <script type="application/ld+json" set:html={jsonLd} />
+  <ContentBlock blocks={sectionParts(data.sections.body)} className="bg-surface-base" />
 </BaseLayout>

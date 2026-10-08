@@ -13,17 +13,17 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "session_id": "e84aac19-949a-46c9-8e8a-42446eff977e",
+  "session_id": "6918c201-0b6e-4b98-b1c8-d6d814dad7a3",
   "dispatches": [
     {
-      "session_id": "e84aac19-949a-46c9-8e8a-42446eff977e",
+      "session_id": "6918c201-0b6e-4b98-b1c8-d6d814dad7a3",
       "skill": "test-audit-technical-seo",
       "handoff_path": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json",
-      "tool_use_id": "toolu_01KK2yfEnaBFmFzEzN51VeXN",
-      "agent_id": "a030f9e7b07c69f92",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e84aac19-949a-46c9-8e8a-42446eff977e/subagents/agent-a030f9e7b07c69f92.jsonl",
-      "dispatched_at": "2026-10-08T02:04:12.075Z",
-      "stopped_at": "2026-10-08T02:09:35.252Z"
+      "tool_use_id": "toolu_01WK5RLfebN5E4bDa2UNnvdq",
+      "agent_id": "a45719f978e133e49",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/6918c201-0b6e-4b98-b1c8-d6d814dad7a3/subagents/agent-a45719f978e133e49.jsonl",
+      "dispatched_at": "2026-10-08T07:11:54.080Z",
+      "stopped_at": "2026-10-08T07:15:58.847Z"
     }
   ]
 }

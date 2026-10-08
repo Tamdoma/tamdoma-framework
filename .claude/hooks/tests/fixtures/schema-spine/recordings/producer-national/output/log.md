@@ -1,11 +1,14 @@
 ---
-skill: test-audit-technical-seo
-handoff_id: schema-spine-producer-national
-handoff_path: /.spec/workspaces/schema-spine/orchestrator/handoffs/producer-national.json
-route: planning-national
-mode: direct
-date: 2026-10-08
-status: DONE
+skill: "test-audit-technical-seo"
+phase: ""
+scope: "planning"
+status: success
+result: DONE
+written: 3
+failed: 0
+warnings: 3
+started: "2026-10-08T09:01:00+02:00"
+completed: "2026-10-08T09:07:00+02:00"
 ---
 
 # Execution Log: test-audit-technical-seo (producer-national)
@@ -14,59 +17,46 @@ Route: planning-national
 
 ## Summary
 
-Ran national SEO planning for the spine-national IA (Spine Cloud Systems, B2B SaaS, NATIONAL). I produced the meta mapping for 4 routes and schema recommendations for 9 national templates, with one `schema-plan:v1` machine plan that binds all 4 IA routes. I also produced a content cluster map. It is empty because the IA has no content hub or RESOURCE pages.
+Ran the `planning-national` route in order: `planning/national-meta-tag-generation`, `planning/national-schema-recommendation`, `planning/content-cluster-mapping`. Wrote meta-mapping, schema recommendations with one `schema-plan:v1` machine plan, and an empty content cluster map for the 4-page spine-national IA. Every route's tokens map carries resolved `site-url` and `page-url` values.
 
 Coverage: complete
 
 ## Startup
 
-- Handoff loaded. `$schema` = `handoff-v1`.
-- Inputs resolved: scope=planning, ia_path (exists), business_name=Spine Cloud Systems, business_type=B2B, business_scope=NATIONAL, has_ecommerce=false. No hybrid ecommerce subroutines.
-- Output paths resolved: deliverable_dir and log_path.
-
-## Dispatch
-
-Route `planning-national` carries entries, so it ran in order and inline with no local planning:
-
-1. `planning/national-meta-tag-generation`
-2. `planning/national-schema-recommendation` (v1.0.1)
-3. `planning/content-cluster-mapping`
-
-Libraries used: `on-page-elements-guide.md`, `schema-structured-data-guide.md`, `site-architecture-guide.md`.
+- Handoff `/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-national.json` loaded. `$schema` is `handoff-v1`.
+- Inputs: scope=planning, ia_path present, business_name=Spine Cloud Systems, business_type=B2B, business_scope=NATIONAL, has_ecommerce=false. Ecommerce subroutines were not run.
+- The route has entries, so local planning was not used.
 
 ## Deliverables
 
-| File | Content |
-|------|---------|
-| /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md | Titles and descriptions for /, /platform/, /about/, /contact/ |
-| /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md | Self-contained JSON-LD per template, plus the machine plan (9 templates, 4 routes) |
-| /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/content-cluster-map.md | 0 clusters, 0 orphans (IA has no RESOURCE pages) |
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/content-cluster-map.md`
 
-## Verification Evidence
+## Verification
 
-- `meta-plan-summary.js --mapping meta-mapping.md`: 4 plan records, `plan_violations: []`. Titles are 50-57 chars and descriptions are 155-158 chars, all unique. There are no geographic modifiers.
-- `parseSchemaPlan`: ok. scope=national, producer_revision=national-schema-recommendation@1.0.1, 9 templates, 4 routes, exactly 1 marker. All 10 fenced json blocks parse.
-- `inject-schema-facts.ts` with a facts file of empty route entries: all 4 routes resolve, with 0 residual declared tokens.
-- Conformance simulation: each bound template's example was rendered with its route tokens into a scratch dist (`/tmp`, since deleted). `verifyRoutesResult` from `verify-schema-conformance.js` then ran on it. Result: `schema-conformance: ok`, 0 findings, 0 review. The same run without the `site-url` stamp gave 8 findings (see D3).
+- `meta-plan-summary.js --mapping meta-mapping.md` returned 4 plan records and `plan_violations: []`. Titles are 51-60 chars and descriptions 157-158 chars. The `## Summary` table was built from this output.
+- `parseSchemaPlan` (shared reader) parsed the plan: scope `national`, 9 templates, 4 routes.
+- `inject-schema-facts.ts` with empty per-route facts exited 0. Its output had zero bracket tokens, so the plan's route tokens alone resolve every bound route.
+- `verify-schema-conformance.js --self-test` ran with this file as the `national` fixture and a dist built from the injector output. It reported `schema-conformance: ok` and all fixtures passed. A planted broken breadcrumb `@id` on `/about/` was caught (`SCHEMA_DANGLING_ID`, `SCHEMA_PLANNED_CONTENT_MISSING`). The scratch fixture copy was deleted.
 
 ## Decisions
 
-- **D1 Title separator is ` - `, not ` | `.** The national subroutine names a pipe. But `meta-mapping.js` splits table cells on every `|`, including `\|`. With pipes, the first run parsed the brand as the description and raised `META_PLAN_DESCRIPTION_DUPLICATE`. ` - ` is the planning template's other allowed separator and has the same length.
-- **D2 `required_entities` holds `@type` names.** This matches the verifier (`types.has(requiredType)`) and the local producer recording.
-- **D3 Routes stamp `site-url` as well as `current-url`.** The verifier resolves plan `@id` patterns only from route-stamped tokens and never reads facts. Without the stamp, every `[site-url]#...` id is reported missing. The IA states the site URL, so the producer knows the value. The value is `https://spine.example.com/`, with a trailing slash so that `[site-url]#organization` resolves to `https://spine.example.com/#organization`.
-- **D4 SOLUTION uses `SoftwareApplication` (B2B) linked by `publisher`, not `brand`.** `brand` is not a schema.org property of SoftwareApplication.
-- **D5 ContactPage links to the Organization through `about`, not `contactPoint`.** The subroutine's example relationship `ContactPage contactPoint → organization` uses a property WebPage types do not have. The `contactPoint` mirror is required on the Organization node of the contact page.
-- **D6 RESOURCE does not require one article type.** Pillars use Article and posts use BlogPosting, and `required_entities` cannot express "either". The `article` id is required, and per-type properties apply to whichever type is present.
-- **D7 Conditional schema stays out of the plan.** FAQPage and SearchAction are documented in prose only. The IA shows no FAQ sections or site search.
-- **D8 Meta copy uses only IA facts.** No pricing, trial, demo, or feature claims were invented. The contact title pattern was extended to reach 50 characters.
-- **D9 IA template ABOUT binds to SECONDARY-ABOUT, and CONTACT binds to SECONDARY-CONTACT.**
+1. **Token name `page-url`.** The handoff names `page-url`, and the kit template and conformance fixture use it. The subroutine's `[Current_URL]` maps to `current-url`. The handoff wins, and the schema file notes the mapping.
+2. **Route tokens stamped beyond site-url/page-url.** `business-name` goes on every route, `page-name` (IA nav label) on inner routes, and `product-name`/`product-description` (IA title and business line) on `/platform/`. The verifier flags any declared token left in a page, and the subroutine says to stamp the values the producer knows.
+3. **All 9 national templates declared.** The subroutine requires one entry per documented template type. INDUSTRY, RESOURCE, CASE-STUDY, PRICING, and SECONDARY-OTHER are declared but no route binds them.
+4. **IA template mapping.** ABOUT maps to SECONDARY-ABOUT and CONTACT maps to SECONDARY-CONTACT.
+5. **BreadcrumbList on HOME.** The ID convention, machine plan rule, and validation checklist require it on all pages. The mapping table row for HOME omits it. Three sources outweigh one.
+6. **SoftwareApplication links via `publisher`, not `brand`.** schema.org does not define `brand` on SoftwareApplication.
+7. **Title separator ` - `.** The meta-mapping parser splits table cells on `|`, so ` | ` inside a title would corrupt the row. The kit template allows either separator.
+
+## Warnings
+
+1. No `logo` or `sameAs` on the HOME Organization. The IA lacks a logo URL and social profiles, so these were omitted instead of invented.
+2. No `offers` on `/platform/`. The IA has no pricing, so the page cannot get Google's software app rich result.
+3. The content cluster map is empty because the IA has no RESOURCE pages.
 
 ## Handoff Notes
 
-- Next consumers: dev-extract-batch (`meta_mapping_path`) and dev-assemble-batch (`schema_recommendations_path`).
-- The build facts file must supply the logo URL, social profile URLs, and the SoftwareApplication offer price and currency. None are in the IA. If the platform has no public price, someone must decide how to fill `offers`, because the SOLUTION template requires it.
-- The HOME BreadcrumbList has one item. That is valid schema, but it is not eligible for a breadcrumb rich result.
-- Spec gaps for the framework owner:
-  - `national-meta-tag-generation.md` mandates ` | ` in titles, which the meta-mapping table reader cannot hold (D1).
-  - `national-schema-recommendation.md` suggests `brand` on SoftwareApplication (D4) and `ContactPage contactPoint → organization` (D5). Neither is valid schema.org.
-  - The verifier's token resolution ignores facts. A plan that leaves `site-url` to facts fails conformance (D3).
+- Next: dev-build-astro. dev-extract-batch reads `meta-mapping.md`, and dev-assemble-batch reads `schema-recommendations.md`.
+- Supply the logo URL, social profiles, and pricing when known, then rerun the schema step to add `logo`, `sameAs`, and `offers`.

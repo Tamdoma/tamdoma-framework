@@ -6,7 +6,7 @@
   "route": "planning-ecommerce",
   "blueprint": null,
   "phase": null,
-  "objective": "Run planning-ecommerce schema and meta planning for the spine-ecommerce IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/.",
+  "objective": "Run planning-ecommerce schema and meta planning for the spine-ecommerce IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.",
   "inputs": {
     "scope": "planning",
     "ia_path": "/.spec/workspaces/schema-spine/deliverables/architecture/spine-ecommerce-ia/ia.md",

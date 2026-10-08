@@ -473,6 +473,30 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     expect(r.status, 'gate stderr: ' + r.stderr).toBe(0);
     expect(r.stdout).toContain('schema-conformance: ok');
   });
+
+  test('every built page @graph equals its injected schema_facts.graph', () => {
+    // F1 fidelity: the worker emits the authoritative template graph verbatim,
+    // it does not compose its own. Entities match by @id with exact @type and
+    // property sets — a composed extra or a dropped requirement fails here.
+    const project = buildSite();
+    const facts = schemaFacts();
+    for (const route of PLANNED_ROUTES) {
+      const { blocks } = jsonLdBlocks(distHtml(project, route));
+      const bound = blocks.filter((b) =>
+        b['@context'] === 'https://schema.org' && Array.isArray(b['@graph']));
+      expect(bound.length, route + ' must carry exactly one bound @graph').toBe(1);
+      const built = bound[0]['@graph'] as Record<string, unknown>[];
+      const injected = facts[route].graph;
+      const ids = (ents: Record<string, unknown>[]): string[] =>
+        ents.map((e) => e['@id'] as string);
+      expect(new Set(ids(built)).size, route + ' built @ids unique').toBe(built.length);
+      expect(ids(built).sort(), route + ' built @ids match injected').toEqual(ids(injected).sort());
+      for (const want of injected) {
+        const got = built.find((e) => e['@id'] === want['@id'])!;
+        expect(got, route + ' entity ' + want['@id']).toEqual(want);
+      }
+    }
+  });
 });
 
 describe('stage 10: repair dispatch carries schema_facts', () => {

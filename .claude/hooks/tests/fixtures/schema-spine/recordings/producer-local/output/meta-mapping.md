@@ -21,31 +21,13 @@ This document provides optimized title tags and meta descriptions for all pages 
 
 ---
 
-## Summary
-
-Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>` (`plan` records and `plan_violations`).
-
-| Route | Title Length | Description Length | Primary Keyword |
-|-------|--------------|--------------------|-----------------|
-| / | 56 | 153 | plumber harrison |
-| /services/drain-cleaning/ | 54 | 159 | drain cleaning harrison |
-| /contact/ | 52 | 158 | plumber contact harrison |
-| /thank-you/ | 57 | 156 | none |
-
-| Check | Result |
-|-------|--------|
-| Plan records | 4 |
-| plan_violations | 0 (empty array) |
-
----
-
 ## Implementation Notes
 
 - All titles should be implemented in the `<title>` tag within `<head>`
 - Meta descriptions: `<meta name="description" content="...">`
 - For Astro: Set in page frontmatter or SEO component props
 - For SvelteKit: Set in `+page.ts` load function or SEO component
-- `/thank-you/` is a noindex form-confirmation page per the IA. Render `<meta name="robots" content="noindex">` there. Its title and description still ship so the tab label and any shared link stay accurate.
+- `/thank-you/` is a noindex form-confirmation page per the IA. It still receives a unique title and description, and must ship `<meta name="robots" content="noindex">`.
 
 ---
 
@@ -53,10 +35,10 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 
 | Page URL | Title Tag | Meta Description |
 |----------|-----------|------------------|
-| / | Plumber in Harrison and Nearby Areas - Spine Plumbing Co | Spine Plumbing Co is your local plumber in Harrison, serving homes across the surrounding county. Get drain cleaning and plumbing help. Contact us today. |
-| /services/drain-cleaning/ | Drain Cleaning Services - Harrison - Spine Plumbing Co | Professional drain cleaning in Harrison from Spine Plumbing Co. We clear clogged sinks, tubs, and main lines across the county. Contact us to schedule service. |
-| /contact/ | Contact Us - Plumber in Harrison - Spine Plumbing Co | Contact Spine Plumbing Co, your plumber in Harrison. Send a service request through our form and our team will follow up to schedule your plumbing visit soon. |
-| /thank-you/ | Thank You - Your Request Was Received - Spine Plumbing Co | Thanks for contacting Spine Plumbing Co in Harrison. Your plumbing service request was received, and our team will follow up with you soon about next steps. |
+| / | Plumber in Harrison and Nearby Areas - Spine Plumbing Co | Spine Plumbing Co is your local plumber in Harrison and the surrounding county, from clogged drains to everyday plumbing needs. Contact us to book a visit. |
+| /services/drain-cleaning/ | Drain Cleaning Services - Harrison - Spine Plumbing Co | Drain cleaning in Harrison that clears clogged sinks, tubs, and floor drains and restores flow. Serving the surrounding county. Contact Spine Plumbing Co today. |
+| /contact/ | Contact Your Plumber in Harrison - Spine Plumbing Co | Contact Spine Plumbing Co, your plumber in Harrison and the surrounding county. Send a drain cleaning or plumbing request and our team will reply soon. |
+| /thank-you/ | Thank You for Your Plumbing Request - Spine Plumbing Co | Thank you for contacting Spine Plumbing Co. We received your request, and our Harrison plumbing team will follow up soon to confirm details and set a visit. |
 
 ---
 
@@ -70,7 +52,7 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 | **Template** | HOME | - |
 | **Target Keyword** | plumber harrison | - |
 | **Title Tag** | Plumber in Harrison and Nearby Areas - Spine Plumbing Co | 56 chars |
-| **Meta Description** | Spine Plumbing Co is your local plumber in Harrison, serving homes across the surrounding county. Get drain cleaning and plumbing help. Contact us today. | 153 chars |
+| **Meta Description** | Spine Plumbing Co is your local plumber in Harrison and the surrounding county, from clogged drains to everyday plumbing needs. Contact us to book a visit. | 155 chars |
 
 ---
 
@@ -82,7 +64,7 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 | **Template** | SERVICE | - |
 | **Target Keyword** | drain cleaning harrison | - |
 | **Title Tag** | Drain Cleaning Services - Harrison - Spine Plumbing Co | 54 chars |
-| **Meta Description** | Professional drain cleaning in Harrison from Spine Plumbing Co. We clear clogged sinks, tubs, and main lines across the county. Contact us to schedule service. | 159 chars |
+| **Meta Description** | Drain cleaning in Harrison that clears clogged sinks, tubs, and floor drains and restores flow. Serving the surrounding county. Contact Spine Plumbing Co today. | 160 chars |
 
 ---
 
@@ -91,10 +73,10 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /contact/ | - |
-| **Template** | SECONDARY (Contact) | IA template CONTACT |
+| **Template** | CONTACT (SECONDARY format) | - |
 | **Target Keyword** | plumber contact harrison | - |
-| **Title Tag** | Contact Us - Plumber in Harrison - Spine Plumbing Co | 52 chars |
-| **Meta Description** | Contact Spine Plumbing Co, your plumber in Harrison. Send a service request through our form and our team will follow up to schedule your plumbing visit soon. | 158 chars |
+| **Title Tag** | Contact Your Plumber in Harrison - Spine Plumbing Co | 52 chars |
+| **Meta Description** | Contact Spine Plumbing Co, your plumber in Harrison and the surrounding county. Send a drain cleaning or plumbing request and our team will reply soon. | 151 chars |
 
 ---
 
@@ -102,11 +84,26 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 
 | Field | Value | Notes |
 |-------|-------|-------|
-| **URL** | /thank-you/ | noindex |
-| **Template** | SECONDARY | - |
-| **Target Keyword** | none | IA lists no target keyword |
-| **Title Tag** | Thank You - Your Request Was Received - Spine Plumbing Co | 57 chars |
-| **Meta Description** | Thanks for contacting Spine Plumbing Co in Harrison. Your plumbing service request was received, and our team will follow up with you soon about next steps. | 156 chars |
+| **URL** | /thank-you/ | - |
+| **Template** | SECONDARY | noindex |
+| **Target Keyword** | none | IA lists no keyword |
+| **Title Tag** | Thank You for Your Plumbing Request - Spine Plumbing Co | 55 chars |
+| **Meta Description** | Thank you for contacting Spine Plumbing Co. We received your request, and our Harrison plumbing team will follow up soon to confirm details and set a visit. | 156 chars |
+
+---
+
+## Summary
+
+Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
+
+| Route | Title Length | Description Length | Primary Keyword |
+|-------|--------------|--------------------|-----------------|
+| / | 56 | 155 | plumber harrison |
+| /services/drain-cleaning/ | 54 | 160 | drain cleaning harrison |
+| /contact/ | 52 | 151 | plumber contact harrison |
+| /thank-you/ | 55 | 156 | none |
+
+**plan_violations:** none (`[]`)
 
 ---
 
@@ -116,7 +113,7 @@ All titles follow these principles:
 
 1. **Length:** 50-60 characters (optimal for SERP display)
 2. **Primary keyword:** Near the beginning
-3. **Brand:** Included at end with separator (` - `)
+3. **Brand:** Included at end with separator (` - ` or ` | `)
 4. **Uniqueness:** Each page has distinct title
 
 **Format by Template:**
@@ -125,7 +122,7 @@ All titles follow these principles:
 |----------|--------|
 | HOME | `[Primary Keyword] - [Business Name]` |
 | SERVICE | `[Service Name] - [Location] - [Business Name]` |
-| SECONDARY | `[Page Title] - [Business Name]` |
+| CONTACT, SECONDARY | `[Page Title] - [Business Name]` |
 
 ---
 
@@ -139,8 +136,6 @@ All descriptions follow these principles:
 4. **Uniqueness:** Each page has distinct description
 5. **Compelling:** Encourages click-through
 
-No phone number, hours, years in business, or license claims appear in any value. The IA does not supply them.
-
 ---
 
 ## Handoff Notes
@@ -148,4 +143,4 @@ No phone number, hours, years in business, or license claims appear in any value
 - **Deliverable:** Meta mapping for 4 pages
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** `/thank-you/` must carry `noindex`. If a phone number or service hours become available, they can strengthen the HOME and Contact descriptions.
+- **Notes:** The IA supplies no phone number, street address, or hours, so no description cites them. `/thank-you/` must ship a noindex robots meta.

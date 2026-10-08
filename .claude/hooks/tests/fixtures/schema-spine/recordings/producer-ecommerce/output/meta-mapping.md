@@ -18,7 +18,6 @@ This document provides optimized title tags and meta descriptions for all pages 
 **Pages Mapped:** 4
 **Business Name:** Spine Outfitters
 **IA Source:** /.spec/workspaces/schema-spine/deliverables/architecture/spine-ecommerce-ia/ia.md
-**Planning Scope:** ECOMMERCE (D2C)
 
 ---
 
@@ -28,8 +27,7 @@ This document provides optimized title tags and meta descriptions for all pages 
 - Meta descriptions: `<meta name="description" content="...">`
 - For Astro: Set in page frontmatter or SEO component props
 - For SvelteKit: Set in `+page.ts` load function or SEO component
-- `/cart/` is a FUNCTIONAL page: also emit `<meta name="robots" content="noindex">`
-- Titles use the ` - ` separator so the values stay intact inside markdown tables
+- `/cart/` is a functional noindex page per the IA. It still receives a unique title and description, and must ship `<meta name="robots" content="noindex">`.
 
 ---
 
@@ -37,10 +35,10 @@ This document provides optimized title tags and meta descriptions for all pages 
 
 | Page URL | Title Tag | Meta Description |
 |----------|-----------|------------------|
-| / | Spine Outfitters - Outdoor Gear, Packs and Field Gear | Shop outdoor gear sold direct by Spine Outfitters. Browse trail packs and field gear built for long days outside, and order straight from the brand. Shop now. |
-| /products/trail-pack/ | Trail Pack 32L - Packs and Field Gear - Spine Outfitters | The Trail Pack 32L is a 32-liter trail pack from Spine Outfitters. See photos, price, and capacity details, then order direct from the brand. Shop now. |
-| /collections/packs/ | Packs Collection - Outdoor Packs - Spine Outfitters | Browse the Spine Outfitters packs collection. Compare trail packs side by side, including the Trail Pack 32L, and buy direct from the brand. Browse packs. |
-| /cart/ | Your Cart - Review Items and Check Out - Spine Outfitters | Review the items in your Spine Outfitters cart. Change quantities or remove products, then continue to checkout to place your order direct with the brand. |
+| / | Spine Outfitters - Outdoor Gear, Packs and Field Gear | Spine Outfitters sells outdoor gear direct to you, from trail packs to field gear built for the trail. Browse the packs collection and shop outdoor gear now. |
+| /products/trail-pack/ | Trail Pack 32L - Packs and Field Gear - Spine Outfitters | The Trail Pack 32L is a 32-liter trail pack from Spine Outfitters, sold direct with no middleman. See the specs, pick your pack, and add it to your cart today. |
+| /collections/packs/ | Packs Collection - Shop Outdoor Packs - Spine Outfitters | Shop the Spine Outfitters packs collection. See trail and outdoor packs sold direct from the brand and find the right pack for your next trip. Browse now. |
+| /cart/ | Your Cart - Review Items and Checkout - Spine Outfitters | Review the items in your Spine Outfitters cart, change quantities or remove gear, and move to checkout when your outdoor gear and packs order is ready to go. |
 
 ---
 
@@ -54,7 +52,7 @@ This document provides optimized title tags and meta descriptions for all pages 
 | **Template** | HOME | - |
 | **Target Keyword** | outdoor gear | - |
 | **Title Tag** | Spine Outfitters - Outdoor Gear, Packs and Field Gear | 53 chars |
-| **Meta Description** | Shop outdoor gear sold direct by Spine Outfitters. Browse trail packs and field gear built for long days outside, and order straight from the brand. Shop now. | 158 chars |
+| **Meta Description** | Spine Outfitters sells outdoor gear direct to you, from trail packs to field gear built for the trail. Browse the packs collection and shop outdoor gear now. | 157 chars |
 
 ---
 
@@ -66,7 +64,7 @@ This document provides optimized title tags and meta descriptions for all pages 
 | **Template** | PRODUCT | - |
 | **Target Keyword** | trail pack | - |
 | **Title Tag** | Trail Pack 32L - Packs and Field Gear - Spine Outfitters | 56 chars |
-| **Meta Description** | The Trail Pack 32L is a 32-liter trail pack from Spine Outfitters. See photos, price, and capacity details, then order direct from the brand. Shop now. | 151 chars |
+| **Meta Description** | The Trail Pack 32L is a 32-liter trail pack from Spine Outfitters, sold direct with no middleman. See the specs, pick your pack, and add it to your cart today. | 159 chars |
 
 ---
 
@@ -77,8 +75,8 @@ This document provides optimized title tags and meta descriptions for all pages 
 | **URL** | /collections/packs/ | - |
 | **Template** | COLLECTION | - |
 | **Target Keyword** | packs collection | - |
-| **Title Tag** | Packs Collection - Outdoor Packs - Spine Outfitters | 51 chars |
-| **Meta Description** | Browse the Spine Outfitters packs collection. Compare trail packs side by side, including the Trail Pack 32L, and buy direct from the brand. Browse packs. | 154 chars |
+| **Title Tag** | Packs Collection - Shop Outdoor Packs - Spine Outfitters | 56 chars |
+| **Meta Description** | Shop the Spine Outfitters packs collection. See trail and outdoor packs sold direct from the brand and find the right pack for your next trip. Browse now. | 154 chars |
 
 ---
 
@@ -88,24 +86,24 @@ This document provides optimized title tags and meta descriptions for all pages 
 |-------|-------|-------|
 | **URL** | /cart/ | - |
 | **Template** | FUNCTIONAL | noindex |
-| **Target Keyword** | none | - |
-| **Title Tag** | Your Cart - Review Items and Check Out - Spine Outfitters | 57 chars |
-| **Meta Description** | Review the items in your Spine Outfitters cart. Change quantities or remove products, then continue to checkout to place your order direct with the brand. | 154 chars |
+| **Target Keyword** | none | IA lists no keyword |
+| **Title Tag** | Your Cart - Review Items and Checkout - Spine Outfitters | 56 chars |
+| **Meta Description** | Review the items in your Spine Outfitters cart, change quantities or remove gear, and move to checkout when your outdoor gear and packs order is ready to go. | 157 chars |
 
 ---
 
 ## Summary
 
-Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>` (`plan` records and `plan_violations`).
+Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
 
-| Route | Title Chars | Description Chars | Plan Violations |
-|-------|-------------|-------------------|-----------------|
-| / | 53 | 158 | none |
-| /products/trail-pack/ | 56 | 151 | none |
-| /collections/packs/ | 51 | 154 | none |
-| /cart/ | 57 | 154 | none |
+| Route | Title Length | Description Length | Primary Keyword |
+|-------|--------------|--------------------|-----------------|
+| / | 53 | 157 | outdoor gear |
+| /products/trail-pack/ | 56 | 159 | trail pack |
+| /collections/packs/ | 56 | 154 | packs collection |
+| /cart/ | 56 | 157 | none |
 
-`plan_violations`: `[]` (4 plan records)
+**plan_violations:** none (`[]`)
 
 ---
 
@@ -114,10 +112,9 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 All titles follow these principles:
 
 1. **Length:** 50-60 characters (optimal for SERP display)
-2. **Primary keyword:** Near the beginning (HOME leads with the store name per the HOME format)
-3. **Brand:** Included at end with ` - ` separator
+2. **Primary keyword:** Near the beginning
+3. **Brand:** Included in every title with the ` - ` separator
 4. **Uniqueness:** Each page has distinct title
-5. **No geographic modifiers:** The store has no physical locations in the IA
 
 **Format by Template:**
 
@@ -128,6 +125,8 @@ All titles follow these principles:
 | COLLECTION | `[Collection Name] - [Descriptor] - [Store]` |
 | FUNCTIONAL | `[Page Title] - [Store]` |
 
+The subroutine allows ` | ` or ` - ` as the brand separator. This mapping uses ` - ` because a literal pipe inside a markdown table cell splits the cell for the meta-mapping reader.
+
 ---
 
 ## Meta Description Guidelines Applied
@@ -135,10 +134,10 @@ All titles follow these principles:
 All descriptions follow these principles:
 
 1. **Length:** 150-160 characters (optimal for SERP display)
-2. **Call to action:** Transactional CTA on HOME, PRODUCT, and COLLECTION
+2. **Call to action:** Transactional verbs (shop, browse, add to cart, checkout)
 3. **Keywords:** Included naturally, not stuffed
 4. **Uniqueness:** Each page has distinct description
-5. **Trust signal:** Direct purchase from the brand. The IA supplies no shipping, returns, or guarantee terms, so none are claimed
+5. **Compelling:** Encourages click-through
 
 ---
 
@@ -147,4 +146,4 @@ All descriptions follow these principles:
 - **Deliverable:** Meta mapping for 4 pages
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** Add shipping or returns trust signals to PRODUCT and COLLECTION descriptions once the business confirms those terms. Keep each description within 160 characters.
+- **Notes:** The IA supplies no shipping, returns, or guarantee terms, so no description cites a trust signal beyond direct sale. Add one once the store confirms its policy. `/cart/` must ship a noindex robots meta.

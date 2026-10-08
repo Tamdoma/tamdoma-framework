@@ -6,31 +6,41 @@ project: spine-national
 business_name: Spine Cloud Systems
 business_type: B2B
 status: complete
+clusters: 0
 ---
 
 # Content Cluster Map: spine-national
 
 **IA Source:** /.spec/workspaces/schema-spine/deliverables/architecture/spine-national-ia/ia.md
+**Pages in IA:** 4 (`/`, `/platform/`, `/about/`, `/contact/`)
 
 ## Result
 
-The IA defines no content hub and no RESOURCE pages. Its 4 routes are HOME (`/`), SOLUTION (`/platform/`), ABOUT (`/about/`), and CONTACT (`/contact/`). There are no pillars or spokes to map, and no relationships to infer from URL hierarchy or topic grouping.
+The IA defines no content hub. It has no RESOURCE pages, no pillar pages, and no blog or spoke pages. There are no pillar-spoke clusters to map.
 
-| Item | Count |
-|------|-------|
-| Clusters | 0 |
-| Pillar pages | 0 |
-| Spoke pages | 0 |
-| Pillar-to-spoke links | 0 |
-| Spoke-to-pillar links | 0 |
-| Cross-cluster links | 0 |
-| Orphaned RESOURCE pages | 0 |
+## Pillar-to-Spoke Links
+
+None. No pillars exist.
+
+## Spoke-to-Pillar Links
+
+None. No spokes exist.
+
+## Cross-Cluster Links
+
+None.
+
+## Orphaned Content Pages
+
+None. The orphan check covers RESOURCE pages, and the IA has zero.
 
 ## Consolidated Link Map
 
-No clusters.
+```
+(no clusters)
+```
 
 ## Handoff Notes
 
-- No pillar-spoke linking work is needed for this build.
-- If the IA later adds a resources or blog section, rerun `planning/content-cluster-mapping` against the updated IA. Bind those pages to the RESOURCE template in `schema-recommendations.md`.
+- Rerun `planning/content-cluster-mapping` when the IA adds a resource hub or blog.
+- Structural links among the 4 core pages (navigation, footer) belong to the IA and wireframes, not this map.

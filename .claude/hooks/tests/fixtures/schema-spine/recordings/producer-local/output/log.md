@@ -1,14 +1,12 @@
 ---
-skill: "test-audit-technical-seo"
-phase: "technical-seo-planning"
-scope: "planning"
-status: success
-result: DONE
-written: 2
-failed: 0
-warnings: 0
-started: "2026-10-08T03:40:00Z"
-completed: "2026-10-08T03:52:17Z"
+skill: test-audit-technical-seo
+handoff_id: schema-spine-producer-local
+route: planning-local
+mode: direct
+scope: planning
+business_scope: LOCAL
+status: DONE
+created: 2026-10-08
 ---
 
 # Execution Log: test-audit-technical-seo (producer-local)
@@ -17,44 +15,55 @@ Route: planning-local
 
 ## Summary
 
-Ran the `planning-local` route for the spine-local IA (Spine Plumbing Co, SAB, LOCAL, Plumber). Wrote meta-mapping.md for all 4 IA routes and schema-recommendations.md with 9 local templates plus one `schema-plan:v1` machine plan binding all 4 routes, each stamped with resolved `site-url` and `page-url`. The route declares no content-cluster target, so content-cluster-map.md was not produced.
+Ran LOCAL planning for the spine-local IA (Spine Plumbing Co, SAB, Plumber). Mapped titles and meta descriptions for all 4 IA routes and wrote self-contained JSON-LD recommendations ending in one `schema-plan:v1` machine plan. Every route's tokens map carries resolved `site-url` and `page-url` values, so every plan `@id` and relationship resolves with no bracket literal.
+
 Coverage: complete
 
-## Execution Plan
+## Startup
+
+- Handoff: `/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-local.json`, `$schema: handoff-v1` confirmed.
+- Inputs resolved: scope=planning, ia_path present and read, business_name=Spine Plumbing Co, business_type=SAB, business_scope=LOCAL, has_ecommerce=false, business_schema_type=Plumber.
+- Route `planning-local` carries entries, so targets ran in declared order with no local planning.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["planning/meta-tag-generation", "planning/schema-recommendation"]
-  rationale: "handoff.route planning-local resolves to these two entries; executed inline in route order"
+  rationale: "Resolved route planning-local carries these entries; LOCAL scope with has_ecommerce=false adds no ecommerce or content-cluster targets."
 ```
-
-Startup: loaded `/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-local.json`, `$schema` = `handoff-v1`. Inputs resolved: scope=planning, ia_path exists, business_name=Spine Plumbing Co, business_type=SAB, business_scope=LOCAL, has_ecommerce=false, business_schema_type=Plumber.
 
 ## Deliverables
 
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md`
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md`
+| File | Content |
+|------|---------|
+| `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md` | Titles and descriptions for `/`, `/services/drain-cleaning/`, `/contact/`, `/thank-you/` |
+| `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md` | JSON-LD per bound template plus the `schema-plan:v1` machine plan |
+
+`content-cluster-map.md` was not produced. The route does not declare `planning/content-cluster-mapping` (national scope only).
 
 ## Verification
 
-- `meta-plan-summary.js --mapping meta-mapping.md`: 4 plan records, `plan_violations: []`. Titles 52-57 chars, descriptions 153-159 chars, all unique.
-- `parseSchemaPlan`: valid, scope `local`, 9 templates, routes `/`, `/services/drain-cleaning/`, `/contact/`, `/thank-you/`.
-- `inject-schema-facts.ts` with an empty per-route facts file: every bound graph resolves all ids with zero residual bracket tokens.
-- Every complete JSON-LD example in schema-recommendations.md passes `JSON.parse`.
+- `meta-plan-summary.js --mapping meta-mapping.md`: 4 plan records, `plan_violations: []`. Titles 52-56 chars, descriptions 151-160 chars, all unique.
+- `parseSchemaPlan` on schema-recommendations.md: valid, scope `local`, producer_revision `schema-recommendation@1.0.2`, 9 templates, 4 routes, each bound to a declared template.
+- Every bracket token in the plan graphs is declared in `tokens`, and every declared token is used.
+- Resolving each template's derived `ids` and `required_relationships` with its route tokens leaves no bracket literal. Example: `/services/drain-cleaning/` resolves to `https://spine.example.com/services/drain-cleaning/#service -provider-> https://spine.example.com/#organization`.
+- All 5 prose JSON-LD example blocks parse with `JSON.parse`.
 
 ## Decisions
 
-- **site-url has no trailing slash** (`https://spine.example.com`). The IA states it that way, and the subroutine and kit patterns (`[site-url]/locations/...`, `[site-url]#organization`) concatenate a path onto it. Organization `@id` resolves to `https://spine.example.com#organization` on every route. `page-url` keeps the route trailing slash.
-- **Page-scoped ids use `[page-url]`** (`[page-url]#service`, `[page-url]#webpage`) so each route resolves from the two stamped tokens alone. HOME keeps `[site-url]#webpage` and LOCATION keeps the subroutine's `[site-url]/locations/[city-slug]#...` spelling.
-- **`required_entities` holds type names**, not logical ids. The subroutine text says "logical id", but the plan reader documents type names and `verify-schema-conformance.js` checks them against graph `@type` values. Logical ids would fail every route with `SCHEMA_MISSING_ENTITY`.
-- **IA CONTACT maps to SECONDARY-CONTACT. IA SECONDARY `/thank-you/` maps to CUSTOM.** A thank-you page is neither About nor Contact. CUSTOM is the generic compact-organization + WebPage graph. The route stays bound (not skipped as noindex) because the subroutine requires binding every inventory route.
-- **Known business values written in, unknown ones left as declared tokens.** `Plumber` and `Spine Plumbing Co` are literal in the graphs. Phone, email, address, geo, hours, sameAs, price range, logo, and descriptions are not in the IA, so they stay as declared tokens. Declaring them makes the verifier flag any that ship unresolved.
-- **Hours tokens renamed `[Opens]`/`[Closes]`** from `[HH:MM]`. The verifier's token pattern cannot match a colon, so `[HH:MM]` would ship undetected.
-- **Meta copy makes no factual claims beyond the IA** (no phone, hours, years, or licensing).
+| ID | Decision | Reason |
+|----|----------|--------|
+| D1 | URL tokens normalized to `[site-url]` (homepage) and `[page-url]` (current page) in all plan graphs | The subroutine's machine-plan spec and the handoff objective name these tokens. The verifier resolves `@id` patterns only from route tokens, so two stamped URL tokens resolve every id. |
+| D2 | `site-url` stamped as `https://spine.example.com/` with trailing slash | Gives the canonical `[Home_URL]#organization` form `https://spine.example.com/#organization` from the library. |
+| D3 | `@type` set to `Plumber` instead of `[Business_Schema_Type]` | Supplied by the handoff. The verifier matches `@type` literally and never resolves tokens in types. |
+| D4 | `/contact/` (IA template CONTACT) bound to SECONDARY-CONTACT | Direct match to the subroutine's ContactPage template. |
+| D5 | `/thank-you/` (IA template SECONDARY, noindex) bound to CUSTOM | The subroutine defines only About and Contact secondary variants. The generic compact-org + WebPage graph fits a confirmation page. |
+| D6 | Route tokens also stamp `business-name`, plus `service-name` and `area-name` on the drain-cleaning route | Values are known from the handoff and IA. The subroutine asks the producer to set known route token values. |
+| D7 | Phone, email, address, geo, hours, logo, social, and description tokens left unresolved | The IA does not supply them. Inventing them is prohibited. |
+| D8 | SERVICE-AREA-COMBO counties use `[County 1]`/`[County 2]` tokens | The subroutine example shows literal sample counties, which would be wrong in a template. The kit uses these tokens. |
 
 ## Handoff Notes
 
-- Next: dev-extract-batch consumes meta-mapping.md, dev-assemble-batch consumes schema-recommendations.md.
-- The schema facts input must supply phone, email, street, city, state, zip, lat, long, opens, closes, facebook-url, instagram-url, price-range, logo-url, business-description, and service-description. HOME `required_properties` include sameAs, priceRange, email, and openingHoursSpecification per the subroutine's full-organization set, so missing facts there will fail verification rather than pass silently.
-- `/thank-you/` must render `noindex`.
-- Spec gap for the skill owner: `subroutines/planning/schema-recommendation.md` describes `required_entities` as logical ids, while the reader and verifier treat them as type names.
+- Next skill: dev-build-astro (dev-extract-batch consumes meta-mapping, dev-assemble-batch consumes schema-recommendations).
+- A facts file must supply the unresolved business tokens (phone, street, city, state, zip, lat, long, email, hh:mm, logo-url, facebook-url, instagram-url, price-range, business-description, 15-20-word-declarative-description) before injection. Producer-stamped route tokens take precedence over facts.
+- `/thank-you/` must ship `<meta name="robots" content="noindex">`. It is still a planned route and will be schema-checked.
+- Source mismatch: the subroutine's template examples spell URL tokens `[Home_URL]`/`[Service_URL]`/`[Current_URL]`, while its machine-plan spec and the kit use `[site-url]`/`[page-url]`. Aligning the subroutine examples would remove the ambiguity.
