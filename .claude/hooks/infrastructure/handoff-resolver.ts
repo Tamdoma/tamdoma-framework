@@ -857,9 +857,10 @@ function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolution
 }
 
 function suppliedChosenVariant(context: DraftResolutionContext, requiredKeys: ReadonlySet<string>): { value: unknown; source: ResolverSource } | undefined {
+  const existing: { value: unknown; source: ResolverSource } = { value: context.existing.inputs?.[CHOSEN_VARIANT_KEY], source: 'existing_handoff' };
+  const overlay: { value: unknown; source: ResolverSource } = { value: overlayInputValue(context.overlay, CHOSEN_VARIANT_KEY), source: 'user_overlay' };
   const candidates: Array<{ value: unknown; source: ResolverSource }> = [
-    { value: context.existing.inputs?.[CHOSEN_VARIANT_KEY], source: 'existing_handoff' },
-    { value: overlayInputValue(context.overlay, CHOSEN_VARIANT_KEY), source: 'user_overlay' },
+    ...(requiredKeys.has(CHOSEN_VARIANT_KEY) ? [existing, overlay] : [overlay, existing]),
     ...(requiredKeys.has(CHOSEN_VARIANT_KEY)
       ? [{ value: context.blueprintBindings[CHOSEN_VARIANT_KEY], source: 'blueprint_binding' as ResolverSource }]
       : []),
