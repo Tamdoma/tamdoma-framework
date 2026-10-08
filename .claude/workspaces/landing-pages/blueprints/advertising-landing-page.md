@@ -370,12 +370,12 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 28 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
 | 29 | `development-render-verify` | test-verify | verification | No | No |
 | 30 | `pre-deploy-validation` | internal | system | Yes | No |
-| 30 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 31 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| 32 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
-| 33 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
-| 34 | `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
-| 35 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+| 31 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| 32 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
+| 33 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
+| 34 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+| 35 | `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
+| 36 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `analytics-apply-verify`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 

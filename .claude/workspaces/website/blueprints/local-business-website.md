@@ -550,11 +550,11 @@ content-writing (no checkpoint)
 | 41 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
 | 42 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
 | 43 | `site-client-review` | dev-lens-connector | site-review | Yes |
-| 43 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 44 | `seo-audit-offer` | manual | user | Yes |
-| 45 | `seo-audit-call` | manual | system | No |
-| 46 | `seo-fix-call` | manual | system | Yes |
-| 47 | `url-indexing` | dev-index-urls | skill | Yes |
+| 44 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| 45 | `seo-audit-offer` | manual | user | Yes |
+| 46 | `seo-audit-call` | manual | system | No |
+| 47 | `seo-fix-call` | manual | system | Yes |
+| 48 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
