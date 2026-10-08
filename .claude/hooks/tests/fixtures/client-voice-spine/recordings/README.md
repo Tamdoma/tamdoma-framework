@@ -31,7 +31,9 @@ Committed inputs live in `../stage-4-pitch/inputs/`. Agency and prospect records
 
 Run from a clean committed worktree, logged in to Claude:
 
-    bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all
+    bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts --case all
+
+To capture one case, replace `all` with `accept` or `missing-prospect-noun`.
 
 Every case's consumer is built from the committed HEAD under `.temp/client-voice/pitch-writing-brief/<case>-sonnet55-high` before the first session, because a written recording dirties the tree. The spine test and spine fixtures are deleted from each consumer before launch, so the child cannot read the assertions. Cases then run one after another. The directories and their `~/.claude.json` trust entries are removed on success and on failure.
 
