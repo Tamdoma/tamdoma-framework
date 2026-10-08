@@ -309,14 +309,9 @@ export async function prepareRenderedReview(
     );
   }
 
-  // Unfinished units are scoped under the manifest the last create consumed:
-  // the dispatch manifest when a prior round narrowed it, else the request
-  // manifest. A fresh request has no usable records yet, so every unit emits.
+  // Query every request unit, including outcomes completed in earlier rounds.
   const unfinished = resume
-    ? unfinishedUnits(
-        reviewDir,
-        loadManifestFile(dispatchManifestPath) ?? storedManifest,
-      )
+    ? unfinishedUnits(reviewDir, storedManifest)
     : null;
   const emitUnits = planned
     .map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot))
@@ -347,8 +342,8 @@ export async function prepareRenderedReview(
 
   // create consumes the narrowest honest manifest: when the emit set differs
   // from the request manifest's units, a per-round dispatch manifest carries
-  // them (with live review_only flags) so batch-lane's partition check passes
-  // and outcomes file under the dispatch manifest's own request id.
+  // them (with live review_only flags) so batch-lane's partition check passes.
+  // Its request pointer keeps outcomes under the unchanged full request.
   const emitManifestPath =
     JSON.stringify(emitUnits) === JSON.stringify(units)
       ? manifestPath
@@ -359,6 +354,7 @@ export async function prepareRenderedReview(
       dump(
         {
           blueprint: "satellite-network-v2",
+          request_manifest_path: repoRooted(manifestPath),
           output_dir: `/${manifestRel}`,
           units_per_batch: UNITS_PER_BATCH,
           units: emitUnits,

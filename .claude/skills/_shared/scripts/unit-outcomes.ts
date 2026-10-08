@@ -172,6 +172,11 @@ const resolveDeclaredPath = (declared: string): string => {
   return join(repoRoot(), normalized.replace(/^\/+/, ''));
 };
 
+const requestManifestFor = (manifest: Record<string, unknown>): Record<string, unknown> =>
+  typeof manifest.request_manifest_path === 'string'
+    ? loadYaml(readFileSync(resolveDeclaredPath(manifest.request_manifest_path), 'utf8')) as Record<string, unknown>
+    : manifest;
+
 const fileBytes = (path: string): Buffer | null => {
   try {
     const abs = resolveDeclaredPath(path);
@@ -526,7 +531,10 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
   const manifestDir = dirname(manifestAbs);
   const manifest: unknown = existsSync(manifestAbs) ? loadYaml(readFileSync(manifestAbs, 'utf8')) : {};
   const manifestRecord = isRecord(manifest) ? manifest : {};
-  const requestId = requestIdFor(manifestRecord);
+  const requestManifest: Record<string, unknown> = requestManifestFor(manifestRecord);
+  const requestManifestPath: string = typeof manifestRecord.request_manifest_path === 'string'
+    ? manifestRecord.request_manifest_path : manifestField;
+  const requestId: string = requestIdFor(requestManifest);
 
   const lockPath: string = outcomesPath(manifestDir) + '.lock';
   const native: OutcomeLockApi = dlopen('libc.so.6', {
@@ -540,8 +548,9 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
       throw new Error('unit-outcomes: flock failed for ' + lockPath + ': ' + getSystemErrorName(-errorCode));
     }
     const store: OutcomeStore = readStoreFile(manifestDir);
-    const outcomes: UnitOutcome[] = evaluateUnits(handoff, manifestRecord, manifestDir, requestId, logPath);
-    recordOutcomes(store, manifestDir, manifestRecord, requestId, handoff, outcomes);
+    const outcomes: UnitOutcome[] = evaluateUnits(handoff, requestManifest, manifestDir, requestId, logPath);
+    recordOutcomes(store, manifestDir, requestManifest, requestId,
+      { ...handoff, inputs: { ...inputs, manifest_path: requestManifestPath } }, outcomes);
     return outcomes;
   } finally {
     closeSync(descriptor);
@@ -595,10 +604,10 @@ export function readOutcomes(manifestDir: string): OutcomeStore {
   return store;
 }
 
-export function unfinishedUnits(manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown }): Set<string> {
+export function unfinishedUnits(manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }): Set<string> {
   const unfinished = new Set<string>();
   const units = Array.isArray(manifest.units) ? manifest.units : [];
-  const requestId = requestIdFor(manifest as Record<string, unknown>);
+  const requestId = requestIdFor(requestManifestFor(manifest as Record<string, unknown>));
   const store = readOutcomes(manifestDir);
   for (const unit of units) {
     const unitId = isRecord(unit) && typeof unit.unit_id === 'string' ? unit.unit_id : null;
