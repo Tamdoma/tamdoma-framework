@@ -14,7 +14,7 @@ import * as path from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { readPublishedBuildRecord } from './published-build';
-import { checkerProblemId, effortProblemId, haltProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, checkerProblemId, effortProblemId, haltProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
 import type {
   HardBreakBoundary,
   HookStateData,
@@ -170,15 +170,7 @@ export function buildTriageProblems(input: TriageBuildInput, context: { phase: s
 
 /** Merge problems into state, preserving recorded answers. */
 export function saveTriageProblems(problems: TriageProblem[]): void {
-  mutateHookStateStrict((state) => {
-    state.triage_problems = state.triage_problems || {};
-    for (const problem of problems) {
-      const existing = state.triage_problems[problem.problem_id];
-      state.triage_problems[problem.problem_id] = existing === undefined
-        ? problem
-        : { ...problem, answer: existing.answer, answered_by: existing.answered_by, date: existing.date };
-    }
-  });
+  mutateHookStateStrict((state) => applyTriageProblems(state, problems));
 }
 
 export function readTriageProblems(): TriageProblem[] {

@@ -60,7 +60,7 @@ import { readPublishedBuildRecord } from '../infrastructure/published-build';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { load as loadYaml } from 'js-yaml';
 import { buildTriageProblems, canonicalJson, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
-import type { TriageBindings } from '../infrastructure/residue-triage';
+import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
 import type { TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
 import type {
@@ -1068,37 +1068,29 @@ function gateBindingMatches(gate: Record<string, unknown>, currentPhase: string,
 }
 
 function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null, build?: TriageBuildBinding): true {
-  const finding_id = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
-  const outcome = setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired });
-  // A retired finding belongs to discarded work: the run still failed, but
-  // no triage problem is recorded for it.
-  if (outcome === 'retired') return true;
-  try {
-    const problems = buildTriageProblems({
-      leftovers: [],
-      gateFindings: [{
-        gateId,
-        finding_id,
-        skill: skillName,
-        location: `checker:${gateId}:${finding_id}`,
-        obligation: phase,
-        effect: `gate ${gateId} failed for ${skillName}`,
-        evidence: output,
-        uncertainty: '',
-        evidence_revision: finding_id
-      }],
-      unrunChecks: [],
-      hardBreaks: []
-    }, { phase });
-    if (ctx !== null) {
-      problems[0].dispatch = ctx.dispatchKey;
-      const bindings = bindingsFor(ctx, ctx.artifacts, { unitIds: ctx.units, build });
-      if (bindings !== undefined) problems[0].bindings = bindings;
-    }
-    saveTriageProblems(problems);
-  } catch (error) {
-    emit('WARN', 'triage-record', `Checker triage record failed: ${(error as Error).message}`, { skill: skillName });
+  const finding_id: string = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
+  const problems: TriageProblem[] = buildTriageProblems({
+    leftovers: [],
+    gateFindings: [{
+      gateId,
+      finding_id,
+      skill: skillName,
+      location: `checker:${gateId}:${finding_id}`,
+      obligation: phase,
+      effect: `gate ${gateId} failed for ${skillName}`,
+      evidence: output,
+      uncertainty: '',
+      evidence_revision: finding_id
+    }],
+    unrunChecks: [],
+    hardBreaks: []
+  }, { phase });
+  if (ctx !== null) {
+    problems[0].dispatch = ctx.dispatchKey;
+    const bindings: TriageBindings | undefined = bindingsFor(ctx, ctx.artifacts, { unitIds: ctx.units, build });
+    if (bindings !== undefined) problems[0].bindings = bindings;
   }
+  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired }, problems);
   return true;
 }
 

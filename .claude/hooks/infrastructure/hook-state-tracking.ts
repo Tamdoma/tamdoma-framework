@@ -15,7 +15,7 @@ import {
   getSlotForPhaseIndex,
   readEffectivePhaseSnapshot
 } from './phase-actor';
-import { appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
   ConfirmedTermination,
@@ -35,7 +35,8 @@ import type {
 
   SkillDispatch,
   SlotDispatch,
-  TriageBuildBinding
+  TriageBuildBinding,
+  TriageProblem
 } from './hook-state-core';
 import type { ParsedHandoff } from '../types';
 
@@ -1215,7 +1216,7 @@ export function setPendingVerificationGate(gate: {
   origin?: SignalOrigin | null;
   isRetired?: () => boolean;
   finding_id?: string;
-}): 'retired' | 'recorded' {
+}, problems: TriageProblem[] = []): 'retired' | 'recorded' {
   return mutateHookStateStrict((state) => {
     if (gate.isRetired?.() === true) {
       appendRetiredSignal(state, {
@@ -1239,6 +1240,7 @@ export function setPendingVerificationGate(gate: {
       ...(gate.origin ? { origin: gate.origin } : {}),
       set_at: Date.now()
     };
+    if (problems.length > 0) applyTriageProblems(state, problems);
     return 'recorded' as const;
   });
 }

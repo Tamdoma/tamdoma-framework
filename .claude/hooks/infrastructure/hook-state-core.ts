@@ -217,6 +217,16 @@ export function checkerProblemId(gateId: string, findingId: string, phase: strin
   return triageProblemId('checker', `checker:${gateId}:${findingId}`, phase, findingId);
 }
 
+export function applyTriageProblems(state: HookStateData, problems: TriageProblem[]): void {
+  state.triage_problems = state.triage_problems || {};
+  for (const problem of problems) {
+    const existing: TriageProblem | undefined = state.triage_problems[problem.problem_id];
+    state.triage_problems[problem.problem_id] = existing === undefined
+      ? problem
+      : { ...problem, answer: existing.answer, answered_by: existing.answered_by, date: existing.date };
+  }
+}
+
 /** Reproduce an effort failure's problem id without reading triage state. */
 export function effortProblemId(dispatchId: string, failure: { skill: string; phase: string; record_id: string }): string {
   const key = hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase}`);
