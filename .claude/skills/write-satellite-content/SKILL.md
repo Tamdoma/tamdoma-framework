@@ -23,12 +23,6 @@ inputs:
     - key: network_config_path
       type: path
       description: "Path to satellite-network-config.json."
-    - key: banned_token_path
-      type: path
-      description: "Path to the site or audit banned-token list."
-    - key: universal_voice_bans_path
-      type: path
-      description: "Path to universal voice bans."
     - key: providers_path
       type: path
       description: "Path to `00-network/providers.json`."
@@ -83,21 +77,21 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `targeted/page-kind-home` | Generate home page body Markdown with an about-snippet body-link host. | page_kind is `home`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-service` | Generate service page body Markdown with recommendation host support. | page_kind is `service`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-service_city` | Generate city-aware service page body Markdown. | page_kind is `service_city`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-about` | Generate about page body Markdown with community host support. | page_kind is `about`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-contact` | Generate contact page body Markdown without a body-link host. | page_kind is `contact`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
-| `targeted/page-kind-blog_post` | Generate medium-form blog post body Markdown. | page_kind is `blog_post`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-topn_list` | Generate ranked list body Markdown with client-entry host support. | page_kind is `topn_list`. | yes | page, persona fragment, anatomy, provider context | body Markdown with sentinels |
-| `targeted/page-kind-provider_review` | Generate provider review body Markdown. | page_kind is `provider_review`. | yes | page, persona fragment, anatomy, provider context | body Markdown with sentinels |
-| `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes | page, persona fragment, anatomy, provider context | body Markdown with sentinels |
-| `targeted/page-kind-article` | Generate long-form article body Markdown. | page_kind is `article`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-topic_hub` | Generate topic hub body Markdown with subtopic-list host support. | page_kind is `topic_hub`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
-| `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
-| `targeted/page-kind-thank_you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
+| `targeted/page-kind-home` | Generate home page body Markdown with an about-snippet body-link host. | page_kind is `home`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-service` | Generate service page body Markdown with recommendation host support. | page_kind is `service`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-service_city` | Generate city-aware service page body Markdown. | page_kind is `service_city`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-about` | Generate about page body Markdown with community host support. | page_kind is `about`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-contact` | Generate contact page body Markdown without a body-link host. | page_kind is `contact`. | yes | page, editorial_identity | body Markdown without body sentinel |
+| `targeted/page-kind-blog_post` | Generate medium-form blog post body Markdown. | page_kind is `blog_post`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-topn_list` | Generate ranked list body Markdown with client-entry host support. | page_kind is `topn_list`. | yes | page, editorial_identity, provider context | body Markdown with sentinels |
+| `targeted/page-kind-provider_review` | Generate provider review body Markdown. | page_kind is `provider_review`. | yes | page, editorial_identity, provider context | body Markdown with sentinels |
+| `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes | page, editorial_identity, provider context | body Markdown with sentinels |
+| `targeted/page-kind-article` | Generate long-form article body Markdown. | page_kind is `article`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-topic_hub` | Generate topic hub body Markdown with subtopic-list host support. | page_kind is `topic_hub`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes | page, editorial_identity | body Markdown with sentinels |
+| `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes | page, editorial_identity | body Markdown without body sentinel |
+| `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes | page, editorial_identity | body Markdown without body sentinel |
+| `targeted/page-kind-thank_you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes | page, editorial_identity | body Markdown without body sentinel |
 | `targeted/repair-paragraphs` | Resolve a paragraphs repair entry: rewrite flagged paragraphs, re-judge every anchor. | A repair item of kind `paragraphs`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes | path, spec_path, repair.items | repaired body or choice file, evidence draft, rerun assembly |
 | `targeted/repair-review` | Resolve a review repair entry: meta description, methodology note, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |

@@ -15,7 +15,6 @@ const {
   assertNoDilutorCollision,
   assertNoSilentlyDroppedClientLinks,
   assertRefusalsRenderingMatches,
-  bannedWordSystemPrompt,
   bodyLinks,
   buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
@@ -31,14 +30,11 @@ const {
   nextFailedContentDir,
   normalizeSuppliedFacts,
   parseMarkdownDocument,
-  personaPromptFragment,
   rankItems,
   refusalPolicyAction,
   renderRefusals,
-  scanBannedParagraphs,
   serializeMarkdownDocument,
-  sha256,
-  voiceSeedPromptFragment
+  sha256
 } = require("../scripts/content-weaver-contract.ts");
 const { haltContentDir } = require("../scripts/halt-handler.ts");
 
@@ -138,10 +134,11 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   for (const kind of CANONICAL_PAGE_KINDS) {
     const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
-    assert.equal(subroutine.includes("persona_prompt_fragment"), true, `${kind}: persona fragment`);
-    assert.equal(subroutine.includes("banned_word_prompt_fragment"), true, `${kind}: banned-word fragment`);
-    assert.equal(subroutine.includes("page_kind_anatomy"), true, `${kind}: anatomy`);
-    assert.equal(subroutine.includes("target_word_count_band"), true, `${kind}: word band`);
+    assert.equal(
+      subroutine.includes("Write in the voice and from the facts the quickref's writing brief names."),
+      true,
+      `${kind}: writing brief line`
+    );
     assert.equal(
       subroutine.includes("dilutor_placeholder_count") || subroutine.includes("dilutor_link_count"),
       true,
@@ -369,31 +366,6 @@ test("dilutor ledger collision halts the dry run", () => {
   assert.throws(() => assertNoDilutorCollision(["https://authority.example/one"], ["https://authority.example/one"]), /DILUTOR_URL_COLLISION/);
 });
 
-test("banned-word reroll path records rerolls and halts on exhausted budgets", () => {
-  const cleaned = scanBannedParagraphs({
-    paragraphs: ["This paragraph says delve."],
-    bannedTokens: ["delve"],
-    rerollCandidates: { 0: ["This paragraph is clean."] },
-    perParagraphBudget: 3,
-    runCeiling: 3
-  });
-  assert.deepEqual(cleaned, { paragraphs: ["This paragraph is clean."], rerolls: 1 });
-  assert.throws(() => scanBannedParagraphs({
-    paragraphs: ["delve"],
-    bannedTokens: ["delve"],
-    rerollCandidates: { 0: ["delve again", "delve still", "delve last"] },
-    perParagraphBudget: 3,
-    runCeiling: 5
-  }), /BANNED_WORD_REROLL_EXHAUSTED/);
-  assert.throws(() => scanBannedParagraphs({
-    paragraphs: ["delve", "delve"],
-    bannedTokens: ["delve"],
-    rerollCandidates: { 0: ["clean"], 1: ["clean"] },
-    perParagraphBudget: 3,
-    runCeiling: 1
-  }), /WEAVER_REROLL_CEILING_EXCEEDED/);
-});
-
 test("front matter read and write are deterministic and keep placed_links out", () => {
   const serialized = serializeMarkdownDocument({
     slug: "service",
@@ -459,91 +431,6 @@ test("page seed changes when persona hash changes", () => {
     derivePageSeed({ ...common, persona_content_hash: "persona-a" }),
     derivePageSeed({ ...common, persona_content_hash: "persona-b" })
   );
-});
-
-test("voice seed fragments differentiate formal and informal personas", () => {
-  const formal = voiceSeedPromptFragment({
-    vocabulary_register: "formal",
-    sentence_length_target_cv: 0.35,
-    sentence_starter_avoidance: ["Also", "And"],
-    idiom_preference: "none"
-  });
-  const informal = voiceSeedPromptFragment({
-    vocabulary_register: "informal",
-    sentence_length_target_cv: 0.7,
-    sentence_starter_avoidance: ["Furthermore", "Therefore"],
-    idiom_preference: "light"
-  });
-  assert.notEqual(formal, informal);
-  assert.match(formal, /Vocabulary register: formal/);
-  assert.match(informal, /Vocabulary register: informal/);
-});
-
-test("persona and banned-word prep fragments are deterministic pure transforms", () => {
-  const persona = personaPromptFragment({
-    brand_archetype: "local helper",
-    tone_of_voice: "plain",
-    writing_instructions: ["avoid hype", "stay specific"],
-    voice_seed: {
-      vocabulary_register: "plain",
-      sentence_length_target_cv: 0.4,
-      sentence_starter_avoidance: ["Also"],
-      idiom_preference: "none"
-    }
-  });
-  assert.match(persona, /Brand archetype: local helper/);
-  assert.equal(
-    bannedWordSystemPrompt(["delve", " synergy "], ["delve", "tapestry"]),
-    "Avoid these banned tokens exactly: delve, synergy, tapestry."
-  );
-});
-
-test("persona fragment appends identity lines and supplied facts, and stays byte-identical without them", () => {
-  const basePersona = {
-    brand_archetype: "local helper",
-    tone_of_voice: "plain",
-    writing_instructions: ["avoid hype", "stay specific"],
-    voice_seed: {
-      vocabulary_register: "plain",
-      sentence_length_target_cv: 0.4,
-      sentence_starter_avoidance: ["Also"],
-      idiom_preference: "none"
-    }
-  };
-  const base = personaPromptFragment(basePersona);
-  assert.equal(personaPromptFragment({ ...basePersona }), base);
-  assert.equal(personaPromptFragment(basePersona, {}), base);
-  assert.equal(personaPromptFragment(basePersona, { author_name: "   " }), base);
-  const withIdentity = personaPromptFragment({
-    ...basePersona,
-    editorial_identity: {
-      identity_id: "ed-03",
-      site_reason: "Explain cooling failures plainly",
-      topic_focus: "Home cooling repair",
-      research_method: "Permit records",
-      voice: "Measured explainer"
-    }
-  });
-  assert.equal(withIdentity.startsWith(base + "\n"), true);
-  const appended = withIdentity.slice(base.length + 1);
-  assert.equal(appended, [
-    "Site reason: Explain cooling failures plainly.",
-    "Topic focus: Home cooling repair.",
-    "Research method: Permit records.",
-    "Voice: Measured explainer."
-  ].join("\n"));
-  const withFacts = personaPromptFragment(basePersona, {
-    author_name: "Dana Ruiz",
-    narrator_headcount: "two reviewers",
-    background: "Ten years managing rental properties"
-  });
-  assert.equal(withFacts.slice(base.length + 1), [
-    "Supplied author name: Dana Ruiz.",
-    "Supplied narrator headcount: two reviewers.",
-    "Supplied background: Ten years managing rental properties."
-  ].join("\n"));
-  const partial = personaPromptFragment(basePersona, { background: "Local homeowner", author_name: "" });
-  assert.equal(partial.slice(base.length + 1), "Supplied background: Local homeowner.");
 });
 
 test("normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects", () => {

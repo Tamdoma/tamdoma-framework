@@ -170,7 +170,6 @@ function writeBriefWith(repo: RepoFixture, siteId: string, slug: string, kind: s
     client_link: CLIENT,
     dilutors: [],
     proper_noun_allowlist: [],
-    banned_tokens: [],
     provider_context: null,
     ...extra
   });
@@ -257,7 +256,6 @@ function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: strin
     client_url: CLIENT.url,
     dilutors: [],
     proper_noun_allowlist: [],
-    banned_tokens: [],
     provider_context: null,
     editorial_identity: IDENTITY,
     ...(suppliedFacts === undefined ? {} : { supplied_facts: suppliedFacts })
@@ -470,7 +468,7 @@ describe('verify-network', () => {
     writeProviders(repo);
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nthis realm matters.\n');
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
     writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     writeBrief(repo, 'site-1', 'page-02', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
@@ -495,7 +493,7 @@ describe('verify-network', () => {
     expect(entry.group).toBe('site-1');
     expect(entry.path).toBe('site-1/04-content/pages/page-02.md');
     expect(entry.evidence_path).toBe('seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-02.json');
-    expect((entry.items as string[]).some((item) => item.startsWith('banned_token:'))).toBe(true);
+    expect((entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
     const spec = repairSpecAbs(repo, entry);
     expect(fs.existsSync(spec), 'repair brief written at spec_path').toBe(true);
     const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
@@ -506,7 +504,7 @@ describe('verify-network', () => {
     expect('client_link' in repairBrief).toBe(false);
     expect('update' in repairBrief).toBe(false);
 
-    // Fix the banned paragraph plus fresh judgments, then verify passes.
+    // Fix the flagged paragraph plus fresh judgments, then verify passes.
     const cleanBody = BODY + '\nplain details paragraph.\n';
     writePage(repo, 'site-1', 'page-02', 'article', cleanBody);
     writeEvidence(repo, 'site-1', 'page-02');
@@ -557,7 +555,7 @@ describe('verify-network', () => {
     expect(missingHandoff.stderr).toContain('VERIFY_GATE_HANDOFF');
   });
 
-  test('AC7.4 banned prose plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean', () => {
+  test('AC7.4 unknown proper noun plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -579,11 +577,11 @@ describe('verify-network', () => {
     }]);
     const handoff = writeGateHandoff(repo);
 
-    // Corrupt: banned token lands in the body; generation stays current but the
+    // Corrupt: an unknown proper noun lands in the body; generation stays current but the
     // judgment hash still covers the clean body (stale anchor judgments).
     const staleHash = hash('clean-body');
-    const bannedBody = BODY + '\nthis realm matters.\n\n' + CLIENT_LINK_MD + '\n';
-    writePage(repo, 'site-1', 'page-01', 'article', bannedBody);
+    const flaggedBody = BODY + '\nThe Acme Consortium matters.\n\n' + CLIENT_LINK_MD + '\n';
+    writePage(repo, 'site-1', 'page-01', 'article', flaggedBody);
     const cur = pageHash(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-01', { bodyHash: cur, judgmentsHash: staleHash });
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: cur, judgmentsHash: staleHash }]);
@@ -598,7 +596,7 @@ describe('verify-network', () => {
     expect(entry.unit_type).toBe('article');
     const items = entry.items as string[];
     expect(items.length).toBe(2);
-    expect(items.some((item) => item.startsWith('banned_token:'))).toBe(true);
+    expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
     expect(items.some((item) => item.startsWith('anchor_judgment_body_mismatch:'))).toBe(true);
 
     // One repair: the worker resolves every item in draft form (injection
@@ -1871,7 +1869,7 @@ test('completed verification with content findings reports DONE execution', () =
   writeProviders(repo);
   writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
   writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-  writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nthis realm matters.\n');
+  writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
   writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
   writeBrief(repo, 'site-1', 'page-02', 'article');
   writeEvidence(repo, 'site-1', 'page-01');

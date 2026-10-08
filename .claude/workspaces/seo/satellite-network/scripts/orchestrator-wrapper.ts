@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { repoRoot } from '../../../../hooks/infrastructure/paths';
 import { readSatelliteConfig, type SatelliteNetworkConfig } from './satellite-ledger';
 import { networkArtifactRoot, siteArtifactRoot } from '../lib/network-paths';
 import { skillPoolPaths, type PoolPaths } from '../lib/pool-paths';
@@ -13,8 +12,6 @@ export interface ImageBootstrapHandoffInputs {
 }
 
 export interface ContentWeaveHandoffInputs {
-  banned_token_path: string;
-  universal_voice_bans_path: string;
   providers_path: string;
 }
 
@@ -54,8 +51,6 @@ export async function resolveImageBootstrapHandoffInputs(
 
 export function buildContentWeaveHandoffInputs(networkId: string, siteId: string, siteRoot: string): ContentWeaveHandoffInputs {
   return {
-    banned_token_path: join(repoRoot(), '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json'),
-    universal_voice_bans_path: join(repoRoot(), '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json'),
     providers_path: join(networkArtifactRoot(networkId), "00-network/providers.json")
   };
 }

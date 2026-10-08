@@ -252,38 +252,6 @@ export function assertClientLinkSourceParity(
   }
 }
 
-export function scanBannedParagraphs(input: {
-  paragraphs: string[];
-  bannedTokens: string[];
-  rerollCandidates: Record<number, string[]>;
-  perParagraphBudget: number;
-  runCeiling: number;
-}): { paragraphs: string[]; rerolls: number } {
-  let runRerolls = 0;
-  const banned = input.bannedTokens.map((token) => token.toLowerCase());
-  const cleanParagraphs = input.paragraphs.map((paragraph, paragraphIndex) => {
-    let current = paragraph;
-    let paragraphRerolls = 0;
-    while (banned.some((token) => current.toLowerCase().includes(token))) {
-      if (paragraphRerolls >= input.perParagraphBudget) {
-        throw new Error(`BANNED_WORD_REROLL_EXHAUSTED: paragraph-${paragraphIndex + 1}`);
-      }
-      if (runRerolls >= input.runCeiling) {
-        throw new Error("WEAVER_REROLL_CEILING_EXCEEDED");
-      }
-      const candidate = input.rerollCandidates[paragraphIndex]?.[paragraphRerolls];
-      if (candidate === undefined) {
-        throw new Error(`BANNED_WORD_REROLL_EXHAUSTED: paragraph-${paragraphIndex + 1}`);
-      }
-      current = candidate;
-      paragraphRerolls += 1;
-      runRerolls += 1;
-    }
-    return current;
-  });
-  return { paragraphs: cleanParagraphs, rerolls: runRerolls };
-}
-
 export function detectDrift(
   previous: Record<DriftAxis, string>,
   current: Record<DriftAxis, string>,
@@ -391,34 +359,6 @@ export function probeRefusalFromResponse(page: LinkPlanPage, candidateSectionExc
   throw new Error(`ANCHOR_PROBE_INVALID_RESPONSE: ${page.slug}`);
 }
 
-export function voiceSeedPromptFragment(voiceSeed: {
-  vocabulary_register: string;
-  sentence_length_target_cv: number;
-  sentence_starter_avoidance: string[];
-  idiom_preference: string;
-}): string {
-  return [
-    `Vocabulary register: ${voiceSeed.vocabulary_register}.`,
-    `Sentence length CV target: ${voiceSeed.sentence_length_target_cv}.`,
-    `Avoid sentence starters: ${voiceSeed.sentence_starter_avoidance.slice().sort().join(", ")}.`,
-    `Idiom preference: ${voiceSeed.idiom_preference}.`
-  ].join("\n");
-}
-
-function suppliedFactsLines(suppliedFacts: SuppliedFacts | undefined): string[] {
-  if (suppliedFacts === undefined) {
-    return [];
-  }
-  const pairs: Array<[string, string | undefined]> = [
-    ["Supplied author name", suppliedFacts.author_name],
-    ["Supplied narrator headcount", suppliedFacts.narrator_headcount],
-    ["Supplied background", suppliedFacts.background]
-  ];
-  return pairs
-    .filter((pair): pair is [string, string] => pair[1] !== undefined && pair[1].trim().length > 0)
-    .map(([label, value]) => `${label}: ${value}.`);
-}
-
 export type EditorialIdentity = {
   identity_id: string;
   site_reason: string;
@@ -440,33 +380,6 @@ export function normalizeSuppliedFacts(facts: SuppliedFacts | undefined): Suppli
     return undefined;
   }
   return facts;
-}
-
-export function personaPromptFragment(persona: {
-  brand_archetype: string;
-  tone_of_voice: string;
-  writing_instructions: string[];
-  voice_seed: Parameters<typeof voiceSeedPromptFragment>[0];
-  editorial_identity?: EditorialIdentity;
-}, suppliedFacts?: SuppliedFacts): string {
-  return [
-    `Brand archetype: ${persona.brand_archetype}.`,
-    `Tone of voice: ${persona.tone_of_voice}.`,
-    `Writing instructions: ${persona.writing_instructions.slice().sort().join(" ")}`,
-    voiceSeedPromptFragment(persona.voice_seed),
-    ...(persona.editorial_identity === undefined ? [] : [
-      `Site reason: ${persona.editorial_identity.site_reason}.`,
-      `Topic focus: ${persona.editorial_identity.topic_focus}.`,
-      `Research method: ${persona.editorial_identity.research_method}.`,
-      `Voice: ${persona.editorial_identity.voice}.`
-    ]),
-    ...suppliedFactsLines(suppliedFacts)
-  ].join("\n");
-}
-
-export function bannedWordSystemPrompt(siteTokens: string[], universalTokens: string[]): string {
-  const tokens = Array.from(new Set([...siteTokens, ...universalTokens].map((token) => token.trim()).filter((token) => token.length > 0))).sort();
-  return `Avoid these banned tokens exactly: ${tokens.join(", ")}.`;
 }
 
 export function safeIsoTimestamp(isoTimestamp: string): string {

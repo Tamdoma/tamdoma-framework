@@ -106,15 +106,11 @@ function enforce(file: string, skill: string): { code: string; message: string }
 const BASE_INPUTS = {
   network_config_path: `${FIXTURE_DIR}/satellite-network-config.json`,
   providers_path: `${FIXTURE_DIR}/providers.json`,
-  banned_token_path: `${FIXTURE_DIR}/banned-tokens.json`,
-  universal_voice_bans_path: `${FIXTURE_DIR}/universal-voice-bans.json`,
 };
 
 const BASE_VERIFIED = [
   "network_config_path",
   "providers_path",
-  "banned_token_path",
-  "universal_voice_bans_path",
 ];
 
 function networkHandoff(

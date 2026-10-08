@@ -21,12 +21,10 @@ const RETIRED_KEY = ["layout", "plan", "path"].join("_");
 const REQUIRED_KEYS = [
   "mode",
   "network_config_path",
-  "banned_token_path",
-  "universal_voice_bans_path",
   "providers_path",
 ];
 
-const VERIFIED_KEYS = ["network_config_path", "banned_token_path", "universal_voice_bans_path", "providers_path", "network_root"];
+const VERIFIED_KEYS = ["network_config_path", "providers_path", "network_root"];
 
 const handoff = {
   $schema: "handoff-v1",
@@ -40,8 +38,6 @@ const handoff = {
     network_id: "test-net",
     network_root: "seo/satellite-network/test-net",
     network_config_path: `${FIXTURE_DIR}/satellite-network-config.json`,
-    banned_token_path: `${FIXTURE_DIR}/banned-tokens.json`,
-    universal_voice_bans_path: `${FIXTURE_DIR}/universal-voice-bans.json`,
     providers_path: `${FIXTURE_DIR}/providers.json`,
   },
   verified_inputs: [...VERIFIED_KEYS],

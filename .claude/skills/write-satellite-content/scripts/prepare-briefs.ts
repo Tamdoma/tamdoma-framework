@@ -47,7 +47,6 @@ import {
   updateNetworkLedger,
   type SatelliteNetworkConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildBannedWordFragment } from './banned-word-fragment';
 import {
   assertCanonicalPageKind,
   bodyLinks,
@@ -74,12 +73,6 @@ const SKILL = 'write-satellite-batch';
 const BLUEPRINT = 'satellite-network-v2';
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
-const BANNED_TOKEN_PATH = join(
-  SKILL_DIR, '..', 'arch-differentiate-satellite-anatomy', 'data', 'llm-tic-bans.json'
-);
-const UNIVERSAL_BANS_PATH = join(
-  SKILL_DIR, '..', 'arch-define-entity', 'data', 'voice-pools', 'universal-bans.json'
-);
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateBriefSchema = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
@@ -232,7 +225,6 @@ interface SiteInputs {
   persona: PersonaDoc;
   geography: DossierGeography | null;
   allowlist: string[];
-  bannedTokens: string[];
   suppliedFacts: SuppliedFacts | undefined;
   clientUrl: string;
   plannedTopnSlug: string | null;
@@ -243,7 +235,6 @@ function siteInputs(
   siteId: string,
   targetCity: string,
   dossier: ReturnType<typeof loadProvidersDossier>,
-  bannedTokens: string[],
   suppliedFacts: SuppliedFacts | undefined
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
@@ -269,7 +260,6 @@ function siteInputs(
     persona,
     geography,
     allowlist,
-    bannedTokens,
     suppliedFacts,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
     plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string'
@@ -673,7 +663,6 @@ async function main(): Promise<void> {
   smellGate(artifactRoot, affected, siteGeos, providersPath);
 
   const dossier = loadProvidersDossier(providersPath);
-  const bannedTokens = buildBannedWordFragment(BANNED_TOKEN_PATH, UNIVERSAL_BANS_PATH).tokens;
 
   const units: ManifestUnit[] = [];
   const briefWrites: { absPath: string; content: string }[] = [];
@@ -684,7 +673,7 @@ async function main(): Promise<void> {
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, bannedTokens, geo.suppliedFacts);
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts);
     const cycle = openCycleSite(ledger, siteId);
 
     if (cycle === null) {
@@ -869,7 +858,6 @@ function briefJson(
     schema_payload_path: '02-schema/schema.json',
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
     proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}),
-    banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,

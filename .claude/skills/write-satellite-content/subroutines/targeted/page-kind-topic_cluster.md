@@ -1,8 +1,6 @@
 # page-kind-topic_cluster
 
-Use persona_prompt_fragment and banned_word_prompt_fragment.
-Read page_kind_anatomy before generation.
-target_word_count_band: 650-1000
+Write in the voice and from the facts the quickref's writing brief names.
 dilutor_link_count: 2-4
 Do not emit `[[BODY_LINK_HOST]]` for this page kind.
 

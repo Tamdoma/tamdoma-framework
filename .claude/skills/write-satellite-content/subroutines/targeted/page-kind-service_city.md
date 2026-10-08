@@ -2,17 +2,14 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.service_city`. Keep within `target_word_count_band` and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.service_city.required_sections`: `service-name`, `local-context`, `service-description`, `benefits-list`, `cta`
-- `page_kind_anatomy.service_city.optional_sections`: `nearby-areas`
+- `required_sections`: `service-name`, `local-context`, `service-description`, `benefits-list`, `cta`
+- `optional_sections`: `nearby-areas`
 - `body_link_host`: `benefits-list`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
 
 Output structure:
 

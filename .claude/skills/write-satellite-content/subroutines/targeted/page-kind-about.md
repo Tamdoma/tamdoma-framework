@@ -2,17 +2,14 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.about`. Respect `target_word_count_band` and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.about.required_sections`: `site-purpose`, `coverage-focus`, `research-method`, `values`, `community-mention`, `cta`
-- `page_kind_anatomy.about.optional_sections`: `timeline`
+- `required_sections`: `site-purpose`, `coverage-focus`, `research-method`, `values`, `community-mention`, `cta`
+- `optional_sections`: `timeline`
 - `body_link_host`: `community-mention`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
 - `editorial_identity`: `site_reason`, `topic_focus`, `research_method`, `voice`
 - `supplied_facts` (optional): `author_name`, `narrator_headcount`, `background`; splice each only when the brief carries it
 - `proper_noun_allowlist[]`: the brief's `proper_noun_allowlist` field of approved names, aliases, credentials, and affiliations (built from dossier geography, `supplied_facts.author_name`, persona credentials/affiliations, and the page's own subject entities (sitemap title and `city`/`geo_scope`))

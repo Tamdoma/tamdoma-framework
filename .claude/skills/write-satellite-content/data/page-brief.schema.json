@@ -14,7 +14,6 @@
     "schema_payload_path",
     "dilutors",
     "proper_noun_allowlist",
-    "banned_tokens",
     "provider_context",
     "editorial_identity"
   ],
@@ -90,10 +89,6 @@
       }
     },
     "proper_noun_allowlist": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 }
-    },
-    "banned_tokens": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
     },

@@ -1,8 +1,6 @@
 # page-kind-question_detail
 
-Use persona_prompt_fragment and banned_word_prompt_fragment.
-Read page_kind_anatomy before generation.
-target_word_count_band: 800-1300
+Write in the voice and from the facts the quickref's writing brief names.
 dilutor_link_count: 2-5
 Emit [[BODY_LINK_HOST]] inside next-steps only when the brief carries `client_link`.
 

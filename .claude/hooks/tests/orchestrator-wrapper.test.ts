@@ -1,5 +1,5 @@
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
@@ -261,23 +261,7 @@ test('the producer documents the satellite token home beside the client-brand ho
   expect(outputSection.includes('deliverables/design/systems'), 'the producer must keep the client-brand home').toBe(true);
 });
 
-const CONTENT_WEAVE_FRAMEWORK_INPUTS = [
-  '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json',
-  '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json'
-];
-
-// The harness points CLAUDE_PROJECT_DIR at the temp root, so repoRoot()
-// resolves there; mirror the shipped framework inputs into it.
-function mirrorFrameworkInputs(): void {
-  for (const rel of CONTENT_WEAVE_FRAMEWORK_INPUTS) {
-    const target = join(project.root, rel);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(REPO_ROOT, rel), target);
-  }
-}
-
-test('content weave handoff inputs resolve the two shipped ban lists', async () => {
-  mirrorFrameworkInputs();
+test('content weave handoff inputs carry the network providers path', async () => {
   const built = buildContentWeaveHandoffInputs(networkId, 'site-1', siteArtifactRoot(networkId, 'site-1'));
   const resolved = await resolveContentWeaveHandoffInputs(networkId, 'site-1', siteArtifactRoot(networkId, 'site-1'));
   expect(JSON.stringify(resolved) === JSON.stringify(built), 'runtime content-weave resolution should return the built inputs').toBe(true);
@@ -290,10 +274,6 @@ test('content weave handoff inputs resolve the two shipped ban lists', async () 
   expect(cliResult.status === 0, `runtime content-weave handoff command should succeed: ${cliResult.stderr}`).toBe(true);
   const cliInputs = JSON.parse(cliResult.stdout) as ContentWeaveHandoffInputs;
   expect(JSON.stringify(cliInputs) === JSON.stringify(built), 'runtime content-weave handoff command should emit the built inputs').toBe(true);
-  for (const inputPath of [built.banned_token_path, built.universal_voice_bans_path]) {
-    expect(isAbsolute(inputPath), `handoff path should be absolute: ${inputPath}`).toBe(true);
-    expect(existsSync(inputPath), `handoff path should exist on disk: ${inputPath}`).toBe(true);
-  }
   expect(isAbsolute(built.providers_path), `providers_path should be absolute: ${built.providers_path}`).toBe(true);
   expect(built.providers_path.endsWith('00-network/providers.json'), `providers_path should carry the network dossier suffix: ${built.providers_path}`).toBe(true);
 }, { timeout: 30000 });
