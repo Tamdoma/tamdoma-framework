@@ -24,7 +24,9 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const { parseSchemaPlan } = createRequire(import.meta.url)('../libraries/schema-plan/index.js') as {
+const { parseSchemaPlan, TOKEN_PATTERN, canonicalToken: canonical } = createRequire(import.meta.url)('../libraries/schema-plan/index.js') as {
+  TOKEN_PATTERN: RegExp;
+  canonicalToken(name: string): string;
   parseSchemaPlan(markdown: string):
     | { plan: SchemaPlan; error?: never }
     | { plan?: never; error: { code: string; message: string } };
@@ -47,13 +49,9 @@ const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null 
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   isRecord(v) && Object.values(v).every((e) => typeof e === 'string');
 
-// Token spelling canonicalization, same rule the producers document:
-// [Business Name] -> business-name, [Home_URL] -> home-url.
-const canonical = (spelling: string): string => spelling.trim().toLowerCase().replace(/[\s_]+/g, '-');
-
 const substitute = (value: unknown, resolved: Map<string, string>): unknown => {
   if (typeof value === 'string') {
-    return value.replace(/[[{]([^\]{}[\]]+)[\]}]/g, (whole, name: string) => {
+    return value.replace(TOKEN_PATTERN, (whole, name: string) => {
       const hit = resolved.get(canonical(name));
       return hit === undefined ? whole : hit;
     });

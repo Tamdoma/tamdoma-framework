@@ -10,6 +10,8 @@
 
 const PLAN_FORMAT = 'schema-plan/v1';
 const PLAN_SCOPES = Object.freeze(['local', 'national', 'ecommerce']);
+const TOKEN_PATTERN = /[[{]([^\]{}[\]]+)[\]}]/g;
+const canonicalToken = (name) => name.trim().toLowerCase().replace(/[\s_]+/g, '-');
 
 const MARKER_PATTERN = /<!--\s*schema-plan:v1\s*-->/g;
 const FENCE_PATTERN = /```json[^\S\n]*\n([\s\S]*?)```/;
@@ -227,4 +229,4 @@ function parseSchemaPlan(markdown) {
   };
 }
 
-module.exports = { parseSchemaPlan, PLAN_FORMAT, PLAN_SCOPES };
+module.exports = { parseSchemaPlan, PLAN_FORMAT, PLAN_SCOPES, TOKEN_PATTERN, canonicalToken };

@@ -53,7 +53,8 @@ interface SchemaFacts {
   required_relationships: { from: string; via: string; to: string }[];
 }
 
-const { parseSchemaPlan } = schemaPlan as {
+const { parseSchemaPlan, TOKEN_PATTERN } = schemaPlan as {
+  TOKEN_PATTERN: RegExp;
   parseSchemaPlan: (markdown: string) => { plan: Plan } | { error: { code: string; message: string } };
 };
 
@@ -364,7 +365,7 @@ describe('stage 5: schema-facts injection', () => {
     for (const route of PLANNED_ROUTES) {
       expect(facts[route].route).toBe(route);
       expect(facts[route].template).toBe(PLAN.routes[route].template);
-      const residual = JSON.stringify(facts[route].graph).match(/\[[A-Za-z][A-Za-z0-9_ -]*\]/g) ?? [];
+      const residual = JSON.stringify(facts[route].graph).match(TOKEN_PATTERN) ?? [];
       const declared = new Set(PLAN.tokens);
       const left = residual.filter((t) =>
         declared.has(t.slice(1, -1).trim().toLowerCase().replace(/[\s_]+/g, '-')));
@@ -607,7 +608,19 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
 });
 
 describe('negative matrix (plan D12)', () => {
+  test('undeclared bracketed copy stays non-blocking', () => {
+    const project: string = cloneProject('undeclared-brackets');
+    writeDistHtml(project, '/', rewriteJsonLd(distHtml(project, '/'), (block) => {
+      const graph: Record<string, unknown>[] = block['@graph'] as Record<string, unknown>[];
+      graph[0].description = 'Business hours [note: call ahead]';
+    }));
+    const result: { status: number; stdout: string; stderr: string } = schemaGate(project, PLAN_MD);
+    expect(result.status).toBe(0);
+    expect(result.stderr).not.toContain('SCHEMA_RESIDUAL_TOKEN');
+  });
+
   test('the real declared HH:MM token blocks when its fact is missing', () => {
+    const planPath: string = path.join(FIXTURES, 'negative', 'unresolved-hours.md');
     const source: { tokens: Record<string, string>; routes: Record<string, Record<string, string>> } =
       readJson(path.join(FIXTURES, 'family', 'facts.json'));
     const tokens: Record<string, string> = { ...source.tokens };
@@ -615,14 +628,14 @@ describe('negative matrix (plan D12)', () => {
     const factsPath: string = path.join(SCRATCH, 'facts-missing-hours.json');
     fs.writeFileSync(factsPath, JSON.stringify({ ...source, tokens }));
     const injected: { status: number; stdout: string; stderr: string } =
-      run(['bun', INJECTOR, PLAN_MD, factsPath], ROOT);
+      run(['bun', INJECTOR, planPath, factsPath], ROOT);
     expect(injected.status).toBe(0);
     const facts: Record<string, SchemaFacts> = JSON.parse(injected.stdout) as Record<string, SchemaFacts>;
     const project: string = cloneProject('unresolved-hours');
     writeDistHtml(project, '/', rewriteJsonLd(distHtml(project, '/'), (block) => {
       block['@graph'] = facts['/'].graph;
     }));
-    const result: { status: number; stdout: string; stderr: string } = schemaGate(project, PLAN_MD);
+    const result: { status: number; stdout: string; stderr: string } = schemaGate(project, planPath);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('SCHEMA_RESIDUAL_TOKEN:/:[HH:MM]');
   });

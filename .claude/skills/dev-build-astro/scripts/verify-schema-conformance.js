@@ -8,10 +8,8 @@ const {
   routeFromFile,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
-const { parseSchemaPlan } = require('../../_shared/libraries/schema-plan');
+const { parseSchemaPlan, TOKEN_PATTERN, canonicalToken } = require('../../_shared/libraries/schema-plan');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
-
-const TOKEN_PATTERN = /\[[A-Za-z][A-Za-z0-9_ -]*\]/g;
 
 function parseArgs(args) {
   const parsed = {
@@ -50,10 +48,6 @@ function readPlan(schemaRecommendationsPath) {
     return { finding: `${result.error.code}:${schemaRecommendationsPath}:${result.error.message}` };
   }
   return { plan: result.plan };
-}
-
-function canonicalToken(name) {
-  return name.trim().toLowerCase().replace(/[\s_]+/g, '-');
 }
 
 function isDeclaredToken(match, planTokens) {
@@ -165,8 +159,14 @@ function collectIds(value, state) {
 }
 
 function residualTokens(value) {
-  const serialized = JSON.stringify(value);
-  return Array.from(new Set(serialized.match(TOKEN_PATTERN) || []));
+  const matches = typeof value === 'string'
+    ? value.match(TOKEN_PATTERN) || []
+    : Array.isArray(value)
+      ? value.flatMap(residualTokens)
+      : value && typeof value === 'object'
+        ? Object.values(value).flatMap(residualTokens)
+        : [];
+  return Array.from(new Set(matches));
 }
 
 function verifyPlannedContent(route, template, routeTokens, content) {
