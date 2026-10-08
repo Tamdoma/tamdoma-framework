@@ -43,7 +43,7 @@ export type {
 // Lazy so a missing evaluator never breaks the admission import graph.
 type OutcomesApi = {
   readOutcomes: (manifestDir: string) => {
-    requests: Record<string, { units: Record<string, { current?: boolean }> }>;
+    requests: Record<string, { units: Record<string, { current?: boolean; revisions_current?: boolean; attempt_id: string; input_revision: string }> }>;
   };
   requestIdFor: (manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }) => string;
 };
@@ -353,7 +353,14 @@ function evaluatorCurrent(bindings: TriageBindings): boolean {
   }
   const request = store.requests[scope.request_id];
   if (request === undefined) return true;
-  return scope.unit_ids.every((unitId) => request.units[unitId]?.current === true);
+  return scope.unit_ids.every((unitId) => {
+    const unit = request.units[unitId];
+    const revision = scope.unit_revisions?.[unitId];
+    return unit !== undefined && revision !== undefined
+      && unit.revisions_current === true
+      && unit.attempt_id === revision.attempt_id
+      && unit.input_revision === revision.input_revision;
+  });
 }
 
 /** Published-build scope: record identity must match and the dist tree must rehash. */

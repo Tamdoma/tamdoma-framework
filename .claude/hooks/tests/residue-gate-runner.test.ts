@@ -149,6 +149,16 @@ function seedManifestUnit(suffix: string): { manifestRel: string; unitRel: strin
   return { manifestRel, unitRel, unitAbs };
 }
 
+function seedFailedUnitOutcome(manifestRel: string, unitId: string): void {
+  const dir: string = path.dirname(path.join(project.root, manifestRel));
+  const handoffPath: string = path.join(dir, 'seed-outcome.json');
+  const logPath: string = path.join(dir, 'seed-outcome.md');
+  fs.writeFileSync(handoffPath, JSON.stringify({ id: 'a1', skill: SKILL, inputs: { manifest_path: manifestRel }, work: { items: [{ unit_id: unitId }] } }));
+  fs.writeFileSync(logPath, ['---', 'skill: ' + SKILL, 'result: PARTIAL', 'coverage:', '  residue:', '    - unfinished unit', 'units:', '  - unit_id: ' + unitId, '    result: failed', '    outputs: []', '    findings: [unfinished detail]', '---', ''].join(NL));
+  const { evaluateAttempt: evaluate } = require('../../skills/_shared/scripts/unit-outcomes') as { evaluateAttempt: (handoff: string, log: string) => object[] };
+  evaluate(handoffPath, logPath);
+}
+
 beforeAll(() => {
   project = createTempProjectRoot('residue-runner-');
   resetWorkspaceCache();
@@ -433,10 +443,7 @@ describe('residue gate runner', () => {
     fs.writeFileSync(manifestAbs, manifestBody);
     const { requestIdFor: ridFor } = require('../../skills/_shared/scripts/unit-outcomes') as { requestIdFor: (m: unknown) => string };
     const rid = ridFor({ blueprint: 'b', output_dir: '/', units: [{ unit_id: 'u-eval' }] });
-    fs.writeFileSync(path.join(project.root, dir, 'unit-outcomes.json'), JSON.stringify({
-      schema_version: 1,
-      requests: { [rid]: { phase: 'build', manifest_path: manifestRel, units: { 'u-eval': { unit_id: 'u-eval', kind: 'ordinary', disposition: 'failed', request_id: rid, attempt_id: 'a1', artifact_revision: {}, input_revision: 'in', evidence: { log_path: null, result: 'done', outputs: [], findings: [] }, recorded_at: '', attempts: [] } } } }
-    }));
+    seedFailedUnitOutcome(manifestRel, 'u-eval');
     writeScript('eval-fail.ts', FAIL_SCRIPT);
     writeGates([{ id: 'eval-fail', type: 'script', script: 'scripts/eval-fail.ts', blocking: true }]);
     const dispatch = seedDispatch('eval-scope');
@@ -470,10 +477,7 @@ describe('residue gate runner', () => {
     fs.writeFileSync(manifestAbs, manifestBody);
     const { requestIdFor: ridFor } = require('../../skills/_shared/scripts/unit-outcomes') as { requestIdFor: (m: unknown) => string };
     const rid = ridFor({ blueprint: 'b', output_dir: '/', units: [{ unit_id: 'u-lf' }] });
-    fs.writeFileSync(path.join(project.root, dir, 'unit-outcomes.json'), JSON.stringify({
-      schema_version: 1,
-      requests: { [rid]: { phase: 'build', manifest_path: manifestRel, units: { 'u-lf': { unit_id: 'u-lf', kind: 'ordinary', disposition: 'failed', request_id: rid, attempt_id: 'a1', artifact_revision: {}, input_revision: 'in', evidence: { log_path: null, result: 'failed', outputs: [], findings: [] }, recorded_at: '', attempts: [] } } } }
-    }));
+    seedFailedUnitOutcome(manifestRel, 'u-lf');
     const logPath = '.spec/testing/logs/' + SKILL + '/eval-left.md';
     const logAbs = path.join(project.root, logPath);
     fs.mkdirSync(path.dirname(logAbs), { recursive: true });

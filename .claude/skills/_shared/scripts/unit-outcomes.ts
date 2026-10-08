@@ -47,6 +47,7 @@ export interface StoredUnitOutcome extends UnitOutcome {
   // its recorded revisions match the bytes on disk. Absent only in stores
   // written by hand or older writers.
   current?: boolean;
+  revisions_current?: boolean;
 }
 
 export interface RequestRecord {
@@ -597,8 +598,9 @@ export function readOutcomes(manifestDir: string): OutcomeStore {
       indexes.set(requestId, index);
     }
     for (const [unitId, record] of Object.entries(request.units)) {
+      record.revisions_current = requestLive && revisionsMatch(record, index.get(unitId));
       record.current = requestLive
-        && (record.disposition !== 'complete' || revisionsMatch(record, index.get(unitId)));
+        && (record.disposition !== 'complete' || record.revisions_current);
     }
   }
   return store;

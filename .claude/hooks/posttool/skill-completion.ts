@@ -434,19 +434,19 @@ export interface ProblemRecordContext {
   perUnitArtifacts: Map<string, Record<string, string>>;
   manifest?: { path: string; sha: string };
   attempt?: { path: string | null; id: string; inputs_sha: string };
-  evaluator?: { manifest_path: string; request_id: string };
+  evaluator?: { manifest_path: string; request_id: string; unit_revisions: Record<string, { attempt_id: string; input_revision: string }> };
 }
 
 // Minimal outcome-store read: unit artifact keys plus request existence.
 // Unlike readOutcomes this skips the full currency computation, which the
 // disposition recheck (not the recorder) owns.
-function readOutcomeUnits(manifestDir: string): Record<string, { units: Record<string, { artifact_revision?: Record<string, string> }> }> | null {
+function readOutcomeUnits(manifestDir: string): Record<string, { units: Record<string, { artifact_revision?: Record<string, string>; attempt_id: string; input_revision: string }> }> | null {
   try {
     const file = path.join(manifestDir, 'unit-outcomes.json');
     if (!fs.existsSync(file)) return null;
     const store = JSON.parse(fs.readFileSync(file, 'utf8')) as { requests?: unknown };
     if (store === null || typeof store !== 'object' || !('requests' in store)) return null;
-    return (store as { requests: Record<string, { units: Record<string, { artifact_revision?: Record<string, string> }> }> }).requests;
+    return (store as { requests: Record<string, { units: Record<string, { artifact_revision?: Record<string, string>; attempt_id: string; input_revision: string }> }> }).requests;
   } catch {
     return null;
   }
@@ -493,7 +493,12 @@ export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath:
         const requestId = requestIdFor(manifest);
         const requests = readOutcomeUnits(path.dirname(abs));
         if (requests?.[requestId] !== undefined) {
-          ctx.evaluator = { manifest_path: normalizeRepoRelative(manifestPath), request_id: requestId };
+          ctx.evaluator = {
+            manifest_path: normalizeRepoRelative(manifestPath),
+            request_id: requestId,
+            unit_revisions: Object.fromEntries(Object.entries(requests[requestId].units).map(([unitId, unit]) =>
+              [unitId, { attempt_id: unit.attempt_id, input_revision: unit.input_revision }]))
+          };
         }
       }
     } catch {
@@ -513,7 +518,7 @@ export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath:
 function bindingsFor(ctx: ProblemRecordContext | null, artifacts: Record<string, string>, opts?: { unitIds?: string[]; build?: TriageBuildBinding }): TriageBindings | undefined {
   if (ctx === null) return undefined;
   const evaluator = ctx.evaluator !== undefined && opts?.unitIds !== undefined && opts.unitIds.length > 0
-    ? { ...ctx.evaluator, unit_ids: opts.unitIds }
+    ? { ...ctx.evaluator, unit_ids: opts.unitIds, unit_revisions: Object.fromEntries(Object.entries(ctx.evaluator.unit_revisions).filter(([unitId]) => opts.unitIds!.includes(unitId))) }
     : undefined;
   const build = opts?.build;
   if (ctx.attempt === undefined && ctx.manifest === undefined && evaluator === undefined && build === undefined && Object.keys(artifacts).length === 0) return undefined;

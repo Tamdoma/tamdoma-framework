@@ -160,6 +160,7 @@ export interface TriageEvaluatorScope {
   manifest_path: string;
   request_id: string;
   unit_ids: string[];
+  unit_revisions?: Record<string, { attempt_id: string; input_revision: string }>;
 }
 
 export interface TriageBindings {
