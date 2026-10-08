@@ -139,9 +139,9 @@ config:
   phase: content-extraction
 batches:
   - batch_id: 1
-    unit_ids: [homepage, services-plumbing, locations-harrison, industries-restaurants]
-    page_ids: [homepage, services-plumbing, locations-harrison, industries-restaurants]
-    page_count: 4
+    unit_ids: [homepage, services-plumbing, services-electrical, locations-harrison, industries-restaurants]
+    page_ids: [homepage, services-plumbing, services-electrical, locations-harrison, industries-restaurants]
+    page_count: 5
 rounds:
   - round_number: 1
     batch_ids: [1]
