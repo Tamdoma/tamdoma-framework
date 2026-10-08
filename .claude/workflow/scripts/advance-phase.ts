@@ -187,6 +187,23 @@ function resolveManifestOutdir(manifest: Record<string, unknown>, manifestDir: s
   return path.join(manifestDir, outputDir);
 }
 
+// A failed record is excused when every triage problem attributed to it is
+// accepted-current: problems recorded with its dispatch key, or dispatch-less
+// problems against its log. Failures with no problem stay on the normal
+// supersede path; the manifest file-presence rule below never consults
+// acceptance.
+function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
+  const attributed = Object.values(state.triage_problems ?? {}).filter((problem) =>
+    (problem.dispatch !== undefined && problem.dispatch !== null && problem.dispatch === key)
+    || ((problem.dispatch === undefined || problem.dispatch === null)
+      && normalizeRepoRelative(problem.location) === normalizeRepoRelative(record.log_path)));
+  if (attributed.length === 0) return false;
+  return attributed.every((problem) => {
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    return disposition.status === 'accepted' && disposition.current;
+  });
+}
+
 // The batch-lane.ts sync file-presence rule: a unit is complete only when it
 // carries a path and that file exists under the manifest output dir.
 function manifestMissingUnits(manifestArg: string): { missing: string[] } | { error: string } {
@@ -237,7 +254,8 @@ function checkManifestRule(
   manifestArg: string,
   from: string,
   records: PhaseRecord[],
-  enteredAt: number
+  enteredAt: number,
+  state: HookStateData
 ): string | null {
   const manifestAbs = resolveRepoPathField(manifestArg);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
@@ -268,6 +286,7 @@ function checkManifestRule(
     return `unfinished dispatch records for phase ${from}: ${unfinished.map((entry) => entry.key).join(', ')}`;
   }
   for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+    if (recordExcusedByAcceptance(state, failed.record, failed.key, { phaseEnteredAt: enteredAt })) continue;
     const supersedingUnits = new Set(
       records
         .filter(
@@ -295,7 +314,8 @@ function checkGateRule(
   gateArg: string,
   from: string,
   records: PhaseRecord[],
-  enteredAt: number
+  enteredAt: number,
+  state: HookStateData
 ): string | null {
   const gateAbs = resolveRepoPathField(gateArg);
   const latest = records.reduce<PhaseRecord | null>(
@@ -314,7 +334,8 @@ function checkGateRule(
   if (latest.record.completed_at === undefined) {
     return `gate record ${latest.record.handoff_path} is unfinished`;
   }
-  if (latest.record.failure_evidence !== undefined) {
+  if (latest.record.failure_evidence !== undefined
+    && !recordExcusedByAcceptance(state, latest.record, latest.key, { phaseEnteredAt: enteredAt })) {
     return `gate record ${latest.record.handoff_path} carries failure_evidence`;
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
@@ -580,24 +601,35 @@ function decide(
   if (!needsGate && needsManifest && args.manifest === null) {
     return refuse(`phase ${args.from} is parallelizable: pass --manifest <path>`);
   }
-  if (!needsGate && !needsManifest) {
-    return refuse('this phase advances from its completion');
-  }
-
   const pending = pendingRefusals(state, args.from, { enteredAt });
   if (pending.length > 0) {
     return refuse(`phase ${args.from} close refused: ${pending.join('; ')}`);
   }
 
   const records = blueprintPhaseRecords(state, blueprint, args.from);
+  if (!needsGate && !needsManifest) {
+    const completed = records.filter((entry) => entry.record.completed_at !== undefined);
+    if (completed.length === 0) {
+      return refuse('this phase advances from its completion');
+    }
+    const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
+    if (unfinished.length > 0) {
+      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => entry.key).join(', ')}`);
+    }
+    for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+      if (!recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
+        return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted`);
+      }
+    }
+  }
   if (args.manifest !== null) {
-    const refusal = checkManifestRule(args.manifest, args.from, records, enteredAt);
+    const refusal = checkManifestRule(args.manifest, args.from, records, enteredAt, state);
     if (refusal !== null) {
       return refuse(refusal);
     }
   }
   if (args.gateHandoff !== null) {
-    const refusal = checkGateRule(args.gateHandoff, args.from, records, enteredAt);
+    const refusal = checkGateRule(args.gateHandoff, args.from, records, enteredAt, state);
     if (refusal !== null) {
       return refuse(refusal);
     }
@@ -656,6 +688,18 @@ function decide(
     const gateHandoff = parseHandoffFile(args.gateHandoff)?.handoff ?? null;
     if (gateHandoff !== null) {
       commitOutputs.push(...resolveStepOutputs(gateHandoff));
+    }
+  }
+  if (args.manifest === null && args.gateHandoff === null) {
+    const seen = new Set<string>();
+    for (const entry of records) {
+      if (entry.record.completed_at === undefined) continue;
+      for (const output of resolveStepOutputs(entry.handoff)) {
+        if (!seen.has(output)) {
+          seen.add(output);
+          commitOutputs.push(output);
+        }
+      }
     }
   }
   const enteredIndex = phases.findIndex((phase) => phase.name === advancement.to);

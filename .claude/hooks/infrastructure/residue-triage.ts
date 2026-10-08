@@ -308,11 +308,13 @@ function bindingsCurrent(problem: TriageProblem): boolean {
   if (bindings === undefined) return true;
   for (const [declared, sha] of Object.entries(bindings.artifacts)) {
     const resolved = resolveDeclaredArtifact(declared);
+    if (process.env.RESIDUE_DEBUG === '1') console.log('DBG art', JSON.stringify(declared), '->', JSON.stringify(resolved), 'sha?', fileSha(resolved) === sha);
     if (resolved === '' || fileSha(resolved) !== sha) return false;
   }
   if (bindings.manifest !== undefined) {
     try {
       const abs = resolveRepoPathField(bindings.manifest.path);
+      if (process.env.RESIDUE_DEBUG === '1') console.log('DBG man', abs, fs.existsSync(abs), fileSha(abs) === bindings.manifest!.sha);
       if (fs.existsSync(abs)) {
         if (fileSha(abs) !== bindings.manifest.sha) return false;
       }
@@ -329,8 +331,10 @@ function bindingsCurrent(problem: TriageProblem): boolean {
     } catch {
       return true;
     }
+    if (process.env.RESIDUE_DEBUG === '1') console.log('DBG att', JSON.stringify(parsed.id), JSON.stringify(bindings.attempt!.id), JSON.stringify(canonicalJson(parsed.inputs ?? null)), 'want', JSON.stringify(bindings.attempt!.inputs_sha));
     if (parsed.id !== bindings.attempt.id) return false;
-    if (canonicalJson(parsed.inputs ?? null) !== bindings.attempt.inputs_sha) return false;
+    const inputsSha = createHash('sha256').update(canonicalJson(parsed.inputs ?? null)).digest('hex');
+    if (inputsSha !== bindings.attempt.inputs_sha) return false;
   }
   return true;
 }
@@ -350,11 +354,13 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
     return { status: 'hard-break', current: true };
   }
   const acceptance = state.residue_acceptances?.[problemId];
+  if (process.env.RESIDUE_DEBUG === '1') console.log('DBG accept?', problemId, JSON.stringify(acceptance), 'fresh', JSON.stringify(fresh));
   if (acceptance !== undefined) {
     if (fresh?.phaseEnteredAt !== undefined && fresh.phaseEnteredAt !== null
       && acceptance.entered_at !== null && fresh.phaseEnteredAt !== acceptance.entered_at) {
       return { status: 'void', current: false };
     }
+    if (process.env.RESIDUE_DEBUG === '1') console.log('DBG artifact', artifactCurrent(problem), 'bindings', bindingsCurrent(problem));
     if (!artifactCurrent(problem)) {
       return { status: 'void', current: false };
     }

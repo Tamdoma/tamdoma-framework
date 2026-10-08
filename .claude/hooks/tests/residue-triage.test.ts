@@ -201,10 +201,11 @@ test('bindings void on changed unit artifact, manifest and attempt inputs', () =
     { leftovers: [{ location: 'w/u.md', obligation: 'unit-u', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: 'opaque-1' }], gateFindings: [], unrunChecks: [], hardBreaks: [] },
     { phase: 'build' }
   );
+  const inputsSha = crypto.createHash('sha256').update(canonicalJson({ a: 1 })).digest('hex');
   problems[0].bindings = {
     artifacts: { [unit.rel]: unit.revision },
     manifest: { path: manifest.rel, sha: manifest.revision },
-    attempt: { path: '.temp/residue-triage-tests/h.json', id: 'h1', inputs_sha: canonicalJson({ a: 1 }) }
+    attempt: { path: '.temp/residue-triage-tests/h.json', id: 'h1', inputs_sha: inputsSha }
   };
   saveTriageProblems(problems);
   recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
