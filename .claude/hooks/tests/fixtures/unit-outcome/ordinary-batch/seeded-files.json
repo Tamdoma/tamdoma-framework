@@ -1,0 +1,45 @@
+{
+  "snapshot_of": "hand-written ordinary-batch stand-in (see README.md)",
+  "files": [
+    {
+      "path": "spine/logs/round-1.md",
+      "sha256": "df8176a452a7758dfde949b020a9be4629446b1814406099f68354921decc9a6",
+      "bytes": 531
+    },
+    {
+      "path": "spine/logs/round-2.md",
+      "sha256": "ca220a9f985c8cbc2e339bd743007b92532747cfb694d80aec7cc6f94e2f7c4b",
+      "bytes": 408
+    },
+    {
+      "path": "spine/manifest.yaml",
+      "sha256": "b899ea72fdc8f4d64a33e78bae56058e19b33663091fc2b6ff0575998405dd5e",
+      "bytes": 397
+    },
+    {
+      "path": "spine/out/alpha.json",
+      "sha256": "ea11063c8acf01deccf06c0b9ba5e5019d1ea75868c14c0d4eb2e29a8acf7a0e",
+      "bytes": 40
+    },
+    {
+      "path": "spine/out/beta.json",
+      "sha256": "895039fb43f22bd71e47a295b5d2e79bb174b7f24f0331d8fa9bb568a6b4aee6",
+      "bytes": 39
+    },
+    {
+      "path": "spine/spec/alpha.json",
+      "sha256": "dce0c133a23fbe0e20979e0a6ea36bec4e28dea68501ffb93326a150fb240afb",
+      "bytes": 34
+    },
+    {
+      "path": "spine/spec/beta.json",
+      "sha256": "c104956373445f73cd1d4cb78798041e6dda57362bb5a64fbbc7e4bd70ec3798",
+      "bytes": 33
+    },
+    {
+      "path": "spine/spec/gamma.json",
+      "sha256": "0074c41c83ff454e939b174c50ba1719867a88da4e56a7b8a55ee00917e9f829",
+      "bytes": 34
+    }
+  ]
+}
