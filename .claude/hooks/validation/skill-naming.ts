@@ -156,7 +156,7 @@ export function validateSkillName(skillName: string): SkillNameResult {
   const [, prefix, action, rest] = match;
 
   // For non-admin skills, validate verb is in controlled vocabulary
-  // Admin skills have more flexibility (project-status, verify-checksums, etc.)
+  // Admin skills have more flexibility (project-status, etc.)
   if (prefix !== 'admin' && !ALLOWED_VERBS.has(action)) {
     return {
       valid: false,

@@ -57,7 +57,6 @@ const FRAMEWORK_OWNED_FAMILIES: ReadonlySet<SpecPatternFamily> = new Set([
 
 const FRAMEWORK_FAMILY_BY_FIRST_SEGMENT: Readonly<Record<string, SpecPatternFamily | undefined>> = {
   'browser-automation': 'browser-automation',
-  'checksums.json': 'control-plane',
   'config.md': 'control-plane',
   'data-led-pr-campaign': 'runtime-pack',
   'orchestrator': 'orchestrator',
@@ -258,10 +257,6 @@ function buildRuntimePatterns(prefix: string, display: string, scope: 'root' | '
     prefixedPattern(prefix, {
       pattern: /orchestrator\/handoffs\/.+\.json/, description: 'handoff file',
       displayPattern: `${display}orchestrator/handoffs/[name].json`, scope, family: 'orchestrator', extractAgent: () => null
-    }),
-    prefixedPattern(prefix, {
-      pattern: /checksums\.json/, description: 'checksums registry',
-      displayPattern: `${display}checksums.json`, scope, family: 'control-plane', extractAgent: () => null
     }),
     prefixedPattern(prefix, {
       pattern: /user\/.+/, description: 'user file',

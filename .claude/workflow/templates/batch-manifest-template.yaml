@@ -25,7 +25,6 @@ estimated_total_tokens: [N]        # Estimated total for entire deliverable
 tokens_per_batch:
   - batch: 1
     tokens: null                   # Fill after writing batch
-    checksum: null                 # SHA-256 of batch content (optional)
 
 # === CONTINUITY TRACKING ===
 # Critical for resumption after interruption
