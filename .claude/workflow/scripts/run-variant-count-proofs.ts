@@ -416,8 +416,12 @@ async function collectDispatchesFallback(launch: SkillLaunch, started: number): 
       const input = payload.tool_input as { skill?: unknown; args?: unknown } | undefined;
       if (typeof input?.skill !== 'string') continue;
       const toolUseId = typeof payload.tool_use_id === 'string' ? payload.tool_use_id : '';
+      // Pair strictly: a pretool with no posttool agentId (blocked call) must
+      // not adopt another dispatch's stop file. Unpairable pretools are dead
+      // retries the primary collector also skips.
       const agentId = (readCaptureSafe('posttool-' + toolUseId + '.json')?.tool_response as { agentId?: string } | undefined)?.agentId ?? '';
-      const stops = files.filter((f) => f.startsWith('subagentstop-') && (agentId === '' || f === 'subagentstop-' + agentId + '.json'));
+      if (agentId === '') continue;
+      const stops = files.filter((f) => f === 'subagentstop-' + agentId + '.json');
       for (const stopFile of stops) {
         const stop = readCapture(stopFile);
         const transcript = typeof stop.agent_transcript_path === 'string' ? stop.agent_transcript_path : '';
@@ -448,13 +452,31 @@ function readCaptureSafe(name: string): Record<string, unknown> | null {
   return fs.existsSync(p) ? readCapture(name) : null;
 }
 
-async function dispatchSkill(skill: string, handoffRel: string, label: string): Promise<{ record: SessionRecord; evidence: SessionEvidence }> {
+// Pending-log rule blocks Skill spawns while earlier execution logs are
+// unread, and the block leaves a receipt-less pretool behind. Every dispatch
+// session reads the walk's prior logs first so the Skill call lands clean.
+function logOf(handoffRel: string): string | null {
+  try {
+    const handoff = JSON.parse(fs.readFileSync(path.join(CONSUMER, handoffRel.slice(1)), 'utf8')) as { outputs?: { log_path?: unknown } };
+    const logPath = handoff.outputs?.log_path;
+    if (typeof logPath !== 'string' || logPath === '') return null;
+    const abs = path.join(CONSUMER, logPath.replace(/^\/+/, ''));
+    return fs.existsSync(abs) ? abs : null;
+  } catch {
+    return null;
+  }
+}
+
+async function dispatchSkill(skill: string, handoffRel: string, label: string, readFirst: string[] = []): Promise<{ record: SessionRecord; evidence: SessionEvidence }> {
   requireConsumerIntact(label);
   releaseConsumerLease();
   pinWorkerModel(skill);
+  const prompt = readFirst.length === 0
+    ? 'Invoke the Skill tool with skill "' + skill + '" and args "' + handoffRel + '". Then stop.'
+    : 'Read these execution logs first: ' + readFirst.join(', ') + '. Then invoke the Skill tool with skill "' + skill + '" and args "' + handoffRel + '". Then stop.';
   const launch: SkillLaunch = {
     consumer: CONSUMER,
-    prompt: 'Invoke the Skill tool with skill "' + skill + '" and args "' + handoffRel + '". Then stop.',
+    prompt,
     model: PROOF_PIN.model,
     effort: PROOF_PIN.effort,
     skipPermissions: false,
@@ -579,7 +601,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   for (const batchAbs of batchFiles) {
     const rel = '/' + path.relative(CONSUMER, batchAbs).split(path.sep).join('/');
     batchHandoffAbs.push(batchAbs);
-    const batch = await dispatchSkill('design-variant-batch', rel, 'batch ' + batchAbs);
+    const batch = await dispatchSkill('design-variant-batch', rel, 'batch ' + batchAbs, [logOf(handoffs.prepRel)].filter((p): p is string => p !== null));
     sessions.push(batch.evidence);
     const t = await archiveTranscript(batch.record, path.join(caseDirAbs, 'transcripts'), 'batch-' + path.basename(batchAbs, '.json'));
     if (t !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, t))) childModels.add(m);
@@ -590,21 +612,34 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   advanceWalkState('mockups-finalize', 14);
 
   // Phase 3: finalize.
-  const fin = await dispatchSkill('design-create-mockup', handoffs.finalizeRel, 'finalize');
+  const batchLogs: string[] = [];
+  for (const p of batchHandoffAbs) {
+    try {
+      const handoff = JSON.parse(fs.readFileSync(p, 'utf8')) as { outputs?: { log_path?: unknown } };
+      if (typeof handoff.outputs?.log_path === 'string') {
+        const abs = path.join(CONSUMER, (handoff.outputs.log_path as string).replace(/^\/+/, ''));
+        if (fs.existsSync(abs)) batchLogs.push(abs);
+      }
+    } catch { /* a batch log that never landed stays unread; the Skill call still goes out */ }
+  }
+  const prepLog = logOf(handoffs.prepRel);
+  const fin = await dispatchSkill('design-create-mockup', handoffs.finalizeRel, 'finalize', [...(prepLog === null ? [] : [prepLog]), ...batchLogs]);
   sessions.push(fin.evidence);
   const finT = await archiveTranscript(fin.record, path.join(caseDirAbs, 'transcripts'), 'finalize-child');
   if (finT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, finT))) childModels.add(m);
   advanceWalkState('mockups-content-verify', 15);
 
   // Phase 4: content coverage.
-  const cov = await dispatchSkill('test-verify', handoffs.coverageRel, 'coverage');
+  const finLog = logOf(handoffs.finalizeRel);
+  const cov = await dispatchSkill('test-verify', handoffs.coverageRel, 'coverage', [...(prepLog === null ? [] : [prepLog]), ...batchLogs, ...(finLog === null ? [] : [finLog])]);
   sessions.push(cov.evidence);
   const covT = await archiveTranscript(cov.record, path.join(caseDirAbs, 'transcripts'), 'coverage-child');
   if (covT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, covT))) childModels.add(m);
   advanceWalkState('mockups-impeccable-audit', 16);
 
   // Phase 5: rendered review.
-  const rev = await dispatchSkill('test-audit-design-impeccable', handoffs.reviewRel, 'review');
+  const covLog = logOf(handoffs.coverageRel);
+  const rev = await dispatchSkill('test-audit-design-impeccable', handoffs.reviewRel, 'review', [...(prepLog === null ? [] : [prepLog]), ...batchLogs, ...(finLog === null ? [] : [finLog]), ...(covLog === null ? [] : [covLog])]);
   sessions.push(rev.evidence);
   const revT = await archiveTranscript(rev.record, path.join(caseDirAbs, 'transcripts'), 'review-child');
   if (revT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, revT))) childModels.add(m);
