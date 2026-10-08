@@ -172,7 +172,9 @@ function fontDeliveryContributions(filePath: string): CspContribution[] {
     return fail(filePath, 'invalid JSON: ' + (error as Error).message);
   }
   if (!isRecord(doc) || !Array.isArray(doc.fonts)) fail(filePath, 'needs an object with fonts[]');
-  const contributions: CspContribution[] = [];
+  const contributions: CspContribution[] = [
+    { producer: 'font-delivery', origin: 'font-delivery', directive: 'font-src', source: 'self', request_kind: 'font', applicability: 'production' },
+  ];
   doc.fonts.forEach((entry: unknown, index: number) => {
     const where = 'fonts[' + index + ']';
     if (!isRecord(entry)) fail(filePath, where + ' is not an object');
