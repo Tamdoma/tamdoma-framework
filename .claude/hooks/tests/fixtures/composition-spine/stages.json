@@ -1,6 +1,6 @@
 {
   "pipeline": "page-content-spine (12 stages)",
-  "note": "Stages 2, 3, 5 and 10 are asserted surfaces of this test; the rest are labelled stand-ins per brief-4 criterion 5. Provenance names the artifact or run each stage maps to in this fixture.",
+  "note": "Stages 2, 3, 5, 6, 7, 10, 11 and 12 are asserted surfaces of composition-spine.test.ts; the rest are labelled stand-ins. Provenance names the artifact or run each stage maps to in this fixture.",
   "stages": [
     {
       "n": 1,
@@ -34,15 +34,15 @@
     },
     {
       "n": 6,
-      "name": "page-data extraction",
-      "mode": "script-backed stand-in",
-      "provenance": "extract-template-family.ts rerun in-test over family/content/writer + recorded stage-2 composition; output must equal recordings/stage-10/inputs/page-data/"
+      "name": "page-data extraction (dev-extract-batch)",
+      "mode": "recording",
+      "provenance": "recordings/stage-6/ — one real claude -p run (parent claude-sonnet-5-5, child pin claude-sonnet-5-5/high from SKILL.md) over family/content/writer + recorded stage-2 composition; structured entries feed recordings/stage-10/inputs/page-data/"
     },
     {
       "n": 7,
-      "name": "data completeness gate",
-      "mode": "stand-in",
-      "provenance": "implied: the recorded stage-10 worker ran with the page-data inputs as complete; no gate artifact recorded"
+      "name": "post-extraction function check",
+      "mode": "real",
+      "provenance": "composition-spine.test.ts stage-7 describe: dev-build-astro/scripts/check-extracted-entries.js over the recorded stage-6 output (zero findings) plus the worker log-facts gate"
     },
     {
       "n": 8,
@@ -60,19 +60,19 @@
       "n": 10,
       "name": "page assembly (dev-assemble-batch)",
       "mode": "recording",
-      "provenance": "recordings/stage-10/ — one real claude -p run; worker joined page-data by consumer ID into output/site/src/pages/services/[...slug].astro"
+      "provenance": "recordings/stage-10/ — one real claude -p run over the stage-6 recorded page-data; worker joined entries by consumer ID into output/site/src/pages/services/[...slug].astro and rendered every entry field"
     },
     {
       "n": 11,
-      "name": "render verification",
-      "mode": "stand-in",
-      "provenance": "not exercised: the fixture asserts consumer-key joins on the recorded page source instead of a rendered DOM"
+      "name": "fixture site build",
+      "mode": "real",
+      "provenance": "composition-spine.test.ts stage-11 describe: real pinned-Astro build of the recorded stage-10 pages in tmpdir, published through dist-root-binding (.build-published.json + dist .build-origin.json)"
     },
     {
       "n": 12,
-      "name": "deployment",
-      "mode": "stand-in",
-      "provenance": "out of scope for a spine fixture; no artifact"
+      "name": "rendered typed-payload coverage",
+      "mode": "real",
+      "provenance": "composition-spine.test.ts stage-12 describe: render-paragraph-coverage over the stage-11 dist through inputs.dist_root, including a mutated-build negative that drops one scalar"
     }
   ]
 }

@@ -9,8 +9,8 @@ skipPermissions: false, parent model claude-sonnet-5-5, effort medium,
 ## Consumer
 
 Sessions ran with cwd at a lane-dedicated consumer copy of this worktree at
-.temp/proof-34b/consumer-spine (created beside the proof-34b trusted
-consumer; trust accepted via acceptConsumerTrust). The lane's .claude/,
+.temp/proof-34b/consumer-u4 (the shared proof-34b consumer is raced by
+concurrent lanes; trust accepted via acceptConsumerTrust). The lane's .claude/,
 integrations/, shared/ and dependency manifests are rsynced in before each
 session so the recorded run sees this lane's skill docs and hooks, not the
 live checkout's. .spec/ orchestrator state is seeded by the hooks at first
@@ -26,11 +26,13 @@ write; stale session leases are cleared by the driver before launch.
   manifest), log.md, meta.json.
 - stage-10/ - one dev-assemble-batch run. inputs/ holds the exact worker
   reads: composition.json (copy of the stage-2 output the handoff pointed
-  at), page-data/services/*.json (produced by the real
-  extract-template-family script over the fixture writer markdown and the
-  stage-2 output), manifest.yaml, _batch-assignments.yaml,
-  service-template.spec.yaml. output/ holds the assembled route file and
-  the batch log.
+  at), page-data/services/*.json (the stage-6 recorded extraction output),
+  manifest.yaml, _batch-assignments.yaml, service-template.spec.yaml.
+  output/ holds the assembled route file and the batch log.
+- stage-6/ - one dev-extract-batch run over ../family/ plus the recorded
+  stage-2 composition. inputs/ holds the dispatch manifest; output/ holds
+  page-data/services/*.json (one file per unit, keyed by consumer ID)
+  and the batch log with per-unit frontmatter results.
 
 ## Caveats
 
@@ -44,4 +46,5 @@ write; stale session leases are cleared by the driver before launch.
 ## Recapture
 
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 2
+    bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 6
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10

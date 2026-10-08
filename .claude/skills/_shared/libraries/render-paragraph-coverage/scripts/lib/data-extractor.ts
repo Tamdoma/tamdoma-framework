@@ -152,11 +152,16 @@ function isContentReference(record: Record<string, unknown>, content: string): b
 // Keys whose values are never visible rendered text: pipeline metadata,
 // prose-path-owned content, dropped headings (never collected), link/image
 // targets (attributes, absent from the text corpus), and the meta subtree.
+// Href/src/url match by suffix (ctaHref, imageSrc) as well as exact key.
 const TYPED_SKIP_KEYS = new Set([
   'sectionId', 'parseStatus', 'component', 'shape', 'content', 'heading',
   'href', 'src', 'url', 'target', 'id', 'route', 'slug', 'meta',
   'template', 'layout', 'alt',
 ]);
+
+function isSkippedTypedKey(key: string): boolean {
+  return TYPED_SKIP_KEYS.has(key) || /(href|src|url)$/i.test(key);
+}
 
 function collectTypedValues(value: unknown, out: string[]): void {
   if (typeof value === 'string') {
@@ -173,14 +178,21 @@ function collectTypedValues(value: unknown, out: string[]): void {
   }
   if (typeof value === 'object' && value !== null) {
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      if (TYPED_SKIP_KEYS.has(key)) continue;
+      if (isSkippedTypedKey(key)) continue;
       collectTypedValues(child, out);
     }
   }
 }
 
 function toTypedParagraph(value: string, file: string, line: number): WriterParagraph | null {
-  const text = stripInlineMarkdown(stripHtmlComments(value)).replace(/\r\n/g, '\n').split('\n').join(' ').trim();
+  // A typed value may keep a markdown heading at its head (worker-kept H3);
+  // the renderer strips the marker, so the census strips it line-wise too.
+  const text = stripInlineMarkdown(stripHtmlComments(value))
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((lineText) => lineText.replace(/^#{1,6}\s+/, ''))
+    .join(' ')
+    .trim();
   if (text.length === 0) return null;
   const normalized = normalizeText(text);
   if (normalized.length === 0) return null;

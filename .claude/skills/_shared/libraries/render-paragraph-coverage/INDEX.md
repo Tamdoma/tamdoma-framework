@@ -24,7 +24,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 
 ## Typed Payloads
 
-`collectTypedValues` walks each data file for strings and finite numbers outside the prose path: item, row, cell, caption, and scalar-prop values at any depth. Skipped keys (never visible rendered text): pipeline metadata (`sectionId`, `parseStatus`, `component`, `shape`), prose-owned `content`, `heading` (not collected), link/image targets (`href`, `src`, `url`, `target`, `alt`), locators (`id`, `route`, `slug`), and the `meta`/`template`/`layout` subtrees. Each kept value becomes one typed paragraph matched by substring against the route corpus with no prose-floor skip, so short values such as `$50` still verify. Empty-after-normalization values are dropped.
+`collectTypedValues` walks each data file for strings and finite numbers outside the prose path: item, row, cell, caption, and scalar-prop values at any depth. Skipped keys (never visible rendered text): pipeline metadata (`sectionId`, `parseStatus`, `component`, `shape`), prose-owned `content`, `heading` (not collected), link/image targets (`href`, `src`, `url` exact or as a suffix such as `ctaHref`, plus `target` and `alt`), locators (`id`, `route`, `slug`), and the `meta`/`template`/`layout` subtrees. Each kept value becomes one typed paragraph matched by substring against the route corpus with no prose-floor skip, so short values such as `$50` still verify; a kept markdown heading marker at a value's line head is stripped (the renderer strips it too). Empty-after-normalization values are dropped.
 
 ## Pairing
 

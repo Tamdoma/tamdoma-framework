@@ -90,11 +90,13 @@ function syncConsumer(): void {
   }
   const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
   if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  // Clear stale orchestration leases and leftover proof-lane state the
-  // pending-log gate blocks on (shared consumer dirs accumulate prior lanes'
-  // unread .spec logs; the pretool-skill gate refuses new Skill calls until
-  // they are gone).
-  fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  // Fresh capture state (acceptance-consumer precedent): wipe runtime .spec
+  // (hook-state pending-log entries, leases), prior spine logs/outputs
+  // (pending-log targets, log-collision DONE logs), and stale hook
+  // captures. Skill docs and manifests above are untouched.
+  fs.rmSync(path.join(CONSUMER, '.spec'), { recursive: true, force: true });
+  fs.rmSync(path.join(CONSUMER, SPINE_TMP), { recursive: true, force: true });
+  fs.rmSync(path.join(CONSUMER, '.temp', 'hook-capture'), { recursive: true, force: true });
   fs.rmSync(path.join(CONSUMER, '.temp', 'gate-route-binding'), { recursive: true, force: true });
 }
 
@@ -320,7 +322,7 @@ async function stage10(): Promise<void> {
   fs.rmSync(recDir, { recursive: true, force: true });
   fs.mkdirSync(recDir, { recursive: true });
   fs.cpSync(stage6Data, path.join(recDir, 'inputs', 'page-data', 'services'), { recursive: true });
-  copyFile(path.join(CONSUMER, SPINE_TMP, 'out-composer', 'templates', 'service.json'), path.join(recDir, 'inputs', 'composition.json'));
+  copyFile(stage2Out, path.join(recDir, 'inputs', 'composition.json'));
   copyFile(path.join(familyAbs, 'assembly', 'manifest.yaml'), path.join(recDir, 'inputs', 'manifest.yaml'));
   copyFile(path.join(familyAbs, 'assembly', '_batch-assignments.yaml'), path.join(recDir, 'inputs', '_batch-assignments.yaml'));
   copyFile(path.join(familyAbs, 'assembly', 'unit-specs', 'service-template.yaml'), path.join(recDir, 'inputs', 'service-template.spec.yaml'));
@@ -344,7 +346,7 @@ async function stage10(): Promise<void> {
     id: 'spine-assembly-b1',
     mode: 'direct',
     skill: 'dev-assemble-batch',
-    objective: 'Assemble the SERVICE template route for the composition-spine fixture family. Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field with no silent omissions: blocks content, items service/price pairs, table rows cells, gallery images with their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref).',
+    objective: 'Assemble the SERVICE template route for the composition-spine fixture family. Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field with no silent omissions: blocks content, items service/price pairs, table rows cells, gallery images with their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref). Render stored entry fields directly; never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting.',
     inputs: {
       batch_id: 1,
       manifest_path: REC_REL + '/stage-10/inputs/manifest.yaml',

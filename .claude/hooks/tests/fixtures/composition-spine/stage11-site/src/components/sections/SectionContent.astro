@@ -1,0 +1,9 @@
+---
+interface Props {
+  background?: string;
+  consumer?: string;
+}
+
+const { background } = Astro.props;
+---
+<section class={background}><slot /></section>
