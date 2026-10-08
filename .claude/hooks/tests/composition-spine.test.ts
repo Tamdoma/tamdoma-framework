@@ -603,6 +603,51 @@ describe('stage 5: candidate-binding function check', () => {
       finding.rule === 'broken-relation' && finding.target === 'pricing#table-row-2.price')).toBe(true);
   });
 
+  test('crossed full-row claims cannot hide behind the first claiming prop', () => {
+    const inventory = buildInventory([{ id: 'prices', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const props: ComponentProps = loadComponentProps(
+      'interface Props { header:string; service1:string; price1:string; service2:string; price2:string; }',
+    ) as ComponentProps;
+    const crossed: Binding = {
+      consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: {
+        header: { ref: 'prices#table-row-1' },
+        service1: { ref: 'prices#table-row-2' }, price1: { ref: 'prices#table-row-3' },
+        service2: { ref: 'prices#table-row-3' }, price2: { ref: 'prices#table-row-2' },
+      }, shown: ['service1', 'price1', 'service2', 'price2'],
+    };
+    expect(checkBinding(crossed, inventory, props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    const paired: Binding = { ...crossed, props: {
+      header: { ref: 'prices#table-row-1' },
+      service1: { ref: 'prices#table-row-2.service' }, price1: { ref: 'prices#table-row-2.price' },
+      service2: { ref: 'prices#table-row-3.service' }, price2: { ref: 'prices#table-row-3.price' },
+    } };
+    expect(checkBinding(paired, inventory, props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('separate step props without declared positions cannot certify order', () => {
+    const inventory = buildInventory([{ id: 'steps', markdown: '1. Isolate power\n2. Replace fuse' }]);
+    const props: ComponentProps = loadComponentProps('interface Props { first:string; second:string; }') as ComponentProps;
+    const reversed: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { first: { ref: 'steps#ordered-step-2' }, second: { ref: 'steps#ordered-step-1' } },
+      shown: ['first', 'second'],
+    };
+    expect(checkBinding(reversed, inventory, props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    const ordered: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { steps: { ref: ['steps#ordered-step-1', 'steps#ordered-step-2'] } }, shown: ['steps'],
+    };
+    expect(checkBinding(ordered, inventory, { steps: { shape: 'array' } }, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
   test('matching service/price prop suffixes pass', () => {
     const inventory = buildInventory([{ id: 'pricing', markdown:
       '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
