@@ -27,7 +27,6 @@ hooks/
 ├── infrastructure/          # Core utilities
 │   ├── hook-state.ts        # Persistent state management
 │   ├── skill-registry.ts    # Skill discovery and contract loading
-│   ├── checksum-utils.ts    # File integrity tracking
 │   └── ...
 ├── validation/              # Validation modules
 │   ├── validate-partner-identity.ts
@@ -40,7 +39,6 @@ hooks/
 │   └── ...
 ├── posttool/                # PostToolUse hooks
 ├── scripts/                 # Utility scripts
-│   ├── verify-astro-checksums.ts
 │   ├── validate-wireframe-contract.ts
 │   └── ...
 └── tests/                   # Test scripts
@@ -52,9 +50,6 @@ hooks/
 ```bash
 # Test all hooks for syntax and module loading
 bun test ./.claude/hooks/tests/hook-syntax.test.ts
-
-# Verify hook file integrity
-bun .claude/hooks/infrastructure/checksum-utils.ts verify
 ```
 
 ## Skill Shape Scan

@@ -74,9 +74,6 @@ fields:
         tokens:
           type: integer
           nullable: true
-        checksum:
-          type: string
-          nullable: true
 
   last_section_completed:
     type: string

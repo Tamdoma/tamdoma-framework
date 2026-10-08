@@ -24,7 +24,6 @@ const PROJECT_ROOT = path.join(HOOKS_ROOT, '..', '..');
 const CRITICAL_HOOKS: string[] = [
   'index.ts',
   'infrastructure/hook-state.ts',
-  'infrastructure/checksum-utils.ts',
   'infrastructure/skill-registry.ts',
   'infrastructure/verify-deliverables.ts',
   'infrastructure/ensure-spec-exists.ts',

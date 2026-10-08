@@ -11,9 +11,8 @@ The framework uses layered validation instead of one monolithic gate.
 5. State-machine and checkpoint enforcement
 6. Priority-based enforcement rules
 7. Gate management
-8. Checksums
-9. Deterministic deliverable verification
-10. Skill-specific verification-gate scripts
+8. Deterministic deliverable verification
+9. Skill-specific verification-gate scripts
 
 ## Handoff Validation
 
