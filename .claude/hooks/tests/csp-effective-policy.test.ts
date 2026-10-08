@@ -307,71 +307,93 @@ function writeDist(files: Record<string, string>): string {
   return dist;
 }
 
+function writeProject(
+  distFiles: Record<string, string>,
+  identity: { origin?: string | null; published?: string | null } = {},
+): { project: string; dist: string } {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-proj-'));
+  const dist = path.join(project, 'dist');
+  fs.mkdirSync(dist, { recursive: true });
+  for (const [name, content] of Object.entries(distFiles)) {
+    const target = path.join(dist, name);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
+  const { origin = 'build-1', published = 'build-1' } = identity;
+  if (origin !== null) {
+    fs.writeFileSync(path.join(dist, '.build-origin.json'), JSON.stringify({ build_id: origin }) + '\n');
+  }
+  if (published !== null) {
+    fs.writeFileSync(path.join(project, '.build-published.json'), JSON.stringify({ build_id: published }) + '\n');
+  }
+  return { project, dist };
+}
+
 describe('check-effective-policy CLI --built', () => {
   test('child-src blocks the fixture YouTube iframe despite an allowing default-src', () => {
-    const dist: string = writeDist({
+    const { project, dist } = writeProject({
       'index.html': '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
       '_headers': "/*\n  Content-Security-Policy: default-src https://www.youtube.com; child-src 'none'\n",
     });
     try {
-      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
       expect(run.status).toBe(1);
       const findings: ReturnType<typeof findingsOf> = findingsOf(run.stdout, run.stderr);
       expect(findings).toHaveLength(1);
       expect(findings[0].directive).toBe('child-src');
       expect(findings[0].request_url).toBe('https://www.youtube.com/embed/dQw4w9WgXcQ');
     } finally {
-      fs.rmSync(dist, { recursive: true, force: true });
+      fs.rmSync(project, { recursive: true, force: true });
     }
   });
 
   test('a restrictive style-src-elem blocks a style element despite an allowing fallback', () => {
-    const dist: string = writeDist({
+    const { project, dist } = writeProject({
       'index.html': '<style>body { color: red }</style>',
       '_headers': "/*\n  Content-Security-Policy: style-src 'unsafe-inline'; style-src-elem 'none'\n",
     });
     try {
-      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
       expect(run.status).toBe(1);
       const findings: ReturnType<typeof findingsOf> = findingsOf(run.stdout, run.stderr);
       expect(findings).toHaveLength(1);
       expect(findings[0].directive).toBe('style-src-elem');
     } finally {
-      fs.rmSync(dist, { recursive: true, force: true });
+      fs.rmSync(project, { recursive: true, force: true });
     }
   });
 
   test('style-src-elem allows a style element while style-src-attr blocks an attribute', () => {
-    const dist: string = writeDist({
+    const { project, dist } = writeProject({
       'index.html': '<style>body { color: red }</style><p style="color: red">text</p>',
       '_headers': "/*\n  Content-Security-Policy: style-src-elem 'unsafe-inline'; style-src-attr 'none'\n",
     });
     try {
-      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
       expect(run.status).toBe(1);
       const findings: ReturnType<typeof findingsOf> = findingsOf(run.stdout, run.stderr);
       expect(findings).toHaveLength(1);
       expect(findings[0].directive).toBe('style-src-attr');
     } finally {
-      fs.rmSync(dist, { recursive: true, force: true });
+      fs.rmSync(project, { recursive: true, force: true });
     }
   });
 
   test('exits 0 when the header policy covers the collected requests', () => {
-    const dist = writeDist({
+    const { project, dist } = writeProject({
       'index.html': INDEX_HTML,
       '_headers': "/*\n  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.example.com\n",
     });
-    const run = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
     expect(run.status).toBe(0);
   });
 
   test('exits 1 naming script-src when the grant is removed', () => {
-    const dist = writeDist({
+    const { project, dist } = writeProject({
       'index.html': INDEX_HTML,
       '_headers': "/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'\n",
     });
-    const run = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
     expect(run.status).toBe(1);
     const findings = findingsOf(run.stdout, run.stderr);
     expect(findings).toHaveLength(1);
@@ -381,13 +403,13 @@ describe('check-effective-policy CLI --built', () => {
   });
 
   test('a meta CSP blocking a request the header allows yields a finding', () => {
-    const dist = writeDist({
+    const { project, dist } = writeProject({
       'index.html': '<!doctype html><html><head>'
         + '<meta http-equiv="content-security-policy" content="img-src \'self\'">'
         + '</head><body><img src="https://i.example.com/x.png"></body></html>',
       '_headers': '/*\n  Content-Security-Policy: img-src *\n',
     });
-    const run = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
     expect(run.status).toBe(1);
     const findings = findingsOf(run.stdout, run.stderr);
     expect(findings.some((finding) =>
@@ -396,12 +418,12 @@ describe('check-effective-policy CLI --built', () => {
   });
 
   test('a Lens review origin in the shipped header fails with review_grant', () => {
-    const dist = writeDist({
+    const { project, dist } = writeProject({
       'index.html': INDEX_HTML,
       '_headers': '/*\n  Content-Security-Policy: default-src \'self\'; script-src \'self\' https://cdn.example.com '
         + REVIEW_SCRIPT_ORIGIN + '\n',
     });
-    const run = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
     expect(run.status).toBe(1);
     const findings = findingsOf(run.stdout, run.stderr);
     expect(findings.some((finding) =>
@@ -411,13 +433,44 @@ describe('check-effective-policy CLI --built', () => {
   });
 
   test('missing or non-directory --dist-root is a named exit-2 error', () => {
-    const missing = runCli(['--built', '--dist-root', path.join(os.tmpdir(), 'nope-nope'), '--base-url', BASE_URL]);
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-proj-'));
+    const missing = runCli(['--built', '--dist-root', path.join(os.tmpdir(), 'nope-nope'), '--project-root', project, '--base-url', BASE_URL]);
     expect(missing.status).toBe(2);
     expect(missing.stderr).toContain('--dist-root');
     const file = writeDist({ 'index.html': INDEX_HTML });
-    const asFile = runCli(['--built', '--dist-root', path.join(file, 'index.html'), '--base-url', BASE_URL]);
+    const asFile = runCli(['--built', '--dist-root', path.join(file, 'index.html'), '--project-root', project, '--base-url', BASE_URL]);
     expect(asFile.status).toBe(2);
     expect(asFile.stderr).toContain('--dist-root');
+  });
+
+  test('empty --dist-root is a named DIST_ROOT_EMPTY exit-2 error', () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-proj-'));
+    const dist = path.join(project, 'dist');
+    fs.mkdirSync(dist, { recursive: true });
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain('DIST_ROOT_EMPTY');
+  });
+
+  test('dist root without a build record is a named DIST_ROOT_FOREIGN_BUILD exit-2 error', () => {
+    const { project, dist } = writeProject({ 'index.html': INDEX_HTML }, { origin: null });
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain('DIST_ROOT_FOREIGN_BUILD');
+  });
+
+  test('dist root whose build differs from the published build is DIST_ROOT_FOREIGN_BUILD', () => {
+    const { project, dist } = writeProject({ 'index.html': INDEX_HTML }, { origin: 'build-1', published: 'build-2' });
+    const run = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain('DIST_ROOT_FOREIGN_BUILD');
+  });
+
+  test('missing --project-root with --dist-root is a named exit-2 error', () => {
+    const dist = writeDist({ 'index.html': INDEX_HTML });
+    const run = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain('--project-root');
   });
 
   test('usage errors exit 2', () => {
@@ -434,6 +487,17 @@ describe('check-effective-policy CLI --served', () => {
     fs.writeFileSync(file, JSON.stringify(capture));
     return file;
   }
+
+  test('--project-root without --dist-root is a usage error', () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-proj-'));
+    const capture = writeCapture({
+      provenance: { source: 'hand-written', date: '2026-10-10', command: 'test', revision_hint: 'n/a' },
+      routes: [{ path: '/', status: 200, headers: { 'content-security-policy': "default-src 'self'" } }],
+    });
+    const run = runCli(['--served', '--capture', capture, '--project-root', project]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain('--project-root');
+  });
 
   test('a served meta CSP blocking a request the header allowed exits 1', () => {
     const capture = writeCapture({
@@ -491,7 +555,7 @@ describe('check-effective-policy CLI --served', () => {
   });
 
   test('served mode can pull requests from --dist-root when no body exists', () => {
-    const dist = writeDist({
+    const { project, dist } = writeProject({
       'index.html': INDEX_HTML,
     });
     const capture = writeCapture({
@@ -502,7 +566,7 @@ describe('check-effective-policy CLI --served', () => {
         headers: { 'content-security-policy': "default-src 'self'" },
       }],
     });
-    const run = runCli(['--served', '--capture', capture, '--dist-root', dist, '--base-url', BASE_URL]);
+    const run = runCli(['--served', '--capture', capture, '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
     expect(run.status).toBe(1);
     const findings = findingsOf(run.stdout, run.stderr);
     expect(findings.some((finding) =>

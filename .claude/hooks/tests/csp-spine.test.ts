@@ -700,6 +700,7 @@ describe('stage 7: effective-policy check on built output', () => {
     const run = runCheckEffectivePolicy([
       '--built',
       '--dist-root', path.join(SITE, 'dist'),
+      '--project-root', SITE,
       '--base-url', FIXTURE_BASE_URL,
     ]);
     expect(run.status, run.stderr + run.stdout).toBe(0);
@@ -720,6 +721,7 @@ describe('stage 7: effective-policy check on built output', () => {
       const run = runCheckEffectivePolicy([
         '--built',
         '--dist-root', dist,
+        '--project-root', SITE,
         '--base-url', FIXTURE_BASE_URL,
       ]);
       expect(run.status, run.stderr).toBe(1);

@@ -5,17 +5,20 @@
  * Runs the shared effective-policy evaluator against a built dist tree or a
  * replayed capture file:
  *
- *   bun check-effective-policy.ts --built --dist-root <dir> --base-url <url>
+ *   bun check-effective-policy.ts --built --dist-root <dir> --project-root <dir> --base-url <url>
  *   bun check-effective-policy.ts --served --capture <file.json>
- *                                   [--dist-root <dir>] [--base-url <url>]
+ *                                   [--dist-root <dir> --project-root <dir>] [--base-url <url>]
  *
  * Prints {"findings": [...]} as JSON; exit 1 when any blocked/review_grant
- * finding exists, 0 when clean, 2 on usage/parse errors (a missing or
- * non-directory --dist-root is a named error, no fallback).
+ * finding exists, 0 when clean, 2 on usage/parse errors. --project-root is
+ * required with --dist-root so the root is validated against the published
+ * completed-build identity (missing, non-directory, empty and unpublished
+ * or foreign roots are named errors, no fallback).
  */
 
 import * as fs from 'fs';
 import { parsePolicyList, type ReviewCspPolicyOccurrence } from '../../../../../../integrations/lens/review-csp-contract';
+import { assertDistRoot } from '../../../../dev-build-astro/scripts/lib/dist-dir.js';
 import {
   checkPoliciesForRequests,
   collectRequests,
@@ -25,27 +28,29 @@ import {
   type PolicyFinding,
 } from '../effective-policy';
 
-const USAGE = 'usage: check-effective-policy.ts --built --dist-root <dir> --base-url <url>\n'
-  + '       check-effective-policy.ts --served --capture <file> [--dist-root <dir>] [--base-url <url>]';
+const USAGE = 'usage: check-effective-policy.ts --built --dist-root <dir> --project-root <dir> --base-url <url>\n'
+  + '       check-effective-policy.ts --served --capture <file> [--dist-root <dir> --project-root <dir>] [--base-url <url>]';
 
 class UsageError extends Error {}
 
 interface Args {
   mode: 'built' | 'served';
   distRoot: string | null;
+  projectRoot: string | null;
   baseUrl: string | null;
   capture: string | null;
 }
 
-const VALUE_FLAGS: Record<string, 'distRoot' | 'baseUrl' | 'capture'> = {
+const VALUE_FLAGS: Record<string, 'distRoot' | 'projectRoot' | 'baseUrl' | 'capture'> = {
   '--dist-root': 'distRoot',
+  '--project-root': 'projectRoot',
   '--base-url': 'baseUrl',
   '--capture': 'capture',
 };
 
 function parseArgs(argv: string[]): Args {
   let mode: 'built' | 'served' | null = null;
-  const args: Args = { mode: 'built', distRoot: null, baseUrl: null, capture: null };
+  const args: Args = { mode: 'built', distRoot: null, projectRoot: null, baseUrl: null, capture: null };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (flag === '--built' || flag === '--served') {
@@ -69,8 +74,20 @@ function parseArgs(argv: string[]): Args {
   } else if (args.capture === null) {
     throw new UsageError(USAGE);
   }
-  if (args.distRoot !== null && !fs.statSync(args.distRoot, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new UsageError('--dist-root ' + args.distRoot + ' is not a directory');
+  if (args.distRoot !== null && args.projectRoot === null) {
+    throw new UsageError('--project-root <dir> is required with --dist-root ' + args.distRoot);
+  }
+  if (args.distRoot === null && args.projectRoot !== null) {
+    throw new UsageError('--project-root ' + args.projectRoot + ' needs --dist-root <dir>');
+  }
+  if (args.distRoot !== null && args.projectRoot !== null) {
+    const checked = assertDistRoot(args.projectRoot, args.distRoot) as
+      | { distRoot: string }
+      | { error: { code: string; message: string } };
+    if ('error' in checked) {
+      throw new UsageError('--dist-root ' + args.distRoot + ': ' + checked.error.code + ': ' + checked.error.message);
+    }
+    args.distRoot = checked.distRoot;
   }
   return args;
 }
