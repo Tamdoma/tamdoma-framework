@@ -27,7 +27,7 @@ import {
   type TraceReceipt,
   type TranscriptEntry,
 } from './lib/session-trace';
-import { CONSUMER_ROOT, createAcceptanceConsumer } from './lib/context-acceptance-consumer';
+import { createAcceptanceConsumer } from './lib/context-acceptance-consumer';
 import {
   EXPECTED_SAMPLES,
   collectToolUses,
@@ -244,8 +244,11 @@ async function main(): Promise<void> {
   const runRoot = path.resolve(argValue(args, '--out-dir') ?? DEFAULT_RUN_ROOT);
 
   // DirtyWorktreeError/ConsumerTrustError propagate: the run must not build a
-  // consumer from uncommitted work.
-  const consumer = await createAcceptanceConsumer();
+  // consumer from uncommitted work. A dedicated trusted root is used because
+  // the shared CONSUMER_ROOT can be rebuilt mid-run by a parallel session,
+  // wiping this run's seeded .spec (observed 2026-10-08).
+  const consumerRoot = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review';
+  const consumer = await createAcceptanceConsumer({ consumerRoot });
   for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL']) {
     delete process.env[key];
   }
@@ -265,7 +268,7 @@ async function main(): Promise<void> {
 
   const prompt = 'Invoke the Skill tool with skill "' + SKILL_NAME + '" and args "' + HANDOFF_REL + '". Then stop.';
   const session: SessionRecord = await launchSkillSession({
-    consumer: CONSUMER_ROOT,
+    consumer: consumerRoot,
     prompt,
     model: MODEL,
     effort: EFFORT,
