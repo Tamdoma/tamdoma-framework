@@ -607,6 +607,26 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
 });
 
 describe('negative matrix (plan D12)', () => {
+  test('the real declared HH:MM token blocks when its fact is missing', () => {
+    const source: { tokens: Record<string, string>; routes: Record<string, Record<string, string>> } =
+      readJson(path.join(FIXTURES, 'family', 'facts.json'));
+    const tokens: Record<string, string> = { ...source.tokens };
+    delete tokens['hh:mm'];
+    const factsPath: string = path.join(SCRATCH, 'facts-missing-hours.json');
+    fs.writeFileSync(factsPath, JSON.stringify({ ...source, tokens }));
+    const injected: { status: number; stdout: string; stderr: string } =
+      run(['bun', INJECTOR, PLAN_MD, factsPath], ROOT);
+    expect(injected.status).toBe(0);
+    const facts: Record<string, SchemaFacts> = JSON.parse(injected.stdout) as Record<string, SchemaFacts>;
+    const project: string = cloneProject('unresolved-hours');
+    writeDistHtml(project, '/', rewriteJsonLd(distHtml(project, '/'), (block) => {
+      block['@graph'] = facts['/'].graph;
+    }));
+    const result: { status: number; stdout: string; stderr: string } = schemaGate(project, PLAN_MD);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('SCHEMA_RESIDUAL_TOKEN:/:[HH:MM]');
+  });
+
   test('planned route removed from built output names SCHEMA_PLANNED_ROUTE_MISSING', () => {
     const project = cloneProject('route-missing');
     fs.rmSync(path.join(project, 'dist', 'contact'), { recursive: true, force: true });
