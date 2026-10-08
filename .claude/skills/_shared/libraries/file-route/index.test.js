@@ -69,7 +69,7 @@ describe('fileUrl', () => {
   test('trailing_slash never collapses /x/ to /x but / survives', () => {
     expect(fileUrl('x/index.html', { ...POLICY, format: 'directory', trailing_slash: 'never' })).toBe('https://example.com/x');
     expect(fileUrl('index.html', { ...POLICY, format: 'directory', trailing_slash: 'never' })).toBe('https://example.com/');
-    expect(fileUrl('index.html', { ...POLICY, base: '/docs', format: 'directory', trailing_slash: 'never' })).toBe('https://example.com/docs/');
+    expect(fileUrl('index.html', { ...POLICY, base: '/docs', format: 'directory', trailing_slash: 'never' })).toBe('https://example.com/docs');
   });
 
   test('x.html keeps its shape under always and ignore', () => {
