@@ -50,14 +50,6 @@ Write the execution log to `handoff.outputs.log_path` with these sections:
 
 The `## Affected Files` section contains one path per line and no prose.
 
-### Step 7: Post-Edit Obligations
-
-After a successful edit the caller discharges these obligations before the change is accepted (the selection writer is fork-refused, so the orchestrator runs it):
-
-- If the edited artifact is a recorded selection's artifact, refresh `selected_artifact_hash` by running `bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<verbatim edit note>"`.
-- Rerun `test-verify/verify/mockup-content-coverage` on touched artifacts.
-- Rerun the rendered-variant review unless the refine-round exemption applies (`check-refine-freshness.ts` reports `review: 'none (refine round)'` for `final.html`).
-
 ## Outputs
 
 Return `affected_files` plus any parent-declared artifact outputs.
