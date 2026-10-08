@@ -104,6 +104,129 @@ const heavyLanes: string[] = [
   'test:audit-satellite-network'
 ];
 
+interface TreeAccess {
+  isFile(entry: string): boolean;
+  isDirectory(entry: string): boolean;
+  listTestFiles(dir: string): string[];
+}
+
+function normalizeTestArg(arg: string): string {
+  return arg.replace(/^\.\//, '').replace(/\/+$/, '');
+}
+
+function isTestFileName(fileName: string): boolean {
+  return /\.(test|spec)\.[^.]+$/.test(fileName) || /_test\.[^.]+$/.test(fileName);
+}
+
+// ponytail: matches *.test.* / *.spec.* / *_test.* by name instead of bun's
+// exact discovery rules; a double-run under an exotic bun-matched name would
+// be missed. Upgrade path: ask bun for the file list per script if bun ever
+// exposes a stable list-only mode.
+function bunTestPathArgs(body: string): string[] {
+  const args: string[] = [];
+  for (const segment of body.split('&&')) {
+    const tokens = segment.trim().split(/\s+/).filter((token) => token !== '');
+    if (tokens[0] !== 'bun' || tokens[1] !== 'test') continue;
+    for (const token of tokens.slice(2)) {
+      if (!token.startsWith('-')) args.push(token);
+    }
+  }
+  return args;
+}
+
+function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
+  const body = scripts[name];
+  if (typeof body !== 'string') return [];
+  const files = new Set<string>();
+  for (const arg of bunTestPathArgs(body)) {
+    const entry = normalizeTestArg(arg);
+    if (entry === '') {
+      throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
+    }
+    if (tree.isFile(entry)) {
+      files.add(entry);
+    } else if (tree.isDirectory(entry)) {
+      for (const file of tree.listTestFiles(entry)) files.add(file);
+    }
+    // Anything else is a name filter or flag value, not a path.
+  }
+  return [...files].sort();
+}
+
+function worktreeTree(root: string): TreeAccess {
+  const stats = (entry: string): fs.Stats | null => {
+    try {
+      return fs.statSync(path.join(root, entry));
+    } catch {
+      return null;
+    }
+  };
+  return {
+    isFile: (entry) => stats(entry)?.isFile() ?? false,
+    isDirectory: (entry) => stats(entry)?.isDirectory() ?? false,
+    listTestFiles: (dir) => {
+      const found: string[] = [];
+      const walk = (current: string): void => {
+        for (const child of fs.readdirSync(path.join(root, current), { withFileTypes: true })) {
+          const rel = `${current}/${child.name}`;
+          if (child.isDirectory()) walk(rel);
+          else if (isTestFileName(child.name)) found.push(rel);
+        }
+      };
+      walk(dir);
+      return found.sort();
+    },
+  };
+}
+
+function baseTree(root: string, ref: string): TreeAccess {
+  const listed = spawnSync('git', ['ls-tree', '-r', '--name-only', ref], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (listed.status !== 0) {
+    throw new Error(`git ls-tree ${ref} failed: ${listed.stderr}`);
+  }
+  const all = new Set(listed.stdout.split('\n').filter((line) => line !== ''));
+  return {
+    isFile: (entry) => all.has(entry),
+    isDirectory: (entry) => {
+      const prefix = `${entry}/`;
+      for (const file of all) {
+        if (file.startsWith(prefix)) return true;
+      }
+      return false;
+    },
+    listTestFiles: (dir) => {
+      const prefix = `${dir}/`;
+      return [...all]
+        .filter((file) => file.startsWith(prefix) && isTestFileName(file.slice(prefix.length).split('/').pop() ?? ''))
+        .sort();
+    },
+  };
+}
+
+function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
+  const coverage = new Map<string, string[]>();
+  for (const name of effectiveSteps(manifest, coreRoot)) {
+    for (const file of expandScriptFiles(manifest.scripts, name, tree)) {
+      const covering = coverage.get(file) ?? [];
+      if (!covering.includes(name)) covering.push(name);
+      coverage.set(file, covering);
+    }
+  }
+  return coverage;
+}
+
+// "file: script-a, script-b", sorted; empty means no double-run.
+function findConflicts(coverage: Map<string, string[]>): string[] {
+  return [...coverage.entries()]
+    .filter(([, scripts]) => scripts.length > 1)
+    .map(([file, scripts]) => `${file}: ${[...scripts].sort().join(', ')}`)
+    .sort();
+}
+
+function findOrphaned(baseFiles: Set<string>, currentFiles: Set<string>): string[] {
+  return [...baseFiles].filter((file) => !currentFiles.has(file)).sort();
+}
+
 describe('verify-aliases', () => {
 
 const current = manifestAt('worktree');
@@ -116,17 +239,80 @@ test('framework:verify:fast is one sequential no-exit-on-error list of exactly t
   ).toBe(`bun run --sequential --no-exit-on-error ${fastBaseline.join(' ')}`);
 });
 
-test('framework:verify closure preserves fast baseline and base framework:verify:core steps', () => {
+test('framework:verify closure preserves fast baseline, base core files and base core names', () => {
   const reached = effectiveSteps(current, 'framework:verify');
-  const expected = new Set<string>([
-    ...effectiveSteps(current, 'framework:verify:fast'),
-    ...[...effectiveSteps(base, 'framework:verify:core')].flatMap((name) =>
-      isCompositionAlias(script(current, name)) ? [...effectiveSteps(current, name)] : [name]
-    )
-  ]);
-  const missing = setDiff(expected, reached);
 
-  expect(missing, `steps reachable from ${akrogonBase} framework:verify:core missing from framework:verify`).toEqual([]);
+  const missingFast = setDiff(effectiveSteps(current, 'framework:verify:fast'), reached);
+
+  const baseCoverage = coreCoverage(base, 'framework:verify:core', baseTree(sourceRoot, akrogonBase));
+  const currentCoverage = coreCoverage(current, 'framework:verify:core', worktreeTree(sourceRoot));
+  const orphaned = findOrphaned(new Set(baseCoverage.keys()), new Set(currentCoverage.keys()));
+
+  const fileCoveredScripts = new Set<string>();
+  for (const scripts of baseCoverage.values()) {
+    for (const name of scripts) fileCoveredScripts.add(name);
+  }
+  const missingNames: string[] = [];
+  for (const name of effectiveSteps(base, 'framework:verify:core')) {
+    if (fileCoveredScripts.has(name)) continue;
+    if (!(name in current.scripts)) {
+      missingNames.push(name);
+    } else if (isCompositionAlias(script(current, name))) {
+      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step)));
+    } else if (!reached.has(name)) {
+      missingNames.push(name);
+    }
+  }
+
+  expect(
+    { missingFast, orphaned, missingNames },
+    'fast steps, base core test files and base core script names missing from framework:verify'
+  ).toEqual({ missingFast: [], orphaned: [], missingNames: [] });
+});
+
+test('no test file sits under two core scripts', () => {
+  const conflicts = findConflicts(coreCoverage(current, 'framework:verify:core', worktreeTree(sourceRoot)));
+  expect(conflicts, 'test files covered by more than one core script (file: scripts)').toEqual([]);
+});
+
+test('conflict detector names the file and both covering scripts', () => {
+  const manifest = {
+    scripts: {
+      'core': 'bun run --sequential --no-exit-on-error both-dir single-file',
+      'both-dir': 'bun test ./t/',
+      'single-file': 'bun test ./t/same.test.ts',
+    },
+  };
+  const tree: TreeAccess = {
+    isFile: (entry) => entry === 't/same.test.ts',
+    isDirectory: (entry) => entry === 't',
+    listTestFiles: (dir) => (dir === 't' ? ['t/same.test.ts'] : []),
+  };
+  expect(findConflicts(coreCoverage(manifest, 'core', tree))).toEqual(['t/same.test.ts: both-dir, single-file']);
+});
+
+test('expansion finds bun test after && and reports files a dropped script orphaned', () => {
+  const baseManifest = {
+    scripts: {
+      'core': 'bun run --sequential mixed',
+      'mixed': 'node ./t/run.ts --self-test && bun test ./t/keep.test.ts',
+    },
+  };
+  const currentManifest = {
+    scripts: {
+      'core': 'bun run --sequential other',
+      'other': 'node ./t/run.ts --self-test',
+    },
+  };
+  const tree: TreeAccess = {
+    isFile: (entry) => entry === 't/keep.test.ts',
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  const baseFiles = new Set(coreCoverage(baseManifest, 'core', tree).keys());
+  expect([...baseFiles]).toEqual(['t/keep.test.ts']);
+  const currentFiles = new Set(coreCoverage(currentManifest, 'core', tree).keys());
+  expect(findOrphaned(baseFiles, currentFiles)).toEqual(['t/keep.test.ts']);
 });
 
 test('sequential no-exit-on-error run names every failing step and exits non-zero', () => {
