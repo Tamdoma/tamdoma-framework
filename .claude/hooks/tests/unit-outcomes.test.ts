@@ -553,3 +553,54 @@ describe('criterion 6: evaluator freshness checks live compared-peer captures', 
     expect(evaluateAttempt(retry, log)[0].disposition).toBe('unresolved');
   });
 });
+
+test('parallel batch completions preserve every unit and attempt', async () => {
+  const dir: string = scenarioDir('concurrent');
+  const units: UnitSpec[] = Array.from({ length: 5 }, (_, index: number): UnitSpec => ({
+    unit_id: 'page-' + index,
+    path: 'page-' + index + '.md',
+    spec_path: path.join(dir, 'spec-' + index + '.md'),
+  }));
+  const manifest: string = writeManifest(dir, units);
+  const evaluator: string = path.resolve(import.meta.dir, '../../skills/_shared/scripts/unit-outcomes.ts');
+  const children: Bun.Subprocess[] = units.map((unit: UnitSpec): Bun.Subprocess => {
+    const output: string = path.join(dir, 'out', unit.path!);
+    writeFile(output, 'Content paragraph.\n'.repeat(300));
+    writeFile(unit.spec_path!, 'Review inputs.\n'.repeat(300));
+    const handoff: string = writeHandoff(dir, {
+      id: unit.unit_id + '-r1-b1', skill: 'write-batch', manifestPath: manifest,
+      unitIds: [unit.unit_id], itemPaths: { [unit.unit_id]: output },
+    });
+    const log: string = writeLog(dir, 'write-batch', [
+      { unit_id: unit.unit_id, result: 'done', outputs: [output] },
+    ], unit.unit_id + '.md');
+    const code: string = `
+      const { evaluateAttempt } = require(${JSON.stringify(evaluator)});
+      const fs = require('node:fs');
+      fs.writeFileSync(${JSON.stringify(path.join(dir, unit.unit_id + '.ready'))}, '');
+      while (!fs.existsSync(${JSON.stringify(path.join(dir, 'go'))})) await Bun.sleep(1);
+      const outcome = evaluateAttempt(${JSON.stringify(handoff)}, ${JSON.stringify(log)})[0];
+      if (outcome.disposition !== 'complete') throw new Error(JSON.stringify(outcome));
+    `;
+    return Bun.spawn([process.execPath, '-e', code], { stdout: 'pipe', stderr: 'pipe' });
+  });
+  try {
+    const deadline: number = Date.now() + 5000;
+    while (!units.every((unit: UnitSpec): boolean => fs.existsSync(path.join(dir, unit.unit_id + '.ready')))) {
+      if (Date.now() >= deadline) throw new Error('batch completion processes did not become ready');
+      await Bun.sleep(5);
+    }
+    writeFile(path.join(dir, 'go'), '');
+    const statuses: number[] = await Promise.all(children.map((child: Bun.Subprocess): Promise<number> => child.exited));
+    expect(statuses).toEqual([0, 0, 0, 0, 0]);
+    const request = Object.values(readOutcomes(dir).requests)[0];
+    expect(Object.keys(request.units).sort()).toEqual(units.map((unit: UnitSpec): string => unit.unit_id));
+    for (const unit of units) {
+      expect(request.units[unit.unit_id].attempts).toHaveLength(1);
+      expect(unitStatus(dir, unit)).toBe('complete');
+    }
+  } finally {
+    for (const child of children) child.kill();
+    await Promise.all(children.map((child: Bun.Subprocess): Promise<number> => child.exited));
+  }
+});
