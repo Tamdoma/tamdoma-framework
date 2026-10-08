@@ -284,6 +284,31 @@ describe('residue gate runner', () => {
     expect(Object.values(readHookState(true).hard_breaks ?? {}).some((fact) => fact.boundary === 'execution')).toBe(false);
   });
 
+  test('excluded-only gate failure retires without a triage problem', () => {
+    const outRel = '.temp/retired-work/unit-x.md';
+    const wsState = path.join(project.root, '.spec', 'orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(wsState), { recursive: true });
+    fs.writeFileSync(wsState, ['---', 'workspace: proof', 'retired_designs:', '  - {path: ' + outRel + ', retired_at: "2026-10-08T00:00:00.000Z"}', '---', ''].join('\n'));
+    writeScript('retire-fail.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'retire-fail', type: 'script', script: 'scripts/retire-fail.ts', blocking: true }]);
+    const dispatch = seedDispatch('retire');
+    const handoff = directHandoff(dispatch.log_path);
+    (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'unit-x', output_path: outRel }] };
+    const handoffAbs = path.join(project.root, dispatch.handoff_path);
+    fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+    fs.writeFileSync(handoffAbs, JSON.stringify(handoff));
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const state = readHookState(true);
+    expect(state.retired_signals?.map((signal: { kind: string }) => signal.kind)).toEqual(['verification']);
+    expect(state.pending_verification_gates ?? {}).toEqual({});
+    expect(readTriageProblems().length).toBe(0);
+    expect(state.skill_dispatches?.[dispatch.window_key]?.failure_evidence).toMatch(/verification gate failed/);
+    expect(Object.keys(state.gate_runs ?? {}).length).toBe(1);
+  });
+
   test('recordRunnerUnknown records one unknown problem', () => {
     recordRunnerUnknown(SKILL, 'build', 'boom');
     const problems = readTriageProblems().filter((problem) => problem.kind === 'unknown');

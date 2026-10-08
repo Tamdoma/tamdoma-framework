@@ -1215,8 +1215,8 @@ export function setPendingVerificationGate(gate: {
   origin?: SignalOrigin | null;
   isRetired?: () => boolean;
   finding_id?: string;
-}): void {
-  mutateHookStateStrict((state) => {
+}): 'retired' | 'recorded' {
+  return mutateHookStateStrict((state) => {
     if (gate.isRetired?.() === true) {
       appendRetiredSignal(state, {
         kind: 'verification',
@@ -1225,7 +1225,7 @@ export function setPendingVerificationGate(gate: {
         origin: gate.origin ?? null,
         retired_at: new Date().toISOString()
       });
-      return;
+      return 'retired' as const;
     }
     state.pending_verification_gates = state.pending_verification_gates || {};
     const finding_id = gate.finding_id ?? DEFAULT_FINDING_ID;
@@ -1239,6 +1239,7 @@ export function setPendingVerificationGate(gate: {
       ...(gate.origin ? { origin: gate.origin } : {}),
       set_at: Date.now()
     };
+    return 'recorded' as const;
   });
 }
 

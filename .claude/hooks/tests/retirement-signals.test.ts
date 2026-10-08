@@ -150,14 +150,14 @@ test('excluded-only HALT retires; selected, mixed, shared, unknown keep blocking
     expect(state.pending_halt?.reason).toBe('need x ' + name);
     expect(state.pending_halt?.origin).toEqual(origin);
     expect(state.retired_signals ?? []).toEqual([]);
-    expect(pendingRefusals(state, 'mockups').some((entry: string) => entry.includes('pending_halt'))).toBe(true);
+    expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('pending_halt'))).toBe(true);
   }
 
   resetHookState();
   setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'no origin' });
   state = readHookState(true);
   expect(state.pending_halt?.reason).toBe('no origin');
-  expect(pendingRefusals(state, 'mockups').some((entry: string) => entry.includes('pending_halt'))).toBe(true);
+  expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('pending_halt'))).toBe(true);
 });
 
 test('verification gates retire excluded-only and block the rest', () => {
@@ -171,7 +171,7 @@ test('verification gates retire excluded-only and block the rest', () => {
     origin: originA, isRetired: retiredCheck(originA)
   });
   let state = readHookState(true);
-  expect(state.pending_verification_gate).toBeUndefined();
+  expect(state.pending_verification_gates ?? {}).toEqual({});
   expect(state.retired_signals?.length).toBe(1);
   expect(state.retired_signals[0].kind).toBe('verification');
 
@@ -182,8 +182,10 @@ test('verification gates retire excluded-only and block the rest', () => {
     origin: originB, isRetired: retiredCheck(originB)
   });
   state = readHookState(true);
-  expect(state.pending_verification_gate?.gateId).toBe('g1');
-  expect(pendingRefusals(state, 'mockups').some((entry: string) => entry.includes('pending_verification_gate'))).toBe(true);
+  const kept = Object.values(state.pending_verification_gates ?? {});
+  expect(kept.map((gate: { gateId: string }) => gate.gateId)).toEqual(['g1']);
+  expect(kept[0].origin).toEqual(originB);
+  expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('pending_verification_gate'))).toBe(true);
 });
 
 test('effort and deferred writers retire excluded-only inside the mutation', () => {
@@ -248,10 +250,47 @@ test('selection migrates pre-existing excluded-only signals to retired', () => {
     expect(selected.status, 'select stderr=' + selected.stderr).toBe(0);
     const state = readHookState(true);
     expect(state.pending_halt).toBeUndefined();
-    expect(state.pending_verification_gate?.gateId).toBe('g');
+    expect(Object.values(state.pending_verification_gates ?? {}).map((gate: { gateId: string }) => gate.gateId)).toEqual(['g']);
     expect(state.retired_signals?.length).toBe(1);
     expect(state.retired_signals[0].kind).toBe('halt');
     expect(state.retired_signals[0].origin).toEqual(originA);
+  } finally {
+    useRoot(TEMP_ROOT);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('selection migration drops retired findings\' triage problems without acceptance', () => {
+  const root = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'retirement-triage-'));
+  try {
+    const { handoffA } = seedRoot(root, false);
+    useRoot(root);
+    const statePath = path.join(root, '.spec', 'workspaces', WS, 'orchestrator', '.hook-state.json');
+    fs.writeFileSync(statePath, JSON.stringify({}, null, 2));
+    invalidateCache();
+    const originA = buildSignalOrigin(null, null, handoffA);
+    setPendingVerificationGate({ skill: 'test-sig', gateId: 'g', script: 's', phase: 'mockups', output: 'o', origin: originA });
+    const { buildTriageProblems, saveTriageProblems } = require('../infrastructure/residue-triage') as typeof import('../infrastructure/residue-triage');
+    saveTriageProblems(buildTriageProblems({
+      leftovers: [],
+      gateFindings: [{
+        gateId: 'g', finding_id: 'default', location: 'checker:g:default',
+        obligation: 'mockups', effect: 'e', evidence: 'o', uncertainty: '', evidence_revision: 'default'
+      }],
+      unrunChecks: [],
+      hardBreaks: []
+    }, { phase: 'mockups' }));
+    const selected = spawnSync('bun', [SELECT_CLI, 'select', 'variant-b.html', '--words', 'take B', '--variants-dir',
+      path.join(root, '.spec', 'workspaces', WS, 'deliverables', 'design', 'mockups', 'fixture-site')], {
+      env: childEnvFor(root), cwd: root, encoding: 'utf8', timeout: 30000
+    });
+    expect(selected.status, 'select stderr=' + selected.stderr).toBe(0);
+    const state = readHookState(true);
+    expect(state.pending_verification_gates ?? {}).toEqual({});
+    expect(state.triage_problems ?? {}).toEqual({});
+    expect(state.residue_acceptances ?? {}).toEqual({});
+    expect(state.retired_signals?.map((signal: { kind: string }) => signal.kind)).toEqual(['verification']);
+    expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() })).toEqual([]);
   } finally {
     useRoot(TEMP_ROOT);
     fs.rmSync(root, { recursive: true, force: true });

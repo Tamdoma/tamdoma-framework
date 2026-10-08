@@ -1069,7 +1069,10 @@ function gateBindingMatches(gate: Record<string, unknown>, currentPhase: string,
 
 function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null, build?: TriageBuildBinding): true {
   const finding_id = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
-  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired });
+  const outcome = setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired });
+  // A retired finding belongs to discarded work: the run still failed, but
+  // no triage problem is recorded for it.
+  if (outcome === 'retired') return true;
   try {
     const problems = buildTriageProblems({
       leftovers: [],
