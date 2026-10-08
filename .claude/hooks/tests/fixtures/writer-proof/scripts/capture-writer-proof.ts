@@ -170,6 +170,7 @@ async function writer(): Promise<void> {
       'Write one page per unit for the writer-proof fixture (water-heater-repair service page, water-heater-plans pricing page).',
       'Cover varied content: upfront service prices, feature highlights, a small spec comparison, two captioned project photos, and a booking call to action.',
       'Use exactly the link targets from each unit spec internal_links (including /contact/ for the booking action).',
+      'Reference project images under /public/ paths (project media convention).',
       'Choose the markdown structure each section content needs; the wireframe role is a hint. Use section markers, frontmatter, and the METADATA boundary per the kit.',
       'Record per-unit results in the log frontmatter units[].',
     ].join(' '),
