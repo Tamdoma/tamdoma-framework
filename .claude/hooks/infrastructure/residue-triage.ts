@@ -191,6 +191,7 @@ export function applyAnswerToState(
     return { routed: true, problem_id: problemId };
   }
   const acceptance: ResidueAcceptance = {
+    bindings_sha: createHash('sha256').update(canonicalJson(problem.bindings ?? null)).digest('hex'),
     problem_id: problemId,
     operator_words: operatorWords,
     recommendation: problem.recommendation,
@@ -362,6 +363,10 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
     }
     if (process.env.RESIDUE_DEBUG === '1') console.log('DBG artifact', artifactCurrent(problem), 'bindings', bindingsCurrent(problem));
     if (!artifactCurrent(problem)) {
+      return { status: 'void', current: false };
+    }
+    if (problem.bindings !== undefined
+      && acceptance.bindings_sha !== createHash('sha256').update(canonicalJson(problem.bindings)).digest('hex')) {
       return { status: 'void', current: false };
     }
     if (!bindingsCurrent(problem)) {

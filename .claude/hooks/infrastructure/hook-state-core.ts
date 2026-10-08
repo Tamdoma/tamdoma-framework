@@ -175,6 +175,7 @@ export interface TriageProblem {
 }
 
 export interface ResidueAcceptance {
+  bindings_sha?: string;
   problem_id: string;
   operator_words: string;
   recommendation: TriageRecommendation;
