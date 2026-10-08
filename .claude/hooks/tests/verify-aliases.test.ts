@@ -245,8 +245,9 @@ test('framework:verify closure preserves fast baseline, base core files and base
   const missingFast = setDiff(effectiveSteps(current, 'framework:verify:fast'), reached);
 
   const baseCoverage = coreCoverage(base, 'framework:verify:core', baseTree(sourceRoot, akrogonBase));
-  const currentCoverage = coreCoverage(current, 'framework:verify:core', worktreeTree(sourceRoot));
-  const orphaned = findOrphaned(new Set(baseCoverage.keys()), new Set(currentCoverage.keys()));
+  const tree = worktreeTree(sourceRoot);
+  const currentCoverage = coreCoverage(current, 'framework:verify:core', tree);
+  const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file))), new Set(currentCoverage.keys()));
 
   const fileCoveredScripts = new Set<string>();
   for (const scripts of baseCoverage.values()) {

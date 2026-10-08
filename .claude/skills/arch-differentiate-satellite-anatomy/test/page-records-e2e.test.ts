@@ -349,10 +349,10 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }, { code: 'POOLS_SCHEMA_INVALID', matches: [/record title duplicates/i] });
   });
 
-  test('smell-banned record title halts POOLS_SCHEMA_INVALID', () => {
+  test('formulaic record title halts POOLS_SCHEMA_INVALID', () => {
     expectHalt((doc) => {
-      doc.page_records[0].title = 'Delve Into Water Heaters';
-    }, { code: 'POOLS_SCHEMA_INVALID', matches: [/banned token: delve/] });
+      doc.page_records[0].title = 'Top 7 Water Heaters';
+    }, { code: 'POOLS_SCHEMA_INVALID', matches: [/formulaic pattern: Top 7 Water Heaters/] });
   });
 
   test('reserved record slug halts POOLS_SCHEMA_INVALID', () => {

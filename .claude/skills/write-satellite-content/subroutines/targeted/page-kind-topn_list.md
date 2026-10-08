@@ -2,16 +2,13 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.topn_list`. Stay within `target_word_count_band` and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.topn_list.required_sections`: `intro`, `methodology-note`, `ranked-list`, `entry-blurbs`, `verdict`
+- `required_sections`: `intro`, `methodology-note`, `ranked-list`, `entry-blurbs`, `verdict`
 - `body_link_host`: `ranked-list`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `planned_topn_slug`: the brief field naming the site's planned top-N page; when it equals this page's `slug` the page is the planned top-N page
 - `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)

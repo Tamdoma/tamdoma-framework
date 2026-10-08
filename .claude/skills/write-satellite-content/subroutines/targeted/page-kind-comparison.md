@@ -2,17 +2,14 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.comparison`. Keep inside `target_word_count_band` and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.comparison.required_sections`: `intro`, `methodology-note`, `comparison-table`, `row-commentary`, `verdict`
-- `page_kind_anatomy.comparison.optional_sections`: `faq`
+- `required_sections`: `intro`, `methodology-note`, `comparison-table`, `row-commentary`, `verdict`
+- `optional_sections`: `faq`
 - `body_link_host`: `verdict`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)
 - `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`

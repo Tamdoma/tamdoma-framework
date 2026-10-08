@@ -2,18 +2,15 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment` for voice and `banned_word_prompt_fragment` for forbidden wording. Read `page_kind_anatomy.service`, honor `target_word_count_band`, and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.service.required_sections`: `service-name`, `problem-statement`, `service-description`, `benefits-list`, `cta`
-- `page_kind_anatomy.service.optional_sections`: `faq`
+- `required_sections`: `service-name`, `problem-statement`, `service-description`, `benefits-list`, `cta`
+- `optional_sections`: `faq`
 - `body_link_host`: `benefits-list`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
-- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations from `persona_path`
+- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations
 
 Output structure:
 

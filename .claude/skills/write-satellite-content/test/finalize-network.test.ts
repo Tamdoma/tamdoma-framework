@@ -272,7 +272,6 @@ function writeBrief(
     ...(clientLink === null ? {} : { client_link: clientLink }),
     dilutors: [],
     proper_noun_allowlist: [],
-    banned_tokens: [],
     provider_context: null,
     editorial_identity: IDENTITY,
     ...(update === null ? {} : { update })

@@ -81,7 +81,6 @@ function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unkn
     schema_payload_path: '02-schema/schema.json',
     dilutors: [DILUTOR],
     proper_noun_allowlist: ['Tucson', 'Pima County'],
-    banned_tokens: ['best-in-class'],
     provider_context: null,
     client_url: CLIENT.url,
     editorial_identity: {
@@ -171,17 +170,6 @@ function seedClean(fx: Fixture, body = CLEAN_BODY): { finalBody: string; judgedH
 }
 
 describe('AC5.1 findings refuse with page and paragraph', () => {
-  test('banned token reports the paragraph and writes nothing', () => {
-    const fx = makeSite();
-    const dirty = CLEAN_BODY.replace('Crews photograph', 'Crews do best-in-class work and photograph');
-    seedClean(fx, dirty);
-    const res = assemble(fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-3');
-    expect(res.stdout).toContain('best-in-class');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
   test('off-allowlist proper noun reports the paragraph', () => {
     const fx = makeSite();
     const dirty = CLEAN_BODY.replace('Crews photograph', 'The Acme Consortium rates crews and photograph');

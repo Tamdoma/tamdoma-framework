@@ -2,17 +2,14 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.thank_you`. Respect `target_word_count_band` and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.thank_you.required_sections`: `confirmation`, `next-steps`
-- `page_kind_anatomy.thank_you.optional_sections`: `privacy-note`
+- `required_sections`: `confirmation`, `next-steps`
+- `optional_sections`: `privacy-note`
 - `body_link_host`: null
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
 - `editorial_identity`: `site_reason`, `topic_focus`, `research_method`, `voice`
 
 Output structure:

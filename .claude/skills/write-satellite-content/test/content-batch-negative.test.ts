@@ -353,8 +353,7 @@ test('lane scripts contain no network or API-key references', () => {
     'finalize-network.ts',
     'verify-network.ts',
     'content-weaver-contract.ts',
-    'update-units.ts',
-    'banned-word-fragment.ts'
+    'update-units.ts'
   ];
   for (const file of files) {
     const source = fs.readFileSync(path.join(SKILL_SCRIPTS, file), 'utf8');

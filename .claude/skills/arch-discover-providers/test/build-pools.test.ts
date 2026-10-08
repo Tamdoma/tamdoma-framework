@@ -263,10 +263,10 @@ describe("page records (plan D4)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/record title duplicates/i] });
   });
 
-  test("smell-banned record title halts POOLS_SCHEMA_INVALID", () => {
+  test("formulaic record title halts POOLS_SCHEMA_INVALID", () => {
     expectHalt((doc) => {
-      doc.page_records[0].title = "Delve Into Water Heaters";
-    }, { code: "POOLS_SCHEMA_INVALID", matches: [/banned token: delve/] });
+      doc.page_records[0].title = "Top 7 Water Heaters";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/formulaic pattern: Top 7 Water Heaters/] });
   });
 
   test("reserved record slug halts POOLS_SCHEMA_INVALID", () => {
@@ -320,13 +320,13 @@ describe("pool smell gate (plan D)", () => {
   test("top-N slug halts POOL_SMELL_FAILED with zero writes", () => {
     expectHalt((doc) => {
       doc.slug_pools[0].value = "top-5-leak-detection-tools";
-    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/service\/family_owned\.json/, /slugs/, /formulaic pattern|banned token/] });
+    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/service\/family_owned\.json/, /slugs/, /formulaic pattern/] });
   });
 
-  test("banned-token slug halts POOL_SMELL_FAILED", () => {
+  test("formulaic blog_post slug halts POOL_SMELL_FAILED", () => {
     expectHalt((doc) => {
-      doc.slug_pools[14].value = "delve-pipe-repair";
-    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/blog_post\/family_owned\.json/, /slugs/, /banned token: delve/] });
+      doc.slug_pools[14].value = "top-5-pipe-repair";
+    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/blog_post\/family_owned\.json/, /slugs/, /formulaic pattern: top-5-pipe-repair/] });
   });
 
   test("repeated five-word question prefix halts POOL_SMELL_FAILED", () => {
@@ -466,20 +466,20 @@ describe("--check preflight (plan C9)", () => {
     }
   });
 
-  test("frozen banned-token value halts POOL_SMELL_FAILED with zero writes", () => {
+  test("frozen formulaic value halts POOL_SMELL_FAILED with zero writes", () => {
     const dir = tempDir();
     try {
       buildOnce(dir);
       const topicsPath = join(outputDir(dir), "pools", "name-topics.json");
       const doc = readJson<Record<string, unknown>>(topicsPath);
-      doc.topics = ["Delve Repairs", ...(doc.topics as string[]).slice(1)];
+      doc.topics = ["Top 5 Repairs", ...(doc.topics as string[]).slice(1)];
       writeFileSync(topicsPath, JSON.stringify(doc, null, 2) + "\n");
       const before = treeHash(outputDir(dir));
       const result = check(dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: POOL_SMELL_FAILED:");
       expect(result.stderr).toMatch(/pools\/name-topics\.json/);
-      expect(result.stderr).toMatch(/banned token: delve/);
+      expect(result.stderr).toMatch(/formulaic pattern: Top 5 Repairs/);
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });

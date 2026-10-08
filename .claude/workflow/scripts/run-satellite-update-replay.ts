@@ -152,8 +152,6 @@ const ENTER_BLUEPRINT = '.claude/workflow/scripts/enter-blueprint.ts';
 const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts';
 const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
 const PREP_SKILL = 'write-satellite-content';
-const BANNED_TOKEN_REL = '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json';
-const UNIVERSAL_BANS_REL = '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
@@ -1299,7 +1297,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
   advanceOrdinary(ctx, 'network-plan', 'content-prep');
 
   const prepProvidersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
-  for (const rel of [prepProvidersRel, '/' + BANNED_TOKEN_REL, '/' + UNIVERSAL_BANS_REL]) {
+  for (const rel of [prepProvidersRel]) {
     if (!fs.existsSync(path.join(ctx.consumer.root, rel.slice(1)))) {
       throw new Error('content-prep handoff input missing: ' + rel);
     }
@@ -1315,10 +1313,8 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
       network_config_path: repoRel(ctx.consumer.root, paths.configPath),
       network_root: paths.networkOut,
       providers_path: prepProvidersRel,
-      banned_token_path: '/' + BANNED_TOKEN_REL,
-      universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
     },
-    verifiedInputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
+    verifiedInputs: ['network_config_path', 'network_root', 'providers_path'],
     outputs: {
       deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
       log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-replay-content-prep.md')),
@@ -1749,10 +1745,8 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
         network_config_path: repoRel(ctx.consumer.root, paths.configPath),
         network_root: paths.networkOut,
         providers_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
-        banned_token_path: '/' + BANNED_TOKEN_REL,
-        universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
       },
-      verifiedInputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
+      verifiedInputs: ['network_config_path', 'network_root', 'providers_path'],
       outputs: {
         deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
         log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-replay-content-prep-' + tag + '.md')),

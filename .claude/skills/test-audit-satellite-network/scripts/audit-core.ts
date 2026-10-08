@@ -97,9 +97,6 @@ export interface AuditConfig {
   cross_site_content_overlap_threshold?: number | string;
   url_slug_jaccard_threshold?: number | string;
   dom_structural_similarity_threshold?: number | string;
-  banned_word_threshold_per_1k_words?: number | string;
-  sentence_length_variance_min?: number | string;
-  sentence_length_variance_max?: number | string;
   lighthouse_floors?: Record<string, number>;
   lighthouse_sample_size_per_site?: number;
   sitemap_lastmod_band_days_min?: number;
@@ -292,10 +289,7 @@ const payloadSchemaVersions = new Set(['3.0.0', '3.1.0']);
 const requiredThresholdFields = [
   'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
-  'dom_structural_similarity_threshold',
-  'banned_word_threshold_per_1k_words',
-  'sentence_length_variance_min',
-  'sentence_length_variance_max'
+  'dom_structural_similarity_threshold'
 ] as const;
 
 export { readHandoff, sha256, stableJson };
@@ -371,7 +365,6 @@ export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Pro
   auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
-  if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') await checkLighthouse(siteRoot, handoff, config);
@@ -933,41 +926,6 @@ function checkDilutorLiveness(siteRoot: string): void {
   if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
 }
 
-export const PROSE_BLOCK_SELECTOR: string = 'p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, dt, dd, button, nav a, header a, footer a';
-
-export function proseBlockTexts(html: string): string[] {
-  return parse(html)
-    .querySelectorAll(PROSE_BLOCK_SELECTOR)
-    .filter((element) => element.querySelector(PROSE_BLOCK_SELECTOR) === null)
-    .map((element) => element.text.trim())
-    .filter((text) => text.length > 0);
-}
-
-export function sentenceLengthsFromBlocks(blocks: string[]): number[] {
-  return blocks.flatMap((block) =>
-    (block.toLowerCase().match(/[^.!?]+[.!?]/g) || [])
-      .map((sentence) => sentence.match(/[a-z0-9]+/g)?.length || 0)
-      .filter((length) => length > 0));
-}
-
-function checkLlmTic(siteRoot: string, config: AuditConfig): void {
-  const text = stripHtml(allHtml(siteRoot)).toLowerCase();
-  const words = text.match(/[a-z0-9]+/g) || [];
-  const sentenceLengths = sentenceLengthsFromBlocks(htmlFiles(siteDist(siteRoot)).flatMap((filePath) => proseBlockTexts(readFileSync(filePath, 'utf8'))));
-  const variance = coefficientOfVariation(sentenceLengths);
-  if (sentenceLengths.length > 1 && (variance < Number(config.sentence_length_variance_min) || variance > Number(config.sentence_length_variance_max))) {
-    throw new AuditHalt('LLM_TIC_DETECTED', `sentence_length_variance:${variance}`);
-  }
-  const bans = readJson<{ bans: Array<{ word: string; max_per_1k_words: number }> }>('.claude/skills/test-audit-satellite-network/data/llm-tic-bans.json');
-  const threshold = Number(config.banned_word_threshold_per_1k_words || 0.5);
-  const detected = bans.bans.filter((ban) => {
-    const count = text.split(ban.word.toLowerCase()).length - 1;
-    const per1k = words.length === 0 ? 0 : count / words.length * 1000;
-    return per1k > Math.min(threshold, ban.max_per_1k_words);
-  }).map((ban) => ban.word);
-  if (detected.length > 0) throw new AuditHalt('LLM_TIC_DETECTED', detected.join(','));
-}
-
 function checkGeneratorMetadata(siteRoot: string): void {
   const html = allHtml(siteRoot).toLowerCase();
   if (html.includes('name="generator"') || html.includes('data-astro') || html.includes('content="astro"')) throw new AuditHalt('GENERATOR_METADATA_FOUND', 'generator metadata');
@@ -1376,14 +1334,6 @@ function score(parsed: { categories: Record<string, { score: number | null }> },
   return Math.round((parsed.categories[key]?.score || 0) * 100);
 }
 
-function coefficientOfVariation(values: number[]): number {
-  if (values.length === 0) return 0;
-  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-  if (mean === 0) return 0;
-  const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
-  return Number((Math.sqrt(variance) / mean).toFixed(6));
-}
-
 function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): void {
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
@@ -1647,7 +1597,6 @@ function perSiteCheckIds(): string[] {
   return [
     'check-link-payload',
     'check-dilutor-liveness',
-    'check-llm-tic',
     'check-cross-site-content-overlap-deferred',
     'check-dom-uniqueness-deferred',
     'check-generator-metadata',

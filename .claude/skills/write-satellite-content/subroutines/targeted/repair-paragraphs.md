@@ -16,13 +16,12 @@ inputs:
 
 # Targeted Repair: Paragraphs
 
-A repair unit whose `repair.kind` is `paragraphs`. Paragraph findings — `banned_token`, `unknown_proper_noun`, `unsourced_number`, `update_idea_pending` — are the usual load, but the entry carries every finding of the page.
+A repair unit whose `repair.kind` is `paragraphs`. Paragraph findings — `unknown_proper_noun`, `unsourced_number`, `update_idea_pending` — are the usual load, but the entry carries every finding of the page.
 
 One repair entry per page: `repair.items` lists every finding of this page as `<code>: <detail>` strings; resolve every item whatever its kind, then end by re-judging every anchor of the final body.
 
 ## Item resolutions
 
-- `banned_token: <token>` — rewrite the named paragraph so the token is gone; keep its facts and the surrounding prose unchanged.
 - `unknown_proper_noun: <name>` — rewrite the named paragraph to use only names in the brief's `proper_noun_allowlist`.
 - `unsourced_number: <detail>` — re-source the number from the brief's `provider_context` or remove it. Citation and link findings share this repair surface: `claim_binding_missing` (a printed dossier number has no binding), `claim_binding_unknown_fact` and `claim_binding_wrong_provider` (fix the draft's `claim_bindings[]` so each entry names a real dossier fact, rating, review count, or ranking-evidence key for the right provider), `raw_url_in_text` (delete the bare URL; cite per the page kind instead), `provider_link_wrong_target` (a provider-named anchor must link that provider's `google_business_profile` URL), `provider_website_linked` (cite the provider's website host in plain text, no link), `rank_item_link_forbidden` (no link in top-N rank items except the client URL inside item 1 of the planned top-N page — the slug the brief names as `planned_topn_slug`), `client_link_misplaced` (the client URL in any other rank item, or in item 1 of a non-planned page), `dilutor_link_missing`, `dilutor_link_duplicate`, `dilutor_anchor_empty`, `dilutor_anchor_is_url` (each `dilutors[]` URL linked once with a worded non-URL anchor), `outbound_link_unplanned` (absolute links only to planned dilutors, the planned client URL, or dossier profile URLs).
 - `update_idea_pending: <idea_id>` — the idea is in the brief's `update.ideas`; apply it to the body and record `{ cycle_id, idea_id }` in the draft's `applied_ideas`.

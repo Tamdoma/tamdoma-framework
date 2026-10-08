@@ -148,9 +148,6 @@ function findTradeVocabulary(phrases: readonly string[], terms: readonly string[
 
 function poolPhrases(file: string): string[] {
   const poolDir = join(skillDir, 'data', 'voice-pools');
-  if (file === 'universal-bans.json') {
-    return (JSON.parse(readFileSync(join(poolDir, file), 'utf8')) as { phrases: string[] }).phrases;
-  }
   return (JSON.parse(readFileSync(join(poolDir, file), 'utf8')) as { entries: PoolEntry[] }).entries.map((entry) => entry.phrase);
 }
 
@@ -347,7 +344,7 @@ describe('arch-define-entity deterministic core', () => {
   });
 
   test('voice_pool_trade_vocabulary_scan', () => {
-    const hits = ['transitions.json', 'banned-transitions.json', 'universal-bans.json'].flatMap((file) =>
+    const hits = ['transitions.json', 'banned-transitions.json'].flatMap((file) =>
       findTradeVocabulary(poolPhrases(file), TRADE_VOCABULARY).map((match) => ({ file, ...match }))
     );
     expect(hits).toEqual([]);

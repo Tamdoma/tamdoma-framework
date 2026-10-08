@@ -2,7 +2,7 @@
 // assemble-page.ts <brief_path> <body_path>
 //
 // Turns a session-written body plus its evidence draft into the final page:
-// SOURCE_CHANGED guard, banned-token and proper-noun scans, client-link
+// SOURCE_CHANGED guard, proper-noun scan, client-link
 // injection via content-weaver-contract, writer-link and claim-binding checks
 // on the final body, front matter, then page plus evidence writes through
 // temp files and renames. Any finding exits 1 with
@@ -127,7 +127,6 @@ interface Brief {
   client_link?: ClientLink;
   dilutors: Dilutor[];
   proper_noun_allowlist: string[];
-  banned_tokens: string[];
   provider_context: DossierGeography | null;
   // The planned client URL regardless of a client_link on this page: claim
   // binding needs the client target even when the page emits no link.
@@ -297,11 +296,6 @@ function main(): void {
   // Prose scans on the session body, one finding per paragraph.
   const sessionParas = paragraphs(sessionBody);
   sessionParas.forEach((para, index) => {
-    for (const token of brief.banned_tokens) {
-      if (para.toLowerCase().includes(token.toLowerCase())) {
-        addFinding('paragraphs', index + 1, 'banned_token: ' + token);
-      }
-    }
     const noun = unknownProperNoun(para, brief.proper_noun_allowlist);
     if (noun !== null) {
       addFinding('paragraphs', index + 1, 'unknown_proper_noun: ' + noun);

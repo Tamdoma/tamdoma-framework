@@ -8,12 +8,11 @@ import {
 import type { BanFile } from '../../../../skills/_shared/scripts/pool-smell';
 
 const bans: BanFile = {
-  banned_tokens: ['delve'],
   phrase_patterns: ['^top-[0-9]+'],
   phrase_repetition_threshold: 0.05
 };
 
-const cleanBans: BanFile = { banned_tokens: [], phrase_patterns: [], phrase_repetition_threshold: 1 };
+const cleanBans: BanFile = { phrase_patterns: [], phrase_repetition_threshold: 1 };
 
 function record(patch: Partial<PageRecord>): PageRecord {
   return {
@@ -60,10 +59,6 @@ describe('assertValidPageRecord', () => {
     for (const slug of RESERVED_SLUGS) {
       expect(recordError({ slug, record_id: slug }).detail).toContain('reserved');
     }
-  });
-
-  test('rejects a smell-banned title', () => {
-    expect(recordError({ title: 'Delve Into Water Heaters' }).detail).toContain('delve');
   });
 
   test('rejects a smell-banned slug', () => {

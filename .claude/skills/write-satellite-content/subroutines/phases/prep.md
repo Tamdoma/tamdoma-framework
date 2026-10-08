@@ -16,12 +16,6 @@ inputs:
   - key: providers_path
     type: path
     description: Path to `00-network/providers.json`.
-  - key: banned_token_path
-    type: path
-    description: Path to the site or audit banned-token list.
-  - key: universal_voice_bans_path
-    type: path
-    description: Path to universal voice bans.
   - key: network_id
     type: string
     description: Satellite network id, for example net-2026-09.

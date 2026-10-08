@@ -55,7 +55,6 @@ import {
   type NetworkLedger,
   type SatelliteNetworkConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildBannedWordFragment } from './banned-word-fragment';
 import {
   assertClaimBindings,
   bodyLinks,
@@ -87,12 +86,6 @@ const UNITS_PER_BATCH = 8;
 const KIND_ORDER = ['paragraphs', 'review', 'links', 'chrome'] as const;
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
-const BANNED_TOKEN_PATH = join(
-  SKILL_DIR, '..', 'arch-differentiate-satellite-anatomy', 'data', 'llm-tic-bans.json'
-);
-const UNIVERSAL_BANS_PATH = join(
-  SKILL_DIR, '..', 'arch-define-entity', 'data', 'voice-pools', 'universal-bans.json'
-);
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateManifest = ajv.compile(
@@ -102,7 +95,6 @@ const validateManifest = ajv.compile(
 // Every produced item code maps to a repair kind; anything else on a unit is
 // emitted verbatim and emit's fail-closed rule blocks it (AC7.2).
 const ITEM_KIND: Record<string, string> = {
-  banned_token: 'paragraphs',
   unknown_proper_noun: 'paragraphs',
   unsourced_number: 'paragraphs',
   update_idea_pending: 'paragraphs',
@@ -266,7 +258,6 @@ interface Inputs {
   config: SatelliteNetworkConfig;
   ledger: NetworkLedger;
   dossier: ReturnType<typeof loadProvidersDossier>;
-  bannedTokens: string[];
 }
 
 async function loadInputs(networkId: string, artifactRoot: string): Promise<Inputs> {
@@ -279,14 +270,7 @@ async function loadInputs(networkId: string, artifactRoot: string): Promise<Inpu
       throw haltErr('PROVIDERS: ' + (error as Error).message);
     }
   })();
-  const bannedTokens = (() => {
-    try {
-      return buildBannedWordFragment(BANNED_TOKEN_PATH, UNIVERSAL_BANS_PATH).tokens;
-    } catch (error) {
-      throw haltErr('BANNED_TOKENS: ' + (error as Error).message);
-    }
-  })();
-  return { config, ledger, dossier, bannedTokens };
+  return { config, ledger, dossier };
 }
 
 function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null {
@@ -535,11 +519,6 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   // The assembly scan ran pre-injection; the injected footer is not prose, so
   // it is stripped before the per-paragraph checks.
   paragraphs(doc.body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ')).forEach((para, index) => {
-    for (const token of inputs.bannedTokens) {
-      if (para.toLowerCase().includes(token.toLowerCase())) {
-        add(buckets, site, slug, 'banned_token', 'paragraph-' + (index + 1) + ': ' + token);
-      }
-    }
     const noun = unknownProperNoun(para, pageAllowlist);
     if (noun !== null) {
       add(buckets, site, slug, 'unknown_proper_noun', 'paragraph-' + (index + 1) + ': ' + noun);
@@ -1070,7 +1049,6 @@ function repairBrief(
         schema_payload_path: '02-schema/schema.json',
         dilutors: [],
         proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
-        banned_tokens: inputs.bannedTokens,
         provider_context: site.geography,
         editorial_identity: site.editorialIdentity,
         ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
@@ -1089,7 +1067,6 @@ function repairBrief(
       schema_payload_path: '02-schema/schema.json',
       dilutors: [],
       proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
-      banned_tokens: inputs.bannedTokens,
       provider_context: site.geography,
       editorial_identity: site.editorialIdentity,
       ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),

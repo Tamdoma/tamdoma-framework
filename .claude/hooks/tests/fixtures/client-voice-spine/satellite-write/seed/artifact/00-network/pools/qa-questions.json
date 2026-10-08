@@ -1,0 +1,10 @@
+{
+  "_fixture": "FIXTURE: invented for framework tests, never publish",
+  "questions": [
+    {
+      "question": "How long does a knee take to feel normal?",
+      "slug": "how-long-does-a-knee-take-to-feel-normal",
+      "group": "Recovery"
+    }
+  ]
+}

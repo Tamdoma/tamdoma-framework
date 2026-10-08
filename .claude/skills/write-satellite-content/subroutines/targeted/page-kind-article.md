@@ -2,17 +2,14 @@
 
 ## LLM Template
 
-Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.article`. Stay within `target_word_count_band` and write Markdown body only.
+Write in the voice and from the facts the quickref's writing brief names. Write Markdown body only.
 
 Inputs to splice:
 
-- `persona_prompt_fragment`
-- `banned_word_prompt_fragment`
-- `page_kind_anatomy.article.required_sections`: `title`, `intro`, `h2-h3-structure`, `conclusion`
-- `page_kind_anatomy.article.optional_sections`: `sources-note`
+- `required_sections`: `title`, `intro`, `h2-h3-structure`, `conclusion`
+- `optional_sections`: `sources-note`
 - `body_link_host`: `conclusion`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `target_word_count_band`
 - `subject`
 
 The page is about `subject`; frame the content around it.
@@ -29,7 +26,6 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 
 ## Validation
 
-- Target word count band is respected.
 - H2 structure exists.
 - Sentinel count is 0 or 1.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

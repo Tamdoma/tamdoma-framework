@@ -168,11 +168,6 @@ interface TransitionPool {
   entries: TransitionEntry[];
 }
 
-interface UniversalBans {
-  _schema_version: '1.0.0';
-  phrases: string[];
-}
-
 interface PersonaLog {
   skill: 'arch-define-entity';
   status: 'DONE';
@@ -594,7 +589,6 @@ function affinityMatches(entry: TransitionEntry, brand: BrandArchetype): boolean
 function composeVoiceSeed(cell: ArchetypeCell, deterministicSeed: string): VoiceSeed {
   const transitions = readJson<TransitionPool>(join(skillDir, 'data', 'voice-pools', 'transitions.json'));
   const banned = readJson<TransitionPool>(join(skillDir, 'data', 'voice-pools', 'banned-transitions.json'));
-  const universal = readJson<UniversalBans>(join(skillDir, 'data', 'voice-pools', 'universal-bans.json'));
   const signatureTransitions = pickMany(
     transitions.entries.filter((entry) => affinityMatches(entry, cell.brand_archetype)).map((entry) => entry.phrase),
     7,
@@ -602,12 +596,11 @@ function composeVoiceSeed(cell: ArchetypeCell, deterministicSeed: string): Voice
     'signature-transitions'
   );
   const signatureSet = new Set(signatureTransitions);
-  const universalSet = new Set(universal.phrases);
   const bannedTransitions = pickMany(
     banned.entries
       .filter((entry) => affinityMatches(entry, cell.brand_archetype))
       .map((entry) => entry.phrase)
-      .filter((phrase) => !signatureSet.has(phrase) && !universalSet.has(phrase)),
+      .filter((phrase) => !signatureSet.has(phrase)),
     7,
     deterministicSeed,
     'banned-transitions'

@@ -1,0 +1,43 @@
+{
+  "schema_version": "0.2.0",
+  "site_id": "site-1",
+  "mode": "production",
+  "generated_at": "2026-10-01T00:00:00Z",
+  "client_url": "https://hollowbrookpt.example/",
+  "site_placement": "home",
+  "total_pages": 4,
+  "anchor_summary": {
+    "branded": 1,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "client_link": {
+        "url": "https://hollowbrookpt.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Hollow Brook Physical Therapy",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "about",
+      "page_kind": "about",
+      "cross_links": []
+    },
+    {
+      "slug": "walking-back-after-a-knee-injury",
+      "page_kind": "blog_post",
+      "cross_links": []
+    },
+    {
+      "slug": "contact",
+      "page_kind": "contact",
+      "cross_links": []
+    }
+  ]
+}

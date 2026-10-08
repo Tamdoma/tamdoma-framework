@@ -80,7 +80,6 @@ interface CaseResult {
 
 interface SiteOptions {
   deadDilutor?: boolean;
-  llmTic?: boolean;
   omitImageManifest?: boolean;
   photos?: Array<{ file: string; page: string; bytes?: string; present?: boolean }>;
   invalidSchema?: boolean;
@@ -92,8 +91,6 @@ interface SiteOptions {
   designSystemSlug?: string;
   bodyText?: string;
   pageBodyTexts?: string[];
-  navLinks?: string[];
-  footerLinks?: string[];
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
@@ -375,20 +372,13 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
 
 const secondSentence = 'The second sentence runs considerably longer than the first and keeps the prose variance healthy.';
 
-const fixtureNavLinks = ['Home', 'Services', 'Pricing'];
-
-const fixtureFooterLinks = Array.from({ length: 20 }, (_, index) => `Footer${index + 1}`);
-
 function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`): string {
-  const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
-  const nav = options.navLinks ? `<nav>${options.navLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</nav>` : '';
-  const labelFooter = options.footerLinks ? `<footer>${options.footerLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</footer>` : '';
   const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
   const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
-  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base">${nav}<main>${tintSection}<p class="text-role-body">${bodyText}${tic}</p><img src="/logo.jpg"></main>${labelFooter}<footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
+  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -2421,53 +2411,6 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { deadDilutor: true })));
-  }));
-
-  results.push(await expectHalt('LLM_TIC_DETECTED', 'LLM_TIC_DETECTED', async () => {
-    reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { llmTic: true })));
-  }));
-
-  results.push({
-    name: 'varied prose with nav and footer labels passes',
-    status: await (async () => {
-      reset();
-      await runPerSite(perSiteHandoff('site-1', makeSite('site-1', {
-        bodyText: 'Tucson crews inspect every rooftop system. They record honest findings in plain language for each homeowner after every single visit.',
-        navLinks: fixtureNavLinks,
-        footerLinks: fixtureFooterLinks
-      })));
-      return 'pass' as const;
-    })()
-  });
-
-  results.push(await expectHalt('uniform robotic prose', 'LLM_TIC_DETECTED', async () => {
-    reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'Uniform prose repeats evenly. Uniform prose repeats evenly.' })));
-  }));
-
-  results.push({
-    name: 'labels-only page with zero sentences passes',
-    status: await (async () => {
-      reset();
-      await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'Unterminated fragment', navLinks: fixtureNavLinks, footerLinks: fixtureFooterLinks })));
-      return 'pass' as const;
-    })()
-  });
-
-  results.push(await expectHalt('uniform prose with nav and footer labels', 'LLM_TIC_DETECTED', async () => {
-    reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', {
-      bodyText: 'Uniform prose repeats evenly. Uniform prose repeats evenly.',
-      navLinks: fixtureNavLinks,
-      footerLinks: fixtureFooterLinks
-    })));
-  }));
-
-  results.push(await expectHalt('SENTENCE_LENGTH_VARIANCE', 'LLM_TIC_DETECTED', async () => {
-    reset();
-    writeBaseConfig({ sentence_length_variance_min: 0.9 });
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'One two three. Four five six.' })));
   }));
 
   results.push({

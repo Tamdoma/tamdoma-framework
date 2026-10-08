@@ -28,9 +28,18 @@ Worked examples:
 - `warn`: the same refusal is recorded and the site continues so audit can see the missing body placement.
 - `operator_override`: the site stops and the orchestrator must record an explicit operator acceptance before resuming.
 
-## Banned tokens and anchor judgments
+## Writing brief
 
-The brief's `banned_tokens` (the `banned_token_path` and `universal_voice_bans_path` union) is the correctness gate: the session avoids the tokens and the assembly scan flags each hit for an in-session rewrite. After the body is final, the session judges every anchor and writes `anchor_judgments` plus `anchor_judgments_body_sha256` to the evidence; assembly, finalize and verify all reject a stale judgment hash or a changed link target.
+- Voice comes from the brief's `editorial_identity` (`site_reason`, `topic_focus`, `research_method`, `voice`). It is the publication's own voice, never the client's.
+- Facts come only from the brief's `supplied_facts` and `provider_context`, plus the page's own subject entities and the `proper_noun_allowlist`.
+- Anything those facts do not back is never stated as fact: no general claims about causes, risks, outcomes, costs, timelines or rules. Write it as what the author did (from `supplied_facts`) or as something the reader should check or ask.
+- The page's job comes from its page-kind subroutine.
+- Sentences are plain and clear.
+- There are no word counts and no banned-word lists.
+
+## Anchor judgments
+
+After the body is final, the session judges every anchor and writes `anchor_judgments` plus `anchor_judgments_body_sha256` to the evidence; assembly, finalize and verify all reject a stale judgment hash or a changed link target.
 
 ## Voice Seed
 

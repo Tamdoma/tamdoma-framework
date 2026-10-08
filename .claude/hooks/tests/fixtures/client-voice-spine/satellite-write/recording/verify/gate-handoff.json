@@ -1,0 +1,23 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-verify-gate-1",
+  "skill": "write-satellite-content",
+  "mode": "blueprint",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-verify",
+  "inputs": {
+    "mode": "verify",
+    "network_id": "summit-notes-2026-q4",
+    "network_root": "/seo/satellite-network/summit-notes-2026-q4"
+  },
+  "verified_inputs": [
+    "network_root"
+  ],
+  "outputs": {
+    "report_dir": "{{CONSUMER_ROOT}}/seo/satellite-network/summit-notes-2026-q4/08-review",
+    "log_path": "/.spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-verify/content-verify-gate-1.log.json"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

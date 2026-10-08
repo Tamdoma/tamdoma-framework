@@ -4553,7 +4553,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-audit-satellite-network', entry: 'validation/check-image-slots-and-exif', required: ['site_root', 'network_config_path'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/check-lighthouse', required: ['site_root', 'network_config_path'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/check-link-payload', required: ['site_root', 'network_config_path'] },
-  { skill: 'test-audit-satellite-network', entry: 'validation/check-llm-tic', required: ['site_root', 'network_config_path'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/check-rendered-contrast', required: ['site_root', 'network_config_path'], optional: ['contrast_recorded_output'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/check-schema-validity', required: ['site_root', 'network_config_path'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/check-sitemap-and-robots', required: ['site_root', 'network_config_path'] },

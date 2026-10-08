@@ -36,7 +36,6 @@ const VALID_BRIEF = {
     { url: 'https://energy.gov/example', title: 'Energy Saver Guide' }
   ],
   proper_noun_allowlist: ['Sunward Air', 'Phoenix'],
-  banned_tokens: ['best-in-class', 'guaranteed'],
   provider_context: {
     target_city: 'Phoenix',
     providers: [{ name: 'Sunward Air' }]
