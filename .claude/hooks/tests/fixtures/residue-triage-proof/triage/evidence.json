@@ -1,0 +1,55 @@
+{
+  "kind": "triage",
+  "skill": "test-triage-reporter",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"test-triage-reporter\" and args \".temp/residue-triage-proof/handoffs/triage.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "claude_version": "2.1.294",
+  "session_id": "5942ff48-2ee0-4c45-b907-43e84573c2b6",
+  "dispatch": {
+    "session_id": "5942ff48-2ee0-4c45-b907-43e84573c2b6",
+    "skill": "test-triage-reporter",
+    "handoff_path": ".temp/residue-triage-proof/handoffs/triage.json",
+    "tool_use_id": "toolu_017XTgNBRBRvF3J6JYJtzer1",
+    "agent_id": "abf3d2dbc599f8eae",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/5942ff48-2ee0-4c45-b907-43e84573c2b6/subagents/agent-abf3d2dbc599f8eae.jsonl",
+    "dispatched_at": "2026-10-08T16:05:36.521Z",
+    "stopped_at": "2026-10-08T16:05:53.288Z"
+  },
+  "started_at": "2026-10-08T16:05:31.032Z",
+  "finished_at": "2026-10-08T16:05:56.356Z",
+  "wall_seconds": 25.32,
+  "report_path": ".temp/residue-triage-proof/out/triage-report.md",
+  "report_sha256": "6021f184d4826a8b1b8178ab3e7e9c08f369d5f9f08fc67542d4411a7e905686",
+  "log_path": ".temp/residue-triage-proof/out/2026-10-08-triage-log.md",
+  "log_sha256": "3f727b7a198bb77fe6332edf799c7c77a65d07e17d481781e390e4e1282c5daf",
+  "facts": {
+    "skill": "test-triage-reporter",
+    "outcome": "DONE",
+    "coverage": {
+      "kind": "complete"
+    },
+    "units": [],
+    "inventory": [
+      ".temp/residue-triage-proof/out/triage-report.md"
+    ],
+    "local_plans": []
+  },
+  "facts_error": null,
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "date": "2026-10-08",
+  "capture_command": "bun .claude/workflow/scripts/run-residue-triage-proof.ts",
+  "source_revision": "ab82d8a2deffbcfb81919640a5eb22aaa4fd11b7"
+}

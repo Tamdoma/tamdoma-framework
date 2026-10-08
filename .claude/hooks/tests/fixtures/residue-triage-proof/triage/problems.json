@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "leftover",
+    "obligation": "unit-triage-seed",
+    "location": ".temp/residue-triage-proof/seed-page.md",
+    "effect": "seed page ships without its sidebar module",
+    "evidence": "worker log line 12: sidebar deferred to phase 2 by operator note on 2026-10-01",
+    "uncertainty": "sidebar module may still be required by launch checklist item 4"
+  },
+  {
+    "kind": "leftover",
+    "obligation": "unit-triage-cta",
+    "location": ".temp/residue-triage-proof/cta-block.md",
+    "effect": "stale call-to-action block ships on the pricing page",
+    "evidence": "worker log line 30: CTA block left as-is; no reason recorded",
+    "uncertainty": ""
+  },
+  {
+    "kind": "checker",
+    "obligation": "build",
+    "location": "checker:coverage-check:cov9d2f4a1b7c3e5d8",
+    "effect": "uncovered branch in the pricing calculator ships untested",
+    "uncertainty": "",
+    "evidence": "gate output: branch at calc.ts:88 never taken across 42 cases (full output attached)"
+  }
+]
