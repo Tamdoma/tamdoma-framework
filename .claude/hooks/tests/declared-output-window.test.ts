@@ -77,6 +77,23 @@ inputs:
 # Fixture
 `
 );
+writeFile(
+  path.join(TEMP_ROOT, '.claude', 'skills', 'test-business-research', 'SKILL.md'),
+  `---
+name: test-business-research
+argument-kind: handoff
+output-type: log
+produces:
+  - key: voc_research
+    output_path_pattern: "/.spec/shared/business/voc/research.md"
+    format: markdown
+  - key: local_facts
+    output_path_pattern: "/.spec/shared/business/facts/local.md"
+    format: markdown
+---
+# Fixture
+`
+);
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
   path.join(SOURCE_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
@@ -100,6 +117,7 @@ const {
 const {
   DECLARED_OUTPUT_WINDOW_TTL_MS,
   closeDeclaredOutputWindow,
+  matchDeclaredBusinessOutput,
   matchDeclaredOutputWindow,
   openDeclaredOutputWindow,
   pruneExpiredDeclaredOutputWindows
@@ -898,6 +916,70 @@ test('media manifest relocation leaves no declared window for the old path', () 
     }
   }
   expect(yamlHits.length === 0, `Expected no yaml entry for old path, got ${JSON.stringify(yamlHits)}`).toBe(true);
+});
+
+test('Skill dispatch opens business_paths separately from exact_paths and directory_roots', () => {
+  const businessLogPath = '/.spec/testing/logs/test-business-research/2026-10-08-window.md';
+  const businessHandoff = (businessPaths: string[]): HandoffObject => adapterHandoff({
+    skill: 'test-business-research',
+    outputs: { log_path: businessLogPath, business_paths: businessPaths }
+  });
+  const windowKey = normalizePath(ADAPTER_HANDOFF_PATH);
+
+  writeAdapterHandoff(businessHandoff(['/.spec/shared/business/voc/research.md']));
+  clearStateArtifacts();
+  const single = runPretool('test-business-research', ADAPTER_HANDOFF_PATH);
+  expect(single.status, `single business path dispatch: ${single.stderr}`).toBe(0);
+  const singleWindow = readState().active_declared_output_windows?.[windowKey];
+  expect(singleWindow?.business_paths).toEqual(['.spec/shared/business/voc/research.md']);
+  expect(singleWindow?.exact_paths).toEqual([normalizePath(businessLogPath)]);
+  expect(singleWindow?.directory_roots).not.toContain('.spec/shared/business');
+
+  writeAdapterHandoff(businessHandoff(['/.spec/shared/business/voc/research.md', '/.spec/shared/business/facts/local.md']));
+  clearStateArtifacts();
+  const pair = runPretool('test-business-research', ADAPTER_HANDOFF_PATH);
+  expect(pair.status, `two business paths dispatch: ${pair.stderr}`).toBe(0);
+  const pairWindow = readState().active_declared_output_windows?.[windowKey];
+  expect(pairWindow?.business_paths).toEqual(['.spec/shared/business/voc/research.md', '.spec/shared/business/facts/local.md']);
+  expect(pairWindow?.business_paths).not.toContain('.spec/shared/business');
+  expect(pairWindow?.directory_roots).not.toContain('.spec/shared/business');
+}, { timeout: 120000 });
+
+test('business_paths defaults to empty and matchDeclaredBusinessOutput holds only live business paths', () => {
+  expect(buildDeclaredOutputAuthority(ADAPTER_HANDOFF_PATH, handoff()).business_paths).toEqual([]);
+
+  clearStateArtifacts();
+  const businessPath = '.spec/shared/business/voc/research.md';
+  const now = Date.now();
+  openDeclaredOutputWindow('business-live', {
+    ...authority('business-live'),
+    exact_paths: ['.spec/shared/business/exact-only.md'],
+    directory_roots: ['.spec/shared/business/root-only'],
+    business_paths: [businessPath]
+  }, now);
+  expect(matchDeclaredBusinessOutput(businessPath, now), 'listed business path').toBe(true);
+  expect(matchDeclaredBusinessOutput('.spec/shared/business/exact-only.md', now), 'exact_paths only').toBe(false);
+  expect(matchDeclaredBusinessOutput('.spec/shared/business/root-only/file.md', now), 'directory_roots only').toBe(false);
+
+  const state = readState();
+  writeHookState({
+    ...state,
+    active_declared_output_windows: {
+      ...state.active_declared_output_windows,
+      'business-legacy': {
+        handoff_path: `${HANDOFF_PATH}.business-legacy`,
+        exact_paths: ['.spec/shared/business/legacy.md'],
+        directory_roots: [],
+        opened_at: now,
+        expires_at: now + DECLARED_OUTPUT_WINDOW_TTL_MS
+      }
+    }
+  });
+  expect(matchDeclaredBusinessOutput('.spec/shared/business/legacy.md', now), 'window persisted without the field').toBe(false);
+
+  const afterExpiry = now + DECLARED_OUTPUT_WINDOW_TTL_MS + 1;
+  expect(matchDeclaredBusinessOutput(businessPath, afterExpiry), 'expired window').toBe(false);
+  expect(Object.keys(readState().active_declared_output_windows ?? {}), 'expired windows pruned').toEqual([]);
 });
 
 afterAll(() => {
