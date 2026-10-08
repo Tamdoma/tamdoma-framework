@@ -50,7 +50,7 @@ function runCompletion(label: string, mode: 'direct' | 'blueprint', route: strin
   const handoff: ParsedHandoff = {
     id: label, skill: SKILL, mode,
     ...(mode === 'blueprint' ? { blueprint: BLUEPRINT, phase: route.replace('/', '-') } : { route }),
-    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics' },
+    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics', schema_recommendations_path: 'schema' },
     outputs: { log_path: logPath },
   };
   completeDispatch(dispatch, { skillName: SKILL, argsPath: handoffPath, handoff });
