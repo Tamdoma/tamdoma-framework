@@ -191,7 +191,7 @@ export function checkerProblemId(gateId: string, findingId: string, phase: strin
 
 /** Reproduce an effort failure's problem id without reading triage state. */
 export function effortProblemId(dispatchId: string, failure: { skill: string; phase: string; record_id: string }): string {
-  const key = hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase} ${failure.record_id}`);
+  const key = hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase}`);
   return triageProblemId('hard-break', `hard-break:effort:${failure.phase}`, 'effort-veto', key);
 }
 

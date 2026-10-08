@@ -742,7 +742,7 @@ export function setEffortFailure(dispatchId: string, failure: EffortFailure, opt
     if (failure.status === 'mismatch') {
       const fact = {
         category: 'effort-veto',
-        detail: `${failure.skill} ${failure.phase} ${failure.record_id}`,
+        detail: `${failure.skill} ${failure.phase}`,
         phase: failure.phase,
         dispatch: dispatchId
       };
