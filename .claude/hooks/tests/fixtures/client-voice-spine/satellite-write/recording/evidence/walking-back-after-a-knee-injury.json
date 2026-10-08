@@ -1,0 +1,27 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "walking-back-after-a-knee-injury",
+  "meta_description": "A practical guide to walking again after a knee injury: questions for your clinician, choosing a flat route, building distance slowly and protecting your balance.",
+  "anchor_judgments_body_sha256": "01d0ecd4e3a534eba3e67d7d1bf55051fa36c478651d1621b61723a86b041f0f",
+  "anchor_judgments": [
+    {
+      "anchor_text": "preventing falls among older adults",
+      "target_url": "https://www.cdc.gov/falls/",
+      "verdict": "YES",
+      "rationale": "Anchor describes the CDC falls page and the sentence is about balance and fall risk during recovery.",
+      "session_id": "write-sonnet-high-b1",
+      "tool_use_id": "walking-back-after-a-knee-injury-1"
+    }
+  ],
+  "claim_bindings": [],
+  "applied_ideas": [],
+  "session_id": "write-sonnet-high-b1",
+  "tool_use_id": "walking-back-after-a-knee-injury-1",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "write-sonnet-high-b1",
+    "tool_use_id": "walking-back-after-a-knee-injury-1",
+    "body_sha256": "01d0ecd4e3a534eba3e67d7d1bf55051fa36c478651d1621b61723a86b041f0f"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "home",
+  "meta_description": "Summit Movement Notes covers walking routes, injury recovery and balance for adults in Summit and nearby Union and Morris county towns, written by a local walker.",
+  "anchor_judgments_body_sha256": "e5a131809b8e3586caf95ccdf47577b947b4a6558b07f53a9eab7b39958763ec",
+  "anchor_judgments": [
+    {
+      "anchor_text": "Hollow Brook Physical Therapy",
+      "target_url": "https://hollowbrookpt.example/",
+      "verdict": "YES",
+      "rationale": "Sentence points readers with recovery questions to a local practice; branded anchor fits the surrounding text.",
+      "session_id": "write-sonnet-high-b1",
+      "tool_use_id": "home-1"
+    }
+  ],
+  "claim_bindings": [],
+  "applied_ideas": [],
+  "session_id": "write-sonnet-high-b1",
+  "tool_use_id": "home-1",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "write-sonnet-high-b1",
+    "tool_use_id": "home-1",
+    "body_sha256": "e5a131809b8e3586caf95ccdf47577b947b4a6558b07f53a9eab7b39958763ec"
+  }
+}

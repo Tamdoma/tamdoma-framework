@@ -1,0 +1,66 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-summit-notes-2026-q4-r1-b1",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/seo/satellite-network/summit-notes-2026-q4/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/summit-notes-2026-q4/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/summit-notes-2026-q4/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/summit-notes-2026-q4/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-08-content-summit-notes-2026-q4-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-1/home",
+        "unit_type": "home",
+        "group": "site-1",
+        "path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/home.md",
+        "spec_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/home.json",
+        "evidence_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/home.json",
+        "output_path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/home.md"
+      },
+      {
+        "unit_id": "site-1/about",
+        "unit_type": "about",
+        "group": "site-1",
+        "path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/about.md",
+        "spec_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/about.json",
+        "evidence_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/about.json",
+        "output_path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/about.md"
+      },
+      {
+        "unit_id": "site-1/walking-back-after-a-knee-injury",
+        "unit_type": "blog_post",
+        "group": "site-1",
+        "path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/walking-back-after-a-knee-injury.md",
+        "spec_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/walking-back-after-a-knee-injury.json",
+        "evidence_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json",
+        "output_path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/walking-back-after-a-knee-injury.md"
+      },
+      {
+        "unit_id": "site-1/contact",
+        "unit_type": "contact",
+        "group": "site-1",
+        "path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/contact.md",
+        "spec_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/contact.json",
+        "evidence_path": "seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/contact.json",
+        "output_path": "/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/contact.md"
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief-u4/.temp/client-voice/satellite-writing-brief/write-sonnet-high/consumer",
+  "session_id": "f567a145-5577-42f7-b408-a1f4013b43b3",
+  "dispatch": {
+    "session_id": "f567a145-5577-42f7-b408-a1f4013b43b3",
+    "skill": "meta-batch-slot-6",
+    "handoff_path": ".spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json",
+    "tool_use_id": "toolu_018pkcKhikKQmXXUvFb9Pviw",
+    "agent_id": "ae8cbc4a7a8790fb2",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-satellite-writing-brief-u4--temp-client-voice-satellite-writing-brief-write-sonnet-high-consumer/f567a145-5577-42f7-b408-a1f4013b43b3/subagents/agent-ae8cbc4a7a8790fb2.jsonl",
+    "dispatched_at": "2026-10-08T13:06:00.756Z",
+    "stopped_at": "2026-10-08T13:08:10.965Z"
+  },
+  "tier_check": {
+    "pass": true,
+    "failure": null,
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  }
+}

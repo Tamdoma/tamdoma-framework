@@ -1,0 +1,27 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "about",
+  "meta_description": "About Summit Movement Notes: a local site on walking routes, injury recovery and balance for adults in Union and Morris counties, and how its writer researches each piece.",
+  "anchor_judgments_body_sha256": "2ae601e9637dc99f4fef0f77d65728d68f27e2427db0c6e7c0841089011e5e47",
+  "anchor_judgments": [
+    {
+      "anchor_text": "National Institute on Aging page on exercise and physical activity",
+      "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+      "verdict": "YES",
+      "rationale": "Anchor names the NIA exercise page and the sentence offers it as background reading on staying active.",
+      "session_id": "write-sonnet-high-b1",
+      "tool_use_id": "about-1"
+    }
+  ],
+  "claim_bindings": [],
+  "applied_ideas": [],
+  "session_id": "write-sonnet-high-b1",
+  "tool_use_id": "about-1",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "write-sonnet-high-b1",
+    "tool_use_id": "about-1",
+    "body_sha256": "2ae601e9637dc99f4fef0f77d65728d68f27e2427db0c6e7c0841089011e5e47"
+  }
+}
