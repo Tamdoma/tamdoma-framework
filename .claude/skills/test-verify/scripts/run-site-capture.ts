@@ -13,6 +13,7 @@ import {
   assertSiteDistRoot,
   captureFinishedSite,
   SiteCaptureHalt,
+  type CaptureManifest,
 } from "../../_shared/libraries/finished-site-review/site-capture";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import {
@@ -124,7 +125,7 @@ const main = async (): Promise<void> => {
   const browser: IsolatedBrowser | null = stub
     ? null
     : await launchIsolatedBrowser();
-  let manifest;
+  let manifest: CaptureManifest;
   try {
     manifest = await captureFinishedSite({
       distRoot: check.distRoot,
