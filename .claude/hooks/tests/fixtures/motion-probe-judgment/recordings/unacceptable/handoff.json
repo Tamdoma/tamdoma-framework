@@ -3,6 +3,6 @@
   "case": "unacceptable",
   "expected_verdict": "unacceptable",
   "skill": "proof-motion-judge",
-  "args": "motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json",
-  "prompt": "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop."
+  "args": "motion-judge.lane/unacceptable/unacceptable.html motion-judge.lane/unacceptable/unacceptable-map.json motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json",
+  "prompt": "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/unacceptable.html motion-judge.lane/unacceptable/unacceptable-map.json motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop."
 }

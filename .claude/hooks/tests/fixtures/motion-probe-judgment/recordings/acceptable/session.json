@@ -8,22 +8,22 @@
     "claude-sonnet-5-5",
     "--effort",
     "medium",
-    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json\". Then stop.",
+    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/acceptable/acceptable.html motion-judge.lane/acceptable/acceptable-map.json motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-motion-judge",
-  "session_id": "51928678-8ba1-424b-bfdf-9611909cd790",
+  "session_id": "13f7fab9-e92e-4a45-9a74-2d1e3801a613",
   "dispatches": [
     {
-      "session_id": "51928678-8ba1-424b-bfdf-9611909cd790",
+      "session_id": "13f7fab9-e92e-4a45-9a74-2d1e3801a613",
       "skill": "proof-motion-judge",
-      "handoff_path": "motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json",
-      "tool_use_id": "toolu_01B1G9NYymSwmVCGTKCyjY1t",
-      "agent_id": "ad4876b27da4ebd64",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-motion-judge/51928678-8ba1-424b-bfdf-9611909cd790/subagents/agent-ad4876b27da4ebd64.jsonl",
-      "dispatched_at": "2026-10-08T06:09:07.968Z",
-      "stopped_at": "2026-10-08T06:09:13.997Z"
+      "handoff_path": "motion-judge.lane/acceptable/acceptable.html motion-judge.lane/acceptable/acceptable-map.json motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json",
+      "tool_use_id": "toolu_01WX8t16NeCa5e7y2QJ68Kp2",
+      "agent_id": "a9c1d9d0c3a1fdef2",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-motion-judge/13f7fab9-e92e-4a45-9a74-2d1e3801a613/subagents/agent-a9c1d9d0c3a1fdef2.jsonl",
+      "dispatched_at": "2026-10-08T07:44:17.395Z",
+      "stopped_at": "2026-10-08T07:46:17.341Z"
     }
   ]
 }

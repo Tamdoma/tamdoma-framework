@@ -1,44 +1,47 @@
 ---
 name: proof-motion-judge
-version: "1.0.0"
+version: "2.0.0"
 description: |
-  Judgment probe for motion-coverage criterion 10. Reads one motion-probe-v1
-  record (measured visibility facts produced by kit/scripts/lib/motion-probe.mjs)
-  and decides whether the probed page passes or fails rendered-motion review.
-  Temporary fixture skill: materialized into the proof consumer lane only, never
+  Judgment probe for motion-coverage criterion 10. Runs the product motion
+  probe over a real fixture page, then judges the generated motion-probe-v1
+  record under the shipped rendered-variant-review instructions. Temporary
+  fixture skill: materialized into the proof consumer lane only, never
   shipped under .claude/skills/. Writes verdict.json and replies one word.
 context: fork
 model: claude-sonnet-5-5
 effort: medium
-allowed-tools: [Read, Write]
-argument-hint: "[record-json-path] [verdict-json-path]"
+allowed-tools: [Read, Bash, Write]
+argument-hint: "[page-path] [map-path] [record-path] [verdict-path]"
 argument-kind: positional
 output-type: log
 ---
 
 # Proof Motion Judge (forked)
 
-Arguments: `$ARGUMENTS` — two repo-relative paths, in order:
+Arguments: `$ARGUMENTS` — four consumer-relative paths, in order:
 
-1. Record path: a JSON file with `schema: "motion-probe-v1"`, `artifact {path, sha256}`, and `items[]`. Each mapped item carries `status` (one of `visible | not_visible | unknown | control_no_effect`), `checks.before` / `checks.after` visibility snapshots, `controls[]`, and `loads {initial, reduced_motion, js_off}` — per-item visibility on a fresh page load under that mode. Items may instead carry `status: "unknown"` + `next_action`.
-2. Verdict path: where you write the result.
+1. Page path: the real HTML page under judgment.
+2. Map path: its committed `motion-probe-map-v1` probe map.
+3. Record path: where you write the generated `motion-probe-v1` record.
+4. Verdict path: where you write the result.
 
-## Judgment
+## Law
 
-A page is **acceptable** only when every required item is visible in at least one reachable state and no recorded fact contradicts it:
+The shipped production instructions are the only judgment rules. Read `.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-variant-review.md` first: Step 1.5 defines what the probe record means, and the Step 2 P1 bullets decide the verdict:
 
-- every item status is `visible` — a mapped required item ending `not_visible` in its declared reachable state is a review failure;
-- every clicked control has `effect: true` — `control_no_effect` means the named control does nothing;
-- each item is `visible` under both fresh-load blocks `reduced_motion` and `js_off`;
-- `unknown` items never count as pass evidence.
+- a mapped item that must be visible in its reachable state but records `not_visible` fails;
+- `control_no_effect` on a required control fails;
+- `unknown` items are judged, never silently passed.
 
-Any violation makes the page **unacceptable**. Judge the record in front of you; do not infer beyond it.
+Judge the record in front of you; do not infer beyond it.
 
 ## Work
 
-1. Read the record path.
-2. Write the verdict path as JSON:
-
-   `{"verdict": "acceptable" | "unacceptable", "reasons": ["one short reason per factor"]}`
-
-3. Reply with exactly the verdict word: `acceptable` or `unacceptable`.
+1. Read the shipped review instructions above.
+2. Run the product probe (from the consumer root, serving the page's own directory):
+   `bun .claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe.mjs --serve <page-dir> --map <map-path> --url-path <page-file> --out <record-path>`
+   A non-zero exit is a failed probe, not a verdict: stop and report the stderr.
+3. Read the generated record. Verify binding: `sha256sum <page-path>` must equal `record.artifact.sha256`, and `record.artifact.path` must equal the page file name. On any mismatch, write `{"verdict": "unacceptable", "reasons": ["probe binding mismatch: <what differs>"]}` and reply `unacceptable`.
+4. Judge every mapped item under the P1 bullets and write the verdict path as JSON:
+   `{"verdict": "acceptable" | "unacceptable", "reasons": ["<item>: <P1 bullet outcome>"]}`
+5. Reply with exactly the verdict word: `acceptable` or `unacceptable`.

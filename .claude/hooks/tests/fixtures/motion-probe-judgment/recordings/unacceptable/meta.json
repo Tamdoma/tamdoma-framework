@@ -13,14 +13,17 @@
     "claude-sonnet-5-5",
     "--effort",
     "medium",
-    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop.",
+    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/unacceptable.html motion-judge.lane/unacceptable/unacceptable-map.json motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
-  "captured_at": "2026-10-08T06:09:31.833Z",
-  "session_id": "17048b36-6870-4b69-8c8c-3d46b15d6be8",
-  "leaf_revision": "1b8350c55931c7148b9f0e9ff7b790b10d45a02b",
+  "captured_at": "2026-10-08T07:48:19.138Z",
+  "session_id": "1984c6aa-1138-456d-8425-8e6984d42f38",
+  "leaf_revision": "ae8944b732a9a9471b4db0469059eb835e3e1a2b",
   "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-motion-judge",
+  "page": "motion-judge.lane/unacceptable/unacceptable.html",
+  "map": "motion-judge.lane/unacceptable/unacceptable-map.json",
+  "page_sha256": "9f0a284d1af4634b958bbd60f3fb5f368569c67c965b0e020436f2fc2ebab996",
   "record": "motion-judge.lane/unacceptable/record.json",
   "expected_verdict": "unacceptable"
 }

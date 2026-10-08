@@ -13,14 +13,17 @@
     "claude-sonnet-5-5",
     "--effort",
     "medium",
-    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json\". Then stop.",
+    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/acceptable/acceptable.html motion-judge.lane/acceptable/acceptable-map.json motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
-  "captured_at": "2026-10-08T06:09:14.984Z",
-  "session_id": "51928678-8ba1-424b-bfdf-9611909cd790",
-  "leaf_revision": "1b8350c55931c7148b9f0e9ff7b790b10d45a02b",
+  "captured_at": "2026-10-08T07:46:19.667Z",
+  "session_id": "13f7fab9-e92e-4a45-9a74-2d1e3801a613",
+  "leaf_revision": "ae8944b732a9a9471b4db0469059eb835e3e1a2b",
   "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-motion-judge",
+  "page": "motion-judge.lane/acceptable/acceptable.html",
+  "map": "motion-judge.lane/acceptable/acceptable-map.json",
+  "page_sha256": "0eebb509cc024f5a0c904e35ed03cf28493f51221481b1d1e2eabfbc160a2d3c",
   "record": "motion-judge.lane/acceptable/record.json",
   "expected_verdict": "acceptable"
 }

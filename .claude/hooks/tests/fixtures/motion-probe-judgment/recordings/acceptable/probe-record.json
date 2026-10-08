@@ -1,13 +1,13 @@
 {
   "schema": "motion-probe-v1",
   "artifact": {
-    "path": "variant-04-pricing.html",
-    "sha256": "8d2c4e6f0a1b3d5e7f9a1c3e5b7d9f0a2b4d6e8f0a2c4e6b8d0f1a3c5e7b9d0f2a"
+    "path": "acceptable.html",
+    "sha256": "0eebb509cc024f5a0c904e35ed03cf28493f51221481b1d1e2eabfbc160a2d3c"
   },
   "items": [
     {
-      "id": "hero-headline",
-      "source": "section:hero",
+      "id": "reviews-strip",
+      "source": "Neighbors on our work",
       "status": "visible",
       "checks": {
         "before": {
@@ -19,14 +19,14 @@
           "zero_scale": false,
           "hidden_ancestor": null,
           "rect": {
-            "w": 320,
-            "h": 60,
-            "top": 90,
-            "left": 20
+            "w": 345,
+            "h": 290.8125,
+            "top": 1960.8125,
+            "left": 0
           },
-          "in_viewport": true,
+          "in_viewport": false,
           "scroll_y": 0,
-          "visible": true
+          "visible": false
         },
         "after": {
           "found": true,
@@ -37,27 +37,27 @@
           "zero_scale": false,
           "hidden_ancestor": null,
           "rect": {
-            "w": 320,
-            "h": 60,
-            "top": 90,
-            "left": 20
+            "w": 345,
+            "h": 290.8125,
+            "top": 321.8125,
+            "left": 0
           },
           "in_viewport": true,
-          "scroll_y": 0,
+          "scroll_y": 1639,
           "visible": true
         }
       },
       "controls": [],
       "loads": {
-        "initial": "visible",
+        "initial": "not_visible",
         "reduced_motion": "visible",
         "js_off": "visible"
       }
     },
     {
-      "id": "pricing-table",
-      "source": "requirement:pricing-table-reachable",
-      "status": "not_visible",
+      "id": "quote-drawer",
+      "source": "More reviews and our warranty terms",
+      "status": "visible",
       "checks": {
         "before": {
           "found": true,
@@ -66,12 +66,12 @@
           "opacity_ok": true,
           "transform": null,
           "zero_scale": false,
-          "hidden_ancestor": "section#pricing-wrap[display:none]",
+          "hidden_ancestor": null,
           "rect": {
-            "w": 0,
-            "h": 0,
-            "top": 0,
-            "left": 0
+            "w": 287,
+            "h": 128,
+            "top": 2226.625,
+            "left": 29
           },
           "in_viewport": false,
           "scroll_y": 0,
@@ -79,37 +79,37 @@
         },
         "after": {
           "found": true,
-          "check_visibility": false,
+          "check_visibility": true,
           "opacity": "1",
           "opacity_ok": true,
           "transform": null,
           "zero_scale": false,
-          "hidden_ancestor": "section#pricing-wrap[display:none]",
+          "hidden_ancestor": null,
           "rect": {
-            "w": 0,
-            "h": 0,
-            "top": 0,
-            "left": 0
+            "w": 287,
+            "h": 128,
+            "top": 443.625,
+            "left": 29
           },
-          "in_viewport": false,
-          "scroll_y": 0,
-          "visible": false
+          "in_viewport": true,
+          "scroll_y": 1783,
+          "visible": true
         }
       },
       "controls": [
         {
-          "selector": "button#show-pricing",
+          "selector": "#faq-toggle",
           "kind": "toggle",
           "clicked": true,
           "effect": true,
-          "aria_expanded_before": "false",
-          "aria_expanded_after": "true"
+          "aria_expanded_before": null,
+          "aria_expanded_after": null
         }
       ],
       "loads": {
         "initial": "not_visible",
-        "reduced_motion": "not_visible",
-        "js_off": "not_visible"
+        "reduced_motion": "visible",
+        "js_off": "visible"
       }
     }
   ]

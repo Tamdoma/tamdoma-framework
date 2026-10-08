@@ -1,7 +1,7 @@
 {
   "verdict": "unacceptable",
   "reasons": [
-    "pricing-table status is not_visible in its declared reachable state (hidden by section#pricing-wrap display:none before and after)",
-    "pricing-table is not_visible on initial, reduced_motion, and js_off fresh loads"
+    "hero-headline: visible in initial state, passes",
+    "pricing-table: control_no_effect on required toggle #pricing-btn, table stays hidden (display:none), P1 fail"
   ]
 }

@@ -8,22 +8,22 @@
     "claude-sonnet-5-5",
     "--effort",
     "medium",
-    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop.",
+    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/unacceptable.html motion-judge.lane/unacceptable/unacceptable-map.json motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-motion-judge",
-  "session_id": "17048b36-6870-4b69-8c8c-3d46b15d6be8",
+  "session_id": "1984c6aa-1138-456d-8425-8e6984d42f38",
   "dispatches": [
     {
-      "session_id": "17048b36-6870-4b69-8c8c-3d46b15d6be8",
+      "session_id": "1984c6aa-1138-456d-8425-8e6984d42f38",
       "skill": "proof-motion-judge",
-      "handoff_path": "motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json",
-      "tool_use_id": "toolu_01D7SaEtYmKLod1JrqcEUGef",
-      "agent_id": "a7b1daf5857f836ac",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-motion-judge/17048b36-6870-4b69-8c8c-3d46b15d6be8/subagents/agent-a7b1daf5857f836ac.jsonl",
-      "dispatched_at": "2026-10-08T06:09:20.255Z",
-      "stopped_at": "2026-10-08T06:09:29.562Z"
+      "handoff_path": "motion-judge.lane/unacceptable/unacceptable.html motion-judge.lane/unacceptable/unacceptable-map.json motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json",
+      "tool_use_id": "toolu_01HiYrfM9qcxwRRJYAVhheoL",
+      "agent_id": "a31a790555392ac04",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-motion-judge/1984c6aa-1138-456d-8425-8e6984d42f38/subagents/agent-a31a790555392ac04.jsonl",
+      "dispatched_at": "2026-10-08T07:46:24.461Z",
+      "stopped_at": "2026-10-08T07:48:18.082Z"
     }
   ]
 }

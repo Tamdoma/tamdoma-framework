@@ -3,18 +3,23 @@
  * motion-probe-judgment recording driver (U3, criterion 10).
  *
  * Captures two real 'claude -p' sessions against the lane-dedicated trusted
- * consumer .temp/proof-34b/consumer-motion-judge. Each session dispatches the
+ * consumer .temp/proof-34b/consumer-motion-judge. Each session stages one
+ * real fixture page plus its committed probe map, then dispatches the
  * temporary probe skill proof-motion-judge (staged into the consumer's
- * .claude/skills/ only) on one fixture motion-probe-v1 record:
+ * .claude/skills/ only). The forked child reads the shipped
+ * rendered-variant-review probe/judge instructions, runs the product probe
+ * over the staged page, verifies artifact binding, and judges:
  *   recordings/acceptable/   - every required item reachable -> acceptable
  *   recordings/unacceptable/ - pricing-table never reachable -> unacceptable
- * The forked child reads the record, writes verdict.json, replies the verdict
- * word. Pattern copied from ../gate-route-binding/scripts/record-build-verify.ts.
+ * The child-generated probe record is copied back into each recording as
+ * probe-record.json, so page bytes, probe evidence, and verdict stay bound.
+ * Pattern copied from ../gate-route-binding/scripts/record-build-verify.ts.
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/motion-probe-judgment/scripts/record.ts
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
@@ -37,10 +42,10 @@ const LANE_REL = 'motion-judge.lane';
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
-interface Case { name: 'acceptable' | 'unacceptable'; record: string; verdict: 'acceptable' | 'unacceptable' }
+interface Case { name: 'acceptable' | 'unacceptable'; page: string; map: string; verdict: 'acceptable' | 'unacceptable' }
 const CASES: Case[] = [
-  { name: 'acceptable', record: 'acceptable-record.json', verdict: 'acceptable' },
-  { name: 'unacceptable', record: 'unacceptable-record.json', verdict: 'unacceptable' },
+  { name: 'acceptable', page: 'acceptable.html', map: 'acceptable-map.json', verdict: 'acceptable' },
+  { name: 'unacceptable', page: 'unacceptable.html', map: 'unacceptable-map.json', verdict: 'unacceptable' },
 ];
 
 function fail(msg: string): never {
@@ -107,9 +112,10 @@ function syncConsumer(): void {
   }
 }
 
-// Stage the probe skill and the fixture records into the consumer lane. The
-// skill lives only here and in the fixture; it is never shipped under the
-// repo's .claude/skills/.
+// Stage the probe skill and the real fixture pages plus their committed
+// probe maps into the consumer lane. The skill lives only here and in the
+// fixture; it is never shipped under the repo's .claude/skills/. Probe
+// records are generated inside the lane by the judging child, never staged.
 function stageLane(): void {
   const skillDest = path.join(CONSUMER, '.claude', 'skills', SKILL_NAME);
   fs.rmSync(skillDest, { recursive: true, force: true });
@@ -118,7 +124,9 @@ function stageLane(): void {
   for (const c of CASES) {
     const dir = path.join(CONSUMER, LANE_REL, c.name);
     fs.mkdirSync(dir, { recursive: true });
-    fs.copyFileSync(path.join(FIXTURE, 'records', c.record), path.join(dir, 'record.json'));
+    fs.copyFileSync(path.join(FIXTURE, 'pages', c.page), path.join(dir, c.page));
+    fs.copyFileSync(path.join(FIXTURE, 'maps', c.map), path.join(dir, c.map));
+    fs.rmSync(path.join(dir, 'record.json'), { force: true });
     fs.rmSync(path.join(dir, 'verdict.json'), { force: true });
   }
 }
@@ -151,9 +159,11 @@ async function runCase(c: Case): Promise<void> {
 
   // Skill args are consumer-relative: the forked child resolves them against
   // the consumer root.
+  const pageRel = LANE_REL + '/' + c.name + '/' + c.page;
+  const mapRel = LANE_REL + '/' + c.name + '/' + c.map;
   const recordRel = LANE_REL + '/' + c.name + '/record.json';
   const verdictRel = LANE_REL + '/' + c.name + '/verdict.json';
-  const args = recordRel + ' ' + verdictRel;
+  const args = pageRel + ' ' + mapRel + ' ' + recordRel + ' ' + verdictRel;
   const prompt = 'Invoke the Skill tool with skill "' + SKILL_NAME + '" and args "' + args + '". Then stop.';
   writeJson(path.join(rec, 'handoff.json'), {
     $schema: 'motion-judge-prompt-v1',
@@ -192,6 +202,10 @@ async function runCase(c: Case): Promise<void> {
   }
   writeJson(path.join(rec, 'verdict.json'), verdict);
 
+  const laneRecord = path.join(CONSUMER, recordRel);
+  if (!fs.existsSync(laneRecord)) fail('child ran no probe: missing ' + laneRecord);
+  copyFileInto(laneRecord, path.join(rec, 'probe-record.json'));
+
   const entries = fs.readFileSync(dispatch.child_transcript_path, 'utf8')
     .split('\n').filter((line) => line.trim() !== '')
     .map((line) => JSON.parse(line) as { type?: string; message?: { model?: string } });
@@ -208,10 +222,23 @@ async function runCase(c: Case): Promise<void> {
     session_id: session.session_id,
     leaf_revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
     consumer: CONSUMER,
+    page: pageRel,
+    map: mapRel,
+    page_sha256: createHash('sha256').update(fs.readFileSync(path.join(CONSUMER, pageRel))).digest('hex'),
     record: recordRel,
     expected_verdict: c.verdict,
   });
   console.log('record-motion-judge: ' + c.name + ' judged ' + verdict.verdict + ' (session ' + session.session_id + ')');
+  fs.writeFileSync(path.join(rec, 'README.md'),
+    '# ' + c.name + ' judgment recording\n\n' +
+    'Real `claude -p` session judging the committed page `pages/' + c.page + '`\n' +
+    'under the shipped rendered-variant-review probe/judge instructions. The\n' +
+    'child ran the product probe over the staged page+map, verified artifact\n' +
+    'binding, and wrote `verdict.json` (' + c.verdict + ').\n\n' +
+    '- `probe-record.json`: the child-generated motion-probe-v1 record.\n' +
+    '- `child-transcript.jsonl`: forked skill transcript, verbatim.\n' +
+    '- `meta.json`: model, argv, captured_at, leaf_revision, page sha.\n\n' +
+    'Re-record wholesale via `scripts/record.ts`; never hand-patch.\n');
 }
 
 async function main(): Promise<void> {

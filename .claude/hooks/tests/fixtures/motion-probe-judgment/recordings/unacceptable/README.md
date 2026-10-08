@@ -1,19 +1,12 @@
-# unacceptable recording
+# unacceptable judgment recording
 
-One real `claude -p` session: a Sonnet 5.5 forked child ran
-`proof-motion-judge` on the never-reachable-item record (`records/unacceptable-record.json`) and wrote `verdict.json`.
-Captured by `../../scripts/record.ts` into the lane consumer
-`.temp/proof-34b/consumer-motion-judge`; see ../README.md for the full
-contract.
+Real `claude -p` session judging the committed page `pages/unacceptable.html`
+under the shipped rendered-variant-review probe/judge instructions. The
+child ran the product probe over the staged page+map, verified artifact
+binding, and wrote `verdict.json` (unacceptable).
 
-- `handoff.json` — prompt record (skill, args, verbatim prompt, expected verdict)
-- `session.json` — launcher receipt (argv, session id, dispatch)
-- `child-transcript.jsonl` — forked child transcript, verbatim copy
-- `verdict.json` — the child's written judgment
-- `meta.json` — model, child models, argv, captured_at, leaf_revision, consumer
+- `probe-record.json`: the child-generated motion-probe-v1 record.
+- `child-transcript.jsonl`: forked skill transcript, verbatim.
+- `meta.json`: model, argv, captured_at, leaf_revision, page sha.
 
-## Recapture
-
-    bun .claude/hooks/tests/fixtures/motion-probe-judgment/scripts/record.ts
-
-Rewrites both recording dirs atomically.
+Re-record wholesale via `scripts/record.ts`; never hand-patch.
