@@ -55,6 +55,7 @@ const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const COPY_DIR_REL = WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT;
 const CAMPAIGN_BRIEF_REL = '.spec/shared/business/campaigns/brief.md';
+const BUSINESS_INFO_REL = '.spec/shared/business/business/info.md';
 const NEUTRAL_APPROVAL = 'operator, 2026-10-08, approved neutral draft for fixture run';
 
 // Blueprint phase order: project-init 0, info-gathering 1, copy-prep 2, copy-execution 3, copy-verify 4.
@@ -252,8 +253,9 @@ function verifyHandoff(caseName: CaseName, executionHandoffRel: string, prepHand
     inputs: {
       phase_handoff_path: abs(executionHandoffRel),
       previous_phase_handoff_path: abs(prepHandoffRel),
+      proper_noun_evidence_path: abs(BUSINESS_INFO_REL),
     },
-    verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path'],
+    verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path'],
     outputs: { log_path: abs(logRel) },
   };
 }
