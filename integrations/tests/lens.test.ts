@@ -2157,6 +2157,33 @@ describe('lens upload', () => {
     expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(0);
   });
 
+  test('a failed second upload batch leaves the partial mirror unresolved and prunes nothing', async () => {
+    const dir: string = makeTempDir();
+    for (let index: number = 0; index < 201; index += 1) {
+      fs.writeFileSync(path.join(dir, `design-${String(index).padStart(3, '0')}.html`), '<html>design</html>');
+    }
+    const remote: Set<string> = new Set(['stale.html']);
+    const mirror: (url: string, init?: RequestInit) => Response = mirrorHandler(remote);
+    let batches: number = 0;
+    const requests: RecordedUploadRequest[] = mockMockupsFetch((url, init) => {
+      if (init?.method === 'POST') {
+        batches += 1;
+        if (batches === 2) {
+          return lensErrorResponse(413, 'UPLOAD_TOO_LARGE', 'second batch rejected');
+        }
+      }
+      return mirror(url, init);
+    });
+
+    await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }))).rejects.toThrow('UPLOAD_TOO_LARGE');
+    expect(batches).toBe(2);
+    expect(requests.filter((request: RecordedUploadRequest): boolean => request.method === 'DELETE')).toHaveLength(0);
+    expect(remote.has('stale.html')).toBe(true);
+    expect(remote.size).toBe(201);
+    expect(remote.has('design-000.html')).toBe(true);
+    expect(remote.has('design-200.html')).toBe(false);
+  });
+
   test('fails loudly when the remote-after set does not equal the local set', async () => {
     const dir = makeTempDir();
     writeUploadFixture(dir);
