@@ -495,6 +495,7 @@ describe('kind adapters: rendered-review requires a schema-valid performed revie
   test('pass and negative judgments complete with their findings', () => {
     const dir = scenarioDir('rr');
     const reviewFile = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
+    writeFile(path.join(dir, 'out', 'site-b', '08-review', 'capture', 'manifest.json'), 'peer');
     writeSiteReview(reviewFile, 'pass', sha('peer'));
     const manifest = writeManifest(dir, [{ unit_id: 'site-a', path: 'site-a/08-review/site-review.json' }]);
     const handoff = writeHandoff(dir, {
@@ -520,5 +521,35 @@ describe('kind adapters: rendered-review requires a schema-valid performed revie
     expect(negative.disposition).toBe('complete');
     expect(negative.evidence.findings).toEqual(['peer similarity failed']);
     expect(unitStatus(dir, { unit_id: 'site-a' })).toBe('complete');
+  });
+});
+
+describe('criterion 6: evaluator freshness checks live compared-peer captures', () => {
+  test.each(['changed', 'missing'])('a %s peer capture voids the review and prevents stale certification', (change: string) => {
+    const dir: string = scenarioDir('peer-' + change);
+    const reviewFile: string = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
+    const peerFile: string = path.join(dir, 'out', 'site-b', '08-review', 'capture', 'manifest.json');
+    writeFile(peerFile, 'peer');
+    writeSiteReview(reviewFile, 'pass', sha('peer'));
+    const units: UnitSpec[] = [{ unit_id: 'site-a', path: 'site-a/08-review/site-review.json' }];
+    const manifest: string = writeManifest(dir, units);
+    const handoff: string = writeHandoff(dir, {
+      id: 'peer-r1-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
+      unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
+    });
+    const log: string = writeLog(dir, 'test-rendered-satellite-batch', [
+      { unit_id: 'site-a', result: 'done', outputs: [reviewFile] },
+    ], 'peer.md');
+    expect(evaluateAttempt(handoff, log)[0].disposition).toBe('complete');
+    expect(unitStatus(dir, { unit_id: 'site-a' })).toBe('complete');
+    if (change === 'changed') fs.appendFileSync(peerFile, ' ');
+    else fs.unlinkSync(peerFile);
+    expect(unitStatus(dir, { unit_id: 'site-a' })).toBe('pending');
+    expect([...unfinishedUnits(dir, { blueprint: 'test-blueprint', output_dir: dir + '/out', units })]).toEqual(['site-a']);
+    const retry: string = writeHandoff(dir, {
+      id: 'peer-r2-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
+      unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
+    });
+    expect(evaluateAttempt(retry, log)[0].disposition).toBe('unresolved');
   });
 });
