@@ -629,6 +629,25 @@ describe('stage 5: candidate-binding function check', () => {
       { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
   });
 
+  test('separate unnumbered price destinations cannot certify pairing', () => {
+    const inventory = buildInventory([{ id: 'prices', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: {
+        header: { ref: 'prices#table-row-1' },
+        repair: { ref: 'prices#table-row-2.service' }, repairPrice: { ref: 'prices#table-row-3.price' },
+        replace: { ref: 'prices#table-row-3.service' }, replacePrice: { ref: 'prices#table-row-2.price' },
+      }, shown: ['repair', 'repairPrice', 'replace', 'replacePrice'],
+    };
+    expect(checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    expect(checkBinding({ consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: { table: { ref: 'prices' } }, shown: ['table'] }, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
   test('separate step props without declared positions cannot certify order', () => {
     const inventory = buildInventory([{ id: 'steps', markdown: '1. Isolate power\n2. Replace fuse' }]);
     const props: ComponentProps = loadComponentProps('interface Props { first:string; second:string; }') as ComponentProps;
