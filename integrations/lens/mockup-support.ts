@@ -44,11 +44,18 @@ export async function fetchLensSchema(baseUrl: string, basePath: string): Promis
     throw new LensSchemaDiscoveryError(url, response.status, text.slice(0, 200));
   }
   const body = parsed as Record<string, unknown>;
+  if (typeof body.name !== 'string' || typeof body.apiVersion !== 'string' || typeof body.openapi !== 'string') {
+    throw new LensSchemaDiscoveryError(url, response.status, text.slice(0, 200));
+  }
   if (!body.mockupContentTypes || typeof body.mockupContentTypes !== 'object' || Array.isArray(body.mockupContentTypes)) {
     throw new LensSchemaDiscoveryError(url, response.status, text.slice(0, 200));
   }
+  if (Object.values(body.mockupContentTypes).some((mime: unknown): boolean => typeof mime !== 'string')) {
+    throw new LensSchemaDiscoveryError(url, response.status, text.slice(0, 200));
+  }
   const limits = body.limits as Record<string, unknown> | undefined;
-  if (!limits || typeof limits.mockupMaxFileBytes !== 'number') {
+  if (!limits || typeof limits !== 'object' || Array.isArray(limits) ||
+      typeof limits.mockupMaxFileBytes !== 'number' || !Number.isFinite(limits.mockupMaxFileBytes)) {
     throw new LensSchemaDiscoveryError(url, response.status, text.slice(0, 200));
   }
   return parsed as LensSchemaBody;
