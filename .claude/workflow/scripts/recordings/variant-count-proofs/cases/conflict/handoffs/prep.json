@@ -1,0 +1,38 @@
+{
+  "$schema": "handoff-v1",
+  "id": "conflict-prep",
+  "mode": "blueprint",
+  "skill": "design-create-mockup",
+  "blueprint": "local-business-website",
+  "phase": "mockups-prep",
+  "scope": "prep",
+  "objective": "Plan the homepage variants for vcb (conflict walk).",
+  "inputs": {
+    "master_handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/conflict-prep.json",
+    "client_direction": "The bakehouse is warm and unfussy. Keep the order-online CTA visible.",
+    "pages": [
+      "homepage"
+    ],
+    "content_path": "/.spec/workspaces/vcb/deliverables/writing/pages/vcb/",
+    "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "design_system_path": "/.spec/workspaces/vcb/deliverables/design/systems/vcb/",
+    "brand_assets_path": "/.spec/workspaces/vcb/context/design/vcb/brand/",
+    "variant_count": 1,
+    "supplied_briefs": [
+      "/.spec/workspaces/vcb/context/design/vcb/supplied/conflict-brief.md"
+    ]
+  },
+  "verified_inputs": [
+    "master_handoff_path",
+    "content_path",
+    "output_path",
+    "design_system_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "log_path": "/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-conflict-prep.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
