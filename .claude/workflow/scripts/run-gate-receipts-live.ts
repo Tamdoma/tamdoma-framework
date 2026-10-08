@@ -26,6 +26,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
@@ -363,7 +364,10 @@ async function main(): Promise<void> {
 
   const root = defaultRoot();
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-  const consumerBase = path.join(root, '.temp', 'gate-run-receipts-live', head);
+  // Consumers live under TMPDIR, not the worktree's .temp: the git-archive
+  // clone carries its own biome.json, which the repo lint flags as a nested
+  // root configuration.
+  const consumerBase = path.join(process.env.TMPDIR ?? os.tmpdir(), 'gate-run-receipts-live', head);
   const consumer: ReplayConsumer = await createReplayConsumer(consumerBase);
 
   // The session inherits process.env; consumer.env carries the stripped set.
