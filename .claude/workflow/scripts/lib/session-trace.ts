@@ -162,6 +162,7 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
       throw new Error('session-trace: pretool capture missing tool_use_id: ' + pretoolPath);
     }
     const posttoolPath = path.join(captureDir, 'posttool-' + toolUseId + '.json');
+    await waitForCapture(posttoolPath);
     if (!fs.existsSync(posttoolPath)) {
       throw new Error('session-trace: missing posttool capture ' + posttoolPath);
     }

@@ -352,11 +352,16 @@ async function dispatchSkill(skill: string, handoffRel: string, label: string): 
   };
 }
 
-function archiveTranscript(record: SessionRecord, destAbs: string, name: string): string | undefined {
+async function archiveTranscript(record: SessionRecord, destAbs: string, name: string): Promise<string | undefined> {
   const dispatch = record.dispatches[0];
   if (dispatch === undefined) return undefined;
   const src = dispatch.child_transcript_path;
-  if (!fs.existsSync(src)) return undefined;
+  // The daemon reports the transcript path before the file is flushed.
+  const deadline = Date.now() + 30_000;
+  while (!fs.existsSync(src)) {
+    if (Date.now() > deadline) return undefined;
+    await Bun.sleep(200);
+  }
   const rel = `transcripts/${name}.jsonl`;
   fs.mkdirSync(path.dirname(destAbs), { recursive: true });
   fs.copyFileSync(src, path.join(destAbs, `${name}.jsonl`));
@@ -378,7 +383,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   // Phase 1: variant-planner.
   const prep = await dispatchSkill('design-create-mockup', handoffs.prepRel, 'prep');
   sessions.push(prep.evidence);
-  const prepTranscript = archiveTranscript(prep.record, path.join(caseDirAbs, 'transcripts'), 'prep-child');
+  const prepTranscript = await archiveTranscript(prep.record, path.join(caseDirAbs, 'transcripts'), 'prep-child');
   for (const t of [prepTranscript]) {
     if (t !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, t))) childModels.add(m);
   }
@@ -416,7 +421,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
     batchHandoffAbs.push(batchAbs);
     const batch = await dispatchSkill('design-variant-batch', rel, 'batch ' + batchAbs);
     sessions.push(batch.evidence);
-    const t = archiveTranscript(batch.record, path.join(caseDirAbs, 'transcripts'), 'batch-' + path.basename(batchAbs, '.json'));
+    const t = await archiveTranscript(batch.record, path.join(caseDirAbs, 'transcripts'), 'batch-' + path.basename(batchAbs, '.json'));
     if (t !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, t))) childModels.add(m);
   }
   const batchDir = path.join(caseDirAbs, 'handoffs');
@@ -426,19 +431,19 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   // Phase 3: finalize.
   const fin = await dispatchSkill('design-create-mockup', handoffs.finalizeRel, 'finalize');
   sessions.push(fin.evidence);
-  const finT = archiveTranscript(fin.record, path.join(caseDirAbs, 'transcripts'), 'finalize-child');
+  const finT = await archiveTranscript(fin.record, path.join(caseDirAbs, 'transcripts'), 'finalize-child');
   if (finT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, finT))) childModels.add(m);
 
   // Phase 4: content coverage.
   const cov = await dispatchSkill('test-verify', handoffs.coverageRel, 'coverage');
   sessions.push(cov.evidence);
-  const covT = archiveTranscript(cov.record, path.join(caseDirAbs, 'transcripts'), 'coverage-child');
+  const covT = await archiveTranscript(cov.record, path.join(caseDirAbs, 'transcripts'), 'coverage-child');
   if (covT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, covT))) childModels.add(m);
 
   // Phase 5: rendered review.
   const rev = await dispatchSkill('test-audit-design-impeccable', handoffs.reviewRel, 'review');
   sessions.push(rev.evidence);
-  const revT = archiveTranscript(rev.record, path.join(caseDirAbs, 'transcripts'), 'review-child');
+  const revT = await archiveTranscript(rev.record, path.join(caseDirAbs, 'transcripts'), 'review-child');
   if (revT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, revT))) childModels.add(m);
 
   // Artifact inventory + snapshots.
@@ -498,7 +503,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
   // Record a selection so the post-edit refresh has something to rewrite.
   const sel = Bun.spawnSync(
     ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', `/${MOCKUP_REL}`,
-      '--words', 'recorded selection for the targeted proof', '--variants-dir', `/${OUT_REL}`],
+      '--words', 'recorded selection for the targeted proof', '--variants-dir', OUT_REL],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
   if (sel.exitCode !== 0) throw new Error('targeted: selection write failed: ' + sel.stderr.toString());
@@ -518,7 +523,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
   });
 
   const session = await dispatchSkill('design-create-mockup', handoffRel, 'targeted');
-  const t = archiveTranscript(session.record, path.join(caseDirAbs, 'transcripts'), 'targeted-child');
+  const t = await archiveTranscript(session.record, path.join(caseDirAbs, 'transcripts'), 'targeted-child');
   const models = t !== undefined ? childTranscriptModels(path.join(caseDirAbs, t)) : [];
 
   const after = fs.readFileSync(mockupAbs, 'utf8');
@@ -528,7 +533,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
   // Post-edit obligation: refresh selection identity through the guarded writer.
   const reSel = Bun.spawnSync(
     ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', `/${MOCKUP_REL}`,
-      '--words', 'post-edit refresh of the recorded selection', '--variants-dir', `/${OUT_REL}`],
+      '--words', 'post-edit refresh of the recorded selection', '--variants-dir', OUT_REL],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
   if (reSel.exitCode !== 0) throw new Error('targeted: selection refresh failed: ' + reSel.stderr.toString());
