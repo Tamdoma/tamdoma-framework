@@ -38,9 +38,9 @@ inputs:
   - key: prior_audit_path
     type: path
     description: Prior audit path for comparison (optional)
-  - key: analytics_config_path
+  - key: dist_root
     type: path
-    description: Analytics config path used by validation/security-audit to read security.csp_hints when analytics is in scope
+    description: Published build root whose `_headers`/`csp-policy.json` hold the compiled policy of the build identity (codebase mode)
   variants:
   - when:
       scope: setup
@@ -112,7 +112,7 @@ Invoke during Validation Mode (Step V6) of test-audit-technical-seo.
 |-------|------|----------|-------------|
 | `target_url` | string | Yes | URL or path to audit |
 | `mode` | string | Yes | "live-site" or "codebase" |
-| `analytics_config_path` | string | No | Path to analytics-config.yaml when analytics is in scope |
+| `dist_root` | path | No | Published build root for the effective CSP policy check (codebase mode) |
 
 ## Process
 
@@ -146,27 +146,23 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 - Check middleware/headers code
 - Check meta tags for CSP
 
-**Analytics CSP Completeness Check:**
-- Applies in both live-site and codebase modes after the CSP is located from the live response header, server config, middleware/headers code, or meta tag.
-- When analytics is in scope, read `security.csp_hints` from `analytics_config_path`; in codebase mode, if no path is provided, locate `analytics-config.yaml` in the audited project.
-- Compare each `security.csp_hints` directive against the located CSP. An origin is allowed when it appears in that directive, or when the directive is absent and the origin appears in `default-src`.
-- Emit a blocking High finding when an analytics CSP hint origin is missing from the emitted CSP. Name each missing directive and origin.
-- Emit a distinct blocking High finding when analytics is in scope but the analytics config or `security.csp_hints` oracle cannot be found or parsed. Do not emit this finding for a no-analytics audit with no oracle expected.
+**Effective CSP Policy Check:**
+- Applies in both modes. The effective policy is every enforced CSP: all served `Content-Security-Policy` header policies (a comma-joined header value is a policy list) plus each `<meta http-equiv="Content-Security-Policy">` on the page. A request blocked by any enforced policy is a finding.
+- Codebase mode: run the effective-policy CLI over the published build identity:
+  ```bash
+  bun .claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts --built --dist-root <published build root> --base-url <site origin>
+  ```
+  Resolve the published build root from `dist_root`, else from `.build-published.json` `built_root` in the audited project; resolve the site origin from `.build-published.json` `site` or the project's configured production URL. Exit 0 is clean, exit 1 prints findings JSON, exit 2 is a usage/parse error (a missing or non-directory dist root is a named error).
+- Live-site mode: collect the external request URLs each page makes (script/link/img/iframe/media/embed/object sources, form actions, inline style attributes and `<style>` blocks, CSS `url()`/`@import`) and evaluate each against the served header and meta policies on the CSP3 fallback chains (`script-src-elem` → `script-src` → `default-src`, `style-src-elem`/`style-src-attr` → `style-src` → `default-src`, `img-src`/`font-src`/`media-src`/`frame-src`/`object-src`/`connect-src` → `default-src`, `form-action` alone; the first directive present in a policy governs). A capture file (`{ "routes": [{ "path", "status", "headers", "body" }] }`) can be replayed with `--served --capture <file.json> [--base-url <site origin>]`.
+- Each finding names route, request URL, request kind, governing directive, and policy source (`header` or `meta`).
 
-**Analytics CSP Completeness Findings:**
+**Effective CSP Policy Findings:**
 
 | Finding | Severity | Required When |
 |---------|----------|---------------|
-| Missing analytics CSP origin | High | Any `security.csp_hints` origin is absent from the named directive and from `default-src` fallback |
-| Missing analytics CSP oracle | High | `analytics_config_path` is provided, or analytics config is discoverable/enabled, but `security.csp_hints` cannot be read |
-
-**Analytics CSP Completeness Fixtures:**
-
-| Fixture | Oracle | Located CSP | Expected Result |
-|---------|--------|-------------|-----------------|
-| missing required origin | `connect_src: [self, https://region1.google-analytics.com]` | `default-src 'self'; connect-src 'self' https://www.google-analytics.com` | High: missing `https://region1.google-analytics.com` in `connect-src` |
-| complete named directives | `img_src: [self, https://www.googletagmanager.com]`; `style_src: [self, https://www.googletagmanager.com]`; `frame_src: [self, https://www.googletagmanager.com]` | `default-src 'self'; img-src 'self' https://www.googletagmanager.com; style-src 'self' https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com` | No analytics CSP completeness finding |
-| default-src fallback | `connect_src: [self, https://region1.google-analytics.com]` | `default-src 'self' https://region1.google-analytics.com` | No analytics CSP completeness finding because `connect-src` is absent and `default-src` permits the origin |
+| Blocked request | High | A page request URL falls outside the sources of its governing directive in any enforced policy; names route, request URL, request kind, directive, policy source |
+| Review-only origin in production policy | High | A Lens review origin (`https://lens.tamdoma.ai` or the `*.workers.dev` review origins) appears in any directive of a production header or meta policy; names the origin and directive |
+| No published build to check | Medium | Codebase mode and neither `dist_root` nor `.build-published.json` `built_root` is available |
 
 ### HTTP Status Code Analysis
 

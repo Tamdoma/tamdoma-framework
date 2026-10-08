@@ -12,9 +12,9 @@ inputs:
     - key: prior_meta_mapping
       type: path
       description: "Prior meta mapping path; read only when supplied (V9)."
-    - key: analytics_config_path
+    - key: dist_root
       type: path
-      description: "Analytics config path; passed through only when supplied (V6)."
+      description: "Published build root holding the compiled CSP identity; passed to validation/security-audit only when supplied (V6)."
 outputs:
   - key: audit_report
     type: path
@@ -74,7 +74,7 @@ Verify hreflang tags, language targeting, regional content.
 
 See: `libraries/security-technical-guide.md`
 
-Check HTTPS, security headers, HTTP status codes, redirect chains. When `validation/security-audit` is selected, pass `handoff.inputs.analytics_config_path` through with `target_url` so analytics-in-scope audits can read `security.csp_hints`.
+Check HTTPS, security headers, HTTP status codes, redirect chains. When `validation/security-audit` is selected, pass `handoff.inputs.dist_root` through with `target_url` so codebase audits can run the effective CSP policy check over the published build identity.
 
 ### V7. Mobile Indexing Analysis
 
