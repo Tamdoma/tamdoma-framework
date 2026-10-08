@@ -1,7 +1,7 @@
 ---
 name: prep/compute-batch-assignments
 parent_skill: dev-build-astro
-version: "1.1.0"
+version: "1.1.1"
 description: |
   Generates _batch-assignments.yaml for the page assembly phase.
   Reads the page manifest, verifies all components exist (phase gate),
@@ -106,6 +106,8 @@ bun .claude/skills/_shared/scripts/inject-schema-facts.ts [schema_recommendation
 ```
 
 The injector prints `{ "<route>": schema_facts }` for every planned route. Attach each route's result as a `schema_facts` key on the matching unit row (per-unit key, passed through to `work.items`), where a unit's route is its manifest unit's URL route (the unit's page path projected to a route: `src/pages/index.astro` → `/`, `src/pages/[path].astro` → `/[path]/`).
+
+Persist those matching unit IDs as the manifest's top-level `schema_unit_ids` array, independently of the attached facts. `batch-lane.ts create` and `fit` refuse `SCHEMA_FACTS_MISSING:<unit_id>` if an expected unit or its facts are absent. Unplanned units are not included in this array.
 
 HALT conditions:
 - `HALT: SCHEMA_FACTS_MISSING:<route-or-unit>` when the plan binds a route that no page unit covers, or a bound unit's route gets no facts entry in the injector output.

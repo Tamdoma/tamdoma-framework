@@ -452,9 +452,9 @@ async function workerStage(): Promise<void> {
       '      ' + JSON.stringify(facts[rawRoute]).replace(/\n/g, '\n      '),
     ].join('\n'));
   }
-  const manifest = 'blueprint: schema-spine-test\nskill: dev-build-astro\nstatus: in_progress\noutput_dir: /' + siteRel + '\nunits:\n' + rows.join('\n') + '\n';
-  writeText(path.join(CONSUMER, SPINE_TMP, 'manifest.yaml'), manifest);
   const ids = planned.sort().map((r) => ROUTE_UNIT[r.endsWith('/') || r === '/' ? r : r + '/'].unit);
+  const manifest = 'blueprint: schema-spine-test\nskill: dev-build-astro\nstatus: in_progress\noutput_dir: /' + siteRel + '\nschema_unit_ids: [' + ids.join(', ') + ']\nunits:\n' + rows.join('\n') + '\n';
+  writeText(path.join(CONSUMER, SPINE_TMP, 'manifest.yaml'), manifest);
   writeText(path.join(CONSUMER, SPINE_TMP, '_batch-assignments.yaml'),
     'config:\n  units_per_agent_per_round: 8\nbatches:\n  - batch_id: 1\n    unit_ids: [' + ids.join(', ') + ']\n');
 

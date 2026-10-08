@@ -239,6 +239,19 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
   const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
 
   validatePartition(units, batches, cap, outdirRel);
+  if (manifest.schema_unit_ids !== undefined) {
+    if (!Array.isArray(manifest.schema_unit_ids) ||
+        !manifest.schema_unit_ids.every((id: unknown) => typeof id === 'string')) {
+      fail('manifest schema_unit_ids must be an array of unit IDs');
+    }
+    const unitsById: Map<string, Unit> = new Map(units.map((unit) => [jqRender(unit.unit_id), unit]));
+    for (const id of manifest.schema_unit_ids as string[]) {
+      const unit: Unit | undefined = unitsById.get(id);
+      if (unit === undefined || unit.schema_facts === undefined || unit.schema_facts === null) {
+        fail('SCHEMA_FACTS_MISSING:' + id);
+      }
+    }
+  }
 
   const emitted = batches
     .filter((b) => batchType === undefined || b.batch_type === batchType)
