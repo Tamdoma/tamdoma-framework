@@ -12,7 +12,8 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
-import { buildTriageProblems } from '../../hooks/infrastructure/residue-triage';
+import { buildTriageProblems, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import type { HookStateData } from '../../hooks/infrastructure/hook-state-core';
 import { hardBreakKey, hardBreakProblem } from '../../hooks/infrastructure/hook-state-core';
 
 const SOURCE_ROOT = process.cwd();
@@ -187,4 +188,19 @@ test('usage and schema errors exit 1', () => {
   const bad = writeFile('bad.json', '{"not":"an array"}');
   const answers = writeFile('answers.txt', 'x: fix\n');
   expect(runCli(['--report', bad, '--answers', answers]).status).toBe(1);
+});
+
+test('B-F5: a fix answer revokes the earlier CLI acceptance', () => {
+  const { problems } = seedProblems();
+  const report: string = writeFile('report.json', JSON.stringify(problems));
+  const id: string = problems[0].problem_id;
+  const answers: string = writeFile('answers.txt', `${id}: good enough\n`);
+  expect(runCli(['--report', report, '--answers', answers]).status).toBe(0);
+  fs.writeFileSync(answers, `${id}: fix\n`);
+  const run: ReturnType<typeof runCli> = runCli(['--report', report, '--answers', answers]);
+  expect(run.status).toBe(0);
+  expect(JSON.parse(run.stdout).routed).toEqual([id]);
+  const state: HookStateData = readState() as HookStateData;
+  expect(residueDisposition(state, id).status).toBe('fix');
+  expect(state.residue_acceptances?.[id]).toBeUndefined();
 });
