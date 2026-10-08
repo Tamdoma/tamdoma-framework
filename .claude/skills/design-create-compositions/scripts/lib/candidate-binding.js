@@ -356,13 +356,8 @@ function resolveRefTargets(ref, inventory) {
   const sourceUnits = inventory.units.filter((unit) => unit.source_ref === source);
   const withRowParts = (resolved) => {
     const ids = new Set(resolved.units.map((unit) => unit.id));
-    for (const unit of sourceUnits) {
-      if (unit.kind === 'table-row-part' && ids.has(unit.container)) {
-        resolved.units.push(unit);
-        ids.add(unit.id);
-      }
-    }
-    return resolved;
+    return { ...resolved, units: [...resolved.units, ...sourceUnits.filter((unit) =>
+      unit.kind === 'table-row-part' && ids.has(unit.container) && !ids.has(unit.id))] };
   };
   if (frag === null) return withRowParts({ units: sourceUnits, missing: sourceUnits.length === 0 });
   const exact = sourceUnits.filter((unit) => unit.localId === frag || unit.slug === frag);
