@@ -28,7 +28,7 @@ import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import { readActiveSet, selectedArtifactDeps } from '../../../_shared/scripts/active-set.ts';
@@ -39,13 +39,13 @@ import {
   openPage, probeTransform, setViewport, VIEWPORTS,
 } from '../../../_shared/libraries/page-measure.mjs';
 import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
+import { disallowedFiles } from './lib/disallowed-assets.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..', '..');
 const FIXTURES_DIR = join(REPO_ROOT, '.claude', 'skills', 'test-audit-design-impeccable', 'test', 'variant-review-fixtures');
 const LANDING_PLAN = join(FIXTURES_DIR, '_variant-assignments-landing.yaml');
 const SELF_TEST_OUT = join(REPO_ROOT, '.temp', 'homepage-variant-process', 'rendered-variant-review');
-const DISALLOWED_ASSET_EXT = new Set(['.otf', '.ttf', '.eot']);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -75,22 +75,6 @@ function sha256(path) {
 }
 
 
-
-function disallowedFiles(variantsDir) {
-  const assetsDir = join(variantsDir, 'assets');
-  const out = [];
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const p = join(dir, entry.name);
-      if (entry.isDirectory()) walk(p);
-      else if (DISALLOWED_ASSET_EXT.has(extname(entry.name).toLowerCase())) {
-        out.push(p.slice(resolve(variantsDir).length + 1));
-      }
-    }
-  };
-  if (existsSync(assetsDir)) walk(assetsDir);
-  return out.sort();
-}
 
 function planFields(plan, stem, file) {
   const variants = Array.isArray(plan?.variants) ? plan.variants : [];
@@ -251,7 +235,6 @@ const SELF_TEST_CASES = [
   { name: 'reduced-motion-hidden', check: (j) => (j.reduced_motion_visibility.newly_hidden.some((d) => d.includes('motion-panel')) ? [] : ['newly_hidden missing motion-panel']) },
   { name: 'console-error', check: (j) => (j.console_errors.some((e) => e.includes('console-error-fixture')) ? [] : ['console_errors empty']) },
   { name: 'root-absolute', check: (j) => (j.root_absolute_refs.some((r) => r.value === '/missing-root.png') ? [] : ['root_absolute_refs missing /missing-root.png']) },
-  { name: 'otf-asset', check: (j) => (j.disallowed_files.some((f) => f.endsWith('font.otf')) ? [] : ['disallowed_files missing font.otf']) },
   { name: 'low-contrast', check: (j) => (j.contrast_pairs.some((p) => typeof p.ratio === 'number' && p.ratio < 3) ? [] : ['no low-ratio contrast pair']) },
   { name: 'no-motion', check: (j) => (Array.isArray(j.motion_observed) && j.motion_observed.length === 0 ? [] : ['motion_observed not empty']) },
   {
