@@ -86,7 +86,6 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 
 ## Future Improvements
 
-- Banned-word override path.
 - Dilutor freshness window.
 - Retention policy for audit history.
 - Nested config namespace migration.
