@@ -9,6 +9,7 @@ import * as nodePath from 'node:path';
 import { load } from 'js-yaml';
 import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
 import { deriveUnitMode } from './check-batch-reads';
+import { REPAIR_OWNERS } from './gate-repairs';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
@@ -27,6 +28,9 @@ export type BuildResult =
   | { status: 'fail'; reason: string };
 
 const fail = (reason: string): BuildResult => ({ status: 'fail', reason });
+
+const isRecordLike = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
 type Frontmatter = {
   kit?: { quickref?: string; contracts?: string };
   libraries?: { required?: { path: string }[] };
@@ -74,6 +78,7 @@ type HandoffData = {
   scope?: string;
   route?: string;
   work?: { items?: HandoffItem[] };
+  inputs?: Record<string, unknown>;
   subject_identity?: SubjectIdentityEntry[];
 };
 
@@ -189,6 +194,10 @@ export const buildContext = (args: {
     for (const item of items) {
       if (deriveUnitMode(item) === 'repair') {
         const kind: unknown = item.repair?.kind;
+        const owner = typeof kind === 'string' ? REPAIR_OWNERS[kind] : undefined;
+        if (owner !== undefined && owner.skill !== skillName) {
+          return fail(`cross-owner-write: unit ${item.unit_id ?? '<unknown>'} kind ${kind} is owned by ${owner.skill}${owner.route === null ? '' : '/' + owner.route}, not ${skillName}`);
+        }
         if (typeof kind !== 'string' || !batch.repairs?.[kind]) {
           return fail(`batch-unmapped-repair-kind: unit ${item.unit_id ?? '<unknown>'} kind ${typeof kind === 'string' ? kind : '<missing>'} not in batch.repairs`);
         }
@@ -208,6 +217,18 @@ export const buildContext = (args: {
     routeName = resolved;
     const route = routeName === null ? undefined : routes[routeName];
     if (fm.routes && routeName !== null && !(routeName in fm.routes)) return fail(`route ${routeName} not declared in ${skillName} routes:`);
+    const repairInput: unknown = handoff.inputs?.repair;
+    if (isRecordLike(repairInput)) {
+      const kind: unknown = repairInput.kind;
+      const owner = typeof kind === 'string' ? REPAIR_OWNERS[kind] : undefined;
+      const here = `${skillName}/${routeName}`;
+      if (owner === undefined) {
+        return fail(`cross-owner-write: kind ${typeof kind === 'string' ? kind : '<missing>'} has no registered owner for ${here}`);
+      }
+      if (owner.skill !== skillName || owner.route !== routeName) {
+        return fail(`cross-owner-write: kind ${kind} is owned by ${owner.skill}${owner.route === null ? '' : '/' + owner.route}, not ${here}`);
+      }
+    }
     selected.push(...(route ?? []));
   }
 
