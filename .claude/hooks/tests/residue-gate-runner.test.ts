@@ -9,7 +9,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { spawnSync } from 'child_process';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache } from '../infrastructure/paths';
@@ -20,6 +21,7 @@ import {
   readHookState
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
+import type { HookStateData } from '../infrastructure/hook-state-core';
 import { completeDispatch, recordLeftoverProblems, recordRunnerUnknown } from '../posttool/skill-completion';
 import { readTriageProblems, recordAnswer, residueDisposition } from '../infrastructure/residue-triage';
 import { readHookState } from '../infrastructure/hook-state';
@@ -307,6 +309,72 @@ describe('residue gate runner', () => {
     expect(readTriageProblems().length).toBe(0);
     expect(state.skill_dispatches?.[dispatch.window_key]?.failure_evidence).toMatch(/verification gate failed/);
     expect(Object.keys(state.gate_runs ?? {}).length).toBe(1);
+  });
+
+  test('selection at the finding write boundary leaves no retired checker problem', () => {
+    const workspaceDir: string = path.join(project.root, '.spec/workspaces/race');
+    const rootState: string = path.join(project.root, '.spec/orchestrator/state.md');
+    const priorState: Buffer | null = fs.existsSync(rootState) ? fs.readFileSync(rootState) : null;
+    const variantsRel: string = '.spec/workspaces/race/deliverables/design/mockups/site';
+    const variantsDir: string = path.join(project.root, variantsRel);
+    const hookState: string = path.join(workspaceDir, 'orchestrator/.hook-state.json');
+    fs.mkdirSync(path.dirname(rootState), { recursive: true });
+    fs.mkdirSync(path.dirname(hookState), { recursive: true });
+    fs.mkdirSync(variantsDir, { recursive: true });
+    fs.writeFileSync(rootState, '---\nworkspace: race\n---\n');
+    fs.writeFileSync(path.join(workspaceDir, 'orchestrator/state.md'), '---\nmode: blueprint\nblueprint: local-business-website\nphase: mockups\nworkflow_state: phase_active\nselection_log: []\n---\n');
+    for (const variant of ['a', 'b']) {
+      fs.writeFileSync(path.join(variantsDir, 'variant-' + variant + '.html'), '<html><body>' + variant + '</body></html>');
+    }
+    fs.writeFileSync(path.join(variantsDir, '_variant-assignments.yaml'), 'variants:\n  - id: a\n    path: variant-a.html\n  - id: b\n    path: variant-b.html\n');
+    resetWorkspaceCache();
+    writeScript('race-fail.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'race-fail', type: 'script', script: 'scripts/race-fail.ts', blocking: true }]);
+    const dispatch: SkillDispatch = seedDispatch('selection-race');
+    const handoff: ParsedHandoff = {
+      ...directHandoff(dispatch.log_path),
+      phase: 'mockups',
+      work: { items: [{ unit_id: 'a', output_path: variantsRel + '/variant-a.html' }] }
+    };
+    const handoffAbs: string = path.join(project.root, dispatch.handoff_path);
+    fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+    fs.writeFileSync(handoffAbs, JSON.stringify(handoff));
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const unlink: typeof fs.unlinkSync = fs.unlinkSync;
+    let selected: boolean = false;
+    let selectionStatus: number | null = null;
+    let selectionError: string = '';
+    const release = spyOn(fs, 'unlinkSync').mockImplementation((file: fs.PathLike): void => {
+      unlink(file);
+      if (String(file) !== hookState + '.lock' || selected) return;
+      const state: HookStateData = JSON.parse(fs.readFileSync(hookState, 'utf8'));
+      if (!Object.values(state.pending_verification_gates ?? {}).some((gate) => gate.gateId === 'race-fail')) return;
+      selected = true;
+      const result = spawnSync('bun', [path.join(SOURCE_ROOT, '.claude/workflow/scripts/select-mockup.ts'),
+        'select', 'variant-b.html', '--words', 'take B', '--variants-dir', variantsDir], {
+        cwd: project.root, env: process.env, encoding: 'utf8', timeout: 30000
+      });
+      selectionStatus = result.status;
+      selectionError = result.stderr;
+    });
+    try {
+      completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+      expect(selected).toBe(true);
+      expect(selectionStatus, selectionError).toBe(0);
+      const state: HookStateData = readHookState(true);
+      expect(state.pending_verification_gates ?? {}).toEqual({});
+      expect(state.triage_problems ?? {}).toEqual({});
+      expect(state.residue_acceptances ?? {}).toEqual({});
+      expect(state.retired_signals?.map((signal) => signal.kind)).toEqual(['verification']);
+      expect(state.skill_dispatches?.[dispatch.window_key]?.failure_evidence).toMatch(/verification gate failed/);
+      expect(Object.keys(state.gate_runs ?? {}).length).toBe(1);
+    } finally {
+      release.mockRestore();
+      if (priorState === null) fs.rmSync(rootState);
+      else fs.writeFileSync(rootState, priorState);
+      fs.rmSync(workspaceDir, { recursive: true, force: true });
+      resetWorkspaceCache();
+    }
   });
 
   test('recordRunnerUnknown records one unknown problem', () => {
