@@ -6951,3 +6951,80 @@ describe('handoff-schema-write-destination', () => {
     ).toBe(true);
   });
 });
+
+describe('handoff-business-paths-admission', () => {
+  const BP_SKILL = 'test-business-paths-fixture';
+  const BP_DECLARED = '/.spec/shared/business/voc/research.md';
+  const BP_DIR = path.join(repoRoot(), '.claude', 'skills', BP_SKILL);
+
+  beforeAll(() => {
+    fs.mkdirSync(BP_DIR, { recursive: true });
+    fs.writeFileSync(path.join(BP_DIR, 'SKILL.md'), `---
+name: ${BP_SKILL}
+version: "1.0.0"
+description: Temporary business_paths admission fixture skill.
+argument-kind: handoff
+output-type: log
+produces:
+  - key: research
+    output_path_pattern: "${BP_DECLARED}"
+    format: markdown
+    description: Declared business file
+---
+
+# Business Paths Fixture
+`, 'utf8');
+    invalidateSkillRegistryCache();
+  });
+
+  afterAll(() => {
+    fs.rmSync(BP_DIR, { recursive: true, force: true });
+    invalidateSkillRegistryCache();
+  });
+
+  function businessPathErrors(businessPaths: unknown): string[] {
+    const result = validateHandoffSchema(
+      {
+        $schema: 'handoff-v1',
+        id: 'business-paths-admission-fixture',
+        skill: BP_SKILL,
+        mode: 'direct',
+        objective: 'Validate business_paths admission.',
+        inputs: {},
+        outputs: { log_path: '.spec/writing/logs/business-paths-fixture/log.md', business_paths: businessPaths },
+        user_confirmation: { proceed: true }
+      },
+      BP_SKILL
+    );
+    return result.errors.filter((error: string) => error.startsWith('handoff-business-path-'));
+  }
+
+  const CASES: Array<{ name: string; businessPaths: unknown; prefix: string | null }> = [
+    { name: 'declared file', businessPaths: [BP_DECLARED], prefix: null },
+    { name: 'undeclared file', businessPaths: ['/.spec/shared/business/voc/other.md'], prefix: 'handoff-business-path-undeclared:' },
+    { name: 'from-client file', businessPaths: ['/.spec/shared/business/from-client/x.md'], prefix: 'handoff-business-path-invalid:' },
+    { name: 'business root', businessPaths: ['/.spec/shared/business/'], prefix: 'handoff-business-path-invalid:' },
+    { name: 'directory', businessPaths: ['/.spec/shared/business/voc/'], prefix: 'handoff-business-path-invalid:' },
+    { name: 'non-string entry', businessPaths: [42], prefix: 'handoff-business-path-invalid:' },
+    { name: 'non-array value', businessPaths: BP_DECLARED, prefix: 'handoff-business-path-invalid:' }
+  ];
+
+  for (const { name, businessPaths, prefix } of CASES) {
+    test(`business_paths ${name}`, () => {
+      const errors = businessPathErrors(businessPaths);
+      if (prefix === null) {
+        expect(errors).toEqual([]);
+        return;
+      }
+      expect(errors.length, JSON.stringify(errors)).toBe(1);
+      expect(errors[0].startsWith(prefix), errors[0]).toBe(true);
+    });
+  }
+
+  test('undeclared error names index, path and skill', () => {
+    const errors = businessPathErrors([BP_DECLARED, '/.spec/shared/business/voc/other.md']);
+    expect(errors).toEqual([
+      `handoff-business-path-undeclared: outputs.business_paths[1] /.spec/shared/business/voc/other.md is not in ${BP_SKILL} produces`
+    ]);
+  });
+});
