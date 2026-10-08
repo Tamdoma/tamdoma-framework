@@ -7,8 +7,10 @@ import * as path from 'node:path';
 
 // Follows .claude/hooks/tests/phase-advance-replays.test.ts isolation: a TEMP_ROOT
 // posing as the repo (CLAUDE_PROJECT_DIR) with its own spec root. No live .spec
-// mutation; the previous cwd is restored in afterAll.
+// mutation; the previous cwd, env and repo-root cache are restored in afterAll.
 const SOURCE_ROOT = process.cwd();
+const PREVIOUS_PROJECT_DIR = process.env.CLAUDE_PROJECT_DIR;
+const PREVIOUS_SPEC_ROOT = process.env.TAMDOMA_TEST_SPEC_ROOT;
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'content-batch-phase-close-'));
 const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
 process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
@@ -16,6 +18,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 
 const { readHookState } = require('../../../hooks/infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../../../hooks/infrastructure/paths');
+const { resetRepoRootCache } = require('../../_shared/libraries/repo-paths') as typeof import('../../_shared/libraries/repo-paths');
 const { parseWorkspaceStateSnapshot } = require('../../../hooks/infrastructure/phase-actor');
 const { evaluateAttempt } = require('../../_shared/scripts/unit-outcomes') as typeof import('../../_shared/scripts/unit-outcomes');
 
@@ -152,6 +155,11 @@ beforeAll(() => {
 
 afterAll(() => {
   process.chdir(previousCwd);
+  if (PREVIOUS_PROJECT_DIR === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+  else process.env.CLAUDE_PROJECT_DIR = PREVIOUS_PROJECT_DIR;
+  if (PREVIOUS_SPEC_ROOT === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+  else process.env.TAMDOMA_TEST_SPEC_ROOT = PREVIOUS_SPEC_ROOT;
+  resetRepoRootCache();
   resetWorkspaceCache();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 });
