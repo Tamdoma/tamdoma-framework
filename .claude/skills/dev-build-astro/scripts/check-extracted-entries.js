@@ -4,7 +4,7 @@
  *
  * Usage:
  *   check-extracted-entries.js --data <page-data.json|dir> --writer <dir>
- *     --writer-manifest <yaml> --composition <composition.json>
+ *     --writer-manifest <yaml> --composition <composition.json|dir>
  *     --component-map <json> --manifest <yaml> --log <md>
  *     [--asset-root <dir>] [--ia <md>]
  *
@@ -30,6 +30,10 @@
  * units[] (read via the shared log-facts reader, body ignored), yields a
  * missing-unit finding — never a self-certified pass. A missing log file
  * reports every unit missing; a malformed log halts INVALID_INPUT.
+ *
+ * --composition accepts one composition file (template families) or a
+ * directory holding <unit_id>.json per unit (custom pages, mirroring the
+ * production custom/[slug].json layout).
  *
  * Prints one line per finding:
  *   <unit_id> <consumer_id> <kind> <source_ref> <producer>
@@ -387,6 +391,15 @@ function auditCoverage(mySources, unitsById, direct, siblingDirect, brokenTarget
   return gaps;
 }
 
+function compositionSections(compositionPath) {
+  const composition = readJson(compositionPath, 'composition');
+  const sections = composition.contentArea && Array.isArray(composition.contentArea.sections)
+    ? composition.contentArea.sections
+    : (Array.isArray(composition.sections) ? composition.sections : []);
+  if (sections.length === 0) halt('INVALID_INPUT', compositionPath + ': no sections');
+  return { composition, sections };
+}
+
 // ---------------------------------------------------------------------------
 
 function main() {
@@ -399,7 +412,9 @@ function main() {
   const dataDir = dataStat.isDirectory() ? args.data : path.dirname(args.data);
   const singleFile = dataStat.isDirectory() ? null : path.resolve(args.data);
 
-  const composition = readJson(args.composition, 'composition');
+  const compositionStat = fs.existsSync(args.composition) ? fs.statSync(args.composition) : null;
+  if (!compositionStat) halt('INVALID_INPUT', '--composition not found: ' + args.composition);
+  const compositionDir = compositionStat.isDirectory() ? args.composition : null;
   const componentMap = readJson(args['component-map'], 'component-map');
   const dispatchManifest = readYaml(args.manifest, 'manifest');
   const writerManifest = readYaml(args['writer-manifest'], 'writer-manifest');
@@ -407,11 +422,6 @@ function main() {
   const components = componentMap && typeof componentMap === 'object' && componentMap.components
     ? componentMap.components
     : (componentMap || {});
-
-  const sections = composition.contentArea && Array.isArray(composition.contentArea.sections)
-    ? composition.contentArea.sections
-    : (Array.isArray(composition.sections) ? composition.sections : []);
-  if (sections.length === 0) halt('INVALID_INPUT', args.composition + ': no sections');
 
   const manifestUnits = Array.isArray(dispatchManifest.units) ? dispatchManifest.units : [];
   if (manifestUnits.length === 0) halt('INVALID_INPUT', args.manifest + ': no units');
@@ -439,14 +449,14 @@ function main() {
     }
   }
 
-  const normalizedSections = sections.map((section, index) => {
+  const normalizeSections = (sections, compositionPath) => sections.map((section, index) => {
     let normalized = null;
     let cons = null;
     try {
       normalized = normalizeContentAuthority(section);
       cons = consumerId(section, normalized);
     } catch (error) {
-      halt('INVALID_INPUT', args.composition + ' section order=' +
+      halt('INVALID_INPUT', compositionPath + ' section order=' +
         (section.order !== undefined ? section.order : index + 1) + ': ' + error.message);
     }
     const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
@@ -477,6 +487,15 @@ function main() {
   });
 
   for (const unit of manifestUnits) {
+    const compositionPath = compositionDir !== null
+      ? path.join(compositionDir, unit.unit_id + '.json')
+      : args.composition;
+    if (compositionDir !== null && !fs.existsSync(compositionPath)) {
+      halt('INVALID_INPUT', compositionPath + ': no composition for unit ' + unit.unit_id);
+    }
+    const unitComposition = compositionSections(compositionPath);
+    const composition = unitComposition.composition;
+    const normalizedSections = normalizeSections(unitComposition.sections, compositionPath);
     const writerUnit = writerById.get(unit.unit_id);
     if (!writerUnit || typeof writerUnit.path !== 'string') {
       halt('INVALID_INPUT', args['writer-manifest'] + ': no path for unit ' + unit.unit_id);

@@ -4,6 +4,7 @@
  *
  * Each case dir under test/check-extracted-entries/ holds literal inputs:
  *   fixture.json       — description + runs[] ({data, log, expectStatus, expectIncludes, expectCount})
+ *                        + optional "composition" (file or dir, default composition.json)
  *   writer/            — writer deliverable markdown
  *   writer-manifest.yaml, manifest.yaml, log.md (+ per-run log overrides)
  *   composition.json   — sections with binding {consumer_id, sources, component, shown};
@@ -33,6 +34,7 @@ interface FixtureRun {
 interface Fixture {
   description: string;
   runs: FixtureRun[];
+  composition?: string;
 }
 
 function assert(condition: boolean, message: string): void {
@@ -60,7 +62,7 @@ for (const name of cases) {
           '--data', join(root, run.data),
           '--writer', join(root, 'writer'),
           '--writer-manifest', join(root, 'writer-manifest.yaml'),
-          '--composition', join(root, 'composition.json'),
+          '--composition', join(root, fixture.composition ?? 'composition.json'),
           '--component-map', join(root, 'component-map.json'),
           '--manifest', join(root, 'manifest.yaml'),
           '--log', join(root, run.log),
