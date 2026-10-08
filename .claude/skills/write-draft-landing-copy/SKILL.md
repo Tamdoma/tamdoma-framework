@@ -89,7 +89,7 @@ Write landing page copy for one campaign offer in the client's own voice, using 
 1. **Voice.** Read `/.spec/shared/business/brand/approved-copy.md` whole first, then `/.spec/shared/business/brand/voice.md` whole. Approved copy wins on tone. A line marked exact wording is used word for word when used. The approval line at the top of each file names the approver, date and scope. Newer owner direction supersedes older. Intake forms never count as approved.
 2. **Customer words.** Use customers' own words only from sourced quotes in the business records (testimonials, research), as recorded.
 3. **Voice-of-customer method.** Follow Joanna Wiebe's voice-of-customer method. Learn how customers describe the problem, the outcome they want, what they tried, what made them act and what held them back. Let those words shape the headline, proof and objections.
-4. **Page job.** Sell the campaign's one offer to its one audience and ask for the one CTA action from the handoff.
+4. **Page job.** Sell the campaign's one offer to its one audience and ask for the one CTA action from the handoff. The headline, benefits and proof promise only what this offer delivers. An approved line or customer quote about the client's other services keeps its meaning: use it as what the client does, never as what this offer gives.
 5. **Facts from records.** Every number, name, price, result and claim comes from the business records or the handoff. No record, no claim.
 6. **Clear sentences.** Write sentences a busy reader understands on first pass.
 
