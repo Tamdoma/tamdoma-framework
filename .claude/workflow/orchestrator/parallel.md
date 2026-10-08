@@ -184,6 +184,8 @@ Gate phases (verify, audit, quality-check) write `repairs.json` in the output di
 2. `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` writes handoffs whose units carry `repair: {kind, items}` plus passthrough keys such as `spec_path`. Pass the gate run's own handoff path as `<gate-handoff>`: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs, and a malformed envelope fails `REPAIRS_ENVELOPE_INVALID:<field>` naming the field.
 3. The batch skill's `!` lines inject the parent skill's `targeted/<kind>.md` subroutine only when a unit carries that repair kind. Each `targeted/<kind>.md` reads the existing artifact plus its contract and changes only the flagged parts.
 
+A gate whose `repairs_with` names a direct-dispatch owner instead of a batch skill repairs without batch-lane: the parent resolves the gate run's directory (`bun .claude/skills/_shared/scripts/gate-repairs.ts run-dir <gate-handoff>`), reads only that run's `repairs.json`, and builds one direct handoff per repair with parent-injected inputs. The foundation component check (`development-foundation-component-verify`, owner dev-build-astro route `apply-change`) is the first such lane: each component finding becomes a direct apply-change handoff carrying `output_path`, `project_name` and the `repair` object copied from the finding. Acceptance is a fresh run of the same check with `repairs: []`, closed via `advance-phase.ts --from <phase> --gate-handoff <path>` like any repairs gate.
+
 ### Completion Checkpoint
 
 ```

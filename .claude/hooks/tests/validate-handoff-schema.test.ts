@@ -1550,6 +1550,8 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/plugin-dependency-setup:component_map',
     'dev-build-astro/phases/team-data-integration:component_map',
     'dev-build-astro/phases/whole-skill-default:component_map',
+    // foundation-check-split: component-check finding carried by the parent-built apply-change handoff.
+    'dev-build-astro/targeted/apply-change:repair',
     'dev-build-astro/targeted/failing-checks:component_map',
     'dev-build-astro/targeted/missing-fields:component_map',
     'dev-build-astro:component_map',

@@ -458,10 +458,10 @@ afterAll(() => {
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep']
+      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep']
     });
     expect(result.allowed, 'Recorded skip of the intermediate slots should allow the jump').toBe(true);
-    expect(result.message, 'Allow message should name the recorded skip').toContain('development-foundation-verify');
+    expect(result.message, 'Allow message should name the recorded skip').toContain('development-foundation-data-verify');
   });
 
   test('9. Multi-slot skip blocked naming the uncovered phase when skippedPhases is empty', () => {
@@ -477,7 +477,7 @@ afterAll(() => {
     });
     expect(result.allowed, 'Empty skippedPhases must not cover the intermediate slot').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
-    expect(result.message, 'Block message should name the uncovered phase').toContain('development-foundation-verify');
+    expect(result.message, 'Block message should name the uncovered phase').toContain('development-foundation-data-verify');
   });
 
   test('10. Adjacent move allowed when the current phase is listed in skippedPhases', () => {
@@ -503,7 +503,7 @@ afterAll(() => {
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep']
+      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep']
     });
     expect(result.allowed, 'Covering only the intermediate slots must not allow the jump').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
@@ -520,7 +520,7 @@ afterAll(() => {
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep', 'wireframing']
+      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep', 'wireframing']
     });
     expect(result.allowed, 'A stale listed name outside the required set must not block').toBe(true);
   });

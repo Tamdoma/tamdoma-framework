@@ -475,6 +475,66 @@ test('batch repair unit with unmapped kind halts naming code and unit id', () =>
   expect(r.stderr.includes('r1'), `stderr should name the unit id: ${r.stderr}`).toBeTruthy();
 });
 
+test('batch repair unit with cross-owner kind halts naming the owner', () => {
+  const handoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'r1', unit_type: 'page', spec_path: '/s2.yaml', path: '/b.md', output_path: '/o2.md', repair: { kind: 'component', items: ['Header'] } },
+      ],
+    },
+  });
+  const r = run(['dev-extract-batch', handoff]);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('cross-owner-write'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('kind component is owned by dev-build-astro/apply-change, not dev-extract-batch'), `stderr should name both owners: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('r1'), `stderr should name the unit id: ${r.stderr}`).toBeTruthy();
+});
+
+test('batch repair unit with owned kind builds', () => {
+  const handoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'r1', unit_type: 'page', spec_path: '/s2.yaml', path: '/b.md', context_paths: ['/c.md'], output_path: '/o2.md', repair: { kind: 'missing_fields', items: ['title'] } },
+      ],
+    },
+  });
+  const r = run(['dev-extract-batch', handoff]);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  expect(sectionTitles(r.stdout).includes('## Subroutine: targeted/missing-fields'), `missing repair subroutine: ${sectionTitles(r.stdout).join(', ')}`).toBeTruthy();
+});
+
+test('apply-change handoff with cross-owner repair kind is refused', () => {
+  const handoff = writeHandoff({
+    objective: 'test',
+    inputs: { repair: { kind: 'missing_fields', path: 'src/data/x.json', identifier: 'x', missing_behavior: 'title', facts: [] } },
+  });
+  const r = run(['dev-build-astro', handoff, 'apply-change']);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('cross-owner-write'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('kind missing_fields is owned by dev-extract-batch, not dev-build-astro/apply-change'), `stderr should name both owners: ${r.stderr}`).toBeTruthy();
+});
+
+test('apply-change handoff with unknown repair kind is refused', () => {
+  const handoff = writeHandoff({
+    objective: 'test',
+    inputs: { repair: { kind: 'not_a_kind', path: 'x' } },
+  });
+  const r = run(['dev-build-astro', handoff, 'apply-change']);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('cross-owner-write'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('not_a_kind'), `stderr should name the kind: ${r.stderr}`).toBeTruthy();
+});
+
+test('apply-change handoff with owned repair kind builds', () => {
+  const handoff = writeHandoff({
+    objective: 'test',
+    inputs: { repair: { kind: 'component', path: 'src/components/Header.astro', identifier: 'Header', missing_behavior: 'nav markers', facts: ['data-nav-panel-type'] } },
+  });
+  const r = run(['dev-build-astro', handoff, 'apply-change']);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  expect(sectionTitles(r.stdout).includes('## Subroutine: targeted/apply-change'), 'missing targeted subroutine').toBeTruthy();
+});
+
 test('batch unit missing a per-mode reads key halts naming code, unit, mode, key', () => {
   const handoff = writeHandoff({
     work: {

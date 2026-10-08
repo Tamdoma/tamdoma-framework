@@ -63,3 +63,12 @@ Repairs mapping (route `development-foundation-verify`):
 | instantiated nav component source lacking `data-nav-panel-type` or `data-nav-panel-label` | `unmappable` | the missing marker name and the component file missing it |
 
 Every FAIL finding here is unmappable: component files and nav markers are not extraction-batch units on the foundation route. Record each with `kind: unmappable`; emit exits 1 with the finding named, the blocked verdict stands, and no repairs file is written.
+
+Repairs mapping (route `development-foundation-component-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| referenced component file missing or duplicated ambiguously | `component` | missing behavior first, then facts |
+| instantiated nav component source lacking `data-nav-panel-type` or `data-nav-panel-label` | `component` | missing behavior first, then facts |
+
+Every FAIL finding here carries kind `component`: `unit_id` is the component identifier, `path` is the project-relative component file, `items[0]` is the missing behavior and the remaining items are facts, with `identifier`, `missing_behavior` and `facts` passed through. Findings `output_dir` is the Astro project root. The parent dispatches each finding to dev-build-astro `apply-change` per the repair lane; acceptance is a fresh run of this check with `repairs: []`.

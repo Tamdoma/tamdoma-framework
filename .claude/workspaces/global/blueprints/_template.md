@@ -86,10 +86,16 @@ phases:
     skill: dev-build-astro
     scope: data-extraction-finalize
     route: data-extraction-finalize
-  - name: development-foundation-verify
+  - name: development-foundation-data-verify
     skill: test-verify
     scope: foundation
-    route: foundation
+    route: foundation-data
+    repairs_with: dev-extract-batch
+  - name: development-foundation-component-verify
+    skill: test-verify
+    scope: foundation
+    route: foundation-component
+    repairs_with: dev-build-astro
   - name: development-page-assembly-prep
     skill: dev-build-astro
     scope: page-assembly-prep

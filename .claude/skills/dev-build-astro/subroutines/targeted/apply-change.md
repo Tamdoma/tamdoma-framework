@@ -14,6 +14,10 @@ inputs:
     - key: project_name
       type: string
       description: "Project identifier"
+  optional:
+    - key: repair
+      type: object
+      description: "Component-check repair {kind, path, identifier, missing_behavior, facts} copied from the component run's repairs.json entry. When present, kind must be owned by this route; prose-only dispatches omit it."
 outputs:
   - key: affected_files
     type: array
@@ -35,6 +39,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 - Use `output_path` as the Astro project root.
 - Use `project_name` as the project identifier for logs and reporting.
+- When handoff inputs carry `repair`, it is the authoritative finding: `repair.path` (relative to `output_path`) is the file to change, `repair.missing_behavior` plus `repair.facts` scope the edit. Change only that.
 - Load the parent `dev-build-astro` libraries and `_principles/principles-dev.md`.
 - Preserve component-first architecture, data separation, Svelte-only islands, and the parent project's style.
 

@@ -120,12 +120,18 @@ phases:
     checkpoint: false
     scope: data-extraction-finalize
     route: data-extraction-finalize
-  - name: development-foundation-verify
+  - name: development-foundation-data-verify
     skill: test-verify
     checkpoint: false
     scope: foundation
-    route: foundation
+    route: foundation-data
     repairs_with: dev-extract-batch
+  - name: development-foundation-component-verify
+    skill: test-verify
+    checkpoint: false
+    scope: foundation
+    route: foundation-component
+    repairs_with: dev-build-astro
   - name: development-page-assembly-prep
     skill: dev-build-astro
     checkpoint: false
@@ -323,7 +329,7 @@ ORCHESTRATOR
 
 Every skill phase receives deterministic deliverable verification before the orchestrator advances. This blueprint also inserts explicit `test-verify` phases after copy execution, after mockup generation, after the split Astro foundation work, and after rendered page assembly so coverage failures surface before later checkpoints. Each design phase is followed by a `test-audit-design-impeccable` phase so anti-AI design findings block before the next design handoff.
 
-- **Explicit verification phases:** `copy-verify`, `design-system-impeccable-audit`, `mockups-content-verify`, `mockups-impeccable-audit`, `design-components-impeccable-audit`, `composition-maps-impeccable-audit`, `development-foundation-verify`, `development-render-verify`
+- **Explicit verification phases:** `copy-verify`, `design-system-impeccable-audit`, `mockups-content-verify`, `mockups-impeccable-audit`, `design-components-impeccable-audit`, `composition-maps-impeccable-audit`, `development-foundation-data-verify`, `development-foundation-component-verify`, `development-render-verify`
 - **Hook-only verification:** prep, analytics planning, analytics preflight, and execution phases without an adjacent `test-verify`
 - **Excluded from adjacent verification phases:** `project-init`, `info-gathering`, `pre-deploy-validation`, `deployment-prep`, `deployment-bringup`, `deployment-go-live`
 
@@ -356,19 +362,20 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 20 | `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
 | 21 | `development-component-build` | dev-build-astro | component-build | No | Yes |
 | 22 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
-| 23 | `development-foundation-verify` | test-verify | verification | No | No |
-| 24 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
-| 25 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
-| 26 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
-| 27 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
-| 28 | `development-render-verify` | test-verify | verification | No | No |
-| 29 | `pre-deploy-validation` | internal | system | Yes | No |
-| 30 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 31 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| 32 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
-| 33 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
-| 34 | `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
-| 35 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+| 23 | `development-foundation-data-verify` | test-verify | verification | No | No |
+| 24 | `development-foundation-component-verify` | test-verify | verification | No | No |
+| 25 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
+| 26 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
+| 27 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
+| 28 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
+| 29 | `development-render-verify` | test-verify | verification | No | No |
+| 30 | `pre-deploy-validation` | internal | system | Yes | No |
+| 31 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| 32 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
+| 33 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
+| 34 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+| 35 | `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
+| 36 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `analytics-apply-verify`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
@@ -1341,8 +1348,9 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-analytics-data-handoff` | analytics-config | development-data-extraction-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-015 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-consent-lifecycle-closure` | analytics-config | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
 | `landing-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-017 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-component-foundation-handoff` | development-component-build | development-foundation-data-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-foundation-data-component-handoff` | development-foundation-data-verify | development-foundation-component-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-931 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-foundation-page-handoff` | development-foundation-component-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LAND-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
 | `landing-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-030 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1354,8 +1362,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-analytics-execute-verify-handoff` | analytics-apply-execute | analytics-apply-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-929 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-analytics-verify-golive-handoff` | analytics-apply-verify | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-031 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-offer-import-verify` | analytics-apply-verify | deployment-go-live | - | - | skill-gate-script | skill-gate-script | offer-import-verify | OIV-LAND-001 | .claude/skills/arch-create-analytics-config/scripts/verify-offer-import.js |
-| `landing-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
-| `landing-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
+| `landing-data-foundation-barrier` | development-data-extraction | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
+| `landing-component-foundation-barrier` | development-component-build | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
 | `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `landing-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LAND-027 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
 | `landing-image-prop-wiring` | composition-maps | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |

@@ -144,7 +144,10 @@ test('(c) every enumerated phase route resolves in the skill routes map', () => 
   }
 });
 
-test('(d) every repairs_with names an existing skill with a batch: block', () => {
+test('(d) every repairs_with names a batch skill or an allowlisted direct-repair owner', () => {
+  // foundation-check-split: direct-dispatch repair owners bypass batch-lane
+  // by design; each skill here is an explicit allowlist entry, not a pattern.
+  const DIRECT_REPAIR_ALLOWLIST = new Set(['dev-build-astro']);
   for (const blueprint of ENUMERATED_BLUEPRINTS) {
     const phases = parseBlueprintPhases(blueprint);
     if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
@@ -153,9 +156,13 @@ test('(d) every repairs_with names an existing skill with a batch: block', () =>
       const skillPath = path.join(repoRoot(), '.claude', 'skills', phase.repairs_with, 'SKILL.md');
       expect(fs.existsSync(skillPath), `${blueprint}/${phase.name} repairs_with ${phase.repairs_with} SKILL.md must exist`).toBe(true);
       const frontmatter = extractFrontmatter(fs.readFileSync(skillPath, 'utf8'));
+      const hasBatch = frontmatter !== null && !isFrontmatterError(frontmatter) && typeof frontmatter.batch === 'object' && frontmatter.batch !== null;
+      const skill = getSkillByName(phase.repairs_with);
+      const isDirectOwner = DIRECT_REPAIR_ALLOWLIST.has(phase.repairs_with)
+        && skill?.routes !== null && skill?.routes !== undefined && 'apply-change' in skill.routes;
       expect(
-        frontmatter !== null && !isFrontmatterError(frontmatter) && typeof frontmatter.batch === 'object' && frontmatter.batch !== null,
-        `${blueprint}/${phase.name} repairs_with ${phase.repairs_with} must carry a batch: block`
+        hasBatch || isDirectOwner,
+        `${blueprint}/${phase.name} repairs_with ${phase.repairs_with} must carry a batch: block or be an allowlisted direct-repair owner`
       ).toBe(true);
     }
   }
@@ -178,4 +185,40 @@ test('(e) no phase skill is batch-writer and no route entry starts with batch/',
       }
     }
   }
+});
+
+test('(f) split blueprints run data then component foundation checks before page assembly', () => {
+  for (const blueprint of ['website/local-business-website', 'landing-pages/advertising-landing-page']) {
+    const phases = parseBlueprintPhases(blueprint);
+    if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
+    const byName = new Map(phases.map((phase) => [phase.name, phase]));
+    const data = byName.get('development-foundation-data-verify');
+    const component = byName.get('development-foundation-component-verify');
+    const prep = byName.get('development-page-assembly-prep');
+    expect(data, `${blueprint} missing data check`).toBeDefined();
+    expect(component, `${blueprint} missing component check`).toBeDefined();
+    expect(prep, `${blueprint} missing page-assembly-prep`).toBeDefined();
+    expect(data!.skill).toBe('test-verify');
+    expect(data!.route).toBe('foundation-data');
+    expect(data!.repairs_with).toBe('dev-extract-batch');
+    expect(component!.skill).toBe('test-verify');
+    expect(component!.route).toBe('foundation-component');
+    expect(component!.repairs_with).toBe('dev-build-astro');
+    const order = phases.map((phase) => phase.name);
+    expect(
+      order.indexOf(data!.name) < order.indexOf(component!.name)
+        && order.indexOf(component!.name) < order.indexOf(prep!.name),
+      `${blueprint} must order data < component < page-assembly-prep`
+    ).toBe(true);
+  }
+  // global/_template carries placeholder frontmatter phases; its fenced
+  // example block teaches the same split.
+  const template = fs.readFileSync(blueprintFilePath('global/_template'), 'utf8');
+  const dataAt = template.indexOf('name: development-foundation-data-verify');
+  const componentAt = template.indexOf('name: development-foundation-component-verify');
+  const prepAt = template.indexOf('name: development-page-assembly-prep');
+  expect(dataAt !== -1 && componentAt !== -1 && prepAt !== -1, 'template must name both split phases and prep').toBe(true);
+  expect(dataAt < componentAt && componentAt < prepAt, 'template must order data < component < prep').toBe(true);
+  expect(template.includes('repairs_with: dev-extract-batch'), 'template data check must name its owner').toBe(true);
+  expect(template.includes('repairs_with: dev-build-astro'), 'template component check must name its owner').toBe(true);
 });
