@@ -227,6 +227,8 @@ test('split foundation checks refuse each other\'s kind with no file', () => {
 
 test('data check emits a script-producer finding that names its producer, not unmappable', () => {
   const script = '/.claude/skills/dev-build-astro/scripts/extract-template-family.ts';
+  writeFixture('split-script/source/braunfels.md', '# Braunfels\n\n<!-- section: hero -->\nBraunfels services\n<!-- /section -->\n');
+  writeFixture('split-script/source/services.json', '{"contentArea":{"sections":[]}}\n');
   const findings = [{
     unit_id: 'script:services/braunfels',
     kind: 'missing_fields',
@@ -234,6 +236,7 @@ test('data check emits a script-producer finding that names its producer, not un
     items: ['services.hero.title'],
     producer: script,
     spec_path: script,
+    context_paths: [rootRef('split-script/source/braunfels.md'), rootRef('split-script/source/services.json')],
   }];
   const doc = {
     route: 'development-foundation-data-verify',
@@ -259,6 +262,10 @@ test('data check emits a script-producer finding that names its producer, not un
   const handoffs = emittedIn(dir);
   expect(handoffs.length).toBe(1);
   const repairHandoff = path.join(dir, handoffs[0]);
+  const dispatched = JSON.parse(fs.readFileSync(repairHandoff, 'utf8'));
+  expect(dispatched.work.items[0].context_paths).toEqual(findings[0].context_paths);
+  expect(dispatched.work.items[0].producer).toBe(script);
+  expect(dispatched.work.items[0].spec_path).toBe(script);
   const injected = run(['bun', path.join(scriptsDir, 'inject-context.ts'), 'dev-extract-batch', rel(repairHandoff)]);
   expect(injected.code, injected.stderr).toBe(0);
   expect(injected.stdout).toContain('## Subroutine: targeted/missing-fields');
