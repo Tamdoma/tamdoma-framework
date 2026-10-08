@@ -1,0 +1,12 @@
+{
+  "dist_files": {
+    "index.html": "<main><video data-component='comp-hero' data-slot='media' poster='/images/hero-poster.jpg' src='/video/hero.mp4'><source src='/video/hero.webm'></video><noscript><video data-component='comp-noscript' data-slot='media' poster='/images/ns-poster.jpg' src='/video/ns.mp4'></video></noscript></main>"
+  },
+  "assets": [
+    "images/hero-poster.jpg",
+    "video/hero.mp4",
+    "video/hero.webm",
+    "images/ns-poster.jpg",
+    "video/ns.mp4"
+  ]
+}

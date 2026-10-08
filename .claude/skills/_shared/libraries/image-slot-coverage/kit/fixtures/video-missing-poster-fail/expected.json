@@ -1,0 +1,10 @@
+{
+  "verdict": "FAIL",
+  "approved_authority": "absent",
+  "citation_includes": [
+    "FAIL: EMPTY: /: comp-hero: media: video: poster: (empty)",
+    "FAIL: EMPTY: /: comp-side: clip: video: src: (empty)"
+  ],
+  "classification_counts": { "EMPTY": 2, "RESOLVED": 3 },
+  "source_includes": ["rendered-markup-data-slot"]
+}

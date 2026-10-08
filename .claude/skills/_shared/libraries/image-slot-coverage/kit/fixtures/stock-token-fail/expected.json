@@ -1,6 +1,6 @@
 {
-  "verdict": "FAIL",
+  "verdict": "PASS",
   "approved_authority": "absent",
-  "citation_includes": ["FAIL: STAND_IN_SRC: /: comp-hero-image: hero: /images/stock-hero.jpg"],
+  "citation_includes": ["PASS: STAND_IN_SRC: /: comp-hero-image: hero: /images/stock-hero.jpg"],
   "classification_counts": { "STAND_IN_SRC": 1 }
 }

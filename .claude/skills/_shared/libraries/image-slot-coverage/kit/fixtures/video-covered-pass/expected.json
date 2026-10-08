@@ -1,0 +1,13 @@
+{
+  "verdict": "PASS",
+  "approved_authority": "absent",
+  "citation_includes": [
+    "PASS: RESOLVED: /: comp-hero: media: video: poster: /images/hero-poster.jpg",
+    "PASS: RESOLVED: /: comp-hero: media: video: src: /video/hero.mp4",
+    "PASS: RESOLVED: /: comp-hero: media: video: source: /video/hero.webm",
+    "PASS: RESOLVED: /: comp-noscript: media: video: poster: /images/ns-poster.jpg",
+    "PASS: RESOLVED: /: comp-noscript: media: video: src: /video/ns.mp4"
+  ],
+  "classification_counts": { "RESOLVED": 5 },
+  "source_includes": ["rendered-markup-data-slot"]
+}

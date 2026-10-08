@@ -1,0 +1,35 @@
+{
+  "component_map": {
+    "comp-hero": {
+      "requiresImage": true
+    }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "hero": {
+            "component": "comp-hero",
+            "images": [
+              {
+                "slot": "hero",
+                "src": "/images/hero.jpg"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<main><section data-component='comp-hero'><video data-slot='hero' poster='/images/hero.jpg' src='/video/hero.mp4'><source src='/video/hero.webm'></video></section></main>",
+    "fallback/index.html": "<main><div data-slot='image' data-component='comp-fallback'><video poster='/images/fallback-poster.jpg' src='/video/fallback.mp4'></video></div></main>"
+  },
+  "assets": [
+    "images/hero.jpg",
+    "video/hero.mp4",
+    "video/hero.webm",
+    "images/fallback-poster.jpg",
+    "video/fallback.mp4"
+  ]
+}

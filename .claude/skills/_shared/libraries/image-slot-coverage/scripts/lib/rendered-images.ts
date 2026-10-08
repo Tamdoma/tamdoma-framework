@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parse, type HTMLElement } from 'node-html-parser';
-import type { HtmlPage, RenderedImage, RenderedMarkupSlot } from './types';
+import type { HtmlPage, RenderedImage, RenderedMarkupSlot, VideoBinding } from './types';
 
 export interface RenderedPageImages {
   page: HtmlPage;
@@ -15,7 +15,15 @@ export function extractRenderedPageImages(pages: HtmlPage[]): RenderedPageImages
       ...root.querySelectorAll('img'),
       ...root.querySelectorAll('noscript').flatMap((node) => parse(node.innerHTML).querySelectorAll('img')),
     ];
-    const images = imageNodes.map((node, index) => renderedImage(page, node, index));
+    const videoNodes = [
+      ...root.querySelectorAll('video'),
+      ...root.querySelectorAll('noscript').flatMap((node) => parse(node.innerHTML).querySelectorAll('video')),
+    ];
+    const media = [
+      ...imageNodes.map((node) => renderedImage(page, node)),
+      ...videoNodes.flatMap((node) => renderedVideo(page, node)),
+    ];
+    const images = media.map((entry, index) => ({ ...entry, index }));
     const markupSlots = root.querySelectorAll('[data-slot="image"]').flatMap((node, index) => renderedMarkupSlot(page, node, index));
     return {
       page,
@@ -25,16 +33,37 @@ export function extractRenderedPageImages(pages: HtmlPage[]): RenderedPageImages
   });
 }
 
-function renderedImage(page: HtmlPage, node: HTMLElement, index: number): RenderedImage {
+function renderedImage(page: HtmlPage, node: HTMLElement): Omit<RenderedImage, 'index'> {
   return {
     page_route: page.route,
     page_file: page.file_path,
-    index,
     src: attribute(node, 'src').trim(),
     alt: attribute(node, 'alt').trim(),
     component_id: attribute(node, 'data-component').trim(),
     slot_id: attribute(node, 'data-slot').trim(),
+    media_kind: 'image',
   };
+}
+
+function renderedVideo(page: HtmlPage, node: HTMLElement): Array<Omit<RenderedImage, 'index'>> {
+  const src = attribute(node, 'src').trim();
+  const sources = node.querySelectorAll('source').map((source) => attribute(source, 'src').trim());
+  const bindings: Array<{ binding: VideoBinding; src: string }> = [
+    { binding: 'poster', src: attribute(node, 'poster').trim() },
+    ...(src.length > 0 ? [{ binding: 'src' as const, src }] : []),
+    ...sources.map((sourceSrc) => ({ binding: 'source' as const, src: sourceSrc })),
+  ];
+  if (bindings.length === 1) bindings.push({ binding: 'src', src: '' });
+  return bindings.map((entry) => ({
+    page_route: page.route,
+    page_file: page.file_path,
+    src: entry.src,
+    alt: '',
+    component_id: attribute(node, 'data-component').trim(),
+    slot_id: attribute(node, 'data-slot').trim(),
+    media_kind: 'video' as const,
+    binding: entry.binding,
+  }));
 }
 
 function renderedMarkupSlot(page: HtmlPage, node: HTMLElement, index: number): RenderedMarkupSlot[] {
@@ -47,6 +76,7 @@ function renderedMarkupSlot(page: HtmlPage, node: HTMLElement, index: number): R
     src: childImage === null ? '' : attribute(childImage, 'src').trim(),
     component_id: attribute(node, 'data-component').trim(),
     slot_id: attribute(node, 'data-slot').trim(),
+    media_kind: 'image',
   }];
 }
 
