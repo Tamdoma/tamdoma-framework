@@ -517,6 +517,7 @@ function main() {
       continue;
     }
     const pageData = readJson(dataFile, 'page-data');
+    const pageEntries = composition.$schema === 'composition-v1' ? pageData.sections : pageData;
 
     const sharedOf = (entry) => entry.normalized.kind === 'writer'
       ? entry.normalized.sources.filter((source) => active.some((other) => other !== entry &&
@@ -525,7 +526,7 @@ function main() {
       : [];
     const synthesized = active.map((entry) => ({
       entry,
-      ...synthesize(pageData[entry.cons], entry.section, entry.normalized,
+      ...synthesize(pageEntries[entry.cons], entry.section, entry.normalized,
         entry.cons, inventory, unitsById, new Set(sharedOf(entry))),
     }));
 
@@ -565,7 +566,7 @@ function main() {
       }
       const valueBinding = {
         ...binding,
-        props: Object.fromEntries(Object.entries(pageData[entry.cons] || {})
+        props: Object.fromEntries(Object.entries(pageEntries[entry.cons] || {})
           .filter(([key]) => !STRUCTURAL_SKIP.has(key))
           .map(([key, value]) => [key, { literal: value }])),
       };

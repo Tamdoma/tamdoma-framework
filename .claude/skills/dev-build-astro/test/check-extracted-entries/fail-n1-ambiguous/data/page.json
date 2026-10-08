@@ -1,4 +1,5 @@
 {
+  "sections": {
   "faq-a": {
     "sectionId": "faq-a",
     "parseStatus": "structured",
@@ -14,4 +15,5 @@
     "heading": "Drain Cleaning",
     "subheading": "Leak Repair"
   }
+}
 }

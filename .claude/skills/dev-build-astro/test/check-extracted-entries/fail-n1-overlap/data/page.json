@@ -1,4 +1,5 @@
 {
+  "sections": {
   "faq-a": {
     "sectionId": "faq-a",
     "parseStatus": "structured",
@@ -13,4 +14,5 @@
     "heading": "Drain Cleaning",
     "body": "We clear slow drains with pro-grade augers."
   }
+}
 }

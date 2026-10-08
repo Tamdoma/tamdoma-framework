@@ -1,4 +1,5 @@
 {
+  "sections": {
   "faq": {
     "sectionId": "faq",
     "parseStatus": "structured",
@@ -9,4 +10,5 @@
       { "content": "Walk-ins are welcome during shop hours.", "shape": "body-prose" }
     ]
   }
+}
 }

@@ -1,4 +1,5 @@
 {
+  "sections": {
   "intro": {
     "sectionId": "intro",
     "parseStatus": "structured",
@@ -55,4 +56,5 @@
     "ctaText": "Book a plumber",
     "ctaHref": "/contact/"
   }
+}
 }

@@ -1,4 +1,5 @@
 {
+  "sections": {
   "intro": {
     "sectionId": "intro",
     "parseStatus": "structured",
@@ -6,4 +7,5 @@
     "heading": "About",
     "body": "anchor: service-area"
   }
+}
 }
