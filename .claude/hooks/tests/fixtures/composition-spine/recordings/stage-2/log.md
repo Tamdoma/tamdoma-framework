@@ -7,27 +7,24 @@ status: complete
 # Composer Log
 
 ## Summary
+Wrote the SERVICE template composition for pages plumbing and drain-cleaning. All four authority forms are exercised, and the candidate-binding check passes on both member pages.
 
-Wrote the SERVICE template composition for plumbing and drain-cleaning. All finalize gates pass, including Gate 12 (candidate bindings, exit 0, no findings).
-
-```yaml
 execution_log_entry:
   chosen_plan: ["build/template-composition", "finalize/composition-validator"]
-  rationale: "Objective names one template type; no route entries."
-```
+  rationale: "Objective names only the SERVICE template composition"
 
 ## Deliverables Created
-
-- `.temp/proof-34b/spine/out-composer/templates/service.json`
-- `.temp/proof-34b/spine/out-composer/_vocabulary-manifest.json`
-- `.temp/proof-34b/spine/out-composer/_composition-notes.md`
+- .temp/proof-34b/spine/out-composer/templates/service.json
+- .temp/proof-34b/spine/out-composer/_vocabulary-manifest.json
+- .temp/proof-34b/spine/out-composer/_composition-notes.md
 
 ## Decisions
-
-1. Section order: service-body `["intro","detail"]` (base), trust-stats `"props"` (card), service-extras `["extras","promise"]` conditional (base), cta (elevated, terminal, non-conditional).
-2. trust-stats literals come from claims both pages state: same-week booking and Harrison service area.
-3. Multi-source sections claim every source: `blocks` refs the first source and an extra prop key (`detail`, `promise`) refs the second. `shown` lists only renderable props (`blocks`; stats `stats`; cta `headline`, `body`, `ctaText`, `ctaHref`).
+- D1: service-body (order 1) uses comp-section-content with blocks ref ["intro","detail"].
+- D2: trust-stats (order 2) is props-only comp-section-stats with three literal stats items, sources [].
+- D3: service-extras (order 3) is conditional comp-section-content with blocks ref ["extras","promise"]. It is present on plumbing only.
+- D4: cta (order 4) is the non-conditional terminal comp-section-cta. headline, body, ctaText and ctaHref all ref "cta".
+- D5: The optional stats heading is left unbound and not shown.
+- D6: The home CUSTOM page is not composed because it is outside the objective.
 
 ## Handoff Notes
-
-- service-extras is conditional. drain-cleaning has neither extras nor promise, so it is skipped on that page.
+- Verification: check-candidate-bindings.js exit 0, normalizeContentAuthority resolves the expected consumer IDs, and propsOnlyFieldErrors on trust-stats returns [].

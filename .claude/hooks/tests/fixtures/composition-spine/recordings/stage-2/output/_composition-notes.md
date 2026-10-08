@@ -1,11 +1,9 @@
 # Composition Validation Report
 
-Scope: SERVICE template only (`templates/service.json`), per handoff objective. The IA also lists Home (CUSTOM), which has no writer file and is outside this objective.
-
 ## Coverage
-- Template types: 1/1 covered (service)
-- CUSTOM pages: out of scope (home)
-- SECONDARY pages: 0
+- Template types: 1/1 in scope (SERVICE -> templates/service.json, pages plumbing, drain-cleaning)
+- CUSTOM pages: home is out of scope for this handoff (objective names only the SERVICE template)
+- SECONDARY pages: 1 excluded (contact, prose wrapper)
 
 ## Component References
 - All references valid: YES
@@ -15,17 +13,20 @@ Scope: SERVICE template only (`templates/service.json`), per handoff objective. 
 
 ## Structural Validation
 - All compositions well-formed: YES
-- Authority forms: `["intro","detail"]` (service-body), `"props"` (trust-stats), `["extras","promise"]` conditional (service-extras), `"cta"` (cta)
+- Authority forms: service-body ["intro","detail"], trust-stats "props", service-extras ["extras","promise"] (conditional), cta "cta"
 
 ## Atom Validation
-- No `content_atoms` declared. Fixture map has no block-level components to decompose into.
+- Templates with atom decomposition: 0/1 (legacy shape mode, roles body-prose, stats, body-prose, cta)
+- All-content-body anti-pattern: none
+- Invalid atom references: none
+- Unregistered roles: none
 
 ## Navigation Spec
-- Navigation spec present: NO (no `navigation.md` in IA)
+- Navigation spec present: NO (no navigation.md in IA)
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
-- Props-only sections checked: 1 (trust-stats). `propsOnlyFieldErrors` returned no errors.
+- Props-only sections checked: 1 (trust-stats, propsOnlyFieldErrors returned none)
 
 ## Canonical Section Coherence
 - canonical local-business sections checked: 0
@@ -33,16 +34,17 @@ Scope: SERVICE template only (`templates/service.json`), per handoff objective. 
 ## Composition Structure
 - Compositions checked: 1
 - All compositions end on a non-conditional CTA: YES
-- All pages declare at most one geo surface: YES (0)
+- All pages declare at most one geo surface: YES (none)
 
 ## Orphan Section Coverage
 - Written pages checked: 2
 - All written sections referenced by a composition: YES
+- Orphan sections: none (drain-cleaning lacks extras and promise, so the conditional service-extras section is skipped there)
 
 ## Candidate Bindings
 - Pages checked: 2 (plumbing, drain-cleaning)
-- All candidate bindings pass: YES (check-candidate-bindings.js exit 0, no findings)
-- Multi-source sections claim each source with one ref per source: service-body `blocks`->intro, `detail`->detail; service-extras `blocks`->extras, `promise`->promise. `shown` stays `["blocks"]`.
+- All candidate bindings pass: YES (check-candidate-bindings.js exit 0)
+- Findings: none
 
 ## Consistency Warnings
-- None
+- Background rhythm: base, card, base, elevated. On drain-cleaning the skipped conditional leaves card then elevated, still no parity clash.

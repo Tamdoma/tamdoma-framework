@@ -673,9 +673,13 @@ describe('stage 5: candidate-binding function check', () => {
     const sections = withSection(compositionSections(), 'service-body', (section) => {
       const binding = section.binding as Binding;
       const kept = Object.fromEntries(
-        Object.entries(binding.props ?? {}).filter(([, value]) => {
-          const ref = (value as { ref?: string }).ref;
-          return typeof ref !== 'string' || !ref.split('#')[0].includes('detail');
+        Object.entries(binding.props ?? {}).flatMap(([prop, value]) => {
+          const ref = (value as { ref?: string | string[] }).ref;
+          const refs = Array.isArray(ref) ? ref : typeof ref === 'string' ? [ref] : [];
+          const remaining = refs.filter((entry) => !entry.split('#')[0].includes('detail'));
+          if (refs.length === remaining.length) return [[prop, value]];
+          if (remaining.length === 0) return [];
+          return [[prop, { ref: remaining.length === 1 ? remaining[0] : remaining }]];
         }),
       );
       return mutatedSection(section, kept);
@@ -900,16 +904,16 @@ describe('stage 5: candidate-binding function check', () => {
     // Claimed link unit whose href resolves.
     const good: Binding = {
       consumer_id: 'cta', sources: ['cta'], component: 'comp-section-cta',
-      props: { heading: { ref: 'cta#book' }, ctaText: { literal: 'Book now' }, ctaHref: { ref: 'cta' } },
-      shown: ['heading', 'ctaText', 'ctaHref'],
+      props: { headline: { ref: 'cta#book' }, ctaText: { literal: 'Book now' }, ctaHref: { ref: 'cta' } },
+      shown: ['headline', 'ctaText', 'ctaHref'],
     };
     expect(checkBinding(good, inventory, COMPONENT_PROPS['comp-section-cta'] ?? {},
       pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
     // Claimed link unit whose href does not resolve.
     const bad: Binding = {
       consumer_id: 'dead', sources: ['dead'], component: 'comp-section-cta',
-      props: { heading: { ref: 'dead#dead-end' }, ctaText: { literal: 'Missing' }, ctaHref: { ref: 'dead' } },
-      shown: ['heading', 'ctaText', 'ctaHref'],
+      props: { headline: { ref: 'dead#dead-end' }, ctaText: { literal: 'Missing' }, ctaHref: { ref: 'dead' } },
+      shown: ['headline', 'ctaText', 'ctaHref'],
     };
     const findings = checkBinding(bad, inventory, COMPONENT_PROPS['comp-section-cta'] ?? {},
       pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
@@ -997,7 +1001,8 @@ describe('stage 5: candidate-binding function check', () => {
     });
     const cta = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionCta.astro'), 'utf8'));
     expect(cta).toEqual({
-      heading: { required: true, shape: 'scalar', tsType: 'string' },
+      headline: { required: true, shape: 'scalar', tsType: 'string' },
+      body: { required: true, shape: 'scalar', tsType: 'string' },
       ctaText: { required: true, shape: 'scalar', tsType: 'string' },
       ctaHref: { required: true, shape: 'scalar', tsType: 'string' },
     });
