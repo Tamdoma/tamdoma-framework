@@ -200,17 +200,22 @@ function seedWorkspace(blueprintWalk: boolean): void {
     '---', '_schema_version: "1.0.0"', '_created_with: "vcb-proof"',
     `last_updated: "${nowIso}"`, 'mode: blueprint', `blueprint: ${BLUEPRINT}`, '---', '', '# Project Config', '',
   ].join('\n'));
+  // Effective phases resolve from ROOT .spec/orchestrator/state.md:
+  // mode+blueprint there decide blueprint mode (workspace selection still
+  // comes from the workspace: key); a mini-blueprint run omits them so the
+  // handoffs' own blueprint identity is what validates.
   const rootState: string[] = [
     '---', '_schema_version: "1.0.0"', '_created_with: "vcb-proof"',
     `last_updated: "${nowIso}"`,
-    ...(blueprintWalk ? [`workspace: ${WS}`] : []),
+    `workspace: ${WS}`,
+    ...(blueprintWalk ? ['mode: blueprint', `blueprint: ${BLUEPRINT}`, 'phase: mockups-prep', 'current_phase_index: 12', 'workflow_state: ready', 'active_agent: null', 'blocked: false', 'blocked_reason: null', 'resume_state_path: null', 'pending_units: []', 'failed_units: []', 'selected_extension_ids: []', 'phase_entered_at: 0'] : []),
     '---', '', '# Orchestrator State', '',
   ];
   writeText(path.join(CONSUMER, '.spec', 'orchestrator', 'state.md'), rootState.join('\n'));
   writeText(path.join(CONSUMER, WS_REL, 'orchestrator', 'state.md'), [
     '---', '_schema_version: "1.0.0"', '_created_with: "vcb-proof"', 'workflow_state: ready',
     'mode: blueprint', `blueprint: ${BLUEPRINT}`, 'phase: mockups-prep',
-    'current_phase_index: 12', 'active_agent: null', 'blocked: false', 'blocked_reason: null',
+    'current_phase_index: 12', 'phase_entered_at: 0', 'active_agent: null', 'blocked: false', 'blocked_reason: null',
     'resume_state_path: null', 'pending_units: []', 'failed_units: []', 'selected_extension_ids: []',
     `last_updated: "${nowIso}"`, '---', '', '# Workspace State', '',
   ].join('\n'));
@@ -233,7 +238,11 @@ interface WalkHandoffs {
   reviewRel: string;
 }
 
-function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean }): WalkHandoffs {
+function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean; directRoutes?: boolean }): WalkHandoffs {
+  // directRoutes: blueprint-mode handoffs against an unavailable effective
+  // phase map carry handoff.route explicitly (mini-blueprint design); a live
+  // blueprint walk leaves route resolution to the phase entry.
+  const route = (name: string): Record<string, string> => opts.directRoutes === true ? { route: name } : {};
   const prepId = `${prefix}-prep`;
   const prepRel = `/${HANDOFF_DIR_REL}/${prepId}.json`;
   const prep: Record<string, unknown> = {
@@ -244,6 +253,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
     blueprint: BLUEPRINT,
     phase: 'mockups-prep',
     scope: 'prep',
+    ...route('variant-planner'),
     objective: `Plan the homepage variants for ${PROJECT} (${prefix} walk).`,
     inputs: {
       master_handoff_path: prepRel,
@@ -269,6 +279,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
     blueprint: BLUEPRINT,
     phase: 'mockups-finalize',
     scope: 'finalize',
+    ...route('variant-finalize'),
     objective: `Assemble variant notes for ${prefix}.`,
     inputs: {
       assignments_path: `/${SPEC_REL}/_variant-assignments.yaml`,
@@ -290,6 +301,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
     skill: 'test-verify',
     blueprint: BLUEPRINT,
     phase: 'mockups-content-verify',
+    ...route('mockup-content'),
     objective: `Verify mockup content coverage for ${prefix}.`,
     inputs: { phase_handoff_path: prepRel },
     verified_inputs: ['phase_handoff_path'],
@@ -305,6 +317,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
     skill: 'test-audit-design-impeccable',
     blueprint: BLUEPRINT,
     phase: 'mockups-impeccable-audit',
+    ...route('rendered-variants'),
     objective: `Rendered review of the ${prefix} variants.`,
     inputs: { phase_handoff_path: finalizeRel },
     verified_inputs: ['phase_handoff_path'],
@@ -444,7 +457,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   const isBlueprintWalk = caseName === 'one-design';
   seedWorkspace(isBlueprintWalk);
   const prefix = caseName;
-  const handoffs = walkHandoffs(prefix, { count: isBlueprintWalk ? 1 : undefined, supplied: isBlueprintWalk });
+  const handoffs = walkHandoffs(prefix, { count: isBlueprintWalk ? 1 : undefined, supplied: isBlueprintWalk, directRoutes: !isBlueprintWalk });
   const sessions: SessionEvidence[] = [];
   const childModels = new Set<string>();
 
