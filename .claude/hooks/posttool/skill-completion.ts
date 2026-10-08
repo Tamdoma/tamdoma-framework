@@ -30,6 +30,7 @@ import {
   buildSignalOrigin,
   claimDispatch,
   clearEffortFailure,
+  clearGateFindings,
   clearPendingLogRead,
   closeDeclaredOutputWindow,
   finalizeDispatch,
@@ -40,7 +41,6 @@ import {
   recordDispatchFailure,
   releaseSlotDispatch,
   resolveDispatchIdentity,
-  resolveVerificationGate,
   setEffortFailure,
   setPendingHalt,
   setPendingLogReadUnlessAcknowledged,
@@ -56,6 +56,8 @@ import {
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
+import { buildTriageProblems, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import type { LogFacts } from '../infrastructure/log-facts';
 import type {
   EffortEvidenceRecord,
   EffortObservationInput,
@@ -177,6 +179,14 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     } catch (error) {
       deliveryEvidence = `context-delivery check-error (${(error as Error).message})`;
     }
+    if (deliveryEvidence !== null) {
+      recordHardBreak('context-delivery', {
+        category: 'context-delivery-failure',
+        detail: deliveryEvidence,
+        phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
+        dispatch: dispatch.window_key
+      });
+    }
   }
 
   // One ordered outcome evaluator; each failure class records
@@ -196,14 +206,14 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     try {
       evaluateAttempt(argsPath, logPath);
     } catch (error) {
-      recordDispatchSkillFailure(dispatch, 'unit-outcomes eval error: ' + (error instanceof Error ? error.message : String(error)));
+      recordDispatchSkillFailure(dispatch, 'unit-outcomes eval error: ' + (error instanceof Error ? error.message : String(error)), true);
     }
   }
   if (!logPath && (resolvedLogPath || typeof handoff?.outputs?.log_path === 'string')) {
     // Terminal return with no log on disk: the worker was killed. Clear any
     // stale pending entries for both candidate paths and skip gates and
     // progression — there is nothing to verify or advance.
-    recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : 'none'})`);
+    recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : 'none'})`, deliveryEvidence === null);
     clearKilledSkillRun(resolvedLogPath, handoff);
     finalizeDispatchRecord(dispatch, null, skillName);
     return;
@@ -224,6 +234,11 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
         : facts.coverage.kind === 'residue'
           ? 'residue coverage in log: ' + logPath
           : null;
+      try {
+        recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode');
+      } catch (error) {
+        emit('WARN', 'triage-record', `Leftover triage record failed: ${(error as Error).message}`, { skill: skillName });
+      }
     } catch (e) {
       if (!(e instanceof UnresolvedLogFacts)) {
         throw e;
@@ -241,7 +256,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
       : null);
-  recordDispatchSkillFailure(dispatch, failureEvidence);
+  recordDispatchSkillFailure(dispatch, failureEvidence, deliveryEvidence === null && ctx.skillFailure !== undefined);
 
   if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
     putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at }, originCtx);
@@ -302,11 +317,61 @@ function commitVerifiedStepOutputs(
   });
 }
 
-function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: string | null): void {
+function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: string | null, hardBreak: boolean): void {
   if (!dispatch || evidence === null) {
     return;
   }
-  recordDispatchFailure(dispatch.window_key, evidence);
+  recordDispatchFailure(dispatch.window_key, evidence, Date.now(), hardBreak);
+}
+
+/**
+ * Persist leftover triage problems from a successfully read log: one per
+ * residue obligation plus one per unit carrying findings. Logs are the
+ * evidence, so the log bytes are the evidence revision. Never claims
+ * harmlessness: worker prose is the problem statement, not proof.
+ */
+export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string): void {
+  let evidenceRevision: string;
+  try {
+    evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(logPath))).digest('hex');
+  } catch {
+    evidenceRevision = `log:${logPath}`;
+  }
+  const leftovers = [
+    ...(facts.coverage.kind === 'residue' ? facts.coverage.obligations : []).map((obligation) => ({
+      location: logPath,
+      obligation,
+      effect: 'obligation open at step end',
+      evidence: `log ${logPath}: ${obligation}`,
+      uncertainty: '',
+      evidence_revision: evidenceRevision
+    })),
+    ...facts.units.filter((unit) => unit.findings.length > 0).map((unit) => ({
+      location: logPath,
+      obligation: unit.unit_id,
+      effect: `unit ${unit.result} with findings`,
+      evidence: unit.findings.join('; '),
+      uncertainty: '',
+      evidence_revision: evidenceRevision
+    }))
+  ];
+  if (leftovers.length === 0) return;
+  saveTriageProblems(buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase }));
+}
+
+const RUNNER_ERROR_GATE_ID = 'runner-error';
+
+/**
+ * Record the unknown outcome when the gate runner itself errors before
+ * producing check results.
+ */
+export function recordRunnerUnknown(skillName: string, phase: string, reason: string): void {
+  saveTriageProblems(buildTriageProblems({
+    leftovers: [],
+    gateFindings: [],
+    unrunChecks: [{ gateId: RUNNER_ERROR_GATE_ID, location: `unknown:${skillName}:runner`, obligation: phase, evidence_revision: `run:${skillName}:${phase}`, detail: reason }],
+    hardBreaks: []
+  }, { phase }));
 }
 
 // A verified record clears the failure for its own dispatch_id plus any
@@ -724,15 +789,27 @@ function resolveDispatchRoute(
 }
 
 function failGate(skillName: string, gateId: string, script: string, phase: string, output: string): true {
-  setPendingVerificationGate({
-    skill: skillName,
-    gateId,
-    script,
-    phase,
-    output: output.slice(0, 2000),
-    origin: scopedSignalOrigin?.origin ?? null,
-    isRetired: scopedSignalOrigin?.isRetired
-  });
+  const finding_id = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
+  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired });
+  try {
+    saveTriageProblems(buildTriageProblems({
+      leftovers: [],
+      gateFindings: [{
+        gateId,
+        finding_id,
+        location: `checker:${gateId}:${finding_id}`,
+        obligation: phase,
+        effect: `gate ${gateId} failed for ${skillName}`,
+        evidence: output,
+        uncertainty: '',
+        evidence_revision: finding_id
+      }],
+      unrunChecks: [],
+      hardBreaks: []
+    }, { phase }));
+  } catch (error) {
+    emit('WARN', 'triage-record', `Checker triage record failed: ${(error as Error).message}`, { skill: skillName });
+  }
   return true;
 }
 
@@ -753,15 +830,7 @@ function runVerificationGates(
     try {
       gatesConfig = JSON.parse(fs.readFileSync(gatesFile, 'utf8'));
     } catch (parseError) {
-      setPendingVerificationGate({
-        skill: skillName,
-        gateId: 'parse-error',
-        script: gatesFile,
-        phase: currentPhase,
-        output: `Failed to parse verification-gates.json: ${(parseError as Error).message}`,
-        origin: scopedSignalOrigin?.origin ?? null,
-        isRetired: scopedSignalOrigin?.isRetired
-      });
+      failGate(skillName, 'parse-error', gatesFile, currentPhase, `Failed to parse verification-gates.json: ${(parseError as Error).message}`);
       emit('WARN', 'verification-gate-parse-error', `Could not parse ${gatesFile}`, { skill: skillName });
       return true;
     }
@@ -818,8 +887,9 @@ function runVerificationGates(
     }
 
     const gateArgBinding: GateArgBinding = { handoff, openedAt };
+    let failed = false;
 
-    for (const gate of gates) {
+    gateLoop: for (const gate of gates) {
       if (gate.enabled === false) continue;
       if (gate.blocking !== true) continue;
       const gateType = typeof gate.type === 'string' ? gate.type : 'script';
@@ -840,13 +910,15 @@ function runVerificationGates(
           `Gate "${String(gate.id || 'unknown')}" has unsupported type "${gateType}"`,
           { gateId: gate.id, skill: skillName, gateType }
         );
-        return failGate(
+        failGate(
           skillName,
           typeof gate.id === 'string' ? gate.id : 'invalid-type',
           typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
           currentPhase,
           `Unsupported gate type "${gateType}" in verification-gates.json`
         );
+        failed = true;
+        continue;
       }
 
       if (gateType === 'evidence') {
@@ -872,7 +944,7 @@ function runVerificationGates(
               'Evidence gate "' + String(gate.id || 'unknown') + '" evidence.path failed binding',
               { gateId: gate.id, skill: skillName }
             );
-            return failGate(
+            failGate(
               skillName,
               typeof gate.id === 'string' ? gate.id : 'unknown',
               'evidence',
@@ -881,6 +953,8 @@ function runVerificationGates(
                 ? bound.code + ': evidence gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
                 : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" has no bound value'
             );
+            failed = true;
+            continue;
           }
           sourcePathRaw = bound.value;
         } else {
@@ -894,13 +968,15 @@ function runVerificationGates(
             `Evidence gate "${String(gate.id || 'unknown')}" has no source path`,
             { gateId: gate.id, skill: skillName }
           );
-          return failGate(
+          failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             `Evidence gate "${String(gate.id || 'unknown')}" missing evidence.path and no handoff.outputs.log_path available`
           );
+          failed = true;
+          continue;
         }
 
         const sourcePath = resolveInRepo(sourcePathRaw.replace(/^[/\\]+/, ''));
@@ -911,13 +987,15 @@ function runVerificationGates(
             `Evidence file not found for gate "${String(gate.id || 'unknown')}"`,
             { gateId: gate.id, skill: skillName, sourcePath }
           );
-          return failGate(
+          failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             `Evidence file not found: ${sourcePath}`
           );
+          failed = true;
+          continue;
         }
 
         let evidenceContent = '';
@@ -930,13 +1008,15 @@ function runVerificationGates(
             `Could not read evidence file for gate "${String(gate.id || 'unknown')}"`,
             { gateId: gate.id, skill: skillName }
           );
-          return failGate(
+          failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             `Could not read evidence file: ${(error as Error).message}`
           );
+          failed = true;
+          continue;
         }
 
         const violations: string[] = [];
@@ -967,20 +1047,20 @@ function runVerificationGates(
             'WARN',
             'verification-gate-evidence-fail',
             `Evidence gate "${String(gate.id || 'unknown')}" FAILED for ${skillName}.`,
-            { gateId: gate.id, skill: skillName, output: output.slice(0, 500) }
+            { gateId: gate.id, skill: skillName, output }
           );
-          return failGate(
+          failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             output
           );
+          failed = true;
+          continue;
         }
 
-        const pendingGate = getPendingVerificationGate();
-        if (pendingGate && pendingGate.gateId === gate.id && pendingGate.skill === skillName) {
-          resolveVerificationGate();
+        if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
           emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
             gateId: gate.id,
             skill: skillName
@@ -999,13 +1079,15 @@ function runVerificationGates(
         emit('WARN', 'verification-gate-missing', `Gate script not found: ${String(gate.script || '')}`, {
           gateId: gate.id
         });
-        return failGate(
+        failGate(
           skillName,
           typeof gate.id === 'string' ? gate.id : 'unknown',
           typeof gate.script === 'string' ? gate.script : '',
           currentPhase,
           `Gate script not found: ${scriptPath}`
         );
+        failed = true;
+        continue;
       }
 
       const rawArgs = Array.isArray(gate.args)
@@ -1015,7 +1097,7 @@ function runVerificationGates(
       for (let argIndex = 0; argIndex < rawArgs.length; argIndex += 1) {
         const bound = resolveGateArg(rawArgs[argIndex], gateArgBinding);
         if (!bound.ok) {
-          return failGate(
+          failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             typeof gate.script === 'string' ? gate.script : '',
@@ -1024,6 +1106,8 @@ function runVerificationGates(
               ? bound.code + ': gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
               : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" has no bound value'
           );
+          failed = true;
+          continue gateLoop;
         }
         resolvedArgs.push(bound.value);
       }
@@ -1036,24 +1120,24 @@ function runVerificationGates(
       });
 
       if (result.status !== 0) {
-        const output = ((result.stderr?.toString() || '') + (result.stdout?.toString() || '')).slice(0, 2000);
+        const output = (result.stderr?.toString() || '') + (result.stdout?.toString() || '');
         emit('WARN', 'verification-gate-fail', `Gate "${String(gate.id || 'unknown')}" FAILED for ${skillName}. Fix issues before proceeding.`, {
           gateId: gate.id,
           skill: skillName,
-          output: output.slice(0, 500)
+          output
         });
-        return failGate(
+        failGate(
           skillName,
           typeof gate.id === 'string' ? gate.id : 'unknown',
           typeof gate.script === 'string' ? gate.script : '',
           currentPhase,
           output
         );
+        failed = true;
+        continue;
       }
 
-      const pendingGate = getPendingVerificationGate();
-      if (pendingGate && pendingGate.gateId === gate.id && pendingGate.skill === skillName) {
-        resolveVerificationGate();
+      if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
         emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
           gateId: gate.id,
           skill: skillName
@@ -1066,8 +1150,13 @@ function runVerificationGates(
       }
     }
 
-    return false;
+    return failed;
   } catch (gateLoadError) {
+    try {
+      recordRunnerUnknown(skillName, currentPhase, (gateLoadError as Error).message);
+    } catch {
+      // Triage recording must not mask the fail-closed gate record.
+    }
     setPendingVerificationGate({
       skill: skillName,
       gateId: 'runner-error',

@@ -1,0 +1,269 @@
+/**
+ * Residue gate runner tests (plan D4, D5 delivery/execution sites).
+ *
+ * The runner records every failing check with full evidence, resolves
+ * per-finding on pass, records leftover problems from residue logs, and
+ * classifies failures: gates/residue/halt never become execution
+ * hard-break facts.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache } from '../infrastructure/paths';
+import {
+  getPendingVerificationGate,
+  listPendingVerificationGates,
+  mutateHookStateStrict,
+  readHookState
+} from '../infrastructure/hook-state';
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import { completeDispatch, recordLeftoverProblems, recordRunnerUnknown } from '../posttool/skill-completion';
+import { readTriageProblems } from '../infrastructure/residue-triage';
+import type { ParsedHandoff } from '../types';
+
+const SKILL = 'test-residue-runner';
+const SESSION = 'sess-residue-runner';
+
+let project: TempProjectRoot;
+let skillDir = '';
+let markDir = '';
+let previousCwd = '';
+
+const NL = String.fromCharCode(10);
+const LONG_OUTPUT = 'E' + 'x'.repeat(3000);
+
+const FAIL_SCRIPT = [
+  "import * as fs from 'fs';",
+  "import * as path from 'path';",
+  "const dir = process.env.RESIDUE_MARK_DIR;",
+  "if (dir) {",
+  "  fs.mkdirSync(dir, { recursive: true });",
+  "  const id = path.basename(__filename).replace(/\\.ts$/, '');",
+  "  fs.writeFileSync(path.join(dir, id + '.txt'), 'ran');",
+  "}",
+  `process.stdout.write(${JSON.stringify(LONG_OUTPUT)});`,
+  "process.exit(1);",
+  ''
+].join(NL);
+
+const PASS_SCRIPT = [
+  "import * as fs from 'fs';",
+  "import * as path from 'path';",
+  "const dir = process.env.RESIDUE_MARK_DIR;",
+  "if (dir) {",
+  "  fs.mkdirSync(dir, { recursive: true });",
+  "  const id = path.basename(__filename).replace(/\\.ts$/, '');",
+  "  fs.writeFileSync(path.join(dir, id + '.txt'), 'ran');",
+  "}",
+  "process.exit(0);",
+  ''
+].join(NL);
+
+function writeScript(name: string, content: string): void {
+  const scriptPath = path.join(skillDir, 'scripts', name);
+  fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
+  fs.writeFileSync(scriptPath, content);
+}
+
+function writeGates(gates: Array<Record<string, unknown>>): void {
+  fs.writeFileSync(
+    path.join(skillDir, 'verification-gates.json'),
+    JSON.stringify({ $schema: 'verification-gates-v1', skill: SKILL, gates }, null, 2)
+  );
+}
+
+function marker(gate: string): string | null {
+  const markerPath = path.join(markDir, gate + '.txt');
+  return fs.existsSync(markerPath) ? fs.readFileSync(markerPath, 'utf8') : null;
+}
+
+function writeLog(logPath: string, statusLine: string, coverageLine: string): void {
+  const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, ['---', 'skill: ' + SKILL, statusLine, '---', '', '# Execution Log', '', '## Summary', '', 'Did the thing.', '', coverageLine, ''].join(NL));
+}
+
+function seedDispatch(label: string): SkillDispatch {
+  const handoffPath = '.spec/orchestrator/handoffs/residue-' + label + '.json';
+  const logPath = '.spec/testing/logs/' + SKILL + '/residue-' + label + '.md';
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-' + label,
+    skill: SKILL,
+    handoff_path: handoffPath,
+    log_path: logPath,
+    window_key: normalizeRepoRelative(handoffPath),
+    opened_at: Date.now()
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+function directHandoff(logPath: string): ParsedHandoff {
+  return {
+    id: 'handoff-residue-direct',
+    skill: SKILL,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: logPath, deliverable_dir: '.spec/testing/deliv' }
+  };
+}
+
+beforeAll(() => {
+  project = createTempProjectRoot('residue-runner-');
+  resetWorkspaceCache();
+  previousCwd = process.cwd();
+  skillDir = path.join(project.root, '.claude', 'skills', SKILL);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    ['---', 'name: ' + SKILL, 'version: "1.0.0"', 'description: "Fixture skill for residue runner"', 'argument-kind: handoff', 'output-type: log', '---', '', '# ' + SKILL, ''].join(NL)
+  );
+  markDir = path.join(project.root, '.temp', 'residue-marks');
+  process.env.RESIDUE_MARK_DIR = markDir;
+  process.chdir(project.root);
+});
+
+afterAll(() => {
+  delete process.env.RESIDUE_MARK_DIR;
+  process.chdir(previousCwd);
+  project.cleanup();
+  resetWorkspaceCache();
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(markDir, { recursive: true, force: true });
+});
+
+describe('residue gate runner', () => {
+  test('two failing gates are both recorded with full untruncated output', () => {
+    writeScript('fail-a.ts', FAIL_SCRIPT);
+    writeScript('fail-b.ts', FAIL_SCRIPT);
+    writeGates([
+      { id: 'fail-a', type: 'script', script: 'scripts/fail-a.ts', blocking: true },
+      { id: 'fail-b', type: 'script', script: 'scripts/fail-b.ts', blocking: true }
+    ]);
+    const dispatch = seedDispatch('two-fail');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+
+    expect(marker('fail-a')).toBe('ran');
+    expect(marker('fail-b')).toBe('ran');
+    const gates = listPendingVerificationGates();
+    expect(Object.keys(gates).length).toBe(2);
+    for (const gate of Object.values(gates)) {
+      expect(gate.output).toBe(LONG_OUTPUT);
+      expect(gate.output.length).toBeGreaterThan(2000);
+    }
+    expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toMatch(/verification gate failed/);
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(2);
+    expect(problems.every((problem) => problem.recommendation === 'fix')).toBe(true);
+    expect(problems.every((problem) => problem.evidence === LONG_OUTPUT)).toBe(true);
+    // A failed gate is a checker complaint, never an execution hard break.
+    expect(Object.values(readHookState(true).hard_breaks ?? {}).some((fact) => fact.boundary === 'execution')).toBe(false);
+  });
+
+  test('passing rerun resolves only its own gate findings', () => {
+    writeScript('flaky-a.ts', FAIL_SCRIPT);
+    writeScript('flaky-b.ts', FAIL_SCRIPT);
+    writeGates([
+      { id: 'flaky-a', type: 'script', script: 'scripts/flaky-a.ts', blocking: true },
+      { id: 'flaky-b', type: 'script', script: 'scripts/flaky-b.ts', blocking: true }
+    ]);
+    const first = seedDispatch('rerun-first');
+    writeLog(first.log_path, 'status: success', 'Coverage: complete');
+    completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: directHandoff(first.log_path) });
+    expect(Object.keys(listPendingVerificationGates()).length).toBe(2);
+
+    writeScript('flaky-b.ts', PASS_SCRIPT);
+    const second = seedDispatch('rerun-second');
+    writeLog(second.log_path, 'status: success', 'Coverage: complete');
+    completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: directHandoff(second.log_path) });
+
+    const gates = listPendingVerificationGates();
+    expect(Object.values(gates).map((gate) => gate.gateId)).toEqual(['flaky-a']);
+    expect(getPendingVerificationGate()?.gateId).toBe('flaky-a');
+  });
+
+  test('binding-skipped gate runs nothing and records no problem', () => {
+    writeScript('other-phase.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'other-phase', type: 'script', script: 'scripts/other-phase.ts', blocking: true, phases: ['some-other-phase'] }]);
+    const dispatch = seedDispatch('skipped');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+
+    expect(marker('other-phase')).toBeNull();
+    expect(getPendingVerificationGate()).toBeNull();
+    expect(readTriageProblems().length).toBe(0);
+    expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toBeUndefined();
+  });
+
+  test('failed context delivery records a context-delivery fact, not an execution fact', () => {
+    writeGates([]);
+    const dispatch = seedDispatch('delivery');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+
+    completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: directHandoff(dispatch.log_path),
+      effortEvidence: { kind: 'fork', transcriptPath: path.join(project.root, 'missing-transcript.jsonl') }
+    });
+
+    const facts = Object.values(readHookState(true).hard_breaks ?? {});
+    expect(facts.some((fact) => fact.boundary === 'context-delivery')).toBe(true);
+    expect(facts.some((fact) => fact.boundary === 'execution')).toBe(false);
+    expect(readTriageProblems().some((problem) => problem.kind === 'hard-break' && problem.acceptable === false)).toBe(true);
+  });
+
+  test('residue log records leftover problems and no execution fact', () => {
+    writeGates([]);
+    const dispatch = seedDispatch('residue');
+    writeLog(dispatch.log_path, 'status: partial', 'Coverage: residue: sidebar missing; cta stale');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'leftover');
+    expect(problems.length).toBe(2);
+    expect(problems.every((problem) => problem.recommendation === 'fix')).toBe(true);
+    expect(problems.every((problem) => problem.acceptable)).toBe(true);
+    expect(Object.values(readHookState(true).hard_breaks ?? {}).some((fact) => fact.boundary === 'execution')).toBe(false);
+  });
+
+  test('recordRunnerUnknown records one unknown problem', () => {
+    recordRunnerUnknown(SKILL, 'build', 'boom');
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'unknown');
+    expect(problems.length).toBe(1);
+    expect(problems[0].acceptable).toBe(false);
+    expect(problems[0].recommendation).toBe('fix');
+    expect(problems[0].evidence).toContain('boom');
+  });
+
+  test('recordLeftoverProblems saves residue obligations and unit findings', () => {
+    const logPath = '.spec/testing/logs/' + SKILL + '/leftover-unit.md';
+    const absolute = path.join(project.root, logPath);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, 'log bytes');
+    recordLeftoverProblems(logPath, {
+      skill: SKILL,
+      outcome: 'PARTIAL',
+      coverage: { kind: 'residue', obligations: ['sidebar missing'] },
+      units: [{ unit_id: 'u1', result: 'failed', outputs: [], findings: ['assemble failed'] }],
+      inventory: [],
+      local_plans: []
+    }, 'build');
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'leftover');
+    expect(problems.length).toBe(2);
+    expect(problems.map((problem) => problem.obligation).sort()).toEqual(['sidebar missing', 'u1']);
+  });
+});

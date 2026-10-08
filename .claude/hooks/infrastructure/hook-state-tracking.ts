@@ -402,14 +402,16 @@ export function finalizeDispatch(
   });
 }
 
-export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now()): void {
+export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now(), hardBreak = true): void {
   mutateHookStateStrict((state) => {
     const dispatch = state.skill_dispatches?.[windowKey];
     if (!dispatch) return;
     dispatch.failure_evidence = evidence;
-    const parsed = parseHandoffFile(dispatch.handoff_path);
-    const phase = typeof parsed?.handoff.phase === 'string' ? parsed.handoff.phase : 'unknown';
-    writeHardBreakFact(state, 'execution', { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey });
+    if (hardBreak) {
+      const parsed = parseHandoffFile(dispatch.handoff_path);
+      const phase = typeof parsed?.handoff.phase === 'string' ? parsed.handoff.phase : 'unknown';
+      writeHardBreakFact(state, 'execution', { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey });
+    }
     pruneSkillDispatches(state, now);
   });
 }
@@ -1210,6 +1212,27 @@ export function listPendingVerificationGates(): Record<string, FindingGate> {
 export function getPendingVerificationGate(): FindingGate | null {
   const entries = Object.entries(readHookState().pending_verification_gates ?? {});
   return entries.length === 0 ? null : entries[entries.length - 1][1];
+}
+
+/**
+ * Clear every finding for one skill and gate. Returns the cleared count.
+ */
+export function clearGateFindings(skill: string, gateId: string): number {
+  return mutateHookStateStrict((state) => {
+    const gates = state.pending_verification_gates;
+    if (!gates) return 0;
+    let cleared = 0;
+    for (const key of Object.keys(gates)) {
+      if (gates[key].skill === skill && gates[key].gateId === gateId) {
+        delete gates[key];
+        cleared++;
+      }
+    }
+    if (Object.keys(gates).length === 0) {
+      delete state.pending_verification_gates;
+    }
+    return cleared;
+  });
 }
 
 /**

@@ -61,6 +61,7 @@ export interface UnrunCheckInput {
   location: string;
   obligation: string;
   evidence_revision: string;
+  detail?: string;
 }
 
 export interface HardBreakInput extends LeftoverInput {
@@ -121,7 +122,7 @@ export function buildTriageProblems(input: TriageBuildInput, context: { phase: s
       location: item.location,
       obligation: item.obligation,
       effect: `check ${item.gateId} did not run; its outcome is unknown and it must run before close`,
-      evidence: `gate ${item.gateId} has no run record`,
+      evidence: `gate ${item.gateId} has no run record${item.detail !== undefined ? `: ${item.detail}` : ''}`,
       uncertainty: 'unrun check',
       evidence_revision: item.evidence_revision
     }, context.phase, false, { recommendation: 'fix' }));
