@@ -14,6 +14,8 @@ import {
   writeLensCommandArtifact
 } from '../shared';
 import type { LensMockupFile } from '../shared';
+import { LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES } from '../mockup-types';
+import { checkMockupSupport, fetchLensSchema, formatSupportGaps } from '../mockup-support';
 
 interface PreparedUpload {
   dir: string;
@@ -63,6 +65,11 @@ function assertRemoteSetEquality(projectId: string, localPaths: readonly string[
 
 async function executePreparedUpload(ctx: IntegrationContext, prepared: PreparedUpload): Promise<Record<string, unknown>> {
   const route = lensProjectRoute(prepared.projectId, '/mockups');
+  const schema = await fetchLensSchema(ctx.baseUrl!, ctx.basePath!);
+  const gaps = checkMockupSupport(LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES, schema);
+  if (gaps.length > 0) {
+    throw new Error(`Upload refused: ${formatSupportGaps(gaps)}`);
+  }
   const remoteBefore = await readRemoteMockupPaths(ctx, route);
   const { writtenPaths, batchCount } = await uploadMockupBatches(ctx, route, prepared.files);
   const localPaths = prepared.files.map((file) => file.path);

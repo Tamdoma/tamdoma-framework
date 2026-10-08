@@ -378,12 +378,7 @@ describe('lens doctor', () => {
     globalThis.fetch = mock((input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       if (url.endsWith('/v1/schema')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
-            { status: 200 }
-          )
-        );
+        return Promise.resolve(supportingSchemaResponse());
       }
       throw new Error(`Unexpected request: ${url}`);
     }) as typeof fetch;
@@ -405,12 +400,7 @@ describe('lens doctor', () => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       requests.push(url);
       if (url.endsWith('/v1/schema')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
-            { status: 200 }
-          )
-        );
+        return Promise.resolve(supportingSchemaResponse());
       }
       if (url.endsWith('/v1/auth/token')) {
         return Promise.resolve(
@@ -1966,6 +1956,19 @@ function mockNoNetwork(): () => number {
   return () => calls;
 }
 
+function supportingSchemaResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      name: 'tamdoma-lens-api',
+      apiVersion: 'v1',
+      openapi: '/v1/openapi.json',
+      mockupContentTypes: { ...LENS_MOCKUP_CONTENT_TYPES },
+      limits: { mockupMaxFileBytes: LENS_MOCKUP_MAX_FILE_BYTES, mockupMaxBatchFiles: 200, mockupMaxBatchBytes: 52428800 }
+    }),
+    { status: 200 }
+  );
+}
+
 function writeUploadFixture(dir: string): void {
   fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), '<html>gallery</html>');
@@ -2050,8 +2053,9 @@ describe('lens upload', () => {
       { path: 'index.html', bytes: 20 }
     ]);
 
-    expect(requests.map((request) => request.method)).toEqual(['GET', 'POST', 'DELETE', 'GET']);
-    expect(requests[2]!.url).toContain('path=stale.html');
+    expect(requests.map((request) => request.method)).toEqual(['GET', 'GET', 'POST', 'DELETE', 'GET']);
+    expect(requests[0]!.url).toContain('/v1/schema');
+    expect(requests[3]!.url).toContain('path=stale.html');
 
     const artifactPath = path.join(ctx.artifactDir, 'proj_123', 'upload.latest.json');
     expect(result.artifact).toBe(artifactPath);
@@ -2179,6 +2183,9 @@ describe('lens upload', () => {
     writeUploadFixture(dir);
     const requests = mockMockupsFetch((url, init) => {
       const method = init?.method ?? 'GET';
+      if (url.endsWith('/v1/schema')) {
+        return supportingSchemaResponse();
+      }
       if (method === 'GET') {
         return new Response(JSON.stringify({ files: [{ path: 'stale.html' }] }), { status: 200 });
       }
@@ -2237,6 +2244,9 @@ describe('lens upload', () => {
     writeUploadFixture(dir);
     mockMockupsFetch((url, init) => {
       const method = init?.method ?? 'GET';
+      if (url.endsWith('/v1/schema')) {
+        return supportingSchemaResponse();
+      }
       if (method === 'GET') {
         return new Response(
           JSON.stringify({ files: [{ path: 'assets/style.css' }, { path: 'ghost.html' }, { path: 'index.html' }] }),
