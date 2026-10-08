@@ -1,0 +1,37 @@
+{
+  "_header": {
+    "source": "https://tamdoma-lens-api-production.withered-silence-050f.workers.dev/v1/schema",
+    "captured": "2026-10-08",
+    "command": "curl -s https://tamdoma-lens-api-production.withered-silence-050f.workers.dev/v1/schema"
+  },
+  "body": {
+    "name": "tamdoma-lens-api",
+    "apiVersion": "v1",
+    "openapi": "/v1/openapi.json",
+    "mockupContentTypes": {
+      ".html": "text/html; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+      ".js": "application/javascript; charset=utf-8",
+      ".mjs": "application/javascript; charset=utf-8",
+      ".json": "application/json; charset=utf-8",
+      ".svg": "image/svg+xml",
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".webp": "image/webp",
+      ".gif": "image/gif",
+      ".ico": "image/x-icon",
+      ".mp4": "video/mp4",
+      ".webm": "video/webm",
+      ".vtt": "text/vtt",
+      ".woff": "font/woff",
+      ".woff2": "font/woff2",
+      ".ttf": "font/ttf"
+    },
+    "limits": {
+      "mockupMaxFileBytes": 26214400,
+      "mockupMaxBatchFiles": 200,
+      "mockupMaxBatchBytes": 52428800
+    }
+  }
+}

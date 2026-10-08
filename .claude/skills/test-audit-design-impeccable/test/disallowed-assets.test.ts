@@ -24,15 +24,18 @@ function writeVariantFile(root: string, rel: string): void {
   writeFileSync(full, 'x');
 }
 
-test('reports otf, ttf and eot anywhere under assets with variant-relative paths', () => {
+test('reports unsupported extensions under assets while admitting the Lens copy', () => {
   const root = variantsDir();
   writeVariantFile(root, 'assets/font.otf');
   writeVariantFile(root, 'assets/fonts/nested/font.ttf');
   writeVariantFile(root, 'assets/deep/down/font.eot');
+  writeVariantFile(root, 'assets/tool.exe');
+  writeVariantFile(root, 'assets/captions.vtt');
+  writeVariantFile(root, 'assets/hero.mp4');
   expect(disallowedFiles(root)).toEqual([
     'assets/deep/down/font.eot',
     'assets/font.otf',
-    'assets/fonts/nested/font.ttf',
+    'assets/tool.exe',
   ]);
 });
 

@@ -4,6 +4,9 @@ import { parse } from 'node-html-parser';
 import { exchangeAgentSession } from '../_internal/auth';
 import { describeError, describeHttpError } from '../_internal/errors';
 import type { ExchangePayloadBuilderInput, IntegrationContext, ResolveArtifactIdInput } from '../_internal/types';
+import { LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES } from './mockup-types';
+
+export { LENS_MOCKUP_MAX_FILE_BYTES };
 
 type AnnotationStatus = 'open' | 'resolved';
 type AnnotationTargetType = 'element' | 'text' | 'page';
@@ -573,10 +576,6 @@ export async function lensRequestMultipart<T>(
   return response.json() as Promise<T>;
 }
 
-export const LENS_MOCKUP_EXTENSIONS: readonly string[] = [
-  '.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf'
-];
-export const LENS_MOCKUP_MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const LENS_MOCKUP_MAX_BATCH_FILES = 200;
 export const LENS_MOCKUP_MAX_BATCH_BYTES = 50 * 1024 * 1024;
 
@@ -656,14 +655,14 @@ function validateMockupFile(file: LensMockupFile): LensMockupViolation[] {
   const reasons: string[] = [];
   const dotIndex = file.path.lastIndexOf('.');
   const extension = dotIndex >= 0 ? file.path.slice(dotIndex).toLowerCase() : '';
-  if (!LENS_MOCKUP_EXTENSIONS.includes(extension)) {
-    reasons.push(`unsupported extension "${extension || '(none)'}"`);
+  if (!(extension in LENS_MOCKUP_CONTENT_TYPES)) {
+    reasons.push(`unsupported extension "${extension || '(none)'}" (not in LENS_MOCKUP_CONTENT_TYPES)`);
   }
   if (file.bytes === 0) {
     reasons.push('empty file');
   }
   if (file.bytes > LENS_MOCKUP_MAX_FILE_BYTES) {
-    reasons.push(`file is ${file.bytes} bytes, over the ${LENS_MOCKUP_MAX_FILE_BYTES}-byte per-file limit`);
+    reasons.push(`file is ${file.bytes} bytes, over the ${LENS_MOCKUP_MAX_FILE_BYTES}-byte per-file limit (LENS_MOCKUP_MAX_FILE_BYTES)`);
   }
   if (file.path.split('/').includes('..')) {
     reasons.push('path contains a ".." segment');

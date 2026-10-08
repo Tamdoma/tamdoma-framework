@@ -204,7 +204,7 @@ Create `[output_path]/assets/` and copy into it:
 
 The manifest `asset_paths` lists only these copies. A copied client font file keeps its path under the tokens `assets_root`, so the variant note can use `assets_root: "assets"` with the same `files[].path`.
 
-Allowed asset types: `.css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`.
+Allowed asset types: exactly the keys of `LENS_MOCKUP_CONTENT_TYPES` in `integrations/lens/mockup-types.ts` (Lens revision recorded there), each file at most 25 MiB (26,214,400 bytes).
 
 A client font delivered as `.otf` cannot be used: end `HALT: MISSING_INPUT` naming a `.woff2` or `.ttf` build of that font, with the client as owner.
 

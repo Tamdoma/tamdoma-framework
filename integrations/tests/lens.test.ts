@@ -47,6 +47,7 @@ import {
   writeLensArtifacts
 } from '../lens/shared';
 import type { LensAnnotation, LensMockupFile, LensMockupViolation } from '../lens/shared';
+import { LENS_MOCKUP_CONTENT_TYPES } from '../lens/mockup-types';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -377,12 +378,7 @@ describe('lens doctor', () => {
     globalThis.fetch = mock((input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       if (url.endsWith('/v1/schema')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
-            { status: 200 }
-          )
-        );
+        return Promise.resolve(supportingSchemaResponse());
       }
       throw new Error(`Unexpected request: ${url}`);
     }) as typeof fetch;
@@ -404,12 +400,7 @@ describe('lens doctor', () => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       requests.push(url);
       if (url.endsWith('/v1/schema')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
-            { status: 200 }
-          )
-        );
+        return Promise.resolve(supportingSchemaResponse());
       }
       if (url.endsWith('/v1/auth/token')) {
         return Promise.resolve(
@@ -1744,8 +1735,8 @@ describe('lens upload pure helpers', () => {
     for (const violation of violations) {
       reasonsByPath.set(violation.path, [...(reasonsByPath.get(violation.path) ?? []), violation.reason]);
     }
-    expect(reasonsByPath.get('report.exe')).toEqual(['unsupported extension ".exe"']);
-    expect(reasonsByPath.get('noextension')).toEqual(['unsupported extension "(none)"']);
+    expect(reasonsByPath.get('report.exe')).toEqual(['unsupported extension ".exe" (not in LENS_MOCKUP_CONTENT_TYPES)']);
+    expect(reasonsByPath.get('noextension')).toEqual(['unsupported extension "(none)" (not in LENS_MOCKUP_CONTENT_TYPES)']);
     expect(reasonsByPath.get('empty.html')).toEqual(['empty file']);
     expect(reasonsByPath.get('huge.png')![0]).toContain('per-file limit');
     expect(reasonsByPath.get('../escape.html')).toEqual(['path contains a ".." segment']);
@@ -1766,6 +1757,31 @@ describe('lens upload pure helpers', () => {
         mockupFile('fonts/brand.woff2', 4000)
       ])
     ).toEqual([]);
+  });
+
+  test('validateMockupFiles admits the copy keys including video and captions', async () => {
+    expect(await validateMockupFiles([
+      mockupFile('captions/intro.vtt', 120),
+      mockupFile('videos/hero.mp4', 5000),
+      mockupFile('videos/loop.webm', 4000),
+      mockupFile('fonts/brand.ttf', 3000)
+    ])).toEqual([]);
+    expect(LENS_MOCKUP_CONTENT_TYPES['.vtt']).toBe('text/vtt');
+    expect(LENS_MOCKUP_CONTENT_TYPES['.mp4']).toBe('video/mp4');
+    expect(LENS_MOCKUP_CONTENT_TYPES['.ttf']).toBe('font/ttf');
+  });
+
+  test('validateMockupFiles refuses unknown extensions naming the shared rule', async () => {
+    const violations = await validateMockupFiles([mockupFile('tool.exe', 10)]);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]!.reason).toContain('not in LENS_MOCKUP_CONTENT_TYPES');
+  });
+
+  test('validateMockupFiles bounds files at exactly 26214400 bytes', async () => {
+    expect(await validateMockupFiles([mockupFile('max.mp4', 26214400)])).toEqual([]);
+    const over = await validateMockupFiles([mockupFile('over.mp4', 26214401)]);
+    expect(over).toHaveLength(1);
+    expect(over[0]!.reason).toContain('LENS_MOCKUP_MAX_FILE_BYTES');
   });
 
   test('rejects every scalar URL attribute with a single-slash root reference', async () => {
@@ -1940,6 +1956,19 @@ function mockNoNetwork(): () => number {
   return () => calls;
 }
 
+function supportingSchemaResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      name: 'tamdoma-lens-api',
+      apiVersion: 'v1',
+      openapi: '/v1/openapi.json',
+      mockupContentTypes: { ...LENS_MOCKUP_CONTENT_TYPES },
+      limits: { mockupMaxFileBytes: LENS_MOCKUP_MAX_FILE_BYTES, mockupMaxBatchFiles: 200, mockupMaxBatchBytes: 52428800 }
+    }),
+    { status: 200 }
+  );
+}
+
 function writeUploadFixture(dir: string): void {
   fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), '<html>gallery</html>');
@@ -1949,6 +1978,18 @@ function writeUploadFixture(dir: string): void {
 function mirrorHandler(remote: Set<string>): (url: string, init?: RequestInit) => Response {
   return (url, init) => {
     const method = init?.method ?? 'GET';
+    if (url.endsWith('/v1/schema')) {
+      return new Response(
+        JSON.stringify({
+          name: 'tamdoma-lens-api',
+          apiVersion: 'v1',
+          openapi: '/v1/openapi.json',
+          mockupContentTypes: { ...LENS_MOCKUP_CONTENT_TYPES },
+          limits: { mockupMaxFileBytes: LENS_MOCKUP_MAX_FILE_BYTES, mockupMaxBatchFiles: 200, mockupMaxBatchBytes: 52428800 }
+        }),
+        { status: 200 }
+      );
+    }
     if (url.includes('/v1/projects/proj_123/mockups')) {
       if (method === 'GET') {
         return new Response(
@@ -2012,8 +2053,9 @@ describe('lens upload', () => {
       { path: 'index.html', bytes: 20 }
     ]);
 
-    expect(requests.map((request) => request.method)).toEqual(['GET', 'POST', 'DELETE', 'GET']);
-    expect(requests[2]!.url).toContain('path=stale.html');
+    expect(requests.map((request) => request.method)).toEqual(['GET', 'GET', 'POST', 'DELETE', 'GET']);
+    expect(requests[0]!.url).toContain('/v1/schema');
+    expect(requests[3]!.url).toContain('path=stale.html');
 
     const artifactPath = path.join(ctx.artifactDir, 'proj_123', 'upload.latest.json');
     expect(result.artifact).toBe(artifactPath);
@@ -2064,6 +2106,16 @@ describe('lens upload', () => {
     expect(thrown!.message).toContain('report.exe: unsupported extension ".exe"');
     expect(thrown!.message).toContain('empty.html: empty file');
     expect(thrown!.message).toContain('encoded%2Fname.html: path contains an encoded separator');
+    expect(calls()).toBe(0);
+  });
+
+  test('mixed valid-plus-refused set uploads nothing with zero network calls', async () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, 'index.html'), '<html>ok</html>');
+    fs.writeFileSync(path.join(dir, 'tool.exe'), 'binary');
+    const calls = mockNoNetwork();
+    await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } })))
+      .rejects.toThrow('not in LENS_MOCKUP_CONTENT_TYPES');
     expect(calls()).toBe(0);
   });
 
@@ -2131,6 +2183,9 @@ describe('lens upload', () => {
     writeUploadFixture(dir);
     const requests = mockMockupsFetch((url, init) => {
       const method = init?.method ?? 'GET';
+      if (url.endsWith('/v1/schema')) {
+        return supportingSchemaResponse();
+      }
       if (method === 'GET') {
         return new Response(JSON.stringify({ files: [{ path: 'stale.html' }] }), { status: 200 });
       }
@@ -2189,6 +2244,9 @@ describe('lens upload', () => {
     writeUploadFixture(dir);
     mockMockupsFetch((url, init) => {
       const method = init?.method ?? 'GET';
+      if (url.endsWith('/v1/schema')) {
+        return supportingSchemaResponse();
+      }
       if (method === 'GET') {
         return new Response(
           JSON.stringify({ files: [{ path: 'assets/style.css' }, { path: 'ghost.html' }, { path: 'index.html' }] }),
