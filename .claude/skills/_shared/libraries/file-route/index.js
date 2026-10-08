@@ -73,7 +73,7 @@ function fileUrl(rel, policy) {
   if (basePath.length > 1 && basePath.endsWith('/')) basePath = basePath.slice(0, -1);
 
   const joined = pathname === '/'
-    ? (basePath === '/' ? '/' : basePath + '/')
+    ? (basePath === '/' || (format !== 'file' && slash === 'never') ? basePath : basePath + '/')
     : (basePath === '/' ? pathname : basePath + pathname);
   return new URL(joined, policy.site).href;
 }
