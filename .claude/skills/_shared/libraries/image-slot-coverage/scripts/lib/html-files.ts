@@ -1,5 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
+import { fileRoute } from '../../../file-route/index.js';
 import type { HtmlPage } from './types';
 
 export function enumerateHtmlPages(distPath: string): HtmlPage[] {
@@ -23,8 +24,5 @@ function walkHtmlFiles(inputPath: string): string[] {
 }
 
 function routeFromFile(distPath: string, htmlFile: string): string {
-  const relativePath = relative(distPath, htmlFile).replace(/\\/g, '/');
-  if (relativePath === 'index.html') return '/';
-  if (relativePath.endsWith('/index.html')) return `/${relativePath.slice(0, -'index.html'.length)}`;
-  return `/${relativePath}`;
+  return fileRoute(relative(distPath, htmlFile));
 }
