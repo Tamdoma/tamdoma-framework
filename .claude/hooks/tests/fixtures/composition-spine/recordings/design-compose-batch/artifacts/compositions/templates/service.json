@@ -5,13 +5,7 @@
   "bodyBackground": "bg-surface-base",
   "svgSymbols": [],
   "globalDecorations": [],
-  "pages": [
-    "plumbing-repair",
-    "drain-cleaning",
-    "water-heaters",
-    "leak-detection",
-    "sewer-repair"
-  ],
+  "pages": ["plumbing-repair", "drain-cleaning", "water-heaters", "leak-detection", "sewer-repair"],
   "chrome": {
     "header": "comp-header-main",
     "footer": "comp-footer-main",
@@ -26,7 +20,17 @@
         "variant": "base",
         "content_mapping": "hero",
         "shape": "hero",
-        "rationale": "Wireframe hero: H1 service name, value line, and scheduling line. Base variant because no service photos are assigned in batch mode.",
+        "rationale": "Wireframe hero: H1 service name plus value line. Base variant because media checks are skipped in batch. All five members carry a phone line but no link target in the hero, so CTA props are not bound (missing CTA target reported, not invented).",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero",
+          "props": {
+            "heading": { "ref": "hero" },
+            "body": { "ref": "hero" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -38,7 +42,17 @@
         "variant": "base",
         "content_mapping": "service-intro",
         "shape": "body-prose",
-        "rationale": "Every member opens with a definition paragraph and 2-3 short prose paragraphs on scope. The dedicated service-intro section fits that shape.",
+        "rationale": "Wireframe service-intro: prose describing what the service covers. Dedicated service intro component, so no atom decomposition. Present on all five members.",
+        "binding": {
+          "consumer_id": "service-intro",
+          "sources": ["service-intro"],
+          "component": "comp-section-service-intro",
+          "props": {
+            "heading": { "ref": "service-intro" },
+            "body": { "ref": "service-intro" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-card",
         "decorations": [],
         "wrapper": null,
@@ -50,7 +64,17 @@
         "variant": "base",
         "content_mapping": "process-steps",
         "shape": "process-steps",
-        "rationale": "Every member has an H3 lead-in and a 4-step numbered list with bold step titles.",
+        "rationale": "Wireframe process-steps: every member has a numbered four-step list under an H3 lead, matching the process steps component.",
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": ["process-steps"],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": { "ref": "process-steps" },
+            "steps": { "ref": "process-steps" }
+          },
+          "shown": ["heading", "steps"]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -62,7 +86,17 @@
         "variant": "base",
         "content_mapping": "benefits",
         "shape": "list-items",
-        "rationale": "Every member has 4 benefit items, each an H3 title with a short paragraph.",
+        "rationale": "Wireframe benefits: every member has four H3 benefit blocks, matching the benefits component.",
+        "binding": {
+          "consumer_id": "benefits",
+          "sources": ["benefits"],
+          "component": "comp-section-benefits",
+          "props": {
+            "heading": { "ref": "benefits" },
+            "items": { "ref": "benefits" }
+          },
+          "shown": ["heading", "items"]
+        },
         "background": "bg-surface-card",
         "decorations": [],
         "wrapper": null,
@@ -74,7 +108,17 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "Closing scheduling paragraph with related-service links ends every service page on the CTA.",
+        "rationale": "Closing contact call to action ends every service page per the wireframe and CTA-terminal rule. Writer CTA gives phone and email text with no link target, so only heading and body are bound (missing CTA target reported, not invented).",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": ["cta"],
+          "component": "comp-block-cta",
+          "props": {
+            "heading": { "ref": "cta" },
+            "body": { "ref": "cta" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-elevated",
         "decorations": [],
         "wrapper": null,

@@ -1,70 +1,100 @@
-unit_id: "sewer-repair"
-unit_type: "service-page"
+unit_id: sewer-repair
+unit_type: service-page
 content_origin: authored
-output_relpath: "service-pages/sewer-repair.md"
-route: "/sewer-repair/"
-
+output_relpath: service-pages/sewer-repair.md
+route: /sewer-repair/
 inputs:
   seo:
-    title: "Sewer Repair"
-    description: "Sewer line repair and replacement handled end to end by licensed plumbers."
-    keywords: ["sewer repair", "sewer line", "sewer service"]
+    title: Sewer Repair
+    description: Sewer line repair and replacement handled end to end by licensed plumbers.
+    keywords:
+      - sewer repair
+      - sewer line
+      - sewer service
   business:
-    name: "Spine Fixture Plumbing"
-    type: "SAB"
+    name: Spine Fixture Plumbing
+    type: SAB
     usps:
-      - "Licensed and insured plumbers who give a flat-rate quote before work starts"
-      - "A 90-day workmanship guarantee on every repair"
-      - "Same-day response across Fairbrook and the surrounding Lake County suburbs"
+      - Licensed and insured plumbers who give a flat-rate quote before work starts
+      - A 90-day workmanship guarantee on every repair
+      - Same-day response inside the Fairbrook service area
+    phone: (440) 555-0164
+    email: hello@spinefixtureplumbing.example
+    hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
+    service_area: Fairbrook and the surrounding Lake County suburbs
   team:
     people:
-      - display_name: "Dana Whitaker"
+      - display_name: Dana Whitaker
         aliases: []
-        credentials: ["Ohio master plumber license MP-44018", "19 years in residential service"]
-        affiliations: ["Fairbrook Chamber of Commerce"]
-        role: "Owner and master plumber"
-      - display_name: "Marcus Bell"
+        credentials:
+          - Ohio master plumber license MP-44018
+          - 19 years in residential service
+        affiliations:
+          - Fairbrook Chamber of Commerce
+        role: Owner and master plumber
+        notes: null
+      - display_name: Marcus Bell
         aliases: []
-        credentials: ["Journeyman plumber", "Certified in tankless systems"]
+        credentials:
+          - Journeyman plumber
+          - Certified in tankless systems
         affiliations: []
-        role: "Lead technician"
-        notes: "Handles water heater and sewer work"
+        role: Lead technician
+        notes: Handles water heater and sewer work
   voice:
-    core_theme: "Fixed right the first time, priced before we start."
-    tone: ["plain-spoken", "reassuring", "competent, never salesy"]
+    core_theme: Fixed right the first time, priced before we start.
+    tone:
+      - plain-spoken
+      - reassuring
+      - competent, never salesy
     sample_phrases:
-      - "We quote the price before we touch a pipe."
-      - "If it leaks, drips, or backs up, we find it and fix it."
-    page_guidance: "Expert and reassuring; lead with the problem we solve"
+      - We quote the price before we touch a pipe.
+      - If it leaks, drips, or backs up, we find it and fix it.
+    page_guidance: Expert and reassuring; lead with the problem we solve
     vocabulary:
-      use: ["licensed", "insured", "flat-rate", "guaranteed", "same-day"]
-      avoid: ["cheap", "premium", "world-class", "cutting-edge"]
+      use:
+        - licensed
+        - insured
+        - flat-rate
+        - guaranteed
+        - same-day
+      avoid:
+        - cheap
+        - premium
+        - world-class
+        - cutting-edge
   sections:
-    - "hero"
-    - "service-intro"
-    - "process-steps"
-    - "benefits"
-    - "cta"
+    - hero
+    - service-intro
+    - process-steps
+    - benefits
+    - cta
   content_research: null
   internal_links:
-    - to_route: "/plumbing-repair/"
-      anchor_text: "Plumbing Repair in Fairbrook"
-    - to_route: "/drain-cleaning/"
-      anchor_text: "Drain Cleaning in Fairbrook"
-    - to_route: "/about/"
-      anchor_text: "About Spine Fixture Plumbing"
-  primary_service: "Sewer Repair"
-  primary_location: "Fairbrook, OH"
+    - to_route: /drain-cleaning/
+      anchor_text: Drain cleaning in Fairbrook
+    - to_route: /plumbing-repair/
+      anchor_text: Plumbing repair in Fairbrook
+  primary_service: Sewer Repair
+  primary_location: Fairbrook, OH
+  service_description: Sewer line inspection, repair, and replacement
   target_word_count: null
-
+sections:
+  client-gallery:
+    headline: Recent sewer repair work around Fairbrook
+    subhead: Real sewer repair jobs from customers across Fairbrook and Lake County.
+canonical_section_props:
+  service-area-grid:
+    service:
+      props:
+        headline: Where we offer sewer repair
+        subhead: Same-day sewer repair response across Fairbrook and the surrounding Lake County suburbs.
 source:
-  path: "/.temp/composition-spine-2240839/ia/ia.md"
-  section: "Plumbing services: Sewer Repair"
+  path: /.temp/composition-spine-2773659/ia/ia.md
+  section: 'Page Inventory: Sewer Repair | /sewer-repair/'
   notes: null
-
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 4
-
-status: pending
-reason: null

@@ -1,55 +1,57 @@
 ---
-created: 2026-10-07
+created: 2026-10-08
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
 page_type: core
-slug: "about"
-route: "/about/"
+slug: about
+route: /about/
 target_location: "Fairbrook, OH"
 ---
 
 <!-- section: hero -->
 # About Spine Fixture Plumbing
 
-Plumbing trouble rarely arrives at a good time. Spine Fixture Plumbing serves Fairbrook, OH and the surrounding Lake County suburbs with licensed, insured plumbers.
+Spine Fixture Plumbing serves Fairbrook, OH and the surrounding Lake County suburbs with licensed, insured plumbers.
 
-The plumbers at Spine Fixture Plumbing give a flat-rate quote before work starts.
+Our promise fits in one line: fixed right the first time, priced before we start.
+
+Call Spine Fixture Plumbing at (440) 555-0164 to talk to a plumber in Fairbrook, OH.
 
 <!-- section: story -->
-## Our Story in Fairbrook, OH
+## How Spine Fixture Plumbing Works in Fairbrook
 
-Spine Fixture Plumbing is a Fairbrook plumbing company built on one rule: fixed right the first time, priced before we start.
+A residential plumbing company repairs and maintains the water supply pipes, drain lines, fixtures, and water heaters inside homes. Licensed plumbers diagnose faults, quote the work, and complete repairs to local code. Residential work also covers emergency calls for leaks and backups.
 
-Owner and master plumber Dana Whitaker runs the company with 19 years in residential service. Every repair carries a 90-day workmanship guarantee, and our plumbers respond same-day across Fairbrook and Lake County.
+Spine Fixture Plumbing does this work for homeowners in Fairbrook, OH and the surrounding Lake County suburbs. Dana Whitaker owns the company and brings 19 years in residential service to it.
 
-### What flat-rate pricing means
+Every job begins with a flat-rate quote, so the customer approves the price before work starts. A 90-day workmanship guarantee backs every repair after that.
 
-Flat-rate plumbing is a pricing method where the plumber quotes one fixed price for a defined job before work starts. The price does not change with the hours the job takes, so the customer approves the full cost before the plumber begins.
+Same-day response covers the Fairbrook service area, and the emergency line runs 24/7 at (440) 555-0164.
 
-Spine Fixture Plumbing applies that method to every job. We quote the price before we touch a pipe.
+[Plumbing repair in Fairbrook](/plumbing-repair/) covers leaks, breaks, and fixture failures. [Water heater service in Fairbrook](/water-heaters/) covers tank and tankless units. [Sewer repair in Fairbrook](/sewer-repair/) covers the line from the house to the sewer main.
 
 <!-- section: team -->
-## Meet the Spine Fixture Plumbing Team
+## The Licensed Plumbers Behind Spine Fixture Plumbing
 
 ### Dana Whitaker, Owner and Master Plumber
 
-Dana Whitaker holds Ohio master plumber license MP-44018 and has 19 years in residential service. Dana is affiliated with the Fairbrook Chamber of Commerce.
-
-Dana owns Spine Fixture Plumbing and sets its standards for licensed, insured, guaranteed work.
+Dana Whitaker holds Ohio master plumber license MP-44018 and has 19 years in residential service. Dana owns Spine Fixture Plumbing and is affiliated with the Fairbrook Chamber of Commerce.
 
 ### Marcus Bell, Lead Technician
 
-Marcus Bell is a journeyman plumber certified in tankless systems. Marcus handles water heater and sewer work for Spine Fixture Plumbing.
+Marcus Bell is a journeyman plumber certified in tankless systems. As lead technician at Spine Fixture Plumbing, Marcus handles water heater and sewer work.
 
-See [Water Heaters in Fairbrook](/water-heaters/) for the service Marcus leads.
+### Licensed and insured on every visit
+
+Licensed, insured plumbers handle every Spine Fixture Plumbing visit. Each customer gets a flat-rate quote first and a 90-day workmanship guarantee on the repair.
 
 <!-- section: cta -->
-## Schedule Plumbing Service in Fairbrook, OH
+## Book a Licensed Plumber in Fairbrook, OH
 
-Schedule your plumbing service in Fairbrook, OH with a licensed and insured plumber. Spine Fixture Plumbing gives a flat-rate quote before work starts.
+Questions about a repair, a quote, or a service call are welcome. Spine Fixture Plumbing takes calls Mon-Fri 7:00-18:00 and Sat 8:00-14:00, with the emergency line open 24/7.
 
-Start with [Plumbing Repair in Fairbrook](/plumbing-repair/) if something leaks, drips, or backs up.
+Call (440) 555-0164 or email hello@spinefixtureplumbing.example to book a licensed plumber in Fairbrook, OH.
 
 <!-- METADATA -->
 
@@ -58,20 +60,20 @@ Start with [Plumbing Repair in Fairbrook](/plumbing-repair/) if something leaks,
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "Dana Whitaker holds Ohio master plumber license MP-44018 and has 19 years in residential service." |
-| 2. Vector Space & Semantic Clustering | "Marcus Bell is a journeyman plumber certified in tankless systems." |
-| 3. SPO Integrity | "Spine Fixture Plumbing applies that method to every job." |
-| 4. Trojan Horse Strategy | "Plumbing trouble rarely arrives at a good time. Spine Fixture Plumbing serves Fairbrook, OH and the surrounding Lake County suburbs with licensed, insured plumbers." |
-| 5. Entity Anchoring | "Marcus handles water heater and sewer work for Spine Fixture Plumbing." |
-| 6. Russian Doll Logic | "Flat-rate plumbing is a pricing method where the plumber quotes one fixed price for a defined job before work starts. The price does not change with the hours the job takes." |
-| 7. Information Gain & Density | "Dana is affiliated with the Fairbrook Chamber of Commerce." |
-| 8. Citation Nugget | "Flat-rate plumbing is a pricing method where the plumber quotes one fixed price for a defined job before work starts." |
-| 9. Double Duty Rule | "We quote the price before we touch a pipe." |
-| 10. Conversion Pattern Integration | "Schedule your plumbing service in Fairbrook, OH with a licensed and insured plumber." |
-| 11. Technical Hygiene | "## Meet the Spine Fixture Plumbing Team" (entity-based header) with one H3 per team member. |
-| 12. Paragraph Structure & Readability | "Dana owns Spine Fixture Plumbing and sets its standards for licensed, insured, guaranteed work." |
+| 2. Vector Space & Semantic Clustering | "A residential plumbing company repairs and maintains the water supply pipes, drain lines, fixtures, and water heaters inside homes." |
+| 3. SPO Integrity | "Marcus Bell is a journeyman plumber certified in tankless systems." |
+| 4. Trojan Horse Strategy | "Every job begins with a flat-rate quote, so the customer approves the price before work starts." |
+| 5. Entity Anchoring | "Spine Fixture Plumbing does this work for homeowners in Fairbrook, OH and the surrounding Lake County suburbs." |
+| 6. Russian Doll Logic | "Every job begins with a flat-rate quote, so the customer approves the price before work starts. A 90-day workmanship guarantee backs every repair after that." |
+| 7. Information Gain & Density | "As lead technician at Spine Fixture Plumbing, Marcus handles water heater and sewer work." |
+| 8. Citation Nugget | "A residential plumbing company repairs and maintains the water supply pipes, drain lines, fixtures, and water heaters inside homes." |
+| 9. Double Duty Rule | "Licensed, insured plumbers handle every Spine Fixture Plumbing visit." |
+| 10. Conversion Pattern Integration | "Call (440) 555-0164 or email hello@spinefixtureplumbing.example to book a licensed plumber in Fairbrook, OH." |
+| 11. Technical Hygiene | "### Dana Whitaker, Owner and Master Plumber" and "### Marcus Bell, Lead Technician" as entity-based team headings. |
+| 12. Paragraph Structure & Readability | "Our promise fits in one line: fixed right the first time, priced before we start." |
 
 ## Handoff Notes
 
-- Completed: hero, story, team, and cta sections, with 3 internal links and a 12-row SEO evidence table.
-- Decisions: the spec has no founding year, founding motivation, or awards, so the story uses only the company rule, Dana Whitaker's 19 years, and the USPs. No credentials section was written because the spec section list omits it. The H1 "About Spine Fixture Plumbing" is the standard-page conventional title.
-- Open: a founding year and founding story would strengthen the story section if the owner supplies them.
+- Completed: hero, story, team, and cta sections; 3 internal links; 12 SEO principles with evidence.
+- Decisions: Names, license number, tenure, and affiliation come only from `inputs.team.people`. The business address is not shown because the business is a service-area business.
+- Open: The spec holds no founding year, founding story, or founder motivation (`inputs.company_history` and `inputs.team_info` are absent), so the story section covers current operations only. Add those facts to the business data to expand it.

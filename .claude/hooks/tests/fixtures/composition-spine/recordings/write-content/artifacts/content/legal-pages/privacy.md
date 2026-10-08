@@ -1,70 +1,79 @@
 ---
-created: 2026-10-07
+created: 2026-10-08
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
 page_type: legal
-slug: "privacy"
-route: "/privacy/"
+slug: privacy
+route: /privacy/
 target_location: "Fairbrook, OH"
 ---
 
 <!-- section: hero -->
 # Privacy Policy
 
-Effective date: January 1, 2026
+This policy explains how Spine Fixture Plumbing collects, uses, and protects your information when you visit our website or book plumbing service in Fairbrook, OH.
 
-This policy explains how Spine Fixture Plumbing, a plumbing company serving Fairbrook, OH, collects, uses, and protects your information. It applies to this website and to requests you send us by phone or email.
+Effective date: January 1, 2026.
 
 <!-- section: body -->
-## How Spine Fixture Plumbing Handles Personal Information
+## How Spine Fixture Plumbing Handles Your Information
 
-Personal information is any detail that identifies a specific person or household, such as a name, phone number, email address, or home address. Spine Fixture Plumbing collects only the personal information it needs to schedule, quote, and complete plumbing work for customers.
+### Information We Collect
 
-### Information we collect
+Spine Fixture Plumbing collects the information you give us when you call, email, or request service:
 
-We collect the details you give us when you request service, ask for a quote, or contact us. That includes your name, phone number, email address, service address, and a description of the plumbing problem.
+- Your name, phone number, email address, and service address
+- Details about the plumbing problem you want fixed
+- Messages you send us
 
-We also receive basic technical data when you visit this website, such as your browser type and the pages you view.
+We also collect basic technical data when you visit this website, such as browser type, device type, and pages viewed.
 
-### How we use your information
+### How We Use Your Information
 
-We use your information to respond to requests, schedule visits, prepare quotes, complete plumbing work, send invoices, and follow up on finished jobs. We do not sell your personal information.
+Spine Fixture Plumbing uses your information to:
 
-### When we share information
+- Respond to your request and schedule service
+- Prepare your flat-rate quote and complete the work
+- Follow up on a finished job under our 90-day workmanship guarantee
+- Improve how this website works
+- Meet legal and insurance requirements
 
-We share personal information only with service providers that help us run the business, such as scheduling, payment, and website hosting providers, and when the law requires it. Those providers may use the information only to perform their services for us.
+### How We Share Your Information
 
-### Cookies and analytics
+Spine Fixture Plumbing does not sell your personal information. We share it only with service providers who help us operate the business, and when the law requires it.
 
-This website may use cookies and analytics tools to count visits and see which pages people use. You can block or delete cookies in your browser settings.
+### Cookies and Website Analytics
 
-### How long we keep information
+This website may use cookies and similar technologies to remember preferences and measure how visitors use the site. You can block or delete cookies in your browser settings.
 
-We keep personal information for as long as we need it to provide service, meet legal and tax requirements, and resolve disputes. After that we delete it or remove identifying details.
+### How We Protect Your Information
 
-### Your choices
+Spine Fixture Plumbing limits access to your information to the people who need it to schedule and complete your service. No method of storage or transmission is fully secure, so we cannot promise absolute security.
 
-You can ask us to show you the personal information we hold, correct it, or delete it. Email hello@spinefixtureplumbing.example and we will respond to your request.
+### How Long We Keep Information
 
-### Children's privacy
+We keep your information as long as needed to provide service, honor the 90-day workmanship guarantee, and meet legal obligations. After that, we delete it or keep it in a form that no longer identifies you.
 
-This website is not directed to children under 13, and we do not knowingly collect their personal information.
+### Your Choices
 
-### Governing law
+You can ask Spine Fixture Plumbing to access, correct, or delete the personal information we hold about you. Email hello@spinefixtureplumbing.example with your request.
+
+### Children's Privacy
+
+This website is not directed to children under 13, and we do not knowingly collect their information.
+
+### Changes to This Policy
+
+Spine Fixture Plumbing may update this policy from time to time. The effective date at the top of this page shows when the current version took effect.
+
+### Governing Law
 
 This policy is governed by the laws of the State of Ohio.
 
-### Changes to this policy
+### Contact Us
 
-We update this policy when our practices change. The effective date at the top of this page shows the latest version.
-
-### Contact us
-
-Spine Fixture Plumbing
-410 Maple Run, Suite 200
-Fairbrook, OH 44077
-Email: hello@spinefixtureplumbing.example
+Contact Spine Fixture Plumbing at hello@spinefixtureplumbing.example or write to 410 Maple Run, Suite 200, Fairbrook, OH 44077. To learn who we are, read [About Spine Fixture Plumbing](/about/).
 
 <!-- METADATA -->
 
@@ -72,21 +81,21 @@ Email: hello@spinefixtureplumbing.example
 
 | Principle | Example from Content |
 |-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "We collect the details you give us when you request service, ask for a quote, or contact us." |
-| 2. Vector Space & Semantic Clustering | "That includes your name, phone number, email address, service address, and a description of the plumbing problem." |
-| 3. SPO Integrity | "We use your information to respond to requests, schedule visits, prepare quotes, complete plumbing work, send invoices, and follow up on finished jobs." |
-| 4. Trojan Horse Strategy | "We do not sell your personal information." |
-| 5. Entity Anchoring | "Spine Fixture Plumbing collects only the personal information it needs to schedule, quote, and complete plumbing work for customers." |
-| 6. Russian Doll Logic | "We keep personal information for as long as we need it to provide service, meet legal and tax requirements, and resolve disputes. After that we delete it or remove identifying details." |
-| 7. Information Gain & Density | "We share personal information only with service providers that help us run the business, such as scheduling, payment, and website hosting providers, and when the law requires it." |
-| 8. Citation Nugget | "Personal information is any detail that identifies a specific person or household, such as a name, phone number, email address, or home address." |
-| 9. Double Duty Rule | "You can ask us to show you the personal information we hold, correct it, or delete it." |
-| 10. Conversion Pattern Integration | "Email hello@spinefixtureplumbing.example and we will respond to your request." |
-| 11. Technical Hygiene | "### Information we collect" (topic-based headers, one per policy topic). |
-| 12. Paragraph Structure & Readability | "This website is not directed to children under 13, and we do not knowingly collect their personal information." |
+| 1. Context Injection & Simulated Specificity | "write to 410 Maple Run, Suite 200, Fairbrook, OH 44077." |
+| 2. Vector Space & Semantic Clustering | "such as browser type, device type, and pages viewed." |
+| 3. SPO Integrity | "Spine Fixture Plumbing does not sell your personal information." |
+| 4. Trojan Horse Strategy | "Prepare your flat-rate quote and complete the work" |
+| 5. Entity Anchoring | "Spine Fixture Plumbing limits access to your information to the people who need it to schedule and complete your service." |
+| 6. Russian Doll Logic | "We keep your information as long as needed to provide service, honor the 90-day workmanship guarantee, and meet legal obligations. After that, we delete it or keep it in a form that no longer identifies you." |
+| 7. Information Gain & Density | "Your name, phone number, email address, and service address" |
+| 8. Citation Nugget | "This policy explains how Spine Fixture Plumbing collects, uses, and protects your information when you visit our website or book plumbing service in Fairbrook, OH." |
+| 9. Double Duty Rule | "Respond to your request and schedule service" |
+| 10. Conversion Pattern Integration | "Email hello@spinefixtureplumbing.example with your request." |
+| 11. Technical Hygiene | "### Cookies and Website Analytics" and "### How We Protect Your Information" as descriptive headings. |
+| 12. Paragraph Structure & Readability | "This website is not directed to children under 13, and we do not knowingly collect their information." |
 
 ## Handoff Notes
 
-- Completed: hero and body sections with business name, address, contact email, effective date, and Ohio jurisdiction, plus a 12-row SEO evidence table.
-- Decisions: no `legal_source` was supplied, so standard privacy content was written. SEO emphasis is light on this legal page, and clarity took precedence over brand voice.
-- Open: the business owner should confirm the data retention, service provider sharing, and cookie statements match actual practice. A qualified reviewer should confirm the policy meets legal requirements.
+- Completed: hero and body sections written as standard legal content (no `legal_source` supplied); 1 internal link; 12 SEO principles with evidence.
+- Decisions: Governing law is Ohio, derived from the business address state because `inputs.privacy_context` is absent. Voice applied lightly (neutral and precise).
+- Open: The spec holds no data-practice facts. The statements that the company does not sell personal information, uses cookies, shares data with service providers, and deletes or de-identifies data after retention are standard defaults. The owner must confirm them before publishing.

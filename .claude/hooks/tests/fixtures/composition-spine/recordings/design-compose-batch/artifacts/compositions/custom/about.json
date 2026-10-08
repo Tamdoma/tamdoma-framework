@@ -11,9 +11,19 @@
       "order": 1,
       "component": "comp-hero",
       "variant": "base",
-      "rationale": "Wireframe hero: H1 page name plus a positioning line. Base variant because no photo is assigned in batch mode.",
+      "rationale": "Wireframe hero: H1 page name plus positioning line. Base variant because no photo is assigned in batch mode. The writer hero carries a phone line but no link target, so no CTA props are bound (missing CTA target reported, not invented).",
       "content_source": "hero",
       "shape": "hero",
+      "binding": {
+        "consumer_id": "hero",
+        "sources": ["hero"],
+        "component": "comp-hero",
+        "props": {
+          "heading": { "ref": "hero" },
+          "body": { "ref": "hero" }
+        },
+        "shown": ["heading", "body"]
+      },
       "background": "bg-surface-base",
       "decorations": [],
       "wrapper": null
@@ -22,9 +32,19 @@
       "order": 2,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Story is company history and standards in prose with one H3 definition subsection, which fits the generic prose section.",
+      "rationale": "Wireframe story section is heading-plus-prose about operations and standards, which maps to the generic content section.",
       "content_source": "story",
       "shape": "body-prose",
+      "binding": {
+        "consumer_id": "story",
+        "sources": ["story"],
+        "component": "comp-section-content",
+        "props": {
+          "heading": { "ref": "story" },
+          "body": { "ref": "story" }
+        },
+        "shown": ["heading", "body"]
+      },
       "background": "bg-surface-card",
       "decorations": [],
       "wrapper": null
@@ -33,9 +53,19 @@
       "order": 3,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Team is one H3 block per member with role and credentials. The map has no team card component, so the prose section renders the member blocks.",
+      "rationale": "Wireframe team section is H3 blocks per team member with role and credentials. The component map has no team card component, so the content section renders the H3 prose blocks.",
       "content_source": "team",
       "shape": "body-prose",
+      "binding": {
+        "consumer_id": "team",
+        "sources": ["team"],
+        "component": "comp-section-content",
+        "props": {
+          "heading": { "ref": "team" },
+          "body": { "ref": "team" }
+        },
+        "shown": ["heading", "body"]
+      },
       "background": "bg-surface-base",
       "decorations": [],
       "wrapper": null
@@ -44,9 +74,19 @@
       "order": 4,
       "component": "comp-block-cta",
       "variant": "base",
-      "rationale": "Closing paragraph with a scheduling call to action ends the page on the CTA.",
+      "rationale": "Closing contact call to action ends the page per the wireframe and CTA-terminal rule. Writer CTA gives phone and email text with no link target, so only heading and body are bound (missing CTA target reported, not invented).",
       "content_source": "cta",
       "shape": "cta",
+      "binding": {
+        "consumer_id": "cta",
+        "sources": ["cta"],
+        "component": "comp-block-cta",
+        "props": {
+          "heading": { "ref": "cta" },
+          "body": { "ref": "cta" }
+        },
+        "shown": ["heading", "body"]
+      },
       "background": "bg-surface-elevated",
       "decorations": [],
       "wrapper": null

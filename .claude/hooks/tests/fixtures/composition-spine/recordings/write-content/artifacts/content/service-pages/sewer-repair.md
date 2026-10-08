@@ -1,69 +1,67 @@
 ---
-created: 2026-10-07
+created: 2026-10-08
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
 page_type: service
-slug: "sewer-repair"
-route: "/sewer-repair/"
+slug: sewer-repair
+route: /sewer-repair/
 target_location: "Fairbrook, OH"
 ---
 
 <!-- section: hero -->
 # Sewer Repair
 
-Gurgling toilets and slow drains in every bathroom signal trouble in the main sewer line. Spine Fixture Plumbing handles sewer repair in Fairbrook, OH from diagnosis to final test, and licensed plumbers respond same-day across Lake County.
+Sewage backing up through a floor drain is a health risk and an emergency in any Fairbrook, OH home.
 
-Spine Fixture Plumbing quotes a flat-rate price before any digging or cutting starts.
+Spine Fixture Plumbing inspects, repairs, and replaces sewer lines with a flat-rate quote before work starts. Lead technician Marcus Bell handles our sewer work.
 
-Schedule your sewer repair in Fairbrook, OH and get a clear price before work begins.
+Call Spine Fixture Plumbing at (440) 555-0164 to book sewer repair in Fairbrook, OH.
 
 <!-- section: service-intro -->
 ## What Is Sewer Repair?
 
-Sewer repair is the correction of damage to the main line that carries wastewater from a building to the municipal sewer or septic tank. Cracked pipe, tree roots, and collapsed joints are common faults. Each fault calls for its own repair method.
+Sewer repair is the correction of damage in the pipe that carries wastewater from a building to the sewer main. Repairs range from patching a cracked section to replacing the full line. Common causes include tree roots, shifting soil, and age.
 
-Tree roots seek moisture and enter through a small crack in the pipe. The roots then widen the crack and block the line.
+Spine Fixture Plumbing inspects the sewer line, repairs damaged sections, and replaces the line when repair no longer makes sense. Marcus Bell, a journeyman plumber, leads that work for Fairbrook homeowners.
 
-Spine Fixture Plumbing removes the roots and repairs the pipe. A bellied section is a low spot where waste collects instead of flowing, and our plumbers correct that as well.
+If the problem is a simple clog, [Drain cleaning in Fairbrook](/drain-cleaning/) clears it without repairing the pipe. If a fixture or supply line is failing, [Plumbing repair in Fairbrook](/plumbing-repair/) covers that work.
 
 <!-- section: process-steps -->
 ## Our Sewer Repair Process
 
-### How a sewer repair visit works
+### Four steps from backup to a working line
 
-1. **Inspect the line.** The plumber sends a camera through the sewer line. The footage shows the crack, root intrusion, or collapse and its exact location.
-2. **Quote the flat-rate price.** Spine Fixture Plumbing gives you one price for a spot repair or a replacement. The plumber begins after you approve it.
-3. **Repair or replace.** The plumber fixes the damaged section or replaces the failed length of pipe.
-4. **Test the line.** The plumber runs water through the repaired line and confirms it flows. A 90-day workmanship guarantee covers the repair.
+1. **Call and book.** Spine Fixture Plumbing answers the phone, asks what the drains are doing, and books a same-day visit in Fairbrook.
+2. **Inspect the line.** The plumber inspects the sewer line to find where it is cracked, collapsed, offset, or blocked by roots. The location and the damage decide whether the fix is a repair or a replacement.
+3. **Approve the flat-rate quote.** The plumber explains the damage and quotes a flat rate for the repair or replacement before work starts. You approve the price first.
+4. **Repair or replace, then test.** The plumber completes the work and runs water through the line to confirm flow. A 90-day workmanship guarantee backs the work.
 
 <!-- section: benefits -->
 ## Benefits of Sewer Repair
 
-### One team from diagnosis to final test
+### One crew from inspection to finish
 
-Sewer problems feel overwhelming when several contractors are involved. Spine Fixture Plumbing handles the inspection, repair, and testing itself, and lead technician Marcus Bell handles sewer work.
+A sewer problem is stressful enough without handoffs. Marcus Bell and the Spine Fixture Plumbing crew inspect, quote, and complete the work, so one team answers for the result.
 
-### Flat-rate price before digging
+### A flat-rate price on a large job
 
-Excavation scares homeowners because the cost seems open-ended. Spine Fixture Plumbing quotes a flat-rate price first, so you approve the full cost before work starts.
+Sewer work is the job homeowners worry about most. Spine Fixture Plumbing quotes a flat rate before work starts, so you know the cost before the line is touched.
 
-### Licensed leadership
+### Fixed right the first time
 
-Owner and master plumber Dana Whitaker holds Ohio master plumber license MP-44018 and has 19 years in residential service. Spine Fixture Plumbing plumbers are licensed and insured.
+A sewer line is a repair you want to do once. Licensed, insured plumbers fix it right the first time, and a 90-day workmanship guarantee backs the work.
 
-### Same-day response and a guarantee
+### Same-day response across Fairbrook
 
-Our plumbers respond same-day across Fairbrook and Lake County. Spine Fixture Plumbing backs every repair with a 90-day workmanship guarantee.
+Spine Fixture Plumbing responds the same day inside the Fairbrook service area. The emergency line at (440) 555-0164 runs 24/7.
 
 <!-- section: cta -->
-## Schedule Sewer Repair in Fairbrook, OH
+## Book Sewer Repair in Fairbrook, OH
 
-Schedule your sewer repair in Fairbrook, OH and get a flat-rate quote before work starts. Spine Fixture Plumbing responds same-day.
+A sewer backup does not wait for business hours. Spine Fixture Plumbing takes calls Mon-Fri 7:00-18:00 and Sat 8:00-14:00, with the emergency line open 24/7.
 
-A blocked line is not always a broken one. [Drain Cleaning in Fairbrook](/drain-cleaning/) clears clogs, and [Plumbing Repair in Fairbrook](/plumbing-repair/) covers other pipe damage.
-
-Learn who does the work at [About Spine Fixture Plumbing](/about/).
+Call (440) 555-0164 or email hello@spinefixtureplumbing.example to book your flat-rate sewer repair quote in Fairbrook, OH.
 
 <!-- METADATA -->
 
@@ -71,21 +69,21 @@ Learn who does the work at [About Spine Fixture Plumbing](/about/).
 
 | Principle | Example from Content |
 |-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "Gurgling toilets and slow drains in every bathroom signal trouble in the main sewer line." |
-| 2. Vector Space & Semantic Clustering | "Cracked pipe, tree roots, and collapsed joints are common faults." |
-| 3. SPO Integrity | "Spine Fixture Plumbing removes the roots and repairs the pipe." |
-| 4. Trojan Horse Strategy | "Excavation scares homeowners because the cost seems open-ended. Spine Fixture Plumbing quotes a flat-rate price first, so you approve the full cost before work starts." |
-| 5. Entity Anchoring | "Spine Fixture Plumbing handles the inspection, repair, and testing itself, and lead technician Marcus Bell handles sewer work." |
-| 6. Russian Doll Logic | "Tree roots seek moisture and enter through a small crack in the pipe. The roots then widen the crack and block the line." |
-| 7. Information Gain & Density | "A bellied section is a low spot where waste collects instead of flowing, and our plumbers correct that as well." |
-| 8. Citation Nugget | "Sewer repair is the correction of damage to the main line that carries wastewater from a building to the municipal sewer or septic tank." |
-| 9. Double Duty Rule | "Sewer problems feel overwhelming when several contractors are involved." |
-| 10. Conversion Pattern Integration | "Schedule your sewer repair in Fairbrook, OH and get a flat-rate quote before work starts." |
-| 11. Technical Hygiene | "## Schedule Sewer Repair in Fairbrook, OH" (entity-based header) with a numbered list for the process steps. |
-| 12. Paragraph Structure & Readability | "Our plumbers respond same-day across Fairbrook and Lake County. Spine Fixture Plumbing backs every repair with a 90-day workmanship guarantee." |
+| 1. Context Injection & Simulated Specificity | "Sewage backing up through a floor drain is a health risk and an emergency in any Fairbrook, OH home." |
+| 2. Vector Space & Semantic Clustering | "The plumber inspects the sewer line to find where it is cracked, collapsed, offset, or blocked by roots." |
+| 3. SPO Integrity | "Spine Fixture Plumbing inspects the sewer line, repairs damaged sections, and replaces the line when repair no longer makes sense." |
+| 4. Trojan Horse Strategy | "Sewer work is the job homeowners worry about most. Spine Fixture Plumbing quotes a flat rate before work starts, so you know the cost before the line is touched." |
+| 5. Entity Anchoring | "Marcus Bell and the Spine Fixture Plumbing crew inspect, quote, and complete the work, so one team answers for the result." |
+| 6. Russian Doll Logic | "The location and the damage decide whether the fix is a repair or a replacement." |
+| 7. Information Gain & Density | "Marcus Bell, a journeyman plumber, leads that work for Fairbrook homeowners." |
+| 8. Citation Nugget | "Sewer repair is the correction of damage in the pipe that carries wastewater from a building to the sewer main." |
+| 9. Double Duty Rule | "A sewer line is a repair you want to do once. Licensed, insured plumbers fix it right the first time, and a 90-day workmanship guarantee backs the work." |
+| 10. Conversion Pattern Integration | "Call (440) 555-0164 or email hello@spinefixtureplumbing.example to book your flat-rate sewer repair quote in Fairbrook, OH." |
+| 11. Technical Hygiene | "## Our Sewer Repair Process" with a numbered four-step list and entity-based headings such as "### One crew from inspection to finish". |
+| 12. Paragraph Structure & Readability | "A sewer backup does not wait for business hours." |
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, process-steps, benefits, and cta sections, with 3 internal links and a 12-row SEO evidence table.
-- Decisions: followed the spec section list (no FAQ section). Marcus Bell and Dana Whitaker facts come only from `inputs.team.people`.
-- Open: none.
+- Completed: hero, service-intro, process-steps, benefits, and cta sections; 2 internal links; 12 SEO principles with evidence.
+- Decisions: Voice follows the spec, including the core theme in the "Fixed right the first time" benefit. Marcus Bell's role comes from `inputs.team.people`.
+- Open: `client-gallery` and `service-area-grid` props in the spec are not part of `inputs.sections` and were not written into this page.

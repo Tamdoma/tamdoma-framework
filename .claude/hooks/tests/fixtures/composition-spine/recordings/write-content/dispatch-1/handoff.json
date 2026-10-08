@@ -8,9 +8,9 @@
   "phase": "content-writing",
   "inputs": {
     "batch_id": 1,
-    "manifest_path": "/.temp/composition-spine-2240839/content/manifest.yaml",
+    "manifest_path": "/.temp/composition-spine-2773659/content/manifest.yaml",
     "batch_assignments_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/_batch-assignments.yaml",
-    "output_path": "/.temp/composition-spine-2240839/content/"
+    "output_path": "/.temp/composition-spine-2773659/content/"
   },
   "verified_inputs": [
     "manifest_path",
@@ -18,8 +18,8 @@
     "output_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/composition-spine-2240839/content/",
-    "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-10-07-spine-writing-r1-b1.md"
+    "deliverable_dir": "/.temp/composition-spine-2773659/content/",
+    "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-10-08-spine-writing-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -28,79 +28,79 @@
       {
         "unit_id": "plumbing-repair",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-2240839/content/service-pages/plumbing-repair.md",
+        "path": "/.temp/composition-spine-2773659/content/service-pages/plumbing-repair.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/plumbing-repair.yaml",
         "route": "/plumbing-repair/",
-        "title": "Plumbing Repair in Fairbrook, OH",
+        "title": "Plumbing Repair",
         "batch_id": 1,
         "batch_sequence": 0,
-        "output_path": "/.temp/composition-spine-2240839/content/service-pages/plumbing-repair.md"
+        "output_path": "/.temp/composition-spine-2773659/content/service-pages/plumbing-repair.md"
       },
       {
         "unit_id": "drain-cleaning",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-2240839/content/service-pages/drain-cleaning.md",
+        "path": "/.temp/composition-spine-2773659/content/service-pages/drain-cleaning.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/drain-cleaning.yaml",
         "route": "/drain-cleaning/",
-        "title": "Drain Cleaning in Fairbrook, OH",
+        "title": "Drain Cleaning",
         "batch_id": 1,
         "batch_sequence": 1,
-        "output_path": "/.temp/composition-spine-2240839/content/service-pages/drain-cleaning.md"
+        "output_path": "/.temp/composition-spine-2773659/content/service-pages/drain-cleaning.md"
       },
       {
         "unit_id": "water-heaters",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-2240839/content/service-pages/water-heaters.md",
+        "path": "/.temp/composition-spine-2773659/content/service-pages/water-heaters.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/water-heaters.yaml",
         "route": "/water-heaters/",
-        "title": "Water Heater Service in Fairbrook, OH",
+        "title": "Water Heater Service",
         "batch_id": 1,
         "batch_sequence": 2,
-        "output_path": "/.temp/composition-spine-2240839/content/service-pages/water-heaters.md"
+        "output_path": "/.temp/composition-spine-2773659/content/service-pages/water-heaters.md"
       },
       {
         "unit_id": "leak-detection",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-2240839/content/service-pages/leak-detection.md",
+        "path": "/.temp/composition-spine-2773659/content/service-pages/leak-detection.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/leak-detection.yaml",
         "route": "/leak-detection/",
-        "title": "Leak Detection in Fairbrook, OH",
+        "title": "Leak Detection",
         "batch_id": 1,
         "batch_sequence": 3,
-        "output_path": "/.temp/composition-spine-2240839/content/service-pages/leak-detection.md"
+        "output_path": "/.temp/composition-spine-2773659/content/service-pages/leak-detection.md"
       },
       {
         "unit_id": "sewer-repair",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-2240839/content/service-pages/sewer-repair.md",
+        "path": "/.temp/composition-spine-2773659/content/service-pages/sewer-repair.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/sewer-repair.yaml",
         "route": "/sewer-repair/",
-        "title": "Sewer Repair in Fairbrook, OH",
+        "title": "Sewer Repair",
         "batch_id": 1,
         "batch_sequence": 4,
-        "output_path": "/.temp/composition-spine-2240839/content/service-pages/sewer-repair.md"
+        "output_path": "/.temp/composition-spine-2773659/content/service-pages/sewer-repair.md"
       },
       {
         "unit_id": "about",
         "unit_type": "core-about",
-        "path": "/.temp/composition-spine-2240839/content/core-pages/about.md",
+        "path": "/.temp/composition-spine-2773659/content/core-pages/about.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/about.yaml",
         "route": "/about/",
-        "title": "About Spine Fixture Plumbing",
+        "title": "About Us",
         "batch_id": 1,
         "batch_sequence": 5,
-        "output_path": "/.temp/composition-spine-2240839/content/core-pages/about.md"
+        "output_path": "/.temp/composition-spine-2773659/content/core-pages/about.md"
       },
       {
         "unit_id": "privacy",
         "unit_type": "legal-page",
-        "path": "/.temp/composition-spine-2240839/content/legal-pages/privacy.md",
+        "path": "/.temp/composition-spine-2773659/content/legal-pages/privacy.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml",
         "route": "/privacy/",
         "title": "Privacy Policy",
         "batch_id": 1,
         "batch_sequence": 6,
-        "output_path": "/.temp/composition-spine-2240839/content/legal-pages/privacy.md"
+        "output_path": "/.temp/composition-spine-2773659/content/legal-pages/privacy.md"
       }
     ]
   }

@@ -1,23 +1,21 @@
-blueprint: "local-business-website"
-project: "spine"
-created: "2026-10-07"
-updated: '2026-10-07T16:28:53Z'
+blueprint: local-business-website
+project: spine
+created: "2026-10-08"
+updated: '2026-10-08T18:16:05Z'
 skill: write-content
 status: in_progress
 total_units: 7
-
 batching:
   parallel_max: 5
   total_batches: 1
-
 units:
   - unit_id: plumbing-repair
     unit_type: service-page
     path: service-pages/plumbing-repair.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/plumbing-repair.yaml
     route: /plumbing-repair/
-    title: "Plumbing Repair in Fairbrook, OH"
-    status: pending
+    title: Plumbing Repair
+    status: complete
     batch_id: 1
     batch_sequence: 0
   - unit_id: drain-cleaning
@@ -25,8 +23,8 @@ units:
     path: service-pages/drain-cleaning.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/drain-cleaning.yaml
     route: /drain-cleaning/
-    title: "Drain Cleaning in Fairbrook, OH"
-    status: pending
+    title: Drain Cleaning
+    status: complete
     batch_id: 1
     batch_sequence: 1
   - unit_id: water-heaters
@@ -34,8 +32,8 @@ units:
     path: service-pages/water-heaters.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/water-heaters.yaml
     route: /water-heaters/
-    title: "Water Heater Service in Fairbrook, OH"
-    status: pending
+    title: Water Heater Service
+    status: complete
     batch_id: 1
     batch_sequence: 2
   - unit_id: leak-detection
@@ -43,8 +41,8 @@ units:
     path: service-pages/leak-detection.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/leak-detection.yaml
     route: /leak-detection/
-    title: "Leak Detection in Fairbrook, OH"
-    status: pending
+    title: Leak Detection
+    status: complete
     batch_id: 1
     batch_sequence: 3
   - unit_id: sewer-repair
@@ -52,8 +50,8 @@ units:
     path: service-pages/sewer-repair.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/sewer-repair.yaml
     route: /sewer-repair/
-    title: "Sewer Repair in Fairbrook, OH"
-    status: pending
+    title: Sewer Repair
+    status: complete
     batch_id: 1
     batch_sequence: 4
   - unit_id: about
@@ -61,8 +59,8 @@ units:
     path: core-pages/about.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/about.yaml
     route: /about/
-    title: "About Spine Fixture Plumbing"
-    status: pending
+    title: About Us
+    status: complete
     batch_id: 1
     batch_sequence: 5
   - unit_id: privacy
@@ -70,7 +68,7 @@ units:
     path: legal-pages/privacy.md
     spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml
     route: /privacy/
-    title: "Privacy Policy"
-    status: pending
+    title: Privacy Policy
+    status: complete
     batch_id: 1
     batch_sequence: 6

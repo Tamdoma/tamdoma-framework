@@ -1,69 +1,67 @@
 ---
-created: 2026-10-07
+created: 2026-10-08
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
 page_type: service
-slug: "leak-detection"
-route: "/leak-detection/"
+slug: leak-detection
+route: /leak-detection/
 target_location: "Fairbrook, OH"
 ---
 
 <!-- section: hero -->
 # Leak Detection
 
-A water bill that climbs while nothing in the house changes points to a hidden leak. Spine Fixture Plumbing finds that leak in Fairbrook, OH before walls come down, with same-day response across Lake County.
+A water bill that climbs while nobody changes habits in your Fairbrook, OH home usually points to a leak you cannot see.
 
-Spine Fixture Plumbing locates the leak first and quotes a flat-rate price before repair work starts.
+Spine Fixture Plumbing locates hidden leaks without opening walls first, quotes a flat rate for the repair, and responds the same day. If it leaks, drips, or backs up, we find it and fix it.
 
-Schedule your leak detection in Fairbrook, OH and stop guessing where the water goes.
+Call Spine Fixture Plumbing at (440) 555-0164 to book leak detection in Fairbrook, OH.
 
 <!-- section: service-intro -->
 ## What Is Leak Detection?
 
-Leak detection is the process of locating a water leak inside walls, floors, slabs, or underground lines without opening the surface. Plumbers use acoustic listening devices, pressure tests, and thermal imaging to pinpoint the leak so repairs target a small area.
+Leak detection is the process of locating the exact source of an unseen water leak in supply lines, drain lines, or fixtures. Plumbers use pressure tests, listening equipment, and moisture readings to pinpoint the leak before opening a wall or floor.
 
-Spine Fixture Plumbing uses non-invasive leak detection, which finds the leak before anyone cuts into drywall, flooring, or concrete.
+Spine Fixture Plumbing finds leaks behind walls, under floors, and along buried supply lines in Fairbrook homes. Each find ends with a precise location, so the repair opens one small area and not several.
 
-A hidden leak soaks the framing. The wet framing breeds mold. Spine Fixture Plumbing finds the leak while the damage is still small.
+Once the leak is located, [Plumbing repair in Fairbrook](/plumbing-repair/) fixes the pipe or fitting. If the leak comes from the tank or connections, [Water heater service in Fairbrook](/water-heaters/) handles the unit.
 
 <!-- section: process-steps -->
 ## Our Leak Detection Process
 
-### How a leak detection visit works
+### Four steps from a hunch to a located leak
 
-1. **Check the water meter.** The plumber shuts off every fixture and watches the meter. A meter that keeps moving confirms water is escaping.
-2. **Listen and test.** The plumber uses listening devices and pressure tests to narrow the leak to a short section of pipe.
-3. **Quote the flat-rate price.** Spine Fixture Plumbing gives you the price to repair that section before work starts.
-4. **Open only where needed.** The plumber opens the surface at the pinpointed spot and repairs the pipe. A 90-day workmanship guarantee covers the repair.
+1. **Call and book.** Spine Fixture Plumbing answers the phone, asks about the signs you have seen, and books a same-day visit in Fairbrook.
+2. **Confirm the leak.** The plumber reads the water meter with every fixture off. A moving meter confirms a leak somewhere on the property.
+3. **Pinpoint the source.** Pressure tests and listening equipment narrow the leak to a section of pipe. Moisture readings then mark the exact spot.
+4. **Quote, repair, and guarantee.** The plumber quotes a flat rate for the repair before work starts, completes it, and tests for leaks. A 90-day workmanship guarantee backs the work.
 
 <!-- section: benefits -->
 ## Benefits of Leak Detection
 
-### Less demolition
+### Less damage to walls and floors
 
-Tearing out a wall to look for a pipe is costly and messy. Spine Fixture Plumbing pinpoints the leak first, so only the damaged spot gets opened.
+Opening a wall to look for a leak is the part homeowners dread. Spine Fixture Plumbing locates the leak first, so any opening is small and planned.
 
-### Flat-rate price before repair starts
+### Less water damage
 
-Once the leak is located, you hear the price before anyone picks up a tool. Spine Fixture Plumbing quotes a flat-rate price and waits for your approval.
+A hidden leak keeps soaking framing and insulation until someone finds it. Spine Fixture Plumbing responds the same day in Fairbrook, which shortens the time water keeps spreading.
 
-### Same-day response across Lake County
+### A flat-rate repair price
 
-Hidden water keeps damaging wood and drywall every hour it runs. Our licensed and insured plumbers respond same-day in Fairbrook and the surrounding Lake County suburbs.
+Spine Fixture Plumbing quotes a flat rate once the leak is located. You approve the repair price before work starts.
 
-### A 90-day workmanship guarantee
+### Licensed, insured plumbers and a guarantee
 
-Spine Fixture Plumbing backs every repair with a 90-day workmanship guarantee.
+Licensed, insured plumbers handle every leak repair. A 90-day workmanship guarantee backs the work, and the emergency line at (440) 555-0164 runs 24/7.
 
 <!-- section: cta -->
-## Schedule Leak Detection in Fairbrook, OH
+## Book Leak Detection in Fairbrook, OH
 
-Schedule your leak detection in Fairbrook, OH and get a flat-rate quote before repair work starts. Spine Fixture Plumbing responds same-day.
+Hidden water does not stop on its own. Spine Fixture Plumbing takes calls Mon-Fri 7:00-18:00 and Sat 8:00-14:00, with the emergency line open 24/7.
 
-Once the leak is found, [Plumbing Repair in Fairbrook](/plumbing-repair/) fixes the pipe. A leak that shows up as a slow drain may call for [Drain Cleaning in Fairbrook](/drain-cleaning/) instead.
-
-Learn who does the work at [About Spine Fixture Plumbing](/about/).
+Call (440) 555-0164 or email hello@spinefixtureplumbing.example to book your leak detection visit and flat-rate repair quote in Fairbrook, OH.
 
 <!-- METADATA -->
 
@@ -71,21 +69,21 @@ Learn who does the work at [About Spine Fixture Plumbing](/about/).
 
 | Principle | Example from Content |
 |-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "A water bill that climbs while nothing in the house changes points to a hidden leak." |
-| 2. Vector Space & Semantic Clustering | "Plumbers use acoustic listening devices, pressure tests, and thermal imaging to pinpoint the leak so repairs target a small area." |
-| 3. SPO Integrity | "Spine Fixture Plumbing pinpoints the leak first, so only the damaged spot gets opened." |
-| 4. Trojan Horse Strategy | "Tearing out a wall to look for a pipe is costly and messy. Spine Fixture Plumbing pinpoints the leak first, so only the damaged spot gets opened." |
-| 5. Entity Anchoring | "Spine Fixture Plumbing uses non-invasive leak detection, which finds the leak before anyone cuts into drywall, flooring, or concrete." |
-| 6. Russian Doll Logic | "A hidden leak soaks the framing. The wet framing breeds mold." |
-| 7. Information Gain & Density | "The plumber shuts off every fixture and watches the meter." |
-| 8. Citation Nugget | "Leak detection is the process of locating a water leak inside walls, floors, slabs, or underground lines without opening the surface." |
-| 9. Double Duty Rule | "Hidden water keeps damaging wood and drywall every hour it runs." |
-| 10. Conversion Pattern Integration | "Schedule your leak detection in Fairbrook, OH and get a flat-rate quote before repair work starts." |
-| 11. Technical Hygiene | "## Schedule Leak Detection in Fairbrook, OH" (entity-based header) with a numbered list for the process steps. |
-| 12. Paragraph Structure & Readability | "A hidden leak soaks the framing. The wet framing breeds mold. Spine Fixture Plumbing finds the leak while the damage is still small." |
+| 1. Context Injection & Simulated Specificity | "A water bill that climbs while nobody changes habits in your Fairbrook, OH home usually points to a leak you cannot see." |
+| 2. Vector Space & Semantic Clustering | "Plumbers use pressure tests, listening equipment, and moisture readings to pinpoint the leak before opening a wall or floor." |
+| 3. SPO Integrity | "Spine Fixture Plumbing finds leaks behind walls, under floors, and along buried supply lines in Fairbrook homes." |
+| 4. Trojan Horse Strategy | "Opening a wall to look for a leak is the part homeowners dread. Spine Fixture Plumbing locates the leak first, so any opening is small and planned." |
+| 5. Entity Anchoring | "Spine Fixture Plumbing responds the same day in Fairbrook, which shortens the time water keeps spreading." |
+| 6. Russian Doll Logic | "Each find ends with a precise location, so the repair opens one small area and not several." |
+| 7. Information Gain & Density | "The plumber reads the water meter with every fixture off. A moving meter confirms a leak somewhere on the property." |
+| 8. Citation Nugget | "Leak detection is the process of locating the exact source of an unseen water leak in supply lines, drain lines, or fixtures." |
+| 9. Double Duty Rule | "A hidden leak keeps soaking framing and insulation until someone finds it." |
+| 10. Conversion Pattern Integration | "Call (440) 555-0164 or email hello@spinefixtureplumbing.example to book your leak detection visit and flat-rate repair quote in Fairbrook, OH." |
+| 11. Technical Hygiene | "## Our Leak Detection Process" with a numbered four-step list and entity-based headings such as "### Less damage to walls and floors". |
+| 12. Paragraph Structure & Readability | "Hidden water does not stop on its own." |
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, process-steps, benefits, and cta sections, with 3 internal links and a 12-row SEO evidence table.
-- Decisions: followed the spec section list (no FAQ section). Detection methods are described generically in the definition and process steps.
-- Open: none.
+- Completed: hero, service-intro, process-steps, benefits, and cta sections; 2 internal links; 12 SEO principles with evidence.
+- Decisions: Voice follows the spec. Detection methods in the definition and process are general industry methods, not claims about specific company equipment.
+- Open: `client-gallery` and `service-area-grid` props in the spec are not part of `inputs.sections` and were not written into this page.

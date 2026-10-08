@@ -33,7 +33,13 @@
  * dispatch against its committed child transcript, expected pin from
  * meta.json (the model/effort the child actually ran).
  *
- * Stand-ins (stages 2-3, 5-12): minimal committed-fixture presence
+ * Stage 8 (hero-role-fields, REAL): runs the hero check over the recorded
+ * composer hero bindings plus each member's recorded writer hero section
+ * plus the committed SectionHero stubs: small-H1 heroes resolve with no
+ * findings, non-H1 renders and H2 displays fail, an unbound H1 is a named
+ * missing value, and heroes without display props skip.
+ *
+ * Stand-ins (stages 3, 5-7, 9-12): minimal committed-fixture presence
  * assertions, each labelled with its owner leaf per design.md.
  *
  * Pure replay: no network, no claude spawn; stage 4 spawns the resolver CLI
@@ -46,6 +52,16 @@ import { test, expect } from 'bun:test';
 import * as yaml from 'js-yaml';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import heroCheck from '../../skills/design-create-compositions/scripts/lib/hero-check.js';
+
+const { checkHeroSection } = heroCheck as {
+  checkHeroSection: (args: {
+    section: Record<string, unknown>;
+    sources: { id: string; markdown: string }[];
+    componentSource: string | null;
+    page: { slug: string };
+  }) => { page: string; consumerId: string; target: string; rule: string; producer: string }[];
+};
 
 const repoRoot = path.resolve(import.meta.dir, '../../..');
 const fixtureRoot = path.join(repoRoot, '.claude/hooks/tests/fixtures/composition-spine');
@@ -265,7 +281,126 @@ test('stage 2: recorded writer artifacts are a real writer manifest covering the
 });
 
 // ---------------------------------------------------------------------------
-// Stages 3, 5-12: labelled stand-ins (minimal committed-fixture presence)
+// Stage 8: hero checks (hero-role-fields) -- real
+// ---------------------------------------------------------------------------
+
+const HERO_STUBS = path.join(repoRoot, '.claude/skills/design-create-compositions/test/hero-check-fixtures/components');
+
+function recordedHeroSection(composition: Record<string, unknown>): Record<string, unknown> {
+  const contentArea = composition.contentArea as { sections?: unknown[] } | undefined;
+  const sections = (contentArea?.sections ?? composition.sections ?? []) as Record<string, unknown>[];
+  const hero = sections.find((section) => section.shape === 'hero');
+  if (!hero) throw new Error('no hero section in recorded composition');
+  return hero;
+}
+
+function writerPageMarkdown(unitId: string): string {
+  const contentRoot = path.join(writerRec, 'artifacts', 'content');
+  for (const dir of ['service-pages', 'core-pages', 'legal-pages']) {
+    const file = path.join(contentRoot, dir, unitId + '.md');
+    if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
+  }
+  throw new Error('no recorded writer page for ' + unitId);
+}
+
+function heroSectionBody(markdown: string): string {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((line) => line.includes('<!-- section: hero -->'));
+  if (start === -1) throw new Error('no hero marker in recorded writer page');
+  const end = lines.findIndex((line, i) => i > start
+    && (line.includes('<!-- section:') || line.includes('<!-- METADATA -->')));
+  return lines.slice(start, end === -1 ? lines.length : end).join('\n');
+}
+
+function heroSourcesFor(unitId: string): { id: string; markdown: string }[] {
+  return [{ id: 'hero', markdown: heroSectionBody(writerPageMarkdown(unitId)) }];
+}
+
+test('stage 8: recorded service hero resolves on every member with no findings', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
+  const hero = recordedHeroSection(composition);
+  const componentSource = fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroSmallH1.astro'), 'utf8');
+  const pages = [...recordedServiceJson().pages].sort();
+  expect(pages.length).toBeGreaterThanOrEqual(5);
+  for (const slug of pages) {
+    const findings = checkHeroSection({ section: hero, sources: heroSourcesFor(slug), componentSource, page: { slug } });
+    expect(findings, 'member ' + slug + ' hero findings').toEqual([]);
+  }
+});
+
+test('stage 8: recorded custom about hero resolves with no findings', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'custom', 'about.json'));
+  const hero = recordedHeroSection(composition);
+  const componentSource = fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroSmallH1.astro'), 'utf8');
+  const findings = checkHeroSection({
+    section: hero, sources: heroSourcesFor('about'), componentSource, page: { slug: 'about' },
+  });
+  expect(findings).toEqual([]);
+});
+
+test('stage 8: bound title rendered outside H1 fails; display rendered as H2 fails', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
+  const hero = recordedHeroSection(composition);
+  const slug = [...recordedServiceJson().pages].sort()[0];
+  const divFindings = checkHeroSection({
+    section: hero,
+    sources: heroSourcesFor(slug),
+    componentSource: fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroDivH1.astro'), 'utf8'),
+    page: { slug },
+  });
+  expect(divFindings.map((finding) => finding.rule)).toEqual(['hero-h1-not-h1']);
+  const h2Findings = checkHeroSection({
+    section: hero,
+    sources: heroSourcesFor(slug),
+    componentSource: fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroH2Display.astro'), 'utf8'),
+    page: { slug },
+  });
+  expect(h2Findings.map((finding) => finding.rule)).toEqual(['hero-display-not-paragraph']);
+});
+
+test('stage 8: hero display without a bound H1 is a named missing value', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
+  const hero = recordedHeroSection(composition);
+  const binding = hero.binding as Record<string, unknown>;
+  const mutated = { ...hero, binding: { ...binding, shown: ['body'] } };
+  const slug = [...recordedServiceJson().pages].sort()[0];
+  const findings = checkHeroSection({
+    section: mutated,
+    sources: heroSourcesFor(slug),
+    componentSource: fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroSmallH1.astro'), 'utf8'),
+    page: { slug },
+  });
+  expect(findings).toEqual([{ page: slug, consumerId: 'hero', target: 'h1', rule: 'hero-h1-unbound', producer: 'hero-role-fields' }]);
+});
+
+test('stage 8: recorded composer reports the missing CTA instead of inventing one', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
+  const hero = recordedHeroSection(composition);
+  const binding = hero.binding as { props: Record<string, unknown>; shown: string[] };
+  expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaText');
+  expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaHref');
+  expect(String(hero.rationale)).toMatch(/missing/i);
+});
+
+test('stage 8: hero without display props skips', () => {
+  const slug = [...recordedServiceJson().pages].sort()[0];
+  const findings = checkHeroSection({
+    section: {
+      shape: 'hero',
+      binding: {
+        consumer_id: 'hero', sources: ['hero'], component: 'comp-hero',
+        props: { heading: { ref: 'hero' } }, shown: ['heading'],
+      },
+    },
+    sources: heroSourcesFor(slug),
+    componentSource: null,
+    page: { slug },
+  });
+  expect(findings).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// Stages 3, 5-7, 9-12: labelled stand-ins (minimal committed-fixture presence)
 // ---------------------------------------------------------------------------
 
 const STAND_INS: { stage: number; owner: string; label: string; assert: () => void }[] = [
@@ -299,14 +434,6 @@ const STAND_INS: { stage: number; owner: string; label: string; assert: () => vo
     label: 'stage 7 stand-in: post-extraction function check fixture presence',
     assert: () => {
       expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
-    },
-  },
-  {
-    stage: 8,
-    owner: 'hero-role-fields',
-    label: 'stage 8 stand-in: hero checks fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
     },
   },
   {
