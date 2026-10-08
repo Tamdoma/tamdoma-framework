@@ -178,6 +178,7 @@ export function applyAnswerToState(
   const date = new Date().toISOString();
   state.triage_problems![problemId] = { ...problem, answer, answered_by: operator, date };
   if (answer === 'fix') {
+    delete state.residue_acceptances?.[problemId];
     return { routed: true, problem_id: problemId };
   }
   const acceptance: ResidueAcceptance = {
