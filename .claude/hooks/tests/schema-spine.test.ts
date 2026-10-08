@@ -223,6 +223,7 @@ function writeManifest(dir: string, dropFactsFor?: string): string {
     skill: 'dev-build-astro',
     status: 'in_progress',
     output_dir: 'site',
+    schema_unit_ids: PLANNED_ROUTES.map((route) => UNIT_FOR_ROUTE[route].unit),
     units,
   }));
   return manifestPath;
@@ -370,6 +371,24 @@ describe('stage 5: schema-facts injection', () => {
 });
 
 describe('stage 6: batch-lane create carries schema_facts into work.items', () => {
+  test('creation refuses a planned unit whose injected schema facts were removed', () => {
+    const dir: string = path.join(SCRATCH, 'lane-missing-facts');
+    const manifestPath: string = writeManifest(dir, 'drain-cleaning');
+    fs.writeFileSync(path.join(dir, '_batch-assignments.yaml'), yaml.dump({
+      config: { units_per_agent_per_round: 8 },
+      batches: [{ batch_id: 1, unit_ids: PLANNED_ROUTES.map((route) => UNIT_FOR_ROUTE[route].unit) }],
+    }));
+    fs.writeFileSync(path.join(dir, 'objective.md'), 'Assemble the schema-spine fixture pages.\n');
+    const handoffDir: string = path.join(dir, 'handoffs');
+    const result: { status: number; stdout: string; stderr: string } = run(['bun', BATCH_LANE, 'create',
+      repoRel(manifestPath), repoRel(path.join(dir, '_batch-assignments.yaml')),
+      repoRel(handoffDir), 'spine-missing', '1', repoRel(path.join(dir, 'objective.md')),
+      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], ROOT);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('SCHEMA_FACTS_MISSING:drain-cleaning');
+    expect(fs.readdirSync(handoffDir)).toEqual([]);
+  });
+
   test('the emitted batch handoff binds every planned route facts', () => {
     const dir = path.join(SCRATCH, 'lane');
     const manifestPath = writeManifest(dir);
