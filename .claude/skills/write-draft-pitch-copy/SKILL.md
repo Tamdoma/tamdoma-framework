@@ -25,6 +25,7 @@ inputs:
       description: "Agency business folder (.spec/shared/business/). In a pitch consumer this is the pitching agency, never the prospect."
     - key: output_path
       type: path
+      path_class: write-destination
       description: "Where to write pitch copy."
 kit:
   quickref: kit/quickref.md

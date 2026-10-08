@@ -9,9 +9,9 @@
  * business folder, the prospect records and the committed outline and manifest,
  * validates the handoff inside the consumer, runs one real 'claude -p' session
  * for write-draft-pitch-copy, verifies one dispatch at claude-sonnet-5-5/high,
- * and writes recordings/stage-4-pitch/<case>/. The evidence dir and the
- * consumer trust entries are removed afterwards, on success and on failure.
- * Cases run sequentially.
+ * and writes recordings/stage-4-pitch/<case>/. Every consumer is built before
+ * the first session. The evidence dirs and the consumer trust entries are
+ * removed afterwards, on success and on failure. Cases run sequentially.
  */
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -105,9 +105,7 @@ function buildHandoff(caseName: CaseName): PitchHandoff {
     objective: `Write the pitch copy JSON for the outline at ${inputs.pitch_outline_path}.`,
     inputs,
     verified_inputs: Object.keys(inputs),
-    // The skill declares output_path as a plain path input, which the validator
-    // requires to exist unless it equals outputs.deliverable_dir.
-    outputs: { deliverable_dir: inputs.output_path, log_path: `${SPINE_TMP_REL}/logs/pitch-copy.md` },
+    outputs: { deliverable_dir: `${SPINE_TMP_REL}/out/`, log_path: `${SPINE_TMP_REL}/logs/pitch-copy.md` },
     user_confirmation: { proceed: true },
   };
 }
@@ -196,12 +194,14 @@ function claudeVersion(): string {
   return spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim();
 }
 
-async function captureCase(caseName: CaseName): Promise<void> {
-  const evidenceDir = path.join(EVIDENCE_ROOT, `${caseName}-sonnet55-high`);
+function evidenceDirFor(caseName: CaseName): string {
+  return path.join(EVIDENCE_ROOT, `${caseName}-sonnet55-high`);
+}
+
+async function captureCase(caseName: CaseName, consumer: ReplayConsumer): Promise<void> {
   const recordingDir = path.join(RECORDINGS, caseName);
   fs.rmSync(REPO_SPINE_TMP, { recursive: true, force: true });
   try {
-    const consumer = await createReplayConsumer(evidenceDir);
     const seeds = seedsFor(caseName);
     for (const seed of seeds) copyPath(seed.source, path.join(consumer.root, seed.consumerRel));
 
@@ -238,9 +238,7 @@ async function captureCase(caseName: CaseName): Promise<void> {
     });
     console.log(`stage-4 pitch ${caseName} captured: ${recordingDir} (output ${produced ?? 'not produced'})`);
   } finally {
-    fs.rmSync(evidenceDir, { recursive: true, force: true });
     fs.rmSync(REPO_SPINE_TMP, { recursive: true, force: true });
-    removeTrustEntries(EVIDENCE_ROOT);
   }
 }
 
@@ -252,6 +250,13 @@ function parseCases(argv: readonly string[]): readonly CaseName[] {
   return [match];
 }
 
-for (const caseName of parseCases(process.argv)) {
-  await captureCase(caseName);
+const cases = parseCases(process.argv);
+try {
+  // Recordings land in this tree and dirty it, so every consumer is built from the clean HEAD before the first session.
+  const consumers: [CaseName, ReplayConsumer][] = [];
+  for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(caseName))]);
+  for (const [caseName, consumer] of consumers) await captureCase(caseName, consumer);
+} finally {
+  for (const caseName of cases) fs.rmSync(evidenceDirFor(caseName), { recursive: true, force: true });
+  removeTrustEntries(EVIDENCE_ROOT);
 }
