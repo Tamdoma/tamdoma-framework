@@ -503,6 +503,25 @@ async function archiveTranscript(record: SessionRecord, destAbs: string, name: s
   return `transcripts/${name}.jsonl`;
 }
 
+// Phase-sequence advances like the orchestrator: after each walk dispatch,
+// move the walk state to the next blueprint phase so every handoff lands
+// on its expected slot. Root state advances only when it already carries
+// a phase (the mini-blueprint root has none by design). Indices follow the
+// website/local-business-website phase order.
+function advanceWalkState(phaseName: string, phaseIndex: number): void {
+  const stamp = new Date().toISOString();
+  const advance = (abs: string): void => {
+    const text = fs.readFileSync(abs, 'utf8');
+    if (!/^phase: /m.test(text)) return;
+    fs.writeFileSync(abs, text
+      .replace(/^phase: .*$/m, 'phase: ' + phaseName)
+      .replace(/^current_phase_index: .*$/m, 'current_phase_index: ' + phaseIndex)
+      .replace(/^last_updated: .*$/m, `last_updated: "${stamp}"`));
+  };
+  advance(path.join(CONSUMER, WS_REL, 'orchestrator', 'state.md'));
+  advance(path.join(CONSUMER, '.spec', 'orchestrator', 'state.md'));
+}
+
 // ---------------------------------------------------------------------------
 // case: one-design / mini-blueprint shared walk
 // ---------------------------------------------------------------------------
@@ -510,6 +529,11 @@ async function archiveTranscript(record: SessionRecord, destAbs: string, name: s
 async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs: string): Promise<Record<string, unknown>> {
   const isBlueprintWalk = caseName === 'one-design';
   seedWorkspace(isBlueprintWalk);
+  // Pin before batch-lane create so parallel_max derives from the same pool
+  // group the pretool worker-pin check validates the dispatch against.
+  for (const skill of ['design-create-mockup', 'design-variant-batch', 'test-verify', 'test-audit-design-impeccable']) {
+    pinWorkerModel(skill);
+  }
   const prefix = caseName;
   const handoffs = walkHandoffs(prefix, { count: isBlueprintWalk ? 1 : undefined, supplied: isBlueprintWalk, directRoutes: !isBlueprintWalk });
   const sessions: SessionEvidence[] = [];
@@ -536,6 +560,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   fs.copyFileSync(manifestAbs, path.join(planDir, 'manifest.yaml'));
   fs.copyFileSync(batchAbs, path.join(planDir, '_batch-assignments.yaml'));
   if (isBlueprintWalk) fs.copyFileSync(path.join(CONSUMER, SUPPLIED_REL), path.join(caseDirAbs, 'plan', 'supplied-brief.md'));
+  advanceWalkState('mockups', 13);
 
   // Phase 2: batch create + per-batch dispatch.
   const objectiveRel = `/${WS_REL}/context/design/${PROJECT}/objective.md`;
@@ -562,18 +587,21 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   const batchDir = path.join(caseDirAbs, 'handoffs');
   fs.mkdirSync(batchDir, { recursive: true });
   for (const p of batchHandoffAbs) fs.copyFileSync(p, path.join(batchDir, path.basename(p)));
+  advanceWalkState('mockups-finalize', 14);
 
   // Phase 3: finalize.
   const fin = await dispatchSkill('design-create-mockup', handoffs.finalizeRel, 'finalize');
   sessions.push(fin.evidence);
   const finT = await archiveTranscript(fin.record, path.join(caseDirAbs, 'transcripts'), 'finalize-child');
   if (finT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, finT))) childModels.add(m);
+  advanceWalkState('mockups-content-verify', 15);
 
   // Phase 4: content coverage.
   const cov = await dispatchSkill('test-verify', handoffs.coverageRel, 'coverage');
   sessions.push(cov.evidence);
   const covT = await archiveTranscript(cov.record, path.join(caseDirAbs, 'transcripts'), 'coverage-child');
   if (covT !== undefined) for (const m of childTranscriptModels(path.join(caseDirAbs, covT))) childModels.add(m);
+  advanceWalkState('mockups-impeccable-audit', 16);
 
   // Phase 5: rendered review.
   const rev = await dispatchSkill('test-audit-design-impeccable', handoffs.reviewRel, 'review');
