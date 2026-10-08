@@ -12,7 +12,7 @@ const CAPTURE_REL = path.join('.temp', 'hook-capture');
 const SESSION_TIMEOUT_MS = 1_800_000;
 const STOP_WAIT_MS = 120_000;
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[] }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -104,8 +104,11 @@ function parseSessionId(stdout: string, exitCode: number, stderr: string): strin
 export interface SkillLaunchHandle { done: Promise<SessionRecord> }
 
 // Permission mode: default skips all permission prompts; skipPermissions ===
-// false drops the skip flag and grants only the Skill tool, leaving every
-// other tool to the consumer's own permission settings.
+// false drops the skip flag and grants only the listed tools (default Skill),
+// leaving every other tool to the consumer's own permission settings.
+// Callers needing a backgroundable, stoppable worker pass Task plus TaskStop:
+// Skill children block their -p parent until completion, while Task children
+// run concurrently and stop by id.
 export function buildArgv(launch: SkillLaunch): string[] {
   const argv = [
     'claude', '-p', '--output-format', 'json',
@@ -113,7 +116,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
     launch.prompt,
   ];
   if (launch.skipPermissions === false) {
-    argv.push('--allowedTools', 'Skill');
+    argv.push('--allowedTools', ...(launch.allowedTools ?? ['Skill']));
   } else {
     argv.push('--dangerously-skip-permissions');
   }

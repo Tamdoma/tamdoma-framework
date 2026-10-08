@@ -1,26 +1,48 @@
 {
+  "active_declared_output_windows": {
+    ".spec/workspaces/site/orchestrator/handoffs/worker.json": {
+      "handoff_path": ".spec/workspaces/site/orchestrator/handoffs/worker.json",
+      "exact_paths": [
+        ".spec/workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md"
+      ],
+      "directory_roots": [
+        ".spec/workspaces/site/deliverables/design/mockups/demo"
+      ],
+      "opened_at": 1791478235936,
+      "expires_at": 1791481835936
+    }
+  },
   "skill_dispatches": {
-    ".spec/workspaces/proof/orchestrator/handoffs/run-c.json": {
-      "session_id": "sess-proof",
-      "skill": "test-proof-worker",
-      "handoff_path": ".spec/workspaces/proof/orchestrator/handoffs/run-c.json",
-      "log_path": ".spec/workspaces/proof/logs/testing/test-proof-worker/2026-10-08-proof.md",
-      "window_key": ".spec/workspaces/proof/orchestrator/handoffs/run-c.json",
-      "opened_at": 1791473844374,
-      "agent_id": "agent-proof-1",
-      "task_id": "proof-task-1",
-      "claimed_at": 1791473853490,
-      "failure_evidence": "context-delivery transcript-unreadable (no-path)",
-      "completed_at": 1791473853492,
-      "notice_pending": true,
-      "notice_line": "Batch 2026-10-08-proof complete — log: .spec/workspaces/proof/logs/testing/test-proof-worker/2026-10-08-proof.md"
+    ".spec/workspaces/site/orchestrator/handoffs/worker.json": {
+      "session_id": "ed4aa78c-9572-434b-aa6e-516cbacee27b",
+      "skill": "test-stop-worker",
+      "handoff_path": ".spec/workspaces/site/orchestrator/handoffs/worker.json",
+      "log_path": ".spec/workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md",
+      "window_key": ".spec/workspaces/site/orchestrator/handoffs/worker.json",
+      "opened_at": 1791478235936,
+      "agent_id": "a35620c0963a1792d",
+      "task_id": "a35620c0963a1792d",
+      "claimed_at": 1791478250125,
+      "failure_evidence": "killed run: no log on disk (resolved .spec/workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md, declared .spec/workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md)",
+      "completed_at": 1791478250159,
+      "notice_line": "Batch 2026-10-08-proof complete — log: .spec/workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md",
+      "notice_emitted": true
+    }
+  },
+  "pending_skill_stops": {
+    "ed4aa78c-9572-434b-aa6e-516cbacee27b:a27eac5d801fb54e2": {
+      "session_id": "ed4aa78c-9572-434b-aa6e-516cbacee27b",
+      "agent_id": "a27eac5d801fb54e2",
+      "received_at": 1791478248244,
+      "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-excluded-worker-stop--temp-proof-34b-excluded-worker-stop/ed4aa78c-9572-434b-aa6e-516cbacee27b/subagents/agent-a27eac5d801fb54e2.jsonl",
+      "effort_level": "low"
     }
   },
   "termination_records": {
-    ".spec/workspaces/proof/orchestrator/handoffs/run-c.json": {
-      "dispatch_id": ".spec/workspaces/proof/orchestrator/handoffs/run-c.json",
-      "task_id": "proof-task-1",
-      "stopped_at": "2026-10-08T15:37:42.528Z",
+    ".spec/workspaces/site/orchestrator/handoffs/worker.json": {
+      "dispatch_id": ".spec/workspaces/site/orchestrator/handoffs/worker.json",
+      "task_id": "a35620c0963a1792d",
+      "stopped_at": "2026-10-08T16:51:01.441Z",
       "confirmed": true
     }
   }

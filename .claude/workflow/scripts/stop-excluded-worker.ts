@@ -142,24 +142,39 @@ export interface TerminationAttestation {
   detail: string;
 }
 
+// Hook captures are keyed by tool_use_id, so every taskstop/subagentstop
+// capture is scanned for content naming one of the dispatch's real ids.
 function captureAttestation(dispatch: SkillDispatch): TerminationAttestation | null {
   const ids = [dispatch.task_id, dispatch.agent_id, dispatch.unbound_task_id, dispatch.unbound_agent_id]
     .filter((id): id is string => typeof id === 'string' && id !== '');
-  for (const id of ids) {
-    const taskstopPath = resolveInRepo('.temp', 'hook-capture', 'taskstop-' + id + '.json');
-    if (fs.existsSync(taskstopPath)) {
-      let raw = '';
-      try {
-        raw = fs.readFileSync(taskstopPath, 'utf8');
-      } catch {
-        continue;
-      }
-      if (raw.includes(id) && /killed|stopped/i.test(raw)) {
-        return { kind: 'taskstop-capture', detail: taskstopPath };
-      }
+  if (ids.length === 0) {
+    return null;
+  }
+  let files: string[];
+  try {
+    files = fs.readdirSync(resolveInRepo('.temp', 'hook-capture'));
+  } catch {
+    return null;
+  }
+  for (const file of files) {
+    if (!file.startsWith('taskstop-') && !file.startsWith('subagentstop-')) {
+      continue;
     }
-    if (fs.existsSync(resolveInRepo('.temp', 'hook-capture', 'subagentstop-' + id + '.json'))) {
-      return { kind: 'subagentstop-capture', detail: id };
+    let raw = '';
+    try {
+      raw = fs.readFileSync(resolveInRepo('.temp', 'hook-capture', file), 'utf8');
+    } catch {
+      continue;
+    }
+    const namesId = ids.some((id) => raw.includes(id));
+    if (!namesId) {
+      continue;
+    }
+    if (file.startsWith('subagentstop-')) {
+      return { kind: 'subagentstop-capture', detail: file };
+    }
+    if (/killed|stopped/i.test(raw)) {
+      return { kind: 'taskstop-capture', detail: file };
     }
   }
   return null;

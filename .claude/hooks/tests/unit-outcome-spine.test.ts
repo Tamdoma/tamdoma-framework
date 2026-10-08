@@ -322,7 +322,8 @@ const { invalidateCache, readHookState, recordTermination } = require('../infras
 const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set');
 const { validateRetiredDispatch } = require('../validation/validate-orchestrator-work');
 const { pendingRefusals } = require('../../workflow/scripts/advance-phase');
-const { confirmStill } = require('../../workflow/scripts/stop-excluded-worker');
+const { confirmDispatchTermination } = require('../../workflow/scripts/stop-excluded-worker');
+const { checkChildTier } = require('../../workflow/scripts/lib/session-trace');
 
 describe('stage 7: selection retirement + confirmed termination', () => {
   const stage7Roots: string[] = [];
@@ -389,6 +390,34 @@ describe('stage 7: selection retirement + confirmed termination', () => {
     }
   };
 
+  const withStage7RootAsync = async <T>(root: string, spec: string, fn: () => Promise<T>): Promise<T> => {
+    const prevProjectDir = process.env.CLAUDE_PROJECT_DIR;
+    const prevSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+    process.env.CLAUDE_PROJECT_DIR = root;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = spec;
+    setTestSpecRoot(spec);
+    resetRepoRootCache();
+    resetWorkspaceCache();
+    invalidateCache();
+    try {
+      return await fn();
+    } finally {
+      if (prevProjectDir === undefined) {
+        delete process.env.CLAUDE_PROJECT_DIR;
+      } else {
+        process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
+      }
+      if (prevSpecRoot === undefined) {
+        delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+      } else {
+        process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+      }
+      resetRepoRootCache();
+      resetWorkspaceCache();
+      invalidateCache();
+    }
+  };
+
   const selectB = (root: string, spec: string, mockups: string): void => {
     const selected = spawnSync('bun', [SELECT_CLI, 'select', 'b.html', '--words', 'take B', '--variants-dir', mockups], {
       env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: spec },
@@ -397,26 +426,41 @@ describe('stage 7: selection retirement + confirmed termination', () => {
     expect(selected.status, 'select stderr=' + selected.stderr).toBe(0);
   };
 
-  test('replays the recorded harness termination: 3 ticks, stop, silence', async () => {
+  test('replays the recorded harness termination', () => {
     const meta = JSON.parse(fs.readFileSync(path.join(STAGE7_DIR, 'meta.json'), 'utf8')) as Record<string, unknown>;
     expect(typeof meta.source).toBe('string');
     expect(typeof meta.revision).toBe('string');
     expect(typeof meta.date).toBe('string');
     expect(typeof meta.capture_command).toBe('string');
-    const proof = fs.readFileSync(path.join(STAGE7_DIR, 'proof.log'), 'utf8');
-    for (const marker of ['dispatch_exit=0', 'select_exit=0', 'stop1_exit=3', 'stop2_exit=0', 'ticks_before_stop=3', 'ticks_after=3', 'NO POST-CONFIRMATION WRITES']) {
-      expect(proof.includes(marker), 'missing marker ' + marker).toBe(true);
+    const markers = fs.readFileSync(path.join(STAGE7_DIR, 'markers.log'), 'utf8');
+    for (const marker of ['dispatch open+bound task=', 'select_exit=0 retired_c_mid_run', 'stop_mid_run_exit=3',
+      'fired at 3 ticks', 'taskstop_attested capture=', 'worker_tier sonnet-5-5/low', 'worker bash_in_flight',
+      'stop_confirm_exit=0', 'ticks_at_confirm=3', 'watch 90s frozen no_tripped no_process']) {
+      expect(markers.includes(marker), 'missing marker ' + marker).toBe(true);
     }
-    expect(proof.includes('completed_at=undefined')).toBe(false);
+    const worker = JSON.parse(fs.readFileSync(path.join(STAGE7_DIR, 'worker.json'), 'utf8')) as Record<string, unknown>;
+    const taskstop = JSON.parse(fs.readFileSync(path.join(STAGE7_DIR, 'taskstop-worker.json'), 'utf8')) as Record<string, unknown>;
+    const response = taskstop.tool_response as Record<string, unknown>;
+    expect(response.task_id).toBe(worker.task_id);
+    expect(String(response.message)).toMatch(/killed|stopped/i);
+    const transcriptPath = path.join(STAGE7_DIR, 'worker-transcript.jsonl');
+    const entries = fs.readFileSync(transcriptPath, 'utf8').split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line));
+    const session = JSON.parse(fs.readFileSync(path.join(STAGE7_DIR, 'session.json'), 'utf8')) as Record<string, unknown>;
+    const tier = checkChildTier(
+      { session_id: session.session_id, skill: 'test-stop-worker', handoff_path: '', tool_use_id: '', agent_id: worker.agent_id, child_transcript_path: transcriptPath, dispatched_at: '', stopped_at: '' },
+      { path: transcriptPath, entries },
+      { model: 'claude-sonnet-5-5', effort: 'low' }
+    );
+    expect(tier.failure).toBeNull();
+    const workerText = fs.readFileSync(transcriptPath, 'utf8');
+    for (const needle of ['tick.log', 'sleep 60', 'until test -f']) {
+      expect(workerText.includes(needle), 'worker transcript missing ' + needle).toBe(true);
+    }
     const ticks = fs.readFileSync(path.join(STAGE7_DIR, 'tick.log'), 'utf8').trim().split('\n');
     expect(ticks.length).toBe(3);
-    expect(crypto.createHash('sha256').update(fs.readFileSync(path.join(STAGE7_DIR, 'tick.log'))).digest('hex'))
-      .toBe('e28ddbd328b14ce67a0fd954117604801400dfbeed4daf5a6c9f83d053d032b4');
-    // The replayed bytes run through the real stillness check.
-    const { mockups } = materialize();
-    const replayed = path.join(mockups, 'tick.log');
-    fs.copyFileSync(path.join(STAGE7_DIR, 'tick.log'), replayed);
-    expect(await confirmStill([replayed], 20)).toBe(true);
+    expect(fs.readFileSync(path.join(STAGE7_DIR, 'tick.log'), 'utf8')).not.toContain('TRIPPED');
   });
 
   test('retirement runs real: c refused, b allowed', () => {
@@ -439,31 +483,34 @@ describe('stage 7: selection retirement + confirmed termination', () => {
     });
   });
 
-  test('termination record runs real: close refused until confirmed', () => {
+  test('termination confirms through the real path on replayed bytes', async () => {
     const { root, spec, mockups, handoffC } = materialize();
     selectB(root, spec, mockups);
-    withStage7Root(root, spec, () => {
+    fs.copyFileSync(path.join(STAGE7_DIR, 'tick.log'), path.join(mockups, 'tick.log'));
+    fs.copyFileSync(path.join(STAGE7_DIR, 'c.html'), path.join(mockups, 'c.html'));
+    const captureDir = path.join(root, '.temp', 'hook-capture');
+    fs.mkdirSync(captureDir, { recursive: true });
+    fs.copyFileSync(path.join(STAGE7_DIR, 'taskstop-worker.json'), path.join(captureDir, 'taskstop-replay.json'));
+    const worker = JSON.parse(fs.readFileSync(path.join(STAGE7_DIR, 'worker.json'), 'utf8')) as Record<string, unknown>;
+    await withStage7RootAsync(root, spec, async () => {
       const now = Date.now();
       fs.writeFileSync(path.join(spec, 'workspaces', 'site', 'orchestrator', '.hook-state.json'), JSON.stringify({
         skill_dispatches: {
           [handoffC]: {
-            session_id: 's', skill: 'test-spine', handoff_path: handoffC,
+            session_id: 's', skill: 'test-stop-worker', handoff_path: handoffC,
             log_path: '.spec/workspaces/site/logs/testing/test-spine/run.md',
-            window_key: handoffC, task_id: 'task-spine-7', opened_at: now - 1000,
-            completed_at: now - 500, failure_evidence: 'stopped by TaskStop'
+            window_key: handoffC, task_id: worker.task_id, agent_id: worker.agent_id,
+            opened_at: now - 1000, completed_at: now - 500
           }
         }
       }, null, 2));
       invalidateCache();
       expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
-        entry.includes('unconfirmed-termination') && entry.includes('task-spine-7'))).toBe(true);
-      recordTermination(handoffC, {
-        dispatch_id: handoffC, task_id: 'task-spine-7',
-        stopped_at: new Date().toISOString(), confirmed: true
-      });
-      const records = readHookState(true).termination_records as Record<string, Record<string, unknown>>;
-      expect(records[handoffC].confirmed).toBe(true);
-      expect(records[handoffC].task_id).toBe('task-spine-7');
+        entry.includes('unconfirmed-termination') && entry.includes(String(worker.task_id)))).toBe(true);
+      const dispatch = readHookState(true).skill_dispatches[handoffC];
+      const record = await confirmDispatchTermination(dispatch, { stillMs: 20, force: false });
+      expect(record.confirmed).toBe(true);
+      expect(record.task_id).toBe(worker.task_id);
       expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
         entry.includes('unconfirmed-termination'))).toBe(false);
     });

@@ -3,11 +3,11 @@ mode: blueprint
 blueprint: local-business-website
 phase: mockups
 workflow_state: phase_active
-selected_artifact_path: ".spec/workspaces/proof/deliverables/design/mockups/site/b.html"
-selected_artifact_hash: "31c43306051a7bd9f642d5d987b339042ae3688ab2317cc5ab30e9de52b302c5"
+selected_artifact_path: ".spec/workspaces/site/deliverables/design/mockups/demo/b.html"
+selected_artifact_hash: "680003a1655793249990f04ba1315e5feb8e20445114e5d3a5b4ff5bea1ab044"
 selection_log:
-  - {"words":"take B","date":"2026-10-08T15:37:32.429Z","source":"planned"}
+  - {"words":"take B","date":"2026-10-08T16:50:35.969Z","source":"planned"}
 retired_designs:
-  - {"path":".spec/workspaces/proof/deliverables/design/mockups/site/c.html","retired_at":"2026-10-08T15:37:32.429Z"}
+  - {"path":".spec/workspaces/site/deliverables/design/mockups/demo/c.html","retired_at":"2026-10-08T16:50:35.970Z"}
 ---
 # state

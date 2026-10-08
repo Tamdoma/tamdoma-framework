@@ -297,6 +297,21 @@ test('unattested completion refuses until forced', () => {
   expect(forced.stdout).toContain('forced');
 });
 
+test('taskstop capture attests termination without other evidence', () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, task: 'task-c11', handoff: handoffA, completed: true }]);
+  const captureDir = path.join(TEMP_ROOT, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  fs.writeFileSync(path.join(captureDir, 'taskstop-tu-1.json'), JSON.stringify({
+    session_id: 'sess-stop',
+    tool_use_id: 'tu-1',
+    tool_response: { status: 'killed', task_id: 'task-c11', message: 'Successfully stopped task' }
+  }));
+  const r = runStop(['task-c11', '--still-ms', '20']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(0);
+  fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
+});
+
 test('unbound receipt ids resolve and record the real task id', () => {
   const { handoffA } = seedAll();
   seedDispatches([{ key: handoffA, task: 'task-real-9', handoff: handoffA, completed: true, evidence: 'stopped by TaskStop', unbound: true }]);

@@ -1,0 +1,9 @@
+{
+  "agent_id": "a35620c0963a1792d",
+  "task_id": "a35620c0963a1792d",
+  "child_transcript": "worker-transcript.jsonl",
+  "pin": {
+    "model": "claude-sonnet-5-5",
+    "effort": "low"
+  }
+}
