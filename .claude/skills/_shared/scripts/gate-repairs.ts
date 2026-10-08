@@ -23,6 +23,8 @@ const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-quality-check': ['violations'],
   'content-verify': ['paragraphs', 'review', 'links', 'chrome'],
   'development-foundation-verify': ['missing_fields'],
+  'development-foundation-data-verify': ['missing_fields'],
+  'development-foundation-component-verify': ['component'],
   'development-render-verify': ['failing_checks'],
   'mockups-impeccable-audit': ['functional', 'distinctness'],
   'composition-maps-impeccable-audit': ['missing_slots'],
@@ -30,6 +32,14 @@ const ROUTE_KINDS: Record<string, readonly string[]> = {
 
 const VERDICTS = ['pass', 'fail', 'halt'] as const;
 type Verdict = (typeof VERDICTS)[number];
+
+// Repair owner per finding kind for the split foundation checks: the skill
+// (and dispatch route, null for batch-lane skills) that may repair it.
+// context-build.ts refuses cross-owner repair dispatches against this table.
+export const REPAIR_OWNERS: Record<string, { skill: string; route: string | null }> = {
+  missing_fields: { skill: 'dev-extract-batch', route: null },
+  component: { skill: 'dev-build-astro', route: 'apply-change' },
+};
 
 type Unit = Record<string, unknown>;
 type Finding = { unit_id: string; kind: string; items: string[]; path: string } & Unit;

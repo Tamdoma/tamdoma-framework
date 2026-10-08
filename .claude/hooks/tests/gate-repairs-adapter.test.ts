@@ -110,6 +110,8 @@ const ROUTES: { route: string; kinds: string[] }[] = [
   { route: 'content-writing-verify', kinds: ['missing_sections', 'violations'] },
   { route: 'content-quality-check', kinds: ['violations'] },
   { route: 'development-foundation-verify', kinds: ['missing_fields'] },
+  { route: 'development-foundation-data-verify', kinds: ['missing_fields'] },
+  { route: 'development-foundation-component-verify', kinds: ['component'] },
   { route: 'development-render-verify', kinds: ['failing_checks'] },
   { route: 'mockups-impeccable-audit', kinds: ['functional', 'distinctness'] },
   { route: 'composition-maps-impeccable-audit', kinds: ['missing_slots'] },
@@ -200,6 +202,52 @@ test('unmappable finding exits 1 naming route, code and unit, and writes no file
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('UNMAPPABLE_FINDING:content-quality-check:not-a-kind:umap1'), 'stderr must name route/code/unit: ' + r.stderr).toBe(true);
   expect(fs.existsSync(outAbs), 'no repairs file may be written').toBe(false);
+});
+
+test('split foundation checks refuse each other\'s kind with no file', () => {
+  const cases = [
+    { route: 'development-foundation-data-verify', kind: 'component', unit: 'Header' },
+    { route: 'development-foundation-component-verify', kind: 'missing_fields', unit: 'u-data' },
+  ];
+  for (const { route, kind, unit } of cases) {
+    const doc = {
+      route,
+      verdict: 'fail',
+      blueprint: 'bp-split',
+      output_dir: rootRef('split-cross/out'),
+      gate_handoff_id: 'gate-split-cross',
+      findings: [{ unit_id: unit, kind, path: 'u.md', items: ['x'] }],
+    };
+    const { r, outAbs } = runEmit(doc, 'split-cross-' + route);
+    expect(r.code === 1, route + ': expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+    expect(r.stderr.includes('UNMAPPABLE_FINDING:' + route + ':' + kind + ':' + unit), route + ' stderr must name route/code/unit: ' + r.stderr).toBe(true);
+    expect(fs.existsSync(outAbs), route + ': no repairs file may be written').toBe(false);
+  }
+});
+
+test('data check emits a script-producer finding that names its producer, not unmappable', () => {
+  const script = '/.claude/skills/dev-build-astro/scripts/extract-template-family.ts';
+  const findings = [{
+    unit_id: 'script:services/braunfels',
+    kind: 'missing_fields',
+    path: 'services/braunfels.json',
+    items: ['services.hero.title'],
+    producer: script,
+    spec_path: script,
+  }];
+  const doc = {
+    route: 'development-foundation-data-verify',
+    verdict: 'fail',
+    blueprint: 'bp-split',
+    output_dir: rootRef('split-script/out'),
+    gate_handoff_id: 'gate-split-script',
+    findings,
+  };
+  const { r, outAbs } = runEmit(doc, 'split-script');
+  expect(r.code === 0, 'emit exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual(findings);
+  expect(JSON.stringify(envelope).includes('unmappable'), 'envelope must not mention unmappable').toBe(false);
 });
 
 test('repair refuses a stale envelope against a newer gate handoff even though the old log is valid', () => {
