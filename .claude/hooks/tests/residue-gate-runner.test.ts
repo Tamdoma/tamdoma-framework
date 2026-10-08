@@ -395,3 +395,33 @@ describe('residue gate runner', () => {
     expect(problems.map((problem) => problem.obligation).sort()).toEqual(['sidebar missing', 'u1']);
   });
 });
+
+
+test('B-F2: identical checker rerun cannot accept a changed artifact revision', () => {
+  const artifactRel = 'rerun-acceptance/unit.txt';
+  const artifactAbs = path.join(project.root, artifactRel);
+  fs.mkdirSync(path.dirname(artifactAbs), { recursive: true });
+  fs.writeFileSync(artifactAbs, 'v1');
+  writeScript('repeat-fail.ts', FAIL_SCRIPT);
+  writeGates([{ id: 'repeat-fail', type: 'script', script: 'scripts/repeat-fail.ts', blocking: true }]);
+  const first = seedDispatch('accept-first');
+  writeLog(first.log_path, 'status: success', 'Coverage: complete');
+  const h1: ParsedHandoff = { ...directHandoff(first.log_path), work: { items: [{ unit_id: 'unit-1', output_path: artifactRel }] } };
+  fs.mkdirSync(path.dirname(path.join(project.root, first.handoff_path)), { recursive: true });
+  fs.writeFileSync(path.join(project.root, first.handoff_path), JSON.stringify(h1));
+  completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: h1 });
+  const problem = readTriageProblems().find((item) => item.kind === 'checker')!;
+  recordAnswer(problem.problem_id, 'good enough', 'good enough', 'operator', { phase: 'direct-mode', enteredAt: null });
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+  fs.writeFileSync(artifactAbs, 'v2');
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+  const second = seedDispatch('accept-second');
+  writeLog(second.log_path, 'status: success', 'Coverage: complete');
+  const h2: ParsedHandoff = { ...directHandoff(second.log_path), work: h1.work };
+  fs.writeFileSync(path.join(project.root, second.handoff_path), JSON.stringify(h2));
+  completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: h2 });
+  expect(readTriageProblems().filter((item) => item.kind === 'checker')).toHaveLength(1);
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+  recordAnswer(problem.problem_id, 'good enough', 'accept revised output', 'operator', { phase: 'direct-mode', enteredAt: null });
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+});
