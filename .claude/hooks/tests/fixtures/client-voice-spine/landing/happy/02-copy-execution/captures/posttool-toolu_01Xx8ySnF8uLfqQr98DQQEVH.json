@@ -1,0 +1,25 @@
+{
+  "session_id": "1ebe0e6c-5a10-4abf-9b50-1188815aa08b",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-landing-writing-brief-u3--temp-client-voice-landing-writing-brief-happy-sonnet-5-5-high-consumer/1ebe0e6c-5a10-4abf-9b50-1188815aa08b.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u3/.temp/client-voice/landing-writing-brief/happy-sonnet-5-5-high/consumer",
+  "prompt_id": "dc09ce8f-3dcd-4042-8320-bc2a992e5679",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-landing-copy",
+    "status": "forked",
+    "agentId": "a1a99c69102929eca",
+    "result": "DONE\nLog: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-08-month-end-close-review-execution.md"
+  },
+  "tool_use_id": "toolu_01Xx8ySnF8uLfqQr98DQQEVH",
+  "duration_ms": 118771
+}

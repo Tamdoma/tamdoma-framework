@@ -1,0 +1,61 @@
+/**
+ * Shared replay helpers for the committed client-voice landing recordings
+ * (fixtures/client-voice-spine/landing/<case>/, written by
+ * scripts/capture-landing.ts).
+ */
+import * as fs from 'fs';
+import * as path from 'path';
+import { checkChildTier } from '../../../../workflow/scripts/lib/session-trace';
+import type { SessionRecord, TierCheck, TranscriptEntry } from '../../../../workflow/scripts/lib/session-trace';
+
+export const landingRoot: string = path.join(import.meta.dir, 'landing');
+export const WORKSPACE_REL = 'artifacts/workspaces/landing-pages';
+export const PROJECT_REL = `${WORKSPACE_REL}/deliverables/writing/landing-page-copy/month-end-close-review`;
+
+export interface Pin { model: string; effort: string }
+
+export interface RecordedSession {
+  dir: string;
+  session: SessionRecord;
+  returnText: string;
+  expectedChild: Pin;
+}
+
+interface Meta {
+  sessions: { label: string; expected_child: Pin }[];
+}
+
+export const caseDir = (caseName: string): string => path.join(landingRoot, caseName);
+
+export const readText = (...parts: string[]): string => fs.readFileSync(path.join(...parts), 'utf8');
+
+export function recordedSession(caseName: string, dirName: string): RecordedSession {
+  const dir: string = path.join(caseDir(caseName), dirName);
+  const meta = JSON.parse(readText(caseDir(caseName), 'meta.json')) as Meta;
+  const label: string = dirName.replace(/^\d+-/, '');
+  const expected = meta.sessions.find((s) => s.label === label);
+  if (!expected) throw new Error(`meta.json of ${caseName} has no session ${label}`);
+  return {
+    dir,
+    session: JSON.parse(readText(dir, 'session.json')) as SessionRecord,
+    returnText: readText(dir, 'return.txt'),
+    expectedChild: expected.expected_child,
+  };
+}
+
+export function childEntries(rec: RecordedSession): TranscriptEntry[] {
+  return readText(rec.dir, 'transcript-child.jsonl')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as TranscriptEntry);
+}
+
+/** checkChildTier against the committed child transcript. */
+export function tierOf(rec: RecordedSession, expected: Pin): TierCheck {
+  const transcriptPath: string = path.join(rec.dir, 'transcript-child.jsonl');
+  return checkChildTier(
+    { ...rec.session.dispatches[0], child_transcript_path: transcriptPath },
+    { path: transcriptPath, entries: childEntries(rec) },
+    expected,
+  );
+}

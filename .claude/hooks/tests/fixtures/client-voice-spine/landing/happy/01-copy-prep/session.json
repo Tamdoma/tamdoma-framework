@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"write-draft-landing-copy\" and args \"/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "f60e6962-41bc-49aa-b151-247df9378ddb",
+  "dispatches": [
+    {
+      "session_id": "f60e6962-41bc-49aa-b151-247df9378ddb",
+      "skill": "write-draft-landing-copy",
+      "handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json",
+      "tool_use_id": "toolu_01QQ4mqb71guyHHdtfRRtBiw",
+      "agent_id": "a797eaad533ec077e",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-08T12:49:56.894Z",
+      "stopped_at": "2026-10-08T12:51:18.892Z"
+    }
+  ]
+}

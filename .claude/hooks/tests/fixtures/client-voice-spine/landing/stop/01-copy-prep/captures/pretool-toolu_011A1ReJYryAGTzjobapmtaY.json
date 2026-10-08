@@ -1,0 +1,17 @@
+{
+  "session_id": "c6b38c37-d4c9-44ec-b8d7-11ee4cfd6631",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-landing-writing-brief-u3--temp-client-voice-landing-writing-brief-stop-sonnet-5-5-high-consumer/c6b38c37-d4c9-44ec-b8d7-11ee4cfd6631.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u3/.temp/client-voice/landing-writing-brief/stop-sonnet-5-5-high/consumer",
+  "prompt_id": "8e73b4a8-eb20-4344-add7-4a3e54bc3b6b",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-stop-copy-prep-001.json"
+  },
+  "tool_use_id": "toolu_011A1ReJYryAGTzjobapmtaY"
+}

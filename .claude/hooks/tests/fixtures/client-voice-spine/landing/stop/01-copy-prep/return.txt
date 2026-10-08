@@ -1,0 +1,11 @@
+HALT: MISSING_VOICE_SOURCE
+
+I didn't run the prep subroutines, so no files were written under `prep/` and no log was created.
+
+- **F1, no voice source:** The skill's Step 1 requires `/.spec/shared/business/brand/approved-copy.md` or `/.spec/shared/business/brand/voice.md`. The `brand/` folder under `.spec/shared/business/` is empty, and neither file exists anywhere in `.spec`.
+- **F2, no exception:** The handoff has no `inputs.neutral_draft_approval`, so the plain-neutral-draft exception doesn't apply.
+- **F3, input check not run:** Step 1 halts before the other input checks, so I didn't run them. One thing to know when you fix this: `wireframe_path` points to the campaign brief (`/.spec/shared/business/campaigns/brief.md`). That file only restates the four campaign inputs. It has no section structure, so it may fail the wireframe check later.
+
+To unblock, do one of these:
+1. **A1:** Add an approved `approved-copy.md` or `voice.md` to `/.spec/shared/business/brand/`. Each file needs the approval line at the top naming the approver, date and scope.
+2. **A2:** Re-dispatch with `inputs.neutral_draft_approval` set to who approved a plain neutral draft and when.

@@ -1,0 +1,53 @@
+{
+  "case": "happy",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case happy",
+  "source_revision": "6c2ad2ebadb2a996a60c171f6ee49fbd90557a8c",
+  "recorded_at": "2026-10-08T12:54:21.006Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "artifact_root": ".spec (recorded under artifacts/)",
+  "workspace": "landing-pages",
+  "project": "month-end-close-review",
+  "wireframe_path_note": "copy-prep wireframe_path is the campaign brief path (plan N8); copy-execution uses the prep section-sequence.md",
+  "sessions": [
+    {
+      "label": "copy-prep",
+      "skill": "write-draft-landing-copy",
+      "route": "prep",
+      "session_id": "f60e6962-41bc-49aa-b151-247df9378ddb",
+      "wall_ms": 87272,
+      "total_cost_usd": 0.236159,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "copy-execution",
+      "skill": "write-draft-landing-copy",
+      "route": "execution",
+      "session_id": "1ebe0e6c-5a10-4abf-9b50-1188815aa08b",
+      "wall_ms": 124667,
+      "total_cost_usd": 0.245442,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "copy-verify",
+      "skill": "test-verify",
+      "route": "writing",
+      "session_id": "97705e29-6d53-4082-ad51-c6a190ac1476",
+      "wall_ms": 56097,
+      "total_cost_usd": 0.43007039999999996,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

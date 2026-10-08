@@ -1,0 +1,29 @@
+{
+  "case": "stop",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case stop",
+  "source_revision": "272f60f5f6ae1a965d48456642d23e41fbe52972",
+  "recorded_at": "2026-10-08T12:38:26.034Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "artifact_root": ".spec (recorded under artifacts/)",
+  "workspace": "landing-pages",
+  "project": "month-end-close-review",
+  "wireframe_path_note": "copy-prep wireframe_path is the campaign brief path (plan N8); copy-execution uses the prep section-sequence.md",
+  "sessions": [
+    {
+      "label": "copy-prep",
+      "skill": "write-draft-landing-copy",
+      "route": "prep",
+      "session_id": "c6b38c37-d4c9-44ec-b8d7-11ee4cfd6631",
+      "wall_ms": 33283,
+      "total_cost_usd": 0.2140925,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    }
+  ]
+}

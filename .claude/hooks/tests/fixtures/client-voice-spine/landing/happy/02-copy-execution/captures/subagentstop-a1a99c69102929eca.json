@@ -1,0 +1,18 @@
+{
+  "session_id": "1ebe0e6c-5a10-4abf-9b50-1188815aa08b",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-landing-writing-brief-u3--temp-client-voice-landing-writing-brief-happy-sonnet-5-5-high-consumer/1ebe0e6c-5a10-4abf-9b50-1188815aa08b.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u3/.temp/client-voice/landing-writing-brief/happy-sonnet-5-5-high/consumer",
+  "prompt_id": "dc09ce8f-3dcd-4042-8320-bc2a992e5679",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a1a99c69102929eca",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-landing-writing-brief-u3--temp-client-voice-landing-writing-brief-happy-sonnet-5-5-high-consumer/1ebe0e6c-5a10-4abf-9b50-1188815aa08b/subagents/agent-a1a99c69102929eca.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-08-month-end-close-review-execution.md",
+  "background_tasks": [],
+  "session_crons": []
+}
