@@ -254,6 +254,14 @@ workspace: website`);
     const allowlistedResult = validateSpecPath('.spec/shared/infrastructure/deploy-accounts.yaml');
     expect(allowlistedResult.allowed, `allowlisted shared infrastructure file should validate, got: ${allowlistedResult.message}`).toBe(true);
   });
+
+  test('shared business research paths pass spec-path validation', () => {
+    const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+    for (const businessPath of ['.spec/shared/business/voc/research.md', '.spec/shared/business/facts/local.md']) {
+      const result = decideSpecPath(businessPath, 'website');
+      expect(result.allowed, `business path should validate, got: ${result.message}`).toBe(true);
+    }
+  });
 });
 
 afterAll(() => {

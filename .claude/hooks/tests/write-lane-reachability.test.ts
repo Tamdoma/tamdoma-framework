@@ -219,6 +219,36 @@ test('live declaration keys have unique producers', () => {
   expect(producersByKey.get('blueprint_workspace_state_path')?.[0] === 'admin-select-blueprint', 'Expected blueprint skill to own blueprint_workspace_state_path').toBe(true);
 });
 
+test('live evaluator accepts only exact declared business outputs outside from-client', () => {
+  const businessContract = (patterns: string[]): WriteLaneContract => ({
+    name: 'fixture-business-writer',
+    category: 'write',
+    outputType: null,
+    produces: patterns.map((pattern, index) => ({ key: `business_${index}`, output_path_pattern: pattern }))
+  });
+
+  const declared = checkSkillWriteLanes(
+    [businessContract(['/.spec/shared/business/voc/research.md', '/.spec/shared/business/facts/local.md'])],
+    evaluateLiveWriteLaneProbe
+  );
+  expect(declared.violations, 'Expected declared business files to be reachable').toEqual([]);
+
+  for (const pattern of ['/.spec/shared/business/from-client/x.md', '/.spec/shared/business/voc/']) {
+    const rejected = checkSkillWriteLanes([businessContract([pattern])], evaluateLiveWriteLaneProbe);
+    expect(
+      rejected.violations.map((violation) => violation.code),
+      `Expected ${pattern} to be unreachable`
+    ).toEqual(['PATH_ALLOWLIST_REJECTED']);
+  }
+
+  const undeclared = evaluateLiveWriteLaneProbe({
+    kind: 'declared-output',
+    path: '.spec/shared/business/brand/voice.md',
+    contract: businessContract(['/.spec/shared/business/voc/research.md'])
+  });
+  expect(undeclared, 'Expected undeclared business path to be rejected').toEqual({ allowed: false, reason: 'path-rejected' });
+});
+
 test('live repository has no unreachable declared write lanes', () => {
   invalidateCache();
   const result = scanLiveWriteLaneReachability();
