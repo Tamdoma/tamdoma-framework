@@ -1,2 +1,2 @@
-.reveal { opacity: 0; transition: opacity 200ms ease; }
-.reveal.visible { opacity: 1; }
+[data-animate] { opacity: 0; transition: opacity 200ms ease; }
+[data-animate].shown { opacity: 1; }

@@ -1,10 +1,13 @@
 #!/usr/bin/env bun
 
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const motion = require('../index.js') as {
   MOTION_SELECTOR: string;
+  MotionVocabularyInputError: new (...args: never[]) => Error;
   VISIBLE_CLASS: string;
   DELAY_ATTRIBUTE: string;
   REDUCED_MOTION_QUERY: string;
@@ -64,7 +67,14 @@ const record = (name: string, check: () => void): void => {
 for (const fixture of corpus) {
   record(`corpus/${fixture.name}`, () => {
     const records = [{ path: `${fixture.name}.${fixture.kind}`, kind: fixture.kind, content: fixture.source, baseLine: 1, baseColumn: 1 }];
-    const findings = fixture.kind === 'astro' ? motion.analyzeAstroSource(records) : motion.analyzeMockupHtml(records);
+    let findings: Finding[];
+    try {
+      findings = fixture.kind === 'astro' ? motion.analyzeAstroSource(records) : motion.analyzeMockupHtml(records);
+    } catch (error) {
+      if (!(error instanceof motion.MotionVocabularyInputError)) throw error;
+      const diagnostic = error as Error & { code: string; line: number; column: number };
+      findings = [{ code: diagnostic.code, line: diagnostic.line, column: diagnostic.column }];
+    }
     const actualCodes = findings.map((finding) => finding.code).sort();
     const expectedCodes = [...fixture.expectedCodes].sort();
     if (JSON.stringify(actualCodes) !== JSON.stringify(expectedCodes)) {
@@ -83,7 +93,7 @@ for (const malformed of [
   { kind: 'html', source: '<style>.reveal { opacity: 0; </style>', parser: 'postcss', code: 'MOTION_CSS_PARSE_ERROR' },
   {
     kind: 'html',
-    source: "<style>.reveal { opacity: 0; transition: opacity .2s; }</style><script>const = ;</script>",
+    source: "<style>[data-animate] { opacity: 0; transition: opacity .2s; }</style><script>const = ;</script>",
     parser: 'babel',
     code: 'MOTION_JS_PARSE_ERROR'
   }
@@ -109,8 +119,8 @@ for (const malformed of [
 }
 
 for (const offsetFixture of [
-  { name: 'frontmatter', source: "---\nconst = ;\n---\n<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style>", expectedLine: 2, expectedColumn: 7 },
-  { name: 'script', source: "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style>\n<main>\n<script>\nconst = ;\n</script>\n</main>", expectedLine: 4, expectedColumn: 7 }
+  { name: 'frontmatter', source: "---\nconst = ;\n---\n<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style>", expectedLine: 2, expectedColumn: 7 },
+  { name: 'script', source: "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style>\n<main>\n<script>\nconst = ;\n</script>\n</main>", expectedLine: 4, expectedColumn: 7 }
 ]) {
   record(`offset/${offsetFixture.name}`, () => {
     try {
@@ -197,14 +207,14 @@ record('timing/candidates-present-large-tree', () => {
     {
       path: 'styles/reveal.css',
       kind: 'css',
-      content: '.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }',
+      content: '[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }',
       baseLine: 1,
       baseColumn: 1
     },
     {
       path: 'scripts/reveal.js',
       kind: 'js',
-      content: "document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));",
+      content: "document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));",
       baseLine: 1,
       baseColumn: 1
     }
@@ -213,6 +223,40 @@ record('timing/candidates-present-large-tree', () => {
   const candidateFindings = motion.analyzeAstroSource(candidateTree);
   if (candidateFindings.length !== 0 || performance.now() - candidateStartedAt > 30000) {
     throw new Error('large-tree candidates-present timing fixture failed');
+  }
+});
+
+const cliScript = join(libraryRoot, 'scripts/run-mockup-coverage.js');
+const cliFixture = (name: string): string => join(libraryRoot, 'fixtures/cli', name);
+
+record('cli/json-blocks-beside-reveal', () => {
+  const run = spawnSync(process.execPath, [cliScript, cliFixture('json-blocks-beside-reveal.html')], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`expected exit 0, got ${run.status}: ${run.stderr.trim()}`);
+  if (!run.stdout.includes('mockup-motion-coverage: ok (1 variants)')) {
+    throw new Error(`expected ok summary line, got ${run.stdout.trim()}`);
+  }
+});
+
+record('cli/record-pass', () => {
+  const filePath = cliFixture('json-blocks-beside-reveal.html');
+  const run = spawnSync(process.execPath, [cliScript, '--record', filePath], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`expected exit 0, got ${run.status}: ${run.stderr.trim()}`);
+  const report = JSON.parse(run.stdout) as { files: { path: string; sha256: string; status: string; findings: unknown[] }[] };
+  const entry = report.files.find((file) => file.path === filePath.replace(/\\/g, '/'));
+  const expectedHash = createHash('sha256').update(readFileSync(filePath, 'utf8')).digest('hex');
+  if (!entry || entry.status !== 'pass' || entry.sha256 !== expectedHash || entry.findings.length !== 0) {
+    throw new Error(`record did not bind sha256/status: ${run.stdout.trim()}`);
+  }
+});
+
+record('cli/record-fail', () => {
+  const filePath = cliFixture('reveal-missing-driver.html');
+  const run = spawnSync(process.execPath, [cliScript, '--record', filePath], { encoding: 'utf8' });
+  if (run.status !== 1) throw new Error(`expected exit 1, got ${run.status}`);
+  const report = JSON.parse(run.stdout) as { files: { path: string; sha256: string; status: string; findings: { code: string }[] }[] };
+  const entry = report.files.find((file) => file.path === filePath.replace(/\\/g, '/'));
+  if (!entry || entry.status !== 'fail' || !entry.findings.some((finding) => finding.code === 'MOTION_HIDE_WITHOUT_DRIVER')) {
+    throw new Error(`fail record missing finding: ${run.stdout.trim()}`);
   }
 });
 

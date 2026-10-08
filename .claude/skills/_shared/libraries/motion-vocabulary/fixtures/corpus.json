@@ -8,188 +8,236 @@
   {
     "name": "reveal-missing-driver",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.visible { opacity: 1; }</style>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "custom-literal-driver-pass",
     "kind": "html",
-    "source": "<style>.custom-reveal { visibility: hidden; transition: opacity .2s; } .custom-reveal.shown { visibility: visible; }</style><script>document.querySelectorAll('.custom-reveal').forEach(element => element.classList.add('shown'));</script>",
+    "source": "<style>[data-animate=\"custom\"] { visibility: hidden; transition: opacity .2s; } [data-animate=\"custom\"].shown { visibility: visible; }</style><script>document.querySelectorAll('[data-animate=\"custom\"]').forEach(element => element.classList.add('shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "for-of-driver-pass",
     "kind": "html",
-    "source": "<style>.loop-reveal { opacity: 0; transition: opacity .2s; } .loop-reveal.shown { opacity: 1; }</style><script>const selector = '.loop-reveal'; const elements = document.querySelectorAll(selector); for (const element of elements) { element.classList.add('shown'); }</script>",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const selector = '[data-animate]'; const elements = document.querySelectorAll(selector); for (const element of elements) { element.classList.add('shown'); }</script>",
     "expectedCodes": []
   },
   {
     "name": "missing-terminal-state",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_TERMINAL_STATE_MISSING"
+    ]
   },
   {
     "name": "candidate-scoped-dynamic-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const selector = getSelector(); document.querySelectorAll(selector).forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_DRIVER_UNVERIFIABLE"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const selector = getSelector(); document.querySelectorAll(selector).forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_DRIVER_UNVERIFIABLE"
+    ]
   },
   {
     "name": "unrelated-dynamic-mutation-does-not-reclassify",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => element.classList.add('open'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => element.classList.add('open'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "unrelated-computed-selector-and-mutation-do-not-reclassify",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => element.classList.add(getMenuClass()));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => element.classList.add(getMenuClass()));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "unforced-toggle-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.toggle('shown'));</script>",
-    "expectedCodes": ["MOTION_DRIVER_UNVERIFIABLE"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.toggle('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_DRIVER_UNVERIFIABLE"
+    ]
   },
   {
     "name": "forced-toggle-add-pass",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.toggle('shown', true));</script>",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.toggle('shown', true));</script>",
     "expectedCodes": []
   },
   {
     "name": "forced-toggle-remove-is-not-driver-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.toggle('shown', false));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.toggle('shown', false));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "multi-class-add-terminal-pass",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('prepared', 'shown'));</script>",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('prepared', 'shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "candidate-scoped-computed-mutation-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add(getRevealClass()));</script>",
-    "expectedCodes": ["MOTION_DRIVER_UNVERIFIABLE"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add(getRevealClass()));</script>",
+    "expectedCodes": [
+      "MOTION_DRIVER_UNVERIFIABLE"
+    ]
   },
   {
     "name": "unrelated-dynamic-pass",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => console.log(element)); document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => console.log(element)); document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "disconnected-literals-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const elements = document.querySelectorAll('.reveal'); function unrelated(element) { element.classList.add('shown'); }</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const elements = document.querySelectorAll('[data-animate]'); function unrelated(element) { element.classList.add('shown'); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "uncalled-nested-mutation-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => { function neverCalled() { element.classList.add('shown'); } });</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => { function neverCalled() { element.classList.add('shown'); } });</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "shadowed-collection-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const nodes = document.querySelectorAll('.reveal'); function unrelated() { const nodes = []; nodes.forEach(node => node.classList.add('shown')); }</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const nodes = document.querySelectorAll('[data-animate]'); function unrelated() { const nodes = []; nodes.forEach(node => node.classList.add('shown')); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "shadowed-observer-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); const nodes = document.querySelectorAll('.reveal'); nodes.forEach(node => { const observer = { observe() {} }; observer.observe(node); });</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); const nodes = document.querySelectorAll('[data-animate]'); nodes.forEach(node => { const observer = { observe() {} }; observer.observe(node); });</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "shadowed-selector-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const selector = '.reveal'; function unrelated() { const selector = '.other'; document.querySelectorAll(selector).forEach(element => element.classList.add('shown')); }</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const selector = '[data-animate]'; function unrelated() { const selector = '.other'; document.querySelectorAll(selector).forEach(element => element.classList.add('shown')); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "shadowed-helper-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } function unrelated() { function show(element) {} document.querySelectorAll('.reveal').forEach(element => show(element)); }</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } function unrelated() { function show(element) {} document.querySelectorAll('[data-animate]').forEach(element => show(element)); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "reassigned-collection-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>let nodes = document.querySelectorAll('.reveal'); nodes = []; nodes.forEach(node => node.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>let nodes = document.querySelectorAll('[data-animate]'); nodes = []; nodes.forEach(node => node.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "collection-loop-in-disconnected-function-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const nodes = document.querySelectorAll('.reveal'); function neverCalled() { nodes.forEach(node => node.classList.add('shown')); }</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const nodes = document.querySelectorAll('[data-animate]'); function neverCalled() { nodes.forEach(node => node.classList.add('shown')); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "reassigned-loop-element-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => { element = other; element.classList.add('shown'); });</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => { element = other; element.classList.add('shown'); });</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "reassigned-observer-binding-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } let observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); observer = { observe() {} }; const nodes = document.querySelectorAll('.reveal'); nodes.forEach(node => observer.observe(node));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } let observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); observer = { observe() {} }; const nodes = document.querySelectorAll('[data-animate]'); nodes.forEach(node => observer.observe(node));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "observer-wrong-element-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); const nodes = document.querySelectorAll('.reveal'); nodes.forEach(node => observer.observe(other));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); const nodes = document.querySelectorAll('[data-animate]'); nodes.forEach(node => observer.observe(other));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "observer-comment-string-correlation-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); const nodes = document.querySelectorAll('.reveal'); nodes.forEach(node => { const example = 'observer.observe(node)'; /* observer.observe(node) */ console.log(example); });</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function show(element) { element.classList.add('shown'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => show(entry.target))); const nodes = document.querySelectorAll('[data-animate]'); nodes.forEach(node => { const example = 'observer.observe(node)'; /* observer.observe(node) */ console.log(example); });</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "ancestor-qualified-query-direction-pass",
     "kind": "html",
-    "source": "<style>.section .reveal { opacity: 0; transition: opacity .2s; } .section .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
+    "source": "<style>.section [data-animate] { opacity: 0; transition: opacity .2s; } .section [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "reverse-selector-direction-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.section .reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('.section [data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "pseudo-state-query-direction-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal:hover').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]:hover').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "child-query-does-not-cover-descendant-fail",
     "kind": "html",
-    "source": "<style>.section .reveal { opacity: 0; transition: opacity .2s; } .section .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.section > .reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>.section [data-animate] { opacity: 0; transition: opacity .2s; } .section [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('.section > [data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "descendant-query-covers-child-pass",
     "kind": "html",
-    "source": "<style>.section > .reveal { opacity: 0; transition: opacity .2s; } .section > .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.section .reveal').forEach(element => element.classList.add('shown'));</script>",
+    "source": "<style>.section > [data-animate] { opacity: 0; transition: opacity .2s; } .section > [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('.section [data-animate]').forEach(element => element.classList.add('shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "descendant-vs-compound-direction-fail",
     "kind": "html",
-    "source": "<style>.section.reveal { opacity: 0; transition: opacity .2s; } .section.reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.section .reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>.section[data-animate] { opacity: 0; transition: opacity .2s; } .section[data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('.section [data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "attribute-value-implication-pass",
@@ -207,13 +255,17 @@
     "name": "attribute-operator-reverse-direction-fail",
     "kind": "html",
     "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate^=fade]').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "insensitive-candidate-sensitive-query-fail",
     "kind": "html",
     "source": "<style>[data-animate=fade i] { opacity: 0; transition: opacity .2s; } [data-animate=fade i].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate=fade]').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "insensitive-query-sensitive-candidate-pass",
@@ -224,143 +276,201 @@
   {
     "name": "grouped-selector-pass",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.card, .reveal').forEach(element => element.classList.add('shown'));</script>",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('.card, [data-animate]').forEach(element => element.classList.add('shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "grouped-candidate-partial-query-fail",
     "kind": "html",
-    "source": "<style>.reveal, .motion { opacity: 0; transition: opacity .2s; } .reveal.shown, .motion.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate], .sidebar { opacity: 0; transition: opacity .2s; } [data-animate].shown, .sidebar.shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "grouped-candidate-complete-query-pass",
     "kind": "html",
-    "source": "<style>.reveal, .motion { opacity: 0; transition: opacity .2s; } .reveal.shown, .motion.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal, .motion').forEach(element => element.classList.add('shown'));</script>",
+    "source": "<style>[data-animate], .sidebar { opacity: 0; transition: opacity .2s; } [data-animate].shown, .sidebar.shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate], .sidebar').forEach(element => element.classList.add('shown'));</script>",
     "expectedCodes": []
   },
   {
     "name": "grouped-terminal-branch-isolation-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown, .other.active { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('active'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown, .other.active { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('active'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "narrower-ancestor-terminal-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .container .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } .container [data-animate].shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_TERMINAL_STATE_MISSING"
+    ]
   },
   {
     "name": "extra-pseudo-terminal-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal:hover.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate]:hover.shown { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_TERMINAL_STATE_MISSING"
+    ]
   },
   {
     "name": "reduced-motion-exclusion",
     "kind": "html",
-    "source": "<style>@media (prefers-reduced-motion: reduce) { .reveal { opacity: 0; transition: none; } }</style>",
+    "source": "<style>@media (prefers-reduced-motion: reduce) { [data-animate] { opacity: 0; transition: none; } }</style>",
     "expectedCodes": []
   },
   {
     "name": "keyframe-exclusion",
     "kind": "html",
-    "source": "<style>.keyframe-reveal { opacity: 0; animation: reveal-in .2s forwards; } @keyframes reveal-in { from { opacity: 0; } to { opacity: 1; } }</style>",
+    "source": "<style>[data-animate] { opacity: 0; animation: reveal-in .2s forwards; } @keyframes reveal-in { from { opacity: 0; } to { opacity: 1; } }</style>",
     "expectedCodes": []
   },
   {
     "name": "non-content-pseudo-element-exclusion",
     "kind": "html",
-    "source": "<style>.reveal::before { opacity: 0; transition: opacity .2s; content: ''; }</style>",
+    "source": "<style>[data-animate]::before { opacity: 0; transition: opacity .2s; content: ''; }</style>",
     "expectedCodes": []
   },
   {
     "name": "native-state-pass",
     "kind": "html",
-    "source": "<style>.menu:hover { opacity: 0; transition: opacity .2s; } .menu { opacity: 1; }</style>",
+    "source": "<style>[data-animate]:hover { opacity: 0; transition: opacity .2s; } [data-animate] { opacity: 1; }</style>",
     "expectedCodes": []
   },
   {
     "name": "native-hover-terminal-pass",
     "kind": "html",
-    "source": "<style>.menu { opacity: 0; transition: opacity .2s; } .menu:hover { opacity: 1; }</style>",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate]:hover { opacity: 1; }</style>",
     "expectedCodes": []
   },
   {
     "name": "native-open-terminal-pass",
     "kind": "html",
-    "source": "<style>.dialog { visibility: hidden; transition: visibility .2s; } .dialog[open] { visibility: visible; }</style>",
+    "source": "<style>[data-animate] { visibility: hidden; transition: visibility .2s; } [data-animate][open] { visibility: visible; }</style>",
     "expectedCodes": []
   },
   {
     "name": "native-dropdown-terminal-pass",
     "kind": "html",
-    "source": "<style>.dropdown .dropdown-panel { visibility: hidden; transition: visibility .2s; } .dropdown:hover .dropdown-panel { visibility: visible; }</style>",
+    "source": "<style>.panel [data-animate] { visibility: hidden; transition: visibility .2s; } .panel:hover [data-animate] { visibility: visible; }</style>",
     "expectedCodes": []
   },
   {
     "name": "benign-hidden-ui-pass",
     "kind": "html",
-    "source": "<style>.dialog-panel { visibility: hidden; } .dialog-panel[open] { visibility: visible; }</style>",
+    "source": "<style>[data-animate] { visibility: hidden; } [data-animate][open] { visibility: visible; }</style>",
     "expectedCodes": []
   },
   {
     "name": "benign-hidden-dropdown-pass",
     "kind": "html",
-    "source": "<style>.dropdown-panel { visibility: hidden; } .dropdown:hover .dropdown-panel { visibility: visible; }</style>",
-    "expectedCodes": []
-  },
-  {
-    "name": "generic-same-rule-transition-is-candidate-fail",
-    "kind": "html",
-    "source": "<style>.entrance { opacity: 0; transition: opacity .2s; }</style>",
-    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"]
-  },
-  {
-    "name": "generic-split-rule-transition-boundary-pass",
-    "kind": "html",
-    "source": "<style>.entrance { opacity: 0; } .entrance { transition: opacity .2s; }</style>",
+    "source": "<style>.panel [data-animate] { visibility: hidden; } .panel:hover [data-animate] { visibility: visible; }</style>",
     "expectedCodes": []
   },
   {
     "name": "inline-style-driver-pass",
     "kind": "html",
-    "source": "<div style=\"opacity: 0\"></div><script>document.querySelectorAll('[style]').forEach(element => { element.style.opacity = '1'; });</script>",
+    "source": "<div data-animate style=\"opacity: 0\"></div><script>document.querySelectorAll('[style]').forEach(element => { element.style.opacity = '1'; });</script>",
     "expectedCodes": []
   },
   {
     "name": "element-rooted-query-does-not-cover-global-candidate-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>container.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>container.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "shadowed-document-query-does-not-prove-global-coverage-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>function unrelated(document) { document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown')); }</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function unrelated(document) { document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown')); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "singular-query-is-not-a-collection-driver-fail",
     "kind": "html",
-    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const nodes = document.querySelector('.reveal'); nodes.forEach(element => element.classList.add('shown'));</script>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const nodes = document.querySelector('[data-animate]'); nodes.forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   },
   {
     "name": "embedded-style-offset",
     "kind": "astro",
-    "source": "---\nconst title = 'fixture';\n---\n<section>\n<style>\n.reveal {\n  opacity: 0;\n  transition: opacity .2s;\n}\n.reveal.shown { opacity: 1; }\n</style>\n</section>",
-    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"],
+    "source": "---\nconst title = 'fixture';\n---\n<section>\n<style>\n[data-animate] {\n  opacity: 0;\n  transition: opacity .2s;\n}\n[data-animate].shown { opacity: 1; }\n</style>\n</section>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ],
     "expectedLine": 7,
     "expectedColumn": 3
   },
   {
     "name": "inline-style-offset",
     "kind": "html",
-    "source": "<div>\n  <span style=\"opacity: 0\">Hidden</span>\n</div>",
-    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"],
+    "source": "<div>\n  <span data-animate style=\"opacity: 0\">Hidden</span>\n</div>",
+    "expectedCodes": [
+      "MOTION_TERMINAL_STATE_MISSING"
+    ],
     "expectedLine": 2,
-    "expectedColumn": 16
+    "expectedColumn": 29
+  },
+  {
+    "name": "font-json-beside-reveal",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script type=\"application/json\" id=\"font-delivery\">{\"fonts\": [\"Inter var\"]}</script><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "jsonld-beside-reveal",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\"}</script><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "classic-parse-error-location",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; }</style>\n<script>\nconst = ;\n</script>",
+    "expectedCodes": [
+      "MOTION_JS_PARSE_ERROR"
+    ],
+    "expectedLine": 3,
+    "expectedColumn": 7
+  },
+  {
+    "name": "module-script-driver-pass",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script type=\"module\">document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "src-script-body-ignored",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script src=\"motion.js\">const = ;</script><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "importmap-skipped",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script type=\"importmap\">{\"imports\": {\"/lib/\": \"./lib/\"}}</script><script type=\"speculationrules\">{\"prefetch\": []}</script><script type=\"text/plain\">const = ;</script><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "undeclared-hidden-transition-not-reveal",
+    "kind": "html",
+    "source": "<style>.drawer { opacity: 0; transition: opacity .2s; } .drawer.open { opacity: 1; }</style><aside style=\"opacity: 0\">panel</aside>",
+    "expectedCodes": []
+  },
+  {
+    "name": "legacy-language-attribute",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script language=\"JAVASCRIPT\">document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
   }
 ]
