@@ -139,8 +139,37 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
   return session;
 }
 
+const CONVERSION_MD = `# Conversion goals — csp-spine fixture
+
+## Primary CTA
+
+Contact us through the consultation form to request a quote.
+
+## Secondary CTA
+
+Call the office phone number for urgent requests.
+
+## Form fields
+
+name, email, message
+
+## Success metrics
+
+form_submission completions per week
+`;
+
+// prep/analyze-requirements Step 0a reads /.spec/shared/business/goals/
+// conversion.md unconditionally; the consumer starts with an empty .spec,
+// so the driver seeds it before the session.
+function seedConversionMd(): void {
+  const p = path.join(CONSUMER, '.spec', 'shared', 'business', 'goals', 'conversion.md');
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, CONVERSION_MD);
+}
+
 async function stage1(): Promise<void> {
   syncConsumer();
+  seedConversionMd();
   const recDir = path.join(ROOT, REC_REL, 'stage-1');
   fs.rmSync(recDir, { recursive: true, force: true });
   const outDirRel = SPINE_TMP + '/out-analytics';
@@ -178,13 +207,21 @@ async function stage1(): Promise<void> {
   const prompt = 'Invoke the Skill tool with skill "arch-create-analytics-config" and args "' + handoffRel + '". Then stop.';
   await runSession(prompt, recDir, 'arch-create-analytics-config');
 
-  const produced = path.join(CONSUMER, outDirRel, 'analytics-config.yaml');
-  if (!fs.existsSync(produced)) {
-    fail('skill did not write ' + produced + ' (check session output)');
+  // The child resolves the handoff's relative output path against the repo
+  // root, not the consumer cwd: check the consumer path first, then the
+  // repo-root resolution it actually used.
+  const candidates = [
+    path.join(CONSUMER, outDirRel, 'analytics-config.yaml'),
+    path.join(ROOT, outDirRel, 'analytics-config.yaml'),
+  ];
+  const produced = candidates.find((p) => fs.existsSync(p));
+  if (produced === undefined) {
+    fail('skill did not write analytics-config.yaml at ' + candidates.join(' or ') + ' (check session output)');
   }
   copyFile(produced, path.join(recDir, 'output', 'analytics-config.yaml'));
-  const log = path.join(CONSUMER, logRel);
-  if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'log.md'));
+  const logCandidates = [path.join(CONSUMER, logRel), path.join(ROOT, logRel)];
+  const log = logCandidates.find((p) => fs.existsSync(p));
+  if (log !== undefined) copyFile(log, path.join(recDir, 'log.md'));
   writeJson(path.join(recDir, 'meta.json'), {
     stage: 1,
     skill: 'arch-create-analytics-config',

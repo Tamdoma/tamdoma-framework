@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"arch-create-analytics-config\" and args \".temp/proof-34b/csp-spine/handoffs/analytics.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/csp-contribution-compiler/.temp/proof-34b/consumer-csp-spine",
+  "session_id": "5c8f753d-1b97-4d0a-8a5f-fb3152c53d60",
+  "dispatches": [
+    {
+      "session_id": "5c8f753d-1b97-4d0a-8a5f-fb3152c53d60",
+      "skill": "arch-create-analytics-config",
+      "handoff_path": ".temp/proof-34b/csp-spine/handoffs/analytics.json",
+      "tool_use_id": "toolu_016qDEFEAEaTr2njFDnevJWA",
+      "agent_id": "a6d52134bd086681f",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-csp-contribution-compiler--temp-proof-34b-consumer-csp-spine/5c8f753d-1b97-4d0a-8a5f-fb3152c53d60/subagents/agent-a6d52134bd086681f.jsonl",
+      "dispatched_at": "2026-10-08T00:55:50.664Z",
+      "stopped_at": "2026-10-08T00:58:02.792Z"
+    }
+  ]
+}

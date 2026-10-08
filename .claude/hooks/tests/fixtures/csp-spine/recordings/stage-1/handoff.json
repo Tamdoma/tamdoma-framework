@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "csp-spine-analytics",
+  "skill": "arch-create-analytics-config",
+  "mode": "direct",
+  "route": "default",
+  "objective": "Produce the analytics configuration for the csp-spine fixture (plan mode). The privacy-context record keeps Clarity on. Write analytics-config.yaml whose security block carries security.csp_contributions (typed list: producer, origin, directive, source, request_kind, applicability) plus security.csp_posture, and no security.headers and no csp_hints.",
+  "inputs": {
+    "project_slug": "csp-spine-fixture",
+    "privacy_context_path": ".claude/hooks/tests/fixtures/csp-spine/inputs/privacy-context.yaml",
+    "client_name": "CSP Spine Fixture",
+    "website_url": "https://fixture.example.test",
+    "mode": "plan"
+  },
+  "verified_inputs": [
+    "project_slug",
+    "privacy_context_path",
+    "client_name",
+    "website_url",
+    "mode"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/csp-spine/out-analytics",
+    "log_path": ".temp/proof-34b/csp-spine/logs/analytics.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
