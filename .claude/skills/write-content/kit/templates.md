@@ -343,22 +343,18 @@ Use this named section when the Local-Business Coverage Contract requires `comp-
 ```yaml
 client-gallery:
   homepage:
-    eyebrow: "Recent work"
     headline: "See what our team has completed nearby"
     subhead: "Browse real project photos and examples from customers across the service area."
     cta:
       label: "Plan your project"
       href: "/contact/"
   service-detail:
-    eyebrow: "[Service] results"
     headline: "Examples of [service] work we handle"
     subhead: "Use the gallery to see common project conditions, finishes, and outcomes before booking."
   industry-detail:
-    eyebrow: "[Industry] project gallery"
     headline: "Work examples for [industry] properties"
     subhead: "Review recent local projects that match the service needs of [industry] facilities."
   geo-page:
-    eyebrow: "Local project photos"
     headline: "Recent work around [location]"
     subhead: "See examples from nearby homes and businesses before scheduling service."
 ```
@@ -372,7 +368,6 @@ canonical_section_props:
   service-area-grid:
     homepage:
       props:
-        eyebrow: "Service areas"
         headline: "Serving customers across the region"
         subhead: "Find the nearest city page and see where our team is already working."
         cta:
@@ -380,17 +375,14 @@ canonical_section_props:
           href: "/contact/"
     service-detail:
       props:
-        eyebrow: "[Service] service areas"
         headline: "[Service] help across nearby counties"
         subhead: "Choose your city to see local availability, routes, and service details."
     industry-detail:
       props:
-        eyebrow: "[Industry] coverage"
         headline: "Coverage for [industry] properties nearby"
         subhead: "Browse city pages grouped by county for local [industry] service details."
     geo-page:
       props:
-        eyebrow: "Nearby service areas"
         headline: "More places we serve around [location]"
         subhead: "Use the city links to compare local pages and request help in the right area."
 ```
