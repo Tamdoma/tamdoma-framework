@@ -15,7 +15,7 @@ Output structure:
 
 1. `title`: H1 matching the page topic.
 2. `intro`: short context paragraph.
-3. `h2-sections`: H2 sections with concrete advice.
+3. `h2-sections`: H2 sections with concrete steps the reader can take, check or ask about, within the writing brief's facts.
 4. Optional `checklist`: use only when it helps the topic.
 5. `conclusion`: summarize the practical recommendation. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the anchor fits.
 6. `cta`: restrained next step.
