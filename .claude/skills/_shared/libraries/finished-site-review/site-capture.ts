@@ -21,7 +21,7 @@ import {
   setViewport,
   type IsolatedBrowser,
 } from "../page-measure.mjs";
-import { serveStatic } from "../static-http.mjs";
+import { resolveStaticFile, serveStatic } from "../static-http.mjs";
 
 export const SITE_REVIEW_WIDTHS: readonly number[] = [360, 1440];
 const CAPTURE_SCHEMA_VERSION = "1.0.0";
@@ -148,17 +148,6 @@ export function readBuildOriginRoutes(distRoot: string): string[] {
   return routes;
 }
 
-// "/404.html" and "/404" both ship as dist/404.html; every other route is
-// <path>/index.html. "/index.html" maps back to dist/index.html.
-const pageDistFile = (urlPath: string): string =>
-  urlPath.endsWith(".html")
-    ? urlPath.slice(1)
-    : urlPath === "/404"
-      ? "404.html"
-      : urlPath === "/"
-        ? "index.html"
-        : `${urlPath.slice(1)}/index.html`;
-
 const captureSlug = (urlPath: string): string =>
   urlPath === "/"
     ? "home"
@@ -276,11 +265,11 @@ export const captureFinishedSite = async (opts: {
 
   await mkdir(opts.outDir, { recursive: true });
   for (const urlPath of routes) {
-    const file = path.join(distRoot, pageDistFile(urlPath));
-    if (!existsSync(file)) {
+    const file: string | null = resolveStaticFile(distRoot, urlPath);
+    if (file === null) {
       throw new SiteCaptureHalt(
         "ROUTE_FILE_MISSING",
-        `url_path=${urlPath} file=${file}`,
+        `url_path=${urlPath} dist_root=${distRoot}`,
       );
     }
   }
