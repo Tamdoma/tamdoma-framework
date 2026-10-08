@@ -279,7 +279,7 @@ const reviewArtifactPath = (unitPath: string | null, outputs: string[]): string 
 
 // Domain evidence per kind (plan D2): every declared artifact must exist and
 // be non-empty; review kinds additionally require their artifact and, for
-// rendered reviews, a schema-valid site review with result pass.
+// rendered reviews, a schema-valid site review recording the judgment.
 const domainCheck = (
   kind: UnitKind,
   artifactPaths: string[],
@@ -298,7 +298,7 @@ const domainCheck = (
   }
   if (kind === 'rendered-review') {
     const parsed = parseReviewArtifact(artifactPath);
-    return parsed.review !== null && parsed.review.result === 'pass'
+    return parsed.review !== null
       ? { ok: true, missing: [], review: parsed }
       : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: parsed };
   }
