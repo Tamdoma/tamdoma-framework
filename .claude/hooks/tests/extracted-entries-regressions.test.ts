@@ -51,3 +51,26 @@ test('source-backed blocks must fit the actual array Props', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a source paragraph cannot be certified by a truncated substring', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'extracted-truncation-'));
+  try {
+    cpSync(join(STAGE6, 'output/page-data/services'), root, { recursive: true });
+    const file: string = join(root, 'plumbing.json');
+    const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      'service-body': {
+        ...page['service-body'],
+        blocks: page['service-body'].blocks.map((block, index) =>
+          index === 0 ? { ...block, content: 'Spine Plumbing' } : block),
+      },
+    }));
+    const result: SpawnSyncReturns<string> = checkEntries(root, COMPOSITION);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('plumbing service-body unbound-unit');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
