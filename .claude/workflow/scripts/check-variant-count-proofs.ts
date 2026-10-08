@@ -11,7 +11,8 @@
  * Criteria (from plan.md Done Criteria):
  *   1 variant-planner: assignments meta.count_source, per-variant provenance,
  *     supplied_source sha256 matches the supplied file, spec bytes contain the
- *     supplied brief verbatim, artifact count == planned count.
+ *     supplied brief verbatim, artifact count == planned count, at least one
+ *     staged asset recorded.
  *   2 handoff validator: enforced live - seeded handoffs carrying
  *     variant_count / supplied_briefs / no-reference fields passed
  *     handoff-schema validation or the Skill dispatch never lands.
@@ -252,6 +253,11 @@ function assertWalkPlan(caseDir: string, caseName: string, expect: WalkExpect): 
   const artifacts = fs.readdirSync(planDir).filter((f) => f.endsWith('.html'));
   if (artifacts.length !== expect.variantCount) {
     throw new Error(caseName + ': ' + artifacts.length + ' html artifacts in plan dir, expected ' + expect.variantCount);
+  }
+  const assetsDir = path.join(planDir, 'assets');
+  const staged = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir).filter((f) => fs.statSync(path.join(assetsDir, f)).isFile()) : [];
+  if (staged.length === 0) {
+    throw new Error(caseName + ': no staged assets recorded (brand logo must be copied to output assets)');
   }
   if (expect.supplied) {
     const row = assignments.variants.find((v) => v.provenance === 'supplied');

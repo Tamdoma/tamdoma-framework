@@ -178,7 +178,7 @@ The variant count N is the `variant_count` input, or the manifest default 3 when
 
 `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-NN-brief.md`
 
-**Supplied briefs.** Each file in `supplied_briefs` becomes one variant's spec: write `variant-NN-brief.md` as a provenance header (the source path and the file's sha256) followed by the supplied file's bytes verbatim. The supplied text is never rewritten, reordered, or summarized. The planner still resolves that variant's section order, requirement ids, fonts, and staged assets and records them in the assignments file and manifest; the supplied spec is delivered to its build agent through the single `spec_path` injection like every other unit spec. When `supplied_briefs` has fewer entries than N, the remaining variants get generated briefs; supplied entries take the first variant numbers.
+**Supplied briefs.** Each file in `supplied_briefs` becomes one variant's spec: write `variant-NN-brief.md` as a provenance header (the source path and the file's sha256) followed by the supplied file's bytes verbatim, followed by a `## Hard requirements` appendix listing each assigned hard requirement id with its verbatim text. The supplied text is never rewritten, reordered, or summarized. The appendix is required because the build worker is isolated to this brief plus tokens and content and never sees the assignments file: without it, hard requirements are worker-invisible and get dropped. The planner still resolves that variant's section order, requirement ids, fonts, and staged assets and records them in the assignments file and manifest; the supplied spec is delivered to its build agent through the single `spec_path` injection like every other unit spec. When `supplied_briefs` has fewer entries than N, the remaining variants get generated briefs; supplied entries take the first variant numbers.
 
 Each generated brief is free Markdown (no fixed headings) covering all of:
 
@@ -407,7 +407,7 @@ The prep handoff follows the explicit-route contract: `route: variant-planner` s
 - [ ] Industry frame researched this job with sources recorded
 - [ ] Named-gap research recorded under `research[]` when a gap was named
 - [ ] N briefs written, N = `variant_count` or the default 3; each generated brief covers structure, type, colour, imagery, motion, fonts, avoids, hard requirements, industry frame
-- [ ] Each supplied brief written verbatim after its provenance header; source path and sha256 recorded
+- [ ] Each supplied brief written verbatim after its provenance header with a Hard requirements appendix carrying every assigned requirement text; source path and sha256 recorded
 - [ ] Each variant has a different section order; layouts to avoid named
 - [ ] Self-check passed (no same-structure-in-new-words repeats among generated briefs; supplied specs exempt; hard-requirement sharing allowed)
 - [ ] Supplied-brief conflicts with `hard_requirements[]` recorded in `conflicts[]` and the prep log, never rewritten

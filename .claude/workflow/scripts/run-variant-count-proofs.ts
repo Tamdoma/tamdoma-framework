@@ -140,6 +140,7 @@ const SPEC_REL = `${WS_REL}/context/design/${PROJECT}/unit-specs`;
 const CONTENT_REL = `${WS_REL}/deliverables/writing/pages/${PROJECT}`;
 const TOKENS_REL = `${WS_REL}/deliverables/design/systems/${PROJECT}`;
 const SUPPLIED_REL = `${WS_REL}/context/design/${PROJECT}/supplied/brief.md`;
+const BRAND_REL = `${WS_REL}/context/design/${PROJECT}/brand`;
 const MOCKUP_FILE = 'vcb-targeted.html';
 const MOCKUP_REL = `${OUT_REL}/${MOCKUP_FILE}`;
 const HANDOFF_DIR_REL = `${WS_REL}/orchestrator/handoffs`;
@@ -212,6 +213,15 @@ const HOMEPAGE_MD = [
   '',
 ].join('\n');
 
+const LOGO_SVG = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" role="img" aria-label="Sunrise Bakehouse">',
+  '<rect width="120" height="40" rx="8" fill="#fafafa"/>',
+  '<circle cx="24" cy="20" r="10" fill="#7c3aed"/>',
+  '<rect x="42" y="14" width="66" height="12" rx="2" fill="#171717"/>',
+  '</svg>',
+  '',
+].join('\n');
+
 function seedWorkspace(blueprintWalk: boolean): void {
   const nowIso = new Date().toISOString();
   writeText(path.join(CONSUMER, '.spec', 'config.md'), [
@@ -241,6 +251,7 @@ function seedWorkspace(blueprintWalk: boolean): void {
   writeText(path.join(CONSUMER, CONTENT_REL, 'manifest.yaml'), CONTENT_MANIFEST);
   writeText(path.join(CONSUMER, CONTENT_REL, 'homepage.md'), HOMEPAGE_MD);
   writeText(path.join(CONSUMER, SUPPLIED_REL), SUPPLIED_BRIEF_TEXT);
+  writeText(path.join(CONSUMER, BRAND_REL, 'logo.svg'), LOGO_SVG);
   fs.mkdirSync(path.join(CONSUMER, OUT_REL), { recursive: true });
   fs.mkdirSync(path.join(CONSUMER, HANDOFF_DIR_REL), { recursive: true });
 }
@@ -280,6 +291,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
       content_path: `/${CONTENT_REL}/`,
       output_path: `/${OUT_REL}/`,
       design_system_path: `/${TOKENS_REL}/`,
+      brand_assets_path: `/${BRAND_REL}/`,
       ...(opts.count !== undefined ? { variant_count: opts.count } : {}),
       ...(opts.supplied === true ? { supplied_briefs: [`/${SUPPLIED_REL}`] } : {}),
     },
@@ -652,6 +664,16 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
     fs.copyFileSync(path.join(outAbs, f), path.join(planDir, f));
   }
   if (Object.keys(artifacts).length === 0) throw new Error(caseName + ': no variant HTML in ' + OUT_REL);
+  const stagedAssets: string[] = [];
+  const assetsAbs = path.join(outAbs, 'assets');
+  if (fs.existsSync(assetsAbs)) {
+    fs.mkdirSync(path.join(planDir, 'assets'), { recursive: true });
+    for (const f of fs.readdirSync(assetsAbs).filter((f) => fs.statSync(path.join(assetsAbs, f)).isFile())) {
+      stagedAssets.push(f);
+      fs.copyFileSync(path.join(assetsAbs, f), path.join(planDir, 'assets', f));
+    }
+  }
+  if (stagedAssets.length === 0) console.warn(caseName + ': no staged assets in ' + OUT_REL + '/assets (checker will fail the case)');
   const reviewSummaryAbs = path.join(outAbs, '_variant-review', 'summary.json');
   if (fs.existsSync(reviewSummaryAbs)) {
     fs.copyFileSync(reviewSummaryAbs, path.join(caseDirAbs, 'review-summary.json'));
@@ -678,6 +700,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
     },
     batch_handoffs: batchFiles.map((p) => '/' + path.relative(CONSUMER, p).split(path.sep).join('/')),
     artifacts,
+    staged_assets: stagedAssets,
     ...(fs.existsSync(reviewSummaryAbs) ? { review_summary: fs.readFileSync(reviewSummaryAbs, 'utf8') } : {}),
     ...(fs.existsSync(coverageLogAbs) ? { coverage: fs.readFileSync(coverageLogAbs, 'utf8') } : {}),
     sessions,
