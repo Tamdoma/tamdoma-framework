@@ -139,8 +139,9 @@ test("happy path converts the fixture", async () => {
   expect(existsSync(path.join(projectDir, "bun.lock"))).toBe(true);
   expect(existsSync(path.join(projectDir, "node_modules", "emdash", "package.json"))).toBe(true);
 
-  const headers = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8"));
-  expect(headers["Content-Security-Policy"]).toBe("default-src 'self'");
+  const policy: { header: string } = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "csp-policy.json"), "utf8"));
+  const compiled: { header: string } = JSON.parse(readFileSync(path.join(projectDir, "csp-policy.json"), "utf8"));
+  expect(policy.header).toBe(compiled.header);
 
   for (const file of ["Header.astro", "MobileNav.astro", "Footer.astro"]) {
     const source = readFileSync(path.join(projectDir, "src", "components", file), "utf8");
