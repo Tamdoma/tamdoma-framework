@@ -8,7 +8,8 @@
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
-import { getPendingVerificationGate, listEffortFailures } from '../../hook-state';
+import { listEffortFailures, listPendingVerificationGates, readHookState } from '../../hook-state';
+import { checkerProblemId, residueDisposition } from '../../residue-triage';
 import type { EffortFailure } from '../../hook-state';
 import { normalizeRepoRelative } from '../../paths';
 import { getSkillEffortPin } from '../../skill-registry';
@@ -23,25 +24,37 @@ const rule: Rule = {
   run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
-    const pendingGate = getPendingVerificationGate();
-    if (pendingGate) {
+    const findings = Object.entries(listPendingVerificationGates());
+    if (findings.length > 0) {
+      const state = readHookState();
+      // Accepted-current findings admit; every other finding still blocks.
+      const remaining = findings.filter(([, finding]) => {
+        const disposition = residueDisposition(state, checkerProblemId(finding.gateId, finding.finding_id, finding.phase));
+        return !(disposition.status === 'accepted' && disposition.current);
+      });
       // Allow same skill + same phase to re-run — this is the recovery path
       // Scoped to exact failed context to prevent unrelated invocations of the same skill from bypassing
-      const isGateRerun = invocation.skillName !== null
-        && invocation.skillName.toLowerCase() === pendingGate.skill.toLowerCase()
+      const isGateRerun = (skill: string, phase: string): boolean => invocation.skillName !== null
+        && invocation.skillName.toLowerCase() === skill.toLowerCase()
         && (() => {
           const invocationPhase: unknown = invocation.handoff?.phase;
           // Allow if phase matches, or if no phase info available (direct-mode retry)
-          return !invocationPhase || !pendingGate.phase || invocationPhase === pendingGate.phase;
+          return !invocationPhase || !phase || invocationPhase === phase;
         })();
-      if (!isGateRerun) {
+      const unmatched = remaining.filter(([, finding]) => !isGateRerun(finding.skill, finding.phase));
+      if (unmatched.length > 0) {
         pushBlock(result, 'verification-gate',
-          `Verification gate "${pendingGate.gateId}" failed for ${pendingGate.skill}. Re-run skill "${pendingGate.skill}" to fix and clear the gate. Script: ${pendingGate.script}`,
+          unmatched.map(([, finding]) =>
+            `Verification gate "${finding.gateId}" finding ${finding.finding_id} failed for ${finding.skill}. Re-run skill "${finding.skill}" to fix and clear the gate. Script: ${finding.script}`
+          ).join('; '),
           {
-            skill: pendingGate.skill,
-            gateId: pendingGate.gateId,
-            script: pendingGate.script,
-            phase: pendingGate.phase
+            findings: unmatched.map(([, finding]) => ({
+              skill: finding.skill,
+              gateId: finding.gateId,
+              finding_id: finding.finding_id,
+              script: finding.script,
+              phase: finding.phase
+            }))
           });
         return result;
       }
@@ -49,6 +62,8 @@ const rule: Rule = {
 
     // Only mismatch blocks later spawns; unverified holds only its own
     // dispatch. Legacy unverified entries are ignored in place.
+    // Effort entries keep entry-based verdicts: a mismatch is an effort veto
+    // (hard break), which the disposition would refuse identically.
     const failures = listEffortFailures();
     const entries = Object.entries(failures)
       .filter(([, failure]) => failure.status === 'mismatch')

@@ -35,6 +35,7 @@ import {
   closeDeclaredOutputWindow,
   finalizeDispatch,
   getPendingVerificationGate,
+  recordGateRun,
   isSlotSkillName,
   listEffortFailures,
   putDeferredProgression,
@@ -56,7 +57,7 @@ import {
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
-import { buildTriageProblems, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { LogFacts } from '../infrastructure/log-facts';
 import type {
   EffortEvidenceRecord,
@@ -355,7 +356,10 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
       evidence_revision: evidenceRevision
     }))
   ];
-  if (leftovers.length === 0) return;
+  if (leftovers.length === 0) {
+    clearLogLeftovers(logPath);
+    return;
+  }
   saveTriageProblems(buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase }));
 }
 
@@ -797,6 +801,7 @@ function failGate(skillName: string, gateId: string, script: string, phase: stri
       gateFindings: [{
         gateId,
         finding_id,
+        skill: skillName,
         location: `checker:${gateId}:${finding_id}`,
         obligation: phase,
         effect: `gate ${gateId} failed for ${skillName}`,
@@ -1056,10 +1061,12 @@ function runVerificationGates(
             currentPhase,
             output
           );
+          if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
           failed = true;
           continue;
         }
 
+        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
         if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
           emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
             gateId: gate.id,
@@ -1133,10 +1140,12 @@ function runVerificationGates(
           currentPhase,
           output
         );
+        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
         failed = true;
         continue;
       }
 
+      if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
       if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
         emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
           gateId: gate.id,

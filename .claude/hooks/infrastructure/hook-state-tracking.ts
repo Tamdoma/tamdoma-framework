@@ -15,7 +15,7 @@ import {
   getSlotForPhaseIndex,
   readEffectivePhaseSnapshot
 } from './phase-actor';
-import { appendRetiredSignal, DEFAULT_FINDING_ID, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
+import { appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
   ConfirmedTermination,
@@ -410,7 +410,11 @@ export function recordDispatchFailure(windowKey: string, evidence: string, now: 
     if (hardBreak) {
       const parsed = parseHandoffFile(dispatch.handoff_path);
       const phase = typeof parsed?.handoff.phase === 'string' ? parsed.handoff.phase : 'unknown';
-      writeHardBreakFact(state, 'execution', { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey });
+      const fact = { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey };
+      const factKey = writeHardBreakFact(state, 'execution', fact);
+      state.triage_problems = state.triage_problems || {};
+      const problem = hardBreakProblem('execution', fact, factKey);
+      state.triage_problems[problem.problem_id] = problem;
     }
     pruneSkillDispatches(state, now);
   });
@@ -736,23 +740,41 @@ export function setEffortFailure(dispatchId: string, failure: EffortFailure, opt
     state.effort_failures = state.effort_failures || {};
     state.effort_failures[dispatchId] = opts?.origin ? { ...failure, origin: opts.origin } : failure;
     if (failure.status === 'mismatch') {
-      writeHardBreakFact(state, 'effort', {
+      const fact = {
         category: 'effort-veto',
         detail: `${failure.skill} ${failure.phase} ${failure.record_id}`,
         phase: failure.phase,
         dispatch: dispatchId
-      });
+      };
+      const factKey = writeHardBreakFact(state, 'effort', fact);
+      state.triage_problems = state.triage_problems || {};
+      const problem = hardBreakProblem('effort', fact, factKey);
+      state.triage_problems[problem.problem_id] = problem;
     }
   });
 }
 
 export function clearEffortFailure(dispatchId: string): void {
   mutateHookStateStrict((state) => {
+    const failure = state.effort_failures?.[dispatchId];
     if (!state.effort_failures) return;
     delete state.effort_failures[dispatchId];
     if (Object.keys(state.effort_failures).length === 0) {
       delete state.effort_failures;
     }
+    // Genuine resolution supersedes the break: drop its open problem.
+    if (failure !== undefined) {
+      delete state.triage_problems?.[effortProblemId(dispatchId, failure)];
+      delete state.residue_acceptances?.[effortProblemId(dispatchId, failure)];
+    }
+  });
+}
+
+/** Record one gate execution for close coverage. Latest run wins per key. */
+export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    state.gate_runs = state.gate_runs || {};
+    state.gate_runs[gateRunKey(skill, gateId, phase)] = { skill, gateId, phase, at: now };
   });
 }
 
@@ -1230,6 +1252,23 @@ export function clearGateFindings(skill: string, gateId: string): number {
     }
     if (Object.keys(gates).length === 0) {
       delete state.pending_verification_gates;
+    }
+    if (cleared > 0) {
+      // A passing rerun genuinely resolves the complaints: drop their open
+      // problems and any moot acceptance beside them.
+      for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+        if (problem.kind === 'checker' && problem.location.startsWith(`checker:${gateId}:`)
+          && (problem.skill === undefined || problem.skill === skill)) {
+          delete state.triage_problems![id];
+          if (state.residue_acceptances) delete state.residue_acceptances[id];
+        }
+      }
+      if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+        delete state.triage_problems;
+      }
+      if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+        delete state.residue_acceptances;
+      }
     }
     return cleared;
   });

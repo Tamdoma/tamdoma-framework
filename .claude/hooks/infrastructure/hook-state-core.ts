@@ -120,6 +120,17 @@ export function verificationGateKey(gateId: string, findingId: string): string {
   return `${gateId}::${findingId}`;
 }
 
+export interface GateRun {
+  skill: string;
+  gateId: string;
+  phase: string;
+  at: number;
+}
+
+export function gateRunKey(skill: string, gateId: string, phase: string): string {
+  return `${skill.toLowerCase()}::${gateId}::${phase}`;
+}
+
 export type HardBreakBoundary = 'contract-input' | 'context-delivery' | 'execution' | 'effort';
 
 export interface HardBreakFact {
@@ -141,6 +152,7 @@ export interface TriageProblem {
   location: string;
   obligation: string;
   phase: string;
+  skill?: string;
   effect: string;
   recommendation: TriageRecommendation;
   evidence: string;
@@ -166,6 +178,47 @@ export interface ResidueAcceptance {
 
 export function hardBreakKey(boundary: HardBreakBoundary, phase: string, dispatch: string | null, detail: string): string {
   return crypto.createHash('sha256').update([boundary, phase, dispatch ?? '', detail].join('|')).digest('hex').slice(0, 16);
+}
+
+export function triageProblemId(kind: TriageProblemKind, location: string, obligation: string, evidenceRevision: string): string {
+  return crypto.createHash('sha256').update([kind, location, obligation, evidenceRevision].join('|')).digest('hex').slice(0, 16);
+}
+
+/** Reproduce a checker finding's problem id without reading triage state. */
+export function checkerProblemId(gateId: string, findingId: string, phase: string): string {
+  return triageProblemId('checker', `checker:${gateId}:${findingId}`, phase, findingId);
+}
+
+/** Reproduce an effort failure's problem id without reading triage state. */
+export function effortProblemId(dispatchId: string, failure: { skill: string; phase: string; record_id: string }): string {
+  const key = hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase} ${failure.record_id}`);
+  return triageProblemId('hard-break', `hard-break:effort:${failure.phase}`, 'effort-veto', key);
+}
+
+export function haltProblemId(skill: string): string {
+  return `halt:${skill}`;
+}
+
+export function hardBreakProblem(
+  boundary: HardBreakBoundary,
+  fact: { category: string; detail: string; phase: string; dispatch: string | null },
+  factKey: string
+): TriageProblem {
+  const location = `hard-break:${boundary}:${fact.phase}`;
+  return {
+    problem_id: triageProblemId('hard-break', location, fact.category, factKey),
+    kind: 'hard-break',
+    location,
+    obligation: fact.category,
+    phase: fact.phase,
+    effect: `${fact.category} blocks the step; it must be resolved and is never acceptable`,
+    recommendation: 'fix',
+    evidence: fact.detail,
+    uncertainty: 'none: hard break',
+    evidence_revision: factKey,
+    scope: { obligations: [fact.category], artifact_revision: factKey },
+    acceptable: false
+  };
 }
 
 /** Idempotent fact write for use inside an existing state mutation. */
@@ -306,6 +359,7 @@ export interface HookStateData {
   step_commits?: string[];
   pending_verification_gate?: PendingVerificationGateState;
   pending_verification_gates?: Record<string, FindingGate>;
+  gate_runs?: Record<string, GateRun>;
   triage_problems?: Record<string, TriageProblem>;
   residue_acceptances?: Record<string, ResidueAcceptance>;
   hard_breaks?: Record<string, HardBreakFact>;

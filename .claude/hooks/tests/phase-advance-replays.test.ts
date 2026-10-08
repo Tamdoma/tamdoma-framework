@@ -1491,7 +1491,7 @@ test('gate: verification gate failure blocks progression and the recovery dispat
   forkedReceipt(a1, 'test-pa-gated', h1.abs, tu1);
   expect(stopAgent(a1).status).toBe(0);
   expect(readState().currentPhaseIndex).toBe(0);
-  expect(hookState().pending_verification_gate).toBeDefined();
+  expect(Object.keys(hookState().pending_verification_gates ?? {}).length).toBe(1);
 
   // Recovery dispatch: same phase and skill, log now carries the token.
   const h2 = phaseHandoff('test-pa-gated', 'g1', 'test-adv-gated');

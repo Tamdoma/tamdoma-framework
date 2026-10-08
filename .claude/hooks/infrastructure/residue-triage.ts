@@ -10,7 +10,7 @@
 
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
-import { mutateHookStateStrict, readHookState, writeHardBreakFact } from './hook-state-core';
+import { checkerProblemId, effortProblemId, haltProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
 import type {
   HardBreakBoundary,
   HookStateData,
@@ -30,6 +30,8 @@ export type {
   TriageProblemKind,
   TriageRecommendation
 };
+
+export { checkerProblemId, effortProblemId, haltProblemId, triageProblemId };
 
 export type DispositionStatus = 'accepted' | 'fix' | 'open' | 'void' | 'hard-break';
 
@@ -54,6 +56,7 @@ export interface LeftoverInput {
 export interface GateFindingInput extends LeftoverInput {
   gateId: string;
   finding_id: string;
+  skill?: string;
 }
 
 export interface UnrunCheckInput {
@@ -73,10 +76,6 @@ export interface TriageBuildInput {
   gateFindings: GateFindingInput[];
   unrunChecks: UnrunCheckInput[];
   hardBreaks: HardBreakInput[];
-}
-
-export function triageProblemId(kind: TriageProblemKind, location: string, obligation: string, evidenceRevision: string): string {
-  return createHash('sha256').update([kind, location, obligation, evidenceRevision].join('|')).digest('hex').slice(0, 16);
 }
 
 /** Harmless only with cited evidence and a named uncertainty; else fix. */
@@ -115,7 +114,9 @@ export function buildTriageProblems(input: TriageBuildInput, context: { phase: s
     problems.push(makeProblem('leftover', item, context.phase, true));
   }
   for (const item of input.gateFindings) {
-    problems.push(makeProblem('checker', item, context.phase, true));
+    const problem = makeProblem('checker', item, context.phase, true);
+    if (item.skill !== undefined) problem.skill = item.skill;
+    problems.push(problem);
   }
   for (const item of input.unrunChecks) {
     problems.push(makeProblem('unknown', {
@@ -206,24 +207,34 @@ export function recordHardBreak(
 ): string {
   return mutateHookStateStrict((state) => {
     const key = writeHardBreakFact(state, boundary, fact);
-    const location = `hard-break:${boundary}:${fact.phase}`;
-    const problem: TriageProblem = {
-      problem_id: triageProblemId('hard-break', location, fact.category, key),
-      kind: 'hard-break',
-      location,
-      obligation: fact.category,
-      phase: fact.phase,
-      effect: `${fact.category} blocks the step; it must be resolved and is never acceptable`,
-      recommendation: 'fix',
-      evidence: fact.detail,
-      uncertainty: 'none: hard break',
-      evidence_revision: key,
-      scope: { obligations: [fact.category], artifact_revision: key },
-      acceptable: false
-    };
+    const problem = hardBreakProblem(boundary, fact, key);
     state.triage_problems = state.triage_problems || {};
     state.triage_problems[problem.problem_id] = problem;
     return key;
+  });
+}
+
+/**
+ * Drop a log's leftover problems (genuine resolution supersedes them).
+ * Called when a log reads clean; reruns overwrite residue with completion.
+ */
+export function clearLogLeftovers(logPath: string): number {
+  return mutateHookStateStrict((state) => {
+    let cleared = 0;
+    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (problem.kind === 'leftover' && problem.location === logPath) {
+        delete state.triage_problems![id];
+        if (state.residue_acceptances) delete state.residue_acceptances[id];
+        cleared++;
+      }
+    }
+    if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+      delete state.triage_problems;
+    }
+    if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+      delete state.residue_acceptances;
+    }
+    return cleared;
   });
 }
 
