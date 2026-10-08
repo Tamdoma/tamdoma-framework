@@ -227,11 +227,11 @@ When `writer_content_path` is provided:
    - NEVER create centralized bundles
    - Use `_registry.ts` for dynamic loading
 
-### Step 4: Approve Saved Revision
+### Step 4: Check Extracted Entries
 
-After creating data files and passing the post-extraction function check (`scripts/check-extracted-entries.js`), save the approved revision with `scripts/approved-page-data.js save --root <data-root>` (`src/data/`, or `src/offers/<slug>/data/` under a bound `offer_slug`). The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
+After creating data files, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the working files. Media and team integration still update these files in Steps 5 and 6. After those integrations, `finalize/coverage.md` Step 4 checks the final files and saves the approved revision. The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
 
-Re-extraction never overwrites the mirror silently: run `scripts/approved-page-data.js diff --root <data-root>` to show changed, new, and removed files as a unified drift report, resolve the drift, and rerun the post-extraction check. There is no identical-regeneration promise — byte-equality is reported, never gated.
+Re-extraction never overwrites the mirror silently: after integrations, run `scripts/approved-page-data.js diff --root <data-root>` to show changed, new, and removed files as a unified drift report, resolve the drift, and rerun the post-extraction check before approving the final revision. There is no identical-regeneration promise — byte-equality is reported, never gated.
 
 ### Step 5: Media Asset Integration
 
@@ -281,7 +281,7 @@ When `team_data_path` is provided:
 - [ ] No `services.ts` centralized bundle
 - [ ] Per-page data files exist for all routes
 - [ ] Content is verbatim from source (no paraphrasing)
-- [ ] Post-extraction function check passes with zero findings; approved revision saved
+- [ ] Post-extraction function check passes with zero findings; final approval follows integrations in finalize/coverage
 - [ ] Media manifest consumed (if provided): `galleryImages` populated in service data files
 - [ ] Media manifest security: no external URLs or path traversal in image paths
 - [ ] Team data consumed (if provided): providers mapped to location data files
