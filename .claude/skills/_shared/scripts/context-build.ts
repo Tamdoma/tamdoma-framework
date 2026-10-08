@@ -215,6 +215,7 @@ export const buildContext = (args: {
   const section = (title: string, file: string): BuildResult | null => {
     if (!existsSync(file)) return fail(`${title} file missing: ${file}`);
     sections.push(`## ${title}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+    return null;
   };
 
   const prefix = skillName.split('-')[0];
