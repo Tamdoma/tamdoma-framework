@@ -1281,11 +1281,16 @@ describe('stage 6 stand-in: script-backed extraction parity', () => {
       fs.copyFileSync(path.join(STAGE2, 'output', 'templates', 'service.json'), path.join(compositionDir, 'service.json'));
       const writerDir = path.join(tmp, 'writer');
       fs.cpSync(path.join(FIXTURES, 'family', 'content', 'writer'), writerDir, { recursive: true });
+      const membersPath = path.join(tmp, 'members.json');
+      const composition = readJson(path.join(compositionDir, 'service.json')) as { pages: string[] };
+      fs.writeFileSync(membersPath, JSON.stringify(composition.pages));
       const result = spawnSync('bun', [
         path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
         '--family', 'services',
         '--composition', path.join(compositionDir, 'service.json'),
-        '--writer', writerDir,
+        '--members', membersPath,
+        '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
+        '--writer', tmp,
         '--out', path.join(tmp, 'project'),
       ], { cwd: ROOT, encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(0);

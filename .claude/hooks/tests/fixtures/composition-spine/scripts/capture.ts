@@ -233,11 +233,16 @@ async function stage10(): Promise<void> {
   fs.mkdirSync(path.join(outRoot, 'compositions'), { recursive: true });
   fs.copyFileSync(stage2Out, path.join(outRoot, 'compositions', 'service.json'));
   fs.cpSync(path.join(familyAbs, 'content', 'writer'), path.join(outRoot, 'writer'), { recursive: true });
+  const membersPath = path.join(outRoot, 'members.json');
+  const composition = JSON.parse(fs.readFileSync(stage2Out, 'utf8')) as { pages: string[] };
+  fs.writeFileSync(membersPath, JSON.stringify(composition.pages));
   const extract = spawnSync('bun', [
     path.join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
     '--family', 'services',
     '--composition', path.join(outRoot, 'compositions', 'service.json'),
-    '--writer', path.join(outRoot, 'writer'),
+    '--members', membersPath,
+    '--writer-manifest', path.join(familyAbs, 'content', 'manifest.yaml'),
+    '--writer', outRoot,
     '--out', path.join(outRoot, 'project'),
   ], { cwd: ROOT, encoding: 'utf8' });
   if (extract.status !== 0) fail('extractor failed on stage-2 output: ' + extract.stdout + extract.stderr);
