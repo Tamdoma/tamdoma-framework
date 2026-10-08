@@ -17,6 +17,9 @@ interface SummaryVariant {
   p2: 'distinct' | 'converged' | 'not_applicable';
   repair: 'none' | 'pending' | 'repaired' | 'halted';
   evidence: string;
+  // Optional rendered motion-probe record name (variant-NN-probe.json);
+  // absent or null when no probe map was authored for the artifact.
+  probe?: string | null;
 }
 
 interface ReviewSummary {
@@ -69,6 +72,9 @@ function checkSummary(raw: unknown): string[] {
     if (typeof entry.p2 !== 'string' || !P2_VALUES.has(entry.p2)) violations.push(`${label}: p2 must be distinct|converged|not_applicable`);
     if (typeof entry.repair !== 'string' || !REPAIR_VALUES.has(entry.repair)) violations.push(`${label}: repair must be none|pending|repaired|halted`);
     if (!isNonEmptyString(entry.evidence)) violations.push(`${label}: evidence must be a non-empty string`);
+    if (entry.probe !== undefined && entry.probe !== null && !isNonEmptyString(entry.probe)) {
+      violations.push(`${label}: probe must be a non-empty string or null`);
+    }
   }
   if (violations.length > 0) return violations;
 
@@ -107,14 +113,15 @@ function checkSummary(raw: unknown): string[] {
   return violations;
 }
 
-const variant = (id: string, p1: 'pass' | 'fail', p2: SummaryVariant['p2'], repair: SummaryVariant['repair']): SummaryVariant => ({
+const variant = (id: string, p1: 'pass' | 'fail', p2: SummaryVariant['p2'], repair: SummaryVariant['repair'], probe?: string | null): SummaryVariant => ({
   id,
   file: `${id}-fixture.html`,
   files: [{ path: `${id}-fixture.html`, sha256: '0'.repeat(64) }],
   p1,
   p2,
   repair,
-  evidence: `_variant-review/${id}.json`
+  evidence: `_variant-review/${id}.json`,
+  ...(probe !== undefined ? { probe } : {})
 });
 
 const summary = (accepted: boolean, variants: SummaryVariant[], recheck: ReviewSummary['recheck']): ReviewSummary => ({
@@ -165,6 +172,21 @@ const SELF_TEST_CASES: Array<{ name: string; summary: ReviewSummary; expectValid
   {
     name: 'zero-variants',
     summary: summary(true, [], { repaired: null, p1: [], p2: [] }),
+    expectValid: false
+  },
+  {
+    name: 'probe-null-accepted',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', null)], { repaired: null, p1: [], p2: [] }),
+    expectValid: true
+  },
+  {
+    name: 'probe-path-accepted',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', 'variant-01-probe.json')], { repaired: null, p1: [], p2: [] }),
+    expectValid: true
+  },
+  {
+    name: 'probe-empty-string-rejected',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', '')], { repaired: null, p1: [], p2: [] }),
     expectValid: false
   },
   {

@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Probe fixture: drawer</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #fff; }
+  .drawer-wrap { display: none; }
+  .drawer-wrap.open { display: block; }
+  .drawer { padding: 16px; background: #eee; max-width: 40em; }
+</style></head>
+<body>
+  <section data-section="hero"><h1>Drawer fixture</h1><button id="menu-btn" aria-expanded="false" aria-controls="drawer-wrap">Menu</button></section>
+  <div class="drawer-wrap" id="drawer-wrap">
+    <div class="drawer" id="drawer"><p>Drawer panel content.</p></div>
+  </div>
+<script>
+  document.getElementById('menu-btn').addEventListener('click', function () {
+    var wrap = document.getElementById('drawer-wrap');
+    var open = wrap.classList.toggle('open');
+    this.setAttribute('aria-expanded', String(open));
+  });
+</script>
+</body></html>

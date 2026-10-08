@@ -1,0 +1,114 @@
+// motion-probe acceptance runner (leaf criterion 9): Playwright asserts the
+// mapped states on the fixture pages, then the real blepsis probe runs over
+// the same bytes, then each mapped item's probe record is compared against
+// the Playwright observations the spec wrote to .temp/.
+// Exit non-zero on spec failure, probe failure, or any state mismatch.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const fixtureDir = path.resolve(here, '..', 'variant-review-fixtures', 'probe');
+const probeScript = path.resolve(here, '..', '..', 'kit', 'scripts', 'lib', 'motion-probe.mjs');
+const statesFile = path.join(here, '.temp', 'motion-probe-playwright-states.json');
+const probeDir = path.join(here, '.temp', 'probe-records');
+const PAGES = ['reveal', 'accordion', 'drawer', 'disconnected'];
+
+function run(cmd, args, opts = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], ...opts });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d.toString(); });
+    child.stderr.on('data', (d) => { stderr += d.toString(); });
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
+    child.on('error', (e) => resolve({ code: 1, stdout, stderr: stderr + String(e) }));
+  });
+}
+
+function expectStatus(actual, expected, label, problems) {
+  if (actual !== expected) problems.push(label + ': expected ' + expected + ', got ' + actual);
+}
+
+async function main() {
+  let failed = false;
+  const problems = [];
+
+  if (!fs.existsSync(path.join(here, 'node_modules'))) {
+    try {
+      if (fs.lstatSync(path.join(here, 'node_modules')).isSymbolicLink()) {
+        fs.rmSync(path.join(here, 'node_modules'), { force: true });
+      }
+    } catch { /* absent entirely */ }
+    console.log('motion-probe: installing fixture deps...');
+    const inst = await run('bun', ['install'], { cwd: here });
+    process.stdout.write(inst.stdout);
+    process.stderr.write(inst.stderr);
+    if (inst.code !== 0) { console.error('motion-probe: bun install failed'); process.exit(1); }
+  }
+
+  fs.rmSync(path.join(here, '.temp'), { recursive: true, force: true });
+  fs.mkdirSync(probeDir, { recursive: true });
+
+  console.log('motion-probe: playwright spec...');
+  const spec = await run('bunx', ['playwright', 'test', '--project=chromium'], { cwd: here });
+  process.stdout.write(spec.stdout);
+  process.stderr.write(spec.stderr);
+  if (spec.code !== 0 || !fs.existsSync(statesFile)) {
+    console.error('motion-probe: playwright spec failed or wrote no states file');
+    process.exit(1);
+  }
+  const observed = JSON.parse(fs.readFileSync(statesFile, 'utf8'));
+
+  console.log('motion-probe: blepsis probe stage...');
+  const records = {};
+  for (const page of PAGES) {
+    const out = path.join(probeDir, page + '-probe.json');
+    const r = await run(process.execPath, [probeScript,
+      '--serve', fixtureDir,
+      '--map', path.join(fixtureDir, 'probe-map-' + page + '.json'),
+      '--url-path', page + '.html',
+      '--out', out], { cwd: here });
+    process.stdout.write(r.stdout);
+    process.stderr.write(r.stderr);
+    if (r.code !== 0) { console.error('motion-probe: probe failed for ' + page); process.exit(1); }
+    records[page] = JSON.parse(fs.readFileSync(out, 'utf8'));
+  }
+
+  console.log('motion-probe: comparing probe records to playwright observations...');
+  for (const page of PAGES) {
+    const record = records[page];
+    if (record.schema !== 'motion-probe-v1') problems.push(page + ': bad schema ' + record.schema);
+    for (const item of record.items) {
+      const label = page + '/' + item.id;
+      if (item.status === 'unknown') {
+        // Unmapped map entries are coverage gaps, not states: assert the
+        // unknown + next_action contract, never compare measured fields.
+        if (typeof item.next_action !== 'string' || item.next_action.length === 0) {
+          problems.push(label + ': unknown item missing next_action');
+        }
+        continue;
+      }
+      const exp = observed[page]?.[item.id];
+      if (!exp) { problems.push(label + ': no playwright observation'); continue; }
+      expectStatus(item.checks?.before?.visible, exp.before, label + ' before.visible', problems);
+      expectStatus(item.checks?.after?.visible, exp.after, label + ' after.visible', problems);
+      expectStatus(item.loads?.reduced_motion, exp.reduced_motion ? 'visible' : 'not_visible', label + ' loads.reduced_motion', problems);
+      expectStatus(item.loads?.js_off, exp.js_off ? 'visible' : 'not_visible', label + ' loads.js_off', problems);
+    }
+    // For every observed item there must be a mapped probe item.
+    for (const id of Object.keys(observed[page] ?? {})) {
+      if (!record.items.some((i) => i.id === id)) problems.push(page + '/' + id + ': observed but missing from probe record');
+    }
+  }
+
+  if (problems.length > 0) {
+    for (const p of problems) console.error('MISMATCH ' + p);
+    failed = true;
+  }
+  if (failed) { console.error('motion-probe: FAILED'); process.exit(1); }
+  console.log('motion-probe: ok — probe records match playwright observations on ' + PAGES.length + ' pages');
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

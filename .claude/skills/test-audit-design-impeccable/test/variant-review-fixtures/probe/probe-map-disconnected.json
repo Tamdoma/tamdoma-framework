@@ -1,0 +1,21 @@
+{
+  "schema": "motion-probe-map-v1",
+  "artifact": {
+    "path": "disconnected.html",
+    "sha256": "b40f9adec5816c5a4bba9371dc3c477afd7d891ad95b4d08e59dfa9328fc8091"
+  },
+  "items": [
+    {
+      "id": "hidden-panel",
+      "source": "requirement:panel opens on click",
+      "target": "#hidden-panel",
+      "state": "controlled",
+      "controls": [
+        {
+          "selector": "#dead-btn",
+          "kind": "toggle"
+        }
+      ]
+    }
+  ]
+}

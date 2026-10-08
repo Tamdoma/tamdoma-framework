@@ -1,0 +1,463 @@
+/**
+ * motion-probe.mjs — deterministic rendered-motion probe (motion-coverage
+ * plan D4-D6). The reviewing agent authors a motion-probe-map-v1 JSON per
+ * artifact; this runner drives blepsis ops only (open_tab/navigate/click/
+ * eval/press_key/emulate_media/set_script_enabled/reload/stop via
+ * page-measure.mjs) for the states the map declares and produces a
+ * motion-probe-v1 record. No verdicts; statuses are measured facts.
+ *
+ * Map items:
+ *   {id, source, target, state:'initial'|'scrolled'|'controlled',
+ *    controls:[{selector, kind:'toggle'|'modal', close?:selector}]}
+ * or {id, source, unmapped:true, next_action} — unmapped records
+ * status 'unknown' + next_action verbatim and never counts as pass evidence.
+ *
+ * Visibility: checkVisibility({checkVisibilityCSS:true}) AND computed
+ * opacity !== '0' AND no hidden display/visibility ancestor AND a positive
+ * bounding rect intersecting the viewport (zero-geometry covers zero-scale
+ * transforms). Modal controls additionally record focus-in-on-open and
+ * focus-return after the close selector (or Escape fallback).
+ *
+ * Library: runMotionProbe(browser, url, map) -> record object.
+ * CLI:     motion-probe.mjs --serve <dir> --map <map.json> --url-path <page> --out <record.json>
+ *          serves <dir> raw via serveStatic, launches one isolated browser,
+ *          writes the record, exit 0. Exit 2 usage / invalid input; exit 1 on
+ *          probe failure; exit 3 BROWSER_UNAVAILABLE.
+ */
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
+import {
+  bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
+  navigateTab, openBlankTab, setViewport,
+} from '../../../../_shared/libraries/page-measure.mjs';
+
+const MAP_SCHEMA = 'motion-probe-map-v1';
+const RECORD_SCHEMA = 'motion-probe-v1';
+const PROBE_WIDTH = 360;
+const STATES = new Set(['initial', 'scrolled', 'controlled']);
+const KINDS = new Set(['toggle', 'modal']);
+const SETTLE_MS = 600;
+
+// ---------------------------------------------------------------------------
+// In-page eval source. Each expression returns a JSON string.
+// ---------------------------------------------------------------------------
+
+const DESCRIBE_FN = 'function __mpDescribe(el) {'
+  + ' if (!el) return null;'
+  + ' return el.tagName.toLowerCase()'
+  + ' + (el.id ? "#" + el.id : "")'
+  + ' + (typeof el.className === "string" && el.className.trim()'
+  + '   ? "." + el.className.trim().split(/\\s+/).join(".") : "");'
+  + '}';
+
+const HIDDEN_ANCESTOR_FN = 'function __mpHiddenAncestor(el) {'
+  + ' for (let n = el.parentElement; n && n !== document.documentElement; n = n.parentElement) {'
+  + '   const cs = getComputedStyle(n);'
+  + '   if (cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse") {'
+  + '     return __mpDescribe(n) + "[" + (cs.display === "none" ? "display:none" : "visibility:" + cs.visibility) + "]";'
+  + '   }'
+  + ' }'
+  + ' return null;'
+  + '}';
+
+const ZERO_SCALE_FN = 'function __mpZeroScale(el) {'
+  + ' const t = getComputedStyle(el).transform;'
+  + ' if (!t || t === "none") return false;'
+  + ' try {'
+  + '   const m = new DOMMatrixReadOnly(t);'
+  + '   return m.m11 === 0 || m.m22 === 0;'
+  + ' } catch (e) { return false; }'
+  + '}';
+
+const SNAP_FN = 'function __mpSnap(sel) {'
+  + ' const el = document.querySelector(sel);'
+  + ' if (!el) return { found: false, visible: false };'
+  + ' const cs = getComputedStyle(el);'
+  + ' const r = el.getBoundingClientRect();'
+  + ' const cv = el.checkVisibility({ checkVisibilityCSS: true });'
+  + ' const rectPositive = r.width > 0 && r.height > 0;'
+  + ' const inViewport = rectPositive && r.bottom > 0 && r.right > 0'
+  + '   && r.top < window.innerHeight && r.left < window.innerWidth;'
+  + ' const opacity = cs.opacity;'
+  + ' const transform = cs.transform || "none";'
+  + ' const hiddenAncestor = __mpHiddenAncestor(el);'
+  + ' const zeroScale = __mpZeroScale(el);'
+  + ' return {'
+  + '   found: true,'
+  + '   check_visibility: cv,'
+  + '   opacity: opacity,'
+  + '   opacity_ok: opacity !== "0",'
+  + '   transform: transform === "none" ? null : transform,'
+  + '   zero_scale: zeroScale,'
+  + '   hidden_ancestor: hiddenAncestor,'
+  + '   rect: { w: r.width, h: r.height, top: r.top, left: r.left },'
+  + '   in_viewport: inViewport,'
+  + '   scroll_y: window.scrollY,'
+  + '   visible: cv && opacity !== "0" && !zeroScale && hiddenAncestor === null && inViewport,'
+  + ' };'
+  + '}';
+
+// Effect snapshot: only fields that prove a control did something. Focus and
+// rect are excluded from the equality check (clicking always moves focus).
+const EFFECT_FN = 'function __mpEffect(sel, ctrlSel) {'
+  + ' const el = document.querySelector(sel);'
+  + ' const ctrl = ctrlSel ? document.querySelector(ctrlSel) : null;'
+  + ' return {'
+  + '   found: !!el,'
+  + '   visible: el ? __mpSnap(sel).visible : false,'
+  + '   class: el ? String(el.className) : null,'
+  + '   hidden_attr: el ? el.hasAttribute("hidden") : null,'
+  + '   aria_expanded: ctrl ? ctrl.getAttribute("aria-expanded") : null,'
+  + '   focus: __mpDescribe(document.activeElement),'
+  + ' };'
+  + '}';
+
+/** Visible-state snapshot expression for one selector (JSON string result). */
+export function itemVisibilityExpr(selector) {
+  return 'JSON.stringify((() => {'
+    + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
+    + ' return __mpSnap(' + JSON.stringify(selector) + '); })())';
+}
+
+// Combined evals: wait SETTLE_MS, scroll the target into view (eval-borne per
+// the D5 note: blepsis scroll <sel> is not relied on for into-view), settle,
+// snapshot. Returns {snap}. clickSnapExpr additionally returns {effect}.
+function reachSnapExpr(selector, withScroll) {
+  return '(async () => {'
+    + 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
+    + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
+    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + (withScroll ? 'if (el) el.scrollIntoView({block: "center"});' : '')
+    + 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
+    + 'return JSON.stringify({ snap: __mpSnap(' + JSON.stringify(selector) + ') });'
+    + '})()';
+}
+
+function clickSnapExpr(selector, controlSelector) {
+  return '(async () => {'
+    + 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
+    + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN + EFFECT_FN
+    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + 'if (el) el.scrollIntoView({block: "center"});'
+    + 'await new Promise((r) => setTimeout(r, 200));'
+    + 'return JSON.stringify({ snap: __mpSnap(' + JSON.stringify(selector) + '),'
+    + ' effect: __mpEffect(' + JSON.stringify(selector) + ', ' + JSON.stringify(controlSelector) + ') });'
+    + '})()';
+}
+
+// Sync variant for loads under set_script_enabled:false: promise-based
+// evals time out there (page timers never fire), so scroll+snap runs in one
+// synchronous eval — no settle wait is meaningful without page JS anyway.
+function reachSnapExprSync(selector, withScroll) {
+  return 'JSON.stringify((() => {'
+    + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
+    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + (withScroll ? 'if (el) el.scrollIntoView({block: "center"});' : '')
+    + 'return __mpSnap(' + JSON.stringify(selector) + ');'
+    + '})())';
+}
+
+function effectExpr(selector, controlSelector) {
+  return 'JSON.stringify((() => {'
+    + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN + EFFECT_FN
+    + ' return __mpEffect(' + JSON.stringify(selector) + ', ' + JSON.stringify(controlSelector) + ');'
+    + '})())';
+}
+
+function focusInExpr(selector) {
+  return 'JSON.stringify((() => {'
+    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + 'return { focus_inside: !!(el && document.activeElement'
+    + ' && (el === document.activeElement || el.contains(document.activeElement))) };'
+    + '})())';
+}
+
+function describeExpr(selector) {
+  return 'JSON.stringify((() => {'
+    + DESCRIBE_FN
+    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + 'return { trigger: __mpDescribe(el) };'
+    + '})())';
+}
+
+// ---------------------------------------------------------------------------
+// Map validation and artifact binding (fail closed: throws, never coerces)
+// ---------------------------------------------------------------------------
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isStr = (v) => typeof v === 'string' && v.length > 0;
+
+export function validateProbeMap(map) {
+  const errs = [];
+  if (!isObj(map)) return ['probe map is not an object'];
+  if (map.schema !== MAP_SCHEMA) errs.push('schema must be ' + MAP_SCHEMA);
+  if (!isObj(map.artifact) || !isStr(map.artifact.path) || !/^[0-9a-f]{64}$/.test(map.artifact.sha256 ?? '')) {
+    errs.push('artifact must be {path, sha256(64-hex)}');
+  }
+  if (!Array.isArray(map.items) || map.items.length === 0) {
+    errs.push('items must be a non-empty array');
+    return errs;
+  }
+  map.items.forEach((item, i) => {
+    const tag = 'items[]'.replace(']', i + ']') + (isObj(item) && isStr(item.id) ? ' (' + item.id + ')' : '');
+    if (!isObj(item)) { errs.push(tag + ': not an object'); return; }
+    if (!isStr(item.id)) errs.push(tag + ': id must be a non-empty string');
+    if (!isStr(item.source)) errs.push(tag + ': source must be a non-empty string');
+    if (item.unmapped === true) {
+      if (!isStr(item.next_action)) errs.push(tag + ': unmapped item requires next_action');
+      return;
+    }
+    if (!isStr(item.target)) errs.push(tag + ': target selector required');
+    if (!STATES.has(item.state)) errs.push(tag + ': state must be initial|scrolled|controlled');
+    if (item.controls !== undefined) {
+      if (!Array.isArray(item.controls) || item.controls.length === 0) {
+        errs.push(tag + ': controls must be a non-empty array when present');
+      } else {
+        item.controls.forEach((c, j) => {
+          const ctag = tag + '.controls[' + j + ']';
+          if (!isObj(c) || !isStr(c.selector)) errs.push(ctag + ': selector required');
+          else if (!KINDS.has(c.kind)) errs.push(ctag + ': kind must be toggle|modal');
+          else if (c.kind === 'modal' && c.close !== undefined && !isStr(c.close)) {
+            errs.push(ctag + ': close must be a selector string');
+          }
+        });
+      }
+    }
+    if (item.state === 'controlled' && item.controls === undefined) {
+      errs.push(tag + ': controlled state requires controls');
+    }
+    if (item.controls !== undefined && item.state !== 'controlled') {
+      errs.push(tag + ': controls only valid on controlled items');
+    }
+  });
+  return errs;
+}
+
+/** Throw unless the map's declared artifact identity matches the file bytes. */
+export function assertMapBinding(map, artifactPath, filePath) {
+  const sha = createHash('sha256').update(readFileSync(filePath)).digest('hex');
+  if (map.artifact.path !== artifactPath) {
+    throw new Error('PROBE_MAP_ARTIFACT_MISMATCH: map artifact.path '
+      + map.artifact.path + ' != ' + artifactPath);
+  }
+  if (map.artifact.sha256 !== sha) {
+    throw new Error('PROBE_MAP_ARTIFACT_MISMATCH: map artifact.sha256 '
+      + map.artifact.sha256 + ' != ' + artifactPath + ' sha256 ' + sha);
+  }
+  return sha;
+}
+
+// ---------------------------------------------------------------------------
+// Probe mechanics
+// ---------------------------------------------------------------------------
+
+async function measureTarget(browser, target, selector, scroll) {
+  const out = await evalOnPage(browser, target, reachSnapExpr(selector, scroll));
+  return out.snap;
+}
+
+// Click each mapped control; modal controls get the focus-in/focus-return
+// pass. Returns record-level controls[] plus 'after' (last control's
+// post-click target snapshot) and 'closed' when a modal ran.
+async function probeControls(browser, target, selector, controls) {
+  const recorded = [];
+  let after = null;
+  let closed = null;
+  for (const control of controls) {
+    const before = await evalOnPage(browser, target, effectExpr(selector, control.selector));
+    await bcOk(browser.runtimeDir, ['click', target, control.selector]);
+    const opened = await evalOnPage(browser, target, clickSnapExpr(selector, control.selector));
+    const effBefore = { ...before };
+    const effAfter = { ...opened.effect };
+    delete effBefore.focus;
+    delete effAfter.focus;
+    const effect = JSON.stringify(effAfter) !== JSON.stringify(effBefore);
+    const entry = {
+      selector: control.selector,
+      kind: control.kind,
+      clicked: true,
+      effect,
+      aria_expanded_before: before.aria_expanded,
+      aria_expanded_after: opened.effect.aria_expanded,
+    };
+    if (control.kind === 'modal') {
+      entry.focus_inside_on_open = (await evalOnPage(browser, target, focusInExpr(selector))).focus_inside;
+      const triggerDesc = (await evalOnPage(browser, target, describeExpr(control.selector))).trigger;
+      if (control.close !== undefined) {
+        await bcOk(browser.runtimeDir, ['click', target, control.close]);
+      } else {
+        await bcOk(browser.runtimeDir, ['press_key', target, 'Escape']);
+      }
+      const post = await evalOnPage(browser, target, clickSnapExpr(selector, control.selector));
+      closed = post.snap;
+      entry.focus_returned = post.effect.focus === triggerDesc;
+    }
+    recorded.push(entry);
+    after = opened.snap;
+  }
+  return { recorded, after, closed };
+}
+
+// Reach-path under a load mode: controls click without effect bookkeeping,
+// scrolled scrolls, initial measures as loaded. Binary visibility status.
+async function loadState(browser, target, item, sync) {
+  if (item.state === 'controlled') {
+    for (const control of item.controls) {
+      await bcOk(browser.runtimeDir, ['click', target, control.selector]);
+      if (!sync) {
+        await evalOnPage(browser, target,
+          'new Promise((r) => setTimeout(() => r(\'null\'), ' + SETTLE_MS + '))');
+      }
+    }
+  }
+  const snap = sync
+    ? await evalOnPage(browser, target, reachSnapExprSync(item.target, item.state !== 'initial'))
+    : await measureTarget(browser, target, item.target, item.state !== 'initial');
+  return snap.visible === true ? 'visible' : 'not_visible';
+}
+
+async function measureLoads(browser, url, item) {
+  const loads = {};
+  const modes = [
+    ['reduced_motion', 'emulate_media', 'reduced-motion', 'emulate_media', 'none', false],
+    ['js_off', 'set_script_enabled', 'false', 'set_script_enabled', 'true', true],
+  ];
+  for (const [key, op, arg, restoreOp, restoreArg, sync] of modes) {
+    const target = await openBlankTab(browser);
+    try {
+      await setViewport(browser, target, PROBE_WIDTH);
+      await bcOk(browser.runtimeDir, [op, target, arg]);
+      await navigateTab(browser, target, url);
+      loads[key] = await loadState(browser, target, item, sync);
+    } finally {
+      try { await bcOk(browser.runtimeDir, [restoreOp, target, restoreArg]); } catch (e) { /* closing anyway */ }
+      await closePage(browser, target);
+    }
+  }
+  return loads;
+}
+
+async function probeItem(browser, url, item) {
+  if (item.unmapped === true) {
+    return {
+      id: item.id,
+      source: item.source,
+      status: 'unknown',
+      checks: {},
+      controls: [],
+      loads: { initial: 'unknown', reduced_motion: 'unknown', js_off: 'unknown' },
+      next_action: item.next_action,
+    };
+  }
+
+  const target = await openBlankTab(browser);
+  const itemRecord = {
+    id: item.id,
+    source: item.source,
+    status: 'unknown',
+    checks: {},
+    controls: [],
+    loads: {},
+  };
+  try {
+    await setViewport(browser, target, PROBE_WIDTH);
+    await navigateTab(browser, target, url);
+    const before = await measureTarget(browser, target, item.target, false);
+    itemRecord.checks.before = before;
+
+    let after = before;
+    if (item.state === 'scrolled') {
+      after = await measureTarget(browser, target, item.target, true);
+    } else if (item.state === 'controlled') {
+      const res = await probeControls(browser, target, item.target, item.controls ?? []);
+      itemRecord.controls = res.recorded;
+      after = res.after ?? before;
+      if (res.closed !== null) itemRecord.checks.closed = res.closed;
+    }
+    itemRecord.checks.after = after;
+
+    if (!after.found) itemRecord.status = 'not_visible';
+    else if (item.state === 'controlled'
+        && itemRecord.controls.length > 0
+        && itemRecord.controls.every((c) => c.effect === false)) {
+      itemRecord.status = 'control_no_effect';
+    } else itemRecord.status = after.visible ? 'visible' : 'not_visible';
+
+    itemRecord.loads.initial = before.found === true && before.visible === true ? 'visible' : 'not_visible';
+  } finally {
+    await closePage(browser, target);
+  }
+
+  Object.assign(itemRecord.loads, await measureLoads(browser, url, item));
+  return itemRecord;
+}
+
+/**
+ * Run the probe map against one served artifact URL in an already-launched
+ * browser. Returns the motion-probe-v1 record (artifact identity copied
+ * from the map; the caller verifies binding via assertMapBinding first).
+ */
+export async function runMotionProbe(browser, url, map) {
+  const errs = validateProbeMap(map);
+  if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
+  const items = [];
+  for (const item of map.items) items.push(await probeItem(browser, url, item));
+  return {
+    schema: RECORD_SCHEMA,
+    artifact: { path: map.artifact.path, sha256: map.artifact.sha256 },
+    items,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// CLI
+// ---------------------------------------------------------------------------
+
+function fail(message, code) {
+  process.stderr.write(message + '\n');
+  process.exit(code);
+}
+
+async function cli(argv) {
+  const args = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '--serve') args.serve = argv[++i];
+    else if (a === '--map') args.map = argv[++i];
+    else if (a === '--url-path') args.urlPath = argv[++i];
+    else if (a === '--out') args.out = argv[++i];
+    else fail('Unknown argument: ' + a, 2);
+  }
+  if (!args.serve || !args.map || !args.urlPath || !args.out) {
+    fail('Usage: motion-probe.mjs --serve <dir> --map <map.json> --url-path <page> --out <record.json>', 2);
+  }
+  const map = JSON.parse(readFileSync(args.map, 'utf8'));
+  const urlPath = args.urlPath.replace(/^\/+/, '');
+  const serveRoot = resolve(args.serve);
+  const filePath = resolve(serveRoot, '.' + sep + urlPath);
+  if (filePath !== serveRoot && !filePath.startsWith(serveRoot + sep)) {
+    fail('INVALID_INPUT: --url-path escapes --serve root: ' + args.urlPath, 2);
+  }
+  assertMapBinding(map, urlPath, filePath);
+
+  const server = await serveStatic(args.serve, null);
+  let browser = null;
+  try {
+    browser = await launchIsolatedBrowser();
+    const url = server.origin + '/' + urlPath.split('/').map(encodeURIComponent).join('/');
+    const record = await runMotionProbe(browser, url, map);
+    mkdirSync(dirname(resolve(args.out)), { recursive: true });
+    writeFileSync(args.out, JSON.stringify(record, null, 2) + '\n');
+    process.stdout.write('probed ' + urlPath + ' -> ' + args.out + '\n');
+  } finally {
+    if (browser) await closeBrowser(browser);
+    await server.close();
+  }
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await cli(process.argv.slice(2));
+}

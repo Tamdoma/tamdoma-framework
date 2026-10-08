@@ -268,7 +268,7 @@ function bc(runtimeDir, args) {
   });
 }
 
-async function bcOk(runtimeDir, args) {
+export async function bcOk(runtimeDir, args) {
   const r = await bc(runtimeDir, args);
   if (r.status !== 0) {
     throw new Error('blepsis ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());

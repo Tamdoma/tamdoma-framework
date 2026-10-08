@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Probe fixture: accordion</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #fff; }
+  .acc-item { border: 1px solid #ccc; max-width: 40em; }
+  .acc-btn { display: block; width: 100%; padding: 12px; text-align: left; }
+  .acc-panel { padding: 12px; }
+</style></head>
+<body>
+  <section data-section="hero"><h1>Accordion fixture</h1></section>
+  <div class="acc-item">
+    <button class="acc-btn" aria-expanded="false" aria-controls="acc-panel-1" id="acc-btn">Details</button>
+    <div class="acc-panel" id="acc-panel-1" hidden><p>Accordion panel content.</p></div>
+  </div>
+<script>
+  document.getElementById('acc-btn').addEventListener('click', function () {
+    var panel = document.getElementById('acc-panel-1');
+    var open = panel.hasAttribute('hidden');
+    if (open) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', '');
+    this.setAttribute('aria-expanded', String(open));
+  });
+</script>
+</body></html>

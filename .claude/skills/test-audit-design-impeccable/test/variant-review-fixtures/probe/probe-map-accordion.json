@@ -1,0 +1,21 @@
+{
+  "schema": "motion-probe-map-v1",
+  "artifact": {
+    "path": "accordion.html",
+    "sha256": "dc1d3b976768d9c1bd53e209599aef92fb6e8f2a02579f1ae7e149199a023a13"
+  },
+  "items": [
+    {
+      "id": "acc-panel",
+      "source": "requirement:details panel opens",
+      "target": "#acc-panel-1",
+      "state": "controlled",
+      "controls": [
+        {
+          "selector": "#acc-btn",
+          "kind": "toggle"
+        }
+      ]
+    }
+  ]
+}
