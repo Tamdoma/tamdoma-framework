@@ -95,10 +95,17 @@ const sha256Hex = (content: string | Buffer): string =>
 const sha256Field = (content: string | Buffer): string => 'sha256:' + sha256Hex(content);
 
 export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }): string {
+  // units[].status is bookkeeping written by batch-lane sync / prep renders,
+  // not request identity: dropping it keeps a request live across the status
+  // rewrites those consumers perform.
+  const units = Array.isArray(manifest.units)
+    ? manifest.units.map((unit) =>
+        isRecord(unit) ? Object.fromEntries(Object.entries(unit).filter(([key]) => key !== 'status')) : unit)
+    : manifest.units;
   return sha256Field(JSON.stringify(sortKeys(asJson({
     blueprint: manifest.blueprint,
     output_dir: manifest.output_dir,
-    units: manifest.units,
+    units,
   }))));
 }
 

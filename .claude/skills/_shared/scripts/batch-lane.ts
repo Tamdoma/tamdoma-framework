@@ -45,6 +45,7 @@ import {
   type HandoffFields,
   type Unit,
 } from './batch-size-fit';
+import { unitStatus } from './unit-outcomes';
 
 const REPO: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
@@ -241,7 +242,7 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
 
   const emitted = batches
     .filter((b) => batchType === undefined || b.batch_type === batchType)
-    .map((b) => ({ batch_id: b.batch_id, items: createBatchItems(b, units, outdirAbs, outdirRel) }))
+    .map((b) => ({ batch_id: b.batch_id, items: createBatchItems(b, dirname(mAbs), manifest, outdirRel) }))
     .filter((b) => b.items.length > 0);
   return { blueprint, outdirRel, subject_identity: manifest.subject_identity, emitted };
 };
@@ -495,38 +496,38 @@ const repair = (args: string[]): void => {
   });
 };
 
-// Sync manifest unit statuses from files on disk: rewrite only status: per unit
-// plus updated:. Never emits in_progress.
+// Sync manifest unit statuses from the evaluator store: rewrite only status:
+// per unit plus updated:. unitStatus keeps a recorded complete only while its
+// revisions match disk, so a voided record degrades to pending on its own;
+// status is never sourced from file presence. Never emits in_progress.
 const sync = (args: string[]): void => {
   if (args.length !== 1) {
     process.stderr.write('usage: batch-lane.ts sync <manifest>\n');
     process.exit(2);
   }
   const mAbs = absPath(args[0]);
-  const manifest = loadYaml(mAbs);
-  const outdirAbs = resolveOutdir(manifest, dirname(mAbs));
+  const manifestDir = dirname(mAbs);
 
   const updated = 'updated: ' + "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   const lines = readFileSync(mAbs, 'utf8').split('\n');
   // Item-local binding like the awk at any list indent: '- unit_id:' opens a
-  // record at its own indent, direct path:/status: members bind to it,
-  // and a non-member line at or shallower than the item indent closes it.
+  // record at its own indent, direct status: members bind to it, and a
+  // non-member line at or shallower than the item indent closes it.
   // status: outside a record passes through untouched.
-  let unitpath: string | null = null;
+  let unitId: string | null = null;
   let itemIndent = 0;
   const out = lines.map((line) => {
-    const item = /^(\s*)- unit_id:/.exec(line);
-    if (/^[a-zA-Z_]/.test(line)) unitpath = null;
+    const item = /^(\s*)- unit_id:\s*(\S*)/.exec(line);
+    if (/^[a-zA-Z_]/.test(line)) unitId = null;
     if (item) {
       itemIndent = item[1].length;
-      unitpath = '';
-    } else if (unitpath !== null) {
+      unitId = (item[2] ?? '').replace(/^["']|["']$/g, '');
+    } else if (unitId !== null) {
       const indent = line.length - line.trimStart().length;
       const member = indent === itemIndent + 2;
-      if (indent <= itemIndent && line.trim() !== '' && !line.trimStart().startsWith('#')) unitpath = null;
-      if (member && /^\s*path:/.test(line)) unitpath = line.replace(/^\s*path:\s*/, '').split(/\s+/)[0];
+      if (indent <= itemIndent && line.trim() !== '' && !line.trimStart().startsWith('#')) unitId = null;
       if (member && /^\s*status:/.test(line)) {
-        const status = unitpath !== '' && fileExists(outdirAbs + '/' + unitpath) ? 'complete' : 'pending';
+        const status = unitStatus(manifestDir, { unit_id: unitId });
         return line.slice(0, indent) + 'status: ' + status;
       }
     }

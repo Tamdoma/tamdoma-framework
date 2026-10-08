@@ -15,6 +15,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
+
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
@@ -40,6 +42,38 @@ function writeFixture(rel: string, content: string): string {
 
 const rootRef = (rel: string): string => '/' + path.relative(repoRoot, path.join(fixtureRoot, rel));
 const rel = (p: string): string => path.relative(repoRoot, p);
+
+// sync sources status from the evaluator store, not file presence: seed one
+// recorded complete attempt for unitId naming the on-disk artifact.
+function seedComplete(manifestAbs: string, manifestDirAbs: string, unitId: string, artifactAbs: string): void {
+  const handoffFile = path.join(manifestDirAbs, 'seed-' + unitId + '.json');
+  fs.writeFileSync(handoffFile, JSON.stringify({
+    '$schema': 'handoff-v1',
+    id: 'seed-' + unitId,
+    mode: 'blueprint',
+    skill: 'write-batch',
+    inputs: { manifest_path: manifestAbs },
+    outputs: { log_path: path.join(manifestDirAbs, 'seed-' + unitId + '.md') },
+    work: { batchId: 'b1', items: [{ unit_id: unitId, path: artifactAbs }] },
+  }, null, 2) + '\n');
+  const logFile = path.join(manifestDirAbs, 'seed-' + unitId + '.md');
+  fs.writeFileSync(logFile, [
+    '---',
+    'skill: write-batch',
+    'result: DONE',
+    'coverage: complete',
+    'units:',
+    '  - unit_id: ' + unitId,
+    '    result: done',
+    '    outputs: [' + JSON.stringify(artifactAbs) + ']',
+    '    findings: []',
+    '---',
+    '',
+    '# seed log',
+    '',
+  ].join('\n'));
+  evaluateAttempt(handoffFile, logFile);
+}
 
 function emittedIn(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -447,23 +481,25 @@ units:
   - unit_id: sy1
     unit_type: page
     path: pages/a.json
-    spec_path: ${rootRef('sy/specs/a.yaml')}
+    spec_path: ${path.join(fixtureRoot, 'sy/specs/a.yaml')}
     context_paths:
-      - ${rootRef('sy/specs/a.yaml')}
+      - ${path.join(fixtureRoot, 'sy/specs/a.yaml')}
     status: pending
   - unit_id: sy2
     unit_type: page
     path: pages/b.json
-    spec_path: ${rootRef('sy/specs/b.yaml')}
+    spec_path: ${path.join(fixtureRoot, 'sy/specs/b.yaml')}
     context_paths:
-      - ${rootRef('sy/specs/b.yaml')}
+      - ${path.join(fixtureRoot, 'sy/specs/b.yaml')}
     status: pending
 `);
+  const syManifest = path.join(fixtureRoot, 'sy/manifest.yaml');
+  seedComplete(syManifest, path.join(fixtureRoot, 'sy'), 'sy1', path.join(fixtureRoot, 'sy/out/pages/a.json'));
   const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/sy/manifest.yaml']);
   expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
   const after = fs.readFileSync(path.join(fixtureRoot, 'sy/manifest.yaml'), 'utf8');
-  expect(/- unit_id: sy1[\s\S]*?^ {4}status: complete/m.test(after), 'sy1 file exists so status must be complete: ' + after).toBe(true);
-  expect(/- unit_id: sy2[\s\S]*?^ {4}status: pending/m.test(after), 'sy2 file missing so status must stay pending: ' + after).toBe(true);
+  expect(/- unit_id: sy1[\s\S]*?^ {4}status: complete/m.test(after), 'sy1 has a recorded complete so status must be complete: ' + after).toBe(true);
+  expect(/- unit_id: sy2[\s\S]*?^ {4}status: pending/m.test(after), 'sy2 has no record so status must stay pending: ' + after).toBe(true);
   expect(/^status: in_progress$/m.test(after), 'top-level status must pass through untouched: ' + after).toBe(true);
   expect(after.split('\n').filter((l) => /^updated:/.test(l)).length === 1, 'updated: rewritten once at top level: ' + after).toBe(true);
   expect(after.includes("updated: '2020-01-01T00:00:00Z'"), 'updated: must carry a fresh timestamp: ' + after).toBe(false);
@@ -485,6 +521,7 @@ units:
   path: pages/b.json
   status: pending
 `);
+  seedComplete(path.join(fixtureRoot, 'sz/manifest.yaml'), path.join(fixtureRoot, 'sz'), 'sz1', path.join(fixtureRoot, 'sz/out/pages/a.json'));
   const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/sz/manifest.yaml']);
   expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
   const after = fs.readFileSync(path.join(fixtureRoot, 'sz/manifest.yaml'), 'utf8');
@@ -500,7 +537,7 @@ for (const itemIndent of [0, 2]) {
     const fixture: string = 'fidelity-sync-' + itemIndent;
     const source: string = '/.spec/workspaces/website/deliverables/design/mockups/acme-site/variant-01-clean.html';
     writeFixture(fixture + '/src/pages/index.astro', '<h1>Home</h1>\n');
-    writeFixture(fixture + '/manifest.yaml', `blueprint: local-business-website
+    const manifestPath: string = writeFixture(fixture + '/manifest.yaml', `blueprint: local-business-website
 skill: dev-build-astro
 status: in_progress
 units:
@@ -514,6 +551,7 @@ ${member}  surface: page
 ${member}  page_id: homepage
 ${member}status: pending
 `);
+    seedComplete(manifestPath, path.join(fixtureRoot, fixture), 'homepage', path.join(fixtureRoot, fixture + '/src/pages/index.astro'));
     const result: RunResult = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/' + fixture + '/manifest.yaml']);
     expect(result.code, result.stderr).toBe(0);
     const after: string = fs.readFileSync(path.join(fixtureRoot, fixture, 'manifest.yaml'), 'utf8');
