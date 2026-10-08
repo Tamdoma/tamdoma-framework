@@ -406,7 +406,7 @@ const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
 const VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
 
 // Same token list as landing-writer-context.test.ts, applied to the recorded child transcript.
-const escape = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const pathTokens: string[] = ['joanna-wiebe-methodology', 'framework/rule-of-one', 'validation/rule-of-one', 'validation/seven-sweeps'];
 const wordTokens: string[] = [
   'SPO', 'Trojan Horse', 'Russian Doll', 'Citation Nugget', 'Entity Anchoring', 'Bursty',
@@ -414,8 +414,8 @@ const wordTokens: string[] = [
   'Rule of One', 'Sweep', 'PAS', 'Even If', 'I Want To', 'twist the knife', 'best friend',
 ];
 const forbidden: { label: string; pattern: RegExp }[] = [
-  ...pathTokens.map((t) => ({ label: t, pattern: new RegExp(escape(t), 'i') })),
-  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escape(t)}\\b`, 'i') })),
+  ...pathTokens.map((t) => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') })),
+  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, 'i') })),
   { label: 'word cap', pattern: /\b\d+(\s*[-–]\s*\d+)?\s+words?\b/i },
 ];
 

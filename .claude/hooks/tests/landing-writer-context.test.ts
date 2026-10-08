@@ -25,7 +25,7 @@ type Route = (typeof routes)[number];
 
 interface Forbidden { label: string; pattern: RegExp }
 
-const escape = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 const pathTokens: string[] = [
   'joanna-wiebe-methodology',
@@ -40,8 +40,8 @@ const wordTokens: string[] = [
 ];
 
 const forbidden: Forbidden[] = [
-  ...pathTokens.map((t): Forbidden => ({ label: t, pattern: new RegExp(escape(t), 'i') })),
-  ...wordTokens.map((t): Forbidden => ({ label: t, pattern: new RegExp(`\\b${escape(t)}\\b`, 'i') })),
+  ...pathTokens.map((t): Forbidden => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') })),
+  ...wordTokens.map((t): Forbidden => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, 'i') })),
   { label: 'word cap', pattern: /\b\d+(\s*[-–]\s*\d+)?\s+words?\b/i },
 ];
 
