@@ -30,6 +30,14 @@
       "classifications": []
     },
     {
+      "route": "/services/water-main-repair.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/water-main-repair.html",
+      "slots_checked": 0,
+      "images_checked": 0,
+      "findings": [],
+      "classifications": []
+    },
+    {
       "route": "/thank-you.html",
       "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/thank-you.html",
       "slots_checked": 0,

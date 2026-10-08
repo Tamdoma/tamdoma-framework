@@ -1,0 +1,12 @@
+unit_id: water-main-repair
+unit_type: service-page
+route: /services/water-main-repair
+title: Water main repair
+output_relpath: service-pages/water-main-repair.md
+sections:
+  - key: service-detail
+    structure: prose
+  - key: prices
+    structure: bullet-list
+  - key: contact
+    structure: call-to-action

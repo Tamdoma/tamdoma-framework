@@ -25,9 +25,10 @@ SITE_REVIEW_CASE selects which fixture case a run records
   findings against (status pages are finalize-owned and appear in none); the
   fabricated project root (.build-published.json, .page-map.json, src/data,
   page sources); and the approved design inputs (tokens.yaml,
-  design-system.md, component map + library HTML, composition maps, writer
-  markdown). The replay test restores these so the recorded findings' cited
-  paths exist verbatim.
+  design-system.md, component map + library HTML, composition maps —
+  custom/{index,services-drain-clearing}.json plus the 'service' family's
+  templates/service.json and its wireframe — writer markdown). The replay
+  test restores these so the recorded findings' cited paths exist verbatim.
 - output/ - the gate run directory verbatim: findings.json, repairs.json,
   test-verify.log.md, and site-review/ (the emitted site-review.json plus
   capture/ manifest and PNG/JSON pairs from real browser captures at 360 and
@@ -38,10 +39,16 @@ SITE_REVIEW_CASE selects which fixture case a run records
 
 The unacceptable recording proves the fail path: seeded defects bind
 dev-assemble-batch (rendered colors, dropped hero action, assembly-flattened
-price list), design-compose-batch (contact action the composition never
-declares), write-batch (writer-flattened services list) and operator (the
+price list), design-compose-batch (contact action the custom composition
+never declares on /services/drain-clearing, plus the booking action the
+'service' template composition never declares on /services/water-main-repair
+— that finding binds the unit_type: template unit, proving the template
+branch), write-batch (writer-flattened services list) and operator (the
 manifest-less finalize-owned /404.html). The acceptable recording proves the
-pass path: empty findings, result pass, filled unproven.
+pass path: empty findings, result pass, filled unproven. Both fixture dists
+carry 5 routes (/, /404.html, /services/drain-clearing,
+/services/water-main-repair, /thank-you) in file-format layout; build_id is
+sha256 of the sorted route list joined by newlines.
 
 Recordings are never hand-patched; re-record instead.
 

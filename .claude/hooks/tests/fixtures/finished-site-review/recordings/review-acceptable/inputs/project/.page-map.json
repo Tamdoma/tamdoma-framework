@@ -12,6 +12,12 @@
     "sources": []
   },
   {
+    "route": "/services/water-main-repair",
+    "data_file": null,
+    "template": "src/pages/services-water-main-repair.astro",
+    "sources": []
+  },
+  {
     "route": "/thank-you",
     "data_file": null,
     "template": "src/pages/thank-you.astro",

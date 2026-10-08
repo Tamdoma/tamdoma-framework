@@ -1,22 +1,21 @@
 {
   "schema_version": "1.0.0",
-  "dist_tree_hash": "8c99a49ea71fb50e7b3af7fa566a945dd9c6ef0574169eeccee93027869a1686",
-  "build_record_hash": "8008b30b3f7661a81e4c78f76eba00d3bc2b4ea6a773f0dc3025ab5163da5bc0",
+  "dist_tree_hash": "248378e979967f33ebc34f3361d80610a47fc7b38f67712debb0b20fec2976e6",
+  "build_record_hash": "9b043eff1d28434629cc1f89a52f26e8545cc453525932a80ad167e056acfda1",
   "routes": [
     { "route": "/", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
     { "route": "/404.html", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] },
     { "route": "/services/drain-clearing", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
+    { "route": "/services/water-main-repair", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
     { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] }
   ],
   "findings": [],
   "unproven": [
-    "Model-judged review: exhaustive coverage of form defects is not proven.",
-    "Only widths 360 and 1440 were captured. Intermediate breakpoints (for example 768 and 1024) were not judged.",
-    "Hover, focus and active states and interactive behavior were not judged. No forms exist in the build, so the form-submit path to /thank-you was not exercised.",
-    "No page mockups were declared. Page-level authority was the composition maps, so mockup-level visual fidelity (type scale, spacing tokens) is unproven.",
-    "The component library HTML was not compared component-by-component against rendered markup.",
-    "action_inventory labels are corrupted by a capture-tool bug: site-capture.ts EXPR_ACTION_INVENTORY uses /\\s+/g inside a template literal, which reaches the browser as /s+/g and replaces every lowercase 's' with a space (measured 'Book a drain  urvey' vs DOM 'Book a drain survey'). Action labels were confirmed against built HTML and PNGs instead.",
-    "render-coverage passed with zero checked routes because project/src/data carries no JSON data files, so paragraph coverage is vacuous for this build."
+    "Model-judged review: absence of findings does not prove exhaustive coverage of form defects.",
+    "Only widths 360 and 1440 were captured; intermediate breakpoints (for example 768 and 1024) are unjudged.",
+    "No page mockup authority was declared; page-level judgments rest on composition maps, the service wireframe, and design-system.md only.",
+    "Footer foreground #9fb3ac on #10261e has no declared design-system pair; it was judged legible but not checked against an approved pair.",
+    "Hover, focus, and interactive states were not judged."
   ],
   "result": "pass"
 }

@@ -57,7 +57,7 @@ const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_S
 const SEEDED: Record<string, readonly { judgment: string; routes: readonly string[] }[]> = {
   unacceptable: [
     { judgment: 'colors', routes: ['/', '/services/drain-clearing'] },
-    { judgment: 'missing-action', routes: ['/', '/services/drain-clearing'] },
+    { judgment: 'missing-action', routes: ['/', '/services/drain-clearing', '/services/water-main-repair'] },
     { judgment: 'shape-fit', routes: ['/', '/services/drain-clearing'] },
     { judgment: 'status-page', routes: ['/404.html'] },
   ],
@@ -214,6 +214,7 @@ function verifyDispatches(recordingDir: string, session: SessionRecord, expected
 const SLUGS = [
   { unit_id: 'index', page: 'src/pages/index.astro', spec: 'index', route: '/' },
   { unit_id: 'services-drain-clearing', page: 'src/pages/services-drain-clearing.astro', spec: 'services-drain-clearing', route: '/services/drain-clearing' },
+  { unit_id: 'services-water-main-repair', page: 'src/pages/services-water-main-repair.astro', spec: 'services-water-main-repair', route: '/services/water-main-repair' },
 ] as const;
 
 const STATUS_PAGES = [
@@ -222,8 +223,9 @@ const STATUS_PAGES = [
 ] as const;
 
 const WRITER_UNITS = [
-  { unit_id: 'index', unit_type: 'core-homepage', path: 'core-pages/index.md', spec: 'index', route: '/' },
-  { unit_id: 'drain-clearing', unit_type: 'service-page', path: 'service-pages/drain-clearing.md', spec: 'drain-clearing', route: '/services/drain-clearing' },
+  { unit_id: 'index', unit_type: 'core-homepage', path: 'core-pages/index.md', spec: 'index', route: '/', title: 'Acme Drains' },
+  { unit_id: 'drain-clearing', unit_type: 'service-page', path: 'service-pages/drain-clearing.md', spec: 'drain-clearing', route: '/services/drain-clearing', title: 'Drain clearing' },
+  { unit_id: 'water-main-repair', unit_type: 'service-page', path: 'service-pages/water-main-repair.md', spec: 'water-main-repair', route: '/services/water-main-repair', title: 'Water main repair' },
 ] as const;
 
 const DESIGN_REL = LANE_REL + '/design';
@@ -282,6 +284,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '  The hero section on the home page and the contact section on',
     '  /services/drain-clearing are brand surfaces.',
     '- Light content sections use the light surface #f4f7f5 with ink #1f2933 text.',
+    '- The contact section on /services/water-main-repair is also a brand surface.',
     '- The topbar and footer use #0b3d2e and #10261e respectively.',
     '- The primary action uses #e8b13c with #1f2933 text.',
     '- No approved surface uses a red background.',
@@ -344,6 +347,40 @@ function fabricateProducerTree(fixtureCase: string): void {
     writeJson(path.join(LANE_ABS, 'design', 'compositions', 'custom', slug + '.json'), doc);
   }
 
+  // Template composition: the 'service' family's approved composition at
+  // templates/service.json covers both service routes. /services/drain-clearing
+  // carries its own custom/<slug>.json so it binds the custom unit;
+  // /services/water-main-repair has no custom file, so this template is its
+  // page-level authority and its findings bind the unit_type: template unit.
+  const serviceCtaSection: Record<string, unknown> = isUnacceptable
+    // Same composition-omission seed as drain-clearing, on the template unit:
+    // the CTA section renders but the needed booking action was never declared.
+    ? { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', shape: 'cta' }
+    : { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', shape: 'cta', actions: [{ label: 'Book an emergency repair', href: '/thank-you' }] };
+  writeJson(path.join(LANE_ABS, 'design', 'compositions', 'templates', 'service.json'), {
+    $schema: 'template-composition-v1',
+    templateType: 'SERVICE',
+    pageCount: 2,
+    chrome: { header: 'comp-header-main', footer: 'comp-footer-main', sidebar: null, breadcrumbs: null },
+    contentArea: { sections: [
+      { order: 1, component: 'comp-section-content', content_mapping: 'service-detail', surface: 'light' },
+      { order: 2, component: 'comp-section-prices', content_mapping: 'prices', surface: 'light', shape: 'list' },
+      serviceCtaSection,
+    ] },
+  });
+  writeText(path.join(LANE_ABS, 'design', 'wireframes', 'service.md'), [
+    '# SERVICE template wireframe (approved)',
+    '',
+    'Canonical section order for every page of the service family:',
+    '',
+    '1. service-detail (prose)',
+    '2. prices (list)',
+    '3. contact (call-to-action; the service page always ends on its booking CTA)',
+    '',
+    'Sample pages: service-pages/drain-clearing.md, service-pages/water-main-repair.md',
+    '',
+  ].join('\n'));
+
   // Compose manifest (design-compose-batch units): the rendered-review binding
   // resolves composition findings through it, not the assembly manifest.
   writeText(path.join(LANE_ABS, 'design', 'compositions', 'manifest.yaml'), [
@@ -370,7 +407,16 @@ function fabricateProducerTree(fixtureCase: string): void {
     '    wireframe_path: null',
     '    mockup_path: null',
     '    status: complete',
-    'total_units: 2',
+    '  - unit_id: service',
+    '    unit_type: template',
+    '    path: templates/service.json',
+    '    content_files: [/' + CONTENT_REL + '/service-pages/drain-clearing.md, /' + CONTENT_REL + '/service-pages/water-main-repair.md]',
+    '    component_map_path: /' + DESIGN_REL + '/component-map/_component-map.json',
+    '    tokens_path: /' + DESIGN_REL + '/tokens.yaml',
+    '    wireframe_path: /' + DESIGN_REL + '/wireframes/service.md',
+    '    mockup_path: null',
+    '    status: complete',
+    'total_units: 3',
     'total_batches: 1',
     'units_per_batch: 8',
     '',
@@ -380,7 +426,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '  units_per_agent_per_round: 8',
     'batches:',
     '  - batch_id: 1',
-    '    unit_ids: [index, services-drain-clearing]',
+    '    unit_ids: [index, services-drain-clearing, service]',
     '',
   ].join('\n'));
 
@@ -411,6 +457,21 @@ function fabricateProducerTree(fixtureCase: string): void {
     'route: /services/drain-clearing',
     'title: Drain clearing',
     'output_relpath: service-pages/drain-clearing.md',
+    'sections:',
+    '  - key: service-detail',
+    '    structure: prose',
+    '  - key: prices',
+    '    structure: bullet-list',
+    '  - key: contact',
+    '    structure: call-to-action',
+    '',
+  ].join('\n'));
+  writeText(path.join(LANE_ABS, 'writing', 'unit-specs', 'water-main-repair.yaml'), [
+    'unit_id: water-main-repair',
+    'unit_type: service-page',
+    'route: /services/water-main-repair',
+    'title: Water main repair',
+    'output_relpath: service-pages/water-main-repair.md',
     'sections:',
     '  - key: service-detail',
     '    structure: prose',
@@ -464,6 +525,26 @@ function fabricateProducerTree(fixtureCase: string): void {
     'Tell us what is blocked and we will confirm a two-hour window. Primary action: Book a drain survey (/thank-you).',
     '',
   ].join('\n'));
+  writeText(path.join(LANE_ABS, 'content', 'service-pages', 'water-main-repair.md'), [
+    '---',
+    'unit_id: water-main-repair',
+    'title: Water main repair',
+    '---',
+    '# Water main repair',
+    '',
+    'We find and repair burst and leaking water mains, excavate and reinstate the ground, and leave the supply tested.',
+    '',
+    '## Prices',
+    '',
+    '- Leak trace and report - \u00a3140',
+    '- Main repair (first metre) - \u00a3480',
+    '- Excavation and reinstatement - \u00a3260',
+    '',
+    '## Book an emergency repair',
+    '',
+    'Tell us where the leak is and we will confirm a same-day window. Primary action: Book an emergency repair (/thank-you).',
+    '',
+  ].join('\n'));
 
   // Writer manifest (write-batch units): rendered-review binding resolves
   // writer findings through it on route, then slug on unit_id.
@@ -474,7 +555,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     'updated: "2025-01-15"',
     'skill: write-content',
     'status: complete',
-    'total_units: 2',
+    'total_units: ' + WRITER_UNITS.length,
     'output_dir: /' + CONTENT_REL,
     'batching:',
     '  parallel_max: 5',
@@ -486,10 +567,10 @@ function fabricateProducerTree(fixtureCase: string): void {
       '    path: ' + u.path,
       '    spec_path: /' + LANE_REL + '/writing/unit-specs/' + u.spec + '.yaml',
       '    route: ' + u.route,
-      '    title: ' + (u.unit_id === 'index' ? 'Acme Drains' : 'Drain clearing'),
+      '    title: ' + u.title,
       '    status: complete',
       '    batch_id: 1',
-      '    batch_sequence: ' + (u.unit_id === 'index' ? '0' : '1'),
+      '    batch_sequence: ' + WRITER_UNITS.indexOf(u),
     ]),
     '',
   ].join('\n'));

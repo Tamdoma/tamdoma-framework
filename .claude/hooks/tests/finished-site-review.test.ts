@@ -41,7 +41,7 @@ const REC_ACCEPTABLE = path.join(FSR_FIXTURES, 'recordings', 'review-acceptable'
 const FIXTURES = path.join(ROOT, 'skills', 'test-verify', 'kit', 'fixtures', 'finished-site-review');
 const SCRIPTS = path.join(ROOT, 'skills', '_shared', 'scripts');
 const CAPTURE_CLI = path.join(ROOT, 'skills', 'test-verify', 'scripts', 'run-site-capture.ts');
-const ROUTES = ['/', '/404.html', '/services/drain-clearing', '/thank-you'];
+const ROUTES = ['/', '/404.html', '/services/drain-clearing', '/services/water-main-repair', '/thank-you'];
 const BATCH_PRODUCERS = ['dev-assemble-batch', 'design-compose-batch', 'write-batch'] as const;
 
 interface RepairEntry {
@@ -194,7 +194,7 @@ describe('review-unacceptable recording', () => {
     const list = findings.findings;
     const seeded: { judgment: string; routes: string[]; producers: string[] }[] = [
       { judgment: 'colors', routes: ['/', '/services/drain-clearing'], producers: ['dev-assemble-batch'] },
-      { judgment: 'missing-action', routes: ['/services/drain-clearing'], producers: ['design-compose-batch'] },
+      { judgment: 'missing-action', routes: ['/services/drain-clearing', '/services/water-main-repair'], producers: ['design-compose-batch'] },
       { judgment: 'missing-action', routes: ['/'], producers: ['dev-assemble-batch'] },
       { judgment: 'shape-fit', routes: ['/'], producers: ['write-batch'] },
       { judgment: 'shape-fit', routes: ['/services/drain-clearing'], producers: ['dev-assemble-batch'] },
@@ -212,6 +212,30 @@ describe('review-unacceptable recording', () => {
     expect(operator, 'no operator finding in ' + JSON.stringify(list)).toBeTruthy();
     expect(operator!.judgment).toBe('status-page');
     expect(routeOf(operator!)).toBe('/404.html');
+  });
+
+  test('the template-family finding binds the unit_type: template compose unit', () => {
+    // /services/water-main-repair is composed by templates/service.json (the
+    // 'service' family), not a custom/<slug>.json. Its emitted repair entry
+    // must carry the template unit's identity, the compose manifest's
+    // output_dir, and the compose reads.repair fields.
+    const LANE = '/.temp/proof-34b/site-review-unacceptable';
+    const hit = findings.findings.find((f) => f.judgment === 'missing-action'
+      && routeOf(f) === '/services/water-main-repair' && f.producer === 'design-compose-batch');
+    expect(hit, 'no design-compose-batch missing-action finding on /services/water-main-repair in '
+      + JSON.stringify(findings.findings)).toBeTruthy();
+    expect(hit!.unit_id).toBe('service');
+    expect(hit!.path).toBe('templates/service.json');
+    expect(hit!.spec_path).toBe(LANE + '/design/compositions/templates/service.json');
+    expect(hit!.producer_output_dir).toBe(LANE + '/design/compositions');
+    const contentFiles = hit!.content_files as string[];
+    expect(contentFiles).toEqual([
+      LANE + '/content/service-pages/drain-clearing.md',
+      LANE + '/content/service-pages/water-main-repair.md',
+    ]);
+    expect(hit!.component_map_path).toBe(LANE + '/design/component-map/_component-map.json');
+    expect(hit!.tokens_path).toBe(LANE + '/design/tokens.yaml');
+    expect(hit!.wireframe_path).toBe(LANE + '/design/wireframes/service.md');
   });
 
   test('site-review.json verdict is fail with a per-producer finding set', () => {
@@ -439,6 +463,18 @@ describe('replay: unacceptable findings -> emit -> per-producer repair', () => {
           expect(String(unit.spec_path).startsWith(lanePrefix),
             producer + ' spec_path outside the recorded producer tree: ' + String(unit.spec_path)).toBe(true);
         }
+        if (producer === 'design-compose-batch') {
+          // The template-family entry stages a compose handoff unit whose
+          // path/output_path resolve under the compose output root
+          // (design/compositions), not the astro project root.
+          const templateUnit = stagedUnits.find((u) => u.unit_id === 'service');
+          expect(templateUnit, 'compose repair staged no template unit').toBeTruthy();
+          expect(templateUnit!.path).toBe(producerOutdir + '/templates/service.json');
+          expect(producerOutdir.endsWith('/design/compositions'),
+            'compose producer_output_dir is not the compositions dir: ' + producerOutdir).toBe(true);
+          expect(producerOutdir.endsWith('/project'),
+            'compose producer_output_dir leaked the astro project root').toBe(false);
+        }
         for (const f of staged) {
           const validate = spawnSync('bun', [
             path.join(ROOT, 'hooks', 'scripts', 'validate-handoff.ts'), producer,
@@ -553,7 +589,7 @@ describe('capture layer over committed fixtures', () => {
     }
   });
 
-  test('stub capture writes 4 routes x 2 widths on acceptable', () => {
+  test('stub capture writes 5 routes x 2 widths on acceptable', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-stub-'));
     try {
       const handoff = path.join(tmp, 'handoff.json');
@@ -576,7 +612,7 @@ describe('capture layer over committed fixtures', () => {
       for (const r of manifest.routes) {
         expect(r.captures.map((c: { width: number }) => c.width)).toEqual([360, 1440]);
       }
-      expect(fs.readdirSync(out).filter((f) => f.endsWith('.png')).length).toBe(8);
+      expect(fs.readdirSync(out).filter((f) => f.endsWith('.png')).length).toBe(10);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
