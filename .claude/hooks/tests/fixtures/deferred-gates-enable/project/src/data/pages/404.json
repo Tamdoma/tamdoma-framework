@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Not Found"
+  },
+  "title": "Not Found",
+  "sections": {
+    "main": {
+      "sectionId": "main",
+      "parseStatus": "structured",
+      "component": "comp-not-found-section",
+      "blocks": [],
+      "heading": "Missing page",
+      "body": "That address holds no page."
+    }
+  }
+}

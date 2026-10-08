@@ -1,0 +1,1 @@
+{"$schema": "composition-v1", "page": "/", "pageType": "CUSTOM", "title": "Home", "sections": [{"order": 1, "component": "comp-hero-section", "variant": "base", "content_source": "hero"}, {"order": 2, "component": "comp-content-section", "variant": "base", "content_source": "main"}]}

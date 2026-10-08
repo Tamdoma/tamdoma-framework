@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Noindex"
+  },
+  "title": "Noindex",
+  "sections": {
+    "main": {
+      "sectionId": "main",
+      "parseStatus": "structured",
+      "component": "comp-content-section",
+      "blocks": [],
+      "heading": "Hidden page",
+      "body": "Search engines skip this page."
+    }
+  }
+}

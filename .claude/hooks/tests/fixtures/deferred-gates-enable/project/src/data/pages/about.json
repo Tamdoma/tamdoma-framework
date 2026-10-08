@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "About"
+  },
+  "title": "About",
+  "sections": {
+    "main": {
+      "sectionId": "main",
+      "parseStatus": "structured",
+      "component": "comp-content-section",
+      "blocks": [],
+      "heading": "Our story",
+      "body": "Family-run plumbing since 1998."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"$schema": "composition-v1", "page": "/contact", "pageType": "CUSTOM", "title": "Contact", "sections": [{"order": 1, "component": "comp-contact-section", "variant": "base", "content_source": "main"}]}

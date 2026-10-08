@@ -1,0 +1,21 @@
+---
+import '../styles/app.css';
+const { title } = Astro.props;
+---
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{title}</title>
+<slot name="head" />
+</head>
+<body>
+<slot />
+<script>
+import { initMotion, teardownMotion } from '../scripts/motion-observer.js';
+function init() { initMotion(); }
+document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('pageshow', (event) => { if (event.persisted) init(); });
+document.addEventListener('pagehide', teardownMotion);
+</script>
+</body>
+</html>

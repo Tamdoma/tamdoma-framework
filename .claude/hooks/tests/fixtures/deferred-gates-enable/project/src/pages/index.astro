@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroSection from '../components/HeroSection.astro';
+import ContentSection from '../components/ContentSection.astro';
+import data from '../data/pages/index.json';
+---
+<BaseLayout title={data.title}>
+<HeroSection heading={data.sections.hero.heading} body={data.sections.hero.body} />
+<ContentSection heading={data.sections.main.heading} body={data.sections.main.body} />
+</BaseLayout>

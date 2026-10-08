@@ -1,0 +1,1 @@
+{"$schema": "composition-v1", "page": "/404", "pageType": "CUSTOM", "title": "Not Found", "sections": [{"order": 1, "component": "comp-not-found-section", "variant": "base", "content_source": "main"}]}
