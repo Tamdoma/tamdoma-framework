@@ -17,7 +17,7 @@ type CountyGroup = Array<{
 }>;
 
 type ServiceAreaGridProps = {
-  eyebrow: string;
+  eyebrow?: string;
   headline: string;
   subhead: string;
   cta?: {
@@ -89,7 +89,7 @@ The default variant writes `src/data/shared/county-grouped-cities.json`. Per-ser
 
 - Zero resolved links halt with `CANONICAL_LINKS_EMPTY`.
 - Unknown `dataSource.variant` values halt with `CANONICAL_VARIANT_UNKNOWN`.
-- Missing or malformed `eyebrow`, `headline`, or `subhead` props halt with `CANONICAL_FRAMING_MISSING`.
+- Missing or malformed `headline` or `subhead` props halt with `CANONICAL_FRAMING_MISSING`. `eyebrow` is optional.
 
 ## Per-Project Adaptation
 

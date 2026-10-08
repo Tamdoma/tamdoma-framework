@@ -124,8 +124,8 @@ export const SECTION_SHAPE_VOCABULARY = [
     shape_kind: 'paragraphs',
     fields: ['eyebrow', 'heading', 'subheadline', 'body', 'ctaText', 'ctaHref', 'blocks[].shape'],
     required_fields: ['heading'],
-    writer_pattern: 'H1 plus value-prop prose with optional CTA or stats',
-    extractor_projection: 'Project hero H1 into heading; project the first post-H1 paragraph into subheadline; project remaining paragraphs into body and blocks; project a trailing CTA line into ctaText and ctaHref. eyebrow is satisfied from composition props — writer markdown carries no eyebrow line.',
+    writer_pattern: 'H1 plus hook display line, value-prop prose, and optional CTA line',
+    extractor_projection: 'Project hero H1 into heading; project the hook paragraph into subheadline as the display line; project the value proposition into body and blocks; project the CTA line into ctaText and ctaHref when the design shows a button. A missing writer line is reported, never filled from props. eyebrow stays a legal composition prop.',
     component_props: ['eyebrow', 'heading', 'subheadline', 'body', 'ctaText', 'ctaHref', 'blocks'],
     allows_absent_when: 'conditional composition section is absent'
   }

@@ -70,7 +70,7 @@ function validatePathSafety(fixture) {
 }
 
 const FRAMING_LITERAL_FIELDS = ['eyebrow', 'headline', 'subhead', 'cta'];
-const FRAMING_REQUIRED_FIELDS = ['eyebrow', 'headline', 'subhead'];
+const FRAMING_REQUIRED_FIELDS = ['headline', 'subhead'];
 
 function validateFraming(fixture, section) {
   const binding = section.propsSource;
@@ -186,6 +186,7 @@ for (const code of [
 
 for (const name of [
   'positive-local-business',
+  'positive-framing-no-eyebrow',
   'positive-related-page-routes',
   'related-page-routes-default-variant-negative',
   'links-empty-negative',
