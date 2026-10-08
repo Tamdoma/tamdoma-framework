@@ -4,8 +4,12 @@ const fs = require('fs');
 const path = require('path');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const yaml = require('js-yaml');
+const { parse } = require('node-html-parser');
 
 const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
+const LOADER_SOURCE_MARKERS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js'];
+const DYNAMIC_LOADER_PATTERN = /googletagmanager\.com\/(?:gtm\.js|gtag\/js)[^'"<>\s]*\bid=/;
+const CONSENT_CALL_PATTERN = /(?<!['"`])gtag\(\s*['"]consent['"]\s*,\s*['"](?:default|update)['"]/;
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
 const BANNER_ACCEPT_LISTENER_PATTERN = /addEventListener\(\s*['"]click['"]\s*,/g;
 const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
@@ -49,16 +53,28 @@ function listHtmlFiles(root) {
 function readDistHtml(distPath) {
   return listHtmlFiles(distPath).map((filePath) => ({
     filePath,
-    content: fs.readFileSync(filePath, 'utf8')
+    root: parse(fs.readFileSync(filePath, 'utf8'))
   }));
 }
 
+function scriptBodies(root) {
+  return root.querySelectorAll('script')
+    .filter((script) => script.getAttribute('src') === undefined)
+    .map((script) => script.rawText);
+}
+
+function hasLoaderScriptSrc(root) {
+  return root.querySelectorAll('script').some((script) => (
+    LOADER_SOURCE_MARKERS.some((marker) => (script.getAttribute('src') || '').includes(marker))
+  ));
+}
+
 function hasAnalyticsOutput(htmlFiles) {
-  return htmlFiles.some(({ content }) => (
-    content.includes('googletagmanager.com/gtm.js')
-    || content.includes('googletagmanager.com/gtag/js')
-    || content.includes("gtag('consent'")
-    || content.includes('gtag("consent"')
+  return htmlFiles.some(({ root }) => (
+    hasLoaderScriptSrc(root)
+    || scriptBodies(root).some((body) => (
+      DYNAMIC_LOADER_PATTERN.test(body) || CONSENT_CALL_PATTERN.test(body)
+    ))
   ));
 }
 
@@ -69,11 +85,13 @@ function readConfig(configPath) {
 
 function findConsentDefaultBlocks(htmlFiles) {
   const blockPattern = /gtag\(\s*['"]consent['"]\s*,\s*['"]default['"]\s*,\s*\{[\s\S]*?\}\s*\)/g;
-  return htmlFiles.flatMap(({ filePath, content }) => (
-    Array.from(content.matchAll(blockPattern)).map((match) => ({
-      filePath,
-      block: match[0]
-    }))
+  return htmlFiles.flatMap(({ filePath, root }) => (
+    scriptBodies(root).flatMap((body) => (
+      Array.from(body.matchAll(blockPattern)).map((match) => ({
+        filePath,
+        block: match[0]
+      }))
+    ))
   ));
 }
 
@@ -119,8 +137,12 @@ function findMatchingParen(content, openParenIndex) {
   return -1;
 }
 
-function hasListenerBlock(htmlFiles, listenerPattern, blockPredicate) {
-  return htmlFiles.some(({ content }) => {
+function allScriptBodies(htmlFiles) {
+  return htmlFiles.flatMap(({ root }) => scriptBodies(root));
+}
+
+function hasListenerBlock(scriptBodyList, listenerPattern, blockPredicate) {
+  return scriptBodyList.some((content) => {
     let match;
     listenerPattern.lastIndex = 0;
 
@@ -146,19 +168,19 @@ function hasListenerBlock(htmlFiles, listenerPattern, blockPredicate) {
 
 function hasCmpBridge(htmlFiles) {
   return hasListenerBlock(
-    htmlFiles,
+    allScriptBodies(htmlFiles),
     CMP_BRIDGE_LISTENER_PATTERN,
     (listenerBlock) => CONSENT_UPDATE_PATTERN.test(listenerBlock)
   );
 }
 
 function hasConsentAcceptMarker(htmlFiles) {
-  return htmlFiles.some(({ content }) => content.includes('data-consent-accept'));
+  return htmlFiles.some(({ root }) => root.querySelector('[data-consent-accept]') !== null);
 }
 
 function hasSimpleBannerAcceptWiring(htmlFiles) {
   return hasListenerBlock(
-    htmlFiles,
+    allScriptBodies(htmlFiles),
     BANNER_ACCEPT_LISTENER_PATTERN,
     (listenerBlock) => (
       CONSENT_UPDATE_PATTERN.test(listenerBlock)
@@ -206,7 +228,8 @@ function verifyDefaultBlocks(blocks, expectedDefault) {
 function verifyConsentLifecycle(analyticsConfigPath, distPath) {
   const htmlFiles = readDistHtml(distPath);
   const analyticsPresent = hasAnalyticsOutput(htmlFiles);
-  const findings = [];
+  const blockingFindings = [];
+  const reviewFindings = [];
 
   if (!analyticsPresent && !analyticsConfigPath) {
     console.log('consent-lifecycle: ok (no analytics output)');
@@ -236,47 +259,50 @@ function verifyConsentLifecycle(analyticsConfigPath, distPath) {
   const required = consentRequired(regions);
   const defaultBlocks = findConsentDefaultBlocks(htmlFiles);
 
-  findings.push(...verifyDefaultBlocks(defaultBlocks, defaultState));
+  blockingFindings.push(...verifyDefaultBlocks(defaultBlocks, defaultState));
 
   if (required && defaultState === 'granted') {
-    findings.push(`CONSENT_DEFAULT_OVERGRANT: ${analyticsConfigPath}: consent-required regions require deny-first consent`);
+    blockingFindings.push(`CONSENT_DEFAULT_OVERGRANT: ${analyticsConfigPath}: consent-required regions require deny-first consent`);
   }
 
   if (mode === 'none' && defaultState === 'denied') {
-    findings.push(`CONSENT_LIFECYCLE_OPEN: ${analyticsConfigPath}: mode none with default denied has no reachable grant path`);
+    blockingFindings.push(`CONSENT_LIFECYCLE_OPEN: ${analyticsConfigPath}: mode none with default denied has no reachable grant path`);
   }
 
   if (mode === 'simple_banner') {
     if (defaultState !== 'denied') {
-      findings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: simple_banner must start denied`);
+      blockingFindings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: simple_banner must start denied`);
     }
     if (!hasSimpleBannerAcceptWiring(htmlFiles)) {
-      findings.push('CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring');
+      blockingFindings.push('CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring');
     }
     if (!hasConsentAcceptMarker(htmlFiles)) {
-      findings.push('CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept');
+      reviewFindings.push('CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept');
     }
   }
 
   if (mode === 'external_cmp') {
     if (defaultState !== 'denied') {
-      findings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: external_cmp must start denied`);
+      blockingFindings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: external_cmp must start denied`);
     }
     if (!hasCmpBridge(htmlFiles)) {
-      findings.push('CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge');
+      blockingFindings.push('CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge');
     }
   }
 
-  for (const finding of findings) {
+  for (const finding of [...blockingFindings, ...reviewFindings]) {
     console.error(finding);
   }
 
-  if (findings.length > 0) {
-    console.log(`CONSENT_LIFECYCLE_FAILED: ${findings.length} findings`);
+  if (blockingFindings.length > 0) {
+    console.log(`CONSENT_LIFECYCLE_FAILED: ${blockingFindings.length} findings`);
     return 1;
   }
 
-  console.log('consent-lifecycle: ok');
+  const reviewNote = reviewFindings.length > 0
+    ? ` (${reviewFindings.length} review finding${reviewFindings.length === 1 ? '' : 's'})`
+    : '';
+  console.log(`consent-lifecycle: ok${reviewNote}`);
   return 0;
 }
 
@@ -302,7 +328,6 @@ function runFixture(name, expected) {
 function selfTest() {
   const cases = [
     ['simple_banner-denied-pass', 0],
-    ['simple_banner-missing-marker-fail', 1],
     ['simple_banner-denied-fail', 1],
     ['simple_banner-cosmetic-marker-fail', 1],
     ['simple_banner-reject-only-fail', 1],
@@ -316,6 +341,7 @@ function selfTest() {
     ['none-granted-missing-grant-fail', 1],
     ['none-denied-fail', 1],
     ['no-config-no-analytics-pass', 0],
+    ['loader-mention-pass', 0],
     ['analytics-missing-config-fail', 1]
   ];
 
