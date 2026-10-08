@@ -24,7 +24,7 @@ import {
 } from '../../../../../integrations/lens/review-csp-contract';
 
 export type EvaluationKind =
-  | 'script' | 'inline-script' | 'stylesheet' | 'inline-style'
+  | 'script' | 'inline-script' | 'stylesheet' | 'inline-style' | 'inline-style-element'
   | 'image' | 'font' | 'fetch' | 'media' | 'iframe' | 'object' | 'form';
 
 export interface CollectedRequest { route: string; url: string; kind: EvaluationKind }
@@ -41,15 +41,14 @@ export interface PolicyFinding {
 
 // CSP3 fallback chains. The collector emits inline-script only for inline
 // <script> blocks (event-handler attributes are not collected), so it sits on
-// the -elem chain per CSP3. inline-style covers both style attributes and
-// <style> blocks, which CSP3 governs through style-src-attr and
-// style-src-elem respectively; the -attr chain is the conservative reading
-// (a policy granting inline styles only on -elem reads as blocked here).
+// the -elem chain per CSP3. Style attributes and elements retain distinct
+// kinds so their specific directives govern independently.
 const DIRECTIVE_CHAINS: Readonly<Record<EvaluationKind, readonly string[]>> = {
   script: ['script-src-elem', 'script-src', 'default-src'],
   'inline-script': ['script-src-elem', 'script-src', 'default-src'],
   stylesheet: ['style-src-elem', 'style-src', 'default-src'],
   'inline-style': ['style-src-attr', 'style-src', 'default-src'],
+  'inline-style-element': ['style-src-elem', 'style-src', 'default-src'],
   image: ['img-src', 'default-src'],
   font: ['font-src', 'default-src'],
   fetch: ['connect-src', 'default-src'],
@@ -59,7 +58,7 @@ const DIRECTIVE_CHAINS: Readonly<Record<EvaluationKind, readonly string[]>> = {
   form: ['form-action'],
 };
 
-const INLINE_KINDS: ReadonlySet<EvaluationKind> = new Set(['inline-script', 'inline-style']);
+const INLINE_KINDS: ReadonlySet<EvaluationKind> = new Set(['inline-script', 'inline-style', 'inline-style-element']);
 
 export function directiveChain(kind: EvaluationKind): string[] {
   return [...DIRECTIVE_CHAINS[kind]];
@@ -349,7 +348,7 @@ function collectHtmlRequests(html: string, pageBase: URL, push: PushRequest): st
     pushEach('form', [element.getAttribute('action')]);
   }
   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
-  root.querySelectorAll('style').forEach(() => push('inline-style', documentBase.href, documentBase));
+  root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
   return metaTexts;
 }
 
