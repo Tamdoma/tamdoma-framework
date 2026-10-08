@@ -501,6 +501,45 @@ describe('stage 5: candidate-binding function check', () => {
     }
   });
 
+  test('crossed gallery captions fail their source image relationships', () => {
+    const inventory = buildInventory([{ id: 'gallery', markdown:
+      '![First](/public/first.png)\n*First caption*\n![Second](/public/second.png)\n*Second caption*' }]);
+    const binding: Binding = {
+      consumer_id: 'gallery', sources: ['gallery'], component: 'Gallery',
+      props: {
+        image1: { ref: 'gallery#image-ref-1' }, caption1: { ref: 'gallery#paragraph-2' },
+        image2: { ref: 'gallery#image-ref-2' }, caption2: { ref: 'gallery#paragraph-1' },
+      }, shown: ['image1', 'caption1', 'image2', 'caption2'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+  });
+
+  test('dropping a price row fails a source relationship', () => {
+    const inventory = buildInventory([{ id: 'prices', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: { header: { ref: 'prices#table-row-1' }, first: { ref: 'prices#table-row-2' } },
+      shown: ['header', 'first'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+  });
+
+  test('a link CTA target without its label fails', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaHref: { literal: '/contact/' } }, shown: ['ctaHref'],
+    };
+    const findings: Finding[] = checkBinding(binding, buildInventory([]),
+      { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'blank-shown', consumerId: 'cta', target: 'ctaText' })).toBe(true);
+  });
+
   test('negative: a dropped bound unit reports unbound-unit naming page and consumer', () => {
     const sections = withSection(compositionSections(), 'service-body', (section) => {
       const binding = section.binding as Binding;
