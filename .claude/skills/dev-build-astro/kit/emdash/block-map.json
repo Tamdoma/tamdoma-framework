@@ -221,12 +221,12 @@
       {
         "name": "ctaText",
         "type": "string",
-        "required": true
+        "required": false
       },
       {
         "name": "ctaHref",
         "type": "string",
-        "required": true
+        "required": false
       }
     ]
   },
@@ -362,7 +362,7 @@
       {
         "name": "eyebrow",
         "type": "text",
-        "required": true
+        "required": false
       },
       {
         "name": "heading",
@@ -372,7 +372,7 @@
       {
         "name": "subheadline",
         "type": "text",
-        "required": true
+        "required": false
       },
       {
         "name": "body",

@@ -68,6 +68,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `variant`: `base` or `image` (must match component capability)
 - `content_source` or `dataSource`: Exactly one content authority. `content_source` takes a writer section ID, an ordered non-empty list of writer section IDs, or the literal `"props"`; `dataSource` references a canonical framework inventory.
 - `shape`: Public role token from `.claude/skills/_shared/schemas/section-shape-contract.ts` for legacy non-atom mode content-rendering sections.
+- `binding`: Candidate content binding — see "Candidate Binding (`binding`)" below. Required on every content-area section.
 
 ### Optional Fields (per section)
 - `rationale`: Design reasoning (strongly recommended)
@@ -191,6 +192,7 @@ Used for named template types — shared structure for all pages of that type.
 - `content_atoms`: Optional array of atom entries for sub-section rendering. When present, the section-level `component` becomes a wrapper shell and atoms render as children inside it. When absent, `component` renders everything as before. Each entry: `{role: string, atom: string, condition: "always" | "when_present"}`. Exactly one component ID per `atom` value.
 - `conditional`: Boolean — whether this section only appears when content exists for it
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
+- `binding`: Candidate content binding per "Candidate Binding (`binding`)" above; required on every content-area section. On a template section its `shown` list applies to every `pages[]` member.
 
 ### Canonical Role Vocabulary
 
@@ -220,6 +222,40 @@ Internal shape names such as `paragraphs`, `bullets`, and `cards` are `shape_kin
 | Wrapper (`component`) | Renders once as the section shell and owns spacing, background, decorations, and insertion point. In atom mode it does **not** consume `blocks[]` directly. |
 | Atoms (`content_atoms[]`) | Render inside the wrapper in composition array order. Each atom consumes the blocks whose `shape` matches its `role`. |
 | Legacy mode | When `content_atoms` is absent, the section `component` renders the full section exactly as before. |
+
+## Candidate Binding (`binding`)
+
+Every content-area section in both schemas carries a `binding` object recording the candidate content binding for the design-time check. Shape:
+
+```
+{ consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" | ["<source-id-or-slice>", ...] } | { "literal": <value> } }, shown: string[] }
+```
+
+```json
+"binding": {
+  "consumer_id": "hero",
+  "sources": ["hero"],
+  "component": "comp-hero",
+  "props": {
+    "heading": { "ref": "hero" },
+    "body": { "ref": "hero#pricing-note" },
+    "variantLabel": { "literal": "Since 1998" }
+  },
+  "shown": ["heading", "body", "ctaText", "ctaHref"],
+  "shared_with": ["service-intro"]
+}
+```
+
+- `consumer_id`: the section's resolved consumer ID — the bare source ID for a single-source section, the `consumer` field for multi-source and props-only sections, the canonical dataset identity for `dataSource` sections.
+- `sources`: the normalized ordered writer-source list; empty for props-only and canonical sections.
+- `component`: the section's `component` ID.
+- `props`: one key per real prop the component renders — never invent prop keys just to claim a source. Each bound prop maps to `{ "ref": "<source-id>" }`, `{ "ref": "<source-id>#<h3-slug>" }` for a slice of a shared (N:1) source, `{ "ref": ["<source-id>", "<other-source>", ...] }` when one prop consumes several sources in array order, or `{ "literal": <value> }` for an approved literal value.
+- `shown`: the prop names the approved design renders for this section.
+- `shared_with`: the other consumer IDs sharing a writer source with this binding; emitted only when one source feeds more than one binding on the page, with each consumer's slice refs resolving to unique H3 headings.
+
+**Required means shown:** a prop in `shown` is required on that page; the `shown` list is learned from the approved source (mockup for custom, approved component/design evidence for templates) before output.
+
+**CTA rule:** a link CTA needs a bound label prop and a resolvable target prop; a form CTA needs a submit-label prop and an action. A literal href value on a form CTA is a fake href and fails as `unresolved-ref`.
 
 ## Navigation Spec Schema (navigation-spec-v1)
 
@@ -320,3 +356,4 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — a scalar `content_mapping`/`content_source` value or any entry in its ordered list (conditional sections count). A declared writer source with no matching marker is the reverse failure.
 20. **Background parity:** Adjacent sections sharing the same `background` class are a validation error, not a warning.
+21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.

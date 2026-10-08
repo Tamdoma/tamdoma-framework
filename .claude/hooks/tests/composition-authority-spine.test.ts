@@ -96,7 +96,7 @@ describe('stage table', () => {
 
   test('owned stages are real, unowned stages are labelled stand-ins', () => {
     for (const s of stages.stages) {
-      if ([2, 3, 10].includes(s.n)) {
+      if ([2, 3, 5, 10].includes(s.n)) {
         expect(['recording', 'real']).toContain(s.mode);
       } else {
         expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
@@ -126,7 +126,7 @@ describe('stage 2: design-create-compositions recording', () => {
     expect(session.argv).toContain('medium');
     expect(session.argv).toContain('--allowedTools');
     expect(session.argv).toContain('Skill');
-    expect(session.cwd.endsWith('consumer-spine') || session.cwd.endsWith('consumer')).toBe(true);
+    expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
   });
 
   test('child transcript matches the skill model/effort pin', () => {

@@ -1,458 +1,1356 @@
 /**
- * composition spine test (plan D6, brief-5 + brief-6)
+ * composition-spine test (section-content-authority brief-4)
  *
- * Twelve-stage spine per design.md's stage table. This leaf owns stages 1, 2
- * and 4 and created this file; later leaves replace their labelled stand-ins.
+ * End-to-end spine replay for consumer-keyed page-data over the 12-stage
+ * page-content pipeline. The test owns stages 2 (composition), 3 (authority
+ * normalization), 5 (design-time function check) and 10 (page assembly);
+ * every other stage appears in the committed stages.json table as a labelled
+ * stand-in.
  *
- * Stage 1 (family-membership-resolver, REAL): replays the committed
- * page-planner recording under fixtures/composition-spine/recordings/
- * page-planner/. Asserts the recorded manifest's template unit carries the
- * complete SERVICE family member list (joined against the recorded writer
- * census: IA pageType=SERVICE rows), _batch-assignments names the family
- * unit, fit.txt shows batch-lane.ts fit accounted for it, and the unit's
- * content_files stay <= 3 while members >= 5 (members are not samples).
- *
- * Stage 2 (family-membership-resolver, REAL; brief-6): replays the committed
- * write-content recording under recordings/write-content/. Asserts the
- * recorded writer artifacts carry a real writer manifest (units[] with
- * unit_type/path/route and existing page files under artifacts/content/)
- * reproducing the committed census (5+ SERVICE members + decoy custom +
- * secondary), and that the planner recording's template members join into
- * the recorded writer manifest unit_ids — the planner consumed the writer's
- * real output, not a hand-written copy. Tier checks replay on every writer
- * dispatch (prep write-content + write-batch workers).
- *
- * Stage 4 (family-membership-resolver, REAL): runs the real
- * family-membership.ts check CLI on the recorded writer census
- * (recordings/write-content/artifacts/content/manifest.yaml +
- * live/secondary.txt) against the recorded composer output
- * (recordings/design-compose-batch/artifacts/compositions) and asserts
- * resolved families.service equals the recorded template pages[] member set.
- *
- * Tier-check replay: recomputes checkChildTier on each recorded composer
- * dispatch against its committed child transcript, expected pin from
- * meta.json (the model/effort the child actually ran).
- *
- * Stand-ins (stages 2-3, 5-12): minimal committed-fixture presence
- * assertions, each labelled with its owner leaf per design.md.
- *
- * Pure replay: no network, no claude spawn; stage 4 spawns the resolver CLI
- * (bun) which is a local script run.
+ * - stage 3 runs the real dev-build-astro normalizer over the recorded
+ *   stage-2 composition sections: authority unions, consumer IDs, per-edge
+ *   consumer counts, consumer-required and collision failures
+ * - stage 5 runs the real candidate-binding check (buildInventory +
+ *   checkBinding) over the recorded composition for every pages[] member,
+ *   plus in-test mutated-binding negative cases for each finding rule
+ * - stage 2 replays the committed 'claude -p' recording of a real
+ *   design-create-compositions run over the fixture family: dispatch,
+ *   child tier pin, session argv
+ * - stage 6 stand-in is script-backed: extract-template-family reruns over
+ *   the fixture writer markdown + recorded composition and must reproduce
+ *   the committed stage-10 page-data inputs byte-for-byte
+ * - stage 10 replays the committed 'claude -p' recording of a real
+ *   dev-assemble-batch run: output page joins each page-data entry by
+ *   consumer ID (data[<consumerId>]) and gates the conditional section
+ * - pure replay: no network, no claude spawn, writes only under os.tmpdir
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
-import * as yaml from 'js-yaml';
-import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
-import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { spawnSync } from 'child_process';
+import { test, expect, describe } from 'bun:test';
+import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
+import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
 
-const repoRoot = path.resolve(import.meta.dir, '../../..');
-const fixtureRoot = path.join(repoRoot, '.claude/hooks/tests/fixtures/composition-spine');
-const liveDir = path.join(fixtureRoot, 'live');
-const recRoot = path.join(fixtureRoot, 'recordings');
-const plannerRec = path.join(recRoot, 'page-planner');
-const composerRec = path.join(recRoot, 'design-compose-batch');
-const writerRec = path.join(recRoot, 'write-content');
-const writerManifestPath = path.join(writerRec, 'artifacts', 'content', 'manifest.yaml');
-const resolverScript = path.join(repoRoot, '.claude/skills/_shared/scripts/family-membership.ts');
+const { normalizeContentAuthority, consumerId } = contentAuthority as {
+  normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };
+  consumerId: (section: Record<string, unknown>, normalized: { kind: string; sources?: string[] }) => string;
+};
 
-const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;
-const SERVICE_FAMILY = 'service';
-
-interface ManifestUnit {
-  unit_id: string;
-  unit_type: string;
-  path?: string;
-  route?: string;
-  status?: string;
-  generated?: string;
-  members?: { unit_id: string; route: string; source_ref: string }[] | null;
-  content_files?: string[];
-}
-
-interface RecordedManifest {
-  blueprint: string;
-  units: ManifestUnit[];
-}
-
-interface Assignments {
-  batches: { batch_id: number; unit_ids: string[] }[];
-}
-
-interface Meta {
-  case: string;
+interface InventoryUnit {
+  id: string;
   kind: string;
-  capture_command: string[];
-  claude_version: string;
-  source_revision: string;
-  recorded_at_utc: string;
-  launch: { consumer: string; model: string; effort: string; skip_permissions: boolean };
-  expected_evidence: Record<string, unknown>;
-  child?: { model: string; effort: string };
-  tier_checks?: { model: string | null; effort: string | null; pass: boolean; failure: string | null }[];
+  source_ref: string;
+  localId?: string;
+  slug?: string;
+  text?: string;
+  href?: string;
+  src?: string;
+  cells?: string[];
+  caption?: boolean;
+  container?: string;
 }
 
-function readJson(file: string): Record<string, unknown> {
-  return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+interface Binding {
+  consumer_id?: string;
+  sources?: string[];
+  component?: string;
+  props?: Record<string, { ref?: string | string[]; literal?: unknown } | unknown>;
+  shown?: string[];
+  shared_with?: (string | Binding)[];
 }
 
-function readYaml<T>(file: string): T {
-  return yaml.load(fs.readFileSync(file, 'utf8')) as T;
+interface Finding {
+  page: string;
+  consumerId: string;
+  target: string;
+  rule: string;
+  producer: string;
 }
 
-// The census the live planner/composer consumed: the recorded writer
-// manifest's units[].
-function writerCensus(): ManifestUnit[] {
-  const manifest = readYaml<{ units?: ManifestUnit[] }>(writerManifestPath);
-  return manifest.units ?? [];
-}
+type ComponentPropSpec = { required?: boolean; shape?: string; tsType?: string | null; itemFields?: string[] };
+type ComponentProps = Record<string, ComponentPropSpec>;
 
-// SERVICE family membership per the committed IA the planner read: every
-// pageType=SERVICE row's slug.
-function iaServiceMembers(): string[] {
-  const ia = fs.readFileSync(path.join(liveDir, 'ia', 'ia.md'), 'utf8');
-  const ids: string[] = [];
-  for (const line of ia.split('\n')) {
-    const m = /\|\s*SERVICE\s*\|\s*SERVICE\s*\|/.test(line)
-      ? /\|\s*\/([a-z0-9-]+)\/\s*\|/.exec(line)
-      : null;
-    if (m) ids.push(m[1]);
-  }
-  return ids.sort();
-}
-
-function recordedServiceJson(): { templateType: string; pages: string[] } {
-  return readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json')) as unknown as {
-    templateType: string;
-    pages: string[];
+const { buildInventory, checkBinding, loadComponentProps } = candidateBinding as {
+  buildInventory: (normalizedSources: { id: string; markdown: string }[]) => {
+    sources: string[];
+    units: InventoryUnit[];
+    relations: { kind: string; from: string; to: string }[];
   };
+  checkBinding: (
+    binding: Binding,
+    inventory: { sources: string[]; units: InventoryUnit[]; relations: { kind: string; from: string; to: string }[] },
+    componentProps: Record<string, ComponentPropSpec>,
+    page: { slug: string; routes: string[] },
+    options: {
+      producer?: string;
+      siblings?: Binding[];
+      authority?: { consumerId?: string; component?: string; sources?: string[] };
+      assetRoot?: string;
+      assetExists?: (p: string) => boolean;
+    },
+  ) => Finding[];
+  loadComponentProps: (astroSource: string) => ComponentProps | null;
+};
+
+const ROOT = path.resolve(import.meta.dir, '..', '..');
+const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spine');
+const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
+const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
+const WRITER_DIR = path.join(FIXTURES, 'family', 'content', 'writer');
+const SERVICE_PAGES_DIR = path.join(WRITER_DIR, 'service-pages');
+const BINDING_PRODUCER = 'design-create-compositions';
+
+interface SessionJson {
+  argv: string[];
+  cwd: string;
+  session_id: string;
+  dispatches: {
+    skill: string;
+    handoff_path: string;
+    tool_use_id: string;
+    agent_id: string;
+    child_transcript_path: string;
+    dispatched_at: string;
+    stopped_at: string;
+  }[];
 }
 
-function metaErrors(dir: string): string[] {
-  const metaPath = path.join(dir, 'meta.json');
-  if (!fs.existsSync(metaPath)) return ['meta.json missing'];
-  const meta = readJson(metaPath) as unknown as Meta;
-  const errors: string[] = [];
-  if (!Array.isArray(meta.capture_command) || meta.capture_command.length === 0
-    || meta.capture_command.some((a) => typeof a !== 'string')) {
-    errors.push('capture_command must be a non-empty string array');
-  }
-  if (typeof meta.claude_version !== 'string' || meta.claude_version === '') {
-    errors.push('claude_version must be a non-empty string');
-  }
-  if (typeof meta.source_revision !== 'string' || !/^[0-9a-f]{40}$/.test(meta.source_revision)) {
-    errors.push('source_revision must be a full git sha');
-  }
-  if (typeof meta.recorded_at_utc !== 'string' || !ISO_UTC.test(meta.recorded_at_utc)) {
-    errors.push('recorded_at_utc must be an ISO UTC timestamp');
-  }
-  if (meta.launch?.skip_permissions !== false) errors.push('launch.skip_permissions must be false');
-  return errors;
+function readJson(abs: string): any {
+  return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
 }
 
-// ---------------------------------------------------------------------------
-// Recording health (meta contract, both recordings)
-// ---------------------------------------------------------------------------
+function loadSession(recDir: string): SessionJson {
+  return readJson(path.join(recDir, 'session.json')) as SessionJson;
+}
 
-test('recordings index lists the writer, planner and composer recordings', () => {
-  const index = readJson(path.join(recRoot, 'recordings.json'));
-  const names = ((index.recordings as { recording: string }[]) ?? []).map((r) => r.recording).sort();
-  expect(names).toEqual(['design-compose-batch', 'page-planner', 'write-content']);
-  for (const name of names) {
-    expect(fs.statSync(path.join(recRoot, name), { throwIfNoEntry: false })?.isDirectory()).toBe(true);
-    expect(metaErrors(path.join(recRoot, name)), name + ' meta.json').toEqual([]);
+function transcriptEntries(recDir: string): TranscriptEntry[] {
+  return fs.readFileSync(path.join(recDir, 'transcript-child.jsonl'), 'utf8')
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as TranscriptEntry);
+}
+
+function skillPin(skill: string): { model: string; effort: string } {
+  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+}
+
+function compositionSections(): Record<string, unknown>[] {
+  const composition = readJson(path.join(STAGE2, 'output', 'templates', 'service.json'));
+  return composition.contentArea.sections as Record<string, unknown>[];
+}
+
+// Stage-5 plumbing mirrors check-candidate-bindings.js: writer pages split on
+// <!-- section: id --> markers, the <!-- METADATA --> tail and content before
+// the first marker excluded; a page's inventory covers every writer source in
+// the file; routes = writer frontmatter routes + member slug.
+const SECTION_START = /^<!-- section: ([a-z0-9-]+) -->$/;
+const SECTION_END = /^<!-- \/section -->$/;
+const METADATA_BOUNDARY = '<!-- METADATA -->';
+
+function walkMarkdown(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkMarkdown(full));
+    else if (entry.isFile() && entry.name.endsWith('.md')) out.push(full);
   }
-});
+  return out;
+}
 
-// ---------------------------------------------------------------------------
-// Stage 1: planner handoff (family-membership-resolver) -- real replay
-// ---------------------------------------------------------------------------
-
-test('stage 1: recorded planner manifest carries the complete family members list', () => {
-  const manifest = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'));
-  const templateUnits = manifest.units.filter((u) => u.unit_type === 'template');
-  expect(templateUnits.length).toBeGreaterThan(0);
-
-  const family = templateUnits.find((u) => u.unit_id === SERVICE_FAMILY);
-  expect(family, 'no service template unit in recorded manifest').toBeDefined();
-
-  const memberIds = (family!.members ?? []).map((m) => m.unit_id).sort();
-  const expected = iaServiceMembers();
-  expect(memberIds, 'manifest members vs IA SERVICE census').toEqual(expected);
-  expect(memberIds.length).toBeGreaterThanOrEqual(5);
-
-  const censusIds = new Set(writerCensus().map((u) => u.unit_id));
-  for (const id of memberIds) {
-    expect(censusIds.has(id), 'member ' + id + ' missing from writer census').toBe(true);
+function writerPageSections(slug: string): Map<string, string> {
+  const source = fs.readFileSync(path.join(SERVICE_PAGES_DIR, slug + '.md'), 'utf8').replace(/\r\n/g, '\n');
+  const body = source.replace(/^---\n[\s\S]*?\n---\n/, '').split(METADATA_BOUNDARY)[0];
+  const sections = new Map<string, string>();
+  let currentId: string | null = null;
+  let buffer: string[] = [];
+  const flush = (): void => {
+    if (currentId !== null) sections.set(currentId, buffer.join('\n'));
+    buffer = [];
+  };
+  for (const line of body.split('\n')) {
+    const trimmed = line.trim();
+    const start = trimmed.match(SECTION_START);
+    if (start) {
+      flush();
+      currentId = start[1] as string;
+      continue;
+    }
+    if (SECTION_END.test(trimmed)) {
+      flush();
+      currentId = null;
+      continue;
+    }
+    if (currentId !== null) buffer.push(line);
   }
+  flush();
+  return sections;
+}
 
-  // Members are the full family, not the shape sample: content_files stays
-  // the 2-3 sample list while members covers the census.
-  expect(family!.content_files!.length).toBeLessThanOrEqual(3);
-  expect(memberIds.length).toBeGreaterThan(family!.content_files!.length);
+function writerPageRoute(slug: string): string | undefined {
+  const file = path.join(SERVICE_PAGES_DIR, slug + '.md');
+  if (!fs.existsSync(file)) return undefined;
+  const fm = extractFrontmatter(fs.readFileSync(file, 'utf8')) as { route?: string };
+  return typeof fm.route === 'string' && fm.route.length > 0 ? fm.route : undefined;
+}
 
-  for (const m of family!.members!) {
-    expect(typeof m.route === 'string' && m.route.startsWith('/'), 'member ' + m.unit_id + ' route').toBe(true);
-    expect(typeof m.source_ref === 'string' && m.source_ref !== '', 'member ' + m.unit_id + ' source_ref').toBe(true);
-  }
+// Mirrors check-candidate-bindings.js iaRoutes: site-tree routes from the
+// fixture architecture.md join writer frontmatter routes as the known set.
+const IA_PATH = path.join(FIXTURES, 'family', 'ia', 'architecture.md');
+function iaRoutes(iaPath: string): string[] {
+  if (!fs.existsSync(iaPath)) return [];
+  const source = fs.readFileSync(iaPath, 'utf8');
+  const out = new Set<string>();
+  for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
+  for (const match of source.matchAll(/(?<![\w.])\/(?=[|\s])/g)) out.add('/');
+  return [...out];
+}
 
-  for (const u of manifest.units.filter((x) => x.unit_type === 'custom')) {
-    expect(u.members === null, 'custom unit ' + u.unit_id + ' must carry members: null').toBe(true);
-  }
-});
-
-test('stage 1: published batch assignments carry the family unit and fit accounted for it', () => {
-  const assignments = readYaml<Assignments>(path.join(plannerRec, 'artifacts', '_batch-assignments.yaml'));
-  const assigned = assignments.batches.flatMap((b) => b.unit_ids);
-  expect(assigned).toContain(SERVICE_FAMILY);
-
-  const manifest = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'));
-  const unitIds = manifest.units.map((u) => u.unit_id);
-  for (const id of unitIds) {
-    expect(assigned, 'unit ' + id + ' unassigned').toContain(id);
-  }
-
-  const fit = fs.readFileSync(path.join(plannerRec, 'fit.txt'), 'utf8');
-  expect(fit).not.toMatch(/reason=\S+/);
-  expect(fit).toMatch(/batch=\S+ pages=\d+ size=\d+/);
-});
-
-// ---------------------------------------------------------------------------
-// Stage 2: real writer output the planner consumed -- real replay (brief-6)
-// ---------------------------------------------------------------------------
-
-test('stage 2: recorded writer artifacts are a real writer manifest covering the census', () => {
-  expect(fs.existsSync(writerManifestPath), 'recorded writer manifest.yaml').toBe(true);
-  expect(fs.existsSync(path.join(writerRec, 'artifacts', 'unit-specs', '_batch-assignments.yaml')),
-    'recorded writer _batch-assignments.yaml').toBe(true);
-
-  const manifest = readYaml<{ units?: ManifestUnit[] }>(writerManifestPath);
-  const units = manifest.units ?? [];
-  expect(units.length).toBeGreaterThanOrEqual(7);
-
-  const contentRoot = path.join(writerRec, 'artifacts', 'content');
-  const unitIds = units.map((u) => u.unit_id);
-  for (const u of units) {
-    expect(typeof u.unit_type === 'string' && u.unit_type !== '', 'unit ' + u.unit_id + ' unit_type').toBe(true);
-    expect(typeof u.path === 'string' && u.path !== '', 'unit ' + u.unit_id + ' path').toBe(true);
-    expect(typeof u.route === 'string' && u.route.startsWith('/'), 'unit ' + u.unit_id + ' route').toBe(true);
-    expect(fs.existsSync(path.join(contentRoot, u.path!)), 'unit ' + u.unit_id + ' page file ' + u.path).toBe(true);
-  }
-
-  // The writer reproduced the committed census: every IA SERVICE row plus the
-  // decoy custom (writer page_type collides with a family type) and the
-  // secondary unit.
-  const serviceIds = units.filter((u) => u.unit_type === 'service-page').map((u) => u.unit_id).sort();
-  expect(serviceIds, 'writer service units vs IA SERVICE census').toEqual(iaServiceMembers());
-  expect(serviceIds.length).toBeGreaterThanOrEqual(5);
-  expect(unitIds).toContain('about');
-  expect(unitIds).toContain('privacy');
-
-  // Join rule per brief-6 AC4: every member the planner published for the
-  // family unit exists as a unit_id in the recorded writer manifest.
-  const plannerManifest = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'));
-  const family = plannerManifest.units.find((u) => u.unit_id === SERVICE_FAMILY)!;
-  const censusIdSet = new Set(unitIds);
-  for (const m of family.members!) {
-    expect(censusIdSet.has(m.unit_id), 'planner member ' + m.unit_id + ' absent from writer manifest').toBe(true);
-  }
-  // Route agreement: planner member routes resolve against writer routes.
-  const routes = new Map(units.map((u) => [u.unit_id, u.route]));
-  for (const m of family.members!) {
-    expect(routes.get(m.unit_id), 'planner member ' + m.unit_id + ' route').toBe(m.route);
-  }
-});
-
-// ---------------------------------------------------------------------------
-// Stages 3, 5-12: labelled stand-ins (minimal committed-fixture presence)
-// ---------------------------------------------------------------------------
-
-const STAND_INS: { stage: number; owner: string; label: string; assert: () => void }[] = [
-  {
-    stage: 3,
-    owner: 'section-content-authority',
-    label: 'stage 3 stand-in: authority normalizer fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy', 'compositions', 'custom', 'about.json'))).toBe(true);
-    },
-  },
-  {
-    stage: 5,
-    owner: 'candidate-binding-check',
-    label: 'stage 5 stand-in: design-time function check fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy', 'compositions', 'templates', SERVICE_FAMILY + '.json'))).toBe(true);
-    },
-  },
-  {
-    stage: 6,
-    owner: 'agent-content-extraction',
-    label: 'stage 6 stand-in: extraction output fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
-    },
-  },
-  {
-    stage: 7,
-    owner: 'agent-content-extraction (candidate-binding-check contract)',
-    label: 'stage 7 stand-in: post-extraction function check fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
-    },
-  },
-  {
-    stage: 8,
-    owner: 'hero-role-fields',
-    label: 'stage 8 stand-in: hero checks fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 9,
-    owner: 'action-function-checks',
-    label: 'stage 9 stand-in: action function checks fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 10,
-    owner: 'section-content-authority',
-    label: 'stage 10 stand-in: assembly output fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 11,
-    owner: 'agent-content-extraction',
-    label: 'stage 11 stand-in: fixture Astro build fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 12,
-    owner: 'agent-content-extraction',
-    label: 'stage 12 stand-in: rendered typed-payload coverage fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
+const KNOWN_ROUTES: string[] = [
+  ...walkMarkdown(WRITER_DIR)
+    .map((file) => (extractFrontmatter(fs.readFileSync(file, 'utf8')) as { route?: string }).route)
+    .filter((route): route is string => typeof route === 'string' && route.length > 0),
+  ...iaRoutes(IA_PATH),
 ];
 
-for (const s of STAND_INS) {
-  test(s.label + ' [stand-in; owner: ' + s.owner + ']', () => {
-    s.assert();
-  });
+function pageArg(slug: string): { slug: string; routes: string[] } {
+  const routes = [...KNOWN_ROUTES, slug];
+  const own = writerPageRoute(slug);
+  if (own !== undefined) routes.push(own);
+  return { slug, routes };
 }
 
-// ---------------------------------------------------------------------------
-// Stage 4: family resolver + complete assignment check (real CLI run)
-// ---------------------------------------------------------------------------
-
-test('stage 4: resolver on the recorded writer census resolves the recorded pages[] set', () => {
-  const compositions = path.join(composerRec, 'artifacts', 'compositions');
-  expect(fs.existsSync(compositions), 'recorded composer compositions dir').toBe(true);
-
-  const proc = Bun.spawnSync([
-    'bun', resolverScript, 'check',
-    '--compositions', compositions,
-    '--writer-manifest', writerManifestPath,
-    '--secondary', path.join(liveDir, 'secondary.txt'),
-  ], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
-  const stdout = proc.stdout.toString();
-  expect(proc.exitCode, 'family-membership check failed: ' + stdout + proc.stderr.toString()).toBe(0);
-
-  const out = JSON.parse(stdout) as { families: Record<string, string[]>; custom: string[]; secondary: string[] };
-  const recordedPages = [...recordedServiceJson().pages].sort();
-  const plannerMembers = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'))
-    .units.find((u) => u.unit_id === SERVICE_FAMILY)!
-    .members!.map((m) => m.unit_id).sort();
-
-  expect(out.families[SERVICE_FAMILY], 'resolved family vs recorded pages[]').toEqual(recordedPages);
-  expect(recordedPages, 'recorded pages[] vs planner members').toEqual(plannerMembers);
-  expect(out.custom).toEqual(['about']);
-  expect(out.secondary).toEqual(['privacy']);
-});
-
-// ---------------------------------------------------------------------------
-// Composer child tier check (replayed on committed transcripts)
-// ---------------------------------------------------------------------------
-
-test('writer recording: checkChildTier passes on every recorded dispatch', () => {
-  const meta = readJson(path.join(writerRec, 'meta.json')) as unknown as Meta;
-  const expected = meta.child;
-  expect(expected && typeof expected.model === 'string' && typeof expected.effort === 'string',
-    'writer meta.child must record the observed model+effort').toBe(true);
-
-  // dispatch-N dirs carry the write-batch workers; the prep dispatch's
-  // session.json sits at the recording root.
-  const dispatchDirs = fs.readdirSync(writerRec)
-    .filter((name) => /^dispatch-\d+$/.test(name))
-    .sort();
-  expect(dispatchDirs.length).toBeGreaterThan(0);
-  expect(dispatchDirs.length).toBe((meta.tier_checks?.length ?? 0) - 1);
-
-  const sessions = [
-    path.join(writerRec, 'session.json'),
-    ...dispatchDirs.map((d) => path.join(writerRec, d, 'session.json')),
-  ];
-  for (const [i, sessionPath] of sessions.entries()) {
-    const stored = readJson(sessionPath) as { dispatch: SkillDispatchRecord };
-    const dir = path.dirname(sessionPath);
-    const transcriptPath = path.join(dir, 'transcript.jsonl');
-    const entries = fs.readFileSync(transcriptPath, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as TranscriptEntry);
-    const assistant = entries.filter((e) => e.type === 'assistant');
-    expect(assistant.length, sessionPath + ' assistant entries').toBeGreaterThan(0);
-
-    const result = checkChildTier(
-      { ...stored.dispatch, child_transcript_path: transcriptPath },
-      { path: transcriptPath, entries },
-      { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
-    );
-    expect(result, sessionPath + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
-    expect(meta.tier_checks![i]!.pass).toBe(true);
+// The fixture component library ships real stub .astro components whose
+// frontmatter Props interfaces are the contract the check validates against —
+// the same files the Gate 12 CLI resolves through _component-map.json.
+const FAMILY_DIR = path.join(FIXTURES, 'family');
+const COMPONENT_MAP_PATH = path.join(FAMILY_DIR, 'component-library', '_component-map.json');
+const COMPONENT_PROPS: Record<string, ComponentProps> = (() => {
+  const map = readJson(COMPONENT_MAP_PATH) as { components: Record<string, { astroComponent?: string }> };
+  const props: Record<string, ComponentProps> = {};
+  for (const [id, entry] of Object.entries(map.components)) {
+    if (typeof entry.astroComponent !== 'string') continue;
+    const file = path.join(path.dirname(COMPONENT_MAP_PATH), entry.astroComponent);
+    const loaded = fs.existsSync(file) ? loadComponentProps(fs.readFileSync(file, 'utf8')) : null;
+    props[id] = loaded ?? {};
   }
+  return props;
+})();
+
+function sectionConsumerId(section: Record<string, unknown>): string {
+  return consumerId(section, normalizeContentAuthority(section) as { kind: string; sources?: string[] });
+}
+
+function sectionBinding(section: Record<string, unknown>): Binding | undefined {
+  const binding = section.binding;
+  return binding && typeof binding === 'object' && !Array.isArray(binding) ? (binding as Binding) : undefined;
+}
+
+function sectionActiveOnPage(section: Record<string, unknown>, pageSections: Map<string, string>): boolean {
+  const normalized = normalizeContentAuthority(section) as { kind: string; sources?: string[] };
+  if (normalized.kind !== 'writer') return true;
+  if (section.conditional !== true) return true;
+  return (normalized.sources as string[]).some((source) => pageSections.has(source));
+}
+
+// Mirrors check-candidate-bindings.js: siblings come from active sections
+// sharing normalized writer sources (never self-reported shared_with), and
+// every section passes its normalized authority (expected consumer, component
+// and ordered sources) plus the family dir as the media asset root.
+function checkPage(
+  slug: string,
+  options?: { sections?: Record<string, unknown>[]; pageSections?: Map<string, string> },
+): Finding[] {
+  const sections = options?.sections ?? compositionSections();
+  const pageSections = options?.pageSections ?? writerPageSections(slug);
+  const inventory = buildInventory(
+    [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown })),
+  );
+  const active = sections
+    .filter((section) => sectionActiveOnPage(section, pageSections))
+    .map((section) => {
+      let normalized: { kind: string; sources?: string[] } | null = null;
+      let consumer = 'unknown';
+      try {
+        normalized = normalizeContentAuthority(section) as { kind: string; sources?: string[] };
+        consumer = consumerId(section, normalized);
+      } catch { /* normalized stays null; consumer falls back to 'unknown' */ }
+      return { section, normalized, consumer, binding: sectionBinding(section) };
+    });
+  const findings: Finding[] = [];
+  for (const entry of active) {
+    const binding = entry.binding;
+    const consumer = binding?.consumer_id ?? entry.consumer;
+    if (!binding) {
+      findings.push({
+        page: slug,
+        consumerId: consumer,
+        target: typeof entry.section.component === 'string' ? entry.section.component : 'section',
+        rule: 'binding-missing',
+        producer: BINDING_PRODUCER,
+      });
+      continue;
+    }
+    const siblings = active
+      .filter((other) =>
+        other !== entry &&
+        entry.normalized !== null && entry.normalized.kind === 'writer' &&
+        other.normalized !== null && other.normalized.kind === 'writer' &&
+        (entry.normalized.sources as string[]).some((source) =>
+          (other.normalized as { sources: string[] }).sources.includes(source)))
+      .map((other) => other.binding)
+      .filter((other): other is Binding => other !== undefined);
+    findings.push(...checkBinding(
+      binding,
+      inventory,
+      COMPONENT_PROPS[binding.component ?? ''] ?? {},
+      pageArg(slug),
+      {
+        producer: BINDING_PRODUCER,
+        siblings,
+        authority: {
+          consumerId: entry.consumer,
+          component: typeof entry.section.component === 'string' ? entry.section.component : undefined,
+          sources: entry.normalized && entry.normalized.kind === 'writer'
+            ? entry.normalized.sources as string[]
+            : [],
+        },
+        assetRoot: FAMILY_DIR,
+      },
+    ));
+  }
+  return findings;
+}
+
+function withSection(
+  sections: Record<string, unknown>[],
+  consumer: string,
+  mutate: (section: Record<string, unknown>) => Record<string, unknown>,
+): Record<string, unknown>[] {
+  return sections.map((section) => (sectionConsumerId(section) === consumer ? mutate(section) : section));
+}
+
+function mutatedSection(
+  section: Record<string, unknown>,
+  props: Record<string, unknown>,
+): Record<string, unknown> {
+  return { ...section, binding: { ...(section.binding as Binding), props } };
+}
+
+function hasFinding(findings: Finding[], match: Partial<Finding>): boolean {
+  return findings.some((finding) =>
+    (match.page === undefined || finding.page === match.page) &&
+    (match.consumerId === undefined || finding.consumerId === match.consumerId) &&
+    (match.rule === undefined || finding.rule === match.rule) &&
+    (match.target === undefined || finding.target === match.target));
+}
+
+// Labelled stand-in coverage for the stages this test does not own (plan
+// criterion 5): stages.json names every pipeline stage, its mode and its
+// provenance. Stages 2, 3 and 10 are the asserted surfaces.
+describe('stage table', () => {
+  const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
+    pipeline: string;
+    stages: { n: number; name: string; mode: string; provenance: string }[];
+  };
+
+  test('lists all 12 stages exactly once', () => {
+    expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  test('owned stages are real, unowned stages are labelled stand-ins', () => {
+    for (const s of stages.stages) {
+      if ([2, 3, 5, 10].includes(s.n)) {
+        expect(['recording', 'real']).toContain(s.mode);
+      } else {
+        expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
+      }
+      expect(typeof s.name).toBe('string');
+      expect(s.name.length).toBeGreaterThan(0);
+      expect(typeof s.provenance).toBe('string');
+      expect(s.provenance.length).toBeGreaterThan(0);
+    }
+  });
 });
 
-test('composer recording: checkChildTier passes on every recorded dispatch', () => {
-  const meta = readJson(path.join(composerRec, 'meta.json')) as unknown as Meta;
-  const expected = meta.child;
-  expect(expected && typeof expected.model === 'string' && typeof expected.effort === 'string',
-    'meta.child must record the observed model+effort').toBe(true);
+// Stage 2 (composition) replay: one real design-create-compositions session
+// recorded over the fixture family.
+describe('stage 2: design-create-compositions recording', () => {
+  const session = loadSession(STAGE2);
 
-  const dispatchDirs = fs.readdirSync(composerRec)
-    .filter((name) => /^dispatch-\d+$/.test(name))
-    .sort();
-  expect(dispatchDirs.length).toBeGreaterThan(0);
-  expect(dispatchDirs.length).toBe(meta.tier_checks?.length ?? 0);
+  test('records exactly one design-create-compositions dispatch', () => {
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe('design-create-compositions');
+    expect(fs.existsSync(path.join(STAGE2, 'handoff.json'))).toBe(true);
+    expect(readJson(path.join(STAGE2, 'handoff.json')).$schema).toBe('handoff-v1');
+  });
 
-  for (const [i, name] of dispatchDirs.entries()) {
-    const dir = path.join(composerRec, name);
-    const stored = readJson(path.join(dir, 'session.json')) as {
-      dispatch: SkillDispatchRecord;
+  test('parent launch used the recorded model/effort with Skill allowlist', () => {
+    expect(session.argv).toContain('claude-sonnet-5-5');
+    expect(session.argv).toContain('medium');
+    expect(session.argv).toContain('--allowedTools');
+    expect(session.argv).toContain('Skill');
+    expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
+  });
+
+  test('child transcript matches the skill model/effort pin', () => {
+    const tier = checkChildTier(
+      session.dispatches[0],
+      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE2) },
+      skillPin('design-create-compositions'),
+    );
+    expect(tier.pass).toBe(true);
+  });
+
+  test('produced composition is template-composition-v1 service', () => {
+    const composition = readJson(path.join(STAGE2, 'output', 'templates', 'service.json'));
+    expect(composition.$schema).toBe('template-composition-v1');
+    expect(composition.templateType).toBe('service');
+    expect(composition.pages).toEqual(['plumbing', 'drain-cleaning']);
+  });
+
+  test('every recorded section carries a contract-shaped binding', () => {
+    const sections = compositionSections();
+    for (const section of sections) {
+      const binding = sectionBinding(section);
+      expect(binding, 'section missing binding: ' + JSON.stringify(section)).toBeDefined();
+      const normalized = normalizeContentAuthority(section) as { kind: string; sources?: string[] };
+      expect(binding?.consumer_id).toBe(sectionConsumerId(section));
+      expect(binding?.sources).toEqual(normalized.kind === 'writer' ? normalized.sources : []);
+      expect(binding?.component).toBe(section.component);
+      expect(Array.isArray(binding?.shown)).toBe(true);
+      // One props key per real rendered prop — no phantom source-claim props.
+      const componentProps = COMPONENT_PROPS[typeof section.component === 'string' ? section.component : ''] ?? {};
+      expect(Object.keys(componentProps).length, 'component props missing for ' + String(section.component))
+        .toBeGreaterThan(0);
+      for (const prop of Object.keys(binding?.props ?? {})) {
+        expect(componentProps, 'phantom binding prop: ' + prop).toHaveProperty(prop);
+      }
+      const sources = new Set(binding?.sources ?? []);
+      for (const value of Object.values(binding?.props ?? {})) {
+        const isRef = !!value && typeof value === 'object' && (
+          typeof (value as { ref?: unknown }).ref === 'string' ||
+          (Array.isArray((value as { ref?: unknown }).ref) &&
+            (value as { ref: unknown[] }).ref.every((entry) => typeof entry === 'string')));
+        const isLiteral = !!value && typeof value === 'object' &&
+          Object.prototype.hasOwnProperty.call(value, 'literal');
+        expect(isRef || isLiteral).toBe(true);
+        if (isRef) {
+          const refs = (value as { ref: string | string[] }).ref;
+          for (const ref of Array.isArray(refs) ? refs : [refs]) {
+            expect(sources.has(ref.split('#')[0])).toBe(true);
+          }
+        }
+      }
+    }
+    // Multi-source sections consume their sources through an ordered ref list
+    // on a real prop.
+    const serviceBody = sections.find((s) => sectionConsumerId(s) === 'service-body');
+    const bodyProps = (serviceBody?.binding as Binding | undefined)?.props ?? {};
+    expect(bodyProps.blocks).toEqual({ ref: ['intro', 'detail'] });
+  });
+
+  test('recorded vocabulary manifest is keyed by consumer IDs', () => {
+    const manifest = readJson(path.join(STAGE2, 'output', '_vocabulary-manifest.json')) as {
+      sections: Record<string, { canonicalDataKey?: string; source?: string }>;
     };
-    const dispatch = stored.dispatch;
-    const transcriptPath = path.join(dir, 'transcript.jsonl');
-    const entries = fs.readFileSync(transcriptPath, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as TranscriptEntry);
-    const assistant = entries.filter((e) => e.type === 'assistant');
-    expect(assistant.length, name + ' assistant entries').toBeGreaterThan(0);
-
-    const result = checkChildTier(
-      { ...dispatch, child_transcript_path: transcriptPath },
-      { path: transcriptPath, entries },
-      { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
+    const sections = compositionSections();
+    const expected = sections.map((s) =>
+      consumerId(s, normalizeContentAuthority(s) as { kind: string; sources?: string[] }),
     );
-    expect(result, name + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
-    expect(meta.tier_checks![i]!.pass).toBe(true);
-  }
+    for (const id of expected) {
+      expect(manifest.sections[id]?.canonicalDataKey).toBe(id);
+    }
+    // No row may be keyed by a bare listed source of a multi-source or props-only section.
+    const bareSources = new Set(
+      sections.flatMap((s) => {
+        const n = normalizeContentAuthority(s);
+        return n.kind === 'writer' && (n.sources as string[]).length > 1
+          ? (n.sources as string[])
+          : [];
+      }),
+    );
+    for (const key of Object.keys(manifest.sections)) {
+      expect(bareSources.has(key)).toBe(false);
+    }
+  });
+});
+
+// Stage 3 (authority normalization): real normalizer over the recorded
+// composition sections.
+describe('stage 3: content-authority normalization', () => {
+  const sections = compositionSections();
+  const normalized = sections.map((s) => normalizeContentAuthority(s));
+  const consumers = sections.map((s, i) => consumerId(s, normalized[i]));
+
+  test('authority unions match the four declaration forms', () => {
+    expect(normalized).toEqual([
+      { kind: 'writer', sources: ['intro', 'detail'] },
+      { kind: 'props-only' },
+      { kind: 'writer', sources: ['extras', 'promise'] },
+      { kind: 'writer', sources: ['cta'] },
+    ]);
+  });
+
+  test('every section resolves a unique consumer ID', () => {
+    expect(consumers).toEqual(['service-body', 'trust-stats', 'service-extras', 'cta']);
+    expect(new Set(consumers).size).toBe(consumers.length);
+  });
+
+  test('per-edge consumer counts: writer edges 2+0+2+1, props-only edge zero', () => {
+    const edgeCounts = sections.map((s, i) => {
+      const n = normalized[i];
+      return n.kind === 'writer' ? (n.sources as string[]).length : 0;
+    });
+    expect(edgeCounts).toEqual([2, 0, 2, 1]);
+  });
+
+  test('conditional combined section carries conditional: true', () => {
+    const conditional = sections.filter((s) => s.conditional === true);
+    expect(conditional.length).toBe(1);
+    expect(consumerId(conditional[0], normalized[2])).toBe('service-extras');
+  });
+
+  test('multi-source and props-only sections require an explicit consumer', () => {
+    const codeOf = (fn: () => unknown): string | undefined => {
+      try { fn(); } catch (error) { return (error as { code?: string }).code; }
+      return undefined;
+    };
+    const multiSource = { order: 9, content_mapping: ['a', 'b'] };
+    const propsOnly = { order: 10, content_mapping: 'props' };
+    expect(codeOf(() => consumerId(multiSource, normalizeContentAuthority(multiSource)))).toBe('CONSUMER_ID_REQUIRED');
+    expect(codeOf(() => consumerId(propsOnly, normalizeContentAuthority(propsOnly)))).toBe('CONSUMER_ID_REQUIRED');
+  });
+
+  test('duplicate consumer across sections is detectable', () => {
+    const first = { order: 11, content_mapping: 'x', consumer: 'dup' };
+    const second = { order: 12, content_mapping: 'y', consumer: 'dup' };
+    const ids = [
+      consumerId(first, normalizeContentAuthority(first)),
+      consumerId(second, normalizeContentAuthority(second)),
+    ];
+    expect(new Set(ids).size).toBeLessThan(ids.length);
+  });
+});
+
+// Stage 5 (design-time function check): buildInventory + checkBinding over
+// the recorded composition for every pages[] member, plus mutated-binding
+// negative cases covering each finding rule. Call shape mirrors
+// check-candidate-bindings.js (Gate 12): per-page inventory over all writer
+// sources, siblings filtered by shared_with, fixture componentProps literal.
+describe('stage 5: candidate-binding function check', () => {
+  const PAGES = ['plumbing', 'drain-cleaning'];
+
+  test('unmodified recording produces zero findings on every member page', () => {
+    for (const slug of PAGES) {
+      const findings = checkPage(slug);
+      expect(findings, JSON.stringify(findings)).toEqual([]);
+    }
+  });
+
+  test('crossed gallery captions fail their source image relationships', () => {
+    const inventory = buildInventory([{ id: 'gallery', markdown:
+      '![First](/public/first.png)\n*First caption*\n![Second](/public/second.png)\n*Second caption*' }]);
+    const binding: Binding = {
+      consumer_id: 'gallery', sources: ['gallery'], component: 'Gallery',
+      props: {
+        image1: { ref: 'gallery#image-ref-1' }, caption1: { ref: 'gallery#paragraph-2' },
+        image2: { ref: 'gallery#image-ref-2' }, caption2: { ref: 'gallery#paragraph-1' },
+      }, shown: ['image1', 'caption1', 'image2', 'caption2'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+  });
+
+  test('dropping a price row leaves its units unbound', () => {
+    const inventory = buildInventory([{ id: 'prices', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: { header: { ref: 'prices#table-row-1' }, first: { ref: 'prices#table-row-2' } },
+      shown: ['header', 'first'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'unbound-unit' && finding.target === 'prices#table-row-3')).toBe(true);
+  });
+
+  test('crossed service/price claims across props fail broken-relation', () => {
+    const inventory = buildInventory([{ id: 'pricing', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'pricing', sources: ['pricing'], component: 'Prices',
+      props: {
+        svc1: { ref: 'pricing#table-row-2.service' },
+        price1: { ref: 'pricing#table-row-3.price' },
+        svc2: { ref: 'pricing#table-row-3.service' },
+        price2: { ref: 'pricing#table-row-2.price' },
+      },
+      shown: ['svc1', 'price1', 'svc2', 'price2'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'pricing#table-row-3.price')).toBe(true);
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'pricing#table-row-2.price')).toBe(true);
+  });
+
+  test('crossed full-row claims cannot hide behind the first claiming prop', () => {
+    const inventory = buildInventory([{ id: 'prices', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const props: ComponentProps = loadComponentProps(
+      'interface Props { header:string; service1:string; price1:string; service2:string; price2:string; }',
+    ) as ComponentProps;
+    const crossed: Binding = {
+      consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: {
+        header: { ref: 'prices#table-row-1' },
+        service1: { ref: 'prices#table-row-2' }, price1: { ref: 'prices#table-row-3' },
+        service2: { ref: 'prices#table-row-3' }, price2: { ref: 'prices#table-row-2' },
+      }, shown: ['service1', 'price1', 'service2', 'price2'],
+    };
+    expect(checkBinding(crossed, inventory, props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    const paired: Binding = { ...crossed, props: {
+      header: { ref: 'prices#table-row-1' },
+      service1: { ref: 'prices#table-row-2.service' }, price1: { ref: 'prices#table-row-2.price' },
+      service2: { ref: 'prices#table-row-3.service' }, price2: { ref: 'prices#table-row-3.price' },
+    } };
+    expect(checkBinding(paired, inventory, props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('separate unnumbered price destinations cannot certify pairing', () => {
+    const inventory = buildInventory([{ id: 'prices', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: {
+        header: { ref: 'prices#table-row-1' },
+        repair: { ref: 'prices#table-row-2.service' }, repairPrice: { ref: 'prices#table-row-3.price' },
+        replace: { ref: 'prices#table-row-3.service' }, replacePrice: { ref: 'prices#table-row-2.price' },
+      }, shown: ['repair', 'repairPrice', 'replace', 'replacePrice'],
+    };
+    expect(checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    expect(checkBinding({ consumer_id: 'prices', sources: ['prices'], component: 'Prices',
+      props: { table: { ref: 'prices' } }, shown: ['table'] }, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('separate step props without declared positions cannot certify order', () => {
+    const inventory = buildInventory([{ id: 'steps', markdown: '1. Isolate power\n2. Replace fuse' }]);
+    const props: ComponentProps = loadComponentProps('interface Props { first:string; second:string; }') as ComponentProps;
+    const reversed: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { first: { ref: 'steps#ordered-step-2' }, second: { ref: 'steps#ordered-step-1' } },
+      shown: ['first', 'second'],
+    };
+    expect(checkBinding(reversed, inventory, props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    const ordered: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { steps: { ref: ['steps#ordered-step-1', 'steps#ordered-step-2'] } }, shown: ['steps'],
+    };
+    expect(checkBinding(ordered, inventory, { steps: { shape: 'array' } }, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('matching service/price prop suffixes pass', () => {
+    const inventory = buildInventory([{ id: 'pricing', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'pricing', sources: ['pricing'], component: 'Prices',
+      props: {
+        header: { ref: 'pricing#table-row-1' },
+        svc1: { ref: 'pricing#table-row-2.service' },
+        price1: { ref: 'pricing#table-row-2.price' },
+        svc2: { ref: 'pricing#table-row-3.service' },
+        price2: { ref: 'pricing#table-row-3.price' },
+      },
+      shown: ['header', 'svc1', 'price1', 'svc2', 'price2'],
+    };
+    expect(checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('reversed ordered steps fail broken-relation', () => {
+    const inventory = buildInventory([{ id: 'steps', markdown:
+      '1. Open the valve\n2. Tighten the joint\n3. Test the line' }]);
+    // Distinct suffixed props claiming steps out of document order.
+    const reversedProps: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: {
+        step1: { ref: 'steps#ordered-step-2' },
+        step2: { ref: 'steps#ordered-step-1' },
+        step3: { ref: 'steps#ordered-step-3' },
+      },
+      shown: ['step1', 'step2', 'step3'],
+    };
+    const reversedFindings: Finding[] = checkBinding(reversedProps, inventory, {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(reversedFindings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'steps#ordered-step-1')).toBe(true);
+    // A single prop consuming a ref list in reversed order.
+    const reversedList: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { steps: { ref: ['steps#ordered-step-3', 'steps#ordered-step-2', 'steps#ordered-step-1'] } },
+      shown: ['steps'],
+    };
+    const listFindings: Finding[] = checkBinding(reversedList, inventory, {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(listFindings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'steps#ordered-step-2')).toBe(true);
+    // Document order passes clean.
+    const ordered: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { steps: { ref: ['steps#ordered-step-1', 'steps#ordered-step-2', 'steps#ordered-step-3'] } },
+      shown: ['steps'],
+    };
+    expect(checkBinding(ordered, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('a link CTA target without its label fails', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaHref: { literal: '/contact/' } }, shown: ['ctaHref'],
+    };
+    const findings: Finding[] = checkBinding(binding, buildInventory([]),
+      { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'blank-shown', consumerId: 'cta', target: 'ctaText' })).toBe(true);
+  });
+
+  test('negative: a dropped bound unit reports unbound-unit naming page and consumer', () => {
+    const sections = withSection(compositionSections(), 'service-body', (section) => {
+      const binding = section.binding as Binding;
+      const kept = Object.fromEntries(
+        Object.entries(binding.props ?? {}).flatMap(([prop, value]) => {
+          const ref = (value as { ref?: string | string[] }).ref;
+          const refs = Array.isArray(ref) ? ref : typeof ref === 'string' ? [ref] : [];
+          const remaining = refs.filter((entry) => !entry.split('#')[0].includes('detail'));
+          if (refs.length === remaining.length) return [[prop, value]];
+          if (remaining.length === 0) return [];
+          return [[prop, { ref: remaining.length === 1 ? remaining[0] : remaining }]];
+        }),
+      );
+      return mutatedSection(section, kept);
+    });
+    const findings = checkPage('plumbing', { sections });
+    expect(findings.some((f) =>
+      f.rule === 'unbound-unit' && f.page === 'plumbing' && f.consumerId === 'service-body' &&
+      f.target.startsWith('detail#'))).toBe(true);
+  });
+
+  test('negative: an emptied source reports blank-shown on that member page only', () => {
+    // Pick the first shown prop bound by {ref} on a section active on
+    // drain-cleaning, then empty that page's copy of the referenced source.
+    const sections = compositionSections();
+    const drainSections = writerPageSections('drain-cleaning');
+    let mutated: { consumer: string; prop: string; source: string } | null = null;
+    for (const section of sections) {
+      if (!sectionActiveOnPage(section, drainSections)) continue;
+      const binding = sectionBinding(section);
+      if (!binding) continue;
+      for (const prop of binding.shown ?? []) {
+        const value = (binding.props ?? {})[prop];
+        const ref = value && typeof value === 'object' ? (value as { ref?: string }).ref : undefined;
+        if (typeof ref === 'string') {
+          mutated = { consumer: binding.consumer_id ?? '', prop, source: ref.split('#')[0] };
+          break;
+        }
+      }
+      if (mutated) break;
+    }
+    expect(mutated, 'no shown prop bound by ref on the recording').not.toBeNull();
+    drainSections.set((mutated as { source: string }).source, '');
+    const drainFindings = checkPage('drain-cleaning', { pageSections: drainSections });
+    expect(drainFindings.some((f) =>
+      f.rule === 'blank-shown' && f.page === 'drain-cleaning' &&
+      f.consumerId === (mutated as { consumer: string }).consumer &&
+      f.target === (mutated as { prop: string }).prop)).toBe(true);
+    expect(checkPage('plumbing')).toEqual([]);
+  });
+
+  test('CLI derives shared-source consumers without shared_with metadata', () => {
+    const composition: { contentArea: { sections: Record<string, unknown>[] } } = readJson(
+      path.join(STAGE2, 'output', 'templates', 'service.json'),
+    );
+    const sibling: Record<string, unknown> = structuredClone(composition.contentArea.sections[0]);
+    const siblingBinding: Binding = sibling.binding as Binding;
+    sibling.order = 5;
+    sibling.consumer = 'duplicate-body';
+    siblingBinding.consumer_id = 'duplicate-body';
+    composition.contentArea.sections.push(sibling);
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-shared-source-'));
+    try {
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath,
+        WRITER_DIR,
+        COMPONENT_MAP_PATH,
+        FAMILY_DIR,
+        IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('n1-unresolved');
+      expect(result.stdout).toContain('service-body');
+      expect(result.stdout).toContain('duplicate-body');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('negative: two bindings sharing a source without unique slices report n1-unresolved', () => {
+    const sections = withSection(compositionSections(), 'service-body', (section) => {
+      const binding = section.binding as Binding;
+      const props = Object.fromEntries(
+        Object.entries(binding.props ?? {}).filter(([, value]) => {
+          const ref = (value as { ref?: string }).ref;
+          return typeof ref !== 'string' || !ref.split('#')[0].includes('detail');
+        }),
+      );
+      return {
+        ...section,
+        binding: {
+          ...binding,
+          props,
+          shared_with: ['service-intro-sibling'],
+        },
+      };
+    });
+    const sibling: Binding = {
+      consumer_id: 'service-intro-sibling',
+      sources: ['intro'],
+      component: 'comp-section-content',
+      props: { content: { ref: 'intro' } },
+      shown: ['content'],
+    };
+    const augmented = [...sections, { order: 99, component: 'comp-section-content', content_mapping: 'intro', consumer: 'service-intro-sibling', binding: sibling }];
+    const findings = checkPage('plumbing', { sections: augmented });
+    expect(findings.some((f) =>
+      f.rule === 'n1-unresolved' && f.page === 'plumbing' && f.consumerId === 'service-body')).toBe(true);
+  });
+
+  test('negative: a non-array stats prop reports props-misfit', () => {
+    const sections = withSection(compositionSections(), 'trust-stats', (section) => {
+      const binding = section.binding as Binding;
+      return mutatedSection(section, { ...binding.props, stats: { literal: 'not-an-array' } });
+    });
+    const findings = checkPage('plumbing', { sections });
+    expect(hasFinding(findings, { rule: 'props-misfit', consumerId: 'trust-stats', target: 'stats' })).toBe(true);
+  });
+
+  test('writer links and CTA literals accept supported external destinations', () => {
+    const destinations: string[] = [
+      'tel:+12025551234', 'mailto:office@example.com', 'sms:+12025551234',
+      'https://example.com/reference', 'http://example.com/reference',
+    ];
+    for (const destination of destinations) {
+      const inventory = buildInventory([{ id: 'cta', markdown: `[Contact](${destination})` }]);
+      const binding: Binding = {
+        consumer_id: 'cta', sources: ['cta'], component: 'comp-section-cta',
+        props: { body: { ref: 'cta' }, ctaText: { literal: 'Contact' }, ctaHref: { literal: destination } },
+        shown: ['body', 'ctaText', 'ctaHref'],
+      };
+      expect(checkBinding(binding, inventory,
+        { body: { shape: 'scalar' }, ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] }), destination).toEqual([]);
+    }
+  });
+
+  test('unsafe links and external media remain unresolved', () => {
+    const destinations: string[] = ['javascript:alert(1)', 'data:text/plain,hello', '//example.com', '/../secret', 'tel:'];
+    for (const destination of destinations) {
+      const binding: Binding = {
+        consumer_id: 'cta', sources: [], component: 'comp-section-cta',
+        props: { ctaText: { literal: 'Contact' }, ctaHref: { literal: destination } },
+        shown: ['ctaText', 'ctaHref'],
+      };
+      expect(checkBinding(binding, buildInventory([]),
+        { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })
+        .some((finding: Finding) => finding.rule === 'unresolved-ref'), destination).toBe(true);
+    }
+    expect(checkBinding({ consumer_id: 'image', sources: [], component: 'Photo',
+      props: { src: { literal: 'https://example.com/photo.png' } }, shown: ['src'] },
+      buildInventory([]), { src: { shape: 'scalar' } }, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'unresolved-ref')).toBe(true);
+  });
+
+  test('negative: a non-route ctaHref literal reports unresolved-ref', () => {
+    const sections = withSection(compositionSections(), 'cta', (section) => {
+      const binding = section.binding as Binding;
+      return mutatedSection(section, { ...binding.props, ctaHref: { literal: '/no-such-route/' } });
+    });
+    const findings = checkPage('plumbing', { sections });
+    expect(hasFinding(findings, { rule: 'unresolved-ref', consumerId: 'cta', target: 'ctaHref=/no-such-route/' })).toBe(true);
+  });
+
+  test('negative: a literal ctaHref on a form-shaped CTA reports the fake-href unresolved-ref', () => {
+    const ctaSection = compositionSections().find((section) => sectionConsumerId(section) === 'cta') as Record<string, unknown>;
+    const binding = structuredClone(sectionBinding(ctaSection)) as Binding;
+    binding.props = { ...(binding.props ?? {}), ctaHref: { literal: 'form-action' } };
+    const inventory = buildInventory(
+      [...writerPageSections('plumbing').entries()].map(([id, markdown]) => ({ id, markdown })),
+    );
+    const findings = checkBinding(
+      binding,
+      inventory,
+      { ctaHref: {}, ctaText: {}, action: {}, submitLabel: {} },
+      pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] },
+    );
+    expect(hasFinding(findings, { rule: 'unresolved-ref', consumerId: 'cta', target: 'ctaHref=form-action' })).toBe(true);
+  });
+
+  test('negative: a form CTA missing submit/action props reports blank-shown', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Form',
+      props: { heading: { literal: 'Contact us' } }, shown: ['heading'],
+    };
+    const findings = checkBinding(binding, buildInventory([]),
+      {
+        heading: { required: true, shape: 'scalar' },
+        action: { required: true, shape: 'scalar' },
+        submitLabel: { required: true, shape: 'scalar' },
+      },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'blank-shown', target: 'action' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'blank-shown', target: 'submitLabel' })).toBe(true);
+  });
+
+  test('shown optional CTA label requires its optional target', () => {
+    const props: ComponentProps = loadComponentProps('interface Props { ctaText?: string; ctaHref?: string; }') as ComponentProps;
+    const labelOnly: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Book' } }, shown: ['ctaText'],
+    };
+    const findings: Finding[] = checkBinding(labelOnly, buildInventory([]), props,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'blank-shown', target: 'ctaHref' })).toBe(true);
+    expect(checkBinding({ ...labelOnly, props: {
+      ctaText: { literal: 'Book' }, ctaHref: { literal: '/contact/' },
+    } }, buildInventory([]), props, pageArg('plumbing'),
+    { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+    expect(checkBinding({ ...labelOnly, props: {}, shown: [] }, buildInventory([]),
+      props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('negative: a bare unresolvable ctaHref literal reports unresolved-ref', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Book now' }, ctaHref: { literal: 'book-now' } },
+      shown: ['ctaText', 'ctaHref'],
+    };
+    const findings = checkBinding(binding, buildInventory([]),
+      { ctaText: { shape: 'scalar' }, ctaHref: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'unresolved-ref', target: 'ctaHref=book-now' })).toBe(true);
+  });
+
+  test('negative: a bound link CTA label without its href reports on the href', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Book now' } }, shown: ['ctaText'],
+    };
+    const findings = checkBinding(binding, buildInventory([]),
+      { ctaText: { shape: 'scalar' }, ctaHref: { required: true, shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) =>
+      finding.target === 'ctaHref' &&
+      (finding.rule === 'blank-shown' || finding.rule === 'unresolved-ref'))).toBe(true);
+  });
+
+  test('ref-bound ctaHref resolves through the claimed link or text href', () => {
+    const inventory = buildInventory([
+      { id: 'cta', markdown: '## Book\n[Book now](/contact/)' },
+      { id: 'dead', markdown: '## Dead end\n[Missing page](/no-such-route/)' },
+    ]);
+    // Claimed link unit whose href resolves.
+    const good: Binding = {
+      consumer_id: 'cta', sources: ['cta'], component: 'comp-section-cta',
+      props: { headline: { ref: 'cta#book' }, ctaText: { literal: 'Book now' }, ctaHref: { ref: 'cta' } },
+      shown: ['headline', 'ctaText', 'ctaHref'],
+    };
+    expect(checkBinding(good, inventory, COMPONENT_PROPS['comp-section-cta'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+    // Claimed link unit whose href does not resolve.
+    const bad: Binding = {
+      consumer_id: 'dead', sources: ['dead'], component: 'comp-section-cta',
+      props: { headline: { ref: 'dead#dead-end' }, ctaText: { literal: 'Missing' }, ctaHref: { ref: 'dead' } },
+      shown: ['headline', 'ctaText', 'ctaHref'],
+    };
+    const findings = checkBinding(bad, inventory, COMPONENT_PROPS['comp-section-cta'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) => finding.rule === 'unresolved-ref')).toBe(true);
+  });
+
+  test('a ref list consumes multiple sources in order', () => {
+    const inventory = buildInventory([
+      { id: 'intro', markdown: '## Intro\nFirst copy.' },
+      { id: 'detail', markdown: '## Detail\nSecond copy.' },
+    ]);
+    const binding: Binding = {
+      consumer_id: 'body', sources: ['intro', 'detail'], component: 'comp-section-content',
+      props: { blocks: { ref: ['intro', 'detail'] } }, shown: ['blocks'],
+    };
+    expect(checkBinding(binding, inventory, COMPONENT_PROPS['comp-section-content'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('negative: binding identity, sources and ref membership report binding-invalid', () => {
+    const inventory = buildInventory([{ id: 'intro', markdown: '## Intro\nCopy.' }]);
+    const binding: Binding = {
+      consumer_id: 'wrong', sources: [], component: 'not-the-component',
+      props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+    };
+    const findings = checkBinding(binding, inventory,
+      COMPONENT_PROPS['comp-section-content'] ?? {},
+      pageArg('plumbing'), {
+        producer: BINDING_PRODUCER,
+        siblings: [],
+        authority: { consumerId: 'body', component: 'comp-section-content', sources: ['intro'] },
+      });
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'consumer_id=wrong' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'component=not-the-component' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'sources=[]' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'ref=intro' })).toBe(true);
+  });
+
+  test('negative: a prop outside the component Props map reports props-misfit', () => {
+    const inventory = buildInventory([
+      { id: 'intro', markdown: '## Intro\nFirst copy.' },
+      { id: 'detail', markdown: '## Detail\nSecond copy.' },
+    ]);
+    const binding: Binding = {
+      consumer_id: 'body', sources: ['intro', 'detail'], component: 'comp-section-content',
+      props: { blocks: { ref: 'intro' }, detail: { ref: 'detail' } }, shown: ['blocks'],
+    };
+    const findings = checkBinding(binding, inventory,
+      COMPONENT_PROPS['comp-section-content'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'detail' })).toBe(true);
+  });
+
+  test('negative: scalar Props types reject mismatched literals and values', () => {
+    const misfitProps: Record<string, ComponentPropSpec> = {
+      count: { shape: 'scalar', tsType: 'number' },
+      label: { shape: 'scalar', tsType: 'string' },
+      flag: { shape: 'scalar', tsType: 'boolean' },
+    };
+    const bad: Binding = {
+      consumer_id: 'panel', sources: [], component: 'Panel',
+      props: { count: { literal: 'many' }, label: { literal: { nested: true } }, flag: { literal: 'yes' } },
+      shown: [],
+    };
+    const findings = checkBinding(bad, buildInventory([]), misfitProps,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'count' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'label' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'flag' })).toBe(true);
+    const good: Binding = {
+      consumer_id: 'panel', sources: [], component: 'Panel',
+      props: { count: { literal: 4 }, label: { literal: 'Weekend rate' }, flag: { literal: false } },
+      shown: [],
+    };
+    expect(checkBinding(good, buildInventory([]), misfitProps,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('literal primitive types must match Props without coercion', () => {
+    const props: ComponentProps = loadComponentProps(
+      'interface Props { heading:string; count:number; enabled:boolean; }',
+    ) as ComponentProps;
+    const invalid: Binding = {
+      consumer_id: 'scalar', sources: [], component: 'Scalar',
+      props: { heading: { literal: 123 }, count: { literal: '42' }, enabled: { literal: 'false' } },
+      shown: ['heading', 'count', 'enabled'],
+    };
+    const findings: Finding[] = checkBinding(invalid, buildInventory([]), props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    for (const prop of ['heading', 'count', 'enabled']) {
+      expect(hasFinding(findings, { rule: 'props-misfit', target: prop })).toBe(true);
+    }
+    expect(checkBinding({ ...invalid, props: {
+      heading: { literal: 'Ready' }, count: { literal: 0 }, enabled: { literal: false },
+    } }, buildInventory([]), props, pageArg('plumbing'),
+    { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('CLI rejects a numeric literal in the real stats heading string prop', () => {
+    const composition: { contentArea: { sections: Record<string, unknown>[] } } = readJson(
+      path.join(STAGE2, 'output', 'templates', 'service.json'),
+    );
+    const stats: Binding = composition.contentArea.sections[1].binding as Binding;
+    stats.props = { ...stats.props, heading: { literal: 99 } };
+    stats.shown = [...(stats.shown as string[]), 'heading'];
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-scalar-type-'));
+    try {
+      const compositionPath: string = path.join(tmp, 'service.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR,
+        path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
+        path.join(FIXTURES, 'family'), IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('plumbing trust-stats props-misfit heading');
+      expect(result.stdout).toContain('drain-cleaning trust-stats props-misfit heading');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('loadComponentProps parses real stubs and fails closed on unparseable source', () => {
+    const sectionsDir = path.join(FAMILY_DIR, 'component-library', 'sections');
+    const stats = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionStats.astro'), 'utf8'));
+    expect(stats).toEqual({
+      heading: { required: false, shape: 'scalar', tsType: 'string' },
+      stats: { required: true, shape: 'array', itemFields: ['value', 'label'], tsType: null },
+    });
+    const cta = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionCta.astro'), 'utf8'));
+    expect(cta).toEqual({
+      headline: { required: true, shape: 'scalar', tsType: 'string' },
+      body: { required: true, shape: 'scalar', tsType: 'string' },
+      ctaText: { required: true, shape: 'scalar', tsType: 'string' },
+      ctaHref: { required: true, shape: 'scalar', tsType: 'string' },
+    });
+    expect(loadComponentProps('---\nconst broken = {{{\n---\n')).toBeNull();
+    expect(loadComponentProps('---\nconst x = 1;\n---\n<div/>')).toEqual({});
+  });
+
+  test('media values must exist beneath assetRoot after the prefix gate', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-assets-'));
+    try {
+      fs.mkdirSync(path.join(tmp, '.spec', 'shared'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, '.spec', 'shared', 'ok.png'), 'x');
+      const missing: Binding = {
+        consumer_id: 'hero', sources: [], component: 'Photo',
+        props: { src: { literal: '/.spec/shared/missing.png' } }, shown: ['src'],
+      };
+      const missingFindings = checkBinding(missing, buildInventory([]), {},
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [], assetRoot: tmp });
+      expect(hasFinding(missingFindings, {
+        rule: 'unresolved-ref', target: 'src=/.spec/shared/missing.png',
+      })).toBe(true);
+      const present: Binding = {
+        consumer_id: 'hero', sources: [], component: 'Photo',
+        props: { src: { literal: '/.spec/shared/ok.png' } }, shown: ['src'],
+      };
+      expect(checkBinding(present, buildInventory([]), {},
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [], assetRoot: tmp })).toEqual([]);
+      // Claimed image-ref units check their src the same way.
+      const inventory = buildInventory([{ id: 'hero', markdown: '![Hero](/public/hero.png)' }]);
+      const imageBinding: Binding = {
+        consumer_id: 'hero', sources: ['hero'], component: 'Photo',
+        props: { src: { ref: 'hero' } }, shown: ['src'],
+      };
+      const imageFindings = checkBinding(imageBinding, inventory, {},
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [], assetRoot: tmp });
+      expect(imageFindings.some((finding: Finding) =>
+        finding.rule === 'unresolved-ref' && finding.target.includes('/public/hero.png'))).toBe(true);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('CLI reports props-unavailable for a missing astroComponent file', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-props-unavailable-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'components'), { recursive: true });
+      const mapPath: string = path.join(tmp, 'components', '_component-map.json');
+      fs.writeFileSync(mapPath, JSON.stringify({
+        components: { 'comp-section-content': { astroComponent: 'sections/NotThere.astro' } },
+      }));
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          binding: {
+            consumer_id: 'intro', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, mapPath, FAMILY_DIR, IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('props-unavailable');
+      expect(result.stdout).toContain('sections/NotThere.astro');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('CLI reports binding-invalid when binding identity disagrees with the section', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-binding-invalid-'));
+    try {
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          binding: {
+            consumer_id: 'wrong-consumer', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('binding-invalid');
+      expect(result.stdout).toContain('consumer_id=wrong-consumer');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('CLI reports unresolved-ref for media absent beneath the asset root', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-asset-missing-'));
+    try {
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          binding: {
+            consumer_id: 'intro', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' }, image: { literal: '/public/no-such-image.png' } },
+            shown: ['blocks', 'image'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('unresolved-ref');
+      expect(result.stdout).toContain('/public/no-such-image.png');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+// Stage 6 stand-in (script-backed): the real extractor reproduces the
+// committed stage-10 page-data inputs from the fixture writer markdown and
+// the recorded stage-2 composition.
+describe('stage 6 stand-in: script-backed extraction parity', () => {
+  test('extract-template-family reproduces the recorded page-data inputs', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-extract-'));
+    try {
+      const compositionDir = path.join(tmp, 'compositions');
+      fs.mkdirSync(compositionDir, { recursive: true });
+      fs.copyFileSync(path.join(STAGE2, 'output', 'templates', 'service.json'), path.join(compositionDir, 'service.json'));
+      const writerDir = path.join(tmp, 'writer');
+      fs.cpSync(path.join(FIXTURES, 'family', 'content', 'writer'), writerDir, { recursive: true });
+      const membersPath = path.join(tmp, 'members.json');
+      const composition = readJson(path.join(compositionDir, 'service.json')) as { pages: string[] };
+      fs.writeFileSync(membersPath, JSON.stringify(composition.pages));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
+        '--family', 'services',
+        '--composition', path.join(compositionDir, 'service.json'),
+        '--members', membersPath,
+        '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
+        '--writer', tmp,
+        '--out', path.join(tmp, 'project'),
+      ], { cwd: ROOT, encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(0);
+      for (const slug of ['plumbing', 'drain-cleaning']) {
+        const produced = fs.readFileSync(path.join(tmp, 'project', 'src', 'data', 'services', slug + '.json'), 'utf8');
+        const recorded = fs.readFileSync(path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'), 'utf8');
+        expect(JSON.parse(produced)).toEqual(JSON.parse(recorded));
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+// Stage 10 (assembly) replay: one real dev-assemble-batch session; the
+// produced template route joins page-data entries by consumer ID.
+describe('stage 10: dev-assemble-batch recording', () => {
+  const session = loadSession(STAGE10);
+  const page = fs.readFileSync(path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'), 'utf8');
+
+  test('records exactly one dev-assemble-batch dispatch', () => {
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe('dev-assemble-batch');
+    expect(readJson(path.join(STAGE10, 'handoff.json')).$schema).toBe('handoff-v1');
+  });
+
+  test('child transcript matches the skill model/effort pin', () => {
+    const tier = checkChildTier(
+      session.dispatches[0],
+      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE10) },
+      skillPin('dev-assemble-batch'),
+    );
+    expect(tier.pass).toBe(true);
+  });
+
+  test('output page reads every entry by consumer ID', () => {
+    for (const id of ['service-body', 'trust-stats', 'service-extras']) {
+      const singleQuoted = `data['${id}']`;
+      const doubleQuoted = `data["${id}"]`;
+      expect(page.includes(singleQuoted) || page.includes(doubleQuoted)).toBe(true);
+    }
+    expect(page).toContain('data.cta');
+  });
+
+  test('conditional service-extras renders behind a presence guard', () => {
+    expect(/data\[['"]service-extras['"]\]/.test(page)).toBe(true);
+    expect(page).toMatch(/serviceExtras\s*&&/);
+  });
+
+  test('no display-label joins remain', () => {
+    const joined = [...page.matchAll(/data(?:\.([A-Za-z_$][\w$]*)|\[['"]([^'"]+)['"]\])/g)]
+      .map((m) => m[1] ?? m[2]);
+    expect(joined.sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+  });
+
+  test('recorded inputs carry consumer-keyed page-data for both pages', () => {
+    const plumbing = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'plumbing.json'));
+    const drain = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'drain-cleaning.json'));
+    expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
+    expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
+  });
 });

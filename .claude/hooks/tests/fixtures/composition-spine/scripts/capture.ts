@@ -25,11 +25,11 @@ import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmat
 import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-// Private consumer for this lane: the brief's trusted consumer dir pattern at a
-// lane-specific sibling, so concurrent proof lanes do not collide on
-// .temp/hook-capture or .spec state. Trust is accepted via
-// acceptConsumerTrust (the resolution the claude trust dialog prescribes).
-const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine';
+// The brief's trusted consumer dir pattern resolved to this lane's sibling:
+// the shared proof-34b consumer is raced by concurrent lanes on
+// .temp/hook-capture, so this lane captures through consumer-u4 (trust
+// accepted via acceptConsumerTrust).
+const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4';
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const SPINE_TMP = '.temp/proof-34b/spine';
@@ -88,8 +88,12 @@ function syncConsumer(): void {
   }
   const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
   if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  // Clear stale orchestration leases left by earlier crashed sessions.
+  // Clear stale orchestration leases and leftover proof-lane state the
+  // pending-log gate blocks on (shared consumer dirs accumulate prior lanes'
+  // unread .spec logs; the pretool-skill gate refuses new Skill calls until
+  // they are gone).
   fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  fs.rmSync(path.join(CONSUMER, '.temp', 'gate-route-binding'), { recursive: true, force: true });
 }
 
 function skillPin(skill: string): { model: string; effort: string } {
@@ -173,6 +177,8 @@ async function stage2(): Promise<void> {
       '- one conditional combined section joining extras + promise with consumer "service-extras" and conditional true',
       '- one plain single-source section: content_mapping "cta"',
       'The highest-order section must be a non-conditional cta section.',
+      'Every content-area section must carry a binding object per the skill contract (kit/contracts.md "Candidate Binding"): { consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" | ["<source-id-or-slice>", ...] } | { "literal": <value> } }, shown: string[] }, with consumer_id equal to the resolved consumer ID, sources the normalized writer-source list (empty for props-only sections), and shown the props the design renders.',
+      'Every source listed in binding.sources must be claimed by refs on that section\u2019s binding.props. binding.props carries exactly one key per real prop the target component renders — never invent extra prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list, e.g. "blocks": { "ref": ["intro", "detail"] }. The stub components in this fixture render only these prop names: comp-section-content renders blocks (string[]); comp-section-stats renders stats (array of {value, label}) plus optional heading; comp-section-cta renders headline, body, ctaText, ctaHref. binding.shown entries must come from the target component\u2019s renderable prop names.',
       'Keep templateType service and pages [plumbing, drain-cleaning].',
     ].join(' '),
     inputs: {
@@ -227,11 +233,16 @@ async function stage10(): Promise<void> {
   fs.mkdirSync(path.join(outRoot, 'compositions'), { recursive: true });
   fs.copyFileSync(stage2Out, path.join(outRoot, 'compositions', 'service.json'));
   fs.cpSync(path.join(familyAbs, 'content', 'writer'), path.join(outRoot, 'writer'), { recursive: true });
+  const membersPath = path.join(outRoot, 'members.json');
+  const composition = JSON.parse(fs.readFileSync(stage2Out, 'utf8')) as { pages: string[] };
+  fs.writeFileSync(membersPath, JSON.stringify(composition.pages));
   const extract = spawnSync('bun', [
     path.join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
     '--family', 'services',
     '--composition', path.join(outRoot, 'compositions', 'service.json'),
-    '--writer', path.join(outRoot, 'writer'),
+    '--members', membersPath,
+    '--writer-manifest', path.join(familyAbs, 'content', 'manifest.yaml'),
+    '--writer', outRoot,
     '--out', path.join(outRoot, 'project'),
   ], { cwd: ROOT, encoding: 'utf8' });
   if (extract.status !== 0) fail('extractor failed on stage-2 output: ' + extract.stdout + extract.stderr);

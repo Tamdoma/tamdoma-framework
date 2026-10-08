@@ -1,5 +1,7 @@
 units:
-  - path: writer/service-pages/plumbing.md
+  - unit_id: plumbing
+    path: writer/service-pages/plumbing.md
     page_type: service
-  - path: writer/service-pages/drain-cleaning.md
+  - unit_id: drain-cleaning
+    path: writer/service-pages/drain-cleaning.md
     page_type: service

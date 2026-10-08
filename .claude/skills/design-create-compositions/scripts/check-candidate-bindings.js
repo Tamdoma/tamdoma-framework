@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+/**
+ * check-candidate-bindings — CLI for the finalize validator's binding gate
+ * (plan.md D6; brief AC5).
+ *
+ * Usage:
+ *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]
+ *
+ * asset-root is the filesystem root media values resolve under: after the
+ * /.spec/ or /public/ prefix gate a bound media path must exist on disk
+ * beneath it, else unresolved-ref.
+ *
+ * ia-path names the IA deliverable (architecture.md) whose site-tree routes
+ * join the known-route set for unresolved-ref checks; pass "-" when no IA
+ * file applies and routes fall back to writer frontmatter routes + member
+ * slugs.
+ *
+ * Iterates the composition's sections, builds the writer-source inventory per
+ * page, runs checkBinding per (page, section) and prints one line per finding:
+ *   <page> <consumerId> <rule> <target> <producer>
+ * Sections without a binding emit a "binding-missing" finding (target is the
+ * component id). A section whose component map entry names an astroComponent
+ * that is missing, unparseable, or declares an interface Props yielding no
+ * props emits "props-unavailable" — the Props contract never silently
+ * disables. Conditional sections whose sources are all absent on a page are
+ * skipped for that page. Exits 1 when any finding prints, else 0.
+ *
+ * page.routes = normalized writer frontmatter routes + member page routes +
+ * site-tree routes parsed from ia-path + "#" anchors, which stands in for
+ * recorded IA routes inside this CLI.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const yaml = require('js-yaml');
+const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
+const { buildInventory, checkBinding, loadComponentProps } = require('./lib/candidate-binding.js');
+
+const PRODUCER = 'design-create-compositions';
+
+const MARKERS = JSON.parse(fs.readFileSync(
+  path.resolve(__dirname, '..', '..', '_shared', 'constants', 'section-markers.json'), 'utf8'));
+const BOUNDARY = JSON.parse(fs.readFileSync(
+  path.resolve(__dirname, '..', '..', '_shared', 'constants', 'metadata-boundary.json'), 'utf8'));
+
+const SECTION_START = new RegExp(MARKERS.pattern_regex);
+const SECTION_END = /^<!-- \/section -->$/;
+
+function halt(code, detail) {
+  console.error('HALT: ' + code + ': ' + detail);
+  process.exit(1);
+}
+
+function readJson(filePath, label) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    halt('INVALID_INPUT', label + ' ' + filePath + ': ' + error.message);
+  }
+}
+
+function parseFrontmatter(source) {
+  const normalized = source.replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  if (lines[0] !== '---') return { frontmatter: {}, body: normalized };
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
+  if (end === -1) return { frontmatter: {}, body: normalized };
+  const parsed = yaml.load(lines.slice(1, end).join('\n'));
+  const frontmatter = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  return { frontmatter, body: lines.slice(end + 1).join('\n') };
+}
+
+function truncateAtMetadataBoundary(body) {
+  const lines = body.split('\n');
+  const delimiterIndex = lines.findIndex((line) => line.includes(BOUNDARY.delimiter));
+  if (delimiterIndex !== -1) return lines.slice(0, delimiterIndex).join('\n');
+  const fallbacks = BOUNDARY.fallback_headings.map((heading) => new RegExp(heading, 'i'));
+  const fallbackIndex = lines.findIndex(
+    (line) => /^##\s/.test(line.trim()) && fallbacks.some((pattern) => pattern.test(line)));
+  return fallbackIndex === -1 ? body : lines.slice(0, fallbackIndex).join('\n');
+}
+
+function parseSections(body) {
+  const sections = new Map();
+  let currentId = null;
+  let buffer = [];
+  const flush = () => {
+    if (currentId !== null) sections.set(currentId, buffer.join('\n'));
+    buffer = [];
+  };
+  for (const line of body.split('\n')) {
+    const trimmed = line.trim();
+    const start = trimmed.match(SECTION_START);
+    if (start) {
+      flush();
+      currentId = start[1];
+      continue;
+    }
+    if (SECTION_END.test(trimmed)) {
+      flush();
+      currentId = null;
+      continue;
+    }
+    if (currentId !== null) buffer.push(line);
+  }
+  flush();
+  return sections;
+}
+
+function walkMarkdown(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkMarkdown(full));
+    else if (entry.isFile() && entry.name.endsWith('.md')) out.push(full);
+  }
+  return out;
+}
+
+function normalizeRouteValue(route) {
+  let normalized = String(route).toLowerCase().split('#')[0].split('?')[0];
+  if (!normalized.startsWith('/')) normalized = '/' + normalized;
+  if (normalized.length > 1) normalized = normalized.replace(/\/+$/, '');
+  return normalized.length === 0 ? '/' : normalized;
+}
+
+// ---------------------------------------------------------------------------
+
+// Site-tree routes from the IA deliverable: tree/table lines carry paths like
+// /services/plumbing/; fragments and queries are stripped by normalizeRouteValue.
+function iaRoutes(iaPath) {
+  if (!iaPath || iaPath === '-' || !fs.existsSync(iaPath)) return [];
+  const source = fs.readFileSync(iaPath, 'utf8');
+  const out = new Set();
+  for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
+  for (const match of source.matchAll(/(?<![\w.])\/(?=[|\s])/g)) out.add('/');
+  return [...out].map(normalizeRouteValue);
+}
+
+function main() {
+  const [compositionPath, contentRoot, componentMapPath, assetRoot, iaPath] = process.argv.slice(2);
+  if (!compositionPath || !contentRoot || !componentMapPath || !assetRoot) {
+    halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]');
+  }
+  const composition = readJson(compositionPath, 'composition');
+  const componentMap = readJson(componentMapPath, 'component-map');
+  const componentDir = path.dirname(path.resolve(componentMapPath));
+  const components = componentMap && typeof componentMap === 'object' && componentMap.components
+    ? componentMap.components
+    : (componentMap || {});
+
+  const isTemplate = Array.isArray(composition.pages);
+  const sections = composition.contentArea && Array.isArray(composition.contentArea.sections)
+    ? composition.contentArea.sections
+    : (Array.isArray(composition.sections) ? composition.sections : []);
+  if (sections.length === 0) {
+    halt('INVALID_INPUT', compositionPath + ': no sections (contentArea.sections or sections)');
+  }
+
+  // Discover writer pages: <slug>.md anywhere under content-root, keyed by
+  // frontmatter slug.
+  const writerPages = new Map();
+  const writerRoutes = new Map();
+  if (fs.existsSync(contentRoot)) {
+    for (const file of walkMarkdown(contentRoot)) {
+      const { frontmatter, body } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
+      const slug = typeof frontmatter.slug === 'string' && frontmatter.slug.length > 0
+        ? frontmatter.slug
+        : path.basename(file, '.md');
+      writerPages.set(slug, {
+        slug,
+        file,
+        route: typeof frontmatter.route === 'string' ? frontmatter.route : null,
+        sections: parseSections(truncateAtMetadataBoundary(body)),
+      });
+      if (typeof frontmatter.route === 'string' && frontmatter.route.length > 0) {
+        writerRoutes.set(normalizeRouteValue(frontmatter.route), writerPages.get(slug));
+      }
+    }
+  }
+  const knownRoutes = new Set(
+    [...writerPages.values()].filter((p) => p.route).map((p) => p.route));
+  for (const route of iaRoutes(iaPath)) knownRoutes.add(route);
+
+  const findings = [];
+  const report = (page, consumer, rule, target) => {
+    findings.push({ page, consumerId: consumer, rule, target, producer: PRODUCER });
+  };
+
+  // Normalized section descriptors shared across member pages.
+  const normalizedSections = sections.map((section, index) => {
+    const label = 'section order=' + (section.order !== undefined ? section.order : index + 1);
+    let normalized = null;
+    let consumer = null;
+    let authorityError = null;
+    try {
+      normalized = normalizeContentAuthority(section);
+      consumer = consumerId(section, normalized);
+    } catch (error) {
+      authorityError = error;
+    }
+    const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
+    let componentProps = {};
+    let propsUnavailable = false;
+    if (mapEntry && typeof mapEntry.astroComponent === 'string') {
+      const astroPath = path.join(componentDir, mapEntry.astroComponent);
+      if (!fs.existsSync(astroPath)) {
+        propsUnavailable = true;
+      } else {
+        const loaded = loadComponentProps(fs.readFileSync(astroPath, 'utf8'));
+        if (loaded === null ||
+            (Object.keys(loaded).length === 0 && /interface\s+Props\b/.test(fs.readFileSync(astroPath, 'utf8')))) {
+          propsUnavailable = true;
+        } else {
+          componentProps = loaded;
+        }
+      }
+    }
+    const authority = {
+      consumerId: consumer,
+      component: typeof section.component === 'string' ? section.component : undefined,
+      sources: normalized && normalized.kind === 'writer' ? normalized.sources : [],
+    };
+    return { section, label, normalized, consumer, authorityError, componentProps, propsUnavailable, authority };
+  });
+
+  const pageSlugs = isTemplate
+    ? composition.pages
+    : [typeof composition.page === 'string'
+        ? (normalizeRouteValue(composition.page).replace(/^\//, '').replace(/\/$/, '') || 'home')
+        : 'unknown'];
+
+  for (const slug of pageSlugs) {
+    const writerPage = writerPages.get(slug) ||
+      (isTemplate ? null : writerRoutes.get(normalizeRouteValue(composition.page)) || null);
+    const pageArg = {
+      slug,
+      routes: [...knownRoutes, slug + ''],
+    };
+    if (writerPage && writerPage.route) pageArg.routes.push(writerPage.route);
+
+    const active = normalizedSections.filter((entry) => {
+      if (!entry.normalized || entry.normalized.kind !== 'writer') return true;
+      if (entry.section.conditional !== true) return true;
+      if (!writerPage) return false;
+      return entry.normalized.sources.some((source) => writerPage.sections.has(source));
+    });
+
+    // Page inventory covers every writer source in the file so refs and
+    // sibling claims resolve even when a section lists a subset.
+    const normalizedSources = writerPage
+      ? [...writerPage.sections.entries()].map(([id, markdown]) => ({ id, markdown }))
+      : [];
+    const inventory = buildInventory(normalizedSources);
+
+    for (const entry of active) {
+      const consumer = entry.consumer ||
+        (entry.section.binding && entry.section.binding.consumer_id) ||
+        entry.section.component || 'unknown';
+      if (entry.authorityError) {
+        report(slug, consumer, 'error', entry.authorityError.code + ': ' + entry.authorityError.message);
+        continue;
+      }
+      if (entry.propsUnavailable) {
+        report(slug, consumer, 'props-unavailable',
+          String(entry.section.component) + ':' + components[entry.section.component].astroComponent);
+      }
+      const binding = entry.section.binding;
+      if (!binding || typeof binding !== 'object') {
+        report(slug, consumer, 'binding-missing',
+          typeof entry.section.component === 'string' ? entry.section.component : entry.label);
+        continue;
+      }
+      const siblings = active.filter((other) =>
+        other !== entry &&
+        entry.normalized.kind === 'writer' && other.normalized && other.normalized.kind === 'writer' &&
+        entry.normalized.sources.some((source) => other.normalized.sources.includes(source)))
+        .map((other) => other.section.binding)
+        .filter((other) => other && typeof other === 'object');
+      const sectionFindings = checkBinding(binding, inventory, entry.componentProps, pageArg, {
+        producer: PRODUCER,
+        siblings,
+        authority: entry.authority,
+        assetRoot,
+      });
+      findings.push(...sectionFindings);
+    }
+  }
+
+  for (const finding of findings) {
+    console.log([finding.page, finding.consumerId, finding.rule, finding.target, finding.producer].join(' '));
+  }
+  process.exit(findings.length > 0 ? 1 : 0);
+}
+
+main();

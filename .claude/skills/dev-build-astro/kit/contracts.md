@@ -335,16 +335,8 @@ Satellite image manifests use `_schema_version: "1.0.0"` while this data contrac
 
 ---
 
-## G. Per-Page-Type Required Hero Fields
+## G. Required Section Fields
 
-Hero presence and required hero fields keyed on the writer manifest `page_type`. Consumed by `subroutines/finalize/coverage.md` Step 4.1.
+Required fields come from each composition section's `binding.shown` — the prop names the approved design renders, learned before output and recorded in the composition. Shape-defining collections (`stats`, related-links `links`, child-listing `items`) stay required by role via the section-shape vocabulary `required_fields`.
 
-| page_type | hero presence | required hero fields |
-|-----------|---------------|----------------------|
-| `service`, `location`, `core`, `solution`, `industry` | required | `eyebrow`, `heading`, `subheadline`, `ctaText`, `ctaHref` |
-| `resource`, `buying-guide` | required | `eyebrow`, `heading`, `subheadline` |
-| `custom`, `secondary`, `legal`, `product`, `category`, `comparison` | optional | baseline fields `eyebrow`, `heading`, `subheadline` enforced when a hero entry is present |
-
-A `page_type` not listed in this table carries no hero gate.
-
-`eyebrow`, `ctaText`, and `ctaHref` are satisfied through composition `props`, not writer markdown — writer templates carry no eyebrow line and CTA fields arrive via the composition-override merge (§F).
+Hero presence is still required where the composition declares a hero section; a hero entry that exists but carries unreadable or empty data for a `shown` prop halts extraction. Consumed by `subroutines/finalize/coverage.md` Step 4.1.

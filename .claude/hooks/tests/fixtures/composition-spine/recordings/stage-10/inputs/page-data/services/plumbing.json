@@ -23,12 +23,16 @@
     "blocks": [],
     "stats": [
       {
-        "value": "Same-week",
-        "label": "Appointments in Harrison"
+        "value": "Licensed",
+        "label": "Harrison plumbers"
       },
       {
-        "value": "Licensed",
-        "label": "Plumbers on every job"
+        "value": "Same-week",
+        "label": "Appointments"
+      },
+      {
+        "value": "Written",
+        "label": "Parts list every visit"
       }
     ]
   },

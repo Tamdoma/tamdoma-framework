@@ -4,7 +4,7 @@ parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
   Verify content coverage across all extracted pages and apply the
-  per-page-type hero field gate, then return.
+  hero data gate, then return.
 inputs:
   required:
     - key: manifest_path
@@ -31,7 +31,7 @@ outputs:
 
 ## Purpose
 
-Verify content coverage across all pages and apply the per-page-type hero field gate.
+Verify content coverage across all pages and apply the hero data gate.
 
 ## When to Use
 
@@ -65,19 +65,18 @@ After all integrations complete, run the content coverage verification from `pha
 3. Calculate coverage percentage
 4. Thresholds: average < 90% -> WARN; any page < 50% -> HALT
 
-### Step 4.1: Per-Page-Type Hero Field Gate
+### Step 4.1: Hero Data Gate
 
 For each `pages[]` entry in the manifest with `status: complete` that belongs to the resolved member set (Step 4):
 
-1. Resolve `page_type` against the "Per-Page-Type Required Hero Fields" table in `kit/contracts.md` §G. If `page_type` is not listed in the table, skip this page — no gate applies.
-2. Locate the page data file by trying these paths in order; `.json` only, first match wins:
+1. Locate the page data file by trying these paths in order; `.json` only, first match wins:
    - `src/data/pages/<slug>.json` (slug `homepage` aliases to `home`)
    - `src/data/<page_type>s/<slug>.json`
    - `src/data/<page_type>/<slug>.json`
-3. If the located file is unreadable or fails JSON parsing: `HALT: HERO_DATA_UNREADABLE: <file path>`
-4. Find the hero entry — the entry whose resolved consumer ID is `hero`: `data.sections.hero`, `data.hero`, or any `hero--<derived>` slice key under either level. A hero declared with `consumer: "<id>"` resolves to that key instead.
-5. If the table row marks hero presence `required` and no data file was found or no hero entry exists: `HALT: HERO_REQUIRED_ABSENT:<slug>`
-6. If a hero entry exists, check each required field in the table row (for `optional` rows, the baseline fields `eyebrow`, `heading`, `subheadline`). For each field missing or empty after normalization (missing, `""`, whitespace-only, or `[]`): `HALT: SECTION_FIELD_EMPTY:<slug>/hero:hero:<field>`
+2. If the located file is unreadable or fails JSON parsing: `HALT: HERO_DATA_UNREADABLE: <file path>`
+3. Find the hero entry — the entry whose resolved consumer ID is `hero`: `data.sections.hero`, `data.hero`, or any `hero--<derived>` slice key under either level. A hero declared with `consumer: "<id>"` resolves to that key instead.
+
+Required-field enforcement reads the composition section's `binding.shown` (§G) at extraction, never a per-page-type table.
 
 ### Step 5: Return
 
@@ -98,5 +97,5 @@ After finalize completes, `src/data/` is fully populated:
 ## Validation Checklist
 
 - [ ] Content coverage verified across the resolved member set (`custom` + `families` + `secondary` from `family-membership.ts check`); stale files outside the set count for no one
-- [ ] Per-page-type hero field gate applied to every `status: complete` page (§G table; `HERO_REQUIRED_ABSENT` / `SECTION_FIELD_EMPTY` halts)
+- [ ] Hero data gate applied to every `status: complete` page (`HERO_DATA_UNREADABLE` halt; required-field enforcement runs on `binding.shown` at extraction)
 - [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, brand delivery wrote only under `public/offers/<slug>/`, and `src/data/shared/` plus `public/images/` are byte-identical before and after the run

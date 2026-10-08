@@ -21,7 +21,16 @@
         "content_mapping": ["intro", "detail"],
         "consumer": "service-body",
         "shape": "body-prose",
-        "rationale": "Both sample pages (plumbing, drain-cleaning) open with an intro heading plus a detail subsection of short prose; one content block renders them in order as the service body",
+        "rationale": "Intro and detail are consecutive prose on both sample pages (plumbing, drain-cleaning), so one content block renders them in order as the service body.",
+        "binding": {
+          "consumer_id": "service-body",
+          "sources": ["intro", "detail"],
+          "component": "comp-section-content",
+          "props": {
+            "blocks": { "ref": ["intro", "detail"] }
+          },
+          "shown": ["blocks"]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -34,12 +43,28 @@
         "content_mapping": "props",
         "consumer": "trust-stats",
         "shape": "stats",
-        "rationale": "Trust band between the service body and the action steps; no writer section carries stats, so the band renders its resolved props alone from claims both sample pages state",
+        "rationale": "A props-only trust band reinforces credibility between the service body and the call to action without needing writer copy.",
         "props": {
           "stats": [
-            { "value": "Same-week", "label": "Appointments in Harrison" },
-            { "value": "Licensed", "label": "Plumbers on every job" }
+            { "value": "Licensed", "label": "Harrison plumbers" },
+            { "value": "Same-week", "label": "Appointments" },
+            { "value": "Written", "label": "Parts list every visit" }
           ]
+        },
+        "binding": {
+          "consumer_id": "trust-stats",
+          "sources": [],
+          "component": "comp-section-stats",
+          "props": {
+            "stats": {
+              "literal": [
+                { "value": "Licensed", "label": "Harrison plumbers" },
+                { "value": "Same-week", "label": "Appointments" },
+                { "value": "Written", "label": "Parts list every visit" }
+              ]
+            }
+          },
+          "shown": ["stats"]
         },
         "background": "bg-surface-card",
         "decorations": [],
@@ -53,7 +78,16 @@
         "content_mapping": ["extras", "promise"],
         "consumer": "service-extras",
         "shape": "body-prose",
-        "rationale": "Plumbing carries extras and promise prose subsections, drain-cleaning carries neither; one conditional content block renders them together when present",
+        "rationale": "Extras and promise appear on plumbing but not drain-cleaning, so they join as one conditional prose block rendered only when present.",
+        "binding": {
+          "consumer_id": "service-extras",
+          "sources": ["extras", "promise"],
+          "component": "comp-section-content",
+          "props": {
+            "blocks": { "ref": ["extras", "promise"] }
+          },
+          "shown": ["blocks"]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -66,7 +100,19 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "Every sample page ends on a booking CTA with a contact link; the elevated CTA band closes the page",
+        "rationale": "Every service page closes on a booking CTA with a heading, short body, and a contact link.",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": ["cta"],
+          "component": "comp-section-cta",
+          "props": {
+            "headline": { "ref": "cta" },
+            "body": { "ref": "cta" },
+            "ctaText": { "ref": "cta" },
+            "ctaHref": { "ref": "cta" }
+          },
+          "shown": ["headline", "body", "ctaText", "ctaHref"]
+        },
         "background": "bg-surface-elevated",
         "decorations": [],
         "wrapper": null,

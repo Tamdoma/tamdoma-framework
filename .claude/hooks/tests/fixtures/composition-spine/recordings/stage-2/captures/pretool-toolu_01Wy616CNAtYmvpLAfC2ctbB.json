@@ -1,0 +1,17 @@
+{
+  "session_id": "81a2465a-0097-4131-9faf-74485dd2c438",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/81a2465a-0097-4131-9faf-74485dd2c438.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4",
+  "prompt_id": "1ec89d97-0698-42ff-8633-39956e9f6cf1",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-compositions",
+    "args": ".temp/proof-34b/spine/handoffs/composer.json"
+  },
+  "tool_use_id": "toolu_01Wy616CNAtYmvpLAfC2ctbB"
+}
