@@ -251,7 +251,7 @@ async function extract(): Promise<void> {
       'Every entry carries sectionId (the consumer ID), parseStatus "structured", component (the composition comp-* id), and a blocks array (possibly empty).',
       'Parse each listed writer source separately keeping heading and unit boundaries; truncate writer files at the METADATA boundary; project the ordered groups into one entry per consumer.',
       'Preserve structure, never flatten into prose: price tables become items [{service, price}]; feature H3 rows become blocks [{heading, content}]; spec tables become rows [[cell, ...]]; gallery images become images [{src, alt, caption}].',
-      'Allowed entry keys per consumer: blocks, items, rows, images, stats, headline, body, ctaText, ctaHref. Use no other content keys.',
+      'Allowed entry keys: blocks, items, rows, images — exactly the SectionContent Props. Store every H1 and H2 as a block heading; invent no other content keys.',
       'Keep section H2s; HTML comments never enter entries. Record per-unit results in the log frontmatter units[].',
     ].join(' '),
     inputs: { batch_id: 1, output_path: outDirRel + '/' },
