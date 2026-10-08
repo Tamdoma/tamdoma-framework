@@ -40,6 +40,7 @@ import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/l
 import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
 import { type AuditHandoff, runNetworkComparison } from "./audit-core";
 import { hashFile } from "./audit-io";
+import { gateRunDir } from "../../_shared/scripts/gate-repairs";
 
 class GateHalt extends Error {
   constructor(
@@ -453,7 +454,12 @@ export async function verifyRenderedReview(
     review_results: reviewResults,
     p2_coverage: p2Coverage,
   };
-  const envelopePath = path.join(networkRoot, "08-review", "repairs.json");
+  // The receipt lands where the readers bind it: report_dir/run_dir when
+  // declared, else dirname(outputs.log_path)/<gate id> (shared derivation).
+  const envelopePath = path.join(
+    gateRunDir(gateHandoff as { id: string; phase?: string; outputs?: Record<string, unknown> }),
+    "repairs.json",
+  );
   await writeJsonAtomic(envelopePath, envelope, ENVELOPE_SCHEMA);
 
   // Pre-gate STATUS through the status skill's own runner (D11); the report
