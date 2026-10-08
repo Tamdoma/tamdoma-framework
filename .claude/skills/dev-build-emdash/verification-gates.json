@@ -127,7 +127,7 @@
         "--dist-root",
         "${dist_root}"
       ],
-      "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist-emdash HTML.",
+      "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist-emdash HTML. Analytics detection is operation-shaped (loader <script src>, dynamic loader ?id= assignment, or gtag('consent', 'default'|'update') in script bodies); a missing data-consent-accept marker on the simple_banner accept control is a review finding, not a blocker.",
       "timeout_ms": 15000
     },
     {
@@ -178,7 +178,7 @@
         "--runtime",
         "emdash"
       ],
-      "description": "Verifies the EmDash flat urlset shape, per-collection counts against the page-entry map plus static routes, and that every collection sitemap route is 404.",
+      "description": "Verifies the EmDash flat urlset shape, per-collection counts against the page-entry map plus static routes, and that every collection sitemap route is 404. An unnecessarily split sitemap (SITEMAP_UNNECESSARILY_SPLIT) or a flat file sharing the directory with index/chunk artifacts (SITEMAP_MULTIPLE_ARTIFACTS) is a review finding, not a blocker.",
       "timeout_ms": 15000
     },
     {

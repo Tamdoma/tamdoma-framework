@@ -181,6 +181,16 @@ The provider route entries embed this contract in their `Analytics.astro` output
 - Use analytics-only grants in examples and banner/CMP updates unless a future
   config field explicitly opts into ad signals.
 
+### 5. Verifier detection shape
+
+`verify-consent-lifecycle.js` detects analytics operations, not strings: a
+`<script>` whose `src` contains `googletagmanager.com/gtm.js` or
+`googletagmanager.com/gtag/js`, a dynamic loader assignment with `?id=` in a
+script body, or a `gtag('consent', 'default'|'update')` call inside a `<script>`
+body. Mentions in prose or comments do not count. The `data-consent-accept`
+marker is checked as a DOM attribute; its absence is reported as a review
+finding, not a gate failure.
+
 ## Output
 
 Consent lifecycle instructions for the provider entries to embed in
