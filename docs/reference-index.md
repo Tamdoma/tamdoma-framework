@@ -6,7 +6,7 @@ One line per area. Open the linked entry point before searching wider.
 - Hooks: PreToolUse/PostToolUse enforcement engine and validators under `.claude/hooks/`. See [.claude/hooks/AREA.md](../.claude/hooks/AREA.md).
 - Workflow: orchestrator contract, handoff schema, lifecycle scripts under `.claude/workflow/`. See [.claude/workflow/AREA.md](../.claude/workflow/AREA.md).
 - Docs: concepts, commands, architecture and operator guides indexed at [.claude/README.md](../.claude/README.md).
-- Guides: [creating-skills.md](../.claude/guides/creating-skills.md), [creating-agents.md](../.claude/guides/creating-agents.md).
+- Guides: [creating-skills.md](../.claude/guides/creating-skills.md), [creating-agents.md](../.claude/guides/creating-agents.md), [testing.md](../.claude/guides/testing.md).
 - Schemas: YAML/JSON contracts for skills, blueprints, state and browser packs, start at [skill.schema.yaml](../.claude/schemas/skill.schema.yaml).
 - Agents: domain specialists and their template, see [.claude/agents/README.md](../.claude/agents/README.md).
 - Issues lifecycle: phase model, worktrees and merge flow, driven by the installed `akrogon` command reading [issues/config.yaml](../issues/config.yaml).
