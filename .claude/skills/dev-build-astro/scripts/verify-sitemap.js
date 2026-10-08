@@ -250,6 +250,8 @@ function selfTest() {
   const fixtureRoot = process.env.SITEMAP_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'sitemap');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
+    ['base-file-pass', path.join(fixtureRoot, 'base-file-pass'), 0],
+    ['base-noindex-listed', path.join(fixtureRoot, 'base-noindex-listed'), 1, 'SITEMAP_NOINDEX_LISTED'],
     ['missing', path.join(fixtureRoot, 'missing'), 1, 'sitemap-finalize: MISSING_DIST'],
     ['empty', path.join(fixtureRoot, 'empty'), 1, 'sitemap-finalize: EMPTY_DIST'],
     ['unnecessarily-split', path.join(fixtureRoot, 'unnecessarily-split'), 0, 'SITEMAP_UNNECESSARILY_SPLIT'],
