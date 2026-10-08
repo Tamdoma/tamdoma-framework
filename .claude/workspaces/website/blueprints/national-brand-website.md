@@ -89,7 +89,7 @@ phases:
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
-    route: site-review
+    route: default
   - name: mockups-refine
     skill: design-create-mockup
     checkpoint: true
@@ -840,7 +840,9 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Shareable client review link (reported to the operator)
 - `_lens-review/round-NNN/publish.json` round state
 
-**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
+**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant in plain words and (b) edits-done. The orchestrator resolves the relayed pick against the active round's `_lens-review/round-NNN/publish.json` set — the published path and hash — and refuses the relay when it names anything else; a resolvable pick is recorded with `select-mockup.ts` (see Selection machine below). A failed `pull` later keeps the recorded pick — the selection fields are independent of pull state. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the recorded selection's `selected_artifact_path` on round 1, `final.html` on round N) and `annotations_path` (pull's reported path). Before dispatch the orchestrator re-reads the selection record and derives `chosen_variant_path` from it; a caller-supplied value that differs is refused, never adopted.
+
+**Selection machine:** A recorded pick lives on the workspace `orchestrator/state.md` frontmatter as `selected_artifact_path`, `selected_artifact_hash`, and `selection_log[]`. `.claude/workflow/scripts/select-mockup.ts` is the single writer of those keys — the Write/Edit guard refuses every other caller — and the mockup count is whatever the variant plan declared (default 3). The operator states the pick in plain words; the orchestrator resolves it against the published set and runs `bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<verbatim>" [--variants-dir <dir>]` for a planned variant or operator-made file under the mockups dir, or `select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>"` for a design living elsewhere (it stages the file plus its local dependency closure into `imported/<slug>-<hash8>/` first). Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no selection means the full declared plan, a selection means only the selected artifact. Blueprint re-entry clears all three selection fields.
 
 **Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
 
@@ -855,7 +857,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus page-scoped content write-back
 
 **Input:**
-- `chosen_variant_path`: the relayed client-chosen variant (round 1) or the prior `final.html` (round N)
+- `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
 - `annotations_path`: the pulled Lens annotation snapshot reported by `connectors/pull`
 - `content_path`, `design_system_path`, `output_path`: today's mockup content/design-system/output paths
 
@@ -1312,7 +1314,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 ### Phase 4b-r → Phase 4b-f (Mockups Refine)
 **Context to pass:**
-- `chosen_variant_path`: the relayed client-chosen variant (round 1) or the prior `final.html` (round N)
+- `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
 - `annotations_path`: the snapshot path reported by `connectors/pull`
 - `content_path`, `design_system_path`, `output_path`
 - Explicit `phase: mockups-refine` discriminator
