@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Map each available trust signal to the hesitation point and page section where it can do the most conversion work.
+Map each available trust signal to the hesitation point and page section where it answers the reader's doubt.
 
 ## When to Use
 

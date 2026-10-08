@@ -25,9 +25,7 @@ Use the copy mode to pick the default structure:
 | Copy Mode | Default Sequence |
 |-----------|------------------|
 | `Short` | hero -> benefits -> proof -> CTA |
-| `Long` | hero -> problem -> agitate -> solution -> benefits -> mechanism -> proof -> CTA -> FAQ |
-
-Reference Joanna Wiebe's PAS and Why-Try-Buy structures by name when explaining the long-form logic.
+| `Long` | hero -> problem -> solution -> benefits -> mechanism -> proof -> CTA -> FAQ |
 
 ### Step 2: Adapt the Sequence to Campaign Reality
 
@@ -36,7 +34,7 @@ Apply these adjustments only when the campaign calls for them:
 | Condition | Adaptation |
 |-----------|------------|
 | Heavy proof available | Move proof earlier |
-| Strong brand recognition | Shorten agitation |
+| Strong brand recognition | Shorten the problem section |
 | Technical product | Add mechanism in short mode |
 | High objection count | Add FAQ in short mode |
 | Free or low-commitment offer | Remove price-focused sections |

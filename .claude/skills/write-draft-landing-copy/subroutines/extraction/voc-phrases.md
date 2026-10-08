@@ -73,20 +73,6 @@ Flag for validation:
 Copy based on inferred pain points. Validate with real customer language before publishing.
 ```
 
-### Quality Check
-
-Good VOC phrases:
-- Specific and concrete
-- Emotional resonance
-- Could only come from a real customer
-- Include sensory or visceral language
-
-Bad VOC phrases:
-- Generic marketing speak
-- Could be written by anyone
-- Vague and abstract
-- Missing emotional component
-
 ## Output
 
 Returns extracted or inferred VOC phrases.

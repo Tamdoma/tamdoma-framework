@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Write hero section copy using VOC language and PAS formula.
+Write hero section copy and the page title from the Writer brief.
 
 ## When to Use
 
@@ -13,77 +13,30 @@ Invoke during Step 4 of write-draft-landing-copy (Hero Section).
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `voc_phrases` | object | Yes | Extracted VOC phrases |
-| `rule_of_one` | object | Yes | Defined Rule of One elements |
+| `offer_description` | string | Yes | What is being offered, from the handoff |
+| `target_audience` | string | Yes | Who the page is for, from the handoff |
+| `cta_goal` | string | Yes | The one CTA action, from the handoff |
 | `wireframe_spec` | object | Yes | Hero section from wireframe |
 | `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions from campaign evidence. |
 
 ## Process
 
-### Hero Components
-
 Write in this order:
 
-1. **Headline** (Most important)
-2. **Subheadline**
-3. **CTA Button**
-4. **Click Trigger**
+1. **Page Title:** names the offer's main concepts and entities, not necessarily exact match, and is persuasive.
+2. **Headline:** the hero H1. States the offer's promise to the audience.
+3. **Subheadline:** says what the reader gets and how.
+4. **CTA Button:** names the `cta_goal` action.
+5. **Text under the button:** answers the reader's most immediate doubt about taking that action.
 
-### Headline Writing
-
-**Option A: VOC Language Headline**
-Use sticky copy phrase directly:
-- "Finally, [exact customer desire]"
-- Wrap in their words, not yours
-
-**Option B: PAS Hook Headline**
-Problem → Agitation → Solution:
-- Lead with pain (in their words)
-- Make it visceral
-- Present relief
-
-**Headline Rules:**
-- Max 10-12 words
-- No jargon or buzzwords
-- Specific > clever
-- Could only apply to this offer
-- Named people, credentials, affiliations, and proof attributions must appear in `proper_noun_allowlist`; otherwise use role-only proof or omit the attribution.
-
-### Subheadline Writing
-
-Clarify the promise:
-- Expand on headline
-- Add specificity (numbers, timeframes)
-- Answer "how?" or "for whom?"
-
-Max 25 words.
-
-### CTA Button
-
-Apply "I Want To" test:
-- Button text must complete: "I want to..."
-- Use first person ("my" not "your")
-- Action-oriented, not obligation-oriented
-
-**Bad:** "Submit", "Learn More", "Sign Up"
-**Good:** "Get My Free Audit", "Show Me the Results", "Start My Trial"
-
-### Click Trigger
-
-Risk reversal text below button:
-- Reduce perceived risk
-- Address immediate objection
-- Short phrase (under 10 words)
-
-**Examples:**
-- "No credit card required"
-- "Cancel anytime"
-- "Free for 14 days"
-- "Takes less than 2 minutes"
+Named people, credentials, affiliations, and proof attributions must appear in `proper_noun_allowlist`; otherwise use role-only proof or omit the attribution.
 
 ### Output Format
 
 ```markdown
 ## Hero Section
+
+**Page Title:** [page title]
 
 **Headline:** [headline text]
 
@@ -91,7 +44,7 @@ Risk reversal text below button:
 
 **CTA Button:** [button text]
 
-**Click Trigger:** [risk reversal phrase]
+**Click Trigger:** [text under the button]
 ```
 
 ## Output
@@ -100,9 +53,7 @@ Returns complete hero section copy.
 
 ## Validation
 
-- [ ] Headline uses VOC language or PAS hook
-- [ ] Headline under 12 words
-- [ ] Subheadline clarifies the promise
-- [ ] CTA passes "I Want To" test
-- [ ] CTA uses first person ("my")
-- [ ] Click trigger reduces perceived risk
+- [ ] Page title present and names the offer's main concepts and entities
+- [ ] Headline present
+- [ ] CTA is the handoff action
+- [ ] Names appear only in `proper_noun_allowlist`

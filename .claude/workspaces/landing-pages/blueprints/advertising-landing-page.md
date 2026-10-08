@@ -216,7 +216,7 @@ End-to-end workflow for building an ad-driven landing page package: one conversi
 - **Name:** advertising-landing-page
 - **Version:** 2.0.0
 - **Complexity:** 29 executable phases across 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
-- **Characteristics:** one scroll conversion page, static delivery, form-provider integration, Joanna Wiebe-informed copy system, A/B-ready route variants, post-deploy analytics activation
+- **Characteristics:** one scroll conversion page, static delivery, form-provider integration, client-voice copy system, A/B-ready route variants, post-deploy analytics activation
 
 ## Workflow Diagram
 
@@ -490,13 +490,14 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Scope:** `execution`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Write conversion-ready landing copy using the prepared packet, with dual-mode PAS or PAS plus Why-Try-Buy structure and bounded A/B variants.
+- **Purpose:** Write landing copy in the client's voice from the prepared packet, with bounded A/B variants.
 
 **Input:**
 - All Phase 2a outputs
 - `/.spec/shared/business/campaigns/brief.md`
 - `/.spec/shared/business/goals/audience.md`
 - `/.spec/shared/business/goals/conversion.md`
+- `/.spec/shared/business/brand/approved-copy.md` (optional)
 - `/.spec/shared/business/brand/voice.md` (optional)
 
 **Output:**
@@ -507,9 +508,8 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md`
 
 **Subroutines:**
-- `/.claude/skills/write-draft-landing-copy/subroutines/framework/rule-of-one.md`
-- `/.claude/skills/write-draft-landing-copy/subroutines/validation/rule-of-one.md`
-- `/.claude/skills/write-draft-landing-copy/subroutines/validation/seven-sweeps.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/sections/hero.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/sections/benefits.md`
 
 **Actions:**
 1. Write the primary landing page in the recommended mode:
@@ -519,8 +519,6 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 3. Produce 2-3 validated headline variants and 2-3 CTA variants in `landing-page-variants.md`.
 4. Write disclaimer and privacy-policy copy for the required legal pages.
 5. Document form labels, helper text, confirmation text, and field names in `field-mapping.md`.
-6. Run Rule of One twice: first as methodology reference, then as validation check distinct from the framework reference.
-7. Run Seven Sweeps before handing the copy package to design.
 
 ### Design Group (Phases 3a-3e)
 
@@ -1320,7 +1318,6 @@ These three phases are a continuous post-build handoff. Preflight records the of
 
 | Subroutine | Phase | Why Later |
 |---|---|---|
-| `validation/rule-of-one` | 2b | Important guard rail, but piggybacks on existing methodology reference. |
 | `validation/no-navigation` | 5 | Simple structural check with low implementation risk. |
 | `validation/form-integration` | 5 | Formalizes a contract already implied by existing validation. |
 | `validation/build-check` | 5 | Formalizes build and route verification already expected in this workflow. |
