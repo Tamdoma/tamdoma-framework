@@ -667,7 +667,8 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       const fromProps = propsClaiming(relation.from);
       const toProps = propsClaiming(relation.to);
       if (fromProps.some((fromProp) => toProps.some((toProp) =>
-        fromProp !== toProp && suffixOf(fromProp) !== suffixOf(toProp)))) {
+        fromProp !== toProp &&
+        (suffixOf(fromProp) === '' || suffixOf(fromProp) !== suffixOf(toProp))))) {
         emitOnce(brokenSeen, 'broken-relation', relation.to);
       }
     }
