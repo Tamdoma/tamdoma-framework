@@ -251,25 +251,36 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   const matched = new Map();
   const groupOf = (key, group) => key + '#' + group;
 
+  // Row cells match exactly (a cell word inside a long prose value must not
+  // claim the row); parted rows expose no cells (parts certify instead).
   const textsOf = (unit) => {
     switch (unit.kind) {
       case 'paragraph': {
         const raw = norm(unit.text || '');
-        return [raw, norm(stripInline(unit.text || ''))];
+        return { fuzzy: [raw, norm(stripInline(unit.text || ''))], exact: [] };
       }
       case 'table-row':
-        return [norm(unit.text || ''), ...(unit.cells || []).map((cell) => norm(cell))];
+        return rowsWithParts.has(unit.id)
+          ? { fuzzy: [norm(unit.text || '')], exact: [] }
+          : { fuzzy: [norm(unit.text || '')], exact: (unit.cells || []).map((cell) => norm(cell)) };
       case 'link':
-        return [];
+        return { fuzzy: [], exact: [] };
       default:
-        return [norm(unit.text || '')];
+        return { fuzzy: [norm(unit.text || '')], exact: [] };
     }
   };
 
+  const fits = (unit, text) => {
+    const candidates = textsOf(unit);
+    return candidates.exact.some((candidate) => candidate === text) ||
+      candidates.fuzzy.some((candidate) => shortExact(candidate, text));
+  };
+
+  // One value claims every unit it fits: content present in the entry is
+  // covered even when several units share one value (e.g. an H3 kept at
+  // the head of a body string). Grouping constraints still apply per unit.
   for (const item of values) {
     if (item.text.length === 0) continue;
-    let best = null;
-    let bestLen = Infinity;
     for (const unit of candidates) {
       if (matched.has(unit.id) || unit.kind === 'link') continue;
       if (unit.kind === 'table-row' && rowsWithParts.has(unit.id)) continue;
@@ -281,19 +292,14 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       } else if (unit.kind === 'paragraph' && unit.caption) {
         const need = captionPartner.get(unit.id);
         if (!need || !matched.has(need) || matched.get(need).group !== groupOf(item.key, item.group)) continue;
-        if (!textsOf(unit).some((text) => shortExact(text, item.text))) continue;
+        if (!fits(unit, item.text)) continue;
       } else if (unit.kind === 'image-ref') {
         if (norm(unit.src || '') !== item.text) continue;
-      } else if (!textsOf(unit).some((text) => shortExact(text, item.text))) {
+      } else if (!fits(unit, item.text)) {
         continue;
       }
-      const size = Math.min(...textsOf(unit).map((text) => text.length));
-      if (size < bestLen) {
-        best = unit;
-        bestLen = size;
-      }
+      matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
     }
-    if (best) matched.set(best.id, { key: item.key, group: groupOf(item.key, item.group) });
   }
 
   // Links certify only with both label and href present in entry values.
