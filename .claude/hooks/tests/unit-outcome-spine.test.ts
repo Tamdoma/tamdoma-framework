@@ -508,7 +508,7 @@ describe('stage 7: selection retirement + confirmed termination', () => {
       expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
         entry.includes('unconfirmed-termination') && entry.includes(String(worker.task_id)))).toBe(true);
       const dispatch = readHookState(true).skill_dispatches[handoffC];
-      const record = await confirmDispatchTermination(dispatch, { stillMs: 20, force: false });
+      const record = await confirmDispatchTermination(dispatch, { stillMs: 20 });
       expect(record.confirmed).toBe(true);
       expect(record.task_id).toBe(worker.task_id);
       expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>

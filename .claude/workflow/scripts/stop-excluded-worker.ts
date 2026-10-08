@@ -12,8 +12,8 @@
  * Confirmation requires a completed dispatch, harness attestation that the
  * worker ended (a taskstop/subagentstop hook capture, stop evidence on the
  * record, or a DONE success log), and stillness across the dispatch's full
- * declared output authority. --force bypasses the excluded-attribution and
- * attestation gates, never the completed dispatch or the stillness gate.
+ * declared output authority. --force bypasses only excluded attribution,
+ * never termination attestation, completion, or stillness.
  *
  * Exit 0 after the termination record is written (or already present);
  * exit 1 with a STOP_EXCLUDED_* refusal; exit 2 on usage; exit 3 when the
@@ -218,11 +218,10 @@ export function findAttestation(dispatch: SkillDispatch): TerminationAttestation
 
 export interface ConfirmOptions {
   stillMs: number;
-  force: boolean;
 }
 
 // Confirm a completed dispatch's termination and record it. Throws
-// StopRefusal when unattested (unless forced) or still writing. Callers
+// StopRefusal when unattested or still writing. Callers
 // check attribution and completion before calling.
 export async function confirmDispatchTermination(
   dispatch: SkillDispatch,
@@ -230,14 +229,12 @@ export async function confirmDispatchTermination(
 ): Promise<ConfirmedTermination> {
   const windowKey = dispatch.window_key;
   const handoff = dispatch.handoff_path !== '' ? parseHandoffFile(dispatch.handoff_path)?.handoff ?? null : null;
-  if (!opts.force) {
-    const attestation = findAttestation(dispatch);
-    if (attestation === null) {
-      throw new StopRefusal(
-        'STOP_EXCLUDED_UNATTESTED',
-        'dispatch ' + windowKey + ' has no harness attestation that its worker ended (no taskstop/subagentstop capture, stop evidence, or DONE log)'
-      );
-    }
+  const attestation = findAttestation(dispatch);
+  if (attestation === null) {
+    throw new StopRefusal(
+      'STOP_EXCLUDED_UNATTESTED',
+      'dispatch ' + windowKey + ' has no harness attestation that its worker ended (no taskstop/subagentstop capture, stop evidence, or DONE log)'
+    );
   }
   const still = await confirmStill(windowTargets(dispatch, handoff), opts.stillMs);
   if (!still) {
@@ -335,9 +332,8 @@ async function main(): Promise<void> {
     process.exit(3);
   }
   try {
-    const record = await confirmDispatchTermination(dispatch, { stillMs: args.stillMs, force: args.force });
-    process.stdout.write('stop-excluded-worker: termination confirmed for ' + record.task_id + ' at ' + record.stopped_at
-      + (args.force ? ' (forced: attestation bypassed)' : '') + '\n');
+    const record = await confirmDispatchTermination(dispatch, { stillMs: args.stillMs });
+    process.stdout.write('stop-excluded-worker: termination confirmed for ' + record.task_id + ' at ' + record.stopped_at + '\n');
   } catch (error) {
     if (error instanceof StopRefusal) {
       process.stderr.write(error.message + '\n');
