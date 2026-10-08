@@ -106,8 +106,13 @@ routes:
     - verify/proper-noun-consistency
   mockup-content:
     - verify/mockup-content-coverage
+  # Legacy: unsplit blueprints only; split blueprints use foundation-data/foundation-component.
   foundation:
     - verify/content-extraction-coverage
+    - verify/component-coverage
+  foundation-data:
+    - verify/content-extraction-coverage
+  foundation-component:
     - verify/component-coverage
   render:
     - verify/render-coverage
