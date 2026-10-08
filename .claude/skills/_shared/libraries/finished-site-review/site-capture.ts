@@ -165,7 +165,7 @@ const sha256Bytes = (bytes: Buffer): string =>
 // Every rendered a[href]/button with its visible label and resolved href.
 const EXPR_ACTION_INVENTORY = `JSON.stringify((() => {
   const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
-    .replace(/\s+/g, ' ').trim().slice(0, 120);
+    .replace(/\\s+/g, ' ').trim().slice(0, 120);
   const items = [];
   for (const el of document.querySelectorAll('a[href], button')) {
     const r = el.getBoundingClientRect();
