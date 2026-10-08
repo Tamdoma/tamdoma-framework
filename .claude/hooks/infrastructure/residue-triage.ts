@@ -156,6 +156,45 @@ export type AnswerResult =
   | { routed: true; problem_id: string }
   | { refused: true; problem_id: string; reason: string };
 
+/** Pure answer application for use inside an existing state mutation. */
+export function applyAnswerToState(
+  state: HookStateData,
+  problemId: string,
+  answer: TriageAnswer,
+  operatorWords: string,
+  operator: string,
+  entry: { phase: string; enteredAt: number | null }
+): AnswerResult {
+  const problem = state.triage_problems?.[problemId];
+  if (problem === undefined) {
+    return { refused: true, problem_id: problemId, reason: `unknown problem ${problemId}` };
+  }
+  if (answer === 'good enough' && !problem.acceptable) {
+    const reason = problem.kind === 'hard-break'
+      ? `problem ${problemId} is a hard-break and is never acceptable`
+      : `problem ${problemId} is an unrun check and must run before close`;
+    return { refused: true, problem_id: problemId, reason };
+  }
+  const date = new Date().toISOString();
+  state.triage_problems![problemId] = { ...problem, answer, answered_by: operator, date };
+  if (answer === 'fix') {
+    return { routed: true, problem_id: problemId };
+  }
+  const acceptance: ResidueAcceptance = {
+    problem_id: problemId,
+    operator_words: operatorWords,
+    recommendation: problem.recommendation,
+    evidence_revision: problem.evidence_revision,
+    operator,
+    date,
+    phase: entry.phase,
+    entered_at: entry.enteredAt
+  };
+  state.residue_acceptances = state.residue_acceptances || {};
+  state.residue_acceptances[problemId] = acceptance;
+  return acceptance;
+}
+
 /**
  * Record one operator answer. `good enough` on an acceptable problem writes
  * the acceptance; `fix` marks the problem routed to repair/rerun; `good
@@ -168,36 +207,7 @@ export function recordAnswer(
   operator: string,
   entry: { phase: string; enteredAt: number | null }
 ): AnswerResult {
-  return mutateHookStateStrict((state) => {
-    const problem = state.triage_problems?.[problemId];
-    if (problem === undefined) {
-      return { refused: true, problem_id: problemId, reason: `unknown problem ${problemId}` };
-    }
-    if (answer === 'good enough' && !problem.acceptable) {
-      const reason = problem.kind === 'hard-break'
-        ? `problem ${problemId} is a hard-break and is never acceptable`
-        : `problem ${problemId} is an unrun check and must run before close`;
-      return { refused: true, problem_id: problemId, reason };
-    }
-    const date = new Date().toISOString();
-    state.triage_problems![problemId] = { ...problem, answer, answered_by: operator, date };
-    if (answer === 'fix') {
-      return { routed: true, problem_id: problemId };
-    }
-    const acceptance: ResidueAcceptance = {
-      problem_id: problemId,
-      operator_words: operatorWords,
-      recommendation: problem.recommendation,
-      evidence_revision: problem.evidence_revision,
-      operator,
-      date,
-      phase: entry.phase,
-      entered_at: entry.enteredAt
-    };
-    state.residue_acceptances = state.residue_acceptances || {};
-    state.residue_acceptances[problemId] = acceptance;
-    return acceptance;
-  });
+  return mutateHookStateStrict((state) => applyAnswerToState(state, problemId, answer, operatorWords, operator, entry));
 }
 
 /** Record a hard-break fact and its (never acceptable) triage problem. */
