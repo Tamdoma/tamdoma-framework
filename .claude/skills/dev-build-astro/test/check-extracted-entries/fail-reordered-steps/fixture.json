@@ -1,0 +1,7 @@
+{
+  "description": "Reordered steps: reversed step refs fail broken-relation on the out-of-order steps.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing steps broken-relation steps#ordered-step-1", "plumbing steps broken-relation steps#ordered-step-2"], "expectCount": 2 }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "Ambiguous N:1: one consumer spans two H3 slices without a unique slice ref, failing n1-unresolved per unit ref.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing faq-a n1-unresolved faq#paragraph-1", "plumbing faq-a n1-unresolved faq#paragraph-2"], "expectCount": 2 }
+  ]
+}

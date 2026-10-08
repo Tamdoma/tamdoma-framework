@@ -1,0 +1,16 @@
+{
+  "faq-a": {
+    "sectionId": "faq-a",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "Drain Cleaning",
+    "body": "We clear slow drains with pro-grade augers."
+  },
+  "faq-b": {
+    "sectionId": "faq-b",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "Service Area",
+    "body": "Call for availability."
+  }
+}

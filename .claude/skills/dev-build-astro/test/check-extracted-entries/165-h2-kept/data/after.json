@@ -1,0 +1,12 @@
+{
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Service Overview",
+    "blocks": [
+      { "heading": "Repairs", "content": "Leak tracing and pipe repair.", "shape": "body-prose" },
+      { "heading": "Installs", "content": "Full fixture installs.", "shape": "body-prose" }
+    ]
+  }
+}

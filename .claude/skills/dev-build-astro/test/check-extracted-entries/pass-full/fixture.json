@@ -1,0 +1,6 @@
+{
+  "description": "Full pass: price table, ordered steps, gallery with caption, CTA link, props fit, nothing blank. Candidate props omitted by design (check derives props from entries).",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+  ]
+}

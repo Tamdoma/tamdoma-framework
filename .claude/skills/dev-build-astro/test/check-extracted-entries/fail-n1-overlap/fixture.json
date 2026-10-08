@@ -1,0 +1,7 @@
+{
+  "description": "Overlapping N:1: both consumers bind the same H3 slice, failing n1-unresolved also-claimed on each slice unit per side.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing faq-a n1-unresolved", "also claimed by faq-b", "plumbing faq-b n1-unresolved", "also claimed by faq-a"], "expectCount": 4 }
+  ]
+}

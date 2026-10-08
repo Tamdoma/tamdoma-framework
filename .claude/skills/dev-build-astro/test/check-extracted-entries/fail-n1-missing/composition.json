@@ -1,0 +1,20 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-faq",
+      "content_source": "faq",
+      "consumer": "faq-a",
+      "binding": { "consumer_id": "faq-a", "sources": ["faq"], "component": "comp-section-faq", "shown": ["heading", "body"] }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-faq",
+      "content_source": "faq",
+      "consumer": "faq-b",
+      "binding": { "consumer_id": "faq-b", "sources": ["faq"], "component": "comp-section-faq", "shown": ["heading", "body"] }
+    }
+  ]
+}

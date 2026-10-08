@@ -1,0 +1,9 @@
+{
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-section-hero",
+    "heading": "Harrison Plumbing Pros",
+    "subheadline": "Harrison Plumbing Pros"
+  }
+}

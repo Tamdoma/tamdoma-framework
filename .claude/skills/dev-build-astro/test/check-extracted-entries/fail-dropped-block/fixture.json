@@ -1,0 +1,7 @@
+{
+  "description": "Dropped source block: second price row missing from the entry fails unbound-unit naming the row.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing prices unbound-unit prices#table-row-3"], "expectCount": 1 }
+  ]
+}

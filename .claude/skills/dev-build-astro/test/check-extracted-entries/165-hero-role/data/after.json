@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-section-hero",
+    "heading": "Same-Week Service",
+    "body": "Call now for fast help."
+  },
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "About Our Shop",
+    "body": "Family-run since 1998."
+  }
+}

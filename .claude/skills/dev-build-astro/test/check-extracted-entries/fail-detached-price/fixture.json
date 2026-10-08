@@ -1,0 +1,7 @@
+{
+  "description": "Detached price: crossed service/price pairing fails broken-relation on each half-claimed price part.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing prices broken-relation prices#table-row-2.price", "plumbing prices broken-relation prices#table-row-3.price"], "expectCount": 2 }
+  ]
+}

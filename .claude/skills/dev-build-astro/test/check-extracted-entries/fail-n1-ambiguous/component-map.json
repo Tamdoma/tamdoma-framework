@@ -1,0 +1,5 @@
+{
+  "components": {
+    "comp-section-faq": { "astroComponent": "components/comp-section-faq.astro" }
+  }
+}
