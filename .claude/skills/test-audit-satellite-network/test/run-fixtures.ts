@@ -33,6 +33,7 @@ import {
 } from '../scripts/contrast-core';
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
+import { readFileTolerant, walkFiles } from './transient-fs';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -200,15 +201,10 @@ function discoveredClosedSetSurfacePaths(): string[] {
   const roots = ['.claude/skills', '.claude/workspaces/seo/satellite-network'];
   return Array.from(new Set(roots.flatMap((root) => walkFiles(root))
     .map((path) => path.replace(/\\/g, '/'))
-    .filter((path) => isClosedSetSurface(path, readFileSync(path, 'utf8')))));
-}
-
-function walkFiles(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = join(root, entry.name);
-    if (entry.isDirectory()) return walkFiles(fullPath);
-    return statSync(fullPath).isFile() ? [fullPath] : [];
-  });
+    .filter((path) => {
+      const source = readFileTolerant(path);
+      return source !== null && isClosedSetSurface(path, source);
+    })));
 }
 
 function isClosedSetSurface(path: string, source: string): boolean {
