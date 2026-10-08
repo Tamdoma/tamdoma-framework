@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { chromium, request, type APIResponse, type BrowserContext } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "fs";
-import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { tmpdir } from "os";
 import path from "path";
 import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
@@ -211,13 +212,8 @@ const writeYaml = async (filePath: string, value: object): Promise<void> => {
 };
 
 const compileStrictTypeScriptFixture = async (source: string): Promise<{ exitCode: number; output: string }> => {
-  const fixturePath = path.join(
-    ".claude",
-    "skills",
-    "dev-cf-workers-deploy",
-    "test",
-    `.contracts-negative-${process.pid}-${Date.now()}.ts`,
-  );
+  const fixtureDir = await mkdtemp(path.join(tmpdir(), "contracts-negative-"));
+  const fixturePath = path.join(fixtureDir, "fixture.ts");
   await writeFile(fixturePath, source);
   const compiler = Bun.spawn([
     "bunx",
@@ -243,7 +239,7 @@ const compileStrictTypeScriptFixture = async (source: string): Promise<{ exitCod
     new Response(compiler.stdout).text(),
     new Response(compiler.stderr).text(),
   ]);
-  await rm(fixturePath);
+  await rm(fixtureDir, { recursive: true });
   return { exitCode, output: `${stdout}${stderr}` };
 };
 
@@ -1153,7 +1149,7 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
 });
 
 test("contracts reject incomplete provisioned builds and provisioned persistence keys", async () => {
-  const result = await compileStrictTypeScriptFixture(`import type { PersistProjectDeployBuildResource, ProjectDeployConfig } from "../scripts/libraries/contracts";
+  const result = await compileStrictTypeScriptFixture(`import type { PersistProjectDeployBuildResource, ProjectDeployConfig } from "${path.resolve(import.meta.dir, "../scripts/libraries/contracts")}";
 
 declare const config: ProjectDeployConfig;
 declare const persistBuildResource: PersistProjectDeployBuildResource;
