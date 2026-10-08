@@ -391,7 +391,7 @@ for (const [format, content] of [
     const log = rootRef('logs/failed-' + format + '.md');
     const id = 'gate-failed-' + format;
     const handoff = gateHandoff(id, log);
-    const env = writeJson('repairs-env', {
+    const env = boundRepairs(handoff, {
       blueprint: 'bp', output_dir: rootRef('repair-out'), gate_handoff_id: id, repairs: []
     });
     const dir = path.join(fixtureRoot, 'handoffs-failed-' + format);
