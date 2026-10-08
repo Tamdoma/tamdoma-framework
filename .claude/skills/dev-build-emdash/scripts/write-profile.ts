@@ -477,6 +477,7 @@ async function main(): Promise<void> {
   put("astro.config.mjs", astroConfig);
 
   put(path.join("src", "worker.ts"), kit("pattern-emdash-worker.ts"));
+  put(path.join("src", "emdash", "csp-policy.json"), readFileSync(path.join(projectDir, "csp-policy.json"), "utf8"));
   put(path.join("src", "middleware.ts"), GENERATED_MIDDLEWARE_MARKER + "\n" + kit("pattern-emdash-middleware.ts"));
   put(path.join("src", "live.config.ts"), kit("pattern-live-config.ts"));
   put(path.join("src", "components", "Sections.astro"), kit("pattern-emdash-sections.astro"));

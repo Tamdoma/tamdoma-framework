@@ -97,58 +97,39 @@ document.addEventListener('click', (e) => {
 });
 ```
 
-## CSP Hints
+## CSP Contributions
 
-Derived from the analytics phase's `security.csp_hints`; edit that source, then reconcile this example.
+Derived from the analytics phase's `security.csp_contributions`; edit that source, then reconcile this example.
 
-Include these domains for GTM + GA4:
+The analytics phase emits these contributions for GTM + GA4 (the build-side CSP
+compiler renders the final header):
 
 ```yaml
 security:
-  csp_hints:
-    script_src:
-      - self
-      - https://www.googletagmanager.com
-      # Add if Clarity enabled:
-      - https://www.clarity.ms
-      - https://*.clarity.ms
-      - https://c.bing.com
-      # Tamdoma first-party (always included):
-      - https://lens.tamdoma.ai
-    connect_src:
-      - self
-      - https://www.google-analytics.com
-      - https://analytics.google.com
-      - https://region1.google-analytics.com
-      - https://www.googletagmanager.com
-      # Add if Clarity enabled:
-      - https://www.clarity.ms
-      - https://*.clarity.ms
-      - https://c.bing.com
-      # Tamdoma first-party (always included):
-      - https://lens.tamdoma.ai
-      - "*.pages.dev"
-      - "*.workers.dev"
-    img_src:
-      - self
-      - https://www.google-analytics.com
-      - https://region1.google-analytics.com
-      - https://www.googletagmanager.com
-      # Add if Clarity enabled:
-      - https://www.clarity.ms
-      - https://*.clarity.ms
-      - https://c.bing.com
-      # Tamdoma first-party (always included):
-      - "*.workers.dev"
-    style_src:
-      - self
-      - https://www.googletagmanager.com
-    frame_src:
-      - self
-      - https://www.googletagmanager.com
+  csp_contributions:
+    - {producer: analytics, origin: analytics-config, directive: script-src,  source: self, request_kind: script,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: self, request_kind: fetch,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: self, request_kind: image,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: style-src,   source: self, request_kind: stylesheet, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: frame-src,   source: self, request_kind: iframe,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: script-src,  source: https://www.googletagmanager.com, request_kind: script,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://www.googletagmanager.com, request_kind: fetch,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://www.googletagmanager.com, request_kind: image,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: style-src,   source: https://www.googletagmanager.com, request_kind: stylesheet, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: frame-src,   source: https://www.googletagmanager.com, request_kind: iframe,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://www.google-analytics.com,     request_kind: fetch, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://analytics.google.com,         request_kind: fetch, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://region1.google-analytics.com, request_kind: fetch, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://www.google-analytics.com,     request_kind: image, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://region1.google-analytics.com, request_kind: image, applicability: production}
+    # Add if Clarity enabled: script-src, connect-src, and img-src items for
+    # https://www.clarity.ms, "https://*.clarity.ms", https://c.bing.com
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true
 ```
 
-Tamdoma first-party integration domains (Lens, Workers, Pages) are always included. If using additional services such as Facebook Pixel, add their domains.
+If using additional services such as Facebook Pixel, add their contributions.
 
 ## Microsoft Clarity (Optional)
 
@@ -181,6 +162,6 @@ Before completing config:
 - [ ] Consent default is `denied` for opt-in or unknown regions
 - [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics (`[us]` is valid only as a record-confirmed US-only audience; `regions` come from the privacy-context record `consent_scope.regions`, explicit `regions: []` is fail-closed consent-required)
 - [ ] SPA mode matches project requirements
-- [ ] CSP hints cover all required directives for each analytics provider
+- [ ] CSP contributions cover all required directives for each analytics provider
 - [ ] Custom events use data-attribute selectors
-- [ ] If Clarity enabled: GTM container required, CSP hints include Clarity script, connect, and image origins
+- [ ] If Clarity enabled: GTM container required, CSP contributions include Clarity script, connect, and image origins

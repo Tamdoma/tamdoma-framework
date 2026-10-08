@@ -369,27 +369,43 @@ Clarity project ID is stored as GTM Constant variable:
 
 NOT stored in environment variables.
 
-### CSP Hints
+### CSP Contributions
 
-When Clarity enabled, add to `security.csp_hints`:
+When Clarity enabled, add to `security.csp_contributions` (each item also carries
+`producer: analytics`, `origin: analytics-config`, `applicability: production`):
 ```yaml
-script_src:
-  - https://www.clarity.ms
-  - https://*.clarity.ms
-  - https://c.bing.com
-connect_src:
-  - https://www.clarity.ms
-  - https://*.clarity.ms
-  - https://c.bing.com
-img_src:
-  - https://www.clarity.ms
-  - https://*.clarity.ms
-  - https://c.bing.com
+- directive: script-src
+  source: https://www.clarity.ms
+  request_kind: script
+- directive: script-src
+  source: https://*.clarity.ms
+  request_kind: script
+- directive: script-src
+  source: https://c.bing.com
+  request_kind: script
+- directive: connect-src
+  source: https://www.clarity.ms
+  request_kind: fetch
+- directive: connect-src
+  source: https://*.clarity.ms
+  request_kind: fetch
+- directive: connect-src
+  source: https://c.bing.com
+  request_kind: fetch
+- directive: img-src
+  source: https://www.clarity.ms
+  request_kind: image
+- directive: img-src
+  source: https://*.clarity.ms
+  request_kind: image
+- directive: img-src
+  source: https://c.bing.com
+  request_kind: image
 ```
 
-When GTM is enabled, add `https://www.googletagmanager.com` to `script_src`, `connect_src`, `img_src`, `style_src`, and `frame_src`.
+When GTM is enabled, add `https://www.googletagmanager.com` contributions for `script-src`, `connect-src`, `img-src`, `style-src`, and `frame-src`.
 
-When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1.google-analytics.com` to `img_src`, and add `https://www.google-analytics.com`, `https://analytics.google.com`, and `https://region1.google-analytics.com` to `connect_src`.
+When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1.google-analytics.com` `img-src` contributions, and `https://www.google-analytics.com`, `https://analytics.google.com`, and `https://region1.google-analytics.com` `connect-src` contributions.
 
 ## Consent Mode Contract
 
@@ -470,7 +486,7 @@ Do NOT include content samples, explanations, or next steps.
 - [ ] If Clarity enabled, GTM Custom HTML tag in gtm-desired-state.json
 - [ ] If Clarity enabled, tag fires on All Pages trigger
 - [ ] If Clarity enabled, tag has consent settings
-- [ ] If Clarity enabled, `security.csp_hints` includes Clarity script, connect, and image origins
+- [ ] If Clarity enabled, `security.csp_contributions` includes Clarity script, connect, and image origins
 - [ ] If Clarity enabled with ga4-direct container: HALT
 
 ### Config Quality
@@ -478,5 +494,5 @@ Do NOT include content samples, explanations, or next steps.
 - [ ] Container type is `gtm` (or `ga4-direct` if explicitly requested)
 - [ ] Consent default is `denied` for opt-in or unknown regions
 - [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics
-- [ ] CSP hints include all required domains
+- [ ] CSP contributions include all required domains
 - [ ] No placeholder text in deliverables

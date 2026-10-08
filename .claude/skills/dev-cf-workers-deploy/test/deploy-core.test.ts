@@ -2131,26 +2131,19 @@ test("prep defaults an omitted repo_subdirectory to the repo root", async () => 
   expect(config.worker.repo_subdirectory).toBe("/");
 });
 
-test("prep copies analytics security headers into public/_headers", async () => {
+test("prep ships the built dist_root _headers block into public/_headers byte-equal", async () => {
   const fixture = await createFixture("prep-headers");
-  const analyticsConfigPath = path.join(fixture.root, "analytics-config.yaml");
-  await writeYaml(analyticsConfigPath, {
-    security: {
-      headers: {
-        "Content-Security-Policy": "default-src 'self'; script-src 'self'",
-        "X-Content-Type-Options": "nosniff",
-      },
-    },
-  });
-  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { analytics_config_path?: string } };
-  handoff.inputs.analytics_config_path = analyticsConfigPath;
+  const distRoot = path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist");
+  const built = await readFile(path.join(distRoot, "_headers"), "utf8");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+  handoff.inputs.dist_root = distRoot;
   await writeJson(fixture.prepHandoffPath, handoff);
   await runPrep(fixture.prepHandoffPath);
   const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
-  expect(headers).toBe("/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'\n  X-Content-Type-Options: nosniff\n");
+  expect(headers).toBe(built);
 });
 
-test("prep merges analytics headers into an existing _headers without duplicating names", async () => {
+test("prep replaces source headers with the published _headers file", async () => {
   const fixture = await createFixture("prep-headers-merge");
   await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
   await writeFile(path.join(fixture.projectRoot, "public", "_headers"), [
@@ -2161,51 +2154,35 @@ test("prep merges analytics headers into an existing _headers without duplicatin
     "  Cache-Control: public, max-age=31536000",
     "",
   ].join("\n"));
-  const analyticsConfigPath = path.join(fixture.root, "analytics-config.yaml");
-  await writeYaml(analyticsConfigPath, {
-    security: {
-      headers: {
-        "Content-Security-Policy": "default-src 'self'",
-        "X-Frame-Options": "DENY",
-      },
-    },
-  });
-  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { analytics_config_path?: string } };
-  handoff.inputs.analytics_config_path = analyticsConfigPath;
+  const built = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist", "_headers"), "utf8");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+  handoff.inputs.dist_root = path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist");
   await writeJson(fixture.prepHandoffPath, handoff);
   await runPrep(fixture.prepHandoffPath);
   const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
-  expect(headers).toBe([
-    "/*",
-    "  Content-Security-Policy: default-src 'self'",
-    "  X-Frame-Options: DENY",
-    "",
-    "/static/*",
-    "  Cache-Control: public, max-age=31536000",
-    "",
-  ].join("\n"));
+  expect(headers).toBe(built);
   expect(headers.match(/Content-Security-Policy:/g)).toHaveLength(1);
 });
 
-test("prep without analytics_config_path writes no _headers file", async () => {
+test("prep without dist_root writes no _headers file and logs no csp_headers_absent", async () => {
   const fixture = await createFixture("prep-headers-absent");
+  const warn = spyOn(console, "warn").mockImplementation(() => {});
   await runPrep(fixture.prepHandoffPath);
   expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+  expect(warn.mock.calls.flat().filter((arg) => typeof arg === "string" && arg.includes("csp_headers_absent"))).toHaveLength(0);
 });
 
-test("prep halts INVALID_CONFIG on malformed analytics security headers", async () => {
-  const fixture = await createFixture("prep-headers-malformed");
-  const analyticsConfigPath = path.join(fixture.root, "analytics-config.yaml");
-  await writeYaml(analyticsConfigPath, {
-    security: { headers: { "Content-Security-Policy": 7 } },
-  });
-  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { analytics_config_path?: string } };
-  handoff.inputs.analytics_config_path = analyticsConfigPath;
+test("prep with dist_root but no built _headers logs csp_headers_absent and writes nothing", async () => {
+  const fixture = await createFixture("prep-headers-empty-dist");
+  const warn = spyOn(console, "warn").mockImplementation(() => {});
+  const distRoot = path.join(fixture.root, "published");
+  await mkdir(distRoot, { recursive: true });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+  handoff.inputs.dist_root = distRoot;
   await writeJson(fixture.prepHandoffPath, handoff);
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
-    code: "INVALID_CONFIG",
-    context: { config_path: path.resolve(analyticsConfigPath) },
-  });
+  await runPrep(fixture.prepHandoffPath);
+  expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+  expect(warn.mock.calls.flat().filter((arg) => typeof arg === "string" && arg.includes("csp_headers_absent"))).toHaveLength(1);
 });
 
 test("liveness defaults to root route for workers.dev and canonical host origins", async () => {
@@ -7648,3 +7625,24 @@ test("gate wiring: buildAtCommit builds each recorded commit in its own worktree
     if (distV2 !== "") await discardBuildTree(distV2);
   }
 }, 300000);
+
+for (const runtime of ["static", "emdash"] as const) {
+  test(`prep copies all published header bytes over divergent source headers (${runtime})`, async () => {
+    const fixture: Fixture = await createFixture("prep-built-header-copy-" + runtime);
+    if (runtime === "emdash") {
+      await writeEmdashPrepHandoff(fixture);
+      await writeEmdashWorkerEntry(fixture.projectRoot);
+    }
+    const distRoot: string = path.join(fixture.root, "published-dist");
+    const built: string = "# published policy\r\n/*\r\n\tContent-Security-Policy: default-src 'self'\r\n\r\n/private/*\r\n  Cache-Control: no-store\r\n";
+    await mkdir(distRoot, { recursive: true });
+    await writeFile(path.join(distRoot, "_headers"), built);
+    await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+    await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/new/*\n  Content-Security-Policy: default-src 'none'\n");
+    const handoff: { inputs: { dist_root?: string } } = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8"));
+    handoff.inputs.dist_root = distRoot;
+    await writeJson(fixture.prepHandoffPath, handoff);
+    await runPrep(fixture.prepHandoffPath);
+    expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(built);
+  });
+}

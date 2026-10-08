@@ -957,7 +957,7 @@ Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a
 - GA4 property configuration with goal-to-event mapping
 - Microsoft Clarity heatmap/session recording config
 - Consent mode patterns (GDPR/CCPA compliance)
-- CSP hints for security headers
+- Typed CSP contributions for the build-time policy compiler
 
 **Note:** Google Search Console requires manual domain verification and is not included in this skill.
 

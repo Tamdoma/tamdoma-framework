@@ -1,0 +1,31 @@
+{
+  "assets_root": "public/fonts",
+  "fonts": [
+    {
+      "family": "Inter",
+      "roles": ["body", "heading"],
+      "faces": [{"weight_min": 400, "weight_max": 700, "style": "normal"}],
+      "variable_axes": [{"tag": "wght", "min": 400, "max": 700}],
+      "language_coverage": ["latin"],
+      "source": "google",
+      "files": [],
+      "embed_url": "https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap",
+      "license_evidence": "",
+      "access": {"status": "not-needed", "evidence": "", "owner": "operator"},
+      "chosen_by": "variant"
+    },
+    {
+      "family": "Kit Serif",
+      "roles": ["heading"],
+      "faces": [{"weight_min": 700, "weight_max": 700, "style": "normal"}],
+      "variable_axes": [],
+      "language_coverage": ["latin"],
+      "source": "provider-embed",
+      "files": [],
+      "embed_url": "https://use.typekit.net/abc1def.css",
+      "license_evidence": "Adobe Fonts web license, seat 42",
+      "access": {"status": "granted", "evidence": "kit abc1def active in account", "owner": "client"},
+      "chosen_by": "client"
+    }
+  ]
+}

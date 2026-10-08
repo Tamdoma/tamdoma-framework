@@ -1,0 +1,29 @@
+$schema: analytics-config-v1
+created: "2026-10-07"
+project_slug: csp-spine-fixture
+mode: plan
+api_mode: disabled
+security:
+  csp_contributions:
+    - {producer: analytics, origin: analytics-config, directive: script-src,  source: self, request_kind: script,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: self, request_kind: fetch,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: self, request_kind: image,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: style-src,   source: self, request_kind: stylesheet, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: frame-src,   source: self, request_kind: iframe,     applicability: production}
+    - {producer: gtm,       origin: analytics-config, directive: script-src,  source: https://www.googletagmanager.com, request_kind: script,     applicability: production}
+    - {producer: gtm,       origin: analytics-config, directive: connect-src, source: https://www.googletagmanager.com, request_kind: fetch,      applicability: production}
+    - {producer: gtm,       origin: analytics-config, directive: img-src,     source: https://www.googletagmanager.com, request_kind: image,      applicability: production}
+    - {producer: gtm,       origin: analytics-config, directive: style-src,   source: https://www.googletagmanager.com, request_kind: stylesheet, applicability: production}
+    - {producer: gtm,       origin: analytics-config, directive: frame-src,   source: https://www.googletagmanager.com, request_kind: iframe,     applicability: production}
+    - {producer: ga4,       origin: analytics-config, directive: connect-src, source: https://www.google-analytics.com,     request_kind: fetch,  applicability: production}
+    - {producer: ga4,       origin: analytics-config, directive: connect-src, source: https://analytics.google.com,         request_kind: fetch,  applicability: production}
+    - {producer: ga4,       origin: analytics-config, directive: connect-src, source: https://region1.google-analytics.com, request_kind: fetch,  applicability: production}
+    - {producer: ga4,       origin: analytics-config, directive: img-src,     source: https://www.google-analytics.com,     request_kind: image,  applicability: production}
+    - {producer: ga4,       origin: analytics-config, directive: img-src,     source: https://region1.google-analytics.com, request_kind: image,  applicability: production}
+    - {producer: clarity,   origin: analytics-config, directive: script-src,  source: https://www.clarity.ms, request_kind: script, applicability: production}
+    - {producer: clarity,   origin: analytics-config, directive: connect-src, source: https://www.clarity.ms, request_kind: fetch,  applicability: production}
+    - {producer: clarity,   origin: analytics-config, directive: img-src,     source: https://www.clarity.ms, request_kind: image,  applicability: production}
+    - {producer: clarity,   origin: analytics-config, directive: connect-src, source: https://c.bing.com,     request_kind: fetch,  applicability: production}
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true

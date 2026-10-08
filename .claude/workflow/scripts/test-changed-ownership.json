@@ -45,6 +45,10 @@
   "test:redirect-continuity:fixtures": [
     ".claude/skills/test-verify/"
   ],
+  "test:csp-spine": [
+    ".claude/skills/_shared/libraries/csp/",
+    ".claude/hooks/tests/"
+  ],
   "test:migrate-deploy-workers:typecheck": [
     ".claude/skills/_shared/libraries/cf-workers-deploy/",
     ".claude/skills/dev-cf-pages-deploy/",

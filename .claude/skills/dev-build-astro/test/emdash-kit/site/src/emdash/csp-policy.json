@@ -1,0 +1,38 @@
+{
+  "contributions": [
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "base-uri",
+      "source": "self",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "default-src",
+      "source": "self",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "frame-ancestors",
+      "source": "none",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "object-src",
+      "source": "none",
+      "request_kind": "none",
+      "applicability": "production"
+    }
+  ],
+  "contributions_sha256": "2b01f30742e807adde78dd85a5533c63db1852f1e33e765f3860c85ee5a767a4",
+  "header": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+}

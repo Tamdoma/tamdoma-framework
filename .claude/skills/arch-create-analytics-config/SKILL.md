@@ -216,7 +216,7 @@ routes:
 | `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
 | `decisions/container-type` | Determines the analytics container type and generates the container configuration. | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_id_sink.path, container.public_id_sink.key, container.load.strategy, container.load.inject | -- |
 | `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. | Only when `clarity_enabled == true` - After Clarity decision is made | yes | clarity_enabled, clarity_source, config_yaml, gtm_tag, guide_section | -- |
-| `output/security-hints` | Generates CSP (Content Security Policy) hints based on the analytics providers being used. | After all provider decisions are made - Before writing analytics-config.yaml | yes | container.type, clarity_enabled, providers, csp_hints.script_src, csp_hints.connect_src, csp_hints.img_src, csp_hints.style_src, csp_hints.frame_src | -- |
+| `output/security-hints` | Generates typed CSP contributions based on the analytics providers being used. | After all provider decisions are made - Before writing analytics-config.yaml | yes | container.type, clarity_enabled, providers, csp_contributions, csp_posture | -- |
 | `output/write-deliverables` | Writes all output files to `deliverable_dir`. | After all processing is complete - After API execution (if apply mode) | yes | deliverable_dir, project_slug, mode, api_mode, config | -- |
 | `planning/generate-desired-state` | Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. | After goals are processed via `_shared/mapping/goal-to-gtm` - After Clarity decision is made | yes | goals, measurement_id, clarity_enabled, mode, project_slug | -- |
 | `planning/plan-summary` | Generates a human-readable summary of what would be created in apply mode. | When `mode=plan` - After desired state is generated | yes | desired_state, config, clarity_enabled, goals, summary | -- |
@@ -379,7 +379,7 @@ IF mode == "apply":
 
 ```
 Execute: subroutines/output/security-hints.md
-  → csp_hints
+  → csp_contributions, csp_posture
 
 IF clarity_enabled:
   Execute: subroutines/output/clarity-config.md

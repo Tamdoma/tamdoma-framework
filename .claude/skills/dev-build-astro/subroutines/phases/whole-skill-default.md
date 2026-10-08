@@ -1222,6 +1222,7 @@ Content Safety Checks:
 - [ ] `sitemap-shape` found a parseable `dist/.build-origin.json`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
+- [ ] `csp-freshness` found the `csp` block in `dist/.build-origin.json` equal to the freshly recomputed `contributions_sha256` and header for the current contribution inputs, or the site carries neither inputs nor a recorded `csp` block: [PASS/FAIL]
 - [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]

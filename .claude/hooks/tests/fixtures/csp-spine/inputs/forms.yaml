@@ -1,0 +1,11 @@
+$schema: forms-config-v1
+generated: "2026-10-07"
+forms:
+  - provider: formspark
+    form_id: "AbCdEfGh"
+    name: "Lead capture"
+    owner: "csp-spine-fixture"
+    action: "https://submit-form.com/AbCdEfGh"
+    source: "/contact"
+    source_ref: "inputs/form-intake.txt"
+    spam_protection: botpoison

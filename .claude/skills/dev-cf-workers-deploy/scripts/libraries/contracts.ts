@@ -270,7 +270,7 @@ export type PrepHandoff = BaseHandoff & {
     custom_domains: string[];
     canonical_host: string;
     build_poll_budget_seconds?: number;
-    analytics_config_path?: string;
+    dist_root?: string;
     runtime?: "static" | "emdash";
     emdash_placement?: EmdashPlacement;
     emdash_alert_inbox?: string;

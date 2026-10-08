@@ -129,9 +129,9 @@ inputs:
     - key: liveness_routes
       type: array
       description: "Prep-only routes that must return HTML 200 for bring-up and go-live; defaults to `/`."
-    - key: analytics_config_path
+    - key: dist_root
       type: path
-      description: "Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`."
+      description: "Published build root whose `_headers` file ships verbatim into `public/_headers`; absent writes nothing."
     - key: runtime
       type: enum
       values: [static, emdash]

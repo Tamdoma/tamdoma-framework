@@ -28,12 +28,13 @@ tracking:
     spa_mode: false
   custom_events: []
 security:
-  csp_hints:
-    script_src: [self]
-    connect_src: [self]
-    img_src: [self]
-    style_src: [self]
-    frame_src: [self]
-  headers:
-    Content-Security-Policy: "default-src 'self'"
-    Strict-Transport-Security: "max-age=31536000"
+  csp_contributions:
+    - producer: analytics
+      origin: analytics-config
+      directive: default-src
+      source: self
+      request_kind: none
+      applicability: production
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true

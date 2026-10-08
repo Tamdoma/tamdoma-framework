@@ -166,8 +166,8 @@ const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
       project_root: resolveDeployPathField(handoff.inputs.project_root),
       project_config_path: resolveDeployPathField(handoff.inputs.project_config_path),
       ...(typeof inputs.registry_path === "string" ? { registry_path: resolveDeployPathField(inputs.registry_path) } : {}),
-      ...(typeof inputs.analytics_config_path === "string"
-        ? { analytics_config_path: resolveDeployPathField(inputs.analytics_config_path) }
+      ...(typeof inputs.dist_root === "string"
+        ? { dist_root: resolveDeployPathField(inputs.dist_root) }
         : {}),
     },
     outputs: {
@@ -1230,53 +1230,13 @@ export const loadAnalyticsHeaders = async (configPath: string): Promise<Record<s
   return analyticsSecurityHeaders(artifact, configPath);
 };
 
-const mergePublicHeaders = (existing: string | null, headers: Record<string, string>): string => {
-  const isBlockStart = (line: string): boolean => line.trim() !== "" && !line.startsWith(" ") && !line.startsWith("\t") && !line.trimStart().startsWith("#");
-  if (existing === null) {
-    return ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ""].join("\n");
-  }
-  const lines = existing.split("\n");
-  const blockStart = lines.findIndex((line) => isBlockStart(line) && line.trim() === "/*");
-  if (blockStart === -1) {
-    const block = ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`)];
-    const separator = existing.endsWith("\n") ? "" : "\n";
-    return `${existing}${separator}${block.join("\n")}\n`;
-  }
-  const blockEndOffset = lines.slice(blockStart + 1).findIndex(isBlockStart);
-  const blockEnd = blockEndOffset === -1 ? lines.length : blockStart + 1 + blockEndOffset;
-  const remaining = new Map(Object.entries(headers));
-  for (let index = blockStart + 1; index < blockEnd; index += 1) {
-    const match = /^(\s*)([^:\s][^:]*):/.exec(lines[index]);
-    if (match === null) continue;
-    const name = match[2].trim();
-    const value = remaining.get(name);
-    if (value === undefined) continue;
-    lines[index] = `${match[1]}${name}: ${value}`;
-    remaining.delete(name);
-  }
-  if (remaining.size > 0) {
-    let insertAt = blockEnd;
-    while (insertAt > blockStart + 1 && lines[insertAt - 1].trim() === "") insertAt -= 1;
-    lines.splice(insertAt, 0, ...[...remaining.entries()].map(([name, value]) => `  ${name}: ${value}`));
-  }
-  return lines.join("\n");
-};
-
-const writePublicHeaders = async (projectRoot: string, headers: Record<string, string>): Promise<void> => {
-  const publicDir = path.join(projectRoot, "public");
-  const headersPath = path.join(publicDir, "_headers");
-  let existing: string | null;
+export const loadBuiltHeaders = async (distRoot: string): Promise<Buffer | null> => {
   try {
-    existing = await readFile(headersPath, "utf8");
+    return await readFile(path.join(distRoot, "_headers"));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      existing = null;
-    } else {
-      throw error;
-    }
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
-  await mkdir(publicDir, { recursive: true });
-  await writeFile(headersPath, mergePublicHeaders(existing, headers));
 };
 
 type OfferSlugInputs = { offer_slug?: string };
@@ -1880,15 +1840,16 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       assertSitemapFinalizerPair(handoff);
     }
     await assertAstroBuildScript(handoff);
-    if (!emdash && handoff.inputs.analytics_config_path !== undefined) {
-      const headers = await loadAnalyticsHeaders(handoff.inputs.analytics_config_path);
+    if (handoff.inputs.dist_root !== undefined) {
+      const headers = await loadBuiltHeaders(handoff.inputs.dist_root);
       if (headers === null) {
         console.warn(JSON.stringify({
-          event: "analytics_security_headers_absent",
-          config_path: handoff.inputs.analytics_config_path,
+          event: "csp_headers_absent",
+          dist_root: handoff.inputs.dist_root,
         }));
-      } else if (Object.keys(headers).length > 0) {
-        await writePublicHeaders(handoff.inputs.project_root, headers);
+      } else {
+        await mkdir(path.join(handoff.inputs.project_root, "public"), { recursive: true });
+        await writeFile(path.join(handoff.inputs.project_root, "public", "_headers"), headers);
       }
     }
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);

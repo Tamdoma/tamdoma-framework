@@ -22,7 +22,7 @@ inputs:
       description: Composition maps directory with section roles for seed building.
     - key: analytics_config_path
       type: path
-      description: Analytics config with security headers for middleware output.
+      description: Analytics config used by conversion and verification gates.
   optional:
     - key: redirect_map_path
       type: path
@@ -47,7 +47,7 @@ Resolve the evidence dir once before running the scripts:
 
 `<repo_root>` is the repository root, resolved by running `git rev-parse --show-toplevel` in the checkout holding `.spec`. Pass that absolute path as `--evidence-dir <evidence_dir>` to fill-local and export; the import route passes it to import.
 
-1. Write the EmDash profile:
+1. Write the EmDash profile. The verified static project must contain the build owner’s compiled `csp-policy.json`. Conversion copies it byte-equal to `src/emdash/csp-policy.json` for the Worker, and the export inventory includes that file:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/write-profile.ts \
