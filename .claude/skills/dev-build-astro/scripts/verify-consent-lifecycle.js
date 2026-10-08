@@ -328,6 +328,7 @@ function runFixture(name, expected) {
 function selfTest() {
   const cases = [
     ['simple_banner-denied-pass', 0],
+    ['simple_banner-marker-review-pass', 0],
     ['simple_banner-denied-fail', 1],
     ['simple_banner-cosmetic-marker-fail', 1],
     ['simple_banner-reject-only-fail', 1],
