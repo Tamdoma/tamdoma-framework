@@ -152,18 +152,22 @@ function isUnder(target: string, dir: string): boolean {
  * _variant-assignments.yaml when present, else the workspace-derived
  * unit-specs copy for a mockups/<project> artifact dir.
  */
-function findPlanFile(artifactAbs: string): string | undefined {
-  const candidates = [path.join(path.dirname(artifactAbs), '_variant-assignments.yaml')];
-  const workspace = activeWorkspace();
-  const mockupsRoot = specPath('deliverables', 'design', 'mockups');
-  if (workspace !== null) {
-    const relToMockups = path.relative(mockupsRoot, path.dirname(artifactAbs));
-    const depth = relToMockups === '' ? 0 : relToMockups.split(path.sep).length;
-    if (relToMockups !== '..' && !relToMockups.startsWith('..' + path.sep) && depth === 1) {
-      candidates.push(specPath('context', 'design', relToMockups, 'unit-specs', '_variant-assignments.yaml'));
+function findPlanFile(artifactAbs: string, variantsDir: string): { path: string; variantsDir: string } | undefined {
+  const workspace: string | null = activeWorkspace();
+  const mockupsRoot: string = specPath('deliverables', 'design', 'mockups');
+  const directories: string[] = [variantsDir, path.dirname(artifactAbs)];
+  const candidates: Array<{ path: string; variantsDir: string }> = directories.flatMap((directory) => {
+    const plans: Array<{ path: string; variantsDir: string }> = [
+      { path: path.join(directory, '_variant-assignments.yaml'), variantsDir: directory }
+    ];
+    const relToMockups: string = path.relative(mockupsRoot, directory);
+    const depth: number = relToMockups === '' ? 0 : relToMockups.split(path.sep).length;
+    if (workspace !== null && relToMockups !== '..' && !relToMockups.startsWith('..' + path.sep) && depth === 1) {
+      plans.push({ path: specPath('context', 'design', relToMockups, 'unit-specs', '_variant-assignments.yaml'), variantsDir: directory });
     }
-  }
-  return candidates.find((candidate) => fs.existsSync(candidate));
+    return plans;
+  });
+  return candidates.find((candidate) => fs.existsSync(candidate.path));
 }
 
 function parsePlanVariantPaths(planPath: string): string[] {
@@ -194,12 +198,12 @@ function parsePlanVariantPaths(planPath: string): string[] {
  * so basename equality is the naming test.
  */
 function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boolean {
-  const planPath = findPlanFile(artifactAbs);
-  if (planPath === undefined) {
+  const plan = findPlanFile(artifactAbs, variantsDir);
+  if (plan === undefined) {
     return false;
   }
-  const names = parsePlanVariantPaths(planPath);
-  const artifactRel = path.relative(variantsDir, artifactAbs).split(path.sep).join('/');
+  const names = parsePlanVariantPaths(plan.path);
+  const artifactRel = path.relative(plan.variantsDir, artifactAbs).split(path.sep).join('/');
   const artifactBase = path.basename(artifactAbs);
   return names.some((name) => {
     const entry = name.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
@@ -213,12 +217,12 @@ function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boole
  * nothing to retire.
  */
 function retiredPlanEntries(artifactAbs: string, variantsDir: string): string[] {
-  const planPath = findPlanFile(artifactAbs);
-  if (planPath === undefined) {
+  const plan = findPlanFile(artifactAbs, variantsDir);
+  if (plan === undefined) {
     return [];
   }
-  return parsePlanVariantPaths(planPath)
-    .map((name) => path.resolve(variantsDir, name))
+  return parsePlanVariantPaths(plan.path)
+    .map((name) => path.resolve(plan.variantsDir, name))
     .filter((entryAbs) => entryAbs !== artifactAbs)
     .map((entryAbs) => normalizeRepoRelative(entryAbs));
 }
