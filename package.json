@@ -182,7 +182,7 @@
     "test:satellite-tokens": "bun .claude/skills/design-create-design-system/scripts/generate-satellite-tokens.ts --self-test",
     "test:satellite-ledger-write-paths": "bun test ./.claude/workspaces/seo/satellite-network/test/satellite-ledger-write-paths.test.ts",
     "test:satellite-ledger-instructions": "bun test ./.claude/workspaces/seo/satellite-network/test/satellite-ledger-instructions.test.ts",
-    "test:render-satellite": "bun test ./.claude/skills/dev-render-satellite/test/",
+    "test:render-satellite": "bun test --parallel=4 ./.claude/skills/dev-render-satellite/test/",
     "test:satellite-ledger-concurrency": "bun test ./.claude/workspaces/seo/satellite-network/test/satellite-ledger-concurrency.test.ts",
     "test:satellite-vocabulary-enums": "bun .claude/workspaces/seo/satellite-network/scripts/verify-satellite-vocabulary-enums.ts",
     "test:renderer-colour": "bun .claude/skills/dev-render-satellite/scripts/check-colour-allowlist.ts && bun .claude/skills/dev-render-satellite/scripts/check-colour-allowlist.ts --self-test",
