@@ -154,6 +154,34 @@ function writeSiteReview(file: string, result: 'pass' | 'fail', peerHash: string
   }, null, 2) + '\n');
 }
 
+test.each(['dev-extract-batch', 'write-satellite-batch', 'test-rendered-satellite-batch'])('%s combines explicit mixed review results and retries only unfinished units', (skill: string) => {
+  const dir: string = scenarioDir('mixed-review');
+  const output: string = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
+  writeFile(path.join(dir, 'out', 'site-b', '08-review', 'capture', 'manifest.json'), 'peer');
+  writeSiteReview(output, 'pass', sha('peer'));
+  const units: UnitSpec[] = ['site-a', 'site-b', 'site-c'].map((unit_id: string): UnitSpec => ({
+    unit_id, path: unit_id + '/08-review/site-review.json', review_only: true,
+  }));
+  const manifestPath: string = writeManifest(dir, units);
+  const handoff: string = writeHandoff(dir, {
+    id: 'mixed-r1-b1', skill, manifestPath, unitIds: units.map((unit: UnitSpec): string => unit.unit_id),
+    itemPaths: { 'site-a': output },
+  });
+  const log: string = writeLog(dir, skill, [
+    { unit_id: 'site-a', result: 'done', outputs: [output], findings: ['review finding'] },
+    { unit_id: 'site-b', result: 'failed', findings: ['execution failed'] },
+    { unit_id: 'site-c', result: 'not_run' },
+  ], 'mixed.md');
+  const outcomes: UnitOutcome[] = evaluateAttempt(handoff, log);
+  expect(outcomes.map((outcome: UnitOutcome): string => outcome.disposition)).toEqual(['complete', 'failed', 'unresolved']);
+  expect(outcomes[0].evidence.findings).toEqual(['review finding']);
+  const manifest: { blueprint: string; output_dir: string; units: UnitSpec[] } = require('js-yaml').load(fs.readFileSync(manifestPath, 'utf8'));
+  const { createBatchItems } = require('../../skills/_shared/scripts/batch-size-fit') as typeof import('../../skills/_shared/scripts/batch-size-fit');
+  expect(createBatchItems({ unit_ids: units.map((unit: UnitSpec): string => unit.unit_id) }, dir, manifest, dir + '/out')
+    .map((unit): string => unit.unit_id as string)).toEqual(['site-b', 'site-c']);
+  expect(units.map((unit: UnitSpec): string => unitStatus(dir, unit))).toEqual(['complete', 'pending', 'pending']);
+});
+
 describe('criterion 1+2: per-unit dispositions and findings evidence', () => {
   test('done+outputs complete, failed, not_run unresolved, done+missing output unresolved', () => {
     const dir = scenarioDir('d1');
