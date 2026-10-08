@@ -52,6 +52,8 @@ Build and deploy a client-facing pitch page with approved outline, dedicated pit
 
 `write-draft-pitch-copy` and `dev-cf-pages-deploy` run as their own blueprint phases. `dev-create-pitch` subroutines must not spawn sibling skills.
 
+In a pitch consumer `.spec/shared/business/` is the pitching agency's folder and supplies the pitch's voice; the prospect's material arrives through the source manifest.
+
 ## Phase Contracts
 
 ### Blocking

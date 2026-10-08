@@ -28,6 +28,9 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Pitch workspace output root."
+    - key: business_data_path
+      type: path
+      description: "Agency business folder (.spec/shared/business/). In a pitch consumer this is the pitching agency, never the prospect."
   optional:
 kit:
   quickref: kit/quickref.md
@@ -136,9 +139,10 @@ A resolved route with entries is a mandatory exact target list. Execute each lis
 
 1. Read handoff JSON from `$ARGUMENTS`.
 2. Require `$schema: handoff-v1`.
-3. Resolve `pitch_id`, `client_slug`, `genre`, and `output_root`.
-4. Resolve `handoff.outputs.log_path`.
-5. Halt before writing if required inputs are missing.
+3. Resolve `pitch_id`, `client_slug`, `genre`, `output_root`, and `business_data_path`.
+4. For the `setup` and `outline` routes only, find the voice source: `<business_data_path>/brand/approved-copy.md` first, then `<business_data_path>/brand/voice.md`. When neither file exists, HALT with `MISSING_VOICE_SOURCE` before writing any file. The halt names the two ways to unblock: add `brand/voice.md` (with its approval declaration) or `brand/approved-copy.md` to the agency folder. Other routes skip this check.
+5. Resolve `handoff.outputs.log_path`.
+6. Halt before writing if required inputs are missing.
 
 ## Handoff Requirements
 
