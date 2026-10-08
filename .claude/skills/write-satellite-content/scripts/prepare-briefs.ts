@@ -481,7 +481,11 @@ function resolveSiteIdeas(
       update: {
         ...buildUpdateBlock(
           cycleId,
-          unitIdeas.map((entry) => ({ idea: entry.idea, outcome: entry.outcome, planned_slug: entry.planned_slug })),
+          unitIdeas.map((entry) => ({
+            idea: entry.idea,
+            outcome: entry.outcome,
+            planned_slug: entry.idea.kind === 'new_article' ? entry.planned_slug ?? entry.idea.slug : entry.planned_slug,
+          })),
           exists ? currentHash : null
         ),
       },
@@ -723,9 +727,7 @@ async function main(): Promise<void> {
       networkId,
       phase: PHASE,
       units,
-      briefWrites,
-      ledgerOps,
-      choiceDeletes,
+      briefWrites: briefWrites.map((write) => ({ absPath: write.absPath, brief: JSON.parse(write.content) as CanonicalValue })),
     }))
     .digest('hex');
   const handoffsRoot = join(controlRoot, 'content-handoffs');
