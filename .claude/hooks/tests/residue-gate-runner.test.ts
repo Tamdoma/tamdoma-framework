@@ -24,7 +24,6 @@ import type { SkillDispatch } from '../infrastructure/hook-state';
 import type { HookStateData } from '../infrastructure/hook-state-core';
 import { completeDispatch, recordLeftoverProblems, recordRunnerUnknown } from '../posttool/skill-completion';
 import { readTriageProblems, recordAnswer, residueDisposition } from '../infrastructure/residue-triage';
-import { readHookState } from '../infrastructure/hook-state';
 import type { ParsedHandoff } from '../types';
 
 const SKILL = 'test-residue-runner';
