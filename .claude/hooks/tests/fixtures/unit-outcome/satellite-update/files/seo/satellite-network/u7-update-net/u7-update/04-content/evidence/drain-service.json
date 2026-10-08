@@ -1,0 +1,23 @@
+{
+  "meta_description": "Drain clearing and repair for Tucson homes, with same-week scheduling.",
+  "applied_ideas": [
+    {
+      "cycle_id": "cycle-u7-01",
+      "idea_id": "idea-u7-refresh-1"
+    }
+  ],
+  "session_id": "meta-batch-slot-6",
+  "tool_use_id": "unit-outcome-satellite-update-r1-b1",
+  "claim_bindings": [],
+  "anchor_judgments": [],
+  "anchor_judgments_body_sha256": "f03fd30c6775c149afe4c626723a9726376a4b5ee59e356bf78d7bf92f3465ba",
+  "slug": "drain-service",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "meta-batch-slot-6",
+    "tool_use_id": "unit-outcome-satellite-update-r1-b1",
+    "body_sha256": "f03fd30c6775c149afe4c626723a9726376a4b5ee59e356bf78d7bf92f3465ba"
+  }
+}

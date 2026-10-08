@@ -1,0 +1,65 @@
+{
+  "snapshot_of": "post-run consumer tree (worker outputs and unit-outcomes.json included)",
+  "files": [
+    {
+      "path": ".spec/orchestrator/state.md",
+      "sha256": "8db69abccccc6fc8b0e47b08ed7e7445af80f5e374cbf8052c79c193235ac1c6",
+      "bytes": 23
+    },
+    {
+      "path": ".spec/workspaces/seo/orchestrator/state.md",
+      "sha256": "5f228b22d6730fcb74ac705a9a948054a65edbc8177eeaad15d232c4d70b88d8",
+      "bytes": 30
+    },
+    {
+      "path": ".spec/workspaces/seo/satellite-network/u7-update-net/satellite-network-config.json",
+      "sha256": "92c688a31b1f501314de3b284a7703561998d630ff7365300333086268016af3",
+      "bytes": 4382
+    },
+    {
+      "path": ".spec/writing/logs/write-satellite-batch/2026-10-08-unit-outcome-satellite-update-r1-b1.md",
+      "sha256": "37d000b8e626f6de2c0c7c6cfeca867577e00acf9ce4cd0fe2340058e5698b16",
+      "bytes": 1252
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/_batch-assignments.yaml",
+      "sha256": "8c7f70b32d18e4389e35a4b6d6fe2de959fdcb01b2d2c9c05a93171bdda0426b",
+      "bytes": 71
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/_content-manifest.yaml",
+      "sha256": "13b3103184746b8231afc9fdda6f72dac3b9c7d95412205ff853f7c996f32b1a",
+      "bytes": 470
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/u7-update/04-content/bodies/drain-service.body.md",
+      "sha256": "a95dc8365defc1f22e25bc3e189e119bfc7ac06cf38f99484e34ab021f19283d",
+      "bytes": 682
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/u7-update/04-content/briefs/drain-service.json",
+      "sha256": "9c8afdf64194c1c73cd1dee1670092ae5e59764b278aafd4107d6f4eca4b7714",
+      "bytes": 1416
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json",
+      "sha256": "6d2b8eca6e261c9a8c5ce6e0d4246c6623407c41220521c69e24ac1d2efb9582",
+      "bytes": 758
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md",
+      "sha256": "06e3c4dd9fc340426058756813314c53b1854642628b0e173df8375fe51e0ae8",
+      "bytes": 1035
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/u7-update/04-content/weave-manifest.json",
+      "sha256": "3cd7e4a661d4dcfb0d076f0dc007c17d15aaacaff7b72cff6c3c9e67ccc0e2d8",
+      "bytes": 88
+    },
+    {
+      "path": "seo/satellite-network/u7-update-net/unit-outcomes.json",
+      "sha256": "4ecbcda63bba5e26573424ba2898e0b836f86de941ab8f8672a9b9abb6569c9f",
+      "bytes": 4663
+    }
+  ]
+}

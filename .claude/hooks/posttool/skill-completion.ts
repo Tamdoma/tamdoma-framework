@@ -68,6 +68,14 @@ import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrast
 import { commitStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import type { ParsedHandoff } from '../types';
 
+// Untyped require: unit-outcomes sits under skills/_shared/scripts, outside
+// the hooks tsconfig's checked set; a static import would pull that module's
+// pending type errors into this program. Same precedent as
+// validate-handoff-schema.ts and context-delivery.ts.
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as {
+  evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
+};
+
 export interface CompleteDispatchContext {
   skillName: string;
   argsPath: string;
@@ -140,6 +148,17 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, toolOutput);
   const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
+  // Unit outcomes evaluate off the resolved log before the failure classes
+  // below: a killed run (missing log) still records every dispatched unit
+  // unresolved, and an evaluator error joins failure_evidence without
+  // reordering the classes.
+  if (isHandoffSkill && typeof handoff?.inputs?.manifest_path === 'string') {
+    try {
+      evaluateAttempt(argsPath, logPath);
+    } catch (error) {
+      recordDispatchSkillFailure(dispatch, 'unit-outcomes eval error: ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }
   if (!logPath && (resolvedLogPath || typeof handoff?.outputs?.log_path === 'string')) {
     // Terminal return with no log on disk: the worker was killed. Clear any
     // stale pending entries for both candidate paths and skip gates and

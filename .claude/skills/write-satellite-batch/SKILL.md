@@ -95,7 +95,7 @@ bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <spec_path> 
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field names them. Bash is only for `assemble-page.ts` and hashing. If a Write or Bash is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section; every `work.items` unit appears exactly once in the log frontmatter `units[]` list with `result: done | failed | not_run`, its `outputs`, and `findings` where it carries any.
 
 Reply with exactly:
 

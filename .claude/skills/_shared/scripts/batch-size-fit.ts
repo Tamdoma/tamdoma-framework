@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSlotRender } from './context-build';
 import { checkFit, pageBodies, PAGE_COUNT, PAGE_USABLE } from './context-pages';
+import { unfinishedUnits } from './unit-outcomes';
 
 export type Unit = Record<string, unknown>;
 
@@ -79,20 +80,24 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
   return { id, log, handoff };
 };
 
-// create's emitted-items rule: the batch's units in manifest order minus
-// already-written outputs (review_only and pathless units stay), with status
-// dropped and path/output_path rebased under the manifest output_dir.
+// create's emitted-items rule: the manifest's units in manifest order
+// filtered to the batch's unit_ids intersect unfinishedUnits(manifestDir,
+// manifest) — a complete record stays complete only while its recorded
+// revisions still match disk, so a voided or missing artifact re-emits with
+// the batch. status is dropped and path/output_path are rebased under the
+// manifest output_dir.
 export const createBatchItems = (
   b: { unit_ids: unknown[] },
-  units: Unit[],
-  outdirAbs: string,
+  manifestDir: string,
+  manifest: Unit,
   outdirRel: string,
 ): Unit[] => {
   const ids = new Set(b.unit_ids.map(jqRender));
+  const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
+  const unfinished = unfinishedUnits(manifestDir, { ...manifest, units });
   return units
     .filter((u) => ids.has(jqRender(u.unit_id)))
-    .filter((u) => u.review_only === true || !jqTruthy(u.path) || jqRender(u.path) === '' ||
-      !fileExists(outdirAbs + '/' + jqRender(u.path)))
+    .filter((u) => unfinished.has(jqRender(u.unit_id)))
     .map((u) => {
       const unit: Unit = { ...u };
       delete unit.status;

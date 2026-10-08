@@ -3,12 +3,12 @@
  *
  * Covers the batch-lane.ts module contracts:
  * - create emits one VALID handoff per non-empty batch, units carrying
- *   manifest pass-through keys plus output_path, disk-complete units excluded,
- *   objective passed through the environment intact
+ *   manifest pass-through keys plus output_path, evaluator-complete units
+ *   excluded, objective passed through the environment intact
  * - repair emits handoffs whose repair units carry repair: {kind, items}
  *   plus pass-through keys like spec_path, and rejects a kind-less entry
- * - sync rejects wrong arg counts, marks units complete/pending from disk
- *   truth, and never emits in_progress
+ * - sync rejects wrong arg counts, marks units complete/pending from the
+ *   outcome store, and never emits in_progress
  * - the partition rule is fatal: unassigned units, multi-batch membership,
  *   over-cap batches, output_path collisions, and mixed groups all exit 1
  */
@@ -105,7 +105,8 @@ writeFixture('manifest-subject.yaml', MANIFEST.replace('units:', `subject_identi
   links: [https://docs.astro.build]
   unavailable: []
 units:`));
-// u1 output pre-exists on disk: the batch script must exclude it and sync must mark it complete.
+// u1 output pre-exists on disk: file presence alone does not exclude it —
+// only a current recorded complete does. The outcome store is authoritative.
 writeFixture('out/index.md', '# Home\n');
 
 writeFixture('assignments.yaml', `config:
@@ -165,8 +166,42 @@ repairs:
 writeFixture('gate-log.md', '---\nskill: test-batch-skill\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: { log_path: '/.temp/batch-scripts-test/gate-log.md' } }, null, 2) + '\n');
 
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
+
 const rel = (p: string): string => path.relative(repoRoot, p);
 const handoffDir = path.join(fixtureRoot, 'handoffs');
+
+// sync sources status from the evaluator store, not file presence: seed one
+// recorded complete attempt for unitId naming the on-disk artifact.
+function seedComplete(manifestAbs: string, unitId: string, artifactAbs: string): void {
+  const handoffFile = manifestAbs + '.seed-' + unitId + '.json';
+  fs.writeFileSync(handoffFile, JSON.stringify({
+    '$schema': 'handoff-v1',
+    id: 'seed-' + unitId,
+    mode: 'blueprint',
+    skill: SKILL,
+    inputs: { manifest_path: manifestAbs },
+    outputs: { log_path: manifestAbs + '.seed-' + unitId + '.md' },
+    work: { batchId: 'b1', items: [{ unit_id: unitId, path: artifactAbs }] },
+  }, null, 2) + '\n');
+  const logFile = manifestAbs + '.seed-' + unitId + '.md';
+  fs.writeFileSync(logFile, [
+    '---',
+    'skill: ' + SKILL,
+    'result: DONE',
+    'coverage: complete',
+    'units:',
+    '  - unit_id: ' + unitId,
+    '    result: done',
+    '    outputs: [' + JSON.stringify(artifactAbs) + ']',
+    '    findings: []',
+    '---',
+    '',
+    '# seed log',
+    '',
+  ].join('\n'));
+  evaluateAttempt(handoffFile, logFile);
+}
 const logDir = '.spec/testing/logs/test-batch-skill';
 const invalidLogDir = '.temp/batch-scripts-test/logs';
 const today = Bun.spawnSync(['date', '+%F'], { cwd: repoRoot }).stdout.toString().trim();
@@ -302,14 +337,16 @@ test('create fails fatally on manifest units assigned to no batch', () => {
   expect(emittedIn(partialDir).length === 0, 'no handoff may exist, got: ' + emittedIn(partialDir).join(', ')).toBe(true);
 });
 
-test('batch handoff units carry pass-through keys, output_path, and exclude disk-complete units', () => {
+test('batch handoff units carry pass-through keys, output_path, and include file-present units', () => {
   const b1 = JSON.parse(fs.readFileSync(path.join(handoffDir, 'testpfx-r1-b1.json'), 'utf8'));
   expect(b1.inputs.batch_id === 1, `batch_id: ${JSON.stringify(b1.inputs.batch_id)}`).toBe(true);
   expect(b1.work.batchId === 'b1', `work.batchId: ${JSON.stringify(b1.work.batchId)}`).toBe(true);
   expect(b1.work.parallel_max === 5, `parallel_max: ${JSON.stringify(b1.work.parallel_max)}`).toBe(true);
   const items = b1.work.items;
-  expect(Array.isArray(items) && items.length === 1, `batch 1 should hold only u2 (u1 output exists): ${JSON.stringify(items)}`).toBe(true);
-  const u2 = items[0];
+  // u1's output file exists on disk but no outcome records it complete:
+  // file presence alone never excludes a unit, so batch 1 carries both.
+  expect(Array.isArray(items) && items.length === 2, `batch 1 holds u1+u2 (file presence is not completion): ${JSON.stringify(items)}`).toBe(true);
+  const u2 = items[1];
   expect(u2.unit_id === 'u2' && u2.unit_type === 'service-page' && u2.path === '/.temp/batch-scripts-test/out/services.md', `u2 core keys: ${JSON.stringify(u2)}`).toBe(true);
   expect(u2.route === '/services/' && u2.title === 'Services', `u2 pass-through keys missing: ${JSON.stringify(u2)}`).toBe(true);
   expect(u2.status === undefined, `status must be stripped: ${JSON.stringify(u2)}`).toBe(true);
@@ -642,7 +679,7 @@ test('sync rejects a wrong arg count', () => {
   expect(r.code !== 0, 'expected non-zero exit for extra arg').toBe(true);
 });
 
-test('sync marks units from disk truth and never emits in_progress', () => {
+test('sync marks units from the outcome store and never emits in_progress', () => {
   const manifestRel = rel(path.join(fixtureRoot, 'manifest-sync.yaml'));
   const r = run(['bun', batchLane, 'sync', manifestRel]);
   expect(r.code === 0, `sync exited ${r.code}: ${r.stderr}`).toBe(true);
@@ -656,12 +693,14 @@ test('sync marks units from disk truth and never emits in_progress', () => {
     const statusMatch = line.match(/^\s+status:\s*(\S+)/);
     if (statusMatch && current) statusByUnit.set(current, statusMatch[1]);
   }
-  expect(statusByUnit.get('u1') === 'complete', `u1 (file exists) should be complete: ${statusByUnit.get('u1')}`).toBe(true);
-  expect(statusByUnit.get('u2') === 'pending', `u2 (no file) should be pending: ${statusByUnit.get('u2')}`).toBe(true);
-  expect(statusByUnit.get('u3') === 'pending', `u3 (status complete but no file) should be pending: ${statusByUnit.get('u3')}`).toBe(true);
+  // No outcome records exist: every unit is pending, including u1 whose
+  // output file exists — file presence alone never makes a unit complete.
+  expect(statusByUnit.get('u1') === 'pending', `u1 (file exists, no record) should be pending: ${statusByUnit.get('u1')}`).toBe(true);
+  expect(statusByUnit.get('u2') === 'pending', `u2 should be pending: ${statusByUnit.get('u2')}`).toBe(true);
+  expect(statusByUnit.get('u3') === 'pending', `u3 (stale status complete) rewrites to pending: ${statusByUnit.get('u3')}`).toBe(true);
   expect(statusByUnit.get('u4') === 'pending', `u4 should be pending: ${statusByUnit.get('u4')}`).toBe(true);
   expect(/updated: '?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'?/.test(synced), `updated not rewritten: ${synced.split('\n').find((l) => l.startsWith('updated:'))}`).toBe(true);
-  expect(/complete/.test(r.stdout) && /pending/.test(r.stdout), `summary missing counts: ${r.stdout}`).toBe(true);
+  expect(r.stdout === '4 pending\n', `summary must count all pending: ${JSON.stringify(r.stdout)}`).toBe(true);
 });
 
 test('spawned validator honors TAMDOMA_TEST_SPEC_ROOT sandbox', () => {
@@ -1339,14 +1378,15 @@ units:
 `);
   const manifestAbs = path.join(fixtureRoot, 'manifest-sync-lines.yaml');
   const before = fs.readFileSync(manifestAbs, 'utf8');
+  seedComplete(manifestAbs, 'sl1', path.join(fixtureRoot, 'out/sl1.md'));
   const r = run(['bun', batchLane, 'sync', rel(manifestAbs)]);
   expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
   const after = fs.readFileSync(manifestAbs, 'utf8');
   expect(!/in_progress/.test(after), 'in_progress must not survive sync: ' + after).toBe(true);
   const keep = (s: string): string[] => s.split('\n').filter((l) => !/^updated:/.test(l) && !/^  status:/.test(l));
   expect(JSON.stringify(keep(after)) === JSON.stringify(keep(before)), 'sync must rewrite only status and updated lines\nBEFORE:\n' + before + 'AFTER:\n' + after).toBe(true);
-  expect(/^  status: complete$/m.test(after), 'sl1 (file exists) should be complete: ' + after).toBe(true);
-  expect((after.match(/^  status: pending$/gm) ?? []).length === 1, 'sl2 (no file) should be pending: ' + after).toBe(true);
+  expect(/^  status: complete$/m.test(after), 'sl1 (recorded complete) should be complete: ' + after).toBe(true);
+  expect((after.match(/^  status: pending$/gm) ?? []).length === 1, 'sl2 (no record) should be pending: ' + after).toBe(true);
   expect(/updated: '?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'?/.test(after), 'updated not rewritten: ' + after).toBe(true);
 });
 
@@ -1367,11 +1407,14 @@ units:
   status: pending
 `);
   const manifestAbs = path.join(fixtureRoot, 'manifest-sync-reordered.yaml');
+  const cArtifact = path.join(fixtureRoot, 'out/c.md');
+  seedComplete(manifestAbs, 'c', cArtifact);
+  seedComplete(manifestAbs, 'd', cArtifact);
   const r = run(['bun', batchLane, 'sync', rel(manifestAbs)]);
   expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
   const synced = fs.readFileSync(manifestAbs, 'utf8');
-  expect(synced.includes('  unit_id: a\n  status: pending'), 'a block status must stay pending (pass-through, no file): ' + synced).toBe(true);
-  expect(synced.includes('  path: c.md\n  status: complete'), 'c (file exists) must be complete: ' + synced).toBe(true);
-  expect(synced.includes('  path: c.md   # output_relpath from unit spec\n  status: complete'), 'd (comment-bearing path, file exists) must be complete: ' + synced).toBe(true);
+  expect(synced.includes('  unit_id: a\n  status: pending'), 'a block status must stay pending (no record): ' + synced).toBe(true);
+  expect(synced.includes('  path: c.md\n  status: complete'), 'c (recorded complete) must be complete: ' + synced).toBe(true);
+  expect(synced.includes('  path: c.md   # output_relpath from unit spec\n  status: complete'), 'd (comment-bearing path, recorded complete) must be complete: ' + synced).toBe(true);
   expect(r.stdout.includes('2 complete') && r.stdout.includes('1 pending'), 'expected complete/pending counts, got: ' + JSON.stringify(r.stdout)).toBe(true);
 });

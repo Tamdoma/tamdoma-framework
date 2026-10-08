@@ -3,10 +3,10 @@ name: finalize/sync-manifest
 parent_skill: write-content
 version: "1.0.0"
 description: |
-  Sync manifest unit statuses from files on disk after batched unit execution.
-  Marks each unit complete when its output file exists, pending otherwise.
-  `complete` records file coverage only, never acceptance; the gate verdict
-  decides acceptance.
+  Sync manifest unit statuses from the recorded unit outcomes after batched
+  unit execution. A unit is complete only when `unit-outcomes.json` holds a
+  current `complete` disposition, pending otherwise. `complete` records the
+  evaluator's verdict, never acceptance; the gate verdict decides acceptance.
 inputs:
   required:
     - key: manifest_path
@@ -18,7 +18,7 @@ inputs:
 
 ## Purpose
 
-Reconcile `manifest.yaml` unit statuses against the files actually written to disk. Runs after all unit batches complete so the manifest reflects real output, not in-flight claims. `complete` means generated coverage: the file exists on disk. It never means accepted; acceptance is the gate phase's verdict alone.
+Reconcile `manifest.yaml` unit statuses against the recorded unit outcomes in `unit-outcomes.json` beside the manifest. Runs after all unit batches complete so the manifest reflects evaluated outcomes, not in-flight claims or file presence alone. `complete` means the shared evaluator certified the unit's worker result and artifact revision. It never means accepted; acceptance is the gate phase's verdict alone.
 
 ## When to Use
 
@@ -38,7 +38,7 @@ Run the shared sync script:
 bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>
 ```
 
-The script resolves the output directory from the manifest's `output_dir:` key (falling back to the manifest directory), sets each unit's `status:` to `complete` when its `<output_dir>/<path>` file exists and `pending` otherwise, refreshes `updated:`, and prints per-status counts. `complete` is a coverage signal (the file exists), not acceptance; the gate's verdict is the acceptance signal.
+The script reads `unit-outcomes.json` beside the manifest and sets each unit's `status:` to `complete` when its recorded disposition is current-complete and `pending` otherwise, refreshes `updated:`, and prints per-status counts. `complete` is the evaluator's coverage signal (a `done` unit result whose outputs pass domain validation at the recorded revision), not acceptance; the gate's verdict is the acceptance signal.
 
 ## Output
 

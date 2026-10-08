@@ -1,0 +1,12 @@
+blueprint: satellite-network-v2
+output_dir: /seo/satellite-network/u7-update-net
+units_per_batch: 8
+units:
+- unit_id: u7-update/drain-service
+  unit_type: service
+  group: u7-update
+  path: u7-update/04-content/pages/drain-service.md
+  spec_path: seo/satellite-network/u7-update-net/u7-update/04-content/briefs/drain-service.json
+  evidence_path: seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json
+  review_only: true
+  status: pending

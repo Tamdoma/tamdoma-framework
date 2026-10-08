@@ -19,6 +19,7 @@ import {
   type ReviewRecordHalt,
   type ReviewResult,
   reviewFreshness,
+  reviewFreshnessSync,
   type SiteReview,
   siteReviewPath,
   writeSiteReview,
@@ -71,9 +72,7 @@ const review: SiteReview = {
       page_kind: "home",
       region: "chrome",
       result: "pass",
-      compared_with: [
-        { site_id: "site-2", capture_manifest_hash: "d".repeat(64) },
-      ],
+      compared_with: [],
       evidence: [],
     },
   ],
@@ -328,6 +327,86 @@ test("reviewFreshness is stale when the dist bytes change", async () => {
     join(siteRoot, "07-build", "dist", "index.html"),
     "<!-- changed -->",
   );
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+});
+
+// Peer freshness: sites are siblings under one network root and a review's
+// p2[].compared_with records each peer's capture manifest hash.
+const makeNetwork = (siteIds: string[]): { networkRoot: string; siteRoots: Map<string, string> } => {
+  const networkRoot = mkdtempSync(join(tmpdir(), "satellite-review-net-"));
+  roots.push(networkRoot);
+  const siteRoots = new Map<string, string>();
+  for (const siteId of siteIds) {
+    const siteRoot = join(networkRoot, siteId);
+    mkdirSync(join(siteRoot, "07-build", "dist"), { recursive: true });
+    mkdirSync(join(siteRoot, "08-review", "capture"), { recursive: true });
+    writeFileSync(
+      join(siteRoot, "07-build", "build-record.json"),
+      JSON.stringify({ site_id: siteId }) + "\n",
+    );
+    writeFileSync(
+      join(siteRoot, "07-build", "dist", "index.html"),
+      `<html>${siteId}</html>\n`,
+    );
+    writeFileSync(
+      join(siteRoot, "08-review", "capture", "manifest.json"),
+      JSON.stringify({ site_id: siteId }) + "\n",
+    );
+    siteRoots.set(siteId, siteRoot);
+  }
+  return { networkRoot, siteRoots };
+};
+
+const reviewComparing = (
+  networkRoot: string,
+  siteId: string,
+  peerIds: string[],
+): SiteReview => ({
+  ...review,
+  site_id: siteId,
+  p2: [
+    {
+      page_kind: "home",
+      region: "chrome",
+      result: "pass",
+      compared_with: peerIds.map((peerId) => ({
+        site_id: peerId,
+        capture_manifest_hash: sha256File(
+          join(networkRoot, peerId, "08-review", "capture", "manifest.json"),
+        ),
+      })),
+      evidence: [],
+    },
+  ],
+});
+
+test("reviewFreshness is fresh when compared peer manifest hashes match", async () => {
+  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
+  const siteRoot = siteRoots.get("site-1")!;
+  await writeSiteReview(siteRoot, reviewComparing(networkRoot, "site-1", ["site-2"]));
+  expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe("fresh");
+  expect(reviewFreshnessSync(siteRoot, await currentResult(siteRoot))).toBe("fresh");
+});
+
+test("reviewFreshness is stale when a compared peer's capture manifest changed", async () => {
+  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
+  const siteRoot = siteRoots.get("site-1")!;
+  await writeSiteReview(siteRoot, reviewComparing(networkRoot, "site-1", ["site-2"]));
+  const result = await currentResult(siteRoot);
+  appendFileSync(
+    join(networkRoot, "site-2", "08-review", "capture", "manifest.json"),
+    " ",
+  );
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
+});
+
+test("reviewFreshness is stale when a compared peer manifest is missing", async () => {
+  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
+  const siteRoot = siteRoots.get("site-1")!;
+  await writeSiteReview(siteRoot, reviewComparing(networkRoot, "site-1", ["site-2"]));
+  const result = await currentResult(siteRoot);
+  rmSync(join(networkRoot, "site-2", "08-review", "capture", "manifest.json"));
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
 });
 

@@ -17,6 +17,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 const { readHookState } = require('../../../hooks/infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../../../hooks/infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../../../hooks/infrastructure/phase-actor');
+const { evaluateAttempt } = require('../../_shared/scripts/unit-outcomes') as typeof import('../../_shared/scripts/unit-outcomes');
 
 const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
 const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
@@ -369,6 +370,39 @@ function runSync(manifestAbs: string) {
   });
 }
 
+// sync sources status from the evaluator store, not file presence: seed one
+// recorded complete attempt for unitId naming the on-disk artifact.
+function seedComplete(manifestAbs: string, manifestDirAbs: string, unitId: string, artifactAbs: string): void {
+  const safe = unitId.replace(/[^a-zA-Z0-9-_]/g, '-');
+  const handoffFile = path.join(manifestDirAbs, 'seed-' + safe + '.json');
+  fs.writeFileSync(handoffFile, JSON.stringify({
+    '$schema': 'handoff-v1',
+    id: 'seed-' + safe,
+    mode: 'blueprint',
+    skill: 'write-batch',
+    inputs: { manifest_path: manifestAbs },
+    outputs: { log_path: path.join(manifestDirAbs, 'seed-' + safe + '.md') },
+    work: { batchId: 'b1', items: [{ unit_id: unitId, path: artifactAbs }] },
+  }, null, 2) + '\n');
+  const logFile = path.join(manifestDirAbs, 'seed-' + safe + '.md');
+  fs.writeFileSync(logFile, [
+    '---',
+    'skill: write-batch',
+    'result: DONE',
+    'coverage: complete',
+    'units:',
+    '  - unit_id: ' + unitId,
+    '    result: done',
+    '    outputs: [' + JSON.stringify(artifactAbs) + ']',
+    '    findings: []',
+    '---',
+    '',
+    '# seed log',
+    '',
+  ].join('\n'));
+  evaluateAttempt(handoffFile, logFile);
+}
+
 function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[]): void {
   fs.mkdirSync(dirAbs, { recursive: true });
   fs.writeFileSync(path.join(dirAbs, 'repairs.json'), JSON.stringify({
@@ -396,6 +430,9 @@ test('content-writing closes through the parallelizable branch with the manifest
   expect(before.status).toBe(0);
   expect(before.stdout).toContain('pending');
   writeUnitFiles(path.dirname(manifestAbs), units);
+  for (const unit of units) {
+    seedComplete(manifestAbs, path.dirname(manifestAbs), unit.unit_id, path.join(path.dirname(manifestAbs), unit.path));
+  }
   const after = runSync(manifestAbs);
   expect(after.status).toBe(0);
   expect(after.stdout).toContain('2 complete');

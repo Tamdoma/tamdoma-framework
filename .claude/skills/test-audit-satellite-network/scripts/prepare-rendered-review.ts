@@ -1,9 +1,12 @@
 #!/usr/bin/env bun
 // Rendered-review prep (satellite-review design.md, "Review manifest"; plan D4/D5).
-// Reads the ledger plus config, captures each affected site's dist through
-// captureSite (the shared helper apply-review-repair reuses for recapture),
-// then writes the review manifest, batch assignments and objective, and runs
-// batch-lane.ts create with phase network-rendered-review and worker
+// Reads the ledger plus config, then resumes or recaptures:
+// 08-review/request.json carries the requirements fingerprint; a
+// matching rerun skips captureSite entirely and emits the unfinished units'
+// handoffs under the next free round, while a mismatch recaptures every site
+// through captureSite (the shared helper apply-review-repair reuses for
+// recapture). Either way the review manifest holds every affected unit and
+// batch-lane.ts create runs with phase network-rendered-review and worker
 // test-rendered-satellite-batch.
 //
 // Usage: bun .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts <network_id>
@@ -12,10 +15,21 @@
 // BROWSER_UNAVAILABLE path is untouched by the stub.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { dump } from "js-yaml";
+import { dump, load as loadYaml } from "js-yaml";
+import {
+  sha256,
+  stableJsonForHash,
+} from "../../../hooks/infrastructure/hash-canonical";
 import { networkArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import { affectedSites } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import {
@@ -28,8 +42,17 @@ import {
   launchIsolatedBrowser,
 } from "../../_shared/libraries/page-measure.mjs";
 import { repoRoot } from "../../_shared/libraries/repo-paths/index";
-import { siteReviewPath } from "../../_shared/libraries/satellite-review-records";
+import { buildRecordPath } from "../../_shared/libraries/build-record";
+import {
+  hashFileBytes,
+  siteReviewPath,
+  treeHashOrEmpty,
+} from "../../_shared/libraries/satellite-review-records";
 import { captureSite } from "../../_shared/libraries/satellite-site-capture";
+import {
+  requestIdFor,
+  unfinishedUnits,
+} from "../../_shared/scripts/unit-outcomes";
 
 const UNITS_PER_BATCH = 10;
 const REVIEW_DIR = "08-review";
@@ -121,6 +144,95 @@ export function fitRegroup(
   }
 }
 
+interface ReviewUnit {
+  unit_id: string;
+  unit_type: "site";
+  path: string;
+  spec_path: string;
+  review_only?: true;
+}
+
+interface ManifestFile {
+  blueprint?: unknown;
+  output_dir?: unknown;
+  units: unknown[];
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const loadManifestFile = (filePath: string): ManifestFile | null => {
+  if (!existsSync(filePath)) return null;
+  const value: unknown = loadYaml(readFileSync(filePath, "utf8"));
+  if (!isRecord(value) || !Array.isArray(value.units)) return null;
+  return {
+    blueprint: value.blueprint,
+    output_dir: value.output_dir,
+    units: value.units,
+  };
+};
+
+const readStoredRequest = (
+  filePath: string,
+): { request_id: string; requirements_fingerprint: string } | null => {
+  if (!existsSync(filePath)) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+  if (
+    !isRecord(value) ||
+    typeof value.request_id !== "string" ||
+    typeof value.requirements_fingerprint !== "string"
+  ) {
+    return null;
+  }
+  return {
+    request_id: value.request_id,
+    requirements_fingerprint: value.requirements_fingerprint,
+  };
+};
+
+// The request fingerprint hashes the capture inputs: the affected site set
+// plus each site's build record bytes, dist tree, and sitemap bytes. A rerun
+// where all of these match resumes the request and never recaptures.
+const requirementsFingerprint = async (
+  networkId: string,
+  siteIds: string[],
+  planned: { siteId: string; siteRoot: string }[],
+): Promise<string> => {
+  const sites = await Promise.all(
+    planned.map(async ({ siteId, siteRoot }) => ({
+      site_id: siteId,
+      build_record_hash: await hashFileBytes(buildRecordPath(siteRoot)),
+      dist_tree_hash: await treeHashOrEmpty(
+        path.join(siteRoot, "07-build", "dist"),
+      ),
+      sitemap_hash: await hashFileBytes(
+        path.join(siteRoot, "03-ia", "sitemap.json"),
+      ),
+    })),
+  );
+  return sha256(
+    stableJsonForHash({ network_id: networkId, site_ids: siteIds, sites }),
+  );
+};
+
+// The next free round: handoffs are named rendered-review-r<N>-b<M>.json and
+// prior rounds' files are never rewritten, so the resume round follows the
+// highest N already on disk.
+const nextRound = (handoffDir: string): string => {
+  const max = existsSync(handoffDir)
+    ? readdirSync(handoffDir).reduce((highest, name) => {
+        const match = /^rendered-review-r(\d+)-b\d+\.json$/.exec(name);
+        return match === null ? highest : Math.max(highest, Number(match[1]));
+      }, 0)
+    : 0;
+  return String(max + 1);
+};
+
 export async function prepareRenderedReview(
   networkId: string,
 ): Promise<{ units: number; handoffs: string[] }> {
@@ -136,42 +248,124 @@ export async function prepareRenderedReview(
     siteRoot: path.join(networkRoot, siteId),
   }));
 
-  const stub = process.env.SATELLITE_REVIEW_CAPTURE_STUB === "1";
-  const browser: IsolatedBrowser | null = stub
-    ? null
-    : await launchIsolatedBrowser();
-  try {
-    for (const { siteRoot } of planned) {
-      await captureSite(siteRoot, browser);
-    }
-  } finally {
-    if (browser !== null) await closeBrowser(browser);
-  }
-
   const reviewDir = path.join(networkRoot, REVIEW_DIR);
   const manifestRel = `seo/satellite-network/${networkId}`;
-  const units = planned.map(({ siteId, siteRoot }) => ({
+  const manifestPath = path.join(reviewDir, "review-manifest.yaml");
+  const dispatchManifestPath = path.join(reviewDir, "_dispatch-manifest.yaml");
+  const handoffDir = path.join(reviewDir, "handoffs");
+  // The request record sits beside the manifest, not inside handoffs/: every
+  // *.json under handoffs/ is a dispatchable handoff to directory consumers.
+  const requestPath = path.join(reviewDir, "request.json");
+
+  const unitFor = (siteId: string, siteRoot: string): ReviewUnit => ({
     unit_id: siteId,
     unit_type: "site",
     path: `${siteId}/08-review/site-review.json`,
     spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
     ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
-  }));
+  });
 
-  const manifestPath = path.join(reviewDir, "review-manifest.yaml");
-  await mkdir(reviewDir, { recursive: true });
-  await writeFile(
-    manifestPath,
-    dump(
+  // resume ⇔ a stored request whose fingerprint still matches the inputs on
+  // disk and whose request_id still fingerprints the stored manifest.
+  const fingerprint = await requirementsFingerprint(networkId, siteIds, planned);
+  const storedRequest = readStoredRequest(requestPath);
+  const storedManifest = loadManifestFile(manifestPath);
+  const resume =
+    storedManifest !== null &&
+    storedRequest !== null &&
+    storedRequest.requirements_fingerprint === fingerprint &&
+    storedRequest.request_id === requestIdFor(storedManifest);
+
+  let units: unknown[];
+  if (resume) {
+    // The stored manifest is the request record: outcomes were filed under its
+    // fingerprint, so it is kept byte-identical. Capture is skipped entirely.
+    units = storedManifest.units;
+  } else {
+    const stub = process.env.SATELLITE_REVIEW_CAPTURE_STUB === "1";
+    const browser: IsolatedBrowser | null = stub
+      ? null
+      : await launchIsolatedBrowser();
+    try {
+      for (const { siteRoot } of planned) {
+        await captureSite(siteRoot, browser);
+      }
+    } finally {
+      if (browser !== null) await closeBrowser(browser);
+    }
+    units = planned.map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot));
+    await mkdir(reviewDir, { recursive: true });
+    await writeFile(
+      manifestPath,
+      dump(
+        {
+          blueprint: "satellite-network-v2",
+          output_dir: `/${manifestRel}`,
+          units_per_batch: UNITS_PER_BATCH,
+          units,
+        },
+        { lineWidth: 160, noRefs: true },
+      ),
+    );
+  }
+
+  // Query every request unit, including outcomes completed in earlier rounds.
+  const unfinished = resume
+    ? unfinishedUnits(reviewDir, storedManifest)
+    : null;
+  const emitUnits = planned
+    .map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot))
+    .filter(
+      (unit) => unfinished === null || unfinished.has(unit.unit_id),
+    );
+
+  await mkdir(handoffDir, { recursive: true });
+  writeFileSync(
+    requestPath,
+    `${JSON.stringify(
       {
-        blueprint: "satellite-network-v2",
-        output_dir: `/${manifestRel}`,
-        units_per_batch: UNITS_PER_BATCH,
-        units,
+        request_id: requestIdFor({
+          blueprint: "satellite-network-v2",
+          output_dir: `/${manifestRel}`,
+          units,
+        }),
+        requirements_fingerprint: fingerprint,
       },
-      { lineWidth: 160, noRefs: true },
-    ),
+      null,
+      2,
+    )}\n`,
   );
+
+  if (emitUnits.length === 0) {
+    return { units: 0, handoffs: [] };
+  }
+
+  // create consumes the narrowest honest manifest: when the emit set differs
+  // from the request manifest's units, a per-round dispatch manifest carries
+  // them (with live review_only flags) so batch-lane's partition check passes.
+  // Its request pointer keeps outcomes under the unchanged full request.
+  const emitManifestPath =
+    JSON.stringify(emitUnits) === JSON.stringify(units)
+      ? manifestPath
+      : dispatchManifestPath;
+  if (emitManifestPath === dispatchManifestPath) {
+    await writeFile(
+      dispatchManifestPath,
+      dump(
+        {
+          blueprint: "satellite-network-v2",
+          request_manifest_path: repoRooted(manifestPath),
+          output_dir: `/${manifestRel}`,
+          units_per_batch: UNITS_PER_BATCH,
+          units: emitUnits,
+        },
+        { lineWidth: 160, noRefs: true },
+      ),
+    );
+  } else {
+    rmSync(dispatchManifestPath, { force: true });
+  }
+  const round = nextRound(handoffDir);
 
   const assignmentsPath = path.join(reviewDir, "_batch-assignments.yaml");
   // The canonical assignments publish only once: candidates stage at the
@@ -180,10 +374,10 @@ export async function prepareRenderedReview(
   // leaves any previously published assignments untouched.
   const candidatePath = path.join(reviewDir, "_batch-assignments.candidate.yaml");
   let batches = Array.from(
-    { length: Math.ceil(units.length / UNITS_PER_BATCH) },
+    { length: Math.ceil(emitUnits.length / UNITS_PER_BATCH) },
     (_, index) => ({
       batch_id: index + 1,
-      unit_ids: units
+      unit_ids: emitUnits
         .slice(index * UNITS_PER_BATCH, (index + 1) * UNITS_PER_BATCH)
         .map((unit) => unit.unit_id),
     }),
@@ -200,7 +394,7 @@ export async function prepareRenderedReview(
     [
       BATCH_LANE,
       "fit",
-      repoRooted(manifestPath),
+      repoRooted(emitManifestPath),
       repoRooted(candidatePath),
       "test-rendered-satellite-batch",
       "--objective",
@@ -212,24 +406,23 @@ export async function prepareRenderedReview(
       "--id-prefix",
       "rendered-review",
       "--round",
-      "1",
+      round,
     ],
     batches,
     candidatePath,
   );
   renameSync(candidatePath, assignmentsPath);
 
-  const handoffDir = path.join(reviewDir, "handoffs");
   const out = execFileSync(
     process.execPath,
     [
       BATCH_LANE,
       "create",
-      repoRooted(manifestPath),
+      repoRooted(emitManifestPath),
       repoRooted(assignmentsPath),
       repoRooted(handoffDir),
       "rendered-review",
-      "1",
+      round,
       repoRooted(objectivePath),
       LOG_DIR,
       "network-rendered-review",
@@ -243,7 +436,7 @@ export async function prepareRenderedReview(
     .filter(Boolean)
     .map((line) => line.split(" ")[0]);
 
-  return { units: units.length, handoffs };
+  return { units: emitUnits.length, handoffs };
 }
 
 const main = async (): Promise<void> => {

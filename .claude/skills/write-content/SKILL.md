@@ -347,7 +347,7 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 
 **If unit execution:**
 - `write-batch` routes each unit in `work.items` to `units/[unit-type]` and writes one page per unit
-- The writer never touches the manifest. After the round the orchestrator runs `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>`, which marks a unit complete when its page file exists and pending otherwise
+- The writer never touches the manifest. After the round the orchestrator runs `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>`, which marks a unit complete from the recorded unit outcome and pending otherwise
 
 ### 4. Apply Draft-Time Writing Contracts
 

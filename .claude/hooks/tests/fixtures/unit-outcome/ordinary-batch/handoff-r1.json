@@ -1,0 +1,49 @@
+{
+  "$schema": "handoff-v1",
+  "id": "unit-outcome-spine-ordinary-r1",
+  "mode": "direct",
+  "skill": "write-satellite-batch",
+  "objective": "Ordinary generation round 1: write each unit's declared output.\n",
+  "blueprint": "website/local-business-website",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "spine/manifest.yaml",
+    "output_path": "spine/out/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "spine/out/",
+    "log_path": "spine/logs/round-1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "spine-alpha",
+        "unit_type": "page",
+        "path": "out/alpha.json",
+        "output_path": "out/alpha.json",
+        "spec_path": "spine/spec/alpha.json"
+      },
+      {
+        "unit_id": "spine-beta",
+        "unit_type": "page",
+        "path": "out/beta.json",
+        "output_path": "out/beta.json",
+        "spec_path": "spine/spec/beta.json"
+      },
+      {
+        "unit_id": "spine-gamma",
+        "unit_type": "page",
+        "path": "out/gamma.json",
+        "output_path": "out/gamma.json",
+        "spec_path": "spine/spec/gamma.json"
+      }
+    ]
+  }
+}

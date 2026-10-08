@@ -714,36 +714,102 @@ export async function parseReviewEnvelope(
   return parseReviewEnvelopeValue(value);
 }
 
-const hashFileBytes = async (filePath: string): Promise<string> => {
+export const hashFileBytes = async (filePath: string): Promise<string> => {
   const bytes = existsSync(filePath)
     ? await readFile(filePath)
     : Buffer.from("");
   return createHash("sha256").update(bytes).digest("hex");
 };
 
-const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
+export const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
   existsSync(dirPath)
     ? treeHash(dirPath, [])
     : createHash("sha256").update("").digest("hex");
+
+interface ComparedPeer {
+  site_id: string;
+  capture_manifest_hash: string;
+}
+
+// Lenient read of the peer terms a stored review was judged against. A review
+// that is unreadable or malformed here returns null so freshness goes stale
+// instead of skipping the peer hash check.
+const comparedPeerHashes = (text: string): ComparedPeer[] | null => {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(value) || !Array.isArray(value.p2)) return null;
+  const peers: ComparedPeer[] = [];
+  for (const entry of value.p2) {
+    if (!isRecord(entry) || !Array.isArray(entry.compared_with)) return null;
+    for (const peer of entry.compared_with) {
+      if (
+        !isRecord(peer) ||
+        typeof peer.site_id !== "string" ||
+        typeof peer.capture_manifest_hash !== "string"
+      ) {
+        return null;
+      }
+      peers.push({
+        site_id: peer.site_id,
+        capture_manifest_hash: peer.capture_manifest_hash,
+      });
+    }
+  }
+  return peers;
+};
+
+// Peers are siblings of siteRoot under the network root. A peer manifest
+// missing on disk hashes as empty, which can never equal a real sha256, so
+// absence drifts to stale without a special case.
+const peerManifestPath = (siteRoot: string, peerSiteId: string): string =>
+  captureManifestPath(path.join(path.dirname(siteRoot), peerSiteId));
+
+const peerManifestsFresh = (
+  siteRoot: string,
+  peers: ComparedPeer[],
+  liveHash: (peerManifest: string) => string,
+): boolean =>
+  peers.every(
+    (peer) =>
+      liveHash(peerManifestPath(siteRoot, peer.site_id)) ===
+      peer.capture_manifest_hash,
+  );
 
 export async function reviewFreshness(
   siteRoot: string,
   result: ReviewResult | null,
 ): Promise<ReviewFreshness> {
   if (result === null) return "missing";
-  if (!existsSync(siteReviewPath(siteRoot))) return "missing";
+  const reviewFile = siteReviewPath(siteRoot);
+  if (!existsSync(reviewFile)) return "missing";
   if (result.result === "fail") return "failed";
-  const [buildRecordHash, distTreeHash, captureManifestHash] =
+  const [buildRecordHash, distTreeHash, captureManifestHash, reviewText] =
     await Promise.all([
       hashFileBytes(buildRecordPath(siteRoot)),
       treeHashOrEmpty(path.join(siteRoot, "07-build", "dist")),
       hashFileBytes(captureManifestPath(siteRoot)),
+      readFile(reviewFile, "utf8"),
     ]);
-  return freshnessFromHashes(result, {
+  const own = freshnessFromHashes(result, {
     buildRecordHash,
     distTreeHash,
     captureManifestHash,
   });
+  if (own !== "fresh") return own;
+  const peers = comparedPeerHashes(reviewText);
+  if (peers === null) return "stale";
+  const checks = await Promise.all(
+    peers.map(
+      async (peer) =>
+        (await hashFileBytes(peerManifestPath(siteRoot, peer.site_id))) ===
+        peer.capture_manifest_hash,
+    ),
+  );
+  return checks.every(Boolean) ? "fresh" : "stale";
 }
 
 const freshnessFromHashes = (
@@ -776,11 +842,18 @@ export function reviewFreshnessSync(
   result: ReviewResult | null,
 ): ReviewFreshness {
   if (result === null) return "missing";
-  if (!existsSync(siteReviewPath(siteRoot))) return "missing";
+  const reviewFile = siteReviewPath(siteRoot);
+  if (!existsSync(reviewFile)) return "missing";
   if (result.result === "fail") return "failed";
-  return freshnessFromHashes(result, {
+  const own = freshnessFromHashes(result, {
     buildRecordHash: hashFileBytesSync(buildRecordPath(siteRoot)),
     distTreeHash: treeHashOrEmptySync(path.join(siteRoot, "07-build", "dist")),
     captureManifestHash: hashFileBytesSync(captureManifestPath(siteRoot)),
   });
+  if (own !== "fresh") return own;
+  const peers = comparedPeerHashes(readFileSync(reviewFile, "utf8"));
+  if (peers === null) return "stale";
+  return peerManifestsFresh(siteRoot, peers, hashFileBytesSync)
+    ? "fresh"
+    : "stale";
 }
