@@ -2143,7 +2143,7 @@ test("prep ships the built dist_root _headers block into public/_headers byte-eq
   expect(headers).toBe(built);
 });
 
-test("prep merges the built _headers block into an existing public/_headers without duplicating names", async () => {
+test("prep replaces source headers with the published _headers file", async () => {
   const fixture = await createFixture("prep-headers-merge");
   await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
   await writeFile(path.join(fixture.projectRoot, "public", "_headers"), [
@@ -2160,16 +2160,7 @@ test("prep merges the built _headers block into an existing public/_headers with
   await writeJson(fixture.prepHandoffPath, handoff);
   await runPrep(fixture.prepHandoffPath);
   const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
-  const builtCspLine = built.split("\n").find((line) => line.includes("Content-Security-Policy:"));
-  expect(headers).toBe([
-    "/*",
-    builtCspLine,
-    "  X-Content-Type-Options: nosniff",
-    "",
-    "/static/*",
-    "  Cache-Control: public, max-age=31536000",
-    "",
-  ].join("\n"));
+  expect(headers).toBe(built);
   expect(headers.match(/Content-Security-Policy:/g)).toHaveLength(1);
 });
 

@@ -1230,78 +1230,13 @@ export const loadAnalyticsHeaders = async (configPath: string): Promise<Record<s
   return analyticsSecurityHeaders(artifact, configPath);
 };
 
-const isHeadersBlockStart = (line: string): boolean => line.trim() !== "" && !line.startsWith(" ") && !line.startsWith("\t") && !line.trimStart().startsWith("#");
-
-export const loadBuiltHeaders = async (distRoot: string): Promise<Record<string, string> | null> => {
-  let content: string;
+export const loadBuiltHeaders = async (distRoot: string): Promise<Buffer | null> => {
   try {
-    content = await readFile(path.join(distRoot, "_headers"), "utf8");
+    return await readFile(path.join(distRoot, "_headers"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
-  const lines = content.split("\n");
-  const blockStart = lines.findIndex((line) => isHeadersBlockStart(line) && line.trim() === "/*");
-  if (blockStart === -1) return null;
-  const blockEndOffset = lines.slice(blockStart + 1).findIndex(isHeadersBlockStart);
-  const blockEnd = blockEndOffset === -1 ? lines.length : blockStart + 1 + blockEndOffset;
-  const headers: Record<string, string> = {};
-  for (let index = blockStart + 1; index < blockEnd; index += 1) {
-    if (lines[index].trimStart().startsWith("#")) continue;
-    const match = /^\s*([^:\s][^:]*?):\s*(.*)$/.exec(lines[index]);
-    if (match === null) continue;
-    headers[match[1].trim()] = match[2].trim();
-  }
-  return Object.keys(headers).length > 0 ? headers : null;
-};
-
-const mergePublicHeaders = (existing: string | null, headers: Record<string, string>): string => {
-  const isBlockStart = isHeadersBlockStart;
-  if (existing === null) {
-    return ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ""].join("\n");
-  }
-  const lines = existing.split("\n");
-  const blockStart = lines.findIndex((line) => isBlockStart(line) && line.trim() === "/*");
-  if (blockStart === -1) {
-    const block = ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`)];
-    const separator = existing.endsWith("\n") ? "" : "\n";
-    return `${existing}${separator}${block.join("\n")}\n`;
-  }
-  const blockEndOffset = lines.slice(blockStart + 1).findIndex(isBlockStart);
-  const blockEnd = blockEndOffset === -1 ? lines.length : blockStart + 1 + blockEndOffset;
-  const remaining = new Map(Object.entries(headers));
-  for (let index = blockStart + 1; index < blockEnd; index += 1) {
-    const match = /^(\s*)([^:\s][^:]*):/.exec(lines[index]);
-    if (match === null) continue;
-    const name = match[2].trim();
-    const value = remaining.get(name);
-    if (value === undefined) continue;
-    lines[index] = `${match[1]}${name}: ${value}`;
-    remaining.delete(name);
-  }
-  if (remaining.size > 0) {
-    let insertAt = blockEnd;
-    while (insertAt > blockStart + 1 && lines[insertAt - 1].trim() === "") insertAt -= 1;
-    lines.splice(insertAt, 0, ...[...remaining.entries()].map(([name, value]) => `  ${name}: ${value}`));
-  }
-  return lines.join("\n");
-};
-
-const writePublicHeaders = async (projectRoot: string, headers: Record<string, string>): Promise<void> => {
-  const publicDir = path.join(projectRoot, "public");
-  const headersPath = path.join(publicDir, "_headers");
-  let existing: string | null;
-  try {
-    existing = await readFile(headersPath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      existing = null;
-    } else {
-      throw error;
-    }
-  }
-  await mkdir(publicDir, { recursive: true });
-  await writeFile(headersPath, mergePublicHeaders(existing, headers));
 };
 
 type OfferSlugInputs = { offer_slug?: string };
@@ -1905,7 +1840,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       assertSitemapFinalizerPair(handoff);
     }
     await assertAstroBuildScript(handoff);
-    if (!emdash && handoff.inputs.dist_root !== undefined) {
+    if (handoff.inputs.dist_root !== undefined) {
       const headers = await loadBuiltHeaders(handoff.inputs.dist_root);
       if (headers === null) {
         console.warn(JSON.stringify({
@@ -1913,7 +1848,8 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
           dist_root: handoff.inputs.dist_root,
         }));
       } else {
-        await writePublicHeaders(handoff.inputs.project_root, headers);
+        await mkdir(path.join(handoff.inputs.project_root, "public"), { recursive: true });
+        await writeFile(path.join(handoff.inputs.project_root, "public", "_headers"), headers);
       }
     }
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
