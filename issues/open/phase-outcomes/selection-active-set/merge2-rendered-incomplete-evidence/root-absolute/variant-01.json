@@ -1,0 +1,95 @@
+{
+  "file": "variant-01-rootabs.html",
+  "files": [
+    {
+      "path": "variant-01-rootabs.html",
+      "sha256": "53630ca893c556837ccf5ef68ae6b060a06db706302ad4f2c7a83c9b45fdcd77"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:34253"
+  ],
+  "failed_requests": [
+    "http://127.0.0.1:34253/missing-root.png"
+  ],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Root absolute\n\ncontact@example.com"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Root absolute",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    },
+    {
+      "text": "contact@example.com",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 33,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/missing-root.png"
+    }
+  ],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "contact"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "contact",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "section_ids": [
+    "hero",
+    "services",
+    "contact"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

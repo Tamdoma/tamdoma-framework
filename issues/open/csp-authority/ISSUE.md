@@ -1,3 +1,7 @@
+---
+slots:
+  a: {harness: pi, model: meta/muse-spark-1.3, effort: max}
+---
 # Issue: csp-authority
 
 - [csp-contribution-compiler](csp-contribution-compiler/brief.md): producers declare typed CSP contributions and one pure compiler writes the policy before the build

@@ -1,3 +1,7 @@
+---
+slots:
+  a: {harness: pi, model: meta/muse-spark-1.3, effort: max}
+---
 # Issue: repair-owners
 
 - [gate-run-receipts](gate-run-receipts/brief.md): each gate run writes findings and repairs under its own declared directory bound to its run.

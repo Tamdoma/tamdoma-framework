@@ -1,0 +1,144 @@
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.0.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.0.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.0.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.0.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.0.1/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.0.1/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.0.1/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.0.1/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.1.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.1.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.1.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.1.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.1.1/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.1.1/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.1.1/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.1.1/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.2.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.2.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.2.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.2.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.3.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.3.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.3.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.3.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.4.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.4.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.4.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.4.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.5.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.5.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.5.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.5.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.6.0/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.6.0/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.6.0/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.6.0/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.6.1/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.6.1/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.6.1/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.6.1/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.6.2/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.6.2/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.6.2/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.6.2/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }
+diff --git i/.claude/skills/dev-render-satellite/renderers/1.6.3/runtimes.json w/.claude/skills/dev-render-satellite/renderers/1.6.3/runtimes.json
+index 80309f9e2..2809a5a4d 100644
+--- i/.claude/skills/dev-render-satellite/renderers/1.6.3/runtimes.json
++++ w/.claude/skills/dev-render-satellite/renderers/1.6.3/runtimes.json
+@@ -1,5 +1,6 @@
+ {
+   "bun": [
+-    "1.4.2"
++    "1.4.2",
++    "1.4.3"
+   ]
+ }

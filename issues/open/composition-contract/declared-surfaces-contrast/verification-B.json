@@ -1,0 +1,71 @@
+{
+  "root-background": {
+    "html": "<html style=\"background:#000;color:#000\"><body><p>Root background contrast</p></body></html>",
+    "report": {
+      "gate": "text-contrast",
+      "verdict": "pass",
+      "ts": "2026-10-07T23:43:16.080Z",
+      "dist_root": "/tmp/akrogon-1000/declared-surfaces-co-507c39850750/dsc-review-9apa63v2/root-background/built",
+      "report": {
+        "routes": [
+          "/"
+        ],
+        "viewports": [
+          360,
+          1440
+        ],
+        "schemes": [
+          "light"
+        ],
+        "measured_elements": 2
+      },
+      "findings": [],
+      "coverage_basis": {
+        "scope": "census",
+        "surface": "every built HTML route, every rendered text element",
+        "renditions": [
+          "light scheme at 360px viewport",
+          "light scheme at 1440px viewport"
+        ]
+      }
+    }
+  },
+  "ancestor-opacity": {
+    "html": "<html><body style=\"background:white\"><div style=\"opacity:.1\"><p style=\"background:white;color:black\">Ancestor opacity contrast</p></div></body></html>",
+    "report": {
+      "gate": "text-contrast",
+      "verdict": "pass",
+      "ts": "2026-10-07T23:43:16.407Z",
+      "dist_root": "/tmp/akrogon-1000/declared-surfaces-co-507c39850750/dsc-review-9apa63v2/ancestor-opacity/built",
+      "report": {
+        "routes": [
+          "/"
+        ],
+        "viewports": [
+          360,
+          1440
+        ],
+        "schemes": [
+          "light"
+        ],
+        "measured_elements": 2
+      },
+      "findings": [],
+      "coverage_basis": {
+        "scope": "census",
+        "surface": "every built HTML route, every rendered text element",
+        "renditions": [
+          "light scheme at 360px viewport",
+          "light scheme at 1440px viewport"
+        ]
+      }
+    }
+  },
+  "token-universal": {
+    "source": ".claude/hooks/tests/fixtures/declared-surfaces/recordings/design-system/output/tokens.yaml",
+    "change": "Add text.reviewHeading=#888888, map canvas.heading to it. Other roles and backgrounds unchanged. A >=24px heading permits 3:1.",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "HALT: CONTRAST_SURFACE_FOREGROUND: semantic.colors.light.surface_foreground.canvas.heading contrast 3.388 is below 4.5\n"
+  }
+}

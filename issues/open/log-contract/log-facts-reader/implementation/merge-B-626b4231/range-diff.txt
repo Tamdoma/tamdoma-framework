@@ -1,0 +1,105 @@
+ 1:  7a4341ece =  1:  fbf29d817 log-facts-reader U1: shared log-facts reader, context resolver, conversion boundary, contract renderer
+ 2:  6b0484266 =  2:  978579fa5 log-facts-reader U2: log-route gate reads facts from pending bytes
+ 3:  05a5fc142 =  3:  bdc9bec1d log-facts-reader U3: completion and phase-sequence read facts through the shared reader
+ 4:  404502202 =  4:  5876bf9c5 log-facts-reader U3 fixup: warnings-first allowed carries a dispatched context
+ 5:  e715be64a !  5:  ca6619664 log-facts-reader U4: inject log-facts contract, templates stop restating the format
+    @@ .claude/skills/design-variant-batch/SKILL.md: Everything you need is above. The
+      ## .claude/skills/dev-assemble-batch/SKILL.md ##
+     @@ .claude/skills/dev-assemble-batch/SKILL.md: Never read or write the manifest, batch assignments, business folder, IA, direct
+      
+    - Joins and unrendered keys: joins to shared datasets (manifest units, content collections, composition maps) key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
+    + Joins and unrendered keys: page-data entries join by consumer ID — `data.sections[<consumerId>]` on dedicated pages, `data[<consumerId>]` on template pages — where the consumer ID is the composition section's explicit `consumer` field or, for a single-source section, its bare writer section ID. Joins to other shared datasets (manifest units, content collections, composition maps) still key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
+      
+     -Log format:
+    --
+    ++Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+    + 
+     -```markdown
+     -# Batch [batch_id] Execution Log
+     -Route: whole-skill
+    @@ .claude/skills/dev-assemble-batch/SKILL.md: Never read or write the manifest, ba
+     -Coverage: complete | residue: <unit_id: reason>[; ...]
+     -```
+     -
+    --`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+    -+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. `Turns:` records 2 plus the number of lookup rounds. Lookup metadata in the log stays at `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never excerpts.
+    +-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+    ++`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts.
+      
+      Reply with exactly:
+      
+    @@ .claude/skills/test-meta-tag-batch/SKILL.md: Use the handoff's `subject_identity
+     -Coverage: complete | residue: <unit_id: reason>[; ...]
+     -```
+     -
+    --`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+    -+`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts.
+    +-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+    ++`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts.
+      
+      Reply with exactly:
+      
+ 6:  d0235ff63 =  6:  f31fee4f2 log-facts-reader U4 fixup: fixture roots carry the committed contract doc
+ 7:  51bf9aa13 =  7:  3a7c41e32 log-facts-reader U5: live-proof driver and evidence replay check
+ 8:  6971aa95b =  8:  ce1e35c73 log-facts-reader U5 fixup: evidence dir override via LOG_FACTS_PROOF_DIR env
+ 9:  815502f71 <  -:  --------- log-facts-reader U6: regenerate hook checksums after all lane writes
+ -:  --------- >  9:  83297e421 log-facts-reader U6: regenerate hook checksums after all lane writes
+10:  48e4d10dc = 10:  b80285b4a log-facts-reader: test-change citations for the leaf
+11:  af4759ebf = 11:  48bb57712 log-facts-reader check.fix: Sonnet 5.5 proof worker through meta-batch-slot-6
+12:  50846cb10 <  -:  --------- log-facts-reader check.fix: regenerate checksums after sonnet proof worker change
+ -:  --------- > 12:  a17661b62 log-facts-reader check.fix: regenerate checksums after sonnet proof worker change
+13:  f2454a3d9 = 13:  df45fd1c7 log-facts-reader check.fix: represent FAILED outcomes and convert script-lane JSON logs
+14:  5fe1b2f2f <  -:  --------- log-facts-reader check.fix: regenerate checksums after reader relaxation
+ -:  --------- > 14:  a9b885a01 log-facts-reader check.fix: regenerate checksums after reader relaxation
+15:  e9953dc73 = 15:  f60b8425d log-facts-reader check.fix: contradiction assertion follows status/result mirroring
+16:  05906eb4b <  -:  --------- log-facts-reader check.fix: regenerate checksums
+ -:  --------- > 16:  4f47cc1e3 log-facts-reader check.fix: regenerate checksums
+17:  b15e37f59 = 17:  25767d85d test: reproduce failed log completion and gate progression
+18:  00e5fa5a8 ! 18:  90b1701f7 fix: preserve failed execution in completion and repair gates
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-07T17:35:55.078Z",
+    -+  "_generated": "2026-10-07T19:10:43.144Z",
+    +-  "_generated": "2026-10-07T22:45:21.123Z",
+    ++  "_generated": "2026-10-07T22:45:25.919Z",
+        "_version": "1.0.0",
+        "files": {
+    -     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
+    +     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+     @@
+          "posttool/posttool-skill.ts": "45b3f8cf785dd188ccacf78df3c09a6ecefc2836fbda8450edb23f3dcbc9f653",
+          "posttool/posttool-taskstop-skill.ts": "f83ef31dd12fc165d10309497e98a43997952405ac3021db0a20b941d2c71b6d",
+    @@ .claude/hooks/checksums.json
+     -    "posttool/skill-completion.ts": "89778b43c427c0bcd0cbabb51bba07ce6b701efc2da65eeb02494c488e59d823",
+     +    "posttool/skill-completion.ts": "3cc252f50416dc0184eb3b824b42693fc6c90967340cfc2c4b78efacccd66066",
+          "pretool/declared-output-window.ts": "eaae0392685066f50b5fcf2ba160370c2fdb4a9202edd1dd3210f60308c6b030",
+    -     "pretool/pretool-bash-astro-init.ts": "28306d4f10aa18ed4db40b854e49a29334c2cceb5b9fcd3e8e046d5ddb8f6ec3",
+          "pretool/pretool-grep.ts": "5c035919cc1133bdca8eec4c93e1b42f30ccff8f66efb50b0fb87b67633380c9",
+    +     "pretool/pretool-read.ts": "8fadae7d846492f6546bd680cfae3dc5d53f957119f4ae76c299752cc64cd1d3",
+     @@
+    -     "tests/batch-lane-fixtures.test.ts": "ba1191804f5ad9e7ffcc458f4e8e13b887b58e24f0b78f58a1b6b335eee87f2a",
+    +     "tests/batch-lane-fixtures.test.ts": "e399216b032c72afc95294d773afe959b0df904a5cd04ccfbff886bc41cedbae",
+          "tests/batch-scripts.test.ts": "8ad40cea22744169010cfec72ba659d96783d19156572590fb467d39fb04f448",
+          "tests/batch-size-fit.test.ts": "9367286361e0897a21afc299d0f477ec65dd2a62eb5b6275878a58d5ec118c71",
+     -    "tests/dispatch-outcome.test.ts": "08f3a38bd6fa650acafa0dadcde880bc5266e8514f5888892d0031b0fdc7910c",
+     -    "tests/gate-repairs-adapter.test.ts": "6d7c322ebf67b2eb83d77836cf5bdab0fda3266cb3361f7d908f6b6cdc96a78f",
+    -+    "tests/dispatch-outcome.test.ts": "15c4178a2a015459b7b410b114444e59748eb1418aa66143f0c1d108eafc5e9a",
+    -+    "tests/gate-repairs-adapter.test.ts": "f9d64b687eb445fcbe5039f44667137f3b5b874d30e1fcb11af4cee362722b37",
+    -     "tests/hook-state.test.ts": "2a7808ee91686aacabb121657305d9fdc44a1ed319b7650e0fbcdc9bb6852588",
+    +     "tests/hook-state.test.ts": "cbe629962765b78b1a8a35c09767682ce3f480468b3af9f0f6ab2503b5653c75",
+          "tests/phase-advance-replays.test.ts": "cef03c98d111024735ca0f7f6e7a9739f833b16adcfc01414485640e35bc18cf",
+          "tests/posttool-read.test.ts": "2b70723ef1f6b55cc130dbc6ed5b3498883496c970841819c10144b90624e5c2",
+    +@@
+    +     "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+    +     "tests/log-facts.test.ts": "e981166bdca7f7af8584b8a4f13c164aeeb7296792d2240441ff1cb72adc9649",
+    +     "tests/validate-log-route.test.ts": "facf0d9f580a49a8ea365b4bbda224c4c052871ccedd1e75ae0f475943fa21d2",
+    ++    "tests/dispatch-outcome.test.ts": "15c4178a2a015459b7b410b114444e59748eb1418aa66143f0c1d108eafc5e9a",
+    ++    "tests/gate-repairs-adapter.test.ts": "f9d64b687eb445fcbe5039f44667137f3b5b874d30e1fcb11af4cee362722b37",
+    +     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
+    +     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
+    +     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
+     
+      ## .claude/hooks/posttool/skill-completion.ts ##
+     @@ .claude/hooks/posttool/skill-completion.ts: export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi

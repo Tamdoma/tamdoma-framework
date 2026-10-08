@@ -18,6 +18,10 @@ A repaired F8 in `deca67296`: new `check-refine-freshness.ts` in `design-create-
 - `check-refine-freshness.ts --self-test`: 8/8.
 - `review-variants.mjs --self-test`: slow (~503s per B's completed merge-check run); all 16 cases pass — `merge-framework-verify.log`.
 
+## check.fix round 3 — interrupted merge gate
+
+B's solo-merge attempt `06de5927` had `framework:verify` SIGTERMed mid-browser-group (tested head `4ea5e876` rebased onto `a1805af10`; all ordinary checks green). A re-ran the full gate head-to-tail: `AKROGON_BASE=a1805af10e1013460b5c0891f6a5ec7373049cc8 bun run framework:verify` completed in 1989.75s core / 164.59s fast, every child Done, zero real failures — `merge2-verify/framework-verify-A.log` in the leaf. The variant-review browser group completed in 503.24s (incl. all 16 rendered cases, 8 refine-freshness cases, 3 canonical-path CLI tests); schema gate reports zero unbumped paths (F10 held). The SIGTERM correlates with concurrent `framework:verify`/`test:changed` suites running in the `log-facts-reader` worktree — resource contention, not a defect; no code change needed.
+
 ## check.fix round 2 — F9, F10
 
 - **F9** (B, check.repair): `check-refine-freshness` canonical `/.spec`/repo-relative path resolution via `resolveRepoPathField`; commits `35c2272da` (test) + `b59ff27ef` (fix).

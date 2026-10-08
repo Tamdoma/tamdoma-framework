@@ -1,3 +1,7 @@
+---
+slots:
+  a: {harness: pi, model: meta/muse-spark-1.3, effort: max}
+---
 # Issue: phase-outcomes
 
 - [selection-active-set](selection-active-set/brief.md): free design count, one active artifact set, guarded selection writer and operator-design import

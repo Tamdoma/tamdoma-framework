@@ -1,0 +1,16 @@
+$ bun .claude/skills/dev-render-satellite/test/record-expectations.ts && bun .claude/skills/dev-render-satellite/test/record-expectations.ts --scenario old-pin .temp/renderer-old-pin && bun .claude/skills/dev-render-satellite/test/record-expectations.ts --scenario removed-module .temp/renderer-removed-module
+[PASS] expectations 1.0.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.0.1 reproduce on Bun 1.4.3
+[PASS] expectations 1.1.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.1.1 reproduce on Bun 1.4.3
+[PASS] expectations 1.2.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.3.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.4.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.5.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.6.0 reproduce on Bun 1.4.3
+[PASS] expectations 1.6.1 reproduce on Bun 1.4.3
+[PASS] expectations 1.6.2 reproduce on Bun 1.4.3
+[PASS] expectations 1.6.3 reproduce on Bun 1.4.3
+[PASS] current source reproduces frozen 1.6.3
+[PASS] old-pin: pinned bytes stable across source mutation; mutation proven live via dev-source
+[PASS] removed-module: pinned site renders a module absent from current modules.json

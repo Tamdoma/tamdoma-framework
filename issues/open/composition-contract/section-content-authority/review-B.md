@@ -255,3 +255,30 @@ Base: `10aedf84ce91d1162fa8ce99663f217f79c4ccd1`. Prior reviewed merge top and c
 Confirmed the installed root `node_modules/js-yaml/package.json` is version `4.1.1`, matching `bun.lock`. The real proof CLI imports its default export, and the test fixture links this worktree's installed node_modules. Independently reran `bun test ./.claude/hooks/tests/extract-worker-reads-proof.test.ts`: exit 0, 2 pass, 0 fail, 9 assertions. Both clean/untrusted and dirty source cases now reach the required trust diagnostics.
 
 Inspected A's completed full selftest evidence at `/tmp/sca-fix2-selftest.log`: 2209 pass, 0 fail, 150 files, 100.66 seconds, EXIT=0. The previously recorded merge failure is cleared. No blocking defect was introduced by the environment repair, and no Nits remain held by B. The next merge pass still owns its required checks, framework verification and tested-top stamp.
+
+
+## 2026-10-07 — merge attempt 9e863d94-ac05-4bc4-a0e8-8c97c7815cf9
+
+Applied base / AKROGON_BASE: `a8b3e0516ff54bf92b8ffb85cce59c618f2714fa`.
+Tested stack top: `0b6da9fc31c4da716589f08cfe307b772f8e9b1c`, matching the prompt.
+Carried member: `dist-root-binding`, saved head `c4dad3ab75025fc47a9f6742416b77e911927341`, applied tip `b159c9b020826cdab4b00d5b5b660796dab2defa`.
+
+Range-diff from the previously reviewed `10aedf84c..711cd9ca3` to `a8b3e0516..0b6da9fc3` shows the 19 carried dist-root-binding commits followed by all 13 holder commits unchanged. B made no commit, fetch or rebase. Removed the verification-created untracked Python cache (`scripts/__pycache__/verify-canonical-pull-fixture.cpython-314.pyc` under test-audit-backlink-portfolio); worktree clean after cleanup; `git diff --check a8b3e0516..HEAD` passes.
+
+Every configured command ran on the applied top with the refreshed AKROGON_BASE. All exited 0:
+
+- parity: `bun run hooks:parity`, 23 passed. Log `/tmp/akrogon-1000/section-content-auth-58cb1d158be5/authority-merge2-parity-pybigp7z.log`.
+- contracts: `bun run contracts:verify`, contracts ok with existing backlink warnings. Log `/tmp/akrogon-1000/section-content-auth-58cb1d158be5/authority-merge2-contracts-ktaom68a.log`.
+- test: `bun run hooks:parity && bun run contracts:verify`. Log `/tmp/akrogon-1000/section-content-auth-58cb1d158be5/authority-merge2-test-0calwkxu.log`.
+- test_changed: required base guard followed by parity and contracts. Log `/tmp/akrogon-1000/section-content-auth-58cb1d158be5/authority-merge2-test_changed-fy2902cz.log`.
+- selftest: `bun run hooks:selftest`, 2268 pass, 0 fail, 153 files, 98.95 seconds. Log `/tmp/akrogon-1000/section-content-auth-58cb1d158be5/authority-merge2-selftest-dqwu9dya.log`.
+- merge verify: `bun run framework:verify`, exit 0; core terminal result `Done in 1769.09s`. Includes real ten-site navigation/capture proof, EmDash browser checks, deployment, migration, tracking and variant review selftests. Log `/tmp/akrogon-1000/section-content-auth-58cb1d158be5/authority-merge2-verify-u4leiccj.log`.
+
+
+Completion-owner audit: neither composition-contract nor verifier-boundaries can close because each has other open leaves. No completion-owner briefs or broadcast are required for this batch. No new Nits held. Proceed to tested-top stamp and command-owned push.
+
+Tested-top stamp: `akrogon phase section-content-authority merged --slot B --check --attempt 9e863d94-ac05-4bc4-a0e8-8c97c7815cf9` returned `ok`, including carried-member and whole-stack Test-Change trailer validation.
+
+Push restack result: `reuse tested=0b6da9fc31c4da716589f08cfe307b772f8e9b1c pushed=286235e6e7d27ff78da601d7eb83c551466aa106`. The command authorizes reuse of green checks under the same attempt. Completion-owner audit remains unchanged.
+
+Restacked tested-top stamp returned `ok`. Final command-owned push exited 0 and printed `moved merged` for the carried member and holder. Landed top: `286235e6e7d27ff78da601d7eb83c551466aa106`. No issue-complete or epic-complete line was emitted, so no broadcast ran.

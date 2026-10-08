@@ -1,5 +1,5 @@
 slug: family-membership-resolver
-phase: merge
+phase: merged
 created: 2026-10-06
 repo: framework
 debate: "no"
@@ -39,4 +39,4 @@ prompted_at:
   {}
 delivery_error: 
   {}
-merge_stamp: 2026-10-07T21:04:13.648Z
+merge_stamp: 2026-10-08T03:59:06.489Z

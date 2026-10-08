@@ -1,0 +1,97 @@
+[
+  {
+    "command": "bun run test:token-contrast",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/01.log"
+  },
+  {
+    "command": "bun run test:composition-rules",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/02.log"
+  },
+  {
+    "command": "bun run test:canonical-section-coherence",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/03.log"
+  },
+  {
+    "command": "bun run test:local-business-coverage",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/04.log"
+  },
+  {
+    "command": "bun run test:ecommerce-coverage",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/05.log"
+  },
+  {
+    "command": "bun run test:sb-arch-selftests",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/06.log"
+  },
+  {
+    "command": "bun .claude/skills/test-verify/scripts/measure-text-contrast.ts --self-test",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/07.log"
+  },
+  {
+    "command": "bun run test:e2e:declared-surfaces",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/08.log"
+  },
+  {
+    "command": "bun run test:mockup-refine",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/09.log"
+  },
+  {
+    "command": "bun run hooks:parity",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/10.log"
+  },
+  {
+    "command": "bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/11.log"
+  },
+  {
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/12.log"
+  },
+  {
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/13.log"
+  },
+  {
+    "command": "bun run hooks:selftest",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/14.log"
+  },
+  {
+    "command": "bun run test:satellite-tokens",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/15.log"
+  },
+  {
+    "command": "bun run test:render-satellite",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/16.log"
+  },
+  {
+    "command": "bun run test:renderer-colour",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/17.log"
+  },
+  {
+    "command": "bun run test:audit-satellite-network",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/18.log"
+  },
+  {
+    "command": "bun run test:satellite-fixture-network",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/repair-B-evidence/19.log"
+  }
+]

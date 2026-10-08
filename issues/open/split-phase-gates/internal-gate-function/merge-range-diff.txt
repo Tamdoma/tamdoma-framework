@@ -1,0 +1,65 @@
+ 1:  841ec49c8 =  1:  2f0c69c1f feat(internal-gate-function): fidelity gate checks function, records form as findings
+ 2:  c7c478999 =  2:  e1c03b380 feat(internal-gate-function): pre-page check 8 blocks on missing sections, demotes markers
+ 3:  d4012d12a =  3:  459dc27f7 feat(internal-gate-function): live gate proof driver + recordings exporter (D8/D9)
+ 4:  7a88fc89d =  4:  4de7189c0 fix(internal-gate-function): proof driver handoffs satisfy route input manifests
+ 5:  b651da8e6 =  5:  28677c5f1 test(internal-gate-function): commit live gate recordings for replay
+ 6:  01b4a0b00 !  6:  23c188aeb test(internal-gate-function): replay fixtures and live recordings through real verifiers
+    @@ .claude/hooks/checksums.json
+          "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
+          "tests/fork-scratch.test.ts": "710d2daa0f29b571fe358a8dd38f8c5b633bb49442bac1a68f6440cbf6e9af45",
+     @@
+    -     "tests/hook-state.test.ts": "4187de0559c0dcfb3d90c96951db44bd4c153d34cea2fa1a6d4154bcebe230a0",
+    +     "tests/hook-runtime-overhead.test.ts": "a4261a6a9ed45723594fa94f55857f177862b0b215289f62d88ea009f94b3509",
+          "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
+          "tests/hooks-verify-chain.test.ts": "1dcc8d2a3a7f30380546263e693899691ee4c355dd956dc2f9c06e96f446dce3",
+     +    "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+ 7:  948cea275 !  7:  267216a25 test(internal-gate-function): reproduce stale live-run reuse (B F2)
+    @@ Commit message
+     
+      ## .claude/hooks/checksums.json ##
+     @@
+    -     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
+    -     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
+    -     "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+    --    "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6"
+    -+    "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
+    +     "validation/validate-yaml-frontmatter.ts": "36097c3b6317680f5ed302be72ff15ba65a2cbc6ad28f6c3881f694a82fce185",
+    +     "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+    +     "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+    +-    "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd"
+    ++    "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd",
+     +    "tests/internal-gate-proof-resume.test.ts": "68cb77116e615150b32f424b3a0be2027987b072f94315e91a22ddab15349335"
+        }
+     -}
+ 8:  367ee3e0c =  8:  1377862c0 fix(internal-gate-function): bind resume and export to exercised revision (B F2)
+ 9:  e42d66181 =  9:  2e361f2f4 fix(internal-gate-function): default fidelity gate records form differences (B F4)
+10:  c4e7c2aeb = 10:  a6928f897 fix(internal-gate-function): final checklists accept marker findings (A F1)
+11:  cbe6817fe ! 11:  42e196394 test(internal-gate-function): keep stale-resume case independent of re-records
+    @@ Commit message
+     
+      ## .claude/hooks/checksums.json ##
+     @@
+    -     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
+    -     "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+    -     "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
+    +     "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+    +     "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+    +     "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd",
+     -    "tests/internal-gate-proof-resume.test.ts": "68cb77116e615150b32f424b3a0be2027987b072f94315e91a22ddab15349335"
+     +    "tests/internal-gate-proof-resume.test.ts": "27312f6b36c9faa25630d8accde78cd6e5d8f7146ebdb1a2b66553cc7a108d9c"
+        }
+12:  d31f95d95 ! 12:  b9b97c3d6 fix(internal-gate-function): valid route inputs, halted-run rejection, attr/id coverage (B F1, B F3)
+    @@ Commit message
+     
+      ## .claude/hooks/checksums.json ##
+     @@
+    -     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
+    -     "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+    -     "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
+    +     "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+    +     "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+    +     "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd",
+     -    "tests/internal-gate-proof-resume.test.ts": "27312f6b36c9faa25630d8accde78cd6e5d8f7146ebdb1a2b66553cc7a108d9c"
+     +    "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde"
+        }
+13:  cdaeaf0fc = 13:  23a062d5a test(internal-gate-function): re-record live gates with completed pre-page route (B F1)

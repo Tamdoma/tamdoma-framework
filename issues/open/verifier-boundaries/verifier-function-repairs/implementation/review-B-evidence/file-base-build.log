@@ -1,0 +1,21 @@
+exit=0
+04:40:15 [vite] Re-optimizing dependencies because vite config has changed
+04:40:15 [types] Generated 63ms
+04:40:15 [build] output: "static"
+04:40:15 [build] mode: "static"
+04:40:15 [build] directory: /tmp/akrogon-1000/verifier-function-re-05fb5c36ba99/review-B-astro-8dwg3ld6/file-base/dist/
+04:40:15 [build] Collecting build info...
+04:40:15 [build] ✓ Completed in 83ms.
+04:40:15 [build] Building static entrypoints...
+04:40:15 [vite] ✓ built in 60ms
+04:40:15 [vite] ✓ built in 9ms
+04:40:15 [build] Rearranging server assets...
+
+ generating static routes 
+04:40:15   ├─ /x.html (+6ms) 
+04:40:15   ├─ /index.html (+1ms) 
+04:40:15 ✓ Completed in 15ms.
+
+04:40:15 [build] ✓ Completed in 100ms.
+04:40:15 [build] 2 page(s) built in 185ms
+04:40:15 [build] Complete!

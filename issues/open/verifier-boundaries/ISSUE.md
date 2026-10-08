@@ -1,3 +1,7 @@
+---
+slots:
+  a: {harness: pi, model: meta/muse-spark-1.3, effort: max}
+---
 # Issue: verifier-boundaries
 
 - [dist-root-binding](dist-root-binding/brief.md): one inputs.dist_root bound to the completed build for every built-output reader, named errors, no fallback.

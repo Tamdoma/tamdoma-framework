@@ -72,3 +72,16 @@ None.
 - B's merge check `bun run framework:verify` failed at lint: `extract-template-family.ts:539` `let manifest;` implicit any. Fixed by typing the binding `WriterManifest` (`cc4579f58`).
 - Post-repair: `biome lint .` error-level clean (1188 files, 0 errors); `hooks:parity` 23 pass; `contracts:verify` ok; `hooks:selftest` 2268 pass / 0 fail; `verify-extract-template-family-fixtures.ts` 6/6 pass.
 - Rebased lane head: `cc4579f58` on resolved head `b6b88a900`.
+
+## Merge-failure repair (F6/F7, attempt 2)
+
+- B's second merge rebase (`c8b7f7954` → base `23a062d5`) preserved upstream `composition-authority-spine.test.ts`; two checks went red on the combined tree.
+- **F6**: upstream stage-6 extraction parity invoked the extractor without `--members`/`--writer-manifest`. The test now derives `members.json` from the recorded composition's `pages[]` and generates a `manifest.yaml` census (unit_id + path + route per member); recorded page-data parity assertions unchanged.
+- **F7**: upstream `validateSourceMarkers` now requires every slug in `writtenSections` to carry all declared writer sources; `clean` fixture entries now list `hero+body` per template member and `hero+cta` for about. Member-scope and orphan assertions unchanged.
+- Commit `7df6d377d`. Selftest 2372 pass / 0 fail; reader-consistency 9/9; authority-spine 20/20.
+
+## Merge-failure repair (F8, attempt 3)
+
+- 18 upstream content-authority extractor fixtures lacked `pages[]`. Added `"pages": ["plumbing"]` to each composition (19 files, 19 one-line insertions), matching each fixture's writer census. Commit `15c45fb3a`.
+- `verify-extract-template-family-fixtures.ts`: 25 PASS / 0 FAIL including all 18 previously failing cases.
+- Full `bun run framework:verify` on this head: exit 0 (framework:verify:fast + core, core 1990.54s). Log: `implementation/merge-verify-a.log`.

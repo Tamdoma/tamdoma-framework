@@ -1,5 +1,5 @@
 slug: gate-run-receipts
-phase: merge
+phase: merged
 created: 2026-10-06
 repo: framework
 debate: "no"
@@ -30,5 +30,4 @@ prompted_at:
   {}
 delivery_error: 
   {}
-merge_stamp: 2026-10-07T18:13:25.015Z
-solo: true
+merge_stamp: 2026-10-08T04:15:49.189Z

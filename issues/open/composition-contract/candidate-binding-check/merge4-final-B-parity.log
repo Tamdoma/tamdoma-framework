@@ -1,0 +1,36 @@
+[0.02ms] ".env"
+bun install v1.4.2 (744846f84)
+
+Checked 613 installs across 715 packages (no changes) [9.00ms]
+$ bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/hooks/tests/enforcement-parity.test.ts:
+(pass) posttool-skill-baseline: skill_completion_sets_pending_log [130.28ms]
+(pass) posttool-skill-baseline: skill_halt_sets_pending_halt [127.79ms]
+(pass) posttool-skill-baseline: non_skill_tool_passthrough [19.85ms]
+(pass) pretool-skill-baseline: blocked_missing_handoff [164.55ms]
+(pass) pretool-skill-baseline: blocked_invalid_handoff_path [164.18ms]
+(pass) pretool-skill-baseline: allowed_valid_handoff [171.02ms]
+(pass) pretool-skill-baseline: non_skill_tool_passthrough [18.05ms]
+(pass) pretool-skill-baseline: non_framework_skill_passthrough [129.24ms]
+(pass) pretool-skill-baseline: allowed_positional_no_args [160.82ms]
+(pass) pretool-skill-baseline: allowed_slot_dispatch_writes_record [167.89ms]
+(pass) pretool-skill-baseline: blocked_occupied_slot [129.29ms]
+(pass) pretool-skill-baseline: blocked_unmapped_slot [169.06ms]
+(pass) write-edit-baseline: write_to_temp_directory_allowed [24.31ms]
+(pass) write-edit-baseline: write_to_unmatched_spec_path_allowed [23.39ms]
+(pass) write-edit-baseline: write_to_protected_spec_path_blocked [20.79ms]
+(pass) write-edit-baseline: write_to_protected_spec_core_blocked [20.92ms]
+(pass) write-edit-baseline: read_tool_passthrough [16.98ms]
+(pass) write-edit-baseline: write_deliverable_quoting_coming_soon_allowed [21.90ms]
+(pass) write-edit-baseline: write_deliverable_coming_soon_allowed [18.71ms]
+(pass) write-edit-baseline: write_deliverable_quoting_bracket_name_allowed [20.36ms]
+(pass) write-edit-baseline: write_partner_identity_bracket_name_blocked [21.66ms]
+(pass) write-edit-baseline: write_partner_identity_valid_slug_allowed [21.28ms]
+(pass) write-edit-baseline: write_workspace_state_quoting_client_placeholder_allowed [21.25ms]
+
+ 23 pass
+ 0 fail
+ 23 expect() calls
+Ran 23 tests across 1 file. [1.79s]

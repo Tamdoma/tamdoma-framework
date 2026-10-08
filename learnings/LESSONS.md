@@ -168,3 +168,9 @@
 - Live gate evidence must establish route completion, not only a successful diagnostic verifier rerun. 2026-10-07. History: `history/2026-10-07-internal-gate-proof-route-completion.md`.
 
 - Re-recorded source files can change hook-registry hashes even when replay passes. 2026-10-07. History: `history/2026-10-07-recording-helper-checksum-refresh.md`.
+
+- 2026-10-08: Complete recording fixtures cannot prove a missing-output refusal; isolate seed inputs for any future refusal proof. Mechanism: A provenance seed copies authoritative recording outputs, but its missing-output refusal is not exercised by the fixture E2E suite. See learnings/history/2026-10-08-declared-surfaces-seed-refusal.md.
+- 2026-10-08: Raw-text scheme discovery can increase coverage from page prose; distinguish benign extra measurements from missed rendered schemes. Mechanism: Scheme discovery searches emitted HTML and CSS as raw text. See learnings/history/2026-10-08-declared-surfaces-scheme-text-discovery.md.
+- 2026-10-08: Passing recorded-output E2E coverage is bounded by the recorded theme mode; retain the difference between emitter coverage and collector coverage. Mechanism: The real recordings declare theme_mode: light, so the built recorded-output E2E site exercises only the light emission branch. See learnings/history/2026-10-08-declared-surfaces-recorded-light-coverage.md.
+
+- 2026-10-08: a nested `bun test --isolate` under `bun run --sequential` can stall permanently on an unreaped zombie child of a subprocess-spawning test — mechanism: runner prints `killed 1 dangling process`, spins at ~87% CPU with a `Z`-state `bun` child, never exits; check `ps` for the zombie before blaming the leaf, SIGTERM the test pid to recover; see learnings/history/2026-10-08-bun-test-isolate-zombie-stall.md.

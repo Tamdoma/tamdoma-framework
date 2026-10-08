@@ -1,0 +1,15 @@
+meta:
+  project: variant-review-fixtures
+  total_variants: 1
+industry_frame: local-business
+hard_requirements:
+  - hero section present
+  - contact info visible
+variants:
+  - variant_number: 1
+    unit_id: variant-01
+    section_ids:
+      - hero
+      - services
+      - contact
+    path: variant-01-console.html

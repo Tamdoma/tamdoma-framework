@@ -1,0 +1,5 @@
+    PID    PPID STAT     ELAPSED %CPU   RSS COMMAND
+3173386 3173007 Rl         07:05 86.0 180328 bun
+3191228 3173386 Z          05:53  0.0     0 bash <defunct>
+
+Last output: killed 1 dangling process. No subsequent output for over four minutes. Same-head standalone hooks:selftest completed 2370 pass/0 fail in 107.58s. SIGCHLD notification did not resume the nested runner. Sending SIGTERM only to the owned stalled hook runner (3173386), leaving the framework command and root-state guard to finish.

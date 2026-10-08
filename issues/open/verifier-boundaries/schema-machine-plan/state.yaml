@@ -1,7 +1,37 @@
 slug: schema-machine-plan
-phase: plan.synthesis
-created: '2026-10-06'
+phase: merge
+created: 2026-10-06
 repo: framework
-debate: 'no'
-blocked-by: [dist-root-binding]
-sources: ["Tamdoma/tamdoma-framework#166", "Tamdoma/tamdoma-framework#169", "Tamdoma/tamdoma-framework#170", "Tamdoma/tamdoma-framework#174"]
+debate: "no"
+blocked-by: 
+  - dist-root-binding
+sources: 
+  - "Tamdoma/tamdoma-framework#166"
+  - "Tamdoma/tamdoma-framework#169"
+  - "Tamdoma/tamdoma-framework#170"
+  - "Tamdoma/tamdoma-framework#174"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:tB9
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/schema-machine-plan
+pane: 
+  A: wA:pP5
+  B: wA:pNN
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T08:30:39.959Z
+solo: true

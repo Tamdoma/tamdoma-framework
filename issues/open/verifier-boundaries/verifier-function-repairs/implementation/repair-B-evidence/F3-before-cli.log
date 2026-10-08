@@ -1,0 +1,130 @@
+exit=1
+sitemap-shape: ok
+sitemap-shape: ok
+sitemap-shape: 4 findings
+sitemap-shape: 8 findings
+sitemap-shape: ok (1 review findings)
+sitemap-shape: ok (1 review findings)
+sitemap-shape: ok
+sitemap-shape: 1 findings
+sitemap-shape: 5 findings
+sitemap-shape: 8 findings
+sitemap-shape: 5 findings
+sitemap-shape: 6 findings
+sitemap-shape: 9 findings
+sitemap-shape: ok
+sitemap-shape: 6 findings
+sitemap-shape: 8 findings
+sitemap-shape: 1 findings
+sitemap-shape: 1 findings
+sitemap-shape: 3 findings
+sitemap-shape: 3 findings
+sitemap-shape: 3 findings
+sitemap-shape: 3 findings
+sitemap-shape: 3 findings
+sitemap-shape: 2 findings
+sitemap-shape: 1 findings
+sitemap-shape: 3 findings
+sitemap-shape: 4 findings
+sitemap-shape: 1 findings
+sitemap-shape: 1 findings
+sitemap-shape: 1 findings
+sitemap-shape: 1 findings
+$ node .claude/skills/dev-build-astro/scripts/verify-sitemap.js --self-test
+SITEMAP_DIRTY_LOC:https://example.com/docs
+HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/docs/:actual=https://example.com/docs
+HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/docs/:actual=https://example.com/docs
+HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/docs/:actual=https://example.com/docs
+base-directory-pass expected exit 0, got 1
+SITEMAP_DIRTY_LOC:https://example.com
+SITEMAP_DIRTY_LOC:https://example.com/docs/noindex
+SITEMAP_MISSING_ROUTE:/docs
+SITEMAP_EXTRA_ROUTE:/
+SITEMAP_NOINDEX_LISTED:/docs/noindex
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+sitemap-finalize: MISSING_DIST:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/missing/dist
+sitemap-finalize: EMPTY_DIST:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/empty/dist
+SITEMAP_UNNECESSARILY_SPLIT:sitemap-0.xml
+SITEMAP_MULTIPLE_ARTIFACTS:flat sitemap.xml must be the only sitemap artifact
+SITEMAP_DIRTY_LOC:https://example.com/about
+SITEMAP_MALFORMED:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/malformed/dist/sitemap.xml
+SITEMAP_MISSING_ROUTE:/
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+SITEMAP_DIRTY_LOC:https://example.com
+SITEMAP_MISSING_ROUTE:/about
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+HEAD_TAG_MISSING:/about:canonical
+HEAD_TAG_MISSING:/about:og:url
+HEAD_TAG_MISSING:/about:twitter:url
+SITEMAP_DIRTY_LOC:https://example.com
+SITEMAP_DUPLICATE_LOC:https://example.com
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+SITEMAP_RELATIVE_LOC:/
+SITEMAP_DIRTY_LOC:/
+SITEMAP_MISSING_ROUTE:/
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+SITEMAP_DIRTY_LOC:https://example.com
+SITEMAP_DIRTY_LOC:https://other.example/about
+SITEMAP_MIXED_HOST_LOC:example.com,other.example
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+HEAD_TAG_MISSING:/about:canonical
+HEAD_TAG_MISSING:/about:og:url
+HEAD_TAG_MISSING:/about:twitter:url
+SITEMAP_DIRTY_LOC:https://example.com
+SITEMAP_DIRTY_LOC:https://example.com/noindex
+SITEMAP_NOINDEX_LISTED:/noindex
+HEAD_TAG_MISSING:/:canonical
+HEAD_TAG_MISSING:/:og:url
+HEAD_TAG_MISSING:/:twitter:url
+SITEMAP_DIRTY_LOC:https://example.com/thank-you
+SITEMAP_NOINDEX_LISTED:/thank-you
+HEAD_TAG_MISSING:/about:canonical
+HEAD_TAG_MISSING:/about:og:url
+HEAD_TAG_MISSING:/about:twitter:url
+HEAD_TAG_MISSING:/contact:canonical
+HEAD_TAG_MISSING:/contact:og:url
+HEAD_TAG_MISSING:/contact:twitter:url
+HEAD_TAG_MISSING:/:twitter:url
+HEAD_TAG_DUPLICATE:/:canonical:2
+HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/:actual=/
+HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=/
+HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=/
+HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/:actual=https://other.example/
+HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=https://other.example/
+HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=https://other.example/
+HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/docs/:actual=https://example.com/
+HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/docs/:actual=https://example.com/
+HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/docs/:actual=https://example.com/
+HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/:actual=https://example.com/?utm=x#top
+HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=https://example.com/?utm=x#top
+HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=https://example.com/?utm=x#top
+HEAD_TAG_MISMATCH:/about:canonical:expected=https://example.com/about:actual=https://example.com/about.html
+HEAD_TAG_MISMATCH:/about:og:url:expected=https://example.com/about:actual=https://example.com/about.html
+HEAD_TAG_MISMATCH:/about:twitter:url:expected=https://example.com/about:actual=https://example.com/about.html
+HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=https://example.com/other
+HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=https://example.com/other
+HEAD_TAG_MISMATCH:/about:canonical:expected=https://example.com/about:actual=https://example.com/
+HEAD_NOINDEX_TAGGED:/noindex:canonical
+HEAD_NOINDEX_TAGGED:/noindex:og:url
+HEAD_NOINDEX_TAGGED:/noindex:twitter:url
+SITEMAP_DIRTY_LOC:https://example.com/about.html
+HEAD_TAG_MISMATCH:/about:canonical:expected=https://example.com/about:actual=https://example.com/about.html
+HEAD_TAG_MISMATCH:/about:og:url:expected=https://example.com/about:actual=https://example.com/about.html
+HEAD_TAG_MISMATCH:/about:twitter:url:expected=https://example.com/about:actual=https://example.com/about.html
+SITEMAP_ORIGIN_MISSING:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/origin-missing/dist/.build-origin.json -- see kit/README.md "Existing-site canonical repair"
+SITEMAP_ORIGIN_MALFORMED:Expected property name or '}' in JSON at position 2 (line 1 column 3) -- see kit/README.md "Existing-site canonical repair"
+SITEMAP_ORIGIN_MALFORMED:missing format -- see kit/README.md "Existing-site canonical repair"
+SITEMAP_ORIGIN_MALFORMED:invalid site url -- see kit/README.md "Existing-site canonical repair"
+error: script "test:sitemap-shape" exited with code 1

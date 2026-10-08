@@ -1,0 +1,13 @@
+HTTP/2 200 
+date: Thu, 08 Oct 2026 06:51:20 GMT
+content-type: text/plain; charset=utf-8
+content-length: 28
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://c.bing.com https://region1.google-analytics.com https://unpkg.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+x-proof-marker: tamdoma-csp-u5-live
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=cmeXdmHClukX3hsQxttc91IQeOIzsbq%2B0mX2tDJZkz5gkN%2Bm49liYmel4k8NDHGpIBC7Zq%2BRVd5YxxFeR6pCOnvGg%2FxqNqAhcflvP9JrwTbqlgVKmMv4usY6vmcwbqu7t72NHC9GrJqVHM3Hc0P3rnUn2FII%2BXLQMVm1nAIMwy9go9vbjj6umIpa%2B2d7KRyjYJ5iFQ%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a473376b7ff5ca28-OTP
+alt-svc: h3=":443"; ma=86400
+
+tamdoma csp-spine live proof

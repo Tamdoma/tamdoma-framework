@@ -1,3 +1,7 @@
+---
+slots:
+  a: {harness: pi, model: meta/muse-spark-1.3, effort: max}
+---
 # Issue: mockup-build
 
 - [mockup-asset-bundle](mockup-asset-bundle/brief.md): self-contained mockup folder with staged optimized photos and a bundle-to-build adapter

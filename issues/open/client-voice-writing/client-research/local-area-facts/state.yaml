@@ -1,0 +1,7 @@
+slug: local-area-facts
+phase: plan.synthesis
+created: '2026-10-07'
+repo: framework
+debate: 'no'
+blocked-by: ["voc-research-step", "selected-page-rewrite", "copy-review-step"]
+sources: ["Tamdoma/tamdoma-framework#189"]

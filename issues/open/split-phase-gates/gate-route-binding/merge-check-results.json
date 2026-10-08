@@ -1,0 +1,32 @@
+[
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/gate-route-binding-c587364b8095/gate-route-merge-parity-ftac4d4k.log"
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/gate-route-binding-c587364b8095/gate-route-merge-contracts-fvx0namh.log"
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/gate-route-binding-c587364b8095/gate-route-merge-test-j5yc0s53.log"
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/gate-route-binding-c587364b8095/gate-route-merge-test_changed-fa24_o8x.log"
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exit": 1,
+    "log": "/tmp/akrogon-1000/gate-route-binding-c587364b8095/gate-route-merge-selftest-ukoi4gvn.log"
+  }
+]

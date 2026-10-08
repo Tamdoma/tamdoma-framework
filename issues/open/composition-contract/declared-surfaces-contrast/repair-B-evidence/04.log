@@ -1,0 +1,18 @@
+$ bun .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts && bun test ./.claude/skills/design-create-components/test/coverage-runner-aggregation.test.ts
+PASS plb-plumbing-positive comp-section-client-gallery, comp-section-service-area-grid
+PASS plb-plumbing-negative-no-detail
+PASS plb-cleaning-negative-industry
+PASS b2b-negative-scope
+PASS negative fixtures produce no local-business components
+Local-business coverage verification passed: 2 positive components, 0 inert components.
+bun test v1.4.2 (744846f84)
+
+.claude/skills/design-create-components/test/coverage-runner-aggregation.test.ts:
+(pass) verify-local-business-coverage names two failing fixtures and exits non-zero [9.46ms]
+(pass) verify-ecommerce-coverage names two failing fixtures and exits non-zero [8.81ms]
+(pass) verify-markdown-field-coverage names two failing fixtures and exits non-zero [7.27ms]
+
+ 3 pass
+ 0 fail
+ 9 expect() calls
+Ran 3 tests across 1 file. [35.00ms]

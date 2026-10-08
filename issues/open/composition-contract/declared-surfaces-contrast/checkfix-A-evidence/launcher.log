@@ -1,0 +1,9 @@
+[2026-10-08T09:23:42+02:00] Waiting for PID 2250185 (lens-review-hub-publish verify) to exit...
+[2026-10-08T09:46:39+02:00] Other verify finished (or PID gone).
+[2026-10-08T09:47:39+02:00] Starting framework:verify on ec94b2ee7f225cd93e91ae8c51f33327679d64c8
+[0.01ms] ".env"
+bun install v1.4.2 (744846f84)
+
+Checked 610 installs across 702 packages (no changes) [8.00ms]
+[2026-10-08T10:23:28+02:00] framework:verify exit 1 in 2148s
+EXIT:1

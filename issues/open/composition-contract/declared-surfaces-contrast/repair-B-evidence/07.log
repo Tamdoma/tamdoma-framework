@@ -1,0 +1,17 @@
+[PASS] dist-root/missing-flag
+[PASS] dist-root/legacy-flag
+[PASS] dist-root/nonexistent-dir
+[PASS] dist-root/file-path
+[PASS] dist-root/empty-dir
+[PASS] dist-root/populated-foreign-build
+[PASS] collector/mixed-exit
+[PASS] collector/mixed-fail-finding
+[PASS] collector/mixed-unresolved-gradient
+[PASS] collector/mixed-unresolved-pseudo
+[PASS] collector/mixed-pass-branch
+[PASS] collector/mixed-schemes
+[PASS] collector/mixed-large-text
+[PASS] collector/unresolved-only
+[PASS] collector/root-background
+[PASS] collector/ancestor-opacity
+[PASS] text-contrast self-test verified

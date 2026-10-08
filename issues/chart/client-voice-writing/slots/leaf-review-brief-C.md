@@ -1,0 +1,1 @@
+Slot C. Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/client-voice-writing/slots/leaf-review-task.md and do its task. Write your return to /home/ivan/Work/infra/tamdoma/framework/issues/chart/client-voice-writing/slots/leaf-review-C.md. Disagreements only, with evidence.

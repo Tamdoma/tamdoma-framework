@@ -1,0 +1,29 @@
+config=import { defineConfig } from 'astro/config';
+import origin from "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/kit/pattern-build-origin.cjs";
+export default defineConfig({site:'https://example.com',base:'/docs',trailingSlash:'never',build:{format:"directory"},integrations:[origin]});
+
+page=---
+const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, ''), Astro.site).href;
+---
+<html><head><link rel="canonical" href={canonical}/><meta property="og:url" content={canonical}/><meta name="twitter:url" content={canonical}/></head><body><h1>Page</h1></body></html>
+exit=0
+04:50:21 [vite] Re-optimizing dependencies because vite config has changed
+04:50:21 [types] Generated 55ms
+04:50:21 [build] output: "static"
+04:50:21 [build] mode: "static"
+04:50:21 [build] directory: /tmp/akrogon-1000/verifier-function-re-05fb5c36ba99/repair-B-astro-cfn99jx7/directory/dist/
+04:50:21 [build] Collecting build info...
+04:50:21 [build] ✓ Completed in 75ms.
+04:50:21 [build] Building static entrypoints...
+04:50:21 [vite] ✓ built in 62ms
+04:50:21 [vite] ✓ built in 10ms
+04:50:21 [build] Rearranging server assets...
+
+ generating static routes 
+04:50:21   ├─ /x/index.html (+4ms) 
+04:50:21   ├─ /index.html (+1ms) 
+04:50:21 ✓ Completed in 11ms.
+
+04:50:21 [build] ✓ Completed in 101ms.
+04:50:21 [build] 2 page(s) built in 177ms
+04:50:21 [build] Complete!

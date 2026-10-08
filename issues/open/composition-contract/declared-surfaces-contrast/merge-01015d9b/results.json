@@ -1,0 +1,44 @@
+[
+  {
+    "command": "bun run hooks:parity",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-01015d9b/01.log",
+    "head": "6e5abc6366225d91ce62665de357f6b0082a0a0e",
+    "base": "e077b26b850e1f83bc53cf3be1a7e827193283c1"
+  },
+  {
+    "command": "bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-01015d9b/02.log",
+    "head": "6e5abc6366225d91ce62665de357f6b0082a0a0e",
+    "base": "e077b26b850e1f83bc53cf3be1a7e827193283c1"
+  },
+  {
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-01015d9b/03.log",
+    "head": "6e5abc6366225d91ce62665de357f6b0082a0a0e",
+    "base": "e077b26b850e1f83bc53cf3be1a7e827193283c1"
+  },
+  {
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-01015d9b/04.log",
+    "head": "6e5abc6366225d91ce62665de357f6b0082a0a0e",
+    "base": "e077b26b850e1f83bc53cf3be1a7e827193283c1"
+  },
+  {
+    "command": "bun run hooks:selftest",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-01015d9b/05.log",
+    "head": "6e5abc6366225d91ce62665de357f6b0082a0a0e",
+    "base": "e077b26b850e1f83bc53cf3be1a7e827193283c1"
+  },
+  {
+    "command": "bun run framework:verify",
+    "exit_code": 143,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-01015d9b/06.log",
+    "head": "6e5abc6366225d91ce62665de357f6b0082a0a0e",
+    "base": "e077b26b850e1f83bc53cf3be1a7e827193283c1"
+  }
+]

@@ -1,0 +1,48 @@
+=== pass ===
+
+
+=== overflow-360 ===
+
+
+=== js-off-hidden ===
+
+
+=== reduced-motion-hidden ===
+
+
+=== console-error ===
+
+
+=== root-absolute ===
+
+
+=== otf-asset ===
+
+
+=== low-contrast ===
+
+
+=== no-motion ===
+
+
+=== approved-nav ===
+
+
+=== two-actions ===
+
+
+=== two-variants ===
+
+
+=== stray-html-skipped ===
+
+
+=== missing-output ===
+
+
+=== single-no-requirements ===
+PLAN_REQUIREMENTS_MISSING: variant-01.html — single-artifact review requires section_ids or hard_requirements in the plan
+
+=== missing-browser ===
+BROWSER_UNAVAILABLE
+

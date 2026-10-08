@@ -1,0 +1,26 @@
+leaf: variant-count-and-briefs
+seat: A
+config:
+  implement: subagents
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-count-and-briefs
+base_commit: 0b9806184
+workers:
+  - worker: u2
+    task: variant-planner contract + verify-variant-plan.ts + fixtures (U2)
+    unit: "1"
+    wave: 2
+    status: landed
+    commit: 013ee2e07
+  - worker: u3
+    task: admin-design-mini-blueprint design-request walk (U3)
+    unit: "3"
+    wave: 2
+    status: landed
+    commit: ed2b4c468
+  - worker: u4
+    task: targeted apply-change contract + post-edit obligations (U4)
+    unit: "4"
+    wave: 2
+    status: landed
+    commit: 79b1e68ea
+notes: U1 (validator) implemented in-lane, commit 4a65e0f27. U5 proof runner/checker committed ff72f24c1; recordings captured via --record.

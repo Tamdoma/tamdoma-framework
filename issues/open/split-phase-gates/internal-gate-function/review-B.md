@@ -149,3 +149,23 @@ Concern/reproduction: `cdaeaf0fc` adds a filename comment to the recorded fideli
 Deferred because the file is recorded project evidence, replay never executes this helper, checks pass, and no active consumer of this hook registry was found that would reject the recording. This does not affect either gate outcome. Evidence that a real check/runtime integrity consumer uses this registry entry and rejects the recording would promote it to a Fix. No optional repair was made during review.
 
 Reusable N5 recorded under registered-checkout `learnings/history/2026-10-07-recording-helper-checksum-refresh.md` with one LESSONS entry, left for the operator to commit. No operator actions or remaining Fixes. Requested destination: merge.
+
+## 2026-10-08 merge, solo attempt 6afcb0c9-e31a-412e-9ed7-2785f2c98344
+
+Prior reviewed head: `cdaeaf0fc6e27e196193f83389d32e330f0e526a`. Old base: `8f3ec3d53ab524c3430375eff6b5cc972f269eda`. Fetched origin and rebased onto `90b1701f7b0f3c46e2dcb9b060424bf42c877716` (origin/main). Resolved head: `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0`. Refreshed AKROGON_BASE from config to the rebase target.
+
+Three conflicts were successive updates to `.claude/hooks/checksums.json` at the end of the registry. Kept all true remote entries and the leaf's new/resume-test hashes at each replayed commit. No code, tests or recordings changed in conflict resolution. Parsed registry and scoped test evidence are checked by the subsequent runs.
+
+Range comparison command: `git range-diff 8f3ec3d53ab524c3430375eff6b5cc972f269eda..cdaeaf0fc6e27e196193f83389d32e330f0e526a 90b1701f7b0f3c46e2dcb9b060424bf42c877716..23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0`. Full output: `merge-range-diff.txt` beside this review. All substantive patches are unchanged; differences are checksum insertion/update context on the new main.
+
+`bun install --frozen-lockfile`: exit 0, 610 installs checked, no changes. Configured checks running on the resolved head before merge checks.
+
+Configured checks passed on rebased head `23a062d5a`: parity, contracts, their configured `test` and `test_changed` composite commands, then hooks:selftest. Selftest: 2325 pass, 0 fail, 16372 assertions across 158 files, 101.82 seconds. Command exit 0. Log: `/tmp/akrogon-1000/internal-gate-functi-cd4f4dd970cf/internal-gate-merge-checks.WzGk0e`. `bun run framework:verify` is the sole configured merge check and runs after those checks.
+
+Completion-owner context gathered: `split-phase-gates/ISSUE.md` and all three leaf briefs (`gate-route-binding`, `deferred-gates-enable`, `internal-gate-function`). Other leaves are still open (`implement` and `plan.synthesis`), so this leaf alone cannot complete the epic. Broadcast will run only if the command prints a completion line.
+
+`bun run framework:verify`: exit 0. Core lane completed in 1788.89 seconds; all configured merge checks passed. Full log: `/tmp/akrogon-1000/internal-gate-functi-cd4f4dd970cf/internal-gate-merge-verify.ksPgiX`. Intermediate `[FAIL]` layout/visibility/scenario lines in variant-parity were intentional negative fixtures, each accepted with `[PASS] fixture ... (expected failure ...)`, not red checks. The final aggregate status is 0. No source changes followed this successful run.
+
+Initial `merged --check` was refused because framework verification generated an untracked Python bytecode cache. Removed only `verify-canonical-pull-fixture.cpython-314.pyc` and its now-empty `__pycache__` directory, restoring the previously clean worktree; no source/integration change and no rerun needed. Repeated `merged --check --attempt 6afcb0c9-e31a-412e-9ed7-2785f2c98344`: `ok`. Tested head `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0` accepted.
+
+Final `akrogon phase internal-gate-function merged --slot B --attempt 6afcb0c9-e31a-412e-9ed7-2785f2c98344`: exit 0, `moved merged`. The command owns the push; no manual git push ran. No `issue complete` or `epic complete` line was printed, so no broadcast was sent.

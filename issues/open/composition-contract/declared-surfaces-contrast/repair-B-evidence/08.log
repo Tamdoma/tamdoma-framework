@@ -1,0 +1,13 @@
+$ playwright test .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts --trace=on --output=.claude/skills/dev-build-astro/test/declared-surfaces/.e2e-evidence
+
+Running 5 tests using 1 worker
+
+(node:2193726) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts:101:5 › declared-surfaces e2e › seed wrote provenance for every seeded file (2ms)
+  ✓  2 .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts:117:5 › declared-surfaces e2e › build emitted origin record, dist tree, and surface css (2ms)
+  ✓  3 .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts:143:5 › declared-surfaces e2e › decoy dist-root fails with named errors, real root accepted (90ms)
+  ✓  4 .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts:157:5 › declared-surfaces e2e › measurement: fail names template route+producer, unresolved on gradient, coverage census (412ms)
+  ✓  5 .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts:197:5 › declared-surfaces e2e › fix seeded token, rebuild, zero fail findings (842ms)
+
+  5 passed (3.0s)

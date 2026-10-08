@@ -1,11 +1,11 @@
 slug: declared-surfaces-contrast
-phase: plan.synthesis
-created: '2026-10-06'
+phase: merge
+created: 2026-10-06
 repo: framework
-debate: 'no'
-blocked-by:
+debate: "no"
+blocked-by: 
   - dist-root-binding
-sources:
+sources: 
   - "Tamdoma/tamdoma-framework#139"
   - "Tamdoma/tamdoma-framework#140"
   - "Tamdoma/tamdoma-framework#141"
@@ -16,3 +16,28 @@ sources:
   - "Tamdoma/tamdoma-framework#163"
   - "Tamdoma/tamdoma-framework#165"
   - "Tamdoma/tamdoma-framework#171"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tB4
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/declared-surfaces-contrast
+pane: 
+  A: wA:pP7
+  B: wA:pNB
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T09:46:36.986Z
+solo: true

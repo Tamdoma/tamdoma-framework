@@ -1,0 +1,57 @@
+ 1:  333b78978 =  1:  a363fd45a selection-active-set U1: active-set reader + pairing/review consumers
+ 2:  e7ce92df1 !  2:  cab0cd527 selection-active-set U2: selection writer, field guard, fork refusal
+    @@ .claude/hooks/index.ts
+     - * 0c. Progression tuple guard (orchestrator/state.md)
+     + * 0c. Selection fields guard (orchestrator/state.md; before the orchestrator-owned allowance)
+     + * 0d. Progression tuple guard (orchestrator/state.md)
+    -  * 1. Placeholder validation
+    -  * 2. YAML frontmatter validation
+    -  * 3. .spec/ path validation
+    +  * 1. YAML frontmatter validation
+    +  * 2. .spec/ path validation
+    +  * 3. State transition validation
+     @@ .claude/hooks/index.ts: import { validateToolBudget } from './validation/validate-tool-budget';
+      import { verifyDeliverables, generateExpectedPaths } from './infrastructure/verify-deliverables';
+      import { validateOrchestratorWork, type WriteCaller } from './validation/validate-orchestrator-work';
+ 3:  2a7f74b44 =  3:  9cac41089 U3: free variant count and single-candidate not_applicable verdicts
+ 4:  94eaf365e =  4:  5f1bbad14 U4: outside-path import with dependency-closure snapshot
+ 5:  d775187c2 =  5:  ffc190735 selection-active-set U5: evidence freshness + finalize/repair consumers
+ 6:  91f4913c8 =  6:  042cecbf6 U6: selection-aware publish set and chosen_variant_path resolution
+ 7:  e9f87d43e =  7:  fcb142dbc selection-active-set lane: nested-artifact staging paths, non-variant staged HTML evidence, manifest vocabulary declarations
+ 8:  e6d91b9a0 =  8:  af67c6021 selection-active-set lane: dedupe writeSelectionState helper shadowing publish fixture cases
+ 9:  549c8e1e9 =  9:  1f163429f selection-active-set U7: clear selection on blueprint re-entry, document selection machine
+10:  1d0d9fcc9 = 10:  e4f1bfeba selection-active-set: Test-Change citations for wave test edits
+11:  3086a60f2 = 11:  6aea23549 test(selection): reproduce F1 declared publication set divergence
+12:  d28076e4e = 12:  3891421d9 fix(selection): publish the declared active set without a selection
+13:  a02cdfcbe = 13:  0ff40e62c test(selection): reproduce F2 transitive dependency loss
+14:  d8306653b = 14:  c849a4ffb fix(selection): share the complete local dependency closure for F2
+15:  6aa3bd575 = 15:  0dcae6eb9 test(selection): reproduce F3 imported root URL breakage
+16:  2c5dd29c9 = 16:  5d4390faf fix(selection): map imported root URLs into the isolated snapshot for F3
+17:  6377eb38f = 17:  3a33c3f33 test(selection): reproduce F4 admission of missing operator assets
+18:  2a6a6038c = 18:  ba42dc0b1 fix(selection): validate the full local closure before operator admission for F4
+19:  6248cd7e5 = 19:  16d565dc1 test(selection): reproduce F7 imported provenance misclassification
+20:  489116a15 = 20:  39787558b fix(selection): report operator provenance for imported designs in F7
+21:  fd3b1e4d7 = 21:  830271c7e test(selection): reproduce F5 operator filename coverage refusal
+22:  0519a64cf = 22:  f1195cd2f fix(selection): pair admitted operator artifacts with writer requirements for F5
+23:  720ad4919 = 23:  1aaef1384 test(selection): reproduce F6 source selection path rejection at publication
+24:  744a3eadc = 24:  2ae1b1b7f fix(selection): resolve source selection paths before checking staged evidence for F6
+25:  c6c9a93dd = 25:  e7fc89746 test(selection): align F1 publication fixtures with the declared plan
+26:  3472ad182 = 26:  aea8d88ce test(selection): reproduce F3 nested artifact URL failure in rendered review
+27:  34ce6efda = 27:  68c49a2e1 test(selection): guard F1 loop-round final artifact behavior
+28:  4617756e8 = 28:  7bd780f48 fix(selection): retain the final canon in loop-round galleries for F1
+29:  bbaabe415 = 29:  9b296c10a fix(selection): preserve nested paths in rendered review URLs for F3
+30:  504301af5 = 30:  6852d46d7 test(selection): keep the F1 variant gallery fixture in round one
+31:  ca5f6dc79 = 31:  47f81a80d test(selection): reproduce F2 static module src dependency loss
+32:  51380fd12 = 32:  0eaaa3083 fix(selection): retain static module src dependencies in the F2 closure
+33:  18200329a = 33:  2acaf0150 test(selection): catch F2 entry-path regression for imported symlinks
+34:  a224ddbe9 = 34:  a64d27951 fix(selection): return the snapshotted entry path after F2 closure extraction
+35:  32cfd93e2 = 35:  d8c79efb9 test(selection): refuse missing live F2 dependencies despite intact staged bytes
+36:  d8f388a9d = 36:  e47ae1885 fix(selection): retain P1 dependency diagnostics while enforcing F2 admission and freshness
+37:  cf1763064 = 37:  c41372486 test(selection): preserve F2 imports through a linked source root
+38:  8e9d3a695 = 38:  9731597f4 fix(selection): normalize imported entry and source root together for F2
+39:  d1c6b3e9e = 39:  d3d0e0055 fix(selection): gate refine dispatch on fresh review evidence (F8)
+40:  35c2272da = 40:  8b688ff1d test(selection): reproduce canonical refine admission failure (F9)
+41:  b59ff27ef = 41:  00f093c73 fix(selection): resolve canonical refine paths through shared helper (F9)
+42:  85f6f9711 <  -:  --------- chore(selection): refresh checksums after rebase hook migration
+ -:  --------- > 42:  26a39b4bd chore(selection): refresh checksums after rebase hook migration
+43:  4f0aaba14 = 43:  4ea5e8762 fix(selection): bump state-workspace schema version for selection fields (F10)

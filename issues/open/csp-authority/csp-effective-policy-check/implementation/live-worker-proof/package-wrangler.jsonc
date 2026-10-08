@@ -1,0 +1,14 @@
+{
+  "name": "tamdoma-csp-proof-20261008-497b",
+  "compatibility_date": "2026-06-11",
+  "workers_dev": true,
+  "main": "worker.mjs",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/dyn"
+    ]
+  }
+}

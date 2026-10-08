@@ -1,5 +1,5 @@
 slug: log-facts-reader
-phase: merge
+phase: merged
 created: 2026-10-06
 repo: framework
 debate: "no"
@@ -33,4 +33,3 @@ prompted_at:
 delivery_error: 
   {}
 merge_stamp: 2026-10-07T19:18:15.694Z
-solo: true

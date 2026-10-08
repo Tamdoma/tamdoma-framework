@@ -54,3 +54,38 @@ B repaired F1's producer code (`write-findings` subcommand + epilogue stdin here
 - `9d6b73686` — recorder seeds `outputs.log_path` at `/.spec/testing/logs/test-verify/...` (guarded root log lane), asserts `gate-repairs.ts write-findings` in the transcript, requires the agent-written FAIL log (transcript-excerpt fallback removed).
 - `49a255d91` — re-recorded receipt at `9d6b73686`: real session ran `write-findings` heredoc + `emit` on the guarded lane, prior-run receipt intact, real FAIL log captured. Checker `{"pass":true}`; replay test green.
 - `bun run hooks:selftest` → 2232 pass / 0 fail (log `/tmp/gate-run-receipts/selftest-fix2.log`). One transient cross-test race observed on the first rerun (`skill-effort-pins` scanning a temp skill another test had created under `.claude/skills/`); the single-file run and the full rerun both pass — not leaf-caused.
+
+## check.fix — merge integration repairs (2026-10-08)
+
+B rebased the lane onto `a1805af10` and found two integration defects (merge attempt recorded in review-B.md):
+
+- **F2** `revision-mismatch` after rebase: `check-gate-run-receipts.ts` required the recorded `source_revision` to be an ancestor of HEAD; rebasing rewrites lane SHAs. Replaced with `git cat-file -e <rev>^{commit}` (recorded revision must still exist as an object); `epilogue_sha256` remains the drift gate. Fix commit `e254e9256`; checker prints `{"pass":true}` on the rebased head.
+- **F3** `gate-findings-write.test.ts` imported `classify-spec-bash-mutation`, deleted upstream (pretool-bash is now lease-only; `decideSkillOutputPath` in `validate-orchestrator-work.ts` is the live Write-lane boundary). Test retargeted: asserts the canonical workspace + root `test-verify` logs lanes accept the receipt write and an unregistered-skill lane stays denied; adapter CLI fail/pass/halt coverage unchanged. Fix commit `89040edcc`.
+
+## check.fix — merge attempt 417e31c9 repairs (2026-10-08)
+
+Second rebase onto `23a062d5a` surfaced one more integration defect: upstream `batch-lane repair` now parses the gate log with `parseLogFacts`, so the previously recorded log (verdict-only frontmatter) replayed as `log-facts-unresolved` → `repair-emit-failed`.
+
+- `efe5dad5e` — SKILL.md Step 4 now states the log-facts frontmatter contract (`skill`, `result`, `coverage` per `_shared/log-facts-contract.md`) and pins `result: DONE` for a completed run independent of the PASS/FAIL verdict.
+- `4b0848ca5` — re-recorded the live epilogue on the rebased lane: the run now writes facts-compliant frontmatter (`result: DONE`, `coverage: complete`, `local_plans`), `write-findings` + `emit` on the guarded lane, prior receipt intact. Checker `{"pass":true}`; `bun run hooks:selftest` → 2336 pass / 0 fail (log `/tmp/gate-run-receipts/selftest-merge2.log`); parity 23/0; contracts ok.
+
+## check.fix — merge attempt d1bef288 repairs (2026-10-08)
+
+Merge checks surfaced three integration defects:
+
+- **F5** lint: `.temp/gate-run-receipts-live/*/consumer/biome.json` clones flagged as nested root configs. Recorder now hosts consumers under `$TMPDIR` (`fe0431cdc`); stale clones deleted.
+- **F6** `test:audit-satellite-network` P2 repair flow: `verify-rendered-review` wrote the envelope to a hardcoded `08-review/repairs.json` while the fixture handoff declared no `report_dir` → bound dir was `<logdir>/<id>`. Producer now resolves via `gateRunDir` (`09aba6f80`); fixture `reviewGateHandoff` declares `report_dir` per its subroutine contract.
+- **F7** `test:satellite-content` R2.2: `verify-network` `resolveOutDir` fell back to bare `dirname(log_path)` — now delegates to `gateRunDir` (`39ba17cbf`); fixture receipt helpers point at `verify/gate-1/`.
+
+Proof so far: `verify-network.test.ts` 39/0, `run-fixtures.ts` all PASS (logs `/tmp/gate-run-receipts/f6.log`, `f7.log`), `hooks:selftest` 2358/0 (log `selftest-merge3.log`).
+
+### Merge-check fixes completed
+
+`framework:verify` rerun on the repaired head: every `verify:core` step passes including `test:audit-satellite-network`, `test:satellite-content` and `test:render-satellite` (site-nav-e2e 371s pass). Two additional latent producer/reader divergences surfaced and were fixed:
+
+- `5f103a715` — `site-nav-e2e-run.ts` now declares `outputs.report_dir` (`seo/satellite-network/<id>/08-review`) matching the subroutine contract.
+- `5d4a6c599` — `readable-outbound-links-e2e.test.ts` reads `verify/gate-rol-e2e/repairs.json` per the bound-dir derivation.
+
+`hooks:selftest` on `5d4a6c599`: 2358 pass / 0 fail (log `selftest-final.log`). `hooks:parity` 23/0, `contracts:verify` ok, `validators:verify-secret-env-index` ok standalone. Earlier mid-run `verify:fast` failures (handoff-schema copy ENOENT on a transient `.wrangler` dir, `ROUTE_FIXTURE_DIR` cleanup) reproduce only under three concurrent `framework:verify` runs on this host and pass standalone — host-interference flakes, not lane defects.
+
+Merge-check conclusion: all three findings resolved, head `5d4a6c599`.

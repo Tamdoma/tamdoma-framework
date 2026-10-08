@@ -1,0 +1,36 @@
+exit=0
+consent-lifecycle: ok
+consent-lifecycle: ok (1 review finding)
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+consent-lifecycle: ok
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+consent-lifecycle: ok
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+CONSENT_LIFECYCLE_FAILED: 1 findings
+consent-lifecycle: ok (no analytics output)
+consent-lifecycle: ok (no analytics output)
+consent-lifecycle: ok (no analytics output)
+[PASS] consent lifecycle fixtures verified
+$ node .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js --self-test
+CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept
+CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring
+CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept
+CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring
+CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept
+CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring
+CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept
+CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring
+CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept
+CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge
+CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge
+CONSENT_DEFAULT_OVERGRANT: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/none-granted-eu-fail/analytics-config.yaml: consent-required regions require deny-first consent
+CONSENT_DEFAULT_OVERGRANT: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/none-granted-empty-regions-fail/analytics-config.yaml: consent-required regions require deny-first consent
+CONSENT_ANALYTICS_GRANT_MISSING: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/none-granted-missing-grant-fail/dist/index.html
+CONSENT_LIFECYCLE_OPEN: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs/.claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/none-denied-fail/analytics-config.yaml: mode none with default denied has no reachable grant path
+CONSENT_MISSING_CONFIG: analytics output exists but analytics_config_path was empty

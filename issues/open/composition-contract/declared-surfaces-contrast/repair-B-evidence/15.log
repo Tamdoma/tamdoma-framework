@@ -1,0 +1,25 @@
+$ bun .claude/skills/design-create-design-system/scripts/generate-satellite-tokens.ts --self-test
+[PASS] repeatable: byte-identical output
+[PASS] version: meta.version equals generator version
+[PASS] no timestamps
+[PASS] parseContrastTokens accepts output
+[PASS] loadSatelliteTokens accepts output
+[PASS] checkSatellitePairs empty on generated output
+[PASS] stamp then verify round-trip
+[PASS] fixture persona 0535abea4864ddfe derives light
+[PASS] fixture persona 917cad719de79121 derives light
+[PASS] fixture persona d43b4de119f1ec7f derives light
+[PASS] fixture persona a14866062ab9a6ff derives light
+[PASS] negative: accent 2.9 vs card
+[PASS] negative: onAccent 4.4 vs accent
+[PASS] negative: accentHover 4.4 vs elevated (link hover)
+[PASS] negative: onAccent 4.4 vs accentHover
+[PASS] negative: missing border.default
+[PASS] sweep seeds >= 1000
+[PASS] sweep archetype x temperament coverage
+[PASS] sweep covers light/dark/both
+[PASS] sweep hues span yellow 50-70 and cyan 170-200
+[PASS] sweep meta.name unique per persona
+sweep: seeds=1200 combos=36/36 modes=both,dark,light hue-yellow=65 hue-cyan=90 smallest margin over WCAG min = 0.680 (light rest muted text.muted vs surface.base)
+[PASS] sweep smallest margin >= margin constant
+[PASS] satellite token generator self-test

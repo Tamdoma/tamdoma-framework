@@ -399,3 +399,22 @@ F2 remains resolved with B's recorded fail-before/pass-after and all five config
 Replay against the new durable leaf evidence: `LOG_FACTS_PROOF_DIR=<leaf>/proof-evidence bun test ./.claude/workflow/scripts/check-log-facts-proof.test.ts` exited 0, 4 pass / 0 fail, 27 assertions. It confirms slot-6 identity, child claude-sonnet-5-5/high tier, log hash, current-reader re-derived facts, complete coverage and unit-1 done. Output: `implementation/repair-B-f2/f3-review-replay.log`. This is the current-contract recording, not the retired committed replay fixture.
 
 No new defect, Nit or operator action found. Required framework:verify still belongs to merge and must complete normally before publication. No merge check ran during this re-check. Worktree clean.
+
+## 2026-10-08 merge attempt 626b4231-05f5-4ff4-8202-b3367bf5e9b2
+
+Old base: `ba896a2fe4cbb4f0ad3350ff1eecd994881f5882`. Prior reviewed head: `00e5fa5a8f2ac25a459e5c7161a834a4bd325c1c`. Fetched target: `a1805af10e1013460b5c0891f6a5ec7373049cc8`. Resolved head: `90b1701f7`. Resolved dev-assemble-batch and test-meta-tag-batch conflicts by retaining main's canonical lookup evidence fields and the leaf's injected Log facts pointer, retiring the obsolete body format. Main's consumer-ID joins remain. Checksum conflicts regenerated from the actual integrated tree at each affected commit. No test assertion or fixture changed in conflict resolution. Range-diff recorded before checks at `implementation/merge-B-626b4231/range-diff.txt`. Fresh configured checks and merge check follow on the rebased integration.
+
+### Merge checks green
+
+Tested head: `90b1701f7`. Rebase target: `a1805af10e1013460b5c0891f6a5ec7373049cc8`. Every configured check completed normally, in the printed order, with exit 0. Hooks:selftest: 2308 pass / 0 fail, 16328 assertions across 156 files. Full `bun run framework:verify`: exit 0, normal terminal result; core completed in 1926.97 seconds. The previous combined-runner interruption did not recur. All six complete outputs and individual exit results are saved under `implementation/merge-B-626b4231/`. No assertion or code changes were made after the tested rebase.
+
+```text
+parity exit 0
+contracts exit 0
+test exit 0
+test_changed exit 0
+selftest exit 0
+verify exit 0
+```
+
+`merged --check` initially refused the generated untracked Python bytecode left by a configured fixture check. Removed only that iteration-created `verify-canonical-pull-fixture.cpython-314.pyc` cache directory, confirmed clean worktree, then repeated the same call: `ok`. No code, tracked bytes, or integration changed, so the completed checks remain valid.

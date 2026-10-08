@@ -1,0 +1,48 @@
+inputs: 
+  []
+produces: 
+  []
+grants: 
+  - approved: 
+      by: operator
+      date: 2026-10-07
+      answer: "Tree approved \"1 ok\", handoff tests \"1a | 2a |\", handoff \"you can hand it off and park it?\""
+    principal: implementing seat
+    account: "operator's Claude Code login on this machine"
+    credential: 
+      name: claude CLI login
+      holder: "operator machine, no value in any repo"
+    targets: 
+      - claude -p on claude-sonnet-5-5 and claude-opus-5-5
+    fixtures: 
+      - account: operator machine filesystem
+        purpose: scratch consumer projects for pinned child runs of this leaf
+        marker: path under .temp/client-voice/pitch-writing-brief/ in the leaf worktree
+        naming: .temp/client-voice/pitch-writing-brief/<case>-<pin>
+        count: 6
+        cleanup: 
+          - step: delete .temp/client-voice/pitch-writing-brief/
+            identity: implementing seat
+          - step: remove the ~/.claude.json project trust entries whose path starts with that folder
+            identity: implementing seat
+        absence_check: "test ! -e .temp/client-voice/pitch-writing-brief and jq -r \".projects | keys[]\" ~/.claude.json shows no path under .temp/client-voice/pitch-writing-brief"
+    operations: 
+      - launchSkillSession writing run on the pitch fixture
+      - spine stage 4 recording
+      - scratch cleanup
+    effects: "billing from model usage, scratch files and trust entries on the operator machine"
+    bounds: "each listed run once on the final commit, reruns only after a code fix, no loops, no parallel copies of the same run"
+    stop_line: "never read or write real client folders, never deploy, push or publish, never post or sign in on review sites"
+retained: 
+  []
+proofs: 
+  - operation: pinned claude -p child run
+    command: "claude -p --model <m> --effort <e> --output-format json \"Reply with the single word OK.\" for claude-sonnet-5-5/high, claude-opus-5-5/medium, claude-opus-5-5/high, claude-sonnet-5-5/medium"
+    identity: "operator's Claude Code login on this machine (no .env value)"
+    target: Claude models through Claude Code
+    version: Claude Code 2.1.292
+    date: 2026-10-07
+    result: "all four returned OK with is_error false, model in modelUsage, effort in the session transcript, cost in total_cost_usd"
+    cleanup: "none needed, read-only calls"
+    limits: "a standalone reply, not a Skill dispatch under hooks, slots or the session lease, and not run from inside an akrogon-dispatched session, so the env-leak case in forks/handoff-tests.md F2 is unproven"
+    record: issues/chart/client-voice-writing/forks/writer-model.md

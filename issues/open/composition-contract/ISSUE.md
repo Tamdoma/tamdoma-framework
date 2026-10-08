@@ -1,3 +1,7 @@
+---
+slots:
+  a: {harness: pi, model: meta/muse-spark-1.3, effort: max}
+---
 # Issue: composition-contract
 
 - [section-content-authority](section-content-authority/brief.md): explicit section content authority (one or many writer sources, props-only, canonical) read through one shared normalizer, with stable consumer IDs

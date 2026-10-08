@@ -1,7 +1,32 @@
 slug: foundation-check-split
-phase: plan.synthesis
-created: '2026-10-06'
+phase: implement
+created: 2026-10-06
 repo: framework
-debate: 'no'
-blocked-by: [gate-run-receipts]
-sources: ["Tamdoma/tamdoma-framework#164"]
+debate: "no"
+blocked-by: 
+  - gate-run-receipts
+sources: 
+  - "Tamdoma/tamdoma-framework#164"
+busy_since: 
+  A: 2026-10-08T10:57:03.270Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tBH
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/foundation-check-split
+pane: 
+  A: wA:pPE
+  B: wA:pPD
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-foundation-check-split--/2026-10-08T10-48-39-997Z_01a11b21-273d-7004-ad03-c09658e692ab.jsonl
+prompted_at: 
+  A: 2026-10-08T10:57:03.270Z
+delivery_error: 
+  {}

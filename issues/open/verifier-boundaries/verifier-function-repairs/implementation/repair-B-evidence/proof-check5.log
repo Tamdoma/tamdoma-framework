@@ -1,0 +1,15 @@
+command=bun test ./.claude/skills/dev-build-astro/test/scan-helpers-check5.test.js
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-build-astro/test/scan-helpers-check5.test.js:
+(pass) findLiteralTextContent copy scan > ignores prose inside script bodies [0.14ms]
+(pass) findLiteralTextContent copy scan > ignores prose inside style bodies [0.02ms]
+(pass) findLiteralTextContent copy scan > ignores sentences inside HTML comments
+(pass) findLiteralTextContent copy scan > still flags literal paragraph text [0.03ms]
+(pass) checkLiteralTextInPages strict handling > returns ok:true with isWarning under strict [0.25ms]
+(pass) checkLiteralTextInPages strict handling > returns ok:true with isWarning without strict [0.05ms]
+
+ 6 pass
+ 0 fail
+ 11 expect() calls
+Ran 6 tests across 1 file. [7.00ms]

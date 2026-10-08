@@ -1,11 +1,11 @@
 slug: candidate-binding-check
-phase: plan.synthesis
-created: '2026-10-06'
+phase: check.fix
+created: 2026-10-06
 repo: framework
-debate: 'no'
-blocked-by:
+debate: "no"
+blocked-by: 
   - section-content-authority
-sources:
+sources: 
   - "Tamdoma/tamdoma-framework#139"
   - "Tamdoma/tamdoma-framework#140"
   - "Tamdoma/tamdoma-framework#141"
@@ -16,3 +16,27 @@ sources:
   - "Tamdoma/tamdoma-framework#163"
   - "Tamdoma/tamdoma-framework#165"
   - "Tamdoma/tamdoma-framework#171"
+busy_since: 
+  A: 2026-10-08T11:16:36.716Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tB8
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/candidate-binding-check
+pane: 
+  A: wA:pNJ
+  B: wA:pNK
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-candidate-binding-check--/2026-10-07T22-49-04-470Z_01a1188e-58d6-770d-ab13-bd73c56dbb6d.jsonl
+prompted_at: 
+  A: 2026-10-08T11:16:36.716Z
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T05:57:17.857Z

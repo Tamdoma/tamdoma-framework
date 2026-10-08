@@ -1,0 +1,28 @@
+
+ ⛅️ wrangler 4.148.0
+────────────────────
+
+Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
+🌀 Building list of assets...
+✨ Read 8 files from the assets directory /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/csp-effective-policy-check-u5/.temp/csp-live-proof/package/dist
+🌀 Starting asset upload...
+🌀 Found 5 new or modified static assets to upload. Proceeding with upload...
++ /sitemap.xml
++ /contact/index.html
++ /about/index.html
++ /.build-origin.json
++ /index.html
+Uploaded 1 of 5 assets
+Uploaded 3 of 5 assets
+Uploaded 5 of 5 assets
+✨ Success! Uploaded 5 files (1.38 sec)
+
+Total Upload: 7.97 KiB / gzip: 1.14 KiB
+Your Worker has access to the following bindings:
+Binding            Resource      
+env.ASSETS         Assets        
+
+Uploaded tamdoma-csp-proof-20261008-497b (7.18 sec)
+Deployed tamdoma-csp-proof-20261008-497b triggers (2.12 sec)
+  https://tamdoma-csp-proof-20261008-497b.withered-silence-050f.workers.dev
+Current Version ID: 9156f9dd-a04e-4aed-8e19-45e0d739599d

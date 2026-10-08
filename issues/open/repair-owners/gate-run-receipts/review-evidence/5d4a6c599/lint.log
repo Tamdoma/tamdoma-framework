@@ -1,0 +1,434 @@
+$ biome lint .
+.claude/hooks/infrastructure/browser-default-chain.ts:1:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+  > 1 │ import * as fs from 'fs';
+      │                     ^^^^
+    2 │ import * as path from 'path';
+    3 │ import { repoRoot } from './paths';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     1    │ - import·*·as·fs·from·'fs';
+        1 │ + import·*·as·fs·from·'node:fs';
+     2  2 │   import * as path from 'path';
+     3  3 │   import { repoRoot } from './paths';
+  
+
+.claude/hooks/infrastructure/browser-default-chain.ts:2:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    1 │ import * as fs from 'fs';
+  > 2 │ import * as path from 'path';
+      │                       ^^^^^^
+    3 │ import { repoRoot } from './paths';
+    4 │ 
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     1  1 │   import * as fs from 'fs';
+     2    │ - import·*·as·path·from·'path';
+        2 │ + import·*·as·path·from·'node:path';
+     3  3 │   import { repoRoot } from './paths';
+     4  4 │   
+  
+
+.claude/hooks/infrastructure/check-skill-deps-sync.ts:10:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+     8 │  */
+     9 │ 
+  > 10 │ import * as fs from 'fs';
+       │                     ^^^^
+    11 │ import * as path from 'path';
+    12 │ import { resolveInClaude } from './paths';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+      8   8 │    */
+      9   9 │   
+     10     │ - import·*·as·fs·from·'fs';
+         10 │ + import·*·as·fs·from·'node:fs';
+     11  11 │   import * as path from 'path';
+     12  12 │   import { resolveInClaude } from './paths';
+  
+
+.claude/hooks/infrastructure/check-skill-deps-sync.ts:11:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    10 │ import * as fs from 'fs';
+  > 11 │ import * as path from 'path';
+       │                       ^^^^^^
+    12 │ import { resolveInClaude } from './paths';
+    13 │ 
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+      9   9 │   
+     10  10 │   import * as fs from 'fs';
+     11     │ - import·*·as·path·from·'path';
+         11 │ + import·*·as·path·from·'node:path';
+     12  12 │   import { resolveInClaude } from './paths';
+     13  13 │   
+  
+
+.claude/hooks/infrastructure/effort-guard.ts:148:45 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+  
+    146 │ ): EvaluateResult {
+    147 │   if (stamp === null) {
+  > 148 │     return block('host-version-unreadable', 'running version could not be read from ' + source);
+        │                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    149 │   }
+    150 │   if (compareVersions(stamp, floor) < 0) {
+  
+  i Unsafe fix: Use a template literal.
+  
+    146 146 │   ): EvaluateResult {
+    147 147 │     if (stamp === null) {
+    148     │ - ····return·block('host-version-unreadable',·'running·version·could·not·be·read·from·'·+·source);
+        148 │ + ····return·block('host-version-unreadable',·`running·version·could·not·be·read·from·${source}`);
+    149 149 │     }
+    150 150 │     if (compareVersions(stamp, floor) < 0) {
+  
+
+.claude/hooks/infrastructure/effort-guard.ts:153:7 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+  
+    151 │     return block(
+    152 │       'host-version-below-floor',
+  > 153 │       'running version ' + stamp + ' is below the required host version floor ' + floor,
+        │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    154 │     );
+    155 │   }
+  
+  i Unsafe fix: Use a template literal.
+  
+    151 151 │       return block(
+    152 152 │         'host-version-below-floor',
+    153     │ - ······'running·version·'·+·stamp·+·'·is·below·the·required·host·version·floor·'·+·floor,
+        153 │ + ······`running·version·${stamp}·is·below·the·required·host·version·floor·${floor}`,
+    154 154 │       );
+    155 155 │     }
+  
+
+.claude/hooks/infrastructure/effort-settings.ts:11:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+     9 │  */
+    10 │ 
+  > 11 │ import * as fs from 'fs';
+       │                     ^^^^
+    12 │ import * as os from 'os';
+    13 │ import * as path from 'path';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+      9   9 │    */
+     10  10 │   
+     11     │ - import·*·as·fs·from·'fs';
+         11 │ + import·*·as·fs·from·'node:fs';
+     12  12 │   import * as os from 'os';
+     13  13 │   import * as path from 'path';
+  
+
+.claude/hooks/infrastructure/effort-settings.ts:12:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    11 │ import * as fs from 'fs';
+  > 12 │ import * as os from 'os';
+       │                     ^^^^
+    13 │ import * as path from 'path';
+    14 │ import type { AvailableModels, EffortCap } from './effort-guard';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     10  10 │   
+     11  11 │   import * as fs from 'fs';
+     12     │ - import·*·as·os·from·'os';
+         12 │ + import·*·as·os·from·'node:os';
+     13  13 │   import * as path from 'path';
+     14  14 │   import type { AvailableModels, EffortCap } from './effort-guard';
+  
+
+.claude/hooks/infrastructure/effort-settings.ts:13:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    11 │ import * as fs from 'fs';
+    12 │ import * as os from 'os';
+  > 13 │ import * as path from 'path';
+       │                       ^^^^^^
+    14 │ import type { AvailableModels, EffortCap } from './effort-guard';
+    15 │ 
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     11  11 │   import * as fs from 'fs';
+     12  12 │   import * as os from 'os';
+     13     │ - import·*·as·path·from·'path';
+         13 │ + import·*·as·path·from·'node:path';
+     14  14 │   import type { AvailableModels, EffortCap } from './effort-guard';
+     15  15 │   
+  
+
+.claude/hooks/infrastructure/enforcement/normalize.ts:12:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    10 │  */
+    11 │ 
+  > 12 │ import * as fs from 'fs';
+       │                     ^^^^
+    13 │ import { resolveInRepo } from '../paths';
+    14 │ import { parseHandoffFile } from '../handoff';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     10  10 │    */
+     11  11 │   
+     12     │ - import·*·as·fs·from·'fs';
+         12 │ + import·*·as·fs·from·'node:fs';
+     13  13 │   import { resolveInRepo } from '../paths';
+     14  14 │   import { parseHandoffFile } from '../handoff';
+  
+
+.claude/hooks/infrastructure/enforcement/rule-path.ts:1:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+  > 1 │ import * as path from 'path';
+      │                       ^^^^^^
+    2 │ import { repoRoot, resolveRepoPathField } from '../paths';
+    3 │ 
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     1    │ - import·*·as·path·from·'path';
+        1 │ + import·*·as·path·from·'node:path';
+     2  2 │   import { repoRoot, resolveRepoPathField } from '../paths';
+     3  3 │   
+  
+
+.claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts:12:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    10 │  */
+    11 │ 
+  > 12 │ import * as fs from 'fs';
+       │                     ^^^^
+    13 │ import * as path from 'path';
+    14 │ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     10  10 │    */
+     11  11 │   
+     12     │ - import·*·as·fs·from·'fs';
+         12 │ + import·*·as·fs·from·'node:fs';
+     13  13 │   import * as path from 'path';
+     14  14 │   import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
+  
+
+.claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts:13:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+
+  i A Node.js builtin module should be imported with the node: protocol.
+  
+    12 │ import * as fs from 'fs';
+  > 13 │ import * as path from 'path';
+       │                       ^^^^^^
+    14 │ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
+    15 │ import { isTamdomaSkill } from '../normalize';
+  
+  i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+  
+  i Unsafe fix: Add the node: protocol.
+  
+     11  11 │   
+     12  12 │   import * as fs from 'fs';
+     13     │ - import·*·as·path·from·'path';
+         13 │ + import·*·as·path·from·'node:path';
+     14  14 │   import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
+     15  15 │   import { isTamdomaSkill } from '../normalize';
+  
+
+biome.json:3:13 deserialize  DEPRECATED  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  i The use of the recommended field has been deprecated, and will removed in the next major version of Biome. Use preset instead.
+  
+     1 │ {
+     2 │   "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+   > 3 │   "linter": {
+       │             ^
+   > 4 │     "enabled": true,
+        ...
+   > 8 │     }
+   > 9 │   },
+       │   ^
+    10 │   "files": {
+    11 │     "includes": [
+  
+  i Migrate the configuration with the proper command
+  
+  $ biome migrate
+  
+
+.claude/hooks/infrastructure/enforcement/normalize.ts:29:7 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    27 │   // First try registry lookup (preferred method)
+    28 │   const registrySkill = getSkillByName(skillName.toLowerCase());
+  > 29 │   if (registrySkill && registrySkill.path) {
+       │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    30 │     const fullPath = resolveInRepo(registrySkill.path);
+    31 │     if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile() === true) {
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     27  27 │     // First try registry lookup (preferred method)
+     28  28 │     const registrySkill = getSkillByName(skillName.toLowerCase());
+     29     │ - ··if·(registrySkill·&&·registrySkill.path)·{
+         29 │ + ··if·(registrySkill?.path)·{
+     30  30 │       const fullPath = resolveInRepo(registrySkill.path);
+     31  31 │       if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile() === true) {
+  
+
+.claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts:80:41 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+
+  ! This parameter ctx is unused.
+  
+    78 │   },
+    79 │ 
+  > 80 │   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+       │                                         ^^^
+    81 │     const result = makeRuleResult();
+    82 │ 
+  
+  i Unused parameters might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: If this is intentional, prepend ctx with an underscore.
+  
+     78  78 │     },
+     79  79 │   
+     80     │ - ··run(invocation:·NormalizedInvocation,·ctx:·EnforcementContext):·RuleResult·{
+         80 │ + ··run(invocation:·NormalizedInvocation,·_ctx:·EnforcementContext):·RuleResult·{
+     81  81 │       const result = makeRuleResult();
+     82  82 │   
+  
+
+.claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts:91:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    90 │     // Only validate if handoff exists with inputs
+  > 91 │     if (!handoff || !handoff.inputs) {
+       │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    92 │       return result;
+    93 │     }
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     89  89 │   
+     90  90 │       // Only validate if handoff exists with inputs
+     91     │ - ····if·(!handoff·||·!handoff.inputs)·{
+         91 │ + ····if·(!handoff?.inputs)·{
+     92  92 │         return result;
+     93  93 │       }
+  
+
+.claude/hooks/infrastructure/enforcement/rules/parallel-execution.ts:89:41 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+
+  ! This parameter ctx is unused.
+  
+    87 │   },
+    88 │ 
+  > 89 │   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+       │                                         ^^^
+    90 │     const result = makeRuleResult();
+    91 │ 
+  
+  i Unused parameters might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: If this is intentional, prepend ctx with an underscore.
+  
+     87  87 │     },
+     88  88 │   
+     89     │ - ··run(invocation:·NormalizedInvocation,·ctx:·EnforcementContext):·RuleResult·{
+         89 │ + ··run(invocation:·NormalizedInvocation,·_ctx:·EnforcementContext):·RuleResult·{
+     90  90 │       const result = makeRuleResult();
+     91  91 │   
+  
+
+.claude/hooks/infrastructure/enforcement/rules/user-phase-gate.ts:43:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    42 │     const phaseInfo = phaseResolution.status === 'resolved' ? phaseResolution.value : null;
+  > 43 │     if (!phaseInfo || phaseInfo.actor !== 'user') {
+       │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    44 │       return result;
+    45 │     }
+  
+  i Unsafe fix: Change to an optional chain.
+  
+    41 41 │   
+    42 42 │       const phaseInfo = phaseResolution.status === 'resolved' ? phaseResolution.value : null;
+    43    │ - ····if·(!phaseInfo·||·phaseInfo.actor·!==·'user')·{
+       43 │ + ····if·(phaseInfo?.actor·!==·'user')·{
+    44 44 │         return result;
+    45 45 │       }
+  
+
+.claude/hooks/infrastructure/gates.ts:14:61 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━
+
+  ! Several of these imports are unused.
+  
+    12 │  */
+    13 │ 
+  > 14 │ import type { Gate, GateType, GateStatusValue, GateTypeDef, GateClearOn } from '../types';
+       │                                                             ^^^^^^^^^^^
+    15 │ 
+    16 │ export const TIMING_DEFAULTS: Record<string, number> = {
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+    14 │ import·type·{·Gate,·GateType,·GateStatusValue,·GateTypeDef,·GateClearOn·}·from·'../types';
+       │                                                             ------------                  
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 11224.
+Checked 1217 files in 886ms. No fixes applied.
+Found 1506 warnings.
+Found 9738 infos.

@@ -1,0 +1,7 @@
+slug: copy-gates-cleanup
+phase: plan.synthesis
+created: '2026-10-07'
+repo: framework
+debate: 'no'
+blocked-by: ["gate-run-receipts", "copy-review-step"]
+sources: ["Tamdoma/tamdoma-framework#189"]

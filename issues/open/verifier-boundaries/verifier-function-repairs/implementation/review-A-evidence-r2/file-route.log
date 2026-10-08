@@ -1,0 +1,31 @@
+$ bun test ./.claude/skills/_shared/libraries/file-route/
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/skills/_shared/libraries/file-route/index.test.js:
+(pass) fileRoute > root index maps to / [0.05ms]
+(pass) fileRoute > directory-format file keeps the directory route with its slash [0.01ms]
+(pass) fileRoute > standalone html file keeps its filename route
+(pass) fileRoute > backslashes tolerated on input
+(pass) fileUrl > root file joins under base [0.09ms]
+(pass) fileUrl > standalone file under base path joins via new URL [0.03ms]
+(pass) fileUrl > index.html under a base path keeps the directory root
+(pass) fileUrl > x/index.html shape route is /x/ before slash policy
+(pass) fileUrl > trailing_slash never collapses /x/ to /x but / survives [0.01ms]
+(pass) fileUrl > x.html keeps its shape under always and ignore
+(pass) fileUrl > format file with never maps x/index.html to /x/index
+(pass) fileUrl > query and hash are stripped before projection
+(pass) fileUrl > format is required and validated [0.08ms]
+(pass) readUrlPolicy > missing record yields SITEMAP_ORIGIN_MISSING [0.08ms]
+(pass) readUrlPolicy > valid record yields the policy [0.10ms]
+(pass) readUrlPolicy > bad json is malformed [0.04ms]
+(pass) readUrlPolicy > bad site is malformed [0.05ms]
+(pass) readUrlPolicy > missing format is malformed and names the field [0.03ms]
+(pass) readUrlPolicy > invalid format value is malformed [0.03ms]
+(pass) readUrlPolicy > missing trailing_slash is malformed and names the field [0.02ms]
+(pass) readUrlPolicy > invalid trailing_slash value is malformed [0.02ms]
+(pass) formatPolicy > exports the closed vocabularies [0.01ms]
+
+ 22 pass
+ 0 fail
+ 38 expect() calls
+Ran 22 tests across 1 file. [7.00ms]

@@ -360,3 +360,151 @@ Test-Change: .claude/skills/design-create-compositions/kit/fixtures/composition-
 ```
 
 Verdict: **ready**.
+
+## Solo merge attempt b03b01af-cb57-413a-8e01-6ae624520533
+
+Old base: `a8b3e0516ff54bf92b8ffb85cce59c618f2714fa`. Prior reviewed head: `cc4579f58fe349ebf84ea2a33e5f415f2a2a7dff`. Rebase target/new AKROGON_BASE: `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0`. Resolved head: `c8b7f79541291bd2d9b04bfd0cb41fe4471f6624`.
+
+Preserved both true sides of the fixture-list conflict. Preserved upstream composition spine as `composition-authority-spine.test.ts`, byte-identical to its original upstream file, beside this leaf’s `composition-spine.test.ts`. Neither suite’s assertions were removed. Regenerated checksum conflicts with the existing generator. Full range diff saved before checks in `implementation/merge-attempt2-range-diff.txt`.
+
+### Attempt 2 check failure
+
+Target: `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0`. Tested head: `c8b7f79541291bd2d9b04bfd0cb41fe4471f6624`. Parity, contracts, test and test_changed passed. `bun run hooks:selftest` exited 1: 2370 pass, 2 fail, 16603 assertions across 163 files. Full logs: `implementation/merge2-{parity,contracts,test,test_changed,selftest}.log`.
+
+F6 Fix: preserved upstream `composition-authority-spine.test.ts` stage-6 extraction parity still launches the extractor without `--members`/`--writer-manifest`. The combined real extractor now requires those inputs, per this leaf’s D8 and the resolved-member dispatch contract. The suite fails at line 250 with `HALT: INVALID_INPUT: missing required --members`, expected exit 0, received 1. Update the boundary invocation from the fixture composition and writer census, preserving the recorded page-data parity assertions.
+
+F7 Fix: `reader-consistency.test.ts` composition-validation boundary passes a handcrafted writer inventory inconsistent with the composition’s writer-source declarations. The combined real validator now checks all sources (sibling content-authority contract) and returns `CONTENT_SOURCE_UNKNOWN: plumbing-repair, body, order=2` at line 266 instead of null. Reconcile this proof input with the actual fixture’s writer sources, keeping the full-member and divergence assertions. This repair is required because the configured check is red.
+
+No merge check or push attempted after the failed configured check. Worktree clean after rebase and verification. Routing both integration failures to check.fix.
+
+## check.review after F6/F7 repair (2026-10-08)
+
+Base: `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0`. Prior rebased/reviewed head: `c8b7f79541291bd2d9b04bfd0cb41fe4471f6624`. Reviewed head: `7df6d377d8fba6e6c484badd560e7f2862dcc8d6`.
+
+Inspected only the repair diff. F6 is closed: the preserved authority spine now supplies members from recorded composition pages[] and a matching writer manifest to the real extractor. Generated paths and routes match the committed fixture writer frontmatter. Recorded page-data equality assertions remain unchanged. F7 is closed: clean fixture entries now contain both declared hero/body writer sources, consistent with the actual template composition and the upstream validator’s source-marker contract. Stale-member and orphan/divergence assertions remain unchanged. F1–F5 remain closed. No new blocking defect, reusable Nit, or operator action found.
+
+Verified both affected suites: 29 pass / 0 fail, 145 assertions. All five configured checks pass. Full hooks:selftest: 2372 pass / 0 fail, 16608 assertions across 163 files, 158.59 seconds. Parity: 23 pass. Contracts retain existing backlink-portfolio warnings. All terminal results exit 0. Logs saved in `implementation/check-F67-{focused,parity,contracts,test,test_changed,selftest}.log`. Repair whitespace check passes. No merge checks run in review.
+
+No documented runtime behavior changed and no AREA.md changed. Re-read the resolved-member dispatch documentation and the composition validator’s complete-source-marker contract. Both repair Test-Change trailers cite the actual F6/F7 contract conflicts and accurately state unchanged expectations. Earlier trailers retain their previous source judgments.
+
+### Test-Change trailers in base..HEAD
+
+```text
+Test-Change: .claude/hooks/tests/composition-authority-spine.test.ts F6 repair — extractor invocation gains --members/--writer-manifest per resolved-member dispatch contract; recorded page-data parity assertions unchanged
+Test-Change: .claude/hooks/tests/reader-consistency.test.ts F7 repair — writtenSections lists full writer source sets required by upstream validateSourceMarkers; member-scope and divergence assertions unchanged
+Test-Change: .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js F3 repair — exports validateCompositionRules for same-fixture boundary test; no existing expectation changed
+Test-Change: .claude/hooks/tests/reader-consistency.test.ts F3 repair — extends proof to batching/assembly/architecture consumed outputs
+Test-Change: .claude/hooks/tests/composition-spine.test.ts F4 — stage-2 stand-in replaced by real writer-recording replay
+Test-Change: .claude/hooks/tests/batch-size-fit.test.ts sibling fixture repair — adds members:null key required by commit 9ed185145's reads.create contract; no existing expectation changed
+Test-Change: .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts brief-4 AC2/AC4 — runner generates writer-manifest.yaml from writer frontmatter and members-<family>.json from composition.pages; gains stale-member coverage assertion
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-field-empty/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-hero-no-subheadline/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-shape-mismatch/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/location.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/industry.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/decoy/ brief-4 AC3 — new decoy fixture: page_type service writer page excluded by pages[]
+Test-Change: .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js brief-4 AC6 — PAGES_REQUIRED validator added, no existing expectation changed
+Test-Change: .claude/skills/design-create-compositions/kit/fixtures/composition-rules/pages-required-negative.json brief-4 AC6 — new negative fixture, no existing expectation changed
+```
+
+Verdict: **ready**.
+
+## Solo merge attempt 6c43db44-a17d-4810-987a-17a2f8463ee0
+
+Old base: `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0`. Prior reviewed head: `7df6d377d8fba6e6c484badd560e7f2862dcc8d6`. Target/new AKROGON_BASE: `e077b26b850e1f83bc53cf3be1a7e827193283c1`. Resolved head: `b99140c744ed45b95dc1fa6a1bcd455ada0c5678`. Three conflicts affected only generated checksums; regenerated with existing script. Range diff saved before checks in `implementation/merge3-range-diff.txt`.
+
+All five configured checks passed on resolved head b99140c744ed45b95dc1fa6a1bcd455ada0c5678: parity 23 pass; contracts/test/test_changed green; selftest 2394 pass / 0 fail, 16722 assertions across 165 files, 154.29 seconds. Logs saved in implementation/merge3-*.log. Running the configured framework:verify merge check. Completion briefs gathered for composition-contract.
+
+F8 Fix: the upstream content-authority extractor fixtures added since the prior reviewed base omit composition `pages[]`. The real configured `framework:verify` reaches `test:extract-template-family` and its fixture runner rejects these inputs before their authority cases execute. This leaf’s new member-dispatch contract (D8) requires the fixture composition’s explicit member list. Preserve each fixture’s source/authority expectations and recorded outputs, adding assignments for its existing writer unit IDs. Example: `pass-two-source-order/fixture.json` expects `src/data/services/plumbing.json`, its writer has slug `plumbing` and route `/services/plumbing/`, but its service composition lacks `pages[]`.
+
+Observed failing output (18 cases):
+
+```text
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-consumer-collision: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-consumer-id-required: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-duplicate-source: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-empty-source-list: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-mixed-authority: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-props-only-empty: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-props-only-missing-label: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-props-only-missing-value: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-template-shared-source-collision: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-template-shared-source-unresolved: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] fail-two-source-partial-conditional: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-consumer-override-two-instances: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-props-only: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-template-shared-source-slices: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-two-source-conditional-absent: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-two-source-first-wins: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-two-source-order: service.json: fixture compositions must list resolved member unit_ids in pages[]
+framework:verify:core | test:extract-template-family                   | [FAIL] pass-two-source-reversed: service.json: fixture compositions must list resolved member unit_ids in pages[]
+```
+
+The runner exited 1. Full configured merge check is still completing its remaining suites; terminal result follows.
+
+Configured `bun run framework:verify` completed with exit 1. Terminal log saved to `implementation/merge3-verify.log`. Only failing child command: `test:extract-template-family` (exit 1), due to the 18 missing-pages[] fixture inputs recorded in F8. No failed hook tests or additional failed child commands were present. Target e077b26b850e1f83bc53cf3be1a7e827193283c1, tested head b99140c744ed45b95dc1fa6a1bcd455ada0c5678. Removed generated Python cache. No push attempted.
+
+## check.review after F8 repair (2026-10-08)
+
+Base: `e077b26b850e1f83bc53cf3be1a7e827193283c1`. Prior reviewed/rebased head: `b99140c744ed45b95dc1fa6a1bcd455ada0c5678`. Reviewed head: `15c45fb3a0bdca6bf1e6c0d24f2825cdc0d51f21`.
+
+Reviewed only the repair diff. All 19 JSON changes add exactly `pages: ["plumbing"]`. Independently parsed every before/after fixture and confirmed that removing the new pages field restores the original JSON exactly. Each fixture has the existing service-pages/plumbing.md writer file with slug plumbing. No source, authority, assertion or recorded output changed. F8 is closed. F1–F7 remain closed. No new concrete defect, reusable Nit, or operator action found.
+
+The real `bun run test:extract-template-family` runner now passes all fixture cases, including the 18 previously failing groups and stale-member rejection. Parity rerun: 23 pass / 0 fail. Contracts rerun: exit 0 with existing backlink-portfolio warnings. Whitespace check passes and worktree is clean. A’s report and saved `implementation/merge-verify-a.log` establish the full framework verification on this repair head: terminal `EXIT=0`; included hooks:selftest 2394 pass / 0 fail across 165 files and core completion in 1990.54s. Reused that full-suite evidence because this repair only changes the inspected extractor fixture inputs, and independently reran the affected boundary. No merge check rerun during review.
+
+Re-read the batching documentation’s pages[]/resolved-member join contract. No documented runtime behavior changed, and no AREA.md changed. All 19 new Test-Change trailers cite F8 and D8, matching the actual assignment additions while preserving prior expectations. Earlier trailers retain their previous source judgments.
+
+### Test-Change trailers in base..HEAD
+
+```text
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-consumer-collision/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-consumer-id-required/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-duplicate-source/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-empty-source-list/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-mixed-authority/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-props-only-empty/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-props-only-missing-label/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-props-only-missing-value/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shared-source-collision/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shared-source-unresolved/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-two-source-partial-conditional/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-two-source-partial-conditional/compositions/service-noncond.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-consumer-override-two-instances/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-props-only/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shared-source-slices/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-conditional-absent/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-first-wins/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-order/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-reversed/compositions/service.json F8 repair — adds pages[] member list required by D8 contract; no expectation changed
+Test-Change: .claude/hooks/tests/composition-authority-spine.test.ts F6 repair — extractor invocation gains --members/--writer-manifest per resolved-member dispatch contract; recorded page-data parity assertions unchanged
+Test-Change: .claude/hooks/tests/reader-consistency.test.ts F7 repair — writtenSections lists full writer source sets required by upstream validateSourceMarkers; member-scope and divergence assertions unchanged
+Test-Change: .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js F3 repair — exports validateCompositionRules for same-fixture boundary test; no existing expectation changed
+Test-Change: .claude/hooks/tests/reader-consistency.test.ts F3 repair — extends proof to batching/assembly/architecture consumed outputs
+Test-Change: .claude/hooks/tests/composition-spine.test.ts F4 — stage-2 stand-in replaced by real writer-recording replay
+Test-Change: .claude/hooks/tests/batch-size-fit.test.ts sibling fixture repair — adds members:null key required by commit 9ed185145's reads.create contract; no existing expectation changed
+Test-Change: .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts brief-4 AC2/AC4 — runner generates writer-manifest.yaml from writer frontmatter and members-<family>.json from composition.pages; gains stale-member coverage assertion
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-field-empty/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-hero-no-subheadline/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-shape-mismatch/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/service.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/location.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/industry.json brief-4 AC2 — gains pages[] member list
+Test-Change: .claude/skills/dev-build-astro/test/extract-template-family-fixtures/decoy/ brief-4 AC3 — new decoy fixture: page_type service writer page excluded by pages[]
+Test-Change: .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js brief-4 AC6 — PAGES_REQUIRED validator added, no existing expectation changed
+Test-Change: .claude/skills/design-create-compositions/kit/fixtures/composition-rules/pages-required-negative.json brief-4 AC6 — new negative fixture, no existing expectation changed
+```
+
+Verdict: **ready**.
+
+## Solo merge attempt 06a3b2e5-9bf9-4b18-9d8b-dacc560571ba
+
+Old base: e077b26b850e1f83bc53cf3be1a7e827193283c1. Prior reviewed head: 15c45fb3a0bdca6bf1e6c0d24f2825cdc0d51f21. Target/refreshed AKROGON_BASE: 8f3d204fa5e60241c31ce82c2537a0a4d12c963d. Resolved head: 4a9e87cbfa63d8af84c7ab6f2b00cc9966714a57.
+
+Resolved generated checksum conflicts with existing generator. Batch-size fixture conflict preserves the composer members key and upstream retirement of design-shape-extraction-batch (source: upstream commit 912d04004, retired skill absent). No new expectation changes. Range diff saved before checks in implementation/merge4-range-diff.txt. Running every configured check with its installation-lock wrapper and merge verification.
+
+All five configured checks passed on 4a9e87cbfa63d8af84c7ab6f2b00cc9966714a57. Parity: 23 pass; contracts/test/test_changed green; selftest: 2485 pass, 2 existing todos, 0 fail, 17156 assertions across 173 files, 150.54s. Logs saved in implementation/merge4-{parity,contracts,test,test_changed,selftest}.log. Framework verification is completing its final variant-review suite, with repaired extractor fixture runner green. Completion briefs already gathered in this session.
+
+Framework merge verification completed with exit 0 on 4a9e87cbfa63d8af84c7ab6f2b00cc9966714a57; core 2008.85s, full log saved in implementation/merge4-verify.log. All configured checks and merge_checks green.
+
+Phase results: merged --check returned `ok` (exit 0). The final merged call returned `moved merged` (exit 0). No issue complete or epic complete line was emitted, so no broadcast was due.

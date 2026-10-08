@@ -1,0 +1,258 @@
+ 1:  126f64627 =  1:  d31362e07 family-membership resolver module, CLI, fixtures, tests
+ 2:  0e5c85408 =  2:  46b6ef8d3 family-membership: planner hands complete member list to composer, finalize gates on resolver check
+ 3:  ccfdc471c =  3:  68db0d7d4 U3: rewire dev-build-astro membership readers to family-membership resolver
+ 4:  bf6185b0b =  4:  c634b6a1c U4: rewire code readers to resolved family membership
+ 5:  a5d8983a4 =  5:  0567a070e U5: composition spine test scaffold + live fixture pack + recorder (recordings pending live runs)
+ 6:  ab72328ce =  6:  5b2223f95 U5: recorder handoff carries component_map input (schema requires it)
+ 7:  0e1f91723 =  7:  4a32b04fc U5: recorder foreign-wipe retry + --resume + unique scratch dir
+ 8:  c7983864b =  8:  a1c16268a U5: recorder maps mid-session wipes to retryable ForeignWipeError; resume restores stage-1 products
+ 9:  ccee2d3cf =  9:  b6c37e1cb U5: fix restoreStage1ToConsumer handoff destination (repo-relative join bug)
+10:  2b1a7ed1e = 10:  d97461620 U5: live census blueprint aligns with workspace seed (local-business-website)
+11:  62ae24727 ! 11:  8143f77b8 U5: live composition-spine recordings (planner+composer), members-in-pages replay test, regenerated checksums
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-08T00:10:37.901Z",
+    -+  "_generated": "2026-10-08T02:19:34.158Z",
+    +-  "_generated": "2026-10-08T05:30:31.233Z",
+    ++  "_generated": "2026-10-08T08:27:58.231Z",
+        "_version": "1.0.0",
+        "files": {
+          "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+    @@ .claude/hooks/checksums.json
+          "infrastructure/walk-receipt.ts": "c8ed4d294652844076e8a743f1ed8212251644f4037b3ec6538cb4d2c8fc2863",
+          "infrastructure/browser-policy.ts": "d472cbfe20c5a6c5afe96d3ffd95847eeb59e093108822d4c6c3ce94e6410b2f",
+          "infrastructure/default-browser-policy.ts": "067beb4d7370db2d1d02baafe77b1675ca36c6d6e65eeaa9fa48a1818f3be205",
+    --    "infrastructure/skill-registry.ts": "69be0f7b747adbddf25c9ef4578bee8b16a3fa5b8720efac78087308e3e969ef",
+    -     "infrastructure/validation-profile.ts": "8691dba646bdeb3359e033a0af2bacf6f9eb98d184762307d8cf2ae8b329c5ff",
+    ++    "infrastructure/validation-profile.ts": "8691dba646bdeb3359e033a0af2bacf6f9eb98d184762307d8cf2ae8b329c5ff",
+          "infrastructure/log-facts.ts": "3e40fd63d1b6881db952da087f0ecdff8847e601b352ffb30cf333a4ee248515",
+    -+    "infrastructure/skill-registry.ts": "69be0f7b747adbddf25c9ef4578bee8b16a3fa5b8720efac78087308e3e969ef",
+    +     "infrastructure/skill-registry.ts": "69be0f7b747adbddf25c9ef4578bee8b16a3fa5b8720efac78087308e3e969ef",
+    +-    "infrastructure/validation-profile.ts": "8691dba646bdeb3359e033a0af2bacf6f9eb98d184762307d8cf2ae8b329c5ff",
+          "infrastructure/handoff-resolver.ts": "9105a1a02acc7704cf6926d01524b4d844d20ddc14c0fb2d08577035aac8fa7a",
+          "infrastructure/hook-state-checkpoint.ts": "713176a09997248c0811c1f666aaf3dbce26ef168d84ba342f064f1d44e32dac",
+          "posttool/dispatch-costs.ts": "e34b8d27193f3d0329be726afc6c0572cbf2ebd4cb4bc3605bdfb76028609595",
+     @@
+    -     "tests/walk-receipt.test.ts": "26b80f067eb1d8ba8513cd3a193e20a98b780c7e91b780f3739d3163190ee3af",
+    -     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
+    -     "tests/analytics-config-contracts.test.ts": "158cf30c079545b510c05995884c88a3bf218d92cb40edc7b08fa7ca7b7115c5",
+    -+    "tests/apply-change-proof.test.ts": "f9f481a92445346f92cac13613c00087b23cc88ce8ec8d36aded8a27bd479824",
+    -+    "tests/apply-change-routes.test.ts": "a4d1a9c53e52559adf1494d5e178cbb9d22aeeab6b611e964550f99309d0576e",
+    -     "tests/batch-assignment-staging.test.ts": "0576c82e39998d4cd688d5538ff8df992d6d7b16951e14b4bae3fb8606a19905",
+    -     "tests/browser-path-policy.test.ts": "646f9fc61c7ea75ef8566789b44642980050303c3b8b45e36b374bef09468029",
+    -     "tests/browser-policy-hooks.test.ts": "6500e0a8721fb180466b519db9eedc16f9d547e2538eb30c81ab18555196f2d7",
+    +     "tests/check-slot-scratch-run.test.ts": "83120469f0b2dabb994d4efb13b29243baf68456bed2f01e8490fb42b75f7e7b",
+    +     "tests/checksum-utils.test.ts": "4522de69c5439309d8744a89375b647bf8bec7a2dc08742ad4df7dbdb03c9e62",
+    +     "tests/content-path-matching.test.ts": "4c222d5102e6fc7b5f5ba93f7610f56e262ab0713db4100e0fa94ff177abb587",
+    +-    "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
+    +     "tests/context-delivery-recordings.test.ts": "11e585d2532b6dea8ab14e08366303f25fa8d0255d77352a4659563fbc243314",
+    +     "tests/context-delivery.test.ts": "a021d7e868dee673314a526297b806fee11f0b19577c70fbc6f2091bf9469f72",
+    +     "tests/context-embed.test.ts": "74cdb38c9c183cf0df24514a928f6cbe349a3f471fe777483bb3ed1f9ef6a355",
+     @@
+    -     "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
+    +     "tests/ensure-spec-exists.test.ts": "76681310f181ab76d17c90e457fe2d76da191de3055467731632fba92e76fba4",
+    +     "tests/extension-selection-flow.test.ts": "0f1c837ce5c56d061f1b837204c96a5105ff0df3d5cd098e7e8d647f7b2852ca",
+    +     "tests/extension-verify-gates.test.ts": "34f152ae45b9bcbbb68fdf7f7c5a9e51eedc04e1d9aeb22632bc5051d66c0210",
+    +-    "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+    +     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "2f7fce6dfd3f73f4a08bbcd9f2fc6e4f9f22d49b6efd91a0613453c7bfe0c623",
+    +     "tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts": "455dcbeda5644a53d9ecca361c9178d6e954c200dba24112cfa8b1f27683b54d",
+    +     "tests/fixtures/context-acceptance/scratch-hook.ts": "9a0e63292d7195b10a68f5f8b1346b72618bd0e353382662f424cbe409b81465",
+    +@@
+    +     "tests/browser-policy-hooks.test.ts": "6500e0a8721fb180466b519db9eedc16f9d547e2538eb30c81ab18555196f2d7",
+    +     "tests/browser-policy.test.ts": "8207f53d933e798b5f0b2329f77a8f774643582ebbcc138025ef050e46d51581",
+    +     "tests/business-write-process.test.ts": "3965ca23d00b39fa734b9262243f5a128588d1d46632116e49011dbf2cfd86bf",
+    ++    "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
+          "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+    -     "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+    --    "tests/pretool-bash-lease.test.ts": "a9bffff664e5243af484fc70ac86e04c7bc60b6de7d3bc7bc5a799d4a3d8b7ed",
+    --    "tests/rule-pipeline-order.test.ts": "a7a64e4287a744d3e53d8f9eaff49e492ccade2fa938e94815aed0abc5484982",
+    --    "tests/apply-change-proof.test.ts": "f9f481a92445346f92cac13613c00087b23cc88ce8ec8d36aded8a27bd479824",
+    --    "tests/apply-change-routes.test.ts": "a4d1a9c53e52559adf1494d5e178cbb9d22aeeab6b611e964550f99309d0576e",
+    --    "tests/composition-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    --    "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+    --    "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+    --    "tests/context7-connector.test.ts": "fe3bd4cf36d64ee5c82867211999a2c6016ad830562b07c3ae28dec267dd1078",
+    --    "tests/docs-identity-proof.test.ts": "75542652809e6bc11245b2b7af629363a830601902aafedb2567c745688919aa",
+    -     "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
+    ++    "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+    ++    "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
+          "tests/inject-context.test.ts": "ba68dd55d413d8a4f6721361958eddb2929c7df2b0f1b7259b7a7b1918faa31e",
+    -+    "tests/pretool-bash-lease.test.ts": "a9bffff664e5243af484fc70ac86e04c7bc60b6de7d3bc7bc5a799d4a3d8b7ed",
+    -+    "tests/rule-pipeline-order.test.ts": "a7a64e4287a744d3e53d8f9eaff49e492ccade2fa938e94815aed0abc5484982",
+    -     "tests/skill-effort-pins.test.ts": "761abaa9e888b93cfb0b0f589625e9aa5423fd453b033a275ee54b989e1c5f72",
+    --    "tests/skill-registry.test.ts": "1b9983171df45a447e5a2813870e2aa8e5f09d4b0aeaefa17ff97cd86a5851b0",
+    --    "tests/template-shared-source.test.ts": "ac9875d008787a5de65859d23609e359231ec31dde75daa148d65573ec7f8072",
+    -     "tests/validate-deploy-accounts.test.ts": "0f6a25fa9b203a279f87fb78a156abf0da7b61129738c9206e940ea22e84f9ac",
+    -     "tests/validate-partner-identity.test.ts": "a438c3e23f5854709c79cbaa61c0edf07d7ec725699813399234e172720ddd93",
+    -     "tests/validate-yaml-frontmatter.test.ts": "5d2aa3e1dccca4d4e98ecc07e2b4f7676ce6839ba0b814140eecc0eb69323eab",
+    -     "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+    +     "tests/pretool-bash-lease.test.ts": "a9bffff664e5243af484fc70ac86e04c7bc60b6de7d3bc7bc5a799d4a3d8b7ed",
+    +     "tests/rule-pipeline-order.test.ts": "a7a64e4287a744d3e53d8f9eaff49e492ccade2fa938e94815aed0abc5484982",
+    ++    "tests/validate-deploy-accounts.test.ts": "0f6a25fa9b203a279f87fb78a156abf0da7b61129738c9206e940ea22e84f9ac",
+    ++    "tests/validate-partner-identity.test.ts": "a438c3e23f5854709c79cbaa61c0edf07d7ec725699813399234e172720ddd93",
+    ++    "tests/validate-yaml-frontmatter.test.ts": "5d2aa3e1dccca4d4e98ecc07e2b4f7676ce6839ba0b814140eecc0eb69323eab",
+    ++    "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+          "tests/batch-lane-fixtures.test.ts": "e399216b032c72afc95294d773afe959b0df904a5cd04ccfbff886bc41cedbae",
+          "tests/batch-scripts.test.ts": "8ad40cea22744169010cfec72ba659d96783d19156572590fb467d39fb04f448",
+    --    "tests/batch-size-fit.test.ts": "9367286361e0897a21afc299d0f477ec65dd2a62eb5b6275878a58d5ec118c71",
+    -+    "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+    -+    "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+    -+    "tests/context7-connector.test.ts": "fe3bd4cf36d64ee5c82867211999a2c6016ad830562b07c3ae28dec267dd1078",
+    -     "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+    -     "tests/dispatch-outcome.test.ts": "15c4178a2a015459b7b410b114444e59748eb1418aa66143f0c1d108eafc5e9a",
+    -+    "tests/docs-identity-proof.test.ts": "75542652809e6bc11245b2b7af629363a830601902aafedb2567c745688919aa",
+    +-    "tests/composition-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    +     "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+    +     "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+    +     "tests/context7-connector.test.ts": "fe3bd4cf36d64ee5c82867211999a2c6016ad830562b07c3ae28dec267dd1078",
+    +@@
+    +     "tests/docs-identity-proof.test.ts": "75542652809e6bc11245b2b7af629363a830601902aafedb2567c745688919aa",
+          "tests/gate-repairs-adapter.test.ts": "f9d64b687eb445fcbe5039f44667137f3b5b874d30e1fcb11af4cee362722b37",
+          "tests/hook-state.test.ts": "cbe629962765b78b1a8a35c09767682ce3f480468b3af9f0f6ab2503b5653c75",
+    -     "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+    -@@
+    +-    "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
+    ++    "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+    ++    "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde",
+    +     "tests/log-facts-contract.test.ts": "bacc46966066f25715ec48fdc1a235c033359c8006d9f7a933d5361e735149fe",
+          "tests/log-facts.test.ts": "e981166bdca7f7af8584b8a4f13c164aeeb7296792d2240441ff1cb72adc9649",
+          "tests/posttool-read.test.ts": "2b70723ef1f6b55cc130dbc6ed5b3498883496c970841819c10144b90624e5c2",
+          "tests/session-lease-replay.test.ts": "eb74dd064e18d6da1b5206dc79215faa01e02fc905b4a9333317c97cdb65c38a",
+    -+    "tests/skill-registry.test.ts": "1b9983171df45a447e5a2813870e2aa8e5f09d4b0aeaefa17ff97cd86a5851b0",
+    -+    "tests/template-shared-source.test.ts": "ac9875d008787a5de65859d23609e359231ec31dde75daa148d65573ec7f8072",
+    +     "tests/skill-registry.test.ts": "1b9983171df45a447e5a2813870e2aa8e5f09d4b0aeaefa17ff97cd86a5851b0",
+    +     "tests/template-shared-source.test.ts": "ac9875d008787a5de65859d23609e359231ec31dde75daa148d65573ec7f8072",
+    +-    "tests/validate-deploy-accounts.test.ts": "0f6a25fa9b203a279f87fb78a156abf0da7b61129738c9206e940ea22e84f9ac",
+          "tests/validate-log-route.test.ts": "facf0d9f580a49a8ea365b4bbda224c4c052871ccedd1e75ae0f475943fa21d2",
+    -     "tests/validate-phase-sequence.test.ts": "d35c6ef72d719b6a4b62a84b408cd3743805d9f9ee9385fcb125867b1858b2a3",
+    +-    "tests/validate-partner-identity.test.ts": "a438c3e23f5854709c79cbaa61c0edf07d7ec725699813399234e172720ddd93",
+    +-    "tests/validate-yaml-frontmatter.test.ts": "5d2aa3e1dccca4d4e98ecc07e2b4f7676ce6839ba0b814140eecc0eb69323eab",
+          "tests/validation-profile.test.ts": "382dc8bfd0cd6b905fac00c166f54ce29364bbc9fd925033e057779efad8c561",
+    +-    "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+          "tests/handoff-resolver.test.ts": "2c071204c09d771c6092888267d8456d17b4b28e2905caf751f0a0f4933bf690",
+    --    "tests/validate-handoff-schema.test.ts": "510a54301bbb843917b05c35144cdf5246c8c498c196e53cfc2d0561746c4369",
+    +-    "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+    +-    "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde",
+          "tests/phase-advance-replays.test.ts": "821696f2d49f2f5fc7828303c3055f4328d21c3bd9f725b0e5c7ed84e67de6f8",
+    --    "tests/selection-import.test.ts": "a19993b12fccb39327349c09bdaf9c6b92a43c385987e687e350c2f923a7464d",
+          "tests/selection-fields.test.ts": "172474645eacfdfc2d16ee463d4dd32fef677caeb17bbc31b254e66c4b2b7b75",
+    -+    "tests/selection-import.test.ts": "a19993b12fccb39327349c09bdaf9c6b92a43c385987e687e350c2f923a7464d",
+    -+    "tests/validate-handoff-schema.test.ts": "510a54301bbb843917b05c35144cdf5246c8c498c196e53cfc2d0561746c4369",
+    +     "tests/selection-import.test.ts": "a19993b12fccb39327349c09bdaf9c6b92a43c385987e687e350c2f923a7464d",
+    +     "tests/analytics-config-contracts.test.ts": "9c59f75eeb7690ed710cfa45ce29bb704297ee5a9ff285ca83dd754c7d1cfb13",
+    ++    "tests/bun-runtime-pin.test.ts": "5490e89d8475c43df8db12f2aeace0fdf5b3b3d735fb334d665f3c54d5d81a06",
+    ++    "tests/check-shape-inline-trace.test.ts": "8e35205ba02fef85841e3ce36f1e8c49ec3adc7e8134d6ee30257cade3aefc85",
+    ++    "tests/context-paging-walk.test.ts": "2de594ab388cd1237fd6e3f8865a9ab9bdde69b579ccfc4383f2f486b39661d9",
+    +     "tests/contracts-verify.test.ts": "9f78a89cc4c3c31a1de5efdd493af98ce8f624cd627a6496ac553d65a45ae5ce",
+    +     "tests/csp-build-materialization.test.ts": "29b7c98cb8b9ea56353d592a4088d13e5e5ca16d222c01828a4818e6e5d4350e",
+    +     "tests/csp-compiler.test.ts": "26d96815bf15856c7476ef3f40d4f87bda27f2c4149c0fdc94c550f5e0628c80",
+    +@@
+    +     "tests/gate-route-binding-live-list.test.ts": "c66e1a326c6de2c21ce89bd542b86e91d3e58ea0dbb3e313fb666417b514981f",
+    +     "tests/gate-route-binding-replay.test.ts": "dbdb17eb4e73073fdb4827742a115e8f752944f601a0a386464869337b1407b8",
+    +     "tests/gate-route-binding.test.ts": "36a0b3ce6d7364e1bb934b6623d9dbdd990e7f276160c59e25b0f98e75b5068c",
+    +-    "tests/verification-gates.test.ts": "b35e5669282c0ac1da4b95e6de72d0111b0ba77c2e8a388cd7750712c5d5f028",
+    +     "tests/parallel-execution-mandate.test.ts": "6b0544b1b548f6596adaef5b4dbc92602eb1bffed760f62fd651599557bae1a9",
+    +-    "tests/batch-size-fit.test.ts": "61b92a260ceff38da85b8c69d67de6f15386a8234f1f463308d44d795972399d",
+    +-    "tests/context-paging-walk.test.ts": "2de594ab388cd1237fd6e3f8865a9ab9bdde69b579ccfc4383f2f486b39661d9",
+    +-    "tests/slot-render.test.ts": "17d5df9ffb49d2d2a0f91bd419c0fed84835c227587b7569f3f67a24644b205f",
+    +-    "tests/validate-parallel-execution.test.ts": "d7d4ed043c5df80c7904bf18974e13ecb35ddc5feec78d8d4a3e82657a431c7b",
+    +     "tests/skill-effort-pins.test.ts": "6a4a574330f1817e3248a8f65f932d6dbcc1828f201200001c3de851c5bd4236",
+    +-    "tests/validate-phase-sequence.test.ts": "56f898078d08b85172a88ac102d6410315897a24afa452872bcec7357d84d3fb",
+    ++    "tests/slot-render.test.ts": "17d5df9ffb49d2d2a0f91bd419c0fed84835c227587b7569f3f67a24644b205f",
+    +     "tests/validate-handoff-schema.test.ts": "967c502dc7214129bbd1ea2a0395cb39178af426c39183929e366bd7cd3524d1",
+    +-    "tests/check-shape-inline-trace.test.ts": "8e35205ba02fef85841e3ce36f1e8c49ec3adc7e8134d6ee30257cade3aefc85",
+    ++    "tests/validate-parallel-execution.test.ts": "d7d4ed043c5df80c7904bf18974e13ecb35ddc5feec78d8d4a3e82657a431c7b",
+    ++    "tests/validate-phase-sequence.test.ts": "56f898078d08b85172a88ac102d6410315897a24afa452872bcec7357d84d3fb",
+    ++    "tests/verification-gates.test.ts": "b35e5669282c0ac1da4b95e6de72d0111b0ba77c2e8a388cd7750712c5d5f028",
+     +    "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
+     +    "tests/composition-authority-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    -+    "tests/batch-size-fit.test.ts": "8965f82487679273dc85e1bccb671cf927e1330f6847e302635c13e5d53d5e19",
+    ++    "tests/batch-size-fit.test.ts": "d45f4eafdd0863b855721d2b4de63b62ea871e3c78355293cc4b5dc78245a874",
+     +    "tests/composition-spine.test.ts": "b79c8d773e19a831c23a543c7586d2e3a40e96e0c23fbfe783385e7d6981c3e7",
+          "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
+          "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
+          "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
+     @@
+    +     "validation/validate-progression-tuple.ts": "e7e6f0efdb2dbea48efbfe9a2522637a38f549c078a60d452a37eccec51e12af",
+    +     "validation/validate-section-contract.ts": "f9b7aad8be23b40b75e11e76d6178c9cbc8ce048c1b1608861773e6c052141d5",
+    +     "validation/validate-skill-deps.ts": "7272a6d5705495ddd1a014cc5d89932f3cfd029d393e1ff43121656b52306422",
+    +-    "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+    +     "validation/validate-state-transition.ts": "71e32a327c50c777e9e7e5b02233754525cc495366ca23d080eea0d781c20234",
+          "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
+          "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
+          "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
+    --    "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+          "validation/validate-deploy-accounts.ts": "212de96705818eceac27ec507117b58b4d3e743d8b0dd164ecf95d8206011ad8",
+          "validation/validate-handoff-schema.ts": "43a9ec30fa5a4192dd8522b7d31ec539649f8c63afe09b6800683824a0ed1a9c",
+    +-    "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+          "validation/validate-partner-identity.ts": "199844517b0ec722b4e54c02aea803b4cd0d1e56eddc386f23a94e0ae425abd1",
+    +-    "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+     +    "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+          "validation/validate-yaml-frontmatter.ts": "36097c3b6317680f5ed302be72ff15ba65a2cbc6ad28f6c3881f694a82fce185",
+    -     "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+    -     "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+    ++    "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+    ++    "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+    +     "validation/validate-selection-fields.ts": "1aa5c4b4c99b6a4cb77ebd81de3e9da00bef281d706a71eecd5cc97cc23ea330",
+    +     "index.ts": "ec381977ee06d7fbedad73f6caf7d292376f8ef86a8c528edc1f71869684444f"
+    +   }
+     
+      ## .claude/hooks/tests/batch-size-fit.test.ts ##
+     @@ .claude/hooks/tests/batch-size-fit.test.ts: function workerUnits(worker: string): string[] {
+    @@ .claude/hooks/tests/batch-size-fit.test.ts: function workerUnits(worker: string)
+        'arch-template-build-batch': { types: ['template-type'], keys: ['research_path'] },
+     -  'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path'] },
+     +  'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path', 'members'] },
+    -   'design-shape-extraction-batch': { types: ['buying-guide', 'service-page'], keys: [] },
+        'design-variant-batch': { types: ['variant'], keys: ['spec_path', 'tokens_path', 'content_files', 'ia_path'] },
+        'dev-assemble-batch': { types: ['page'], keys: [] },
+    +   'dev-extract-batch': { types: ['page'], keys: ['spec_path', 'context_paths'] },
+     @@ .claude/hooks/tests/batch-size-fit.test.ts: function writeWorkerFixture(worker: string, unitCount: number, specLen: number):
+            '  status: pending',
+          ];
+12:  026a957ec = 12:  e2134b486 Trailer: Test-Change for batch-size-fit.test.ts fixture repair
+13:  f6fcc1e16 = 13:  ec1ab52e7 test: reproduce F1 missing assigned writer artifacts
+14:  595f27cea = 14:  13294d9b4 fix: require writer artifacts before assignment dispatch (F1)
+15:  ea958c1f4 = 15:  483e1e2e5 test: reproduce F2 explicit SECONDARY assignment conflicts
+16:  c552bcd44 = 16:  558c55609 fix: reject conflicting SECONDARY assignments (F2)
+17:  866570fd2 = 17:  c9a8e7bae F4: add stage-0 writer run to composition-spine recorder
+18:  570e14732 = 18:  d00f31968 F4: record real write-content run; planner + composer consume writer output
+19:  e66c65347 = 19:  d1b280851 test(family-membership): reader-consistency proof across real reader boundaries (F3)
+20:  470a98ac1 ! 20:  410762c25 chore: regenerate checksums after F3/F4 test additions
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-08T02:19:34.158Z",
+    -+  "_generated": "2026-10-08T02:19:37.615Z",
+    +-  "_generated": "2026-10-08T08:27:58.231Z",
+    ++  "_generated": "2026-10-08T08:28:02.161Z",
+        "_version": "1.0.0",
+        "files": {
+          "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+     @@
+          "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
+          "tests/composition-authority-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    -     "tests/batch-size-fit.test.ts": "8965f82487679273dc85e1bccb671cf927e1330f6847e302635c13e5d53d5e19",
+    +     "tests/batch-size-fit.test.ts": "d45f4eafdd0863b855721d2b4de63b62ea871e3c78355293cc4b5dc78245a874",
+     -    "tests/composition-spine.test.ts": "b79c8d773e19a831c23a543c7586d2e3a40e96e0c23fbfe783385e7d6981c3e7",
+     +    "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
+     +    "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
+21:  2af9b1de5 = 21:  0cd940451 test(family-membership): extend reader-consistency proof to batching/assembly/architecture outputs (F3)
+22:  938881154 ! 22:  f87de45c4 chore: regenerate checksums after F3 round-2 test additions
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-08T02:19:37.615Z",
+    -+  "_generated": "2026-10-08T02:19:40.437Z",
+    +-  "_generated": "2026-10-08T08:28:02.161Z",
+    ++  "_generated": "2026-10-08T08:28:07.974Z",
+        "_version": "1.0.0",
+        "files": {
+          "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+23:  ad075a372 = 23:  c6e3c34c9 fix: type writer-manifest binding in extractor (lint noImplicitAnyLet, F5)
+24:  b99140c74 = 24:  cb1f5b08b fix(test): reconcile preserved spine + consistency proofs with member dispatch contract (F6/F7)
+25:  15c45fb3a = 25:  4a9e87cbf test: add pages[] member lists to upstream authority extractor fixtures (F8)

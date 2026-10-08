@@ -1,0 +1,34 @@
+command=bun run validators:verify-image-slot-coverage-fixtures
+$ bun .claude/skills/_shared/libraries/image-slot-coverage/scripts/verify-fixtures.ts
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/all-resolved-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/approved-source-trace-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/authority-absent-degrades-to-sentinel
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/broken-src-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/data-uri-allowed-via-handoff
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/data-uri-blocked-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/fingerprinted-asset-trace-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/known-external-host-honored
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/known-external-prefix-honored
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/legitimate-asset-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/legitimate-token-asset-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/malformed-http-src-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/markup-fallback-placeholder-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/markup-fallback-unapproved-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/missing-required-slot-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/multi-page-aggregation
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/no-dist-authority-present
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/no-dist-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/partial-evidence-markup-fallback
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/placeholder-stand-in-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/previous-handoff-evidence-consumed
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/provenance-exception-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/render-coverage-report-consumed
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/render-coverage-report-divergent
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/stock-token-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/unlisted-external-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/unmatched-rendered-image-no-approved-trace
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/video-covered-pass
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/video-missing-poster-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/video-not-image-fail
+PASS .claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures/wrong-but-present-local-fail
+PASS canonical /.spec handoff

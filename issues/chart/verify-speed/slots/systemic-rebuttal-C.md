@@ -1,0 +1,13 @@
+# Rebuttal · verify-speed · systemic Q1 · slot C
+
+Disagreements only, against systemic-merged.md (read 2026-10-08).
+
+1. Line 15, A's replay: "with bookkeeping paths (issues/, learnings/, checksums.json, package.json, bun.lock, hooks/tests, *.md) non-triggering, median selection drops to 14 of 136". Two of those classes are not bookkeeping. `package.json` is the script inventory itself; an edit there changes what a core script runs (`verify-aliases.test.ts` exists for exactly that), so it must trigger. `*.md` includes every `SKILL.md`, which is runtime input: `contracts-verify.ts:764` and `scan-skill-shape.ts:196,256` read `SKILL.md` frontmatter, and 7 skill scripts under `.claude/skills/*/scripts/` read `SKILL.md` at run time. Excluding them makes the median an optimistic bound, not a measurement of S1's gain. `hooks/tests` and `checksums.json` non-triggering is defensible only because `hooks:selftest` already runs in `checks` every pass; the note should say that condition. The line should read "upper bound on S1 gain under a folder map that also excludes two runtime inputs".
+
+2. Line 7, "Pruning re-proof inside the 4 large suites saves most (C; A)" overstates what I wrote. Pruning assertions inside site-nav saves little time: its 368 s is render plus capture of 10 sites, with the 10 Chromes already in `Promise.all` (`site-nav-e2e-run.ts:555-563`), and the 10-site count is the fact under test (rerender of the nine affected sites plus one peer, lines 157-166, `render.all` asserts `sites.length === 10` at 481). Removing the duplicated geometry assertions keeps the same render and capture work. The minutes in the large suites move only by concurrency (lanes, `bun test --parallel`, concurrent variant cases) or by fewer sites, and fewer sites reopens the leaf that set 10. Keep S3 as a proof-level rule; do not credit it with the minutes.
+
+3. Dropped mechanism for S2 (my section 4, Rust): rollup eligibility labels. A leaf whose diff stays under `.claude/skills/<x>/` is rollup-always; a leaf touching hooks is rollup-maybe once the manifest stops conflicting. Together with the manifest fix this is the full S2 shape (forge.rust-lang.org/release/rollups.html, read 2026-10-08). It belongs in the S2 line because it is what makes the batch size predictable.
+
+4. Dropped from Open questions: Q-C5, dependency presence as an akrogon `setup` command for this repo (S6 is listed as an option, but the question of where it lives, `setup` vs first lane step, is open and decides the destination repo).
+
+No other disagreements. Facts, S4, the rejected list and the pitfalls state my notes correctly.

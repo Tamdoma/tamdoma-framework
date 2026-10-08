@@ -336,3 +336,69 @@ Test-Change trailers in `85f6f9711..4f0aaba14`: none. The repair modifies no tes
 Verdict: **ready**. Request merge.
 
 Actual phase result: `akrogon phase selection-active-set merge --slot B --verdict ready` returned `moved merge`.
+
+
+## 2026-10-08 — B solo merge, attempt 06de5927-779b-4311-849a-5c3edabd6940
+
+Prior reviewed head: `4f0aaba1402addbf7c78234956a31dd35b2b6c8c`. Old base: `d47a80ab85f6ab09b05f65d87ce7f6c22c1ab30b`. Fetched and rebased onto `a1805af10e1013460b5c0891f6a5ec7373049cc8` (origin/main), then refreshed AKROGON_BASE. Resolved head: `4ea5e87628c916fb9549dcc02ce2ad2fe0338b81`. `merge2-range-diff.log` records the required old/new range comparison.
+
+Resolved index.ts validation-order comment by keeping main's removed placeholder gate and this leaf's selection guard. Runtime hunks merged mechanically. Resolved generated checksum conflicts by regenerating after the last hook write, retaining all current hook entries (`merge2-checksums.log`). The schema bump to 1.1.2 is retained. No assertion or fixture was removed. Worktree started clean. Local tests require no auth grants.
+
+
+### Merge2 checks and interrupted merge gate
+
+Tested head: `4ea5e87628c916fb9549dcc02ce2ad2fe0338b81`. Rebase target and refreshed AKROGON_BASE: `a1805af10e1013460b5c0891f6a5ec7373049cc8`.
+
+Every configured ordinary check completed with exit 0: parity, contracts, test, guarded test_changed, and selftest. Hook selftest: 2292 pass / 0 fail, 156 files, 151.86s. Evidence: merge2-parity.log, merge2-contracts.log, merge2-test.log, merge2-test_changed.log, merge2-selftest.log.
+
+Required merge command `bun run framework:verify` terminated with exit 143. Final output:
+
+```text
+framework:verify:core | Signaled: SIGTERM
+error: script "framework:verify" exited with code 143
+```
+
+The fast group completed green. The schema producer gate reports empty unbumped_paths, so F10 remains repaired. The rendering suite completed with 145 pass / 0 fail. No failed assertion, TypeScript error or child exit-code failure is reported before the interruption. The final variant-review browser group had not completed and was executing its low-contrast fixture at the last process inspection. No framework/browser process remained after termination. The source or sender of SIGTERM is not established by the log, so this is an incomplete execution, not evidence of a code defect or a base defect. Full evidence: `merge2-framework.log`.
+
+Retained partial browser artifacts in `merge2-rendered-incomplete-evidence/` explicitly as incomplete evidence. Removed their worktree output directory and the suite-generated untracked Python __pycache__. The worktree is clean and no code changed after the tested head.
+
+The required full merge gate has no successful terminal result. Per merge-issue's red-check ending, request check.fix under attempt 06de5927-779b-4311-849a-5c3edabd6940. The repair owner should investigate the termination and obtain a completed configured gate run. No speculative source change is justified by this signal alone. No merged --check, push or completion was attempted.
+
+Actual phase result: `akrogon phase selection-active-set check.fix --slot B --attempt 06de5927-779b-4311-849a-5c3edabd6940` returned `moved check.fix`. Nothing was pushed or completed. No broadcast applies.
+
+
+## 2026-10-08 — B re-check after interrupted merge-gate follow-up
+
+Prior reviewed/rebased head and reviewed head are both `4ea5e87628c916fb9549dcc02ce2ad2fe0338b81`. The repair range is empty. A changed no code, test, assertion or fixture. No documented behavior changed, no AREA.md is affected, and there are no new Test-Change trailers to assess.
+
+Inspected implementation/report.md and the complete `merge2-verify/framework-verify-A.log`. A reran `AKROGON_BASE=a1805af10e1013460b5c0891f6a5ec7373049cc8 bun run framework:verify` on this unchanged head. The log records all 10 configured fast children and all 129 configured core children completing, with no missing command, failed assertion, TypeScript error, signaled command or nonzero child exit. Fast group completed in 164.59s and core group in 1989.75s. The final core terminal result is `Done in 1989.75s`, after the last invariant-adherence command.
+
+The formerly incomplete browser group now completes in 503.24s: 16 rendered cases, 11 summary cases, 8 freshness cases and 3 canonical-path CLI tests pass. The schema-version gate remains green with empty unbumped_paths. This completes the missing execution evidence. The previously green ordinary checks on the exact same head remain applicable.
+
+The report attributes the SIGTERM to concurrent-suite resource contention. The available evidence shows correlation, not the identity or cause of the terminating signal. That cause remains unconfirmed and does not invalidate the subsequent complete green run. No code defect or operator action is established.
+
+F1–F10 remain satisfied. No repair-introduced defect or reusable B Nit exists. Worktree and git diff --check are clean. No code changes, commits, or merge-check reruns were made in this review pass because the head is unchanged and the missing full-run evidence is now present.
+
+Verdict: **ready**. Request merge.
+
+Actual phase result: `akrogon phase selection-active-set merge --slot B --verdict ready` returned `moved merge`.
+
+
+## 2026-10-08 — B solo merge, attempt cb8bb527-01ed-4df4-99e0-73da3c609774
+
+Prior reviewed head: `4ea5e87628c916fb9549dcc02ce2ad2fe0338b81`. Old base: `a1805af10e1013460b5c0891f6a5ec7373049cc8`. Fetched and rebased onto `23a062d5a6b55530bdf94e0f9d3c24a6540eb7b0` (origin/main). Refreshed AKROGON_BASE matches that target. Resolved head: `e077b26b850e1f83bc53cf3be1a7e827193283c1`. Required old/new comparison: `merge3-range-diff.log`.
+
+Main changed hook/log-contract implementations, so prior successful checks cannot establish this integrated head. All source commits replayed mechanically. The sole conflict was generated checksums; regenerated from the complete hook tree after the last hook write (`merge3-checksums.log`). No assertion, fixture or recorded output was altered during rebase. Worktree began clean.
+
+
+### Merge3 green checks
+
+All configured ordinary checks completed with exit 0: parity, contracts, test, guarded test_changed and selftest. Hook suite: 2347 pass / 0 fail, 160 files, 156.27s. Evidence: merge3-parity.log, merge3-contracts.log, merge3-test.log, merge3-test_changed.log and merge3-selftest.log.
+
+Required `bun run framework:verify` completed with exit 0 on `e077b26b850e1f83bc53cf3be1a7e827193283c1`. Fast group completed in 170.38s and core group in 1951.04s. Every configured child has a completed successful result. The full variant-review group completes in 503.67s, including all 16 rendered cases, 11 summary cases, 8 freshness cases and 3 canonical-path CLI tests. Schema producer gate stays green. Full result: merge3-framework.log.
+
+Retained completed browser artifacts as merge3-rendered-evidence/. Removed their worktree output directory and the suite-created untracked Python __pycache__. No code changes followed the tested head. git diff --check is clean and no scoped change is outstanding. There are no configured advisories or unresolved B findings.
+
+Lifecycle pre-push check returned `ok` for attempt cb8bb527-01ed-4df4-99e0-73da3c609774 and tested head e077b26b850e1f83bc53cf3be1a7e827193283c1. Completion owner phase-outcomes briefs were read in this session and gathered in merge3-completion-briefs.md before push.
+
+Actual phase result: `akrogon phase selection-active-set merged --slot B --attempt cb8bb527-01ed-4df4-99e0-73da3c609774` returned `moved merged` with exit 0. The lifecycle command owned the push and state move. It printed no issue complete or epic complete line, so no broadcast applies to this leaf merge.

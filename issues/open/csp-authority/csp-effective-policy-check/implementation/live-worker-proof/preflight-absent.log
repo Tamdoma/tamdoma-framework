@@ -1,0 +1,12 @@
+
+ ⛅️ wrangler 4.148.0
+────────────────────
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mA request to the Cloudflare API (/accounts/09568a6a845f2c11de5c8160ac5d83b8/workers/scripts/tamdoma-csp-proof-20261008-497b/deployments) failed.[0m
+
+  This Worker does not exist on your account. [code: 10007]
+  
+  If you think this is a bug, please open an issue at: [4mhttps://github.com/cloudflare/workers-sdk/issues/new/choose[0m
+
+
+🪵  Logs were written to "/home/ivan/.config/.wrangler/logs/wrangler-2026-10-08_06-51-04_842.log"

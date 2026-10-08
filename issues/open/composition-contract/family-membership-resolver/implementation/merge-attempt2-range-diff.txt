@@ -1,0 +1,1013 @@
+ 1:  836f12527 =  1:  56fc5d526 family-membership resolver module, CLI, fixtures, tests
+ 2:  5bee008c9 =  2:  1c75d60d7 family-membership: planner hands complete member list to composer, finalize gates on resolver check
+ 3:  42c76947c !  3:  339335997 U3: rewire dev-build-astro membership readers to family-membership resolver
+    @@ .claude/skills/dev-build-astro/subroutines/phases/page-assembly.md: For each tem
+     +3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route
+      4. **Render chrome zones** from template composition's `chrome` object
+      5. **Render content area sections** from template composition's `contentArea.sections`:
+    -    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[content_mapping]`) as props. This is the existing behavior.
+    +    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
+     @@ .claude/skills/dev-build-astro/subroutines/phases/page-assembly.md: import { getCollection } from 'astro:content';
+      import ServiceLayout from '../layouts/ServiceLayout.astro';
+      // ... component imports from template composition
+ 4:  714add8af !  4:  f2720b069 U4: rewire code readers to resolved family membership
+    @@ .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtu
+          const halt = validateCtaTerminal(composition);
+          if (halt) return halt;
+     @@ .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js: for (const name of [
+    -   'geo-surface-multiple-negative',
+    -   'orphan-section-negative',
+    -   'background-parity-negative',
+    +   'orphan-by-removed-assignment-negative',
+    +   'props-only-empty-negative',
+    +   'props-only-item-field-negative',
+     +  'pages-required-negative',
+      ]) {
+        if (collectCase(name, () => assertFixture(name))) failures += 1;
+ 5:  6e346c202 !  5:  634d89387 U5: composition spine test scaffold + live fixture pack + recorder (recordings pending live runs)
+    @@ Metadata
+      ## Commit message ##
+         U5: composition spine test scaffold + live fixture pack + recorder (recordings pending live runs)
+     
+    - ## .claude/hooks/tests/composition-spine.test.ts (new) ##
+    + ## .claude/hooks/tests/composition-authority-spine.test.ts (new) ##
+     @@
+     +/**
+    -+ * composition spine test (plan D6, brief-5)
+    ++ * composition-spine test (section-content-authority brief-4)
+     + *
+    ++ * End-to-end spine replay for consumer-keyed page-data over the 12-stage
+    ++ * page-content pipeline. The test owns stages 2 (composition), 3 (authority
+    ++ * normalization) and 10 (page assembly); every other stage appears in the
+    ++ * committed stages.json table as a labelled stand-in.
+    ++ *
+    ++ * - stage 3 runs the real dev-build-astro normalizer over the recorded
+    ++ *   stage-2 composition sections: authority unions, consumer IDs, per-edge
+    ++ *   consumer counts, consumer-required and collision failures
+    ++ * - stage 2 replays the committed 'claude -p' recording of a real
+    ++ *   design-create-compositions run over the fixture family: dispatch,
+    ++ *   child tier pin, session argv
+    ++ * - stage 6 stand-in is script-backed: extract-template-family reruns over
+    ++ *   the fixture writer markdown + recorded composition and must reproduce
+    ++ *   the committed stage-10 page-data inputs byte-for-byte
+    ++ * - stage 10 replays the committed 'claude -p' recording of a real
+    ++ *   dev-assemble-batch run: output page joins each page-data entry by
+    ++ *   consumer ID (data[<consumerId>]) and gates the conditional section
+    ++ * - pure replay: no network, no claude spawn, writes only under os.tmpdir
+    ++ */
+    ++
+    ++import * as fs from 'fs';
+    ++import * as os from 'os';
+    ++import * as path from 'path';
+    ++import { spawnSync } from 'child_process';
+    ++import { test, expect, describe } from 'bun:test';
+    ++import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+    ++import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+    ++import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
+    ++
+    ++const { normalizeContentAuthority, consumerId } = contentAuthority as {
+    ++  normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };
+    ++  consumerId: (section: Record<string, unknown>, normalized: { kind: string; sources?: string[] }) => string;
+    ++};
+    ++
+    ++const ROOT = path.resolve(import.meta.dir, '..', '..');
+    ++const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spine');
+    ++const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
+    ++const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
+    ++
+    ++interface SessionJson {
+    ++  argv: string[];
+    ++  cwd: string;
+    ++  session_id: string;
+    ++  dispatches: {
+    ++    skill: string;
+    ++    handoff_path: string;
+    ++    tool_use_id: string;
+    ++    agent_id: string;
+    ++    child_transcript_path: string;
+    ++    dispatched_at: string;
+    ++    stopped_at: string;
+    ++  }[];
+    ++}
+    ++
+    ++function readJson(abs: string): any {
+    ++  return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
+    ++}
+    ++
+    ++function loadSession(recDir: string): SessionJson {
+    ++  return readJson(path.join(recDir, 'session.json')) as SessionJson;
+    ++}
+    ++
+    ++function transcriptEntries(recDir: string): TranscriptEntry[] {
+    ++  return fs.readFileSync(path.join(recDir, 'transcript-child.jsonl'), 'utf8')
+    ++    .split('\n')
+    ++    .filter((l) => l.trim() !== '')
+    ++    .map((l) => JSON.parse(l) as TranscriptEntry);
+    ++}
+    ++
+    ++function skillPin(skill: string): { model: string; effort: string } {
+    ++  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+    ++  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+    ++  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+    ++}
+    ++
+    ++function compositionSections(): Record<string, unknown>[] {
+    ++  const composition = readJson(path.join(STAGE2, 'output', 'templates', 'service.json'));
+    ++  return composition.contentArea.sections as Record<string, unknown>[];
+    ++}
+    ++
+    ++// Labelled stand-in coverage for the stages this test does not own (plan
+    ++// criterion 5): stages.json names every pipeline stage, its mode and its
+    ++// provenance. Stages 2, 3 and 10 are the asserted surfaces.
+    ++describe('stage table', () => {
+    ++  const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
+    ++    pipeline: string;
+    ++    stages: { n: number; name: string; mode: string; provenance: string }[];
+    ++  };
+    ++
+    ++  test('lists all 12 stages exactly once', () => {
+    ++    expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    ++  });
+    ++
+    ++  test('owned stages are real, unowned stages are labelled stand-ins', () => {
+    ++    for (const s of stages.stages) {
+    ++      if ([2, 3, 10].includes(s.n)) {
+    ++        expect(['recording', 'real']).toContain(s.mode);
+    ++      } else {
+    ++        expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
+    ++      }
+    ++      expect(typeof s.name).toBe('string');
+    ++      expect(s.name.length).toBeGreaterThan(0);
+    ++      expect(typeof s.provenance).toBe('string');
+    ++      expect(s.provenance.length).toBeGreaterThan(0);
+    ++    }
+    ++  });
+    ++});
+    ++
+    ++// Stage 2 (composition) replay: one real design-create-compositions session
+    ++// recorded over the fixture family.
+    ++describe('stage 2: design-create-compositions recording', () => {
+    ++  const session = loadSession(STAGE2);
+    ++
+    ++  test('records exactly one design-create-compositions dispatch', () => {
+    ++    expect(session.dispatches.length).toBe(1);
+    ++    expect(session.dispatches[0].skill).toBe('design-create-compositions');
+    ++    expect(fs.existsSync(path.join(STAGE2, 'handoff.json'))).toBe(true);
+    ++    expect(readJson(path.join(STAGE2, 'handoff.json')).$schema).toBe('handoff-v1');
+    ++  });
+    ++
+    ++  test('parent launch used the recorded model/effort with Skill allowlist', () => {
+    ++    expect(session.argv).toContain('claude-sonnet-5-5');
+    ++    expect(session.argv).toContain('medium');
+    ++    expect(session.argv).toContain('--allowedTools');
+    ++    expect(session.argv).toContain('Skill');
+    ++    expect(session.cwd.endsWith('consumer-spine') || session.cwd.endsWith('consumer')).toBe(true);
+    ++  });
+    ++
+    ++  test('child transcript matches the skill model/effort pin', () => {
+    ++    const tier = checkChildTier(
+    ++      session.dispatches[0],
+    ++      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE2) },
+    ++      skillPin('design-create-compositions'),
+    ++    );
+    ++    expect(tier.pass).toBe(true);
+    ++  });
+    ++
+    ++  test('produced composition is template-composition-v1 service', () => {
+    ++    const composition = readJson(path.join(STAGE2, 'output', 'templates', 'service.json'));
+    ++    expect(composition.$schema).toBe('template-composition-v1');
+    ++    expect(composition.templateType).toBe('service');
+    ++    expect(composition.pages).toEqual(['plumbing', 'drain-cleaning']);
+    ++  });
+    ++
+    ++  test('recorded vocabulary manifest is keyed by consumer IDs', () => {
+    ++    const manifest = readJson(path.join(STAGE2, 'output', '_vocabulary-manifest.json')) as {
+    ++      sections: Record<string, { canonicalDataKey?: string; source?: string }>;
+    ++    };
+    ++    const sections = compositionSections();
+    ++    const expected = sections.map((s) =>
+    ++      consumerId(s, normalizeContentAuthority(s) as { kind: string; sources?: string[] }),
+    ++    );
+    ++    for (const id of expected) {
+    ++      expect(manifest.sections[id]?.canonicalDataKey).toBe(id);
+    ++    }
+    ++    // No row may be keyed by a bare listed source of a multi-source or props-only section.
+    ++    const bareSources = new Set(
+    ++      sections.flatMap((s) => {
+    ++        const n = normalizeContentAuthority(s);
+    ++        return n.kind === 'writer' && (n.sources as string[]).length > 1
+    ++          ? (n.sources as string[])
+    ++          : [];
+    ++      }),
+    ++    );
+    ++    for (const key of Object.keys(manifest.sections)) {
+    ++      expect(bareSources.has(key)).toBe(false);
+    ++    }
+    ++  });
+    ++});
+    ++
+    ++// Stage 3 (authority normalization): real normalizer over the recorded
+    ++// composition sections.
+    ++describe('stage 3: content-authority normalization', () => {
+    ++  const sections = compositionSections();
+    ++  const normalized = sections.map((s) => normalizeContentAuthority(s));
+    ++  const consumers = sections.map((s, i) => consumerId(s, normalized[i]));
+    ++
+    ++  test('authority unions match the four declaration forms', () => {
+    ++    expect(normalized).toEqual([
+    ++      { kind: 'writer', sources: ['intro', 'detail'] },
+    ++      { kind: 'props-only' },
+    ++      { kind: 'writer', sources: ['extras', 'promise'] },
+    ++      { kind: 'writer', sources: ['cta'] },
+    ++    ]);
+    ++  });
+    ++
+    ++  test('every section resolves a unique consumer ID', () => {
+    ++    expect(consumers).toEqual(['service-body', 'trust-stats', 'service-extras', 'cta']);
+    ++    expect(new Set(consumers).size).toBe(consumers.length);
+    ++  });
+    ++
+    ++  test('per-edge consumer counts: writer edges 2+0+2+1, props-only edge zero', () => {
+    ++    const edgeCounts = sections.map((s, i) => {
+    ++      const n = normalized[i];
+    ++      return n.kind === 'writer' ? (n.sources as string[]).length : 0;
+    ++    });
+    ++    expect(edgeCounts).toEqual([2, 0, 2, 1]);
+    ++  });
+    ++
+    ++  test('conditional combined section carries conditional: true', () => {
+    ++    const conditional = sections.filter((s) => s.conditional === true);
+    ++    expect(conditional.length).toBe(1);
+    ++    expect(consumerId(conditional[0], normalized[2])).toBe('service-extras');
+    ++  });
+    ++
+    ++  test('multi-source and props-only sections require an explicit consumer', () => {
+    ++    const codeOf = (fn: () => unknown): string | undefined => {
+    ++      try { fn(); } catch (error) { return (error as { code?: string }).code; }
+    ++      return undefined;
+    ++    };
+    ++    const multiSource = { order: 9, content_mapping: ['a', 'b'] };
+    ++    const propsOnly = { order: 10, content_mapping: 'props' };
+    ++    expect(codeOf(() => consumerId(multiSource, normalizeContentAuthority(multiSource)))).toBe('CONSUMER_ID_REQUIRED');
+    ++    expect(codeOf(() => consumerId(propsOnly, normalizeContentAuthority(propsOnly)))).toBe('CONSUMER_ID_REQUIRED');
+    ++  });
+    ++
+    ++  test('duplicate consumer across sections is detectable', () => {
+    ++    const first = { order: 11, content_mapping: 'x', consumer: 'dup' };
+    ++    const second = { order: 12, content_mapping: 'y', consumer: 'dup' };
+    ++    const ids = [
+    ++      consumerId(first, normalizeContentAuthority(first)),
+    ++      consumerId(second, normalizeContentAuthority(second)),
+    ++    ];
+    ++    expect(new Set(ids).size).toBeLessThan(ids.length);
+    ++  });
+    ++});
+    ++
+    ++// Stage 6 stand-in (script-backed): the real extractor reproduces the
+    ++// committed stage-10 page-data inputs from the fixture writer markdown and
+    ++// the recorded stage-2 composition.
+    ++describe('stage 6 stand-in: script-backed extraction parity', () => {
+    ++  test('extract-template-family reproduces the recorded page-data inputs', () => {
+    ++    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-extract-'));
+    ++    try {
+    ++      const compositionDir = path.join(tmp, 'compositions');
+    ++      fs.mkdirSync(compositionDir, { recursive: true });
+    ++      fs.copyFileSync(path.join(STAGE2, 'output', 'templates', 'service.json'), path.join(compositionDir, 'service.json'));
+    ++      const writerDir = path.join(tmp, 'writer');
+    ++      fs.cpSync(path.join(FIXTURES, 'family', 'content', 'writer'), writerDir, { recursive: true });
+    ++      const result = spawnSync('bun', [
+    ++        path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
+    ++        '--family', 'services',
+    ++        '--composition', path.join(compositionDir, 'service.json'),
+    ++        '--writer', writerDir,
+    ++        '--out', path.join(tmp, 'project'),
+    ++      ], { cwd: ROOT, encoding: 'utf8' });
+    ++      expect(result.status, result.stderr + result.stdout).toBe(0);
+    ++      for (const slug of ['plumbing', 'drain-cleaning']) {
+    ++        const produced = fs.readFileSync(path.join(tmp, 'project', 'src', 'data', 'services', slug + '.json'), 'utf8');
+    ++        const recorded = fs.readFileSync(path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'), 'utf8');
+    ++        expect(JSON.parse(produced)).toEqual(JSON.parse(recorded));
+    ++      }
+    ++    } finally {
+    ++      fs.rmSync(tmp, { recursive: true, force: true });
+    ++    }
+    ++  });
+    ++});
+    ++
+    ++// Stage 10 (assembly) replay: one real dev-assemble-batch session; the
+    ++// produced template route joins page-data entries by consumer ID.
+    ++describe('stage 10: dev-assemble-batch recording', () => {
+    ++  const session = loadSession(STAGE10);
+    ++  const page = fs.readFileSync(path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'), 'utf8');
+    ++
+    ++  test('records exactly one dev-assemble-batch dispatch', () => {
+    ++    expect(session.dispatches.length).toBe(1);
+    ++    expect(session.dispatches[0].skill).toBe('dev-assemble-batch');
+    ++    expect(readJson(path.join(STAGE10, 'handoff.json')).$schema).toBe('handoff-v1');
+    ++  });
+    ++
+    ++  test('child transcript matches the skill model/effort pin', () => {
+    ++    const tier = checkChildTier(
+    ++      session.dispatches[0],
+    ++      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE10) },
+    ++      skillPin('dev-assemble-batch'),
+    ++    );
+    ++    expect(tier.pass).toBe(true);
+    ++  });
+    ++
+    ++  test('output page reads every entry by consumer ID', () => {
+    ++    for (const id of ['service-body', 'trust-stats', 'service-extras']) {
+    ++      const singleQuoted = `data['${id}']`;
+    ++      const doubleQuoted = `data["${id}"]`;
+    ++      expect(page.includes(singleQuoted) || page.includes(doubleQuoted)).toBe(true);
+    ++    }
+    ++    expect(page).toContain('data.cta');
+    ++  });
+    ++
+    ++  test('conditional service-extras renders behind a presence guard', () => {
+    ++    expect(/data\[['"]service-extras['"]\]/.test(page)).toBe(true);
+    ++    expect(page).toMatch(/serviceExtras\s*&&/);
+    ++  });
+    ++
+    ++  test('no display-label joins remain', () => {
+    ++    const joined = [...page.matchAll(/data(?:\.([A-Za-z_$][\w$]*)|\[['"]([^'"]+)['"]\])/g)]
+    ++      .map((m) => m[1] ?? m[2]);
+    ++    expect(joined.sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    ++  });
+    ++
+    ++  test('recorded inputs carry consumer-keyed page-data for both pages', () => {
+    ++    const plumbing = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'plumbing.json'));
+    ++    const drain = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'drain-cleaning.json'));
+    ++    expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    ++    expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
+    ++    expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
+    ++  });
+    ++});
+    +
+    + ## .claude/hooks/tests/composition-spine.test.ts ##
+    +@@
+    + /**
+    +- * composition-spine test (section-content-authority brief-4)
+    ++ * composition spine test (plan D6, brief-5)
+    +  *
+    +- * End-to-end spine replay for consumer-keyed page-data over the 12-stage
+    +- * page-content pipeline. The test owns stages 2 (composition), 3 (authority
+    +- * normalization) and 10 (page assembly); every other stage appears in the
+    +- * committed stages.json table as a labelled stand-in.
+     + * Twelve-stage spine per design.md's stage table. This leaf owns stages 1 and
+     + * 4 and created this file; later leaves replace their labelled stand-ins.
+    -+ *
+    +  *
+    +- * - stage 3 runs the real dev-build-astro normalizer over the recorded
+    +- *   stage-2 composition sections: authority unions, consumer IDs, per-edge
+    +- *   consumer counts, consumer-required and collision failures
+    +- * - stage 2 replays the committed 'claude -p' recording of a real
+    +- *   design-create-compositions run over the fixture family: dispatch,
+    +- *   child tier pin, session argv
+    +- * - stage 6 stand-in is script-backed: extract-template-family reruns over
+    +- *   the fixture writer markdown + recorded composition and must reproduce
+    +- *   the committed stage-10 page-data inputs byte-for-byte
+    +- * - stage 10 replays the committed 'claude -p' recording of a real
+    +- *   dev-assemble-batch run: output page joins each page-data entry by
+    +- *   consumer ID (data[<consumerId>]) and gates the conditional section
+    +- * - pure replay: no network, no claude spawn, writes only under os.tmpdir
+     + * Stage 1 (family-membership-resolver, REAL): replays the committed
+     + * page-planner recording under fixtures/composition-spine/recordings/
+     + * page-planner/. Asserts the recorded manifest's template unit carries the
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     + *
+     + * Pure replay: no network, no claude spawn; stage 4 spawns the resolver CLI
+     + * (bun) which is a local script run.
+    -+ */
+    -+
+    -+import * as fs from 'fs';
+    -+import * as path from 'path';
+    +  */
+    + 
+    + import * as fs from 'fs';
+    +-import * as os from 'os';
+    + import * as path from 'path';
+    +-import { spawnSync } from 'child_process';
+    +-import { test, expect, describe } from 'bun:test';
+    +-import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+    +-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+    +-import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
+     +import { test, expect } from 'bun:test';
+     +import * as yaml from 'js-yaml';
+     +import { checkChildTier } from '../workflow/scripts/lib/session-trace';
+     +import type { SkillDispatchRecord, TranscriptEntry } from '../workflow/scripts/lib/session-trace';
+    -+
+    + 
+    +-const { normalizeContentAuthority, consumerId } = contentAuthority as {
+    +-  normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };
+    +-  consumerId: (section: Record<string, unknown>, normalized: { kind: string; sources?: string[] }) => string;
+    +-};
+     +const repoRoot = path.resolve(import.meta.dir, '../../..');
+     +const fixtureRoot = path.join(repoRoot, '.claude/hooks/tests/fixtures/composition-spine');
+     +const liveDir = path.join(fixtureRoot, 'live');
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +const plannerRec = path.join(recRoot, 'page-planner');
+     +const composerRec = path.join(recRoot, 'design-compose-batch');
+     +const resolverScript = path.join(repoRoot, '.claude/skills/_shared/scripts/family-membership.ts');
+    -+
+    + 
+    +-const ROOT = path.resolve(import.meta.dir, '..', '..');
+    +-const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spine');
+    +-const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
+    +-const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
+     +const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;
+     +const SERVICE_FAMILY = 'service';
+    -+
+    + 
+    +-interface SessionJson {
+    +-  argv: string[];
+    +-  cwd: string;
+    +-  session_id: string;
+    +-  dispatches: {
+    +-    skill: string;
+    +-    handoff_path: string;
+    +-    tool_use_id: string;
+    +-    agent_id: string;
+    +-    child_transcript_path: string;
+    +-    dispatched_at: string;
+    +-    stopped_at: string;
+    +-  }[];
+     +interface ManifestUnit {
+     +  unit_id: string;
+     +  unit_type: string;
+     +  path?: string;
+     +  members?: { unit_id: string; route: string; source_ref: string }[] | null;
+     +  content_files?: string[];
+    -+}
+    -+
+    + }
+    + 
+    +-function readJson(abs: string): any {
+    +-  return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
+     +interface RecordedManifest {
+     +  blueprint: string;
+     +  units: ManifestUnit[];
+    -+}
+    -+
+    + }
+    + 
+    +-function loadSession(recDir: string): SessionJson {
+    +-  return readJson(path.join(recDir, 'session.json')) as SessionJson;
+     +interface Assignments {
+     +  batches: { batch_id: number; unit_ids: string[] }[];
+    -+}
+    -+
+    + }
+    + 
+    +-function transcriptEntries(recDir: string): TranscriptEntry[] {
+    +-  return fs.readFileSync(path.join(recDir, 'transcript-child.jsonl'), 'utf8')
+    +-    .split('\n')
+    +-    .filter((l) => l.trim() !== '')
+    +-    .map((l) => JSON.parse(l) as TranscriptEntry);
+     +interface Meta {
+     +  case: string;
+     +  kind: string;
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +  expected_evidence: Record<string, unknown>;
+     +  child?: { model: string; effort: string };
+     +  tier_checks?: { model: string | null; effort: string | null; pass: boolean; failure: string | null }[];
+    -+}
+    -+
+    + }
+    + 
+    +-function skillPin(skill: string): { model: string; effort: string } {
+    +-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+    +-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+    +-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+     +function readJson(file: string): Record<string, unknown> {
+     +  return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+    -+}
+    -+
+    + }
+    + 
+    +-function compositionSections(): Record<string, unknown>[] {
+    +-  const composition = readJson(path.join(STAGE2, 'output', 'templates', 'service.json'));
+    +-  return composition.contentArea.sections as Record<string, unknown>[];
+     +function readYaml<T>(file: string): T {
+     +  return yaml.load(fs.readFileSync(file, 'utf8')) as T;
+    -+}
+    -+
+    + }
+    + 
+    +-// Labelled stand-in coverage for the stages this test does not own (plan
+    +-// criterion 5): stages.json names every pipeline stage, its mode and its
+    +-// provenance. Stages 2, 3 and 10 are the asserted surfaces.
+    +-describe('stage table', () => {
+    +-  const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
+    +-    pipeline: string;
+    +-    stages: { n: number; name: string; mode: string; provenance: string }[];
+     +// The committed fixture census the live runs consumed: writer units from
+     +// live/content/manifest.yaml.
+     +function liveCensus(): { unit_id: string; generated?: string }[] {
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +  return readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json')) as unknown as {
+     +    templateType: string;
+     +    pages: string[];
+    -+  };
+    +   };
+     +}
+    -+
+    + 
+    +-  test('lists all 12 stages exactly once', () => {
+    +-    expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    +-  });
+     +function metaErrors(dir: string): string[] {
+     +  const metaPath = path.join(dir, 'meta.json');
+     +  if (!fs.existsSync(metaPath)) return ['meta.json missing'];
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +  if (meta.launch?.skip_permissions !== false) errors.push('launch.skip_permissions must be false');
+     +  return errors;
+     +}
+    -+
+    + 
+    +-  test('owned stages are real, unowned stages are labelled stand-ins', () => {
+    +-    for (const s of stages.stages) {
+    +-      if ([2, 3, 10].includes(s.n)) {
+    +-        expect(['recording', 'real']).toContain(s.mode);
+    +-      } else {
+    +-        expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
+    +-      }
+    +-      expect(typeof s.name).toBe('string');
+    +-      expect(s.name.length).toBeGreaterThan(0);
+    +-      expect(typeof s.provenance).toBe('string');
+    +-      expect(s.provenance.length).toBeGreaterThan(0);
+    +-    }
+    +-  });
+     +// ---------------------------------------------------------------------------
+     +// Recording health (meta contract, both recordings)
+     +// ---------------------------------------------------------------------------
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +    expect(fs.statSync(path.join(recRoot, name), { throwIfNoEntry: false })?.isDirectory()).toBe(true);
+     +    expect(metaErrors(path.join(recRoot, name)), name + ' meta.json').toEqual([]);
+     +  }
+    -+});
+    -+
+    + });
+    + 
+    +-// Stage 2 (composition) replay: one real design-create-compositions session
+    +-// recorded over the fixture family.
+    +-describe('stage 2: design-create-compositions recording', () => {
+    +-  const session = loadSession(STAGE2);
+     +// ---------------------------------------------------------------------------
+     +// Stage 1: planner handoff (family-membership-resolver) -- real replay
+     +// ---------------------------------------------------------------------------
+    -+
+    + 
+    +-  test('records exactly one design-create-compositions dispatch', () => {
+    +-    expect(session.dispatches.length).toBe(1);
+    +-    expect(session.dispatches[0].skill).toBe('design-create-compositions');
+    +-    expect(fs.existsSync(path.join(STAGE2, 'handoff.json'))).toBe(true);
+    +-    expect(readJson(path.join(STAGE2, 'handoff.json')).$schema).toBe('handoff-v1');
+     +test('stage 1: recorded planner manifest carries the complete family members list', () => {
+     +  const manifest = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'));
+     +  const templateUnits = manifest.units.filter((u) => u.unit_type === 'template');
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +for (const s of STAND_INS) {
+     +  test(s.label + ' [stand-in; owner: ' + s.owner + ']', () => {
+     +    s.assert();
+    -+  });
+    +   });
+     +}
+    -+
+    + 
+    +-  test('parent launch used the recorded model/effort with Skill allowlist', () => {
+    +-    expect(session.argv).toContain('claude-sonnet-5-5');
+    +-    expect(session.argv).toContain('medium');
+    +-    expect(session.argv).toContain('--allowedTools');
+    +-    expect(session.argv).toContain('Skill');
+    +-    expect(session.cwd.endsWith('consumer-spine') || session.cwd.endsWith('consumer')).toBe(true);
+    +-  });
+     +// ---------------------------------------------------------------------------
+     +// Stage 4: family resolver + complete assignment check (real CLI run)
+     +// ---------------------------------------------------------------------------
+    -+
+    + 
+    +-  test('child transcript matches the skill model/effort pin', () => {
+    +-    const tier = checkChildTier(
+    +-      session.dispatches[0],
+    +-      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE2) },
+    +-      skillPin('design-create-compositions'),
+    +-    );
+    +-    expect(tier.pass).toBe(true);
+    +-  });
+     +test('stage 4: resolver on the live census resolves the recorded pages[] set', () => {
+     +  const compositions = path.join(composerRec, 'artifacts', 'compositions');
+     +  expect(fs.existsSync(compositions), 'recorded composer compositions dir').toBe(true);
+    -+
+    + 
+    +-  test('produced composition is template-composition-v1 service', () => {
+    +-    const composition = readJson(path.join(STAGE2, 'output', 'templates', 'service.json'));
+    +-    expect(composition.$schema).toBe('template-composition-v1');
+    +-    expect(composition.templateType).toBe('service');
+    +-    expect(composition.pages).toEqual(['plumbing', 'drain-cleaning']);
+    +-  });
+     +  const proc = Bun.spawnSync([
+     +    'bun', resolverScript, 'check',
+     +    '--compositions', compositions,
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +  ], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
+     +  const stdout = proc.stdout.toString();
+     +  expect(proc.exitCode, 'family-membership check failed: ' + stdout + proc.stderr.toString()).toBe(0);
+    -+
+    + 
+    +-  test('recorded vocabulary manifest is keyed by consumer IDs', () => {
+    +-    const manifest = readJson(path.join(STAGE2, 'output', '_vocabulary-manifest.json')) as {
+    +-      sections: Record<string, { canonicalDataKey?: string; source?: string }>;
+     +  const out = JSON.parse(stdout) as { families: Record<string, string[]>; custom: string[]; secondary: string[] };
+     +  const recordedPages = [...recordedServiceJson().pages].sort();
+     +  const plannerMembers = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'))
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +    const dir = path.join(composerRec, name);
+     +    const stored = readJson(path.join(dir, 'session.json')) as {
+     +      dispatch: SkillDispatchRecord;
+    -+    };
+    +     };
+    +-    const sections = compositionSections();
+    +-    const expected = sections.map((s) =>
+    +-      consumerId(s, normalizeContentAuthority(s) as { kind: string; sources?: string[] }),
+     +    const dispatch = stored.dispatch;
+     +    const transcriptPath = path.join(dir, 'transcript.jsonl');
+     +    const entries = fs.readFileSync(transcriptPath, 'utf8')
+    @@ .claude/hooks/tests/composition-spine.test.ts (new)
+     +      { ...dispatch, child_transcript_path: transcriptPath },
+     +      { path: transcriptPath, entries },
+     +      { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
+    -+    );
+    +     );
+    +-    for (const id of expected) {
+    +-      expect(manifest.sections[id]?.canonicalDataKey).toBe(id);
+    +-    }
+    +-    // No row may be keyed by a bare listed source of a multi-source or props-only section.
+    +-    const bareSources = new Set(
+    +-      sections.flatMap((s) => {
+    +-        const n = normalizeContentAuthority(s);
+    +-        return n.kind === 'writer' && (n.sources as string[]).length > 1
+    +-          ? (n.sources as string[])
+    +-          : [];
+    +-      }),
+    +-    );
+    +-    for (const key of Object.keys(manifest.sections)) {
+    +-      expect(bareSources.has(key)).toBe(false);
+    +-    }
+    +-  });
+    +-});
+    +-
+    +-// Stage 3 (authority normalization): real normalizer over the recorded
+    +-// composition sections.
+    +-describe('stage 3: content-authority normalization', () => {
+    +-  const sections = compositionSections();
+    +-  const normalized = sections.map((s) => normalizeContentAuthority(s));
+    +-  const consumers = sections.map((s, i) => consumerId(s, normalized[i]));
+    +-
+    +-  test('authority unions match the four declaration forms', () => {
+    +-    expect(normalized).toEqual([
+    +-      { kind: 'writer', sources: ['intro', 'detail'] },
+    +-      { kind: 'props-only' },
+    +-      { kind: 'writer', sources: ['extras', 'promise'] },
+    +-      { kind: 'writer', sources: ['cta'] },
+    +-    ]);
+    +-  });
+    +-
+    +-  test('every section resolves a unique consumer ID', () => {
+    +-    expect(consumers).toEqual(['service-body', 'trust-stats', 'service-extras', 'cta']);
+    +-    expect(new Set(consumers).size).toBe(consumers.length);
+    +-  });
+    +-
+    +-  test('per-edge consumer counts: writer edges 2+0+2+1, props-only edge zero', () => {
+    +-    const edgeCounts = sections.map((s, i) => {
+    +-      const n = normalized[i];
+    +-      return n.kind === 'writer' ? (n.sources as string[]).length : 0;
+    +-    });
+    +-    expect(edgeCounts).toEqual([2, 0, 2, 1]);
+    +-  });
+    +-
+    +-  test('conditional combined section carries conditional: true', () => {
+    +-    const conditional = sections.filter((s) => s.conditional === true);
+    +-    expect(conditional.length).toBe(1);
+    +-    expect(consumerId(conditional[0], normalized[2])).toBe('service-extras');
+    +-  });
+    +-
+    +-  test('multi-source and props-only sections require an explicit consumer', () => {
+    +-    const codeOf = (fn: () => unknown): string | undefined => {
+    +-      try { fn(); } catch (error) { return (error as { code?: string }).code; }
+    +-      return undefined;
+    +-    };
+    +-    const multiSource = { order: 9, content_mapping: ['a', 'b'] };
+    +-    const propsOnly = { order: 10, content_mapping: 'props' };
+    +-    expect(codeOf(() => consumerId(multiSource, normalizeContentAuthority(multiSource)))).toBe('CONSUMER_ID_REQUIRED');
+    +-    expect(codeOf(() => consumerId(propsOnly, normalizeContentAuthority(propsOnly)))).toBe('CONSUMER_ID_REQUIRED');
+    +-  });
+    +-
+    +-  test('duplicate consumer across sections is detectable', () => {
+    +-    const first = { order: 11, content_mapping: 'x', consumer: 'dup' };
+    +-    const second = { order: 12, content_mapping: 'y', consumer: 'dup' };
+    +-    const ids = [
+    +-      consumerId(first, normalizeContentAuthority(first)),
+    +-      consumerId(second, normalizeContentAuthority(second)),
+    +-    ];
+    +-    expect(new Set(ids).size).toBeLessThan(ids.length);
+    +-  });
+    +-});
+    +-
+    +-// Stage 6 stand-in (script-backed): the real extractor reproduces the
+    +-// committed stage-10 page-data inputs from the fixture writer markdown and
+    +-// the recorded stage-2 composition.
+    +-describe('stage 6 stand-in: script-backed extraction parity', () => {
+    +-  test('extract-template-family reproduces the recorded page-data inputs', () => {
+    +-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-extract-'));
+    +-    try {
+    +-      const compositionDir = path.join(tmp, 'compositions');
+    +-      fs.mkdirSync(compositionDir, { recursive: true });
+    +-      fs.copyFileSync(path.join(STAGE2, 'output', 'templates', 'service.json'), path.join(compositionDir, 'service.json'));
+    +-      const writerDir = path.join(tmp, 'writer');
+    +-      fs.cpSync(path.join(FIXTURES, 'family', 'content', 'writer'), writerDir, { recursive: true });
+    +-      const result = spawnSync('bun', [
+    +-        path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
+    +-        '--family', 'services',
+    +-        '--composition', path.join(compositionDir, 'service.json'),
+    +-        '--writer', writerDir,
+    +-        '--out', path.join(tmp, 'project'),
+    +-      ], { cwd: ROOT, encoding: 'utf8' });
+    +-      expect(result.status, result.stderr + result.stdout).toBe(0);
+    +-      for (const slug of ['plumbing', 'drain-cleaning']) {
+    +-        const produced = fs.readFileSync(path.join(tmp, 'project', 'src', 'data', 'services', slug + '.json'), 'utf8');
+    +-        const recorded = fs.readFileSync(path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'), 'utf8');
+    +-        expect(JSON.parse(produced)).toEqual(JSON.parse(recorded));
+    +-      }
+    +-    } finally {
+    +-      fs.rmSync(tmp, { recursive: true, force: true });
+    +-    }
+    +-  });
+    +-});
+    +-
+    +-// Stage 10 (assembly) replay: one real dev-assemble-batch session; the
+    +-// produced template route joins page-data entries by consumer ID.
+    +-describe('stage 10: dev-assemble-batch recording', () => {
+    +-  const session = loadSession(STAGE10);
+    +-  const page = fs.readFileSync(path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'), 'utf8');
+    +-
+    +-  test('records exactly one dev-assemble-batch dispatch', () => {
+    +-    expect(session.dispatches.length).toBe(1);
+    +-    expect(session.dispatches[0].skill).toBe('dev-assemble-batch');
+    +-    expect(readJson(path.join(STAGE10, 'handoff.json')).$schema).toBe('handoff-v1');
+    +-  });
+    +-
+    +-  test('child transcript matches the skill model/effort pin', () => {
+    +-    const tier = checkChildTier(
+    +-      session.dispatches[0],
+    +-      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE10) },
+    +-      skillPin('dev-assemble-batch'),
+    +-    );
+    +-    expect(tier.pass).toBe(true);
+    +-  });
+    +-
+    +-  test('output page reads every entry by consumer ID', () => {
+    +-    for (const id of ['service-body', 'trust-stats', 'service-extras']) {
+    +-      const singleQuoted = `data['${id}']`;
+    +-      const doubleQuoted = `data["${id}"]`;
+    +-      expect(page.includes(singleQuoted) || page.includes(doubleQuoted)).toBe(true);
+    +-    }
+    +-    expect(page).toContain('data.cta');
+    +-  });
+    +-
+    +-  test('conditional service-extras renders behind a presence guard', () => {
+    +-    expect(/data\[['"]service-extras['"]\]/.test(page)).toBe(true);
+    +-    expect(page).toMatch(/serviceExtras\s*&&/);
+    +-  });
+    +-
+    +-  test('no display-label joins remain', () => {
+    +-    const joined = [...page.matchAll(/data(?:\.([A-Za-z_$][\w$]*)|\[['"]([^'"]+)['"]\])/g)]
+    +-      .map((m) => m[1] ?? m[2]);
+    +-    expect(joined.sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    +-  });
+    +-
+    +-  test('recorded inputs carry consumer-keyed page-data for both pages', () => {
+    +-    const plumbing = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'plumbing.json'));
+    +-    const drain = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'drain-cleaning.json'));
+    +-    expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    +-    expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
+    +-    expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
+    +-  });
+     +    expect(result, name + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
+     +    expect(meta.tier_checks![i]!.pass).toBe(true);
+     +  }
+    -+});
+    + });
+     
+      ## .claude/hooks/tests/fixtures/composition-spine/live/component-library/_component-library.html (new) ##
+     @@
+ 6:  90ff83c96 =  6:  c486b09a6 U5: recorder handoff carries component_map input (schema requires it)
+ 7:  9f32dbcc6 =  7:  b40323809 U5: recorder foreign-wipe retry + --resume + unique scratch dir
+ 8:  4a7d20f8f =  8:  db85b0ac0 U5: recorder maps mid-session wipes to retryable ForeignWipeError; resume restores stage-1 products
+ 9:  c2cb3a5ed =  9:  3343db918 U5: fix restoreStage1ToConsumer handoff destination (repo-relative join bug)
+10:  5a8d2e150 = 10:  6db2f2346 U5: live census blueprint aligns with workspace seed (local-business-website)
+11:  455f442e3 ! 11:  6f98fdb2c U5: live composition-spine recordings (planner+composer), members-in-pages replay test, regenerated checksums
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-07T19:45:01.458Z",
+    -+  "_generated": "2026-10-07T20:21:58.839Z",
+    +-  "_generated": "2026-10-07T22:45:25.919Z",
+    ++  "_generated": "2026-10-08T00:03:00.181Z",
+        "_version": "1.0.0",
+        "files": {
+          "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+    @@ .claude/hooks/checksums.json
+          "infrastructure/browser-policy.ts": "d472cbfe20c5a6c5afe96d3ffd95847eeb59e093108822d4c6c3ce94e6410b2f",
+     +    "infrastructure/default-browser-policy.ts": "067beb4d7370db2d1d02baafe77b1675ca36c6d6e65eeaa9fa48a1818f3be205",
+          "infrastructure/hook-state-checkpoint.ts": "e5713f90af8929327275899e471457ef0d7a812aa523991d584032b4a3d75a86",
+    +-    "infrastructure/skill-registry.ts": "69be0f7b747adbddf25c9ef4578bee8b16a3fa5b8720efac78087308e3e969ef",
+          "infrastructure/validation-profile.ts": "8691dba646bdeb3359e033a0af2bacf6f9eb98d184762307d8cf2ae8b329c5ff",
+    +     "infrastructure/log-facts.ts": "3e40fd63d1b6881db952da087f0ecdff8847e601b352ffb30cf333a4ee248515",
+    ++    "infrastructure/skill-registry.ts": "69be0f7b747adbddf25c9ef4578bee8b16a3fa5b8720efac78087308e3e969ef",
+          "posttool/dispatch-costs.ts": "e34b8d27193f3d0329be726afc6c0572cbf2ebd4cb4bc3605bdfb76028609595",
+    +     "posttool/posttool-core.ts": "e5aa47bdf10513da61b9fe9b32410772cb28e812eacf4915311bbb516fb90c15",
+    +     "posttool/posttool-failure-skill.ts": "d65bd79e167c46128d6918fd85841cfe2a16c330a4c0593db23bce5da0306c22",
+    +@@
+    +     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "2f7fce6dfd3f73f4a08bbcd9f2fc6e4f9f22d49b6efd91a0613453c7bfe0c623",
+    +     "tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts": "455dcbeda5644a53d9ecca361c9178d6e954c200dba24112cfa8b1f27683b54d",
+    +     "tests/fixtures/context-acceptance/scratch-hook.ts": "9a0e63292d7195b10a68f5f8b1346b72618bd0e353382662f424cbe409b81465",
+    +-    "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/inner-content-styles.ts": "ecf4792cbc827d09ad8964134c4fbeae5356317c66afa88a4d399aefb1167de9",
+    +-    "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/markdown.ts": "60a503e109ed3dcf9757c024841d4f86b99f43339ef28058ff67b3e1d1974e4b",
+    +-    "tests/fixtures/internal-gate-function/recordings/pre-page/project/src/scripts/page-url.ts": "0af10893287cd24de45aa41dddf92c722a93467a03758d1b19bc665167fd84f1",
+    +     "tests/fixtures/size-fit/size-fit-copy.ts": "7c2b02667d5ea7699b4b0e9c85ac8ab2f09837568333778cb429cb3aed70ca3e",
+    +     "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
+    ++    "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/inner-content-styles.ts": "c8c1e07f94357c89eedf636a7e6482f3efdeeadbf58bf6af2a3bc52844fcb08d",
+    ++    "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/markdown.ts": "60a503e109ed3dcf9757c024841d4f86b99f43339ef28058ff67b3e1d1974e4b",
+    +     "tests/fork-scratch.test.ts": "710d2daa0f29b571fe358a8dd38f8c5b633bb49442bac1a68f6440cbf6e9af45",
+    +     "tests/frontmatter-fence-closure.test.ts": "7d3b23d49fdce79a98bbb3a86b5dfa1d303de899c7592fc453994a269130bedc",
+    +     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
+    +@@
+    +     "tests/hook-runtime-overhead.test.ts": "a4261a6a9ed45723594fa94f55857f177862b0b215289f62d88ea009f94b3509",
+    +     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
+    +     "tests/hooks-verify-chain.test.ts": "1dcc8d2a3a7f30380546263e693899691ee4c355dd956dc2f9c06e96f446dce3",
+    +-    "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+    +     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
+    +     "tests/manual-gate-entry.test.ts": "06b5268728ade1e962bb3804622792538c8b0e05d13a0d977a8c5c02dc1c07d9",
+    +     "tests/media-manifest-relocation.test.ts": "d8078d90a0a2380da2a9309f8ddcd25ba861e0c4af3a434b1f02fef428e4f1a3",
+     @@
+          "tests/walk-receipt.test.ts": "26b80f067eb1d8ba8513cd3a193e20a98b780c7e91b780f3739d3163190ee3af",
+          "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
+          "tests/analytics-config-contracts.test.ts": "158cf30c079545b510c05995884c88a3bf218d92cb40edc7b08fa7ca7b7115c5",
+    --    "tests/batch-scripts.test.ts": "735b2cf65b1e6ec63127b7a0b295af022f2baa0d32065553218a6f3b1cc7c5a4",
+    --    "tests/batch-size-fit.test.ts": "7dc6a30cc886edf40b2ad9dd19b52f6370099d00ea3b4133171b96f4c40a359c",
+     -    "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
+     -    "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+     -    "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+          "tests/apply-change-proof.test.ts": "f9f481a92445346f92cac13613c00087b23cc88ce8ec8d36aded8a27bd479824",
+          "tests/apply-change-routes.test.ts": "a4d1a9c53e52559adf1494d5e178cbb9d22aeeab6b611e964550f99309d0576e",
+          "tests/batch-assignment-staging.test.ts": "0576c82e39998d4cd688d5538ff8df992d6d7b16951e14b4bae3fb8606a19905",
+    -     "tests/batch-lane-fixtures.test.ts": "4126489175da79a2a483cad05e4f36447cfda1e553048c1b3796ced814d741e8",
+    -+    "tests/batch-scripts.test.ts": "735b2cf65b1e6ec63127b7a0b295af022f2baa0d32065553218a6f3b1cc7c5a4",
+    -     "tests/browser-path-policy.test.ts": "646f9fc61c7ea75ef8566789b44642980050303c3b8b45e36b374bef09468029",
+    +@@
+          "tests/browser-policy-hooks.test.ts": "6500e0a8721fb180466b519db9eedc16f9d547e2538eb30c81ab18555196f2d7",
+          "tests/browser-policy.test.ts": "8207f53d933e798b5f0b2329f77a8f774643582ebbcc138025ef050e46d51581",
+          "tests/business-write-process.test.ts": "3965ca23d00b39fa734b9262243f5a128588d1d46632116e49011dbf2cfd86bf",
+    +-    "tests/composition-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    +-    "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+    +-    "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+    +-    "tests/context7-connector.test.ts": "fe3bd4cf36d64ee5c82867211999a2c6016ad830562b07c3ae28dec267dd1078",
+    +-    "tests/docs-identity-proof.test.ts": "75542652809e6bc11245b2b7af629363a830601902aafedb2567c745688919aa",
+     +    "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
+     +    "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+     +    "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+    -     "tests/hook-state.test.ts": "75a1f27348c675e3a19854bc9201d32f7eddce428fd1de6b98eef15ee0148857",
+    -+    "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
+    +     "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
+          "tests/inject-context.test.ts": "ba68dd55d413d8a4f6721361958eddb2929c7df2b0f1b7259b7a7b1918faa31e",
+          "tests/pretool-bash-lease.test.ts": "a9bffff664e5243af484fc70ac86e04c7bc60b6de7d3bc7bc5a799d4a3d8b7ed",
+          "tests/rule-pipeline-order.test.ts": "a7a64e4287a744d3e53d8f9eaff49e492ccade2fa938e94815aed0abc5484982",
+    --    "tests/validation-profile.test.ts": "3b5afcb0fe424b1ec4bcf1bdea3e224873ff87e690c91a7b18109054190a57e0",
+    --    "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+    -+    "tests/skill-effort-pins.test.ts": "761abaa9e888b93cfb0b0f589625e9aa5423fd453b033a275ee54b989e1c5f72",
+    +     "tests/skill-effort-pins.test.ts": "761abaa9e888b93cfb0b0f589625e9aa5423fd453b033a275ee54b989e1c5f72",
+    +-    "tests/skill-registry.test.ts": "1b9983171df45a447e5a2813870e2aa8e5f09d4b0aeaefa17ff97cd86a5851b0",
+    +-    "tests/template-shared-source.test.ts": "ac9875d008787a5de65859d23609e359231ec31dde75daa148d65573ec7f8072",
+          "tests/validate-deploy-accounts.test.ts": "0f6a25fa9b203a279f87fb78a156abf0da7b61129738c9206e940ea22e84f9ac",
+    -     "tests/validate-handoff-schema.test.ts": "9375d86979b6d9f9a12d5a4ac10d065460bb477ab43f784c9c3358f0370b29fe",
+    --    "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
+    +-    "tests/validate-handoff-schema.test.ts": "d6e4c384c0c3118773dd37dddd30f55bd375871726b604281f9d79f4ce20bae0",
+          "tests/validate-partner-identity.test.ts": "a438c3e23f5854709c79cbaa61c0edf07d7ec725699813399234e172720ddd93",
+    --    "tests/skill-effort-pins.test.ts": "761abaa9e888b93cfb0b0f589625e9aa5423fd453b033a275ee54b989e1c5f72",
+          "tests/validate-yaml-frontmatter.test.ts": "5d2aa3e1dccca4d4e98ecc07e2b4f7676ce6839ba0b814140eecc0eb69323eab",
+    -+    "tests/validation-profile.test.ts": "3b5afcb0fe424b1ec4bcf1bdea3e224873ff87e690c91a7b18109054190a57e0",
+    -+    "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+    +     "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+    +     "tests/batch-lane-fixtures.test.ts": "e399216b032c72afc95294d773afe959b0df904a5cd04ccfbff886bc41cedbae",
+    +     "tests/batch-scripts.test.ts": "8ad40cea22744169010cfec72ba659d96783d19156572590fb467d39fb04f448",
+    +-    "tests/batch-size-fit.test.ts": "9367286361e0897a21afc299d0f477ec65dd2a62eb5b6275878a58d5ec118c71",
+    ++    "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+    ++    "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+    ++    "tests/context7-connector.test.ts": "fe3bd4cf36d64ee5c82867211999a2c6016ad830562b07c3ae28dec267dd1078",
+    ++    "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+    ++    "tests/dispatch-outcome.test.ts": "15c4178a2a015459b7b410b114444e59748eb1418aa66143f0c1d108eafc5e9a",
+    ++    "tests/docs-identity-proof.test.ts": "75542652809e6bc11245b2b7af629363a830601902aafedb2567c745688919aa",
+    ++    "tests/gate-repairs-adapter.test.ts": "f9d64b687eb445fcbe5039f44667137f3b5b874d30e1fcb11af4cee362722b37",
+    +     "tests/hook-state.test.ts": "cbe629962765b78b1a8a35c09767682ce3f480468b3af9f0f6ab2503b5653c75",
+    ++    "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+    ++    "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde",
+    ++    "tests/log-facts-contract.test.ts": "bacc46966066f25715ec48fdc1a235c033359c8006d9f7a933d5361e735149fe",
+    ++    "tests/log-facts.test.ts": "e981166bdca7f7af8584b8a4f13c164aeeb7296792d2240441ff1cb72adc9649",
+    +     "tests/phase-advance-replays.test.ts": "cef03c98d111024735ca0f7f6e7a9739f833b16adcfc01414485640e35bc18cf",
+    +     "tests/posttool-read.test.ts": "2b70723ef1f6b55cc130dbc6ed5b3498883496c970841819c10144b90624e5c2",
+    +     "tests/session-lease-replay.test.ts": "eb74dd064e18d6da1b5206dc79215faa01e02fc905b4a9333317c97cdb65c38a",
+    ++    "tests/skill-registry.test.ts": "1b9983171df45a447e5a2813870e2aa8e5f09d4b0aeaefa17ff97cd86a5851b0",
+    ++    "tests/template-shared-source.test.ts": "ac9875d008787a5de65859d23609e359231ec31dde75daa148d65573ec7f8072",
+    ++    "tests/validate-handoff-schema.test.ts": "d6e4c384c0c3118773dd37dddd30f55bd375871726b604281f9d79f4ce20bae0",
+    ++    "tests/validate-log-route.test.ts": "facf0d9f580a49a8ea365b4bbda224c4c052871ccedd1e75ae0f475943fa21d2",
+    +     "tests/validate-phase-sequence.test.ts": "d35c6ef72d719b6a4b62a84b408cd3743805d9f9ee9385fcb125867b1858b2a3",
+    +     "tests/validation-profile.test.ts": "382dc8bfd0cd6b905fac00c166f54ce29364bbc9fd925033e057779efad8c561",
+    +-    "tests/log-facts-contract.test.ts": "bacc46966066f25715ec48fdc1a235c033359c8006d9f7a933d5361e735149fe",
+    +-    "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+    +-    "tests/log-facts.test.ts": "e981166bdca7f7af8584b8a4f13c164aeeb7296792d2240441ff1cb72adc9649",
+    +-    "tests/validate-log-route.test.ts": "facf0d9f580a49a8ea365b4bbda224c4c052871ccedd1e75ae0f475943fa21d2",
+    +-    "tests/dispatch-outcome.test.ts": "15c4178a2a015459b7b410b114444e59748eb1418aa66143f0c1d108eafc5e9a",
+    +-    "tests/gate-repairs-adapter.test.ts": "f9d64b687eb445fcbe5039f44667137f3b5b874d30e1fcb11af4cee362722b37",
+     +    "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
+    -+    "tests/batch-size-fit.test.ts": "a3f6003662b3785d63aa044bf6860db62a14a122b508f3733433eb96ba8a63f1",
+    ++    "tests/composition-authority-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    ++    "tests/batch-size-fit.test.ts": "8965f82487679273dc85e1bccb671cf927e1330f6847e302635c13e5d53d5e19",
+     +    "tests/composition-spine.test.ts": "b79c8d773e19a831c23a543c7586d2e3a40e96e0c23fbfe783385e7d6981c3e7",
+          "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
+          "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
+    @@ .claude/hooks/checksums.json
+          "validation/validate-partner-identity.ts": "199844517b0ec722b4e54c02aea803b4cd0d1e56eddc386f23a94e0ae425abd1",
+     +    "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+          "validation/validate-yaml-frontmatter.ts": "36097c3b6317680f5ed302be72ff15ba65a2cbc6ad28f6c3881f694a82fce185",
+    -     "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd"
+    +     "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+    +     "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
+    +-    "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd",
+    +-    "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde"
+    ++    "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd"
+        }
+    +-}
+    ++}
+    + \ No newline at end of file
+     
+      ## .claude/hooks/tests/batch-size-fit.test.ts ##
+     @@ .claude/hooks/tests/batch-size-fit.test.ts: function workerUnits(worker: string): string[] {
+12:  9f047d67d = 12:  980569719 Trailer: Test-Change for batch-size-fit.test.ts fixture repair
+13:  40851c0bd = 13:  81aea1368 test: reproduce F1 missing assigned writer artifacts
+14:  6b1dba07f = 14:  31eb6c7dd fix: require writer artifacts before assignment dispatch (F1)
+15:  b73fe2f89 = 15:  df115b3fe test: reproduce F2 explicit SECONDARY assignment conflicts
+16:  c5e0c2109 = 16:  1d599f439 fix: reject conflicting SECONDARY assignments (F2)
+17:  7a38d282f = 17:  ea1cd59a7 F4: add stage-0 writer run to composition-spine recorder
+18:  faacd8636 = 18:  ea1921bbc F4: record real write-content run; planner + composer consume writer output
+19:  028bb7284 = 19:  99d86bda6 test(family-membership): reader-consistency proof across real reader boundaries (F3)
+20:  359a44871 ! 20:  e626c11a7 chore: regenerate checksums after F3/F4 test additions
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-07T20:21:58.839Z",
+    -+  "_generated": "2026-10-07T20:22:01.950Z",
+    +-  "_generated": "2026-10-08T00:03:00.181Z",
+    ++  "_generated": "2026-10-08T00:03:03.571Z",
+        "_version": "1.0.0",
+        "files": {
+          "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+     @@
+    -     "tests/write-lane-reachability.test.ts": "5b654c7e202ebd29e3e11c060c0cd096490b2e203b947e402e5e58ac3a9f6de3",
+          "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
+    -     "tests/batch-size-fit.test.ts": "a3f6003662b3785d63aa044bf6860db62a14a122b508f3733433eb96ba8a63f1",
+    +     "tests/composition-authority-spine.test.ts": "c563e84a5358a9eb6773dbaa7957faddc4fc9fe0202e40eb19601e79e1925d85",
+    +     "tests/batch-size-fit.test.ts": "8965f82487679273dc85e1bccb671cf927e1330f6847e302635c13e5d53d5e19",
+     -    "tests/composition-spine.test.ts": "b79c8d773e19a831c23a543c7586d2e3a40e96e0c23fbfe783385e7d6981c3e7",
+     +    "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
+     +    "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
+21:  cf46dbd7a = 21:  44d46a6f3 test(family-membership): extend reader-consistency proof to batching/assembly/architecture outputs (F3)
+22:  b6b88a900 ! 22:  d2857feac chore: regenerate checksums after F3 round-2 test additions
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-07T20:22:01.950Z",
+    -+  "_generated": "2026-10-07T20:22:09.161Z",
+    +-  "_generated": "2026-10-08T00:03:03.571Z",
+    ++  "_generated": "2026-10-08T00:03:07.055Z",
+        "_version": "1.0.0",
+        "files": {
+          "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
+     @@
+    -     "tests/fixtures/context-acceptance/scratch-hook.ts": "9a0e63292d7195b10a68f5f8b1346b72618bd0e353382662f424cbe409b81465",
+    -     "tests/fixtures/size-fit/size-fit-copy.ts": "7c2b02667d5ea7699b4b0e9c85ac8ab2f09837568333778cb429cb3aed70ca3e",
+          "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
+    +     "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/inner-content-styles.ts": "c8c1e07f94357c89eedf636a7e6482f3efdeeadbf58bf6af2a3bc52844fcb08d",
+    +     "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/markdown.ts": "60a503e109ed3dcf9757c024841d4f86b99f43339ef28058ff67b3e1d1974e4b",
+     +    "tests/fixtures/reader-consistency/project/src/data/service/_registry.ts": "2029913ec326f8dfe5d6f4124f3cbbe7bffae1e2aa3f82cd01e5098fca42462e",
+          "tests/fork-scratch.test.ts": "710d2daa0f29b571fe358a8dd38f8c5b633bb49442bac1a68f6440cbf6e9af45",
+          "tests/frontmatter-fence-closure.test.ts": "7d3b23d49fdce79a98bbb3a86b5dfa1d303de899c7592fc453994a269130bedc",
+    -     "tests/gate-repairs-adapter.test.ts": "27ff597a9e99ef3150aa15d801c6e54a03d77031bc1459888caee6150d707f92",
+    +     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
+     @@
+          "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
+          "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
+23:  cc4579f58 = 23:  c8b7f7954 fix: type writer-manifest binding in extractor (lint noImplicitAnyLet, F5)

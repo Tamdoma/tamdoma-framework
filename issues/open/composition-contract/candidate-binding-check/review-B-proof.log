@@ -1,0 +1,11 @@
+{"name":"F1 form missing submit label and action","findings":[]}
+{"name":"F1 non-route CTA target","findings":[]}
+{"name":"F1 source prose used as href","findings":[]}
+{"name":"F2 reversed steps","findings":[]}
+{"name":"F2 price inventory","relations":[{"kind":"price-of","from":"prices#table-row-2","to":"prices#table-row-3"}]}
+{"name":"F2 crossed price rows","findings":[]}
+{"name":"F5 wrong scalar types","findings":[]}
+{"name":"F6 missing media","findings":[]}
+{"name":"F3 duplicate source consumers without shared_with","status":0,"stdout":"","stderr":""}
+{"name":"F4 stale identity conceals detail orphan","status":0,"stdout":"","stderr":""}
+{"name":"F5 CLI wrong stats type","status":0,"stdout":"","stderr":""}

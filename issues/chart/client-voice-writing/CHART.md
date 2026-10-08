@@ -21,6 +21,21 @@ None.
 ## Fog
 None.
 
+## Writing chain spine
+
+Spine command: `bun run hooks:selftest` (destination blocking check `selftest`). The spine test is `.claude/hooks/tests/client-voice-spine.test.ts`. The first stage-owning leaf to merge creates it. The blocking spine runs only stages whose owners have merged, chained on real or replayed output, and reports each unmerged stage as blocked, never passed. Stand-ins for unmerged stages run only in a separate diagnostic run that never counts as proof. Each stage owner puts its stage in the blocking spine and deletes the diagnostic stand-in it replaces. The spine is complete when all six stages run with no stand-in.
+
+| Stage | Owner leaves | Kind | Output consumed next |
+|---|---|---|---|
+| 1 research write gate | business-output-authority | script, real | business path write allowed or refused |
+| 2 research | voc-research-step (default), local-area-facts (local) | model, replayed | `voc/research.md`, `facts/local.md` |
+| 3 prep | website-writing-brief (voice whole, `source_paths`), voc-research-step (research in `source_paths`, empty stop), local-area-facts (`inputs.area_facts[]`), selected-page-rewrite (subset, provenance) | model replayed, scripts real | unit specs, batch handoffs |
+| 4 write | website-, landing-, pitch-, satellite-writing-brief | model, replayed | pages |
+| 5 review | copy-review-step | model, replayed | edited pages, edit log |
+| 6 verify | copy-gates-cleanup | leaked-label and render-ready script real, test-verify run replayed | content-writing-verify result |
+
+Rule owners: each lane's writer brief (leaves website-, landing-, pitch-, satellite-writing-brief) is the one definition of voice, truth and page job. The review step (copy-review-step) reads that brief as its lens and keeps no second copy. The leaked-label list is owned by copy-gates-cleanup in content-writing-verify.
+
 ## Off route
 - Tamdoma/tamdoma-framework#188: satellite drip cadence lacks inputs, reads the wrong config filename and emits template ideas. Functional breakage, not over-constraint (A,B,C).
 - #187 R27: Astro config `.cjs` import and Cloudflare account record. Build and deploy, not writing (A,B,C).
@@ -28,3 +43,5 @@ None.
 
 Handoff review 2026-10-07, operator verbatim: "1 - no, not yet. Only when akrogon merges its per issue/epic model choosing feature, which is still in charting mode | 2a |". Waits on akrogon chart `leaf-seat-override` (/home/ivan/Work/infra/akrogon/issues/chart/leaf-seat-override). At resume, recheck forks/handoff-tests.md F2: its worker-model fork lets claude subagents follow their seat model, which removes the reason given for `claude -p` child runs.
 Held 2026-10-07
+Leaf review 2026-10-07: [B](slots/leaf-review-B.md) F1-F7 and [C](slots/leaf-review-C.md) F1-F9 applied, none held. Operator 2026-10-07: "you can hand it off and park it?". Parked at issues/parked/client-voice-writing until akrogon `leaf-seat-override` merges, then recheck forks/handoff-tests.md F2 and run `akrogon unpark client-voice-writing`.
+Handed off 2026-10-07

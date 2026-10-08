@@ -1,0 +1,11 @@
+actual Astro build: file-base
+origin={"site":"https://example.com","base":"/docs","format":"file","trailing_slash":"never","built_root":"/tmp/akrogon-1000/verifier-function-re-05fb5c36ba99/review-B-astro-8dwg3ld6/file-base/dist/","build_id":"822755d146dabebcc3ad22be3e97a728ba8289b774f843d0068e2da0735d79b0","built_at":"2026-10-08T02:40:15.882Z","routes":["","x"]}
+
+files=['index.html', 'x.html']
+locs=['https://example.com/docs/', 'https://example.com/docs/x']
+exit=1
+sitemap-shape: 4 findings
+SITEMAP_MISSING_ROUTE:/
+SITEMAP_MISSING_ROUTE:/x
+SITEMAP_EXTRA_ROUTE:/docs
+SITEMAP_EXTRA_ROUTE:/docs/x

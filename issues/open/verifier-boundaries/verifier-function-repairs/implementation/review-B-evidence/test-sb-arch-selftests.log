@@ -1,0 +1,24 @@
+command=bun run test:sb-arch-selftests
+exit=0
+test:sb-arch-markdown-fields | [PASS] markdown field fixtures verified
+test:sb-arch-head-slot       | [PASS] layout head slot fixtures verified
+test:sb-arch-motion-mount    | [PASS] motion mount fixtures verified
+test:sb-scan-helpers         | bun test v1.4.2 (744846f84)
+$ bun run --sequential --no-exit-on-error test:sb-arch-markdown-fields test:sb-arch-head-slot test:sb-arch-motion-mount test:sb-scan-helpers
+test:sb-arch-markdown-fields | Done in 69ms
+test:sb-arch-head-slot       | Done in 70ms
+test:sb-arch-motion-mount    | Done in 66ms
+test:sb-scan-helpers         | 
+test:sb-scan-helpers         | .claude/skills/dev-build-astro/test/scan-helpers-check5.test.js:
+test:sb-scan-helpers         | (pass) findLiteralTextContent copy scan > ignores prose inside script bodies [0.18ms]
+test:sb-scan-helpers         | (pass) findLiteralTextContent copy scan > ignores prose inside style bodies [0.02ms]
+test:sb-scan-helpers         | (pass) findLiteralTextContent copy scan > ignores sentences inside HTML comments
+test:sb-scan-helpers         | (pass) findLiteralTextContent copy scan > still flags literal paragraph text [0.03ms]
+test:sb-scan-helpers         | (pass) checkLiteralTextInPages strict handling > returns ok:true with isWarning under strict [0.29ms]
+test:sb-scan-helpers         | (pass) checkLiteralTextInPages strict handling > returns ok:true with isWarning without strict [0.06ms]
+test:sb-scan-helpers         | 
+test:sb-scan-helpers         |  6 pass
+test:sb-scan-helpers         |  0 fail
+test:sb-scan-helpers         |  11 expect() calls
+test:sb-scan-helpers         | Ran 6 tests across 1 file. [8.00ms]
+test:sb-scan-helpers         | Done in 12ms

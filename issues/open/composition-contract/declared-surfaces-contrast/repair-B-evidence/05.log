@@ -1,0 +1,9 @@
+$ bun .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts
+PASS shop-positive
+PASS shop-negative
+PASS functional cart URL disambiguation
+PASS functional checkout URL disambiguation
+PASS functional account URL disambiguation
+PASS functional shipping URL disambiguation
+PASS shop-negative produces no e-commerce components
+E-commerce coverage verification passed: 12 positive components, 0 negative components.

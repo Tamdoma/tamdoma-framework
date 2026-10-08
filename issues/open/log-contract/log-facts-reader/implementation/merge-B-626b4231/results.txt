@@ -1,0 +1,6 @@
+parity exit 0
+contracts exit 0
+test exit 0
+test_changed exit 0
+selftest exit 0
+verify exit 0
