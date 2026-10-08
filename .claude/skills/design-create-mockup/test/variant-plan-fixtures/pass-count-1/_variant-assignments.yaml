@@ -3,6 +3,7 @@ meta:
   business_type: "bakery"
   created: "2026-01-01"
   total_variants: 1
+  count_source: explicit
 
 client_direction: "explore freely"
 
@@ -14,6 +15,7 @@ industry_frame:
 variants:
   - id: variant-01
     slug: warm-grid
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-1/briefs/variant-01-brief.md
     path: variant-01-warm-grid.html
     section_ids: [hero, menu, visit]

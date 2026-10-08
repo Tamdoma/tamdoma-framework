@@ -1,10 +1,13 @@
 #!/usr/bin/env bun
 // Purpose: gate a variant plan directory (_variant-assignments.yaml + manifest.yaml) on the locked function-only contract.
-// Halt codes: VARIANT_PLAN_COUNT, VARIANT_PLAN_UNIT_KEY, VARIANT_PLAN_MISSING_BRIEF, VARIANT_PLAN_EMPTY_BRIEF,
-//   VARIANT_PLAN_DANGLING_PATH, VARIANT_PLAN_EMPTY_SECTIONS, VARIANT_PLAN_UNKNOWN_REQUIREMENT,
+// Halt codes: VARIANT_PLAN_COUNT, VARIANT_PLAN_COUNT_SOURCE, VARIANT_PLAN_UNIT_KEY,
+//   VARIANT_PLAN_MISSING_BRIEF, VARIANT_PLAN_EMPTY_BRIEF, VARIANT_PLAN_DANGLING_PATH,
+//   VARIANT_PLAN_EMPTY_SECTIONS, VARIANT_PLAN_UNKNOWN_REQUIREMENT,
 //   VARIANT_PLAN_MISSING_REQUIREMENT, VARIANT_PLAN_LANDING_FIELD, VARIANT_PLAN_LANDING_COPY,
-//   VARIANT_PLAN_LANDING_CONTENT, VARIANT_PLAN_LANDING_FORBIDDEN, VARIANT_PLAN_IO.
+//   VARIANT_PLAN_LANDING_CONTENT, VARIANT_PLAN_LANDING_FORBIDDEN, VARIANT_PLAN_SUPPLIED_SOURCE,
+//   VARIANT_PLAN_SUPPLIED_VERBATIM, VARIANT_PLAN_IO.
 // Fixtures: --self-test runs the pass/fail table under ../test/variant-plan-fixtures/.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,6 +47,10 @@ function isReadableFile(p: string): boolean {
   } catch {
     return false;
   }
+}
+
+function sha256File(p: string): string {
+  return createHash('sha256').update(readFileSync(p)).digest('hex');
 }
 
 function halt(code: string, detail: string): number {
@@ -95,6 +102,17 @@ function verifyPlan(dir: string): number {
     return halt('VARIANT_PLAN_COUNT', `variants/units mismatch: ${variants.length} variants, ${units.length} units`);
   }
 
+  const meta: unknown = child(assignments, 'meta');
+  const totalVariants: unknown = child(meta, 'total_variants');
+  if (typeof totalVariants !== 'number' || !Number.isInteger(totalVariants) || totalVariants !== variants.length) {
+    return halt('VARIANT_PLAN_COUNT', `meta.total_variants: expected ${variants.length}, got ${String(totalVariants)}`);
+  }
+
+  const countSource: unknown = child(meta, 'count_source');
+  if (countSource !== 'explicit' && countSource !== 'default') {
+    return halt('VARIANT_PLAN_COUNT_SOURCE', `meta.count_source: ${String(countSource)}`);
+  }
+
   for (const unit of units) {
     const id: string = String(child(unit, 'unit_id') ?? '<unknown>');
     for (const key of UNIT_KEYS) {
@@ -110,6 +128,32 @@ function verifyPlan(dir: string): number {
     }
     if (readFileSync(resolveRepoPath(briefPath), 'utf8').trim().length === 0) {
       return halt('VARIANT_PLAN_EMPTY_BRIEF', `${id}: ${briefPath}`);
+    }
+  }
+
+  for (const variant of variants) {
+    const id: string = String(child(variant, 'id') ?? '<unknown>');
+    const provenance: unknown = child(variant, 'provenance');
+    if (provenance !== 'generated' && provenance !== 'supplied') {
+      return halt('VARIANT_PLAN_SUPPLIED_SOURCE', `${id}.provenance: ${String(provenance)}`);
+    }
+    if (provenance !== 'supplied') continue;
+    const suppliedSource: unknown = child(variant, 'supplied_source');
+    const sourcePath: unknown = child(suppliedSource, 'path');
+    const sourceError: string | null = pathError(sourcePath, `${id}.supplied_source.path`, false);
+    if (sourceError !== null) return halt('VARIANT_PLAN_SUPPLIED_SOURCE', sourceError);
+    const recorded: unknown = child(suppliedSource, 'sha256');
+    if (typeof recorded !== 'string' || !/^[0-9a-f]{64}$/.test(recorded)) {
+      return halt('VARIANT_PLAN_SUPPLIED_SOURCE', `${id}.supplied_source.sha256: ${String(recorded)}`);
+    }
+    const resolvedSource: string = resolveRepoPath(sourcePath as string);
+    const digest: string = sha256File(resolvedSource);
+    if (digest !== recorded) {
+      return halt('VARIANT_PLAN_SUPPLIED_SOURCE', `${id}.supplied_source.sha256: recorded ${recorded} != file ${digest}`);
+    }
+    const briefBytes: Buffer = readFileSync(resolveRepoPath(child(variant, 'brief_path') as string));
+    if (!briefBytes.includes(readFileSync(resolvedSource))) {
+      return halt('VARIANT_PLAN_SUPPLIED_VERBATIM', `${id}: brief lacks ${String(sourcePath)} bytes verbatim`);
     }
   }
 
@@ -244,7 +288,12 @@ const SELF_TEST_CASES: VariantPlanCase[] = [
   { name: 'fail-landing-empty-field', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_FIELD' },
   { name: 'fail-landing-unreadable-copy', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_COPY' },
   { name: 'fail-landing-missing-copy', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_CONTENT' },
-  { name: 'fail-landing-forbidden-variants', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_FORBIDDEN' }
+  { name: 'fail-landing-forbidden-variants', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_FORBIDDEN' },
+  { name: 'fail-count-source-missing', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_COUNT_SOURCE' },
+  { name: 'fail-total-mismatch', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_COUNT' },
+  { name: 'pass-supplied-brief', expectedStatus: 0 },
+  { name: 'fail-supplied-hash-mismatch', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_SUPPLIED_SOURCE' },
+  { name: 'fail-supplied-not-verbatim', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_SUPPLIED_VERBATIM' }
 ];
 
 export function selfTest(cases: readonly VariantPlanCase[] = SELF_TEST_CASES): number {

@@ -3,6 +3,7 @@ meta:
   business_type: "bakery"
   created: "2026-01-01"
   total_variants: 3
+  count_source: explicit
   landing: true
 
 client_direction: "explore freely"
@@ -15,18 +16,21 @@ industry_frame:
 variants:
   - id: variant-01
     slug: warm-grid
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-unreadable-copy/briefs/variant-01-brief.md
     path: variant-01-warm-grid.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-02
     slug: photo-led
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-unreadable-copy/briefs/variant-02-brief.md
     path: variant-02-photo-led.html
     section_ids: [gallery, hero, order]
     requirement_ids: []
   - id: variant-03
     slug: minimal-type
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-unreadable-copy/briefs/variant-03-brief.md
     path: variant-03-minimal-type.html
     section_ids: [intro, menu, contact]

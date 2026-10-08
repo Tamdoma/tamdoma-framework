@@ -1,0 +1,15 @@
+blueprint: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-supplied-hash-mismatch/blueprint.yaml
+output_dir: /.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-supplied-hash-mismatch/mockups
+skill: design-create-mockup
+status: in_progress
+units:
+  - unit_id: variant-01
+    unit_type: variant
+    path: variant-01-warm-grid.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-supplied-hash-mismatch/briefs/variant-01-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-supplied-hash-mismatch/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-supplied-hash-mismatch/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending

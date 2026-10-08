@@ -3,6 +3,7 @@ meta:
   business_type: "bakery"
   created: "2026-01-01"
   total_variants: 3
+  count_source: explicit
 
 client_direction: "Must keep the order-online CTA above the fold. Prefer warm tones."
 
@@ -18,18 +19,21 @@ industry_frame:
 variants:
   - id: variant-01
     slug: warm-grid
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-missing-brief/briefs/variant-01-brief.md
     path: variant-01-warm-grid.html
     section_ids: [hero, menu, visit]
     requirement_ids: ["req-1"]
   - id: variant-02
     slug: photo-led
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/with-direction/briefs/variant-02-brief.md
     path: variant-02-photo-led.html
     section_ids: [gallery, hero, order]
     requirement_ids: ["req-1"]
   - id: variant-03
     slug: minimal-type
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/with-direction/briefs/variant-03-brief.md
     path: variant-03-minimal-type.html
     section_ids: [intro, menu, contact]
