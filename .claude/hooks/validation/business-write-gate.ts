@@ -2,7 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { formatInvalidSelection, getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { PhaseActorResult, PhaseActorResolution } from '../infrastructure/phase-actor';
+import { matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
 import { businessDir, normalizeRepoRelative, repoRoot, rootSpecDir } from '../infrastructure/paths';
+import type { ProducesEntry } from '../types/contracts';
 export type BusinessRealPathStatus = 'outside-root' | 'inside-root' | 'inside-from-client' | 'rejected';
 export interface BusinessRealPathResult {
   status: BusinessRealPathStatus;
@@ -17,8 +19,10 @@ export interface DecideBusinessWriteInput {
   operation: 'Write' | 'Edit';
   targetExists?: boolean;
   content?: string | null;
+  agentId: string | null;
 }
-export type DecideBusinessWriteResult = { allowed: true; reason: 'not-business' | 'info-gathering' | 'project-init-blank' | 'project-init' } | { allowed: false; type: 'user-phase-write' | 'extension-selection-invalid'; message: string; phase: BusinessPhasePermission };
+export type DeclaredBusinessPathClass = 'declared' | 'invalid' | 'undeclared';
+export type DecideBusinessWriteResult = { allowed: true; reason: 'not-business' | 'declared-business-output' | 'info-gathering' | 'project-init-blank' | 'project-init' } | { allowed: false; type: 'user-phase-write' | 'extension-selection-invalid'; message: string; phase: BusinessPhasePermission };
 function slash(p: string): string {
   const bs: string = String.fromCharCode(92);
   return p.split(bs).join('/');
@@ -226,6 +230,17 @@ export function resolveBusinessRealPath(filePath: string): BusinessRealPathResul
   }
   return { status: 'inside-root', normalized: normalized, absolutePath: abs, realPath: real, reason: null };
 }
+export function classifyDeclaredBusinessPath(rawPath: string, produces: ProducesEntry[] | null): DeclaredBusinessPathClass {
+  const pr: BusinessRealPathResult = resolveBusinessRealPath(rawPath);
+  const businessRoot: string = path.posix.normalize(normalizeRepoRelative(businessDir()));
+  if (rawPath.endsWith('/') || pr.status !== 'inside-root' || pr.normalized === businessRoot) {
+    return 'invalid';
+  }
+  const declared: boolean = (produces ?? []).some(function (entry: ProducesEntry): boolean {
+    return entry.output_path_pattern !== undefined && path.posix.normalize(normalizeRepoRelative(entry.output_path_pattern)) === pr.normalized;
+  });
+  return declared ? 'declared' : 'undeclared';
+}
 export function resolveBusinessPhasePermission(): BusinessPhasePermission {
   const r: PhaseActorResolution = getCurrentPhaseActor();
   if (r.status === 'invalid-selection') {
@@ -284,6 +299,9 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
   if (pr.status === 'inside-from-client') {
     const msg2: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow writes to from-client. ' + suffix() + ' path=' + filePath;
     return { allowed: false, type: 'user-phase-write', message: msg2, phase: phase };
+  }
+  if (input.agentId !== null && input.agentId !== '' && matchDeclaredBusinessOutput(pr.normalized)) {
+    return { allowed: true, reason: 'declared-business-output' };
   }
   if (phase.status === 'info-gathering') {
     return { allowed: true, reason: 'info-gathering' };

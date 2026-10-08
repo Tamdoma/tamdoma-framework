@@ -140,8 +140,8 @@ function getBusinessExists(toolInput: ToolInput): boolean | undefined {
   }
   return undefined;
 }
-function resolveBusinessPathAccess(filePath: string, operation: 'Write' | 'Edit', targetExists: boolean | undefined, content: string | null): BusinessPathAccess {
-  const decision = decideBusinessWrite({ filePath: filePath, operation: operation, targetExists: targetExists, content: content });
+function resolveBusinessPathAccess(filePath: string, operation: 'Write' | 'Edit', targetExists: boolean | undefined, content: string | null, agentId: string | null): BusinessPathAccess {
+  const decision = decideBusinessWrite({ filePath: filePath, operation: operation, targetExists: targetExists, content: content, agentId: agentId });
   if (decision.allowed) {
     if (decision.reason === 'not-business') {
       return { status: 'not-business-path' };
@@ -333,7 +333,7 @@ function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Wr
   if (isOrchestratorOwnedPath(normalizedPath)) {
     return { allowed: true };
   }
-  const businessVerdict = applyBusinessPathAccess(filePath, resolveBusinessPathAccess(filePath, operation, targetExists, content));
+  const businessVerdict = applyBusinessPathAccess(filePath, resolveBusinessPathAccess(filePath, operation, targetExists, content, caller.agentId));
   if (businessVerdict.status === 'resolved') {
     return businessVerdict.result;
   }
