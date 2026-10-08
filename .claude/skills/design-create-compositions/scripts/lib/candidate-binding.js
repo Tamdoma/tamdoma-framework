@@ -495,17 +495,7 @@ function propsMisfit(spec, value) {
   if (spec.shape === 'object') {
     return !valueBlank(value) && (typeof value !== 'object' || Array.isArray(value));
   }
-  if (spec.tsType === 'number') {
-    if (typeof value === 'number') return false;
-    if (typeof value === 'string') return value.trim() === '' || Number.isNaN(Number(value));
-    return true;
-  }
-  if (spec.tsType === 'boolean') {
-    if (typeof value === 'boolean') return false;
-    if (typeof value === 'string') return value !== 'true' && value !== 'false';
-    return true;
-  }
-  if (spec.tsType === 'string') return value !== null && typeof value === 'object';
+  if (spec.tsType) return typeof value !== spec.tsType;
   return Array.isArray(value) && value.length > 0;
 }
 

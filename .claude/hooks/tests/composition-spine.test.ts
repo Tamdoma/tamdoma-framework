@@ -1048,7 +1048,7 @@ describe('stage 5: candidate-binding function check', () => {
     expect(hasFinding(findings, { rule: 'props-misfit', target: 'flag' })).toBe(true);
     const good: Binding = {
       consumer_id: 'panel', sources: [], component: 'Panel',
-      props: { count: { literal: 4 }, label: { literal: 'Weekend rate' }, flag: { literal: 'false' } },
+      props: { count: { literal: 4 }, label: { literal: 'Weekend rate' }, flag: { literal: false } },
       shown: [],
     };
     expect(checkBinding(good, buildInventory([]), misfitProps,
