@@ -32,6 +32,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { spawnSync } from 'child_process';
 import { load as loadYaml } from 'js-yaml';
 import { contextFromHandoff, parseLogFacts, readLogFacts, type LogFacts } from '../infrastructure/log-facts';
 import { resetState } from '../infrastructure/hook-state';
