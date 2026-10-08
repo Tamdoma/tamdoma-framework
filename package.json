@@ -112,7 +112,7 @@
     "test:satellite-anatomy": "bun test ./.claude/skills/arch-differentiate-satellite-anatomy/test/",
     "test:provider-discovery": "bun test ./.claude/skills/arch-discover-providers/test/",
     "test:entity-identity": "bun test ./.claude/skills/arch-define-entity/test/",
-    "test:satellite-content": "bun test ./.claude/skills/write-satellite-content/test/",
+    "test:satellite-content": "bun test --isolate ./.claude/skills/write-satellite-content/test/",
     "test:drip-cadence": "bun .claude/skills/write-satellite-publish-cadence/test/run-fixture.ts",
     "test:cadence-canned": "bun .claude/skills/write-satellite-publish-cadence/scripts/verify-canned-prompts.ts",
     "test:satellite-update-replay-fixtures": "bun test ./.claude/workflow/scripts/fixtures/satellite-update-replay/fixtures-verify.test.ts",
