@@ -129,6 +129,10 @@ Enrich each section payload with visual prop decisions from the approved mockup 
        Example: a four-card grid with four visible images -> one `images[]` entry per card slot
      - Section or category labels
        Example: visible label text such as `"Non-Surgical Lifting"` -> `props.categoryLabel = "Non-Surgical Lifting"`
+     - Eyebrow labels
+       Example: a small label above the hero heading -> the component's real label prop (`props.eyebrow = "..."` when the component declares `eyebrow`, otherwise the component's real label prop name, never an invented key)
+     - CTA literals
+       Example: a visible button label plus its target -> the component's real CTA props (`props.ctaText`, `props.ctaHref` or the component's actual names). When the mockup shows a CTA the component cannot carry, or the mockup and writer CTA disagree, report it in the section rationale as missing-or-conflicting and leave the props unfilled; never invent a label or target
      - Item display order when it differs from content-source order
        Example: Ultherapy -> Liquid Lift -> Sculptherapy -> `props.itemOrder = ["ultherapy", "liquid-lift", "sculptherapy"]`
      - Layout direction or alternation
@@ -142,7 +146,7 @@ Enrich each section payload with visual prop decisions from the approved mockup 
    - Attach extracted values as `props` and `images` on the section object
 3. If a section cannot be matched to a mockup section, leave it unenriched. Downstream content extraction falls back to content-derived values.
 
-**Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot.
+**Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot. A literal the mockup shows but no real prop can carry is reported as missing-or-conflicting in the section rationale, never invented or dropped silently.
 
 **Binding emission:** Every section emits a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`) even when `mockup_path` is absent — the `sources`/`props` mapping is still required and `shown` may be minimal then. `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`.
 
@@ -159,7 +163,7 @@ For each section using `component: "comp-section-service-area-grid"`, emit a `pr
 }
 ```
 
-`variant` is the page's own unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or incomplete.
+`variant` is the page's own unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or when `headline` or `subhead` is missing or empty; `eyebrow` is optional.
 
 The same Composition Structure rules that govern template compositions apply here: every composition ends on a non-conditional CTA (declared role `cta`), and each page declares at most one geo surface (role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`).
 
