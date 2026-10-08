@@ -39,7 +39,7 @@ import { CONSUMER_ROOT } from './lib/context-acceptance-consumer';
 
 const LEAF_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const RUNNER = path.join(LEAF_ROOT, '.claude', 'workflow', 'scripts', 'run-variant-count-proofs.ts');
-const CONSUMER = CONSUMER_ROOT;
+const CONSUMER = path.join(path.dirname(CONSUMER_ROOT), 'consumer-variant-count');
 const CLAWBACK_DIR = path.join(CONSUMER, '.claude', 'hook-captures');
 const STAGING_REL = '.temp/variant-count-proofs';
 const RECORDING_REL = '.claude/workflow/scripts/recordings/variant-count-proofs';

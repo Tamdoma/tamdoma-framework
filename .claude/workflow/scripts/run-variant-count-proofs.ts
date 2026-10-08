@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * RUN VARIANT-COUNT PROOFS - live proof runner for the variant-count-and-briefs
- * leaf (plan D8). Rebuilds the trusted consumer at .temp/proof-34b/consumer
- * from the leaf worktree HEAD, seeds a minimal design workspace, and records
+ * leaf (plan D8). Rebuilds the trusted consumer at
+ * .temp/proof-34b/consumer-variant-count from the leaf worktree HEAD, seeds a minimal design workspace, and records
  * three cases through launchSkillSession (skipPermissions:false ->
  * '--allowedTools Skill'):
  *
@@ -43,7 +43,10 @@ import { buildArgv, launchSkillSession, type SessionRecord, type SkillDispatchRe
 import { CONSUMER_ROOT, createAcceptanceConsumer } from './lib/context-acceptance-consumer';
 
 const LEAF_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-const CONSUMER = CONSUMER_ROOT;
+// Dedicated consumer beside the shared one: sibling lanes rebuild the shared
+// path without taking the flock, which wiped multi-session walks mid-run.
+// One-time operator trust for this path (proof 35a) precedes the first record.
+const CONSUMER = path.join(path.dirname(CONSUMER_ROOT), 'consumer-variant-count');
 const EVIDENCE_DEFAULT = path.join(LEAF_ROOT, '.temp', 'variant-count-proofs', 'evidence');
 const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
@@ -713,7 +716,7 @@ async function main(): Promise<void> {
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: LEAF_ROOT, encoding: 'utf8' }).trim();
 
   await waitConsumerIdle();
-  await createAcceptanceConsumer();
+  await createAcceptanceConsumer({ consumerRoot: CONSUMER });
   const cases: CaseName[] = caseArg === 'all' ? [...CASE_NAMES] : [caseArg as CaseName];
   let failures = 0;
 
