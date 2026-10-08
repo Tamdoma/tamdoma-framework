@@ -491,8 +491,8 @@ describe('criterion 7 wording: family review evidence for review_only units', ()
   });
 });
 
-describe('kind adapters: rendered-review requires a passing schema-valid site review', () => {
-  test('pass review completes; fail review is unresolved', () => {
+describe('kind adapters: rendered-review requires a schema-valid performed review', () => {
+  test('pass and negative judgments complete with their findings', () => {
     const dir = scenarioDir('rr');
     const reviewFile = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
     writeSiteReview(reviewFile, 'pass', sha('peer'));
@@ -514,8 +514,11 @@ describe('kind adapters: rendered-review requires a passing schema-valid site re
       unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
     });
     const log2 = writeLog(dir, 'test-rendered-satellite-batch', [
-      { unit_id: 'site-a', result: 'done', outputs: [reviewFile] },
+      { unit_id: 'site-a', result: 'done', outputs: [reviewFile], findings: ['peer similarity failed'] },
     ], 'run2.md');
-    expect(byId(evaluateAttempt(handoff2, log2), 'site-a').disposition).toBe('unresolved');
+    const negative = byId(evaluateAttempt(handoff2, log2), 'site-a');
+    expect(negative.disposition).toBe('complete');
+    expect(negative.evidence.findings).toEqual(['peer similarity failed']);
+    expect(unitStatus(dir, { unit_id: 'site-a' })).toBe('complete');
   });
 });
