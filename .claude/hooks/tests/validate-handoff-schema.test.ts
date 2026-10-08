@@ -4582,7 +4582,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-verify', entry: 'verify/content-extraction-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/content-writing-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/css-output-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
-  { skill: 'test-verify', entry: 'verify/finished-site-review', required: ['phase_handoff_path', 'previous_phase_handoff_path', 'dist_root'], optional: ['component_library_path', 'composition_maps_path', 'design_system_path', 'page_mockups_path', 'project_path'] },
+  { skill: 'test-verify', entry: 'verify/finished-site-review', required: ['phase_handoff_path', 'previous_phase_handoff_path', 'dist_root'], optional: ['component_library_path', 'composition_maps_path', 'design_system_path', 'page_mockups_path', 'project_path', 'writer_content_path'] },
   { skill: 'test-verify', entry: 'verify/image-coverage', required: ['phase_handoff_path'], optional: ['previous_phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/invariant-adherence', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/meta-content-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },

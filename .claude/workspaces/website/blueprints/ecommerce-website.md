@@ -196,6 +196,7 @@ phases:
       composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
       design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
       page_mockups_path: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
+      writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
     route: render
     repairs_with: dev-assemble-batch
   - name: seo-validation

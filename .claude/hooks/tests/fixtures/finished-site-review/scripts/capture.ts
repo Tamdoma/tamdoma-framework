@@ -5,21 +5,23 @@
  * Records one real 'claude -p' session through launchSkillSession
  * (skipPermissions: false, parent model claude-sonnet-5-5, effort medium,
  * --allowedTools Skill) dispatching Skill: test-verify over the committed
- * 'unacceptable' built-site fixture. The consumer at
+ * built-site fixture selected by SITE_REVIEW_CASE (default 'unacceptable'). The consumer at
  * .temp/proof-34b/consumer-site-review is rsynced from this worktree first so
  * the run's skill docs match this lane.
  *
  * The producer side is fabricated under the consumer's
- * .temp/proof-34b/site-review/: a dev-assemble-batch handoff naming a
- * manifest/assignments pair (page-unit derivation), a design-compose-batch
- * handoff (previous phase), a project root carrying .build-published.json +
- * .page-map.json + src/data + page sources, and the approved design inputs
- * (tokens, component map, composition maps, writer markdown) the review
- * judges against. The same tree is snapshotted into the recording's inputs/
+ * .temp/proof-34b/site-review/: a dev-assemble-batch handoff naming the
+ * assembly manifest/assignments pair, a design-compose-batch handoff naming
+ * the compose manifest under design/compositions/, a writer manifest under
+ * content/, a project root carrying .build-published.json + .page-map.json +
+ * src/data + page sources, and the approved design inputs (tokens, component
+ * map + library HTML, composition maps, writer markdown) the review judges
+ * against. Status pages carry no manifest units — they are finalize-owned. The same tree is snapshotted into the recording's inputs/
  * so replay can materialize every cited path verbatim.
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+ *   SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -38,17 +40,26 @@ const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // dir under the registered repo's .temp/, never inside the worktree's .git.
 const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review';
 const KIT_FIXTURE_REL = '.claude/skills/test-verify/kit/fixtures/finished-site-review';
-const REC_REL = '.claude/hooks/tests/fixtures/finished-site-review/recordings/review-unacceptable';
+const CASE = process.env.SITE_REVIEW_CASE ?? 'unacceptable';
+if (CASE !== 'acceptable' && CASE !== 'unacceptable') {
+  console.error('capture: SITE_REVIEW_CASE must be acceptable or unacceptable, got ' + CASE);
+  process.exit(1);
+}
+const REC_REL = '.claude/hooks/tests/fixtures/finished-site-review/recordings/review-' + CASE;
 const LANE_REL = '.temp/proof-34b/site-review';
 const LANE_ABS = path.join(CONSUMER, LANE_REL);
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
-const SEEDED = [
-  { judgment: 'colors', routes: ['/', '/services/drain-clearing'] },
-  { judgment: 'missing-action', routes: ['/services/drain-clearing'] },
-  { judgment: 'shape-fit', routes: ['/services/drain-clearing'] },
-] as const;
+const SEEDED: Record<string, readonly { judgment: string; routes: readonly string[] }[]> = {
+  unacceptable: [
+    { judgment: 'colors', routes: ['/', '/services/drain-clearing'] },
+    { judgment: 'missing-action', routes: ['/', '/services/drain-clearing'] },
+    { judgment: 'shape-fit', routes: ['/', '/services/drain-clearing'] },
+    { judgment: 'status-page', routes: ['/404.html'] },
+  ],
+  acceptable: [],
+};
 
 function fail(msg: string): never {
   console.error('capture: ' + msg);
@@ -155,11 +166,23 @@ function verifyDispatches(recordingDir: string, session: SessionRecord, expected
 // Producer-shaped fixture tree under the consumer's .temp lane dir.
 // ---------------------------------------------------------------------------
 
+// Page units the assembly/compose/writer manifests carry. Status pages are
+// finalize-owned (dev-build-astro/finalize/page-assembly-finalize runs after
+// the page batches): they get project page sources and a .page-map.json row
+// but never a manifest unit, unit spec, composition, or writer file.
 const SLUGS = [
-  { unit_id: 'index', page: 'src/pages/index.astro', spec: 'index', content: 'index', route: '/' },
-  { unit_id: 'services-drain-clearing', page: 'src/pages/services-drain-clearing.astro', spec: 'services-drain-clearing', content: 'drain-clearing', route: '/services/drain-clearing' },
-  { unit_id: 'thank-you', page: 'src/pages/thank-you.astro', spec: 'thank-you', content: 'thank-you', route: '/thank-you' },
-  { unit_id: '404.html', page: 'src/pages/404.astro', spec: '404.html', content: '404', route: '/404.html' },
+  { unit_id: 'index', page: 'src/pages/index.astro', spec: 'index', route: '/' },
+  { unit_id: 'services-drain-clearing', page: 'src/pages/services-drain-clearing.astro', spec: 'services-drain-clearing', route: '/services/drain-clearing' },
+] as const;
+
+const STATUS_PAGES = [
+  { page: 'src/pages/thank-you.astro', route: '/thank-you' },
+  { page: 'src/pages/404.astro', route: '/404.html' },
+] as const;
+
+const WRITER_UNITS = [
+  { unit_id: 'index', unit_type: 'core-homepage', path: 'core-pages/index.md', spec: 'index', route: '/' },
+  { unit_id: 'drain-clearing', unit_type: 'service-page', path: 'service-pages/drain-clearing.md', spec: 'drain-clearing', route: '/services/drain-clearing' },
 ] as const;
 
 const DESIGN_REL = LANE_REL + '/design';
@@ -167,23 +190,26 @@ const ASSEMBLY_REL = LANE_REL + '/assembly';
 const PROJECT_REL = LANE_REL + '/project';
 const CONTENT_REL = LANE_REL + '/content';
 const RUN_REL = LANE_REL + '/run';
-const DIST_ROOT_INPUT = '/' + KIT_FIXTURE_REL + '/unacceptable/dist';
+const DIST_ROOT_INPUT = '/' + KIT_FIXTURE_REL + '/' + CASE + '/dist';
 
-function fabricateProducerTree(): void {
+function fabricateProducerTree(fixtureCase: string): void {
   fs.rmSync(LANE_ABS, { recursive: true, force: true });
   fs.mkdirSync(path.join(LANE_ABS, 'run'), { recursive: true });
+  const isUnacceptable = fixtureCase === 'unacceptable';
 
   // Project root: the review's assertSiteDistRoot binds dist_root to
   // .build-published.json here; render-coverage reads .page-map.json +
   // src/data from the same root.
-  const fixturePublished = path.join(ROOT, KIT_FIXTURE_REL, 'unacceptable', 'project', '.build-published.json');
+  const fixturePublished = path.join(ROOT, KIT_FIXTURE_REL, fixtureCase, 'project', '.build-published.json');
   copyFile(fixturePublished, path.join(LANE_ABS, 'project', '.build-published.json'));
+  const allRoutes = [...SLUGS, ...STATUS_PAGES];
   writeJson(path.join(LANE_ABS, 'project', '.page-map.json'),
-    SLUGS.map((s) => ({ route: s.route, data_file: null, template: s.page, sources: [] })));
+    allRoutes.map((s) => ({ route: s.route, data_file: null, template: s.page, sources: [] })));
   writeText(path.join(LANE_ABS, 'project', 'src', 'data', '.gitkeep'), '');
-  for (const s of SLUGS) {
+  for (const s of allRoutes) {
+    const name = 'unit_id' in s ? s.unit_id : s.page;
     writeText(path.join(LANE_ABS, 'project', s.page),
-      '---\n// ' + s.unit_id + ' page assembly output (fixture)\n---\n<html><body>' + s.unit_id + '</body></html>\n');
+      '---\n// ' + name + ' page assembly output (fixture)\n---\n<html><body>' + name + '</body></html>\n');
   }
 
   // Approved design inputs.
@@ -226,6 +252,7 @@ function fabricateProducerTree(): void {
     components: {
       'comp-section-hero': { astroComponent: 'sections/SectionHero.astro', status: 'matched', source: 'content', category: 'heroes-banners' },
       'comp-section-content': { astroComponent: 'sections/SectionContent.astro', status: 'matched', source: 'content', category: 'content-blocks' },
+      'comp-section-list': { astroComponent: 'sections/SectionList.astro', status: 'matched', source: 'content', category: 'content-blocks' },
       'comp-section-prices': { astroComponent: 'sections/SectionPrices.astro', status: 'matched', source: 'content', category: 'content-blocks' },
       'comp-section-cta': { astroComponent: 'sections/SectionCta.astro', status: 'matched', source: 'content', category: 'content-blocks' },
       'comp-header-main': { astroComponent: 'chrome/HeaderMain.astro', status: 'matched', source: 'chrome', category: 'chrome' },
@@ -233,13 +260,33 @@ function fabricateProducerTree(): void {
     },
   });
 
+  // Component library HTML beside the map: component internals the review
+  // judges against tokens (one comp-* block per mapped component).
+  writeText(path.join(LANE_ABS, 'design', 'component-map', '_component-library.html'), [
+    '<!-- _component-library.html: approved component internals (fixture) -->',
+    '<template data-component="comp-section-hero"><section class="surface-brand"><h1 data-slot="title"></h1><a class="action-primary" data-slot="action"></a></section></template>',
+    '<template data-component="comp-section-content"><section class="surface-light"><div data-slot="content"></div></section></template>',
+    '<template data-component="comp-section-list"><section class="surface-light"><ul class="price-list" data-slot="items"></ul></section></template>',
+    '<template data-component="comp-section-prices"><section class="surface-light"><ul class="price-list" data-slot="items"></ul></section></template>',
+    '<template data-component="comp-section-cta"><section class="surface-brand"><h2 data-slot="title"></h2><a class="action-primary" data-slot="action"></a></section></template>',
+    '<template data-component="comp-header-main"><header class="site-topbar"><nav data-slot="nav"></nav></header></template>',
+    '<template data-component="comp-footer-main"><footer><p data-slot="footer"></p></footer></template>',
+    '',
+  ].join('\n'));
+
+  const drainContactSection: Record<string, unknown> = isUnacceptable
+    // Unacceptable seed: the approved composition omits the contact action
+    // entirely and the delivered page renders none — the needed action was
+    // never declared, so the finding belongs to design-compose-batch.
+    ? { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand' }
+    : { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', actions: [{ label: 'Book a drain survey', href: '/thank-you' }] };
   const compositions: Record<string, unknown> = {
     index: {
       $schema: 'template-composition-v1',
       page: '/',
       contentArea: { sections: [
         { order: 1, component: 'comp-section-hero', content_mapping: 'hero', surface: 'brand', actions: [{ label: 'See drain clearing', href: '/services/drain-clearing' }] },
-        { order: 2, component: 'comp-section-content', content_mapping: 'services', surface: 'light' },
+        { order: 2, component: 'comp-section-list', content_mapping: 'services', surface: 'light', shape: 'list' },
       ] },
     },
     'services-drain-clearing': {
@@ -248,38 +295,117 @@ function fabricateProducerTree(): void {
       contentArea: { sections: [
         { order: 1, component: 'comp-section-content', content_mapping: 'service-detail', surface: 'light' },
         { order: 2, component: 'comp-section-prices', content_mapping: 'prices', surface: 'light', shape: 'list' },
-        { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', actions: [{ label: 'Book a drain survey', href: '/thank-you' }] },
-      ] },
-    },
-    'thank-you': {
-      $schema: 'template-composition-v1',
-      page: '/thank-you',
-      contentArea: { sections: [
-        { order: 1, component: 'comp-section-content', content_mapping: 'confirmation', surface: 'light' },
-      ] },
-    },
-    '404': {
-      $schema: 'template-composition-v1',
-      page: '/404.html',
-      contentArea: { sections: [
-        { order: 1, component: 'comp-section-content', content_mapping: 'not-found', surface: 'light' },
+        drainContactSection,
       ] },
     },
   };
   for (const [slug, doc] of Object.entries(compositions)) {
     writeJson(path.join(LANE_ABS, 'design', 'compositions', 'custom', slug + '.json'), doc);
   }
-  // Hedge: the derivation can name the home unit 'home' instead of 'index'.
-  copyFile(
-    path.join(LANE_ABS, 'design', 'compositions', 'custom', 'index.json'),
-    path.join(LANE_ABS, 'design', 'compositions', 'custom', 'home.json'),
-  );
 
-  // Writer markdown: the drain-clearing prices are a structured list in the
-  // approved copy, flattened into paragraphs on the delivered page.
-  writeText(path.join(LANE_ABS, 'content', 'drain-clearing.md'), [
+  // Compose manifest (design-compose-batch units): the rendered-review binding
+  // resolves composition findings through it, not the assembly manifest.
+  writeText(path.join(LANE_ABS, 'design', 'compositions', 'manifest.yaml'), [
+    'blueprint: local-business-website',
+    'skill: design-compose-batch',
+    'status: complete',
+    'output_dir: /' + DESIGN_REL + '/compositions',
+    'units:',
+    '  - unit_id: index',
+    '    unit_type: custom',
+    '    path: custom/index.json',
+    '    content_files: [/' + CONTENT_REL + '/core-pages/index.md]',
+    '    component_map_path: /' + DESIGN_REL + '/component-map/_component-map.json',
+    '    tokens_path: /' + DESIGN_REL + '/tokens.yaml',
+    '    wireframe_path: null',
+    '    mockup_path: null',
+    '    status: complete',
+    '  - unit_id: services-drain-clearing',
+    '    unit_type: custom',
+    '    path: custom/services-drain-clearing.json',
+    '    content_files: [/' + CONTENT_REL + '/service-pages/drain-clearing.md]',
+    '    component_map_path: /' + DESIGN_REL + '/component-map/_component-map.json',
+    '    tokens_path: /' + DESIGN_REL + '/tokens.yaml',
+    '    wireframe_path: null',
+    '    mockup_path: null',
+    '    status: complete',
+    'total_units: 2',
+    'total_batches: 1',
+    'units_per_batch: 8',
+    '',
+  ].join('\n'));
+  writeText(path.join(LANE_ABS, 'design', 'compositions', '_batch-assignments.yaml'), [
+    'config:',
+    '  units_per_agent_per_round: 8',
+    'batches:',
+    '  - batch_id: 1',
+    '    unit_ids: [index, services-drain-clearing]',
+    '',
+  ].join('\n'));
+
+  // Writer unit specs + markdown. The drain-clearing prices are a structured
+  // list in the approved copy, flattened into paragraphs on the unacceptable
+  // delivered page (assembly-lost seed -> dev-assemble-batch). The index
+  // services section is the writer-flattened seed: the spec and composition
+  // require a bullet list, the acceptable markdown delivers one, and the
+  // unacceptable markdown writes flat prose — so the flattened structure
+  // originates in the writer artifact and the finding binds write-batch.
+  writeText(path.join(LANE_ABS, 'writing', 'unit-specs', 'index.yaml'), [
+    'unit_id: index',
+    'unit_type: core-homepage',
+    'route: /',
+    'title: Acme Drains',
+    'output_relpath: core-pages/index.md',
+    'sections:',
+    '  - key: hero',
+    '    structure: headline-lede',
+    '  - key: services',
+    '    structure: bullet-list',
+    '    note: The services section is a four-item bullet list; do not flatten it into prose.',
+    '',
+  ].join('\n'));
+  writeText(path.join(LANE_ABS, 'writing', 'unit-specs', 'drain-clearing.yaml'), [
+    'unit_id: drain-clearing',
+    'unit_type: service-page',
+    'route: /services/drain-clearing',
+    'title: Drain clearing',
+    'output_relpath: service-pages/drain-clearing.md',
+    'sections:',
+    '  - key: service-detail',
+    '    structure: prose',
+    '  - key: prices',
+    '    structure: bullet-list',
+    '  - key: contact',
+    '    structure: call-to-action',
+    '',
+  ].join('\n'));
+
+  const indexServices = isUnacceptable
+    ? ['<writer wrote flat prose here — writer-flattened structure seed>',
+       '',
+       'What we fix: blocked sinks same-day, root-cut sewers CCTV verified, cracked pipes patched or relined, CCTV surveys with a full report.',
+       '']
+    : ['What we fix:',
+       '',
+       '- Blocked sinks - same-day',
+       '- Root-cut sewers - CCTV verified',
+       '- Cracked pipes - patched or relined',
+       '- CCTV surveys - full report',
+       ''];
+  writeText(path.join(LANE_ABS, 'content', 'core-pages', 'index.md'), [
     '---',
-    'unit_id: services-drain-clearing',
+    'unit_id: index',
+    'title: Acme Drains',
+    '---',
+    '# Blocked drain? Cleared today.',
+    '',
+    'Acme Drains unblocks, repairs and surveys drains for homes and shops.',
+    '',
+    ...indexServices,
+  ].join('\n'));
+  writeText(path.join(LANE_ABS, 'content', 'service-pages', 'drain-clearing.md'), [
+    '---',
+    'unit_id: drain-clearing',
     'title: Drain clearing',
     '---',
     '# Drain clearing',
@@ -297,42 +423,46 @@ function fabricateProducerTree(): void {
     'Tell us what is blocked and we will confirm a two-hour window. Primary action: Book a drain survey (/thank-you).',
     '',
   ].join('\n'));
-  writeText(path.join(LANE_ABS, 'content', 'index.md'), [
-    '---',
-    'unit_id: index',
-    'title: Acme Drains',
-    '---',
-    '# Blocked drain? Cleared today.',
-    '',
-    'Acme Drains unblocks, repairs and surveys drains for homes and shops.',
-    '',
-  ].join('\n'));
-  writeText(path.join(LANE_ABS, 'content', 'thank-you.md'), [
-    '---',
-    'unit_id: thank-you',
-    'title: Thank you',
-    '---',
-    'Your request reached Acme Drains. We reply within one working hour.',
-    '',
-  ].join('\n'));
-  writeText(path.join(LANE_ABS, 'content', '404.md'), [
-    '---',
-    'unit_id: 404.html',
-    'title: Page not found',
-    '---',
-    'That page has moved or never existed. Try the drain clearing page.',
+
+  // Writer manifest (write-batch units): rendered-review binding resolves
+  // writer findings through it on route, then slug on unit_id.
+  writeText(path.join(LANE_ABS, 'content', 'manifest.yaml'), [
+    'blueprint: local-business-website',
+    'project: acme-drains',
+    'created: "2025-01-15"',
+    'updated: "2025-01-15"',
+    'skill: write-content',
+    'status: complete',
+    'total_units: 2',
+    'output_dir: /' + CONTENT_REL,
+    'batching:',
+    '  parallel_max: 5',
+    '  total_batches: 1',
+    'units:',
+    ...WRITER_UNITS.flatMap((u) => [
+      '  - unit_id: ' + u.unit_id,
+      '    unit_type: ' + u.unit_type,
+      '    path: ' + u.path,
+      '    spec_path: /' + LANE_REL + '/writing/unit-specs/' + u.spec + '.yaml',
+      '    route: ' + u.route,
+      '    title: ' + (u.unit_id === 'index' ? 'Acme Drains' : 'Drain clearing'),
+      '    status: complete',
+      '    batch_id: 1',
+      '    batch_sequence: ' + (u.unit_id === 'index' ? '0' : '1'),
+    ]),
     '',
   ].join('\n'));
 
-  // Assembly manifest: one unit per delivered route. The rendered-review
-  // derivation matches a finding's route slug on unit_id or the stem of path;
-  // unit_id equals the derivation slug for every route.
+  // Assembly manifest: one unit per authored page route (status pages are
+  // finalize-owned and never appear here). The rendered-review derivation
+  // matches a finding's route slug on unit_id or the stem of path; unit_id
+  // equals the derivation slug for every carried route.
   const unitLines = SLUGS.map((s) => [
     '  - unit_id: ' + s.unit_id,
     '    unit_type: page',
     '    path: ' + s.page,
     '    spec_path: /' + ASSEMBLY_REL + '/unit-specs/' + s.spec + '.yaml',
-    '    content_files: [/' + CONTENT_REL + '/' + s.content + '.md]',
+    '    content_files: [/' + CONTENT_REL + '/' + (WRITER_UNITS.find((w) => w.route === s.route) as (typeof WRITER_UNITS)[number]).path + ']',
     '    component_map_path: /' + DESIGN_REL + '/component-map/_component-map.json',
     '    tokens_path: /' + DESIGN_REL + '/tokens.yaml',
     '    wireframe_path: null',
@@ -409,8 +539,8 @@ function fabricateProducerTree(): void {
     phase: 'design-composition-maps',
     objective: 'Compose the Acme Drains fixture pages.',
     inputs: {
-      manifest_path: '/' + ASSEMBLY_REL + '/manifest.yaml',
-      batch_assignments_path: '/' + ASSEMBLY_REL + '/_batch-assignments.yaml',
+      manifest_path: '/' + DESIGN_REL + '/compositions/manifest.yaml',
+      batch_assignments_path: '/' + DESIGN_REL + '/compositions/_batch-assignments.yaml',
       composition_maps_path: '/' + DESIGN_REL + '/compositions',
       component_library_path: '/' + DESIGN_REL + '/component-map',
       component_map: '/' + DESIGN_REL + '/component-map/_component-map.json',
@@ -517,7 +647,7 @@ function reportSeeded(): void {
     : [];
   const routeOf = (f: Finding): string =>
     (f.items ?? []).find((i) => i.startsWith('route: '))?.slice(7).trim() ?? '';
-  const missing = SEEDED.filter((s) =>
+  const missing = SEEDED[CASE].filter((s) =>
     !findings.some((f) => f.judgment === s.judgment && (s.routes as readonly string[]).includes(routeOf(f))));
   for (const m of missing) {
     console.error('capture: MISSING seeded judgment ' + m.judgment + ' on ' + m.routes.join(' '));
@@ -535,7 +665,7 @@ async function main(): Promise<void> {
   const recDir = path.join(ROOT, REC_REL);
   fs.rmSync(recDir, { recursive: true, force: true });
 
-  fabricateProducerTree();
+  fabricateProducerTree(CASE);
   const handoff = buildHandoff();
   const handoffRel = LANE_REL + '/handoffs/test-verify.json';
   writeJson(path.join(CONSUMER, handoffRel), handoff);
@@ -572,7 +702,7 @@ async function main(): Promise<void> {
   });
 
   reportSeeded();
-  console.log('review-unacceptable captured under ' + recDir);
+  console.log('review-' + CASE + ' captured under ' + recDir);
 }
 
 await main();

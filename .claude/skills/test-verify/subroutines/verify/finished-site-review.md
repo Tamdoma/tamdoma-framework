@@ -8,7 +8,7 @@ inputs:
     description: Handoff JSON for the phase being verified
   - key: previous_phase_handoff_path
     type: path
-    description: Previous phase handoff; required because page-unit derivation reads the manifest and batch assignments it names.
+    description: Previous phase handoff; required because assembly and composition unit binding read the manifests and batch assignments it names.
   - key: dist_root
     type: path
     description: Published built-output directory carrying .build-origin.json; the review covers exactly its route inventory.
@@ -28,6 +28,9 @@ inputs:
   - key: project_path
     type: path
     description: Project root for source and config reads; built output is read only from dist_root.
+  - key: writer_content_path
+    type: path
+    description: Writer deliverable directory holding manifest.yaml and the per-page markdown directories; required to bind write-batch repair units.
 outputs:
   - key: repairs
     type: path
@@ -43,12 +46,13 @@ Rendered-review form judgments over the published build: real-browser captures o
 
 Read:
 - `phase_handoff_path`
-- `previous_phase_handoff_path` (manifest/batch-assignments resolution for page-unit derivation)
+- `previous_phase_handoff_path` (manifest/batch-assignments resolution for assembly and composition unit binding)
 - `inputs.dist_root` — the only built-output read; no project-root, deliverable-dir, or previous-phase fallback and no rebuild
 - `component_library_path` — component internals (`_component-library.html`, `_component-map.json`)
 - `page_mockups_path` when declared — per-page mockup HTML is the page-level design authority
 - `composition_maps_path` — the approved composition for the route (`custom/<slug>.json`, else `templates/<family>.json`) when no page mockup exists; on routes that carry no mockup input at all (for example landing) the composition is the page-level authority
 - `design_system_path` — declared backgrounds and their text pairs (`tokens.yaml`, `design-system.md` inside the directory)
+- `writer_content_path` when declared — the writer manifest (`manifest.yaml` inside the directory) that binds `write-batch` repair units and the writer markdown judged by `shape-fit`
 
 Let `<log_dir>` be the directory containing `outputs.log_path`. Review artifacts write to `<log_dir>/site-review/`.
 
@@ -123,7 +127,13 @@ Repairs mapping (route `development-render-verify`):
 |---|---|---|
 | each `{route, judgment, producer, evidence, summary}` finding | `rendered_review` | the judgment name, the route, the summary, and the cited evidence |
 
-Every `findings.json` entry carries `kind: rendered_review` plus the passthrough keys `producer`, `judgment`, and `evidence` copied verbatim from the finding. Batch-producer findings resolve their page to its batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the finding's route; `spec_path` resolution identical — the page's composition map first, then `inputs.component_map`, first existing winning) and carry the unit's `unit_id` and `path`. A rendered finding that resolves no owning batch unit goes to `producer: operator`, keeping `kind: rendered_review`; record the owning phase/artifact and missing unit binding in its evidence. Update the finding's producer in `site-review.json` before computing the final verdict. Operator findings carry the finding token (`site-review:<route>:<judgment>`) in `unit_id`, the route in `path`, the resolved design artifact in `spec_path` when one resolves, and `producer: operator`; `batch-lane repair` prints them as `OPERATOR_DISPOSITION:<unit_id>:<judgment>` lines and never stages them.
+Every `findings.json` entry carries `kind: rendered_review` plus the passthrough keys `producer`, `judgment`, and `evidence` copied verbatim from the finding. Batch-producer findings resolve their page to a unit of the producer's own manifest, per producer:
+
+- `dev-assemble-batch`: the page-unit derivation in `verify/render-coverage.md` — slug from the finding's route (leading/trailing slashes trimmed, segments joined with hyphens) matched on the assembly manifest unit's `unit_id` or on the stem of its `path` (`src/pages/*.astro`); `spec_path` resolution as written there (the page's composition map first, then `inputs.component_map`, first existing winning). `producer_output_dir` = the assembly manifest's `output_dir`.
+- `design-compose-batch`: the composition phase's manifest — `manifest.yaml` under `composition_maps_path`, else the compose manifest named by `previous_phase_handoff_path` (its `inputs.manifest_path`, or `inputs.output_path`/`manifest.yaml`). A `unit_type: custom` unit matches the finding's slug on `unit_id` or on `custom/<slug>.json` in its `path`; when the route's composition file is `templates/<family>.json`, match the `unit_type: <family>` unit carrying that `path`. The entry carries the unit's `unit_id` and `path`, `spec_path` = the composition file at the unit's `path`, and the compose `reads.repair` fields `content_files`, `component_map_path`, `tokens_path` and `wireframe_path` copied from that manifest unit. `producer_output_dir` = the compose manifest's `output_dir` (the directory holding `manifest.yaml`, `custom/` and `templates/`).
+- `write-batch`: the writer manifest at `<writer_content_path>/manifest.yaml`; when `writer_content_path` is undeclared or names no manifest the finding is unbindable and goes to `producer: operator` per the rule below. Writer units carry `unit_id`, `path` (for example `core-pages/<slug>.md`), `spec_path` and `route`. Match the finding's route on the unit's `route` first, then the slug on `unit_id`. The entry carries the unit's `unit_id`, `path` and `spec_path` (write-batch `reads.repair`). `producer_output_dir` = `writer_content_path`.
+
+Each emitted batch-producer finding gains `producer_output_dir` as an envelope passthrough key so per-producer dispatch can rebind `output_dir` to that producer's output root. A rendered finding that resolves no owning batch unit goes to `producer: operator`, keeping `kind: rendered_review`; record the owning phase/artifact and missing unit binding in its evidence. Update the finding's producer in `site-review.json` before computing the final verdict. Operator findings carry the finding token (`site-review:<route>:<judgment>`) in `unit_id`, the route in `path`, the resolved design artifact in `spec_path` when one resolves, and `producer: operator`; `batch-lane repair` prints them as `OPERATOR_DISPOSITION:<unit_id>:<judgment>` lines and never stages them.
 
 A route the manifest does not carry has no batch repair unit. The default 404 and generated thank-you/form-error pages are owned by `dev-build-astro/finalize/page-assembly-finalize`, which runs after the page batches. Findings on these routes go to the operator with that finalize ownership cited for repair through the owning phase. Never invent assembly manifest rows for them, and never turn their form findings into `kind: unmappable` or block emission of other repairs.
 

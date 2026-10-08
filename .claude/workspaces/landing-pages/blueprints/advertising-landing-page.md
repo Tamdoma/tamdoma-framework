@@ -162,6 +162,7 @@ phases:
       component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
       composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
       design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
     route: render-minimal
     repairs_with: dev-assemble-batch
   - name: pre-deploy-validation

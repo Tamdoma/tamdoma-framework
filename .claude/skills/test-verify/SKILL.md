@@ -63,6 +63,9 @@ inputs:
     - key: page_mockups_path
       type: path
       description: "Approved per-page mockup HTML directory; the page-level design authority when the phase carries one."
+    - key: writer_content_path
+      type: path
+      description: "Path to per-page writer deliverables folder (contains manifest.yaml); the rendered-site review binds write-batch repair units through it."
 libraries:
   required:
     - path: ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md

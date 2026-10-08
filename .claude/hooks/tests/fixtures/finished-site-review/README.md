@@ -17,12 +17,14 @@ fixture:
   dispatch.
 - inputs/ - snapshot of the producer-side tree the session read
   (consumer path /.temp/proof-34b/site-review/): the assembly and compose
-  producer handoffs, the manifest/assignments/unit-specs the page-unit
-  derivation resolves findings against, the fabricated project root
-  (.build-published.json, .page-map.json, src/data, page sources), and the
-  approved design inputs (tokens.yaml, design-system.md, component map,
-  composition maps, writer markdown). The replay test restores these so the
-  recorded findings' cited paths exist verbatim.
+  producer handoffs; the assembly, compose and writer manifests plus batch
+  assignments and unit specs the per-producer unit binding resolves findings
+  against (status pages are finalize-owned and appear in none); the fabricated
+  project root (.build-published.json, .page-map.json, src/data, page
+  sources); and the approved design inputs (tokens.yaml, design-system.md,
+  component map + library HTML, composition maps, writer markdown). The
+  replay test restores these so the recorded findings' cited paths exist
+  verbatim.
 - output/ - the gate run directory verbatim: findings.json, repairs.json,
   test-verify.log.md, and site-review/ (the emitted site-review.json plus
   capture/ manifest and PNG/JSON pairs).
@@ -47,6 +49,7 @@ medium, --allowedTools Skill.
 ## recapture
 
     bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+    SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
 
 Re-record on a subroutine-doc, model, settings or fixture change only. The
 script re-fabricates the producer tree, runs the session, collects the
