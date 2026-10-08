@@ -152,54 +152,24 @@ Runs before the skill reports completion.
    - All `<div set:html={md(` include map-specified `contentArea.proseClasses` or fallback `contentAreaClasses`
    - Content Specimen present in component library (when applicable)
 
-**Commands** (include `--mockup-path` only when `mockup_path` is available):
+**Commands** (the lead-in runs inside <project-path>):
 ```bash
-# Baseline toolchain type check before the production build (run inside <project-path>):
+# Baseline toolchain type check before the production build:
 (cd <project-path> && npx astro check)
 # Expect: exit 0 - zero errors; zero unclosed-tag errors required
 (cd <project-path> && npm run build)
+```
 
-# With mockup path:
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict --dist-root <dist-root>
-# Without mockup path (composition_maps_path-primary flow):
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path> --composition-maps-path <composition-path> --strict --dist-root <dist-root>
+**Gate list** (the single source of truth — this document does not enumerate gate commands):
 
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <project-path> --max-json-kb 200 --dist-root <dist-root>
+Read `.claude/skills/dev-build-astro/verification-gates.json` and run its `gates` array in file order; file order is run order. For each gate:
 
-bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js <project-path>
+- Skip the gate when `enabled` is `false`, or when the current route is not in the gate's `routes` array.
+- Otherwise run `bun .claude/skills/dev-build-astro/<script>` with the gate's `args`. Each gate is its own Bash invocation — do not batch gates into loops or single commands, so a failure attributes to exactly one gate. Substitute `${key}` placeholders from the handoff inputs and outputs; `${dist_root}` resolves to `built_root` in `<project_path>/.build-published.json`. An unbound placeholder halts with the named input error `GATE_INPUT_UNBOUND` (matching the hook), naming the missing input.
+- A non-zero gate exit BLOCKS completion; record the gate id and output in the report.
 
-bun .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js --project-path <project-path> --composition-maps-path <composition-path>
-
-bun .claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js
-
-# Content safety checks
-bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path> --dist-root <dist-root>
-# Expect: exit 0 — no raw markdown syntax in built HTML outside script/style/pre/code
-
-bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path> --dist-root <dist-root>
-# Expect: exit 0 - exactly one non-empty H1 in each built HTML route
-
-bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path> --dist-root <dist-root>
-# Expect: exit 0 - <dist-root>/.build-origin.json parses with {"site", "base", "built_root", "build_id", "built_at", "routes"}, below-limit builds expose one flat sitemap.xml whose <loc> entries equal the record-derived URLs with indexable-route parity (or legitimate multi-file output), and every indexable route's canonical/og:url/twitter:url head tag matches that URL
-
-bun .claude/skills/dev-build-astro/scripts/verify-404.js <project-path> --dist-root <dist-root>
-# Expect: exit 0 - <dist-root>/404.html is a real page with the noindex robots token and no canonical, og:url, or twitter:url head tags
-
-bun .claude/skills/dev-build-astro/scripts/verify-page-map.js <project-path> --dist-root <dist-root>
-# Expect: exit 0 - .page-map.json covers every dist route with the entry shape and no PAGE_MAP_* findings
-
-bun .claude/skills/dev-build-astro/scripts/verify-archetype-intent.js <project-path> --indexability-intent-path .indexability-intent.json --dist-root <dist-root>
-# Expect: exit 0 - manifest-listed archetype routes exist in dist and carry robots noindex
-
-bun .claude/skills/dev-build-astro/scripts/verify-nav-closure.js <project-path> --composition-maps-path <composition-path> --navigation-closure-intent-path .navigation-closure-intent.json --dist-root <dist-root>
-# Expect: exit 0 - all indexable built routes are navigation-resident or declared, and all internal navigation hrefs build
-
-bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path> --dist-root <dist-root>
-# Expect: exit 0 - analytics output has a closed consent lifecycle, or no analytics output exists
-
-bun .claude/skills/dev-build-astro/scripts/verify-schema-conformance.js <project-path> --schema-recommendations-path <schema-recommendations-path> --dist-root <dist-root>
-# Expect: exit 0 - no binding passes as not applicable; readable bindings emit one bound @graph per indexable route with same-page @id resolution and no residual producer tokens
-
+**Manual checklist commands** (checklist content, not gate-list entries — run inside <project-path>):
+```bash
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 # Expect: empty — writer metadata must not enter data files
 
@@ -214,6 +184,11 @@ grep -rn "blocks\[0\]" src/components/ src/pages/ --include='*.astro'
 grep -rn "<p.*set:html={md" src/components/
 grep -rn "RichBlocks" src/components/
 # All MUST return empty
+```
+
+**Subroutine checks** (this subroutine's own verifiers — not gate-list entries; they are absent from `verification-gates.json` and are not part of the ordered gate list):
+```bash
+bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js <project-path>
 
 # Content Specimen structural validation (when component_library_path provided)
 bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_component-library.html>
@@ -289,12 +264,14 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **No bypass**: There is no `skipVerificationGates` flag. Gates always run when a `verification-gates.json` exists.
 - **Same-skill retry recovery**: When a gate fails, the enforcement rule blocks all Skill spawns _except_ re-running the same skill. This allows the agent to fix issues and re-run without deadlocking.
 - **Shell-safe execution**: Gate scripts are executed via `spawnSync(process.execPath, [script, ...args])` with `shell: false` — no shell interpolation of arguments.
-- **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
-- **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
+- **Route binding**: Gates bind skill routes through `"routes": ["<route>", ...]` and run only when the dispatch's resolved route is in the list. A route name absent from the skill's `routes:` map fails closed with `GATE_ROUTE_UNDECLARED`; a routes-bound file with no resolvable dispatch route fails with `GATE_ROUTE_UNRESOLVED`. A gate carrying `routes` together with a legacy `phases`/`phase` key fails with `GATE_BINDING_CONFLICT`; legacy `phases`/`phase` binding remains supported for non-routes-bound files.
+- **`enabled` flag**: `enabled: false` skips a gate before binding or launch; absent or `true` runs it.
+- **Argument binding**: `${key}` placeholders resolve from the dispatch handoff's inputs and outputs; a placeholder with no bound value fails the gate pre-launch with `GATE_INPUT_UNBOUND`, naming the missing input. `${dist_root}` resolves only to `built_root` in the published build record `<project_path>/.build-published.json` — a handoff-carried `dist_root` input never substitutes; a missing, unparseable, or stale record (record `built_at` earlier than dispatch open) fails `GATE_DIST_ROOT_FOREIGN_BUILD`.
+- **Fail-closed**: Missing scripts, malformed JSON, and the binding errors above set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `default-404`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `default-404`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates. Gates currently marked `enabled: false` in the registry are skipped by both the hook and the Process gate list.
 - **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, dangling internal nav hrefs, and stale `.navigation-closure-intent.json` rows block.
-- **Mockup prefix fixtures**: `mockup-prefix` runs only the hermetic `--self-test` corpus in the registered development gate. `phases/build-mockup` invokes the same verifier against the real transformed mockup dist and runs the separate temporary-prefix HTTP check.
+- **Mockup prefix fixtures**: `mockup-prefix` is not a consumer gate — it carries no `verification-gates.json` entry and runs only as the hermetic `--self-test` corpus in the fixture suite. `phases/build-mockup` invokes the same verifier against the real transformed mockup dist and runs the separate temporary-prefix HTTP check.
 
 **TypeScript composition binding (composition-coverage gate):**
 

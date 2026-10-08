@@ -1,0 +1,140 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { getPendingVerificationGate, mutateHookStateStrict, readHookState, type SkillDispatch } from '../infrastructure/hook-state';
+import { completeDispatch } from '../posttool/skill-completion';
+import type { ParsedHandoff } from '../types';
+
+interface Gate {
+  id: string;
+  script: string;
+  routes: string[];
+  enabled?: boolean;
+  blocking: boolean;
+  args: string[];
+}
+
+const SOURCE_ROOT: string = process.cwd();
+const SKILL: string = 'dev-build-astro';
+const SKILL_REL: string = '.claude/skills/' + SKILL;
+const BLUEPRINT: string = 'gate-live-list';
+const GATE_FILE: string = path.join(SOURCE_ROOT, SKILL_REL, 'verification-gates.json');
+const gates: Gate[] = (JSON.parse(fs.readFileSync(GATE_FILE, 'utf8')) as { gates: Gate[] }).gates;
+const enabledScripts: string[] = gates.filter((gate: Gate): boolean => gate.enabled !== false && gate.blocking).map((gate: Gate): string => gate.script);
+const sourceRoutes: string[] = ['data-extraction-prep', 'offer-data-extraction-prep', 'component-build', 'data-extraction-finalize', 'page-assembly-prep', 'finalize/forms-declaration', 'apply-change', 'site-annotations', 'analytics'];
+
+let project: TempProjectRoot;
+let previousCwd: string;
+let orderPath: string;
+let projectPath: string;
+let builtRoot: string;
+
+function runCompletion(label: string, mode: 'direct' | 'blueprint', route: string): void {
+  const openedAt: number = Date.now() - 1_000;
+  const logPath: string = '.spec/testing/logs/dev-build-astro/' + label + '.md';
+  const handoffPath: string = '.spec/orchestrator/handoffs/' + label + '.json';
+  fs.mkdirSync(path.dirname(path.join(project.root, logPath)), { recursive: true });
+  fs.writeFileSync(path.join(project.root, logPath), '---\nskill: dev-build-astro\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\n');
+  fs.writeFileSync(path.join(projectPath, '.build-published.json'), JSON.stringify({ built_root: builtRoot, built_at: new Date().toISOString() }));
+  const dispatch: SkillDispatch = {
+    session_id: 'gate-live-list', tool_use_id: label, skill: SKILL,
+    handoff_path: handoffPath, log_path: logPath,
+    window_key: normalizeRepoRelative(handoffPath), opened_at: openedAt,
+  };
+  mutateHookStateStrict((state): void => {
+    state.skill_dispatches = { ...state.skill_dispatches, [dispatch.window_key]: dispatch };
+  });
+  const handoff: ParsedHandoff = {
+    id: label, skill: SKILL, mode,
+    ...(mode === 'blueprint' ? { blueprint: BLUEPRINT, phase: route.replace('/', '-') } : { route }),
+    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics' },
+    outputs: { log_path: logPath },
+  };
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: handoffPath, handoff });
+  expect(getPendingVerificationGate()).toBeNull();
+  expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toBeUndefined();
+}
+
+function runOrder(): string[] {
+  return fs.readFileSync(orderPath, 'utf8').split('\n').filter((line: string): boolean => line !== '');
+}
+
+function writeBlueprintState(route: string): void {
+  const statePath: string = specPath('orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\nphase: ' + route.replace('/', '-') + '\ncurrent_phase_index: 0\nphase_entered_at: 1\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n');
+}
+
+beforeAll((): void => {
+  project = createTempProjectRoot('gate-live-list-');
+  previousCwd = process.cwd();
+  const skillDir: string = path.join(project.root, SKILL_REL);
+  fs.mkdirSync(path.join(skillDir, 'scripts/lib'), { recursive: true });
+  for (const file of ['SKILL.md', 'verification-gates.json', 'scripts/lib/dist-dir.js']) {
+    fs.copyFileSync(path.join(SOURCE_ROOT, SKILL_REL, file), path.join(skillDir, file));
+  }
+  orderPath = path.join(project.root, 'gate-order.log');
+  for (const gate of gates) {
+    const scriptPath: string = path.join(skillDir, gate.script);
+    fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
+    fs.writeFileSync(scriptPath, 'require("fs").appendFileSync(' + JSON.stringify(orderPath) + ', ' + JSON.stringify(gate.script + '\n') + ');\n');
+  }
+  projectPath = path.join(project.root, 'site');
+  builtRoot = path.join(projectPath, 'dist');
+  fs.mkdirSync(builtRoot, { recursive: true });
+  const packageDir: string = path.join(project.root, '.claude/workspaces/global');
+  fs.mkdirSync(path.join(packageDir, 'blueprints'), { recursive: true });
+  fs.writeFileSync(path.join(packageDir, 'manifest.yaml'), 'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n');
+  const phases: string = ['page-assembly-finalize', ...sourceRoutes].map((route: string): string => '  - name: ' + route.replace('/', '-') + '\n    skill: dev-build-astro\n    checkpoint: false\n    route: ' + route + '\n').join('');
+  fs.writeFileSync(path.join(packageDir, 'blueprints', BLUEPRINT + '.md'), '---\nname: ' + BLUEPRINT + '\nversion: "1.0.0"\ntype: blueprint\nworkspace_package: global\nworkspace_scope: global\nartifact_root: gate-live-list/\nplanning_root: .spec/workspaces/global/\nphases:\n' + phases + '---\n');
+  process.chdir(project.root);
+  resetWorkspaceCache();
+});
+
+beforeEach((): void => {
+  resetHookState();
+  fs.writeFileSync(orderPath, '');
+  fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
+});
+
+afterAll((): void => {
+  process.chdir(previousCwd);
+  project.cleanup();
+  resetWorkspaceCache();
+});
+
+for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
+  test('real gate list runs the full enabled set on direct ' + route, (): void => {
+    runCompletion('direct-' + route, 'direct', route);
+    expect(runOrder()).toEqual(enabledScripts);
+  });
+}
+
+for (const route of sourceRoutes) {
+  test('real gate list runs no post-build gates on ' + route, (): void => {
+    runCompletion('source-' + route.replace('/', '-'), 'direct', route);
+    expect(runOrder()).toEqual([]);
+    writeBlueprintState(route);
+    runCompletion('split-' + route.replace('/', '-'), 'blueprint', route);
+    expect(runOrder()).toEqual([]);
+  });
+}
+
+test('split phase and resumed redispatch run the same full enabled set', (): void => {
+  writeBlueprintState('page-assembly-finalize');
+  runCompletion('split-build', 'blueprint', 'page-assembly-finalize');
+  expect(runOrder()).toEqual(enabledScripts);
+  fs.writeFileSync(orderPath, '');
+  runCompletion('resumed-build', 'blueprint', 'page-assembly-finalize');
+  expect(runOrder()).toEqual(enabledScripts);
+});
+
+test('apply-change repair is followed by a build running the enabled set', (): void => {
+  runCompletion('repair', 'direct', 'apply-change');
+  expect(runOrder()).toEqual([]);
+  runCompletion('following-build', 'direct', 'build-verify');
+  expect(runOrder()).toEqual(enabledScripts);
+});

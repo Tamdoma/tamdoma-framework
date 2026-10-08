@@ -338,6 +338,79 @@ function collectSkillFrontmatterFindings(root: string): string[] {
   return findings.sort((a, b) => a.localeCompare(b));
 }
 
+function readSkillRouteNames(root: string, skillDir: string): Set<string> {
+  const skillPath = path.join(skillDir, 'SKILL.md');
+  if (!fs.existsSync(skillPath)) return new Set();
+  const fm = extractFrontmatter(fs.readFileSync(skillPath, 'utf8'));
+  if (!fm || isFrontmatterError(fm)) return new Set();
+  const routes = fm.routes;
+  if (!routes || typeof routes !== 'object' || Array.isArray(routes)) return new Set();
+  return new Set(Object.keys(routes as Record<string, unknown>));
+}
+
+function checkVerificationGatesFile(root: string, skillDir: string, filePath: string): string[] {
+  const findings: string[] = [];
+  const rel = nativePathForWarning(root, filePath);
+  const skill = path.basename(skillDir);
+
+  let doc: unknown;
+  try {
+    doc = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    findings.push(`${rel}: verification-gates.json does not parse (${(error as Error).message})`);
+    return findings;
+  }
+
+  const gates = (doc as { gates?: unknown }).gates;
+  if (!Array.isArray(gates)) return findings;
+
+  let declaredRoutes: Set<string> | null = null;
+  const routeNames = (): Set<string> => {
+    if (declaredRoutes === null) declaredRoutes = readSkillRouteNames(root, skillDir);
+    return declaredRoutes;
+  };
+
+  for (const gate of gates) {
+    if (!gate || typeof gate !== 'object' || Array.isArray(gate)) continue;
+    const entry = gate as Record<string, unknown>;
+    if (entry.routes === undefined) continue;
+    const id = typeof entry.id === 'string' ? entry.id : '<missing-id>';
+    if (entry.phases !== undefined || entry.phase !== undefined) {
+      findings.push(`${rel}: gate "${id}" carries both routes and phases bindings`);
+      continue;
+    }
+    if (!Array.isArray(entry.routes) || entry.routes.length === 0 || !entry.routes.every((route) => typeof route === 'string' && route !== '')) {
+      findings.push(`${rel}: gate "${id}" routes must be a non-empty string array`);
+      continue;
+    }
+    const declared = routeNames();
+    for (const route of entry.routes as string[]) {
+      if (!declared.has(route)) {
+        findings.push(`${rel}: gate "${id}" names route "${route}" not declared in ${skill} routes`);
+      }
+    }
+  }
+
+  return findings;
+}
+
+function collectVerificationGateFindings(root: string): string[] {
+  const findings: string[] = [];
+  const skillsDir = path.join(root, '.claude', 'skills');
+  if (!fs.existsSync(skillsDir)) return findings;
+
+  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === '_template') continue;
+    const skillDir = path.join(skillsDir, entry.name);
+    const gatesPath = path.join(skillDir, 'verification-gates.json');
+    if (fs.existsSync(gatesPath)) {
+      findings.push(...checkVerificationGatesFile(root, skillDir, gatesPath));
+    }
+  }
+
+  return findings;
+}
+
 export type Effort = 'low' | 'medium' | 'high';
 
 export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5';
@@ -1007,6 +1080,7 @@ export function verifyContracts(
   const coverageFindings = runBlueprintCoverageChecks(root);
   const skillFrontmatter = [
     ...collectSkillFrontmatterFindings(root),
+    ...collectVerificationGateFindings(root),
     ...collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList, overrides?.operator29List)
   ];
 

@@ -18,9 +18,12 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
+import { createRequire } from 'module';
 import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
+import type { SkillInfo } from '../infrastructure/skill-registry';
+import { resolveHandoffPhaseDetailed } from '../infrastructure/handoff-route';
 import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult } from '../infrastructure/phase-actor';
 import {
@@ -171,7 +174,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   }
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
   const verificationGatesFailed = logFailureEvidence === null && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
-    ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
+    ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', openedAt)
     : false;
   const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
@@ -503,21 +506,160 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string): voi
   });
 }
 
-function resolveTemplateValue(template: string, handoff: ParsedHandoff | null): string {
-  let resolved = template;
-  resolved = resolved.replace(/\$\{(\w+)\}/g, (_: string, key: string) => {
-    if (handoff?.inputs && typeof handoff.inputs[key] === 'string') {
-      return handoff.inputs[key];
-    }
-    if (key === 'log_path' && typeof handoff?.outputs?.log_path === 'string') {
-      return handoff.outputs.log_path;
-    }
-    if (key === 'deliverable_dir' && typeof handoff?.outputs?.deliverable_dir === 'string') {
-      return handoff.outputs.deliverable_dir;
-    }
-    return '';
+interface PublishedBuildRecord {
+  built_root?: unknown;
+  built_at?: unknown;
+}
+
+/**
+ * Per-run cache for lazy gate-arg bindings: project_path resolves once, and
+ * the published build record behind ${dist_root} is read at most once.
+ */
+interface GateArgBinding {
+  handoff: ParsedHandoff | null;
+  openedAt: number | null;
+  projectPath?: GateArgResolution;
+  distRoot?: GateArgResolution;
+}
+
+type GateArgResolution =
+  | { ok: true; value: string }
+  | { ok: false; code: 'GATE_INPUT_UNBOUND'; key: string }
+  | { ok: false; code: 'GATE_DIST_ROOT_FOREIGN_BUILD'; key: 'dist_root'; detail: string };
+
+function readPublishedBuildRecord(projectPath: string): PublishedBuildRecord | null {
+  const require = createRequire(import.meta.url);
+  const distDir = require(resolveInRepo('.claude/skills/dev-build-astro/scripts/lib/dist-dir.js')) as {
+    readPublishedBuild: (resolvedPath: string) => unknown;
+  };
+  const record = distDir.readPublishedBuild(projectPath);
+  return record !== null && typeof record === 'object' ? (record as PublishedBuildRecord) : null;
+}
+
+function resolveGateProjectPath(binding: GateArgBinding): GateArgResolution {
+  if (!binding.projectPath) {
+    const value = binding.handoff?.inputs?.project_path;
+    binding.projectPath = typeof value === 'string' && value !== ''
+      ? { ok: true, value }
+      : { ok: false, code: 'GATE_INPUT_UNBOUND', key: 'project_path' };
+  }
+  return binding.projectPath;
+}
+
+// ${dist_root} binds only the build record this dispatch published for the
+// resolved project path; a handoff-carried dist_root input never substitutes.
+function resolveGateDistRoot(binding: GateArgBinding): GateArgResolution {
+  if (!binding.distRoot) {
+    binding.distRoot = resolveGateDistRootUncached(binding);
+  }
+  return binding.distRoot;
+}
+
+function resolveGateDistRootUncached(binding: GateArgBinding): GateArgResolution {
+  const projectPath = resolveGateProjectPath(binding);
+  if (!projectPath.ok) return projectPath;
+
+  const foreign = (reason: string): GateArgResolution => ({
+    ok: false,
+    code: 'GATE_DIST_ROOT_FOREIGN_BUILD',
+    key: 'dist_root',
+    detail: 'project ' + projectPath.value + ' ' + reason + ' (opened_at ' + (binding.openedAt ?? 'none') + ')'
   });
-  return resolved;
+
+  if (binding.openedAt === null) {
+    return foreign('cannot bind dist_root: no dispatch opened_at window');
+  }
+  const record = readPublishedBuildRecord(projectPath.value);
+  if (record === null) {
+    return foreign('has no .build-published.json record');
+  }
+  const builtAt = typeof record.built_at === 'number' && Number.isFinite(record.built_at)
+    ? record.built_at
+    : typeof record.built_at === 'string'
+      ? Date.parse(record.built_at)
+      : Number.NaN;
+  if (!Number.isFinite(builtAt)) {
+    return foreign('record has no numeric built_at');
+  }
+  if (builtAt < binding.openedAt) {
+    return foreign('record built_at ' + builtAt + ' predates dispatch');
+  }
+  if (typeof record.built_root !== 'string' || record.built_root === '') {
+    return foreign('record has no built_root');
+  }
+  return { ok: true, value: record.built_root };
+}
+
+/**
+ * Bind every ${key} placeholder in one arg. Unbound keys and empty bindings
+ * fail the gate before launch; the empty-string drop of unresolved args is
+ * gone, so a launchable args list is fully resolved by construction.
+ */
+function resolveGateArg(template: string, binding: GateArgBinding): GateArgResolution {
+  let failure: Exclude<GateArgResolution, { ok: true }> | null = null;
+  const value = template.replace(/\$\{(\w+)\}/g, (_: string, key: string): string => {
+    if (failure) return '';
+    let result: GateArgResolution;
+    if (key === 'dist_root') {
+      result = resolveGateDistRoot(binding);
+    } else {
+      const bound = key === 'log_path'
+        ? binding.handoff?.outputs?.log_path
+        : key === 'deliverable_dir'
+          ? binding.handoff?.outputs?.deliverable_dir
+          : binding.handoff?.inputs?.[key];
+      result = typeof bound === 'string' && bound !== ''
+        ? { ok: true, value: bound }
+        : { ok: false, code: 'GATE_INPUT_UNBOUND', key };
+    }
+    if (!result.ok) {
+      failure = result;
+      return '';
+    }
+    return result.value;
+  });
+  if (failure) return failure;
+  return { ok: true, value };
+}
+
+/**
+ * Resolve the route this completion dispatched on, mirroring buildContext's
+ * resolveRouteName: a blueprint handoff must resolve its phase (unresolvable
+ * phase means unresolvable route even when handoff.route is set), a resolved
+ * phase with no route on a routed skill is unresolved, then a non-empty
+ * handoff.route wins over the phase route. No blueprint: handoff.route or
+ * unresolved.
+ */
+function resolveDispatchRoute(
+  handoff: ParsedHandoff | null,
+  skillName: string,
+  skill: SkillInfo
+): { route: string; reason?: undefined } | { route: null; reason: string } {
+  if (handoff?.blueprint) {
+    const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill);
+    if (resolution.status !== 'resolved') {
+      return { route: null, reason: resolution.reason };
+    }
+    if (!resolution.phase.route && !skill.batch && skill.routes && Object.keys(skill.routes).length > 0) {
+      return {
+        route: null,
+        reason: 'phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase'
+      };
+    }
+    const override = typeof handoff.route === 'string' ? handoff.route.trim() : '';
+    if (override !== '') {
+      return { route: override };
+    }
+    if (typeof resolution.phase.route === 'string') {
+      return { route: resolution.phase.route };
+    }
+    return { route: null, reason: 'phase ' + resolution.phase.name + ' resolved no route' };
+  }
+  const directRoute = typeof handoff?.route === 'string' ? handoff.route.trim() : '';
+  if (directRoute !== '') {
+    return { route: directRoute };
+  }
+  return { route: null, reason: 'handoff carries no blueprint or route' };
 }
 
 function failGate(skillName: string, gateId: string, script: string, phase: string, output: string): true {
@@ -532,10 +674,11 @@ function failGate(skillName: string, gateId: string, script: string, phase: stri
 }
 
 function runVerificationGates(
-  skill: { path: string },
+  skill: SkillInfo,
   skillName: string,
   handoff: ParsedHandoff | null,
-  currentPhase: string
+  currentPhase: string,
+  openedAt: number | null
 ): boolean {
   try {
     const skillDir = path.dirname(skill.path);
@@ -562,11 +705,64 @@ function runVerificationGates(
       ? (gatesConfig as { gates: Array<Record<string, unknown>> }).gates
       : [];
 
+    // Bind every launchable gate's routes: list against the skill's declared
+    // routes before any matching or launch; undeclared names and malformed
+    // bindings fail closed with nothing launched. The dispatch route resolves
+    // once, only when the file carries a routes-bound gate, since blueprint
+    // resolution reads orchestrator state.
+    const routeBoundGates = gates.filter((gate) => gate.enabled !== false && gate.blocking === true && gate.routes !== undefined);
+    for (const gate of routeBoundGates) {
+      const routeGateId = typeof gate.id === 'string' ? gate.id : 'unknown';
+      if (!Array.isArray(gate.routes) || gate.phases !== undefined || gate.phase !== undefined) {
+        return failGate(
+          skillName,
+          routeGateId,
+          typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
+          currentPhase,
+          'GATE_BINDING_CONFLICT: gate "' + routeGateId + '" declares a malformed binding; a gate carries exactly one binding key: routes, or the legacy phases/phase'
+        );
+      }
+      for (const routeName of gate.routes) {
+        const declared = skill.routes !== null && Object.prototype.hasOwnProperty.call(skill.routes, routeName);
+        if (!declared) {
+          return failGate(
+            skillName,
+            routeGateId,
+            typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
+            currentPhase,
+            'GATE_ROUTE_UNDECLARED: gate "' + routeGateId + '" binds route "' + String(routeName) + '" which is not a key of ' + skillName + ' routes:'
+          );
+        }
+      }
+    }
+
+    let dispatchRoute: { route: string } | null = null;
+    if (routeBoundGates.length > 0) {
+      const resolved = resolveDispatchRoute(handoff, skillName, skill);
+      if (resolved.route === null) {
+        const named = routeBoundGates.map((g) => (typeof g.id === 'string' ? g.id : 'unknown')).join(', ');
+        return failGate(
+          skillName,
+          routeBoundGates.length === 1 && typeof routeBoundGates[0].id === 'string' ? routeBoundGates[0].id : 'route-unresolved',
+          'verification-gates.json',
+          currentPhase,
+          'GATE_ROUTE_UNRESOLVED: skill ' + skillName + ' gates [' + named + '] are route-bound and the completion resolved no route: ' + resolved.reason
+        );
+      }
+      dispatchRoute = resolved;
+    }
+
+    const gateArgBinding: GateArgBinding = { handoff, openedAt };
+
     for (const gate of gates) {
+      if (gate.enabled === false) continue;
       if (gate.blocking !== true) continue;
       const gateType = typeof gate.type === 'string' ? gate.type : 'script';
 
-      if (Array.isArray(gate.phases)) {
+      if (Array.isArray(gate.routes)) {
+        // dispatchRoute is non-null here: the pre-scan already failed closed.
+        if (!gate.routes.includes(dispatchRoute?.route)) continue;
+      } else if (Array.isArray(gate.phases)) {
         if (!gate.phases.includes(currentPhase) && !gate.phases.includes('*')) continue;
       } else if (typeof gate.phase === 'string') {
         if (gate.phase !== currentPhase && gate.phase !== '*') continue;
@@ -601,9 +797,30 @@ function runVerificationGates(
         const mustMatch = Array.isArray(evidence.mustMatch)
           ? evidence.mustMatch.filter((value): value is string => typeof value === 'string')
           : [];
-        const sourcePathRaw = typeof evidence.path === 'string'
-          ? resolveTemplateValue(evidence.path, handoff)
-          : handoff?.outputs?.log_path;
+        let sourcePathRaw: string | undefined;
+        if (typeof evidence.path === 'string') {
+          const bound = resolveGateArg(evidence.path, gateArgBinding);
+          if (!bound.ok) {
+            emit(
+              'WARN',
+              'verification-gate-evidence-unbound-path',
+              'Evidence gate "' + String(gate.id || 'unknown') + '" evidence.path failed binding',
+              { gateId: gate.id, skill: skillName }
+            );
+            return failGate(
+              skillName,
+              typeof gate.id === 'string' ? gate.id : 'unknown',
+              'evidence',
+              currentPhase,
+              bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
+                ? bound.code + ': evidence gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
+                : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" has no bound value'
+            );
+          }
+          sourcePathRaw = bound.value;
+        } else {
+          sourcePathRaw = handoff?.outputs?.log_path;
+        }
 
         if (!sourcePathRaw) {
           emit(
@@ -729,7 +946,22 @@ function runVerificationGates(
       const rawArgs = Array.isArray(gate.args)
         ? gate.args.filter((value): value is string => typeof value === 'string')
         : [];
-      const resolvedArgs = rawArgs.map((arg) => resolveTemplateValue(arg, handoff)).filter((value) => value !== '');
+      const resolvedArgs: string[] = [];
+      for (let argIndex = 0; argIndex < rawArgs.length; argIndex += 1) {
+        const bound = resolveGateArg(rawArgs[argIndex], gateArgBinding);
+        if (!bound.ok) {
+          return failGate(
+            skillName,
+            typeof gate.id === 'string' ? gate.id : 'unknown',
+            typeof gate.script === 'string' ? gate.script : '',
+            currentPhase,
+            bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
+              ? bound.code + ': gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
+              : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" has no bound value'
+          );
+        }
+        resolvedArgs.push(bound.value);
+      }
       const timeout = typeof gate.timeout_ms === 'number' ? gate.timeout_ms : 30000;
       const result = spawnSync(process.execPath, [scriptPath, ...resolvedArgs], {
         timeout,
