@@ -167,7 +167,10 @@ function iaRoutes(iaPath) {
 // ---------------------------------------------------------------------------
 
 function norm(text) {
-  return String(text).trim().replace(/\s+/g, ' ').toLowerCase();
+  // Formatting markers are presentational: bold/italic/code runs strip on
+  // both sides so a cleaned value still certifies its marked source unit.
+  // Links keep their markup here; link pairs extract separately below.
+  return String(text).replace(/(\*\*|__|~~|`+)/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function stripInline(text) {
@@ -306,15 +309,55 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     }
   }
 
-  // Links certify only with both label and href present in entry values.
+  // Joint coverage: a unit split across consecutive values (e.g. a bold
+  // lead-in stored as a block heading plus its body) certifies when their
+  // join contains its complete text. Grouping-sensitive units (parts,
+  // captions, links, images, table rows) never certify jointly.
+  const JOINABLE = new Set(['paragraph', 'heading', 'list', 'ordered-step']);
+  const contentItems = values.filter((item) => !item.keyValue);
+  const joinTarget = (unit) => unit.kind === 'paragraph'
+    ? [norm(unit.text || ''), norm(stripInline(unit.text || ''))]
+    : [norm(unit.text || '')];
+  for (const unit of candidates) {
+    if (matched.has(unit.id) || !JOINABLE.has(unit.kind)) continue;
+    if (unit.kind === 'paragraph' && unit.caption) continue;
+    const targets = joinTarget(unit).filter((text) => text.length > 0);
+    if (targets.length === 0) continue;
+    for (let start = 0; start < contentItems.length; start += 1) {
+      let window = '';
+      for (let end = start; end < contentItems.length; end += 1) {
+        window = window.length === 0 ? contentItems[end].text : window + ' ' + contentItems[end].text;
+        if (targets.some((target) => window.includes(target))) {
+          matched.set(unit.id, { key: contentItems[start].key, group: groupOf(contentItems[start].key, contentItems[start].group) });
+          break;
+        }
+      }
+      if (matched.has(unit.id)) break;
+    }
+  }
+
+  // Links certify with both label and href present in entry values, either
+  // split across values (structured ctaText/ctaHref props) or as an embedded
+  // markdown pair inside one value (verbatim body copy).
   const valueTexts = new Set(values.map((item) => item.text));
+  const embeddedPairs = [];
+  for (const item of values) {
+    const re = /(?<!!)\[([^\]]*)\]\(([^)]+)\)/g;
+    let match;
+    const raw = String(item.raw ?? '');
+    while ((match = re.exec(raw)) !== null) {
+      embeddedPairs.push({ label: norm(match[1]), href: norm(match[2]) });
+    }
+  }
   for (const unit of candidates) {
     if (unit.kind !== 'link' || matched.has(unit.id)) continue;
     const label = norm(unit.text || '');
     const href = norm(unit.href || '');
+    const pairHit = embeddedPairs.some((pair) =>
+      sourceFitsValue(label, pair.label) && pair.href === href);
     const labelHit = [...valueTexts].some((text) => sourceFitsValue(label, text));
     const hrefHit = valueTexts.has(href);
-    if (labelHit && hrefHit) {
+    if (pairHit || (labelHit && hrefHit)) {
       const owner = values.find((item) => sourceFitsValue(label, item.text));
       matched.set(unit.id, { key: owner ? owner.key : '', group: '' });
     }
