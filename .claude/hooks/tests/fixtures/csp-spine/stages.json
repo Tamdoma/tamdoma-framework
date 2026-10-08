@@ -1,6 +1,6 @@
 {
   "pipeline": "csp-chain-spine (8 stages)",
-  "note": "Stages 1-6 are asserted surfaces of this test (csp-contribution-compiler); stages 7-8 are labelled stand-ins owned by csp-effective-policy-check, per the composition-spine convention. Provenance names the artifact or run each stage maps to.",
+  "note": "Stages 1-6 are asserted surfaces of this test (csp-contribution-compiler); stages 7-8 are owned by csp-effective-policy-check and replayed here, per the composition-spine convention. Provenance names the artifact or run each stage maps to.",
   "stages": [
     {
       "n": 1,
@@ -41,14 +41,14 @@
     {
       "n": 7,
       "name": "effective-policy check on built output",
-      "mode": "stand-in",
-      "provenance": "csp-effective-policy-check leaf: test.todo labelled stand-in in csp-spine.test.ts"
+      "mode": "real",
+      "provenance": "this test: check-effective-policy.ts --built --dist-root site/dist --base-url https://csp-spine-fixture.tamdoma.workers.dev over the stage-4 build; red case drops the youtube frame-src grant from a scratch _headers copy"
     },
     {
       "n": 8,
       "name": "served-policy check on served response headers",
-      "mode": "stand-in",
-      "provenance": "csp-effective-policy-check leaf: test.todo labelled stand-in in csp-spine.test.ts"
+      "mode": "recording",
+      "provenance": "recordings/stage-8/capture.json replayed through check-effective-policy.ts --served; hand-written door-proof shape until the live Worker run (plan D12) recaptures it"
     }
   ]
 }
