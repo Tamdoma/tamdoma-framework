@@ -16,7 +16,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 
 1. Resolve `project_path` and `dist_path`. Missing dist is a halt, not a rebuild; there is no build fallback.
 2. Enumerate every `.html` file under `dist_path` and derive its route.
-3. Walk `src/data/**/*.json`, skipping `shared/`, `_*` files, and `.ts` data modules into `skipped_files`.
+3. When `src/data/_approved/` exists, walk only its saved page data. Projects without an approved revision use `src/data/`. Skip `shared/`, `_*` files, and `.ts` data modules into `skipped_files`.
 4. Collect `blocks[].content` strings recursively (under `sections`, top-level section entries, and nested entries) plus top-level `content` for SECONDARY prose pages. Collect typed payloads separately (see Typed Payloads): price-list items, feature-row fields, table cells, gallery captions, and scalar props.
 5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize. Typed values are matched atomically (no paragraph splitting).
 6. Pair each data file to one built route (see Pairing).

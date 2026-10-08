@@ -27,10 +27,12 @@ export function extractDataFiles(projectPath: string): DataExtraction {
     throw new RenderCoverageHalt('MISSING_INPUT', `${dataRoot} does not exist; render coverage requires src/data`);
   }
   const archetypeStems = loadArchetypeStems();
+  const approvedRoot: string = join(dataRoot, '_approved');
+  const pageDataRoot: string = existsSync(approvedRoot) ? approvedRoot : dataRoot;
   const dataFiles: DataFile[] = [];
   const skippedFiles: SkippedFile[] = [];
-  for (const file of walkFiles(dataRoot)) {
-    const relativePath = relative(dataRoot, file).replace(/\\/g, '/');
+  for (const file of walkFiles(pageDataRoot)) {
+    const relativePath = relative(pageDataRoot, file).replace(/\\/g, '/');
     const firstSegment = relativePath.split('/')[0];
     const name = basename(file);
     if (firstSegment === 'shared') {
