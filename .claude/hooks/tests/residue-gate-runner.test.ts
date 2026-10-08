@@ -583,3 +583,39 @@ test('B-F2: identical checker rerun cannot accept a changed artifact revision', 
   recordAnswer(problem.problem_id, 'good enough', 'accept revised output', 'operator', { phase: 'direct-mode', enteredAt: null });
   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
 });
+
+
+test.each(['failed', 'not_run'] as const)('B-F2: %s unit acceptance pins spec, context and attempt revisions', (result) => {
+  const dir = path.join(project.root, 'input-currency-' + result);
+  fs.mkdirSync(dir, { recursive: true });
+  const spec = path.join(dir, 'requirements.txt');
+  const context = path.join(dir, 'context.txt');
+  fs.writeFileSync(spec, 'original requirements');
+  fs.writeFileSync(context, 'original context');
+  const manifest = path.join(dir, 'manifest.yaml');
+  fs.writeFileSync(manifest, ['blueprint: b', 'output_dir: ' + dir, 'units:', '  - unit_id: u-currency', '    spec_path: ' + spec, '    context_paths: [' + context + ']'].join(NL));
+  writeGates([]);
+  const dispatch = seedDispatch('input-currency-' + result);
+  const handoff: ParsedHandoff = { ...directHandoff(dispatch.log_path, { manifest_path: manifest }), work: { items: [{ unit_id: 'u-currency' }] } };
+  const handoffAbs = path.join(project.root, dispatch.handoff_path);
+  fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+  fs.writeFileSync(handoffAbs, JSON.stringify(handoff));
+  const logAbs = path.join(project.root, dispatch.log_path);
+  fs.mkdirSync(path.dirname(logAbs), { recursive: true });
+  fs.writeFileSync(logAbs, ['---', 'skill: ' + SKILL, 'result: PARTIAL', 'coverage:', '  residue:', '    - unfinished unit', 'units:', '  - unit_id: u-currency', '    result: ' + result, '    outputs: []', '    findings: [unfinished detail]', '---', '', '# Execution Log', ''].join(NL));
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+  const problem = readTriageProblems().find((item) => item.obligation === 'u-currency')!;
+  recordAnswer(problem.problem_id, 'good enough', 'accept original requirements', 'operator', { phase: 'direct-mode', enteredAt: null });
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+  fs.writeFileSync(spec, 'revised requirements');
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+  fs.writeFileSync(spec, 'original requirements');
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+  fs.writeFileSync(context, 'revised context');
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+  const retryPath = path.join(dir, 'retry.json');
+  fs.writeFileSync(retryPath, JSON.stringify({ ...handoff, id: 'retry-input-currency' }));
+  const { evaluateAttempt: evaluate } = require('../../skills/_shared/scripts/unit-outcomes') as { evaluateAttempt: (handoffPath: string, logPath: string) => object[] };
+  evaluate(retryPath, dispatch.log_path);
+  expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+});
