@@ -62,7 +62,7 @@ interface BuildOriginIntegration {
   name: string;
   hooks: {
     'astro:config:done': (args: {
-      config: { site: string; base: string; root: URL };
+      config: { site: string; base: string; root: URL; build: { format: 'directory' }; trailingSlash: 'ignore' };
     }) => void;
     'astro:build:done': (args: { dir: URL; pages: { pathname: string }[] }) => void;
   };
@@ -120,6 +120,8 @@ function runBuild(project: string, dist: string): { origin: BuildRecord; publish
     config: {
       site: 'https://example.com',
       base: '/',
+      build: { format: 'directory' },
+      trailingSlash: 'ignore',
       root: pathToFileURL(project),
     },
   });
