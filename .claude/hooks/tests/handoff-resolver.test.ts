@@ -1861,6 +1861,58 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
   expect(!report.missing_fields.some(field => field.key === 'pitch_id'), 'Pitch variant should not be active after overlay').toBe(true);
 }, { timeout: 120000 });
 
+for (const [phase, skill] of [['outline', 'dev-create-pitch'], ['pitch-copy', 'write-draft-pitch-copy']] as const) {
+  test(`CLI carries shared business path into pitch ${phase} handoff`, () => {
+    setBlueprintState('pitch/client-pitch-presentation', phase);
+    fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
+    const result = spawnSync('bun', [
+      '.claude/hooks/infrastructure/handoff-resolver.ts',
+      'draft',
+      skill,
+      '--mode',
+      'blueprint',
+      '--blueprint',
+      'client-pitch-presentation',
+      '--phase',
+      phase
+    ], {
+      cwd: sourceRoot,
+      encoding: 'utf8',
+      env: childEnvironment
+    });
+
+    expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
+    const report = JSON.parse(result.stdout) as ResolverReport;
+    expect(report.draft_handoff.inputs?.business_data_path, 'Should carry canonical business_data_path').toBe('/.spec/shared/business/');
+    expect(report.resolved_fields.some(field => field.key === 'business_data_path' && field.source === 'shared_business'), 'Should report shared_business source').toBe(true);
+  }, { timeout: 120000 });
+}
+
+test('pitch-copy handoff without business_data_path fails schema validation', () => {
+  setBlueprintState('pitch/client-pitch-presentation', 'pitch-copy');
+  fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
+  const handoff: HandoffObject = {
+    $schema: 'handoff-v1',
+    id: 'resolver-pitch-copy-business-data',
+    skill: 'write-draft-pitch-copy',
+    mode: 'blueprint',
+    inputs: {
+      pitch_outline_path: '.spec/workspaces/pitch/deliverables/resolver-test/outline.json',
+      source_manifest_path: '.spec/workspaces/pitch/deliverables/resolver-test/source-manifest.json',
+      business_data_path: '.spec/shared/business/',
+      output_path: '.spec/workspaces/pitch/deliverables/resolver-test/pitch-copy.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+  const present = validateHandoffSchema(handoff, 'write-draft-pitch-copy');
+  expect(present.errors.some(error => error.includes('Missing required input: business_data_path')), `Present key should not be reported: ${JSON.stringify(present.errors)}`).toBe(false);
+
+  const withoutKey: HandoffObject = { ...handoff, inputs: { ...handoff.inputs } };
+  delete withoutKey.inputs!.business_data_path;
+  const missing = validateHandoffSchema(withoutKey, 'write-draft-pitch-copy');
+  expect(missing.errors.some(error => error.includes('Missing required input: business_data_path')), `Expected missing business_data_path to block: ${JSON.stringify(missing.errors)}`).toBe(true);
+});
+
 // ============================================================================
 // Folded cases (plan D3, brief-3)
 // ============================================================================
