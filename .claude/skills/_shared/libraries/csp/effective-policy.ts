@@ -347,8 +347,8 @@ function collectHtmlRequests(html: string, pageBase: URL, push: PushRequest): st
   for (const element of root.querySelectorAll('form')) {
     pushEach('form', [element.getAttribute('action')]);
   }
-  root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
-  root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+  root.querySelectorAll('[style]').forEach(() => { push('inline-style', documentBase.href, documentBase); });
+  root.querySelectorAll('style').forEach(() => { push('inline-style-element', documentBase.href, documentBase); });
   return metaTexts;
 }
 
