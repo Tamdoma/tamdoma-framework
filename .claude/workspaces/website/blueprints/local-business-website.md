@@ -160,12 +160,18 @@ phases:
     checkpoint: false
     scope: data-extraction-finalize
     route: data-extraction-finalize
-  - name: development-foundation-verify
+  - name: development-foundation-data-verify
     skill: test-verify
     checkpoint: false
     scope: foundation
-    route: foundation
+    route: foundation-data
     repairs_with: dev-extract-batch
+  - name: development-foundation-component-verify
+    skill: test-verify
+    checkpoint: false
+    scope: foundation
+    route: foundation-component
+    repairs_with: dev-build-astro
   - name: development-page-assembly-prep
     skill: dev-build-astro
     checkpoint: false
@@ -531,18 +537,19 @@ content-writing (no checkpoint)
 | 28 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
 | 29 | `development-component-build` | dev-build-astro | component-build | No |
 | 30 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
-| 31 | `development-foundation-verify` | test-verify | verification | No |
-| 32 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
-| 33 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
-| 34 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
-| 35 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
-| 36 | `development-render-verify` | test-verify | verification | No |
-| 37 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 38 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 39 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
-| 40 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 41 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 42 | `site-client-review` | dev-lens-connector | site-review | Yes |
+| 31 | `development-foundation-data-verify` | test-verify | verification | No |
+| 32 | `development-foundation-component-verify` | test-verify | verification | No |
+| 33 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
+| 34 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
+| 35 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
+| 36 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
+| 37 | `development-render-verify` | test-verify | verification | No |
+| 38 | `seo-validation` | test-audit-technical-seo | validation | No |
+| 39 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| 40 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
+| 41 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 42 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| 43 | `site-client-review` | dev-lens-connector | site-review | Yes |
 | 43 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
 | 44 | `seo-audit-offer` | manual | user | Yes |
 | 45 | `seo-audit-call` | manual | system | No |
@@ -1518,8 +1525,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-analytics-data-handoff` | analytics-config | development-data-extraction-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-consent-lifecycle-closure` | analytics-config | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
 | `local-business-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-component-foundation-handoff` | development-component-build | development-foundation-data-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-foundation-data-component-handoff` | development-foundation-data-verify | development-foundation-component-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-937 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-foundation-page-handoff` | development-foundation-component-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
 | `local-business-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-030 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1541,9 +1549,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-LBW-914 | .claude/workflow/orchestrator/verification.md |
 | `local-business-seo-fix-indexing-handoff` | seo-fix-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-915 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-916 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
-| `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-906 | .claude/workflow/orchestrator/verification.md |
-| `local-business-data-shape-mismatch-example` | development-data-extraction-finalize | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
+| `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
+| `local-business-component-foundation-barrier` | development-component-build | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LBW-906 | .claude/workflow/orchestrator/verification.md |
+| `local-business-data-shape-mismatch-example` | development-data-extraction-finalize | development-foundation-data-verify | - | - | test-verify | verification-phase | development-foundation-data-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
 | `local-business-canonical-source-split-example` | development-component-build | development-page-assembly-prep | - | - | test-verify | verification-phase | development-page-assembly-prep | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
 | `local-business-rendered-output-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-904 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
 | `local-business-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LBW-911 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
