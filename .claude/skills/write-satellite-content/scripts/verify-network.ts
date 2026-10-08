@@ -31,6 +31,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { gateRunDir } from '../../_shared/scripts/gate-repairs';
 import {
   ChromeCopyHalt,
   MAX_LABEL_LENGTH,
@@ -226,6 +227,7 @@ function atomicWrite(file: string, content: string): void {
 
 interface Handoff {
   id: string;
+  phase?: string;
   outputs: { report_dir?: string; run_dir?: string; log_path?: string };
 }
 
@@ -236,25 +238,27 @@ function readHandoff(file: string): Handoff {
   } catch (error) {
     throw haltErr('GATE_HANDOFF: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
   }
-  const doc = parsed as { id?: unknown; outputs?: unknown };
+  const doc = parsed as { id?: unknown; phase?: unknown; outputs?: unknown };
   if (typeof doc?.id !== 'string' || doc.id === '') {
     throw haltErr('GATE_HANDOFF: ' + file + ': missing id');
   }
   const outputs = (typeof doc.outputs === 'object' && doc.outputs !== null ? doc.outputs : {}) as Handoff['outputs'];
-  return { id: doc.id, outputs };
+  const phase = typeof doc.phase === 'string' ? doc.phase : undefined;
+  return { id: doc.id, phase, outputs };
 }
 
-// The gate run dir: report_dir or run_dir when declared, else the log dir;
-// advance-phase's repairs_with candidates search the same fields.
-function resolveOutDir(outputs: Handoff['outputs']): { outDir: string; logPath: string | null } {
-  const dirField = typeof outputs.report_dir === 'string' && outputs.report_dir !== ''
-    ? outputs.report_dir
-    : typeof outputs.run_dir === 'string' && outputs.run_dir !== ''
-      ? outputs.run_dir
-      : null;
+// The gate run dir: the shared gateRunDir derivation (declared dirs first,
+// else dirname(log_path)/<handoff id>) — the same binding batch-lane repair
+// and advance-phase enforce when reading the receipt back.
+function resolveOutDir(handoff: Handoff): { outDir: string; logPath: string | null } {
+  const outputs = handoff.outputs;
   const logPath = typeof outputs.log_path === 'string' && outputs.log_path !== '' ? outputs.log_path : null;
-  const outDir = dirField ?? (logPath === null ? null : dirname(resolveRepoPathField(logPath)));
-  if (outDir === null) throw haltErr('GATE_HANDOFF_OUTPUTS: need report_dir, run_dir, or log_path');
+  let outDir: string;
+  try {
+    outDir = gateRunDir(handoff);
+  } catch {
+    throw haltErr('GATE_HANDOFF_OUTPUTS: need report_dir, run_dir, or log_path');
+  }
   return { outDir, logPath };
 }
 
@@ -1144,7 +1148,7 @@ async function main(): Promise<void> {
   const artifactRoot = networkArtifactRoot(networkId);
   const handoffPath = resolveRepoPathField(gateHandoffArg);
   const handoff = readHandoff(handoffPath);
-  const { outDir, logPath } = resolveOutDir(handoff.outputs);
+  const { outDir, logPath } = resolveOutDir(handoff);
   const findingsFile = join(outDir, 'findings.json');
   const repairsFile = join(outDir, 'repairs.json');
   const outputDirField = '/seo/satellite-network/' + networkId;
