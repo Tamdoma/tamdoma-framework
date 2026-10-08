@@ -40,13 +40,11 @@ hooks/
 │   └── ...
 ├── posttool/                # PostToolUse hooks
 ├── scripts/                 # Utility scripts
-│   ├── generate-checksums.ts
 │   ├── verify-astro-checksums.ts
 │   ├── validate-wireframe-contract.ts
 │   └── ...
-├── tests/                   # Test scripts
-│   └── hook-syntax.test.ts
-└── checksums.json           # Hook file integrity registry
+└── tests/                   # Test scripts
+    └── hook-syntax.test.ts
 ```
 
 ## Running Tests
@@ -199,4 +197,3 @@ Hooks are registered in `.claude/settings.json`:
 3. Add to `CRITICAL_HOOKS` in `tests/hook-syntax.test.ts`
 4. Add to `settings.json` with appropriate matcher
 5. Run test suite to verify
-6. Update `checksums.json` with: `bun .claude/hooks/scripts/generate-checksums.ts`
