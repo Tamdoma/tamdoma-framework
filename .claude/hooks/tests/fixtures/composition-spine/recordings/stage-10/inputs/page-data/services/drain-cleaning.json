@@ -39,13 +39,13 @@
     "blocks": [
       {
         "heading": "Schedule Drain Cleaning",
-        "content": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](#book)",
+        "content": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
         "shape": "cards"
       }
     ],
     "headline": "Schedule Drain Cleaning",
-    "body": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](#book)",
+    "body": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
     "ctaText": "Clear my drain",
-    "ctaHref": "#book"
+    "ctaHref": "/contact/"
   }
 }

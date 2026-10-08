@@ -4,7 +4,11 @@
  * (plan.md D6; brief AC5).
  *
  * Usage:
- *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json>
+ *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> [ia-path]
+ *
+ * ia-path names the IA deliverable (architecture.md) whose site-tree routes
+ * join the known-route set for unresolved-ref checks; absent, routes fall
+ * back to writer frontmatter routes + member slugs.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
@@ -14,7 +18,8 @@
  * are skipped for that page. Exits 1 when any finding prints, else 0.
  *
  * page.routes = normalized writer frontmatter routes + member page routes +
- * "#" anchors, which stands in for recorded IA routes inside this CLI.
+ * site-tree routes parsed from ia-path + "#" anchors, which stands in for
+ * recorded IA routes inside this CLI.
  */
 
 const fs = require('fs');
@@ -113,10 +118,21 @@ function normalizeRouteValue(route) {
 
 // ---------------------------------------------------------------------------
 
+// Site-tree routes from the IA deliverable: tree/table lines carry paths like
+// /services/plumbing/; fragments and queries are stripped by normalizeRouteValue.
+function iaRoutes(iaPath) {
+  if (!iaPath || !fs.existsSync(iaPath)) return [];
+  const source = fs.readFileSync(iaPath, 'utf8');
+  const out = new Set();
+  for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
+  for (const match of source.matchAll(/(?<![\w.])\/(?=[|\s])/g)) out.add('/');
+  return [...out].map(normalizeRouteValue);
+}
+
 function main() {
-  const [compositionPath, contentRoot, componentMapPath] = process.argv.slice(2);
+  const [compositionPath, contentRoot, componentMapPath, iaPath] = process.argv.slice(2);
   if (!compositionPath || !contentRoot || !componentMapPath) {
-    halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json>');
+    halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> [ia-path]');
   }
   const composition = readJson(compositionPath, 'composition');
   const componentMap = readJson(componentMapPath, 'component-map');
@@ -156,6 +172,7 @@ function main() {
   }
   const knownRoutes = new Set(
     [...writerPages.values()].filter((p) => p.route).map((p) => p.route));
+  for (const route of iaRoutes(iaPath)) knownRoutes.add(route);
 
   const findings = [];
   const report = (page, consumer, rule, target) => {

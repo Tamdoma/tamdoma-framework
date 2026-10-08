@@ -296,10 +296,10 @@ An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page,
 Run the candidate-binding check over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map>
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <ia_pages>
 ```
 
-Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root and `<component_map>` is `_component-map.json`.
+Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, and `<ia_pages>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution.
 
 Rules:
 

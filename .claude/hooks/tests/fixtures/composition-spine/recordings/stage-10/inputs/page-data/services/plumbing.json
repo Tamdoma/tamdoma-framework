@@ -56,13 +56,13 @@
     "blocks": [
       {
         "heading": "Schedule Plumbing Service",
-        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](#book)",
+        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
         "shape": "cards"
       }
     ],
     "headline": "Schedule Plumbing Service",
-    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](#book)",
+    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
     "ctaText": "Book a plumber",
-    "ctaHref": "#book"
+    "ctaHref": "/contact/"
   }
 }

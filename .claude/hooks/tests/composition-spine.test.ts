@@ -191,9 +191,24 @@ function writerPageRoute(slug: string): string | undefined {
   return typeof fm.route === 'string' && fm.route.length > 0 ? fm.route : undefined;
 }
 
-const KNOWN_ROUTES: string[] = walkMarkdown(WRITER_DIR)
-  .map((file) => (extractFrontmatter(fs.readFileSync(file, 'utf8')) as { route?: string }).route)
-  .filter((route): route is string => typeof route === 'string' && route.length > 0);
+// Mirrors check-candidate-bindings.js iaRoutes: site-tree routes from the
+// fixture architecture.md join writer frontmatter routes as the known set.
+const IA_PATH = path.join(FIXTURES, 'family', 'ia', 'architecture.md');
+function iaRoutes(iaPath: string): string[] {
+  if (!fs.existsSync(iaPath)) return [];
+  const source = fs.readFileSync(iaPath, 'utf8');
+  const out = new Set<string>();
+  for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
+  for (const match of source.matchAll(/(?<![\w.])\/(?=[|\s])/g)) out.add('/');
+  return [...out];
+}
+
+const KNOWN_ROUTES: string[] = [
+  ...walkMarkdown(WRITER_DIR)
+    .map((file) => (extractFrontmatter(fs.readFileSync(file, 'utf8')) as { route?: string }).route)
+    .filter((route): route is string => typeof route === 'string' && route.length > 0),
+  ...iaRoutes(IA_PATH),
+];
 
 function pageArg(slug: string): { slug: string; routes: string[] } {
   const routes = [...KNOWN_ROUTES, slug];

@@ -43,7 +43,7 @@ Every visit ends with a pressure check and a written parts list.
 
 Call today for same-week plumbing appointments in Harrison.
 
-[Book a plumber](#book)
+[Book a plumber](/contact/)
 
 <!-- METADATA -->
 
