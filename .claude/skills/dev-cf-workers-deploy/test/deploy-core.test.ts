@@ -7634,3 +7634,24 @@ test("gate wiring: buildAtCommit builds each recorded commit in its own worktree
     if (distV2 !== "") await discardBuildTree(distV2);
   }
 }, 300000);
+
+for (const runtime of ["static", "emdash"] as const) {
+  test(`prep copies all published header bytes over divergent source headers (${runtime})`, async () => {
+    const fixture: Fixture = await createFixture("prep-built-header-copy-" + runtime);
+    if (runtime === "emdash") {
+      await writeEmdashPrepHandoff(fixture);
+      await writeEmdashWorkerEntry(fixture.projectRoot);
+    }
+    const distRoot: string = path.join(fixture.root, "published-dist");
+    const built: string = "# published policy\r\n/*\r\n\tContent-Security-Policy: default-src 'self'\r\n\r\n/private/*\r\n  Cache-Control: no-store\r\n";
+    await mkdir(distRoot, { recursive: true });
+    await writeFile(path.join(distRoot, "_headers"), built);
+    await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+    await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/new/*\n  Content-Security-Policy: default-src 'none'\n");
+    const handoff: { inputs: { dist_root?: string } } = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8"));
+    handoff.inputs.dist_root = distRoot;
+    await writeJson(fixture.prepHandoffPath, handoff);
+    await runPrep(fixture.prepHandoffPath);
+    expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(built);
+  });
+}
