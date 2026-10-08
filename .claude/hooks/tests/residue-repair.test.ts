@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'bun:test';
 import { clearEffortFailure, clearGateFindings, readHookState, resetState, resolveVerificationGate, setEffortFailure, setPendingVerificationGate } from '../infrastructure/hook-state';
 import { buildTriageProblems, effortProblemId, recordAnswer, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { EffortFailure } from '../infrastructure/hook-state';
+import { reconcileBlocked } from '../scripts/effort-evidence-reconcile';
 
 beforeEach((): void => {
   resetState();
@@ -30,4 +31,19 @@ test('A-F1: rebuilt effort evidence keeps one occurrence and clears it', (): voi
   expect(Object.keys(readHookState().triage_problems ?? {})).toEqual([effortProblemId('session:tool', second)]);
   clearEffortFailure('session:tool');
   expect(Object.keys(readHookState().triage_problems ?? {})).toHaveLength(0);
+});
+
+test('B-F4: reconciliation evaluates open, accepted and rejected checker findings', (): void => {
+  const problems: ReturnType<typeof buildTriageProblems> = buildTriageProblems({
+    leftovers: [], gateFindings: [{ gateId: 'g', finding_id: 'f', skill: 's', location: 'checker:g:f', obligation: 'build', effect: 'e', evidence: 'out', uncertainty: '', evidence_revision: 'f' }],
+    unrunChecks: [], hardBreaks: []
+  }, { phase: 'build' });
+  const target: { skill: string; phase: string } = { skill: 's', phase: 'build' };
+  saveTriageProblems(problems);
+  expect(reconcileBlocked(readHookState(), 'session:tool', 'logs/build.md', target)).toContain('open');
+  expect(reconcileBlocked(readHookState(), 'session:tool', 'logs/build.md', { skill: 'other', phase: 'build' })).toBeNull();
+  recordAnswer(problems[0].problem_id, 'good enough', 'good enough', 'ivan', { phase: 'build', enteredAt: null });
+  expect(reconcileBlocked(readHookState(), 'session:tool', 'logs/build.md', target)).toBeNull();
+  recordAnswer(problems[0].problem_id, 'fix', 'fix', 'ivan', { phase: 'build', enteredAt: null });
+  expect(reconcileBlocked(readHookState(), 'session:tool', 'logs/build.md', target)).toContain('fix');
 });
