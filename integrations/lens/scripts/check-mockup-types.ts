@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import ts from 'typescript';
 import { LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_TYPES_SOURCE_REVISION } from '../mockup-types';
 
 const LENS_CONTENTS_PATH = 'repos/Tamdoma/tamdoma-lens/contents/packages/shared/src/mockupPath.ts';
@@ -25,13 +26,20 @@ function fetchLensSource(rev: string): string {
 }
 
 function parseLensMap(body: string): Record<string, string> {
-  const anchor = body.indexOf('MOCKUP_CONTENT_TYPES');
-  if (anchor === -1) throw new Error('release check: MOCKUP_CONTENT_TYPES not found in fetched body');
-  const end = body.indexOf('};', anchor);
-  const block = end === -1 ? body.slice(anchor) : body.slice(anchor, end);
+  const source: ts.SourceFile = ts.createSourceFile('mockupPath.ts', body, ts.ScriptTarget.Latest);
+  const declaration: ts.VariableDeclaration | undefined = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement: ts.VariableStatement): readonly ts.VariableDeclaration[] => statement.declarationList.declarations)
+    .find((entry: ts.VariableDeclaration): boolean => ts.isIdentifier(entry.name) && entry.name.text === 'MOCKUP_CONTENT_TYPES');
+  if (!declaration || !declaration.initializer || !ts.isObjectLiteralExpression(declaration.initializer)) {
+    throw new Error('release check: MOCKUP_CONTENT_TYPES object literal not found in fetched body');
+  }
   const pairs: Record<string, string> = {};
-  for (const match of block.matchAll(/'(\.[^']+)'\s*:\s*'([^']+)'/g)) {
-    pairs[match[1]] = match[2];
+  for (const entry of declaration.initializer.properties) {
+    if (!ts.isPropertyAssignment(entry) || !ts.isStringLiteral(entry.name) || !ts.isStringLiteral(entry.initializer)) {
+      throw new Error('release check: expected literal extension/MIME pairs in MOCKUP_CONTENT_TYPES');
+    }
+    pairs[entry.name.text] = entry.initializer.text;
   }
   if (Object.keys(pairs).length === 0) throw new Error('release check: no extension pairs parsed from fetched body');
   return pairs;
