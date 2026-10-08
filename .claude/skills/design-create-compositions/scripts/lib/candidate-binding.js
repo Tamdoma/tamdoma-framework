@@ -876,7 +876,12 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     for (const hrefProp of Object.keys(props).filter((name) => HREF_PROP.test(name))) {
       const required = !!(props[hrefProp] && props[hrefProp].required);
       const bound = propBound[hrefProp];
-      if (!bound && !required) continue;
+      const stem = hrefProp.replace(/href$/i, '').toLowerCase();
+      const labels = Object.keys(props).filter((name) =>
+        name !== hrefProp && LABEL_PROP.test(name) &&
+        (stem.length === 0 || name.toLowerCase().startsWith(stem)));
+      const labelUsed = labels.some((name) => propBound[name] || shown.includes(name));
+      if (!bound && !required && !labelUsed) continue;
       if (!bound || valueBlank(propValues[hrefProp])) {
         emitOnce(blankSeen, 'blank-shown', hrefProp);
       } else if (!hrefValueResolves(hrefProp)) {
@@ -885,10 +890,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
           : hrefProp + '=' + bound.refs.join(',');
         emitOnce(unresolvedSeen, 'unresolved-ref', target);
       }
-      const stem = hrefProp.replace(/href$/i, '').toLowerCase();
-      for (const name of Object.keys(props)) {
-        if (name === hrefProp || !LABEL_PROP.test(name)) continue;
-        if (stem.length > 0 && !name.toLowerCase().startsWith(stem)) continue;
+      for (const name of labels) {
         if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
           emitOnce(blankSeen, 'blank-shown', name);
         }
