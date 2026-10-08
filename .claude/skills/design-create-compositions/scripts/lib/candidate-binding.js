@@ -661,8 +661,8 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     const match = String(name).match(/(\d+)$/);
     return match ? match[1] : '';
   };
-  const propClaiming = (unitId) =>
-    Object.keys(propUnits).find((prop) => propUnits[prop].some((unit) => unit.id === unitId));
+  const propsClaiming = (unitId) =>
+    Object.keys(propUnits).filter((prop) => propUnits[prop].some((unit) => unit.id === unitId));
   for (const relation of inventory.relations) {
     if (relation.kind === 'link-target') continue;
     const fromBound = claimed.has(relation.from);
@@ -674,17 +674,16 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     // A service and its price claimed by different props must pair on the
     // props' numeric suffix; a mismatch crosses the pairing.
     if (fromBound && relation.kind === 'price-of') {
-      const fromProp = propClaiming(relation.from);
-      const toProp = propClaiming(relation.to);
-      if (fromProp && toProp && fromProp !== toProp &&
-          suffixOf(fromProp) !== suffixOf(toProp)) {
+      const fromProps = propsClaiming(relation.from);
+      const toProps = propsClaiming(relation.to);
+      if (fromProps.some((fromProp) => toProps.some((toProp) =>
+        fromProp !== toProp && suffixOf(fromProp) !== suffixOf(toProp)))) {
         emitOnce(brokenSeen, 'broken-relation', relation.to);
       }
     }
   }
-  // Step order: the units a prop claims must appear in document order, and
-  // steps claimed by distinct numeric-suffixed props must ascend doc-index in
-  // prop-suffix order.
+  // Step order requires an ordered ref list or numbered destination props.
+  // Separate unnumbered props cannot establish their target positions.
   const docIndex = new Map(inventory.units.map((unit, index) => [unit.id, index]));
   for (const units of Object.values(propUnits)) {
     let max = -1;
@@ -693,6 +692,19 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       const index = docIndex.get(unit.id);
       if (index < max) emitOnce(brokenSeen, 'broken-relation', unit.id);
       if (index > max) max = index;
+    }
+  }
+  for (const source of mySources) {
+    const stepProps = Object.keys(propUnits).filter((prop) =>
+      propUnits[prop].some((unit) => unit.kind === 'ordered-step' && unit.source_ref === source));
+    if (stepProps.length > 1 && stepProps.some((prop) => suffixOf(prop) === '')) {
+      for (const prop of stepProps) {
+        for (const unit of propUnits[prop]) {
+          if (unit.kind === 'ordered-step' && unit.source_ref === source) {
+            emitOnce(brokenSeen, 'broken-relation', unit.id);
+          }
+        }
+      }
     }
   }
   const suffixedSteps = Object.keys(propUnits)
