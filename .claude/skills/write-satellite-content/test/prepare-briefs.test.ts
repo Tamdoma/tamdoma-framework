@@ -876,6 +876,12 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(brief)).toBe(true);
     const ideas = readLedgerIdeas(repo);
     expect(ideas[0].planned_slug).toBe('custom-authored-slug');
+    const briefFile: string = path.join(repo.artifact, 'site-1/04-content/briefs/custom-authored-slug.json');
+    const preparedBrief: string = fs.readFileSync(briefFile, 'utf8');
+    const preparedMtime: number = fs.statSync(briefFile).mtimeMs;
+    expectOk(runPrep(repo));
+    expect(fs.readFileSync(briefFile, 'utf8')).toBe(preparedBrief);
+    expect(fs.statSync(briefFile).mtimeMs).toBe(preparedMtime);
   });
 
   test('AC4.5 two ideas on one page yield one unit', () => {
