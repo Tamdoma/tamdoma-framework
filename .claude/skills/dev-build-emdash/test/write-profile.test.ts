@@ -6,6 +6,7 @@ import path from "node:path";
 import { dump } from "js-yaml";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { copyFixture } from "./helpers/index";
+import { computeWrittenPaths } from "../scripts/export";
 
 const HERE = import.meta.dir;
 const SCRIPT = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -321,4 +322,20 @@ test("kit layout ships no tracking; converted layout preserves approved markup (
   expect(layout).toContain("googletagmanager.com/ns.html?id=GTM-FIXT01");
   // external_cmp carries no banner controls; the banner slot stays empty.
   expect(layout).toContain('const ANALYTICS_BANNER: string = ""');
+}, 120000);
+
+test("conversion materializes the compiled Worker policy and exports its path", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");
+  const policyRun = Bun.spawnSync([process.execPath, writer, "--project", projectDir,
+    "--analytics", "inputs/analytics-config.yaml", "--out-headers", "public/_headers", "--out-policy", "csp-policy.json"],
+    { stdout: "pipe", stderr: "pipe" });
+  expect(policyRun.exitCode).toBe(0);
+  const policy: string = readFileSync(path.join(projectDir, "csp-policy.json"), "utf8");
+  const converted: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(converted.exitCode, converted.out).toBe(0);
+  const workerPolicy: string = path.join("src", "emdash", "csp-policy.json");
+  expect(existsSync(path.join(projectDir, workerPolicy))).toBe(true);
+  expect(readFileSync(path.join(projectDir, workerPolicy), "utf8")).toBe(policy);
+  expect(computeWrittenPaths(projectDir)).toContain(workerPolicy.split(path.sep).join("/"));
 }, 120000);
