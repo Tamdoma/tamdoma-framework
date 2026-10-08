@@ -28,7 +28,7 @@ function renderStub(heading: string, subheadline: string): string {
     const end = stub.indexOf("\n---", 3);
     stub = end === -1 ? "" : stub.slice(end + 4);
   }
-  const body = stub.replace("{heading}", heading).replace("{subheadline}", subheadline);
+  const body = stub.replace("{heading}", heading).replace("{subheadline}", subheadline).replace("{body}", SUPPORTING);
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${SMALL_H1_CSS}</style></head><body>${body}</body></html>`;
 }
 
@@ -53,6 +53,7 @@ function parseRgb(css: string): [number, number, number] {
 
 const TITLE = "Plumbing Repair";
 const HOOK = "A burst pipe never waits for morning in Fairbrook.";
+const SUPPORTING = "Flat-rate quotes before work starts, with the price in writing.";
 
 test("small-H1 hero renders the canonical title as a small H1 with a paragraph display line", async ({ page }) => {
   await page.setContent(renderStub(TITLE, HOOK));

@@ -2,8 +2,10 @@
 interface Props {
   heading: string;
   subheadline: string;
+  body: string;
 }
-const { heading, subheadline } = Astro.props;
+const { heading, subheadline, body } = Astro.props;
 ---
 <h1>{heading}</h1>
 <h2>{subheadline}</h2>
+<h2>{body}</h2>
