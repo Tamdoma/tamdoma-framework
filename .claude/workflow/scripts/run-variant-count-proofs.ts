@@ -123,7 +123,8 @@ const SPEC_REL = `${WS_REL}/context/design/${PROJECT}/unit-specs`;
 const CONTENT_REL = `${WS_REL}/deliverables/writing/pages/${PROJECT}`;
 const TOKENS_REL = `${WS_REL}/deliverables/design/systems/${PROJECT}`;
 const SUPPLIED_REL = `${WS_REL}/context/design/${PROJECT}/supplied/brief.md`;
-const MOCKUP_REL = `${OUT_REL}/variant-01-vcb.html`;
+const MOCKUP_FILE = 'vcb-targeted.html';
+const MOCKUP_REL = `${OUT_REL}/${MOCKUP_FILE}`;
 const HANDOFF_DIR_REL = `${WS_REL}/orchestrator/handoffs`;
 
 const SUPPLIED_BRIEF_TEXT = [
@@ -583,7 +584,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
 
   // Record a selection so the post-edit refresh has something to rewrite.
   const sel = Bun.spawnSync(
-    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', MOCKUP_REL,
+    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', MOCKUP_FILE,
       '--words', 'recorded selection for the targeted proof', '--variants-dir', OUT_REL],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
@@ -613,7 +614,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
 
   // Post-edit obligation: refresh selection identity through the guarded writer.
   const reSel = Bun.spawnSync(
-    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', MOCKUP_REL,
+    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', MOCKUP_FILE,
       '--words', 'post-edit refresh of the recorded selection', '--variants-dir', OUT_REL],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
@@ -648,7 +649,13 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   const evidenceDir = path.resolve(argValue(args, '--evidence-dir') ?? EVIDENCE_DEFAULT);
-  const status = execFileSync('git', ['status', '--porcelain'], { cwd: LEAF_ROOT, encoding: 'utf8' }).trim();
+  const status = execFileSync('git', ['status', '--porcelain'], { cwd: LEAF_ROOT, encoding: 'utf8' })
+    .split('\n')
+    // recordings and staging are check-produced outputs; only the code under
+    // test must be committed.
+    .filter((line) => !/recordings\/variant-count-proofs/.test(line) && !/\.temp\//.test(line))
+    .join('\n')
+    .trim();
   if (status !== '') {
     console.error('run-variant-count-proofs: leaf worktree must be clean:\n' + status);
     process.exit(2);
