@@ -863,9 +863,13 @@ function validatePathInput(value: unknown, input: ManifestEntry, consideredOutpu
     if (!fs.existsSync(resolved)) {
       return [`Input path "${input.key}" references non-existent file: ${value}${consideredOutputs.length > 0 ? `; earlier declared outputs considered: ${consideredOutputs.join(', ')}` : ''}`];
     }
-    return input.nonempty === true && fs.statSync(resolved).size === 0
-      ? [`Input path "${input.key}" references an empty file: ${value}`]
-      : [];
+    if (input.nonempty === true) {
+      const stats: fs.Stats = fs.statSync(resolved);
+      if (!stats.isFile()) return [`Input path "${input.key}" must reference a readable file: ${value}`];
+      fs.accessSync(resolved, fs.constants.R_OK);
+      if (stats.size === 0) return [`Input path "${input.key}" references an empty file: ${value}`];
+    }
+    return [];
   } catch {
     return [`Input path "${input.key}" could not be resolved: ${value}`];
   }
