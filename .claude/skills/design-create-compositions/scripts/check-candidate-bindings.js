@@ -231,7 +231,6 @@ function main() {
       : [];
     const inventory = buildInventory(normalizedSources);
 
-    const bindings = active.map((entry) => entry.section.binding);
     for (const entry of active) {
       const consumer = entry.consumer ||
         (entry.section.binding && entry.section.binding.consumer_id) ||
@@ -246,10 +245,12 @@ function main() {
           typeof entry.section.component === 'string' ? entry.section.component : entry.label);
         continue;
       }
-      const sharedIds = Array.isArray(binding.shared_with) ? binding.shared_with : [];
-      const siblings = bindings.filter((other) =>
-        other && other !== binding &&
-        sharedIds.includes(other.consumer_id || other.consumer));
+      const siblings = active.filter((other) =>
+        other !== entry &&
+        entry.normalized.kind === 'writer' && other.normalized && other.normalized.kind === 'writer' &&
+        entry.normalized.sources.some((source) => other.normalized.sources.includes(source)))
+        .map((other) => other.section.binding)
+        .filter((other) => other && typeof other === 'object');
       const sectionFindings = checkBinding(binding, inventory, entry.componentProps, pageArg, {
         producer: PRODUCER,
         siblings,
