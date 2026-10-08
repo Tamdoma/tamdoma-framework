@@ -17,9 +17,9 @@ inputs:
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
   one_of:
-    - mode: exactly_one
+    - mode: at_most_one
       keys: [reference_site_path, reference_url]
-      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
+      description: "At most one reference source; a reference is required only when the change depends on it"
 outputs:
   - key: affected_files
     type: array
