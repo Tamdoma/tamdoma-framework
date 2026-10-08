@@ -222,6 +222,13 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     return 'still-unverified';
   }
 
+  if (probe.status === 'verified' || probe.status === 'no-model-request') {
+    clearEffortFailure(dispatchId);
+    const logPath = parseHandoff(entry.ctx.argsPath)?.outputs?.log_path;
+    const blocked = reconcileBlocked(readHookState(true), dispatchId, typeof logPath === 'string' ? logPath : null, { skill: entry.ctx.skillName, phase: phaseOf(entry.ctx.argsPath) });
+    if (blocked !== null) return 'blocked:' + blocked;
+  }
+
   const taken = takePendingInlineCompletion(dispatchId);
   if (taken === null) return 'already-taken';
 
@@ -231,12 +238,6 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     // and apply the completion effects only when the evidence clears.
     appendEvidence(probe);
     if (probe.status === 'verified' || probe.status === 'no-model-request') {
-      clearEffortFailure(dispatchId);
-      const prunedLog = parseHandoff(taken.ctx.argsPath)?.outputs?.log_path;
-      const prunedBlocked = reconcileBlocked(readHookState(true), dispatchId, typeof prunedLog === 'string' ? prunedLog : null, { skill: taken.ctx.skillName, phase: phaseOf(taken.ctx.argsPath) });
-      if (prunedBlocked !== null) {
-        return 'blocked:' + prunedBlocked;
-      }
       completeDispatch(null, { ...taken.ctx, handoff: parseHandoff(taken.ctx.argsPath) });
     } else {
       writeFailure(dispatchId, entry.skill, probe.handoff_path, probe);
@@ -245,11 +246,6 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
   }
 
   clearEffortFailure(dispatchId);
-  const pendingLog = parseHandoff(taken.ctx.argsPath)?.outputs?.log_path;
-  const blocked = reconcileBlocked(readHookState(true), dispatchId, typeof pendingLog === 'string' ? pendingLog : null, { skill: taken.ctx.skillName, phase: phaseOf(taken.ctx.argsPath) });
-  if (blocked !== null) {
-    return 'blocked:' + blocked;
-  }
   completeDispatch(dispatch, {
     ...taken.ctx,
     handoff: parseHandoff(taken.ctx.argsPath),
@@ -301,7 +297,7 @@ function main(): void {
       if (next.status === 'verified' || next.status === 'no-model-request') {
         clearEffortFailure(dispatchId);
         const logPath = readHookState(true).deferred_progressions?.[dispatchId]?.logPath ?? null;
-        const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath, { skill: latest.skill, phase: phaseOf(latest.handoff_path) });
+        const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath, { skill: latest.worker ?? latest.skill, phase: phaseOf(latest.handoff_path) });
         if (blocked !== null) {
           summary[dispatchId] = 'blocked:' + blocked;
           continue;
