@@ -146,11 +146,12 @@ export function mapFindings(route: string, findings: Unit): Envelope {
   const repairs: Finding[] = [];
   for (const [idx, raw] of list.entries()) {
     const f = isRecord(raw) ? raw : {};
-    checkFinding(f, verdict === 'fail', idx);
+    const disposition: boolean = route === 'development-render-verify' && f.kind === 'rendered_review' && f.producer === 'operator';
+    checkFinding(f, verdict === 'fail' || disposition, idx);
     if (!kinds.includes(f.kind as string)) {
       throw new UnmappableFinding(route, f.kind as string, f.unit_id as string);
     }
-    if (verdict === 'fail') repairs.push({ ...f } as Finding);
+    if (verdict === 'fail' || disposition) repairs.push({ ...f } as Finding);
   }
 
   const envelope: Envelope = {

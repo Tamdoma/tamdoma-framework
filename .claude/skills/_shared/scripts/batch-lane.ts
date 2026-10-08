@@ -410,7 +410,13 @@ const repair = (args: string[]): void => {
 
   // Boundary-validated entries: unit_id/path/kind non-empty, items an array.
   // Extra entry keys pass through; status is stripped.
-  const rawUnits: Unit[] = (raw.repairs as Unit[]).map((e): Unit => {
+  const entries: Unit[] = raw.repairs as Unit[];
+  for (const entry of entries) {
+    if (entry.producer === 'operator') {
+      process.stdout.write('OPERATOR_DISPOSITION:' + jqRender(entry.unit_id) + ':' + jqRender(entry.judgment) + '\n');
+    }
+  }
+  const rawUnits: Unit[] = entries.filter((entry): boolean => entry.producer !== 'operator').map((e): Unit => {
     const unit: Unit = { ...e };
     unit.repair = { kind: e.kind, items: e.items };
     delete unit.kind;
