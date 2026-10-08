@@ -7,10 +7,10 @@
   "inputs": {
     "output_path": "trace/gate-route-binding-mpa",
     "project_name": "gate-route-binding-mpa",
-    "project_path": ".temp/gate-route-binding/project",
-    "composition_maps_path": ".temp/gate-route-binding/project/composition-maps",
-    "component_library_path": ".temp/gate-route-binding/project/component-library",
-    "analytics_config_path": ".temp/gate-route-binding/project/analytics-config.yaml"
+    "project_path": "gate-route-binding.lane/project",
+    "composition_maps_path": "gate-route-binding.lane/project/composition-maps",
+    "component_library_path": "gate-route-binding.lane/project/component-library",
+    "analytics_config_path": "gate-route-binding.lane/project/analytics-config.yaml"
   },
   "verified_inputs": [
     "output_path",
@@ -20,7 +20,7 @@
     "analytics_config_path"
   ],
   "outputs": {
-    "log_path": ".temp/gate-route-binding/project/.spec/testing/logs/dev-build-astro/2026-10-07-build-verify.md"
+    "log_path": ".spec/testing/logs/dev-build-astro/2026-10-08-build-verify.md"
   },
   "user_confirmation": {
     "proceed": true

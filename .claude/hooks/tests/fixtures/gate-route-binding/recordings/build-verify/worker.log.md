@@ -1,30 +1,47 @@
 ---
 skill: dev-build-astro
-handoff_id: gate-route-binding-build-verify
-status: PASS
+handoff: gate-route-binding-build-verify
 date: 2026-10-08
+status: PASS
 ---
 
-# dev-build-astro build-verify log
+# dev-build-astro build-verify
 
 Route: build-verify
 
+Chosen plan: `phases/build-verify`, then the route-bound gates from `verification-gates.json`. Project path: `gate-route-binding.lane/project`.
+
+## BUILD VERIFICATION REPORT
+
+- Pre-check: `scripts.build` is defined in package.json
+- `npx astro check`: 0 errors, 0 warnings, 0 hints
+- `npm run build`: exit 0, 0 errors
+- Output root: `gate-route-binding.lane/project/dist-mpa/` (56K), published record `.build-published.json` refreshed by the build
+- Routes: 6 expected, 6 generated (index, about, contact, form-error, thank-you, 404), plus flat `sitemap.xml`
+- Largest JSON: `.build-origin.json` (357 B), 0 files over 200 KB
+- Mockup coverage: `composition-maps` is empty, so there are 0 sections to compare. Coverage is vacuous (0/0).
+- Manual greps (writer metadata in data, `blocks[0]`, `RichBlocks`, `<p set:html={md`): all empty
+
+## Gates (each run separately, file order)
+
+| gate | result |
+|---|---|
+| default-404 | pass |
+| composition-coverage | pass (0 sections, 0 orphan keys, strict) |
+| data-granularity | pass |
+| markdown-leak-dist | pass |
+| h1-meta-content | pass |
+| motion-coverage | pass |
+| page-map | pass |
+| archetype-intent | pass |
+| nav-closure | pass, vacuous: no `_navigation-spec.json`, closure not asserted |
+| analytics-id-presence | pass |
+| script-execution | pass |
+
+Skipped (`enabled: false`): architecture-compliance, sitemap-shape, consent-lifecycle, schema-conformance.
+
 ## Summary
 
-Plan: [phases/build-verify, phases/post-build-gate], run in order. PASS.
+Build passed and all 11 enabled gates passed. Final status: PASS.
 
 Coverage: complete
-
-## phases/build-verify
-
-- `npm run build` exit 0, 0 errors. 6/6 routes built. dist-mpa 56K.
-- `.build-published.json` refreshed (built_at 2026-10-07T23:42:33Z).
-- Largest JSON 358 B. Composition coverage vacuous (no composition JSON, no mockup).
-
-## phases/post-build-gate
-
-`npx astro check` 0 errors. Gates run one per call, dist_root from build record.
-
-- PASS: default-404, composition-coverage, data-granularity, markdown-leak-dist, h1-meta-content, motion-coverage, page-map, archetype-intent, nav-closure (no nav spec), analytics-id-presence, script-execution
-- SKIP (enabled: false): architecture-compliance, sitemap-shape, consent-lifecycle, schema-conformance
-- metadata-boundary PASS. Manual greps empty. Content specimen not run (no `_component-library.html`).

@@ -1,31 +1,31 @@
 [
   {
-    "command": "bun .claude/skills/dev-build-astro/scripts/verify-404.js .temp/gate-route-binding/project --dist-root /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/ 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-404.js $P --dist-root $D; echo \"default-404 EXIT=$?\"",
     "script": "scripts/verify-404.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-404.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-404.js",
+      "$P",
       "--dist-root",
-      "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/"
+      "$D"
     ]
   },
   {
-    "command": "set -o pipefail; bun .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js --project-path .temp/gate-route-binding/project --composition-maps-path .temp/gate-route-binding/project/composition-maps 2>&1 | tail -25; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-composition-coverage.js --project-path $P --composition-maps-path gate-route-binding.lane/project/composition-maps; echo \"composition-coverage EXIT=$?\"",
     "script": "scripts/verify-composition-coverage.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-composition-coverage.js",
+      "$S/verify-composition-coverage.js",
       "--project-path",
-      ".temp/gate-route-binding/project",
+      "$P",
       "--composition-maps-path",
-      ".temp/gate-route-binding/project/composition-maps"
+      "gate-route-binding.lane/project/composition-maps"
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js .temp/gate-route-binding/project --max-json-kb 200 --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-astro-data-granularity.js $P --max-json-kb 200 --dist-root $D; echo \"data-granularity EXIT=$?\"",
     "script": "scripts/verify-astro-data-granularity.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-astro-data-granularity.js",
+      "$P",
       "--max-json-kb",
       "200",
       "--dist-root",
@@ -33,49 +33,49 @@
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js .temp/gate-route-binding/project --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-markdown-leak.js $P --dist-root $D; echo \"markdown-leak-dist EXIT=$?\"",
     "script": "scripts/verify-markdown-leak.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-markdown-leak.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-markdown-leak.js",
+      "$P",
       "--dist-root",
       "$D"
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js .temp/gate-route-binding/project --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-h1-meta-content.js $P --dist-root $D; echo \"h1-meta-content EXIT=$?\"",
     "script": "scripts/verify-h1-meta-content.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-h1-meta-content.js",
+      "$P",
       "--dist-root",
       "$D"
     ]
   },
   {
-    "command": "set -o pipefail; bun .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js .temp/gate-route-binding/project 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-motion-coverage.js $P; echo \"motion-coverage EXIT=$?\"",
     "script": "scripts/verify-motion-coverage.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-motion-coverage.js",
-      ".temp/gate-route-binding/project"
+      "$S/verify-motion-coverage.js",
+      "$P"
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-page-map.js .temp/gate-route-binding/project --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-page-map.js $P --dist-root $D; echo \"page-map EXIT=$?\"",
     "script": "scripts/verify-page-map.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-page-map.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-page-map.js",
+      "$P",
       "--dist-root",
       "$D"
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-archetype-intent.js .temp/gate-route-binding/project --indexability-intent-path .indexability-intent.json --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-archetype-intent.js $P --indexability-intent-path .indexability-intent.json --dist-root $D; echo \"archetype-intent EXIT=$?\"",
     "script": "scripts/verify-archetype-intent.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-archetype-intent.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-archetype-intent.js",
+      "$P",
       "--indexability-intent-path",
       ".indexability-intent.json",
       "--dist-root",
@@ -83,13 +83,13 @@
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-nav-closure.js .temp/gate-route-binding/project --composition-maps-path .temp/gate-route-binding/project/composition-maps --navigation-closure-intent-path .navigation-closure-intent.json --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-nav-closure.js $P --composition-maps-path $P/composition-maps --navigation-closure-intent-path .navigation-closure-intent.json --dist-root $D; echo \"nav-closure EXIT=$?\"",
     "script": "scripts/verify-nav-closure.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-nav-closure.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-nav-closure.js",
+      "$P",
       "--composition-maps-path",
-      ".temp/gate-route-binding/project/composition-maps",
+      "$P/composition-maps",
       "--navigation-closure-intent-path",
       ".navigation-closure-intent.json",
       "--dist-root",
@@ -97,35 +97,27 @@
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; bun .claude/skills/dev-build-astro/scripts/verify-analytics-id.js .temp/gate-route-binding/project --analytics-config-path .temp/gate-route-binding/project/analytics-config.yaml --dist-root $D 2>&1 | tail -15; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-analytics-id.js $P --analytics-config-path $P/analytics-config.yaml --dist-root $D; echo \"analytics-id-presence EXIT=$?\"",
     "script": "scripts/verify-analytics-id.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-analytics-id.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-analytics-id.js",
+      "$P",
       "--analytics-config-path",
-      ".temp/gate-route-binding/project/analytics-config.yaml",
+      "$P/analytics-config.yaml",
       "--dist-root",
       "$D"
     ]
   },
   {
-    "command": "set -o pipefail; D=/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project/dist-mpa/; timeout 90 bun .claude/skills/dev-build-astro/scripts/verify-script-execution.js .temp/gate-route-binding/project --analytics-config-path .temp/gate-route-binding/project/analytics-config.yaml --dist-root $D 2>&1 | tail -20; echo EXIT=$?",
+    "command": "P=gate-route-binding.lane/project; D=$PWD/$P/dist-mpa/; S=.claude/skills/dev-build-astro/scripts; bun $S/verify-script-execution.js $P --analytics-config-path $P/analytics-config.yaml --dist-root $D; echo \"script-execution EXIT=$?\"",
     "script": "scripts/verify-script-execution.js",
     "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-script-execution.js",
-      ".temp/gate-route-binding/project",
+      "$S/verify-script-execution.js",
+      "$P",
       "--analytics-config-path",
-      ".temp/gate-route-binding/project/analytics-config.yaml",
+      "$P/analytics-config.yaml",
       "--dist-root",
       "$D"
-    ]
-  },
-  {
-    "command": "cd /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project && npx astro check 2>&1 | tail -6; echo EXIT=${PIPESTATUS[0]}; cd ../../.. && bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js .temp/gate-route-binding/project 2>&1 | tail -5; echo EXIT=$?; cd .temp/gate-route-binding/project; grep -rl 'SEO Principles\\|Handoff Notes' src/data/; grep -rn 'set:html=' src/components/ src/pages/ | grep -v 'md(' | grep -v sanitize; grep -rn \"substring\\|blocks\\[0\\]\\|RichBlocks\" src --include='*.astro'; grep -rn \"<p.*set:html={md\" src/components/; echo GREPS_DONE; ls dist-mpa; du -sh dist-mpa",
-    "script": "scripts/verify-metadata-boundary.js",
-    "argv": [
-      ".claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js",
-      ".temp/gate-route-binding/project"
     ]
   }
 ]

@@ -58,7 +58,9 @@ function transcriptEntries(): TranscriptEntryShape[] {
 // post-build-gate.md as non-gate-list entries, so they may appear here but
 // never in expectedGateList() output.
 function recordedVerifyScripts(): { script: string; command: string }[] {
-  const pattern = /(?:^|[\s;&|"'\x60]|\$\()(?:bun|bunx|node)\s+\S*?scripts\/(verify-[\w.-]+\.(?:js|ts))/g;
+  // Script path may arrive via a shell variable ($S/verify-404.js); match
+  // any verify-* basename after the runner, normalized to scripts/<basename>.
+  const pattern = /(?:^|[\s;&|"'\x60]|\$\()(?:bun|bunx|node)\s+\S*?(verify-[\w.-]+\.(?:js|ts))/g;
   const rows: { script: string; command: string }[] = [];
   for (const entry of transcriptEntries()) {
     if (entry.type !== 'assistant') continue;
@@ -105,6 +107,16 @@ describe('gate-route-binding build-verify recording', () => {
     for (const key of ['child_models', 'leaf_revision', 'captured_at'] as const) {
       expect(meta[key] !== undefined && meta[key] !== null && meta[key] !== '', key).toBe(true);
     }
+    // Criterion 11's required model stage: the transcript's assistant entries
+    // are the forked child's messages; every observed model must be Sonnet 5.5.
+    const transcriptModels = [...new Set(
+      transcriptEntries()
+        .filter((e) => e.type === 'assistant' && typeof e.message?.model === 'string')
+        .map((e) => e.message!.model as string),
+    )];
+    expect(transcriptModels.length).toBeGreaterThan(0);
+    for (const m of transcriptModels) expect(m).toBe('claude-sonnet-5-5');
+    expect(meta.child_models).toEqual(['claude-sonnet-5-5']);
   });
 
   test('no recorded verify command names a gate script absent from the list', () => {

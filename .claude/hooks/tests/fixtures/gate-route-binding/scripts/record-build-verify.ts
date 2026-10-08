@@ -28,7 +28,9 @@ const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consum
 const FIXTURE = path.join(ROOT, '.claude/hooks/tests/fixtures/gate-route-binding');
 const REC = path.join(FIXTURE, 'recordings', 'build-verify');
 const PROJECT_SRC = path.join(ROOT, '.claude/skills/dev-build-astro/test/mpa-navigation');
-const LANE_REL = '.temp/gate-route-binding';
+// Consumer-root lane dir, NOT .temp: concurrent proof lanes wipe foreign
+// .temp/* subdirs mid-run; a root-level sibling survives them.
+const LANE_REL = 'gate-route-binding.lane';
 const PROJECT_REL = LANE_REL + '/project';
 const HANDOFF_REL = LANE_REL + '/handoff.json';
 const PROJECT = path.join(CONSUMER, PROJECT_REL);
@@ -191,9 +193,12 @@ function transcriptEntries(transcriptAbs: string): TranscriptEntryShape[] {
 // tool_use commands in the child transcript (commands.json is metadata; the
 // replay test re-derives the same list from the transcript).
 function extractVerifyCommands(entries: TranscriptEntryShape[]): { command: string; script: string; argv: string[] }[] {
-  // Invocation shape: 'bun' or 'node' followed by a scripts/verify-* path —
-  // grep/read mentions of a script path are not invocations.
-  const pattern = /(?:^|[\s;&|"'\x60]|\$\()(?:bun|bunx|node)\s+(\S*?scripts\/(verify-[\w.-]+\.(?:js|ts)))/g;
+  // Invocation shape: 'bun' or 'node' followed by a verify-* script path —
+  // grep/read mentions of a script path are not invocations. The path may
+  // arrive via a shell variable ($S/verify-404.js), so match any verify-*
+  // basename after the runner and normalize to scripts/<basename> for
+  // comparison with the gate list.
+  const pattern = /(?:^|[\s;&|"'\x60]|\$\()(?:bun|bunx|node)\s+(\S*?(verify-[\w.-]+\.(?:js|ts)))/g;
   const rows: { command: string; script: string; argv: string[] }[] = [];
   for (const entry of entries) {
     if (entry.type !== 'assistant') continue;
@@ -213,8 +218,22 @@ function extractVerifyCommands(entries: TranscriptEntryShape[]): { command: stri
   return rows;
 }
 
+// The recorded skill child must run the required stage model. The real
+// dev-build-astro frontmatter pins claude-opus-5-5, so the trusted consumer's
+// copy is overridden post-sync — the launcher's --model flag selects the
+// parent only. Idempotent; asserted by the replay test against meta.json.
+const CHILD_MODEL = 'claude-sonnet-5-5';
+function pinChildModel(): void {
+  const skillMd = path.join(CONSUMER, '.claude', 'skills', 'dev-build-astro', 'SKILL.md');
+  const text = fs.readFileSync(skillMd, 'utf8');
+  const pinned = text.replace(/^model: .+$/m, 'model: ' + CHILD_MODEL);
+  if (pinned === text) fail('consumer SKILL.md has no model: frontmatter line to override');
+  fs.writeFileSync(skillMd, pinned);
+}
+
 async function main(): Promise<void> {
   syncConsumer();
+  pinChildModel();
   stageProject();
   writePageMap();
   writeIndexabilityIntent();
@@ -245,7 +264,10 @@ async function main(): Promise<void> {
     outputs: {
       // Dated filename: the Write hook enforces [YYYY-MM-DD]-[task].md in
       // .spec log lanes; the date resolves at record time like a real dispatch.
-      log_path: PROJECT_REL + '/.spec/testing/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-build-verify.md',
+      // Rooted at the consumer's .spec (not the lane project): the schema
+      // requires /.spec/ or /.temp/ targets, and .temp lanes get wiped by
+      // concurrent proof runs.
+      log_path: '.spec/testing/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-build-verify.md',
     },
     user_confirmation: { proceed: true },
   };
@@ -280,7 +302,7 @@ async function main(): Promise<void> {
 
   // The write hooks enforce a dated log filename, so the child may write
   // <YYYY-MM-DD>-build-verify.md beside the declared name; take either.
-  const logDir = path.join(PROJECT, '.spec/testing/logs/dev-build-astro');
+  const logDir = path.join(CONSUMER, '.spec/testing/logs/dev-build-astro');
   const logCandidates = fs.existsSync(logDir)
     ? fs.readdirSync(logDir).filter((name) => name.endsWith('.md')).sort()
     : [];

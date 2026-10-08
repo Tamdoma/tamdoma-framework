@@ -8,22 +8,22 @@
     "claude-sonnet-5-5",
     "--effort",
     "medium",
-    "Invoke the Skill tool with skill \"dev-build-astro\" and args \".temp/gate-route-binding/handoff.json\". Then stop.",
+    "Invoke the Skill tool with skill \"dev-build-astro\" and args \"gate-route-binding.lane/handoff.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4",
-  "session_id": "d15ab9a1-0412-4c09-8e04-33dead9cd38a",
+  "session_id": "e5bb627e-a50f-4496-8171-00461737ae98",
   "dispatches": [
     {
-      "session_id": "d15ab9a1-0412-4c09-8e04-33dead9cd38a",
+      "session_id": "e5bb627e-a50f-4496-8171-00461737ae98",
       "skill": "dev-build-astro",
-      "handoff_path": ".temp/gate-route-binding/handoff.json",
-      "tool_use_id": "toolu_013bWQ2vS5jTZr2drXFpMMqz",
-      "agent_id": "a11db737ca9f6f1fa",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/d15ab9a1-0412-4c09-8e04-33dead9cd38a/subagents/agent-a11db737ca9f6f1fa.jsonl",
-      "dispatched_at": "2026-10-07T23:42:16.946Z",
-      "stopped_at": "2026-10-07T23:44:01.772Z"
+      "handoff_path": "gate-route-binding.lane/handoff.json",
+      "tool_use_id": "toolu_01491tkkdFhWX1hHZGCerPat",
+      "agent_id": "aa451f5a3c5a652bd",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/e5bb627e-a50f-4496-8171-00461737ae98/subagents/agent-aa451f5a3c5a652bd.jsonl",
+      "dispatched_at": "2026-10-08T00:27:25.748Z",
+      "stopped_at": "2026-10-08T00:28:39.637Z"
     }
   ]
 }
