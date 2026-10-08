@@ -119,16 +119,23 @@ function findSuspiciousTags(body) {
 
 // Check for significant text content in page body (outside components)
 function findLiteralTextContent(body) {
+  // Remove self-closing script/style elements first so their /> cannot act as
+  // an opener that swallows later text via the body-strip patterns below
+  let stripped = body.replace(/<(script|style)\b[^>]*\/>/g, '');
+  // Remove script and style elements with bodies (not page copy)
+  stripped = stripped.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+  stripped = stripped.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '');
+  // Remove HTML comments (after script/style so a comment inside a body dies
+  // with its element and a comment containing "<script>" orphans no closer)
+  stripped = stripped.replace(/<!--[\s\S]*?-->/g, '');
   // Remove Astro components (PascalCase tags like <Layout>, <HeroSection />)
-  let stripped = body.replace(/<[A-Z][A-Za-z0-9]*[^>]*\/?>/g, '');
+  stripped = stripped.replace(/<[A-Z][A-Za-z0-9]*[^>]*\/?>/g, '');
   // Remove closing Astro component tags
   stripped = stripped.replace(/<\/[A-Z][A-Za-z0-9]*>/g, '');
   // Remove all HTML tags (lowercase)
   stripped = stripped.replace(/<\/?[a-z][a-z0-9:-]*[^>]*\/?>/gi, '');
   // Remove Astro expressions {expression}
   stripped = stripped.replace(/\{[^}]*\}/g, '');
-  // Remove HTML comments
-  stripped = stripped.replace(/<!--[\s\S]*?-->/g, '');
   // Remove whitespace-only content
   stripped = stripped.replace(/\s+/g, ' ').trim();
 

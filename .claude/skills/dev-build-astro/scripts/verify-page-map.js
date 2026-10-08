@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
+const { fileRoute } = require('../../_shared/libraries/file-route/index.js');
 
 // D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
 // cannot import framework code.
@@ -31,10 +32,7 @@ function walkHtmlFiles(inputPath) {
 }
 
 function routeFromFile(distPath, htmlFile) {
-  const relativePath = path.relative(distPath, htmlFile).replace(/\\/g, '/');
-  if (relativePath === 'index.html') return '/';
-  if (relativePath.endsWith('/index.html')) return `/${relativePath.slice(0, -'index.html'.length)}`;
-  return `/${relativePath}`;
+  return fileRoute(path.relative(distPath, htmlFile));
 }
 
 function validateEntries(map) {

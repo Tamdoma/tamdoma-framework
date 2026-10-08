@@ -263,6 +263,8 @@ function materializeProject(projectPath: string, distPath: string, fixture: Fixt
   const buildRecord = {
     site: 'https://example.com',
     base: '/',
+    format: 'file',
+    trailing_slash: 'never',
     built_root: 'dist',
     build_id: fixture.build_id ?? 'fixture-build',
     built_at: '2026-01-01T00:00:00.000Z',

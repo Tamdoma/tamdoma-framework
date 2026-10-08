@@ -1,0 +1,10 @@
+{
+  "verdict": "FAIL",
+  "approved_authority": "absent",
+  "citation_includes": [
+    "FAIL: EMPTY: /: comp-hero: hero: (empty)",
+    "FAIL: EMPTY: /fallback/: comp-fallback: image: (empty)"
+  ],
+  "classification_counts": { "EMPTY": 2, "RESOLVED": 5 },
+  "source_includes": ["component-map-requires-image", "rendered-markup-data-slot"]
+}

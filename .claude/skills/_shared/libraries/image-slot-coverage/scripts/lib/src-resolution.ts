@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
-import type { KnownExternalAllowlistEntry, LocalProvenanceException, SlotClassification } from './types';
+import type { KnownExternalAllowlistEntry, LocalProvenanceException, MediaKind, SlotClassification, VideoBinding } from './types';
 
 export interface SrcResolution {
   classification: SlotClassification;
@@ -13,12 +13,12 @@ interface LocalSrc {
   normalized_src: string;
 }
 
-export function resolveSrc(src: string, pageFile: string, distPath: string, allowlist: KnownExternalAllowlistEntry[], localProvenanceExceptions: LocalProvenanceException[]): SrcResolution {
+export function resolveSrc(src: string, pageFile: string, distPath: string, allowlist: KnownExternalAllowlistEntry[], localProvenanceExceptions: LocalProvenanceException[], mediaKind: MediaKind = 'image', binding?: VideoBinding): SrcResolution {
   const trimmed = src.trim();
   if (trimmed.length === 0) {
     return {
       classification: 'EMPTY',
-      remediation_hint: 'Render an img with a non-empty src for this image slot.',
+      remediation_hint: mediaKind === 'video' ? videoEmptyHint(binding) : 'Render an img with a non-empty src for this image slot.',
       normalized_src: '',
     };
   }
@@ -26,7 +26,7 @@ export function resolveSrc(src: string, pageFile: string, distPath: string, allo
   if (matchesAllowlist(trimmed, allowlist)) {
     return {
       classification: 'KNOWN_EXTERNAL',
-      remediation_hint: 'Known external image source is allowlisted by handoff.',
+      remediation_hint: `Known external ${mediaKind === 'video' ? 'video' : 'image'} source is allowlisted by handoff.`,
       normalized_src: '',
     };
   }
@@ -34,7 +34,7 @@ export function resolveSrc(src: string, pageFile: string, distPath: string, allo
   if (trimmed.startsWith('//') || /^data:/i.test(trimmed) || /^javascript:/i.test(trimmed) || trimmed.includes('../') || trimmed.includes('..\\')) {
     return {
       classification: 'BROKEN_SRC',
-      remediation_hint: 'Replace the unsafe image src with a local built asset or typed allowlist entry.',
+      remediation_hint: `Replace the unsafe ${mediaKind === 'video' ? 'video' : 'image'} src with a local built asset or typed allowlist entry.`,
       normalized_src: '',
     };
   }
@@ -42,7 +42,7 @@ export function resolveSrc(src: string, pageFile: string, distPath: string, allo
   if (/^https?:\/\//i.test(trimmed)) {
     return {
       classification: 'BROKEN_SRC',
-      remediation_hint: 'Add a typed known-external allowlist entry or provision the image locally.',
+      remediation_hint: `Add a typed known-external allowlist entry or provision the ${mediaKind === 'video' ? 'media' : 'image'} locally.`,
       normalized_src: '',
     };
   }
@@ -51,7 +51,7 @@ export function resolveSrc(src: string, pageFile: string, distPath: string, allo
   if (localSrc.path.length === 0 || !existsSync(localSrc.path) || !statSync(localSrc.path).isFile()) {
     return {
       classification: 'BROKEN_SRC',
-      remediation_hint: 'Provision the referenced image into the build output or correct the rendered src.',
+      remediation_hint: `Provision the referenced ${mediaKind === 'video' ? 'media' : 'image'} into the build output or correct the rendered src.`,
       normalized_src: localSrc.normalized_src,
     };
   }
@@ -59,7 +59,7 @@ export function resolveSrc(src: string, pageFile: string, distPath: string, allo
   if (isStandInSrc(localSrc, localProvenanceExceptions)) {
     return {
       classification: 'STAND_IN_SRC',
-      remediation_hint: 'Remove the stand-in image and wire the approved asset.',
+      remediation_hint: `Remove the stand-in ${mediaKind === 'video' ? 'media' : 'image'} and wire the approved asset.`,
       normalized_src: localSrc.normalized_src,
     };
   }
@@ -69,6 +69,12 @@ export function resolveSrc(src: string, pageFile: string, distPath: string, allo
     remediation_hint: 'Resolved under built output.',
     normalized_src: localSrc.normalized_src,
   };
+}
+
+function videoEmptyHint(binding: VideoBinding | undefined): string {
+  return binding === 'poster'
+    ? 'Render a poster attribute for this video.'
+    : 'Render a playback source (src or a source element) for this video.';
 }
 
 export function normalizeProvenanceSrc(src: string): string {

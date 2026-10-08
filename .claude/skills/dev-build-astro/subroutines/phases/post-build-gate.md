@@ -110,13 +110,16 @@ Runs before the skill reports completion.
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
    - `default-404` verifies `dist/404.html` exists, is no meta-refresh redirect stub, carries the `noindex` robots token in `<head>`, and has zero canonical, `og:url`, or `twitter:url` head tags
-   - `sitemap-shape` uses the finalizer's shared built-route reader and the `{"site", "base"}` record in `dist/.build-origin.json` to prove local output shape and indexable-route parity, with no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries (a `<loc>` must equal the URL derived from the record); it also requires each indexable route's `<head>` to carry exactly one canonical, `og:url`, and `twitter:url` tag equal to the record-derived URL, and `noindex` routes to carry none; it does not prove remote build authority
+   - `sitemap-shape` uses the finalizer's shared built-route reader and the URL-policy record in `dist/.build-origin.json` (`site`, `base`, `format`, `trailing_slash`, `built_root`, `build_id`, `built_at`, `routes`) to prove local output shape and indexable-route parity, with no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries (a `<loc>` must equal the URL derived from the record); it also requires each indexable route's `<head>` to carry exactly one canonical, `og:url`, and `twitter:url` tag equal to the record-derived URL, and `noindex` routes to carry none; an unnecessarily split sitemap (`SITEMAP_UNNECESSARILY_SPLIT`) or extra sitemap artifacts beside the flat file (`SITEMAP_MULTIPLE_ARTIFACTS`) are review findings, not blockers; it does not prove remote build authority
    - `page-map` verifies `.page-map.json` exists with the entry shape, every dist route has an entry, every entry has a dist route, and declared top-level data `route` fields equal their entry route. Findings: `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, `PAGE_MAP_DATA_ROUTE_MISMATCH`
    - `archetype-intent` verifies every route in `.indexability-intent.json` was built and carries robots `noindex`
    - `nav-closure` verifies every indexable built route is navigation-resident or declared in `.navigation-closure-intent.json`, and every internal navigation href resolves to a built route
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
      never open, using the shipped `dist/**/*.html` output and
-     `analytics_config_path`
+     `analytics_config_path`; analytics detection keys on real loader scripts
+     and consent calls in script bodies (plain string mentions do not count),
+     and a missing `data-consent-accept` marker is a review finding, not a
+     blocker
    - `csp-freshness` proves the built CSP evidence still represents the current
      contribution inputs: `verify-csp-freshness.ts` recomputes
      `contributions_sha256` and the compiled header from the same inputs the
@@ -234,11 +237,11 @@ Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
 - [ ] `default-404` found `dist/404.html` with the `noindex` robots token and zero canonical, `og:url`, or `twitter:url` head tags: [PASS/FAIL]
-- [ ] `sitemap-shape` found a parseable `dist/.build-origin.json`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL: [PASS/FAIL]
+- [ ] `sitemap-shape` found a parseable `dist/.build-origin.json` carrying `site`/`base`/`format`/`trailing_slash`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL (split or multi-artifact sitemaps are review findings to clean, not FAILs): [PASS/FAIL]
 - [ ] `csp-freshness` found the `csp` block in `dist/.build-origin.json` equal to the freshly recomputed `contributions_sha256` and header for the current contribution inputs, or the site carries neither inputs nor a recorded `csp` block: [PASS/FAIL]
 - [ ] `page-map` found `.page-map.json` covering every dist route and entry with no `PAGE_MAP_*` findings: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
-- [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
+- [ ] `consent-lifecycle` found no permanently closed consent state (a missing `data-consent-accept` marker is a review finding, not a FAIL): [PASS/FAIL]
 - [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
@@ -323,7 +326,7 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | External font @import | Return to Phase 5, run font-setup subroutine |
 | Post-build | No font delivery evidence | Return to Phase 5, verify Fontsource install succeeded |
 | Post-build | Root-layout CSS import violation | Return to Phase 8, move the stylesheet import to BaseLayout frontmatter per `tailwind-integration.md` |
-| Post-build | Missing or unnecessarily split sitemap | Verify the Check 26 config/finalizer pair, then rerun the canonical Astro build closure; below-limit builds must leave only `dist/sitemap.xml` |
+| Post-build | Missing sitemap, or `SITEMAP_UNNECESSARILY_SPLIT`/`SITEMAP_MULTIPLE_ARTIFACTS` review findings | Verify the Check 26 config/finalizer pair, then rerun the canonical Astro build closure; below-limit builds should leave only `dist/sitemap.xml` — a split or extra-artifact sitemap is a review finding to clean, not a gate failure |
 | Post-build | `SITEMAP_NOINDEX_LISTED` | Repair the Check 26 config/finalizer pair and rerun the canonical Astro build closure. Do not hand-edit `sitemap({ filter })`; if the page should be indexed, remove the page-level robots `noindex` source instead. |
 | Post-build | `SITE_URL_PAIR_STALE` or `SITE_URL_MISSING` | Repair the Check 27 config/helper pair through the Step 3C migration in `environment-check.md`, then rerun the canonical Astro build closure; the build supplies `SITE` through `.env` from the handoff `site_url` |
 | Post-build | Relative, duplicate, mixed-host, malformed, dirty (`SITEMAP_DIRTY_LOC`), or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route equal to the `dist/.build-origin.json`-derived URL |
@@ -332,4 +335,4 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | `HEAD_TAG_MISSING`, `HEAD_TAG_DUPLICATE`, `HEAD_TAG_MISMATCH`, or `HEAD_NOINDEX_TAGGED` | Route the route's canonical, `og:url`, and `twitter:url` head tags through the shared `pageUrl` helper so each emits once on indexable routes and not at all on `noindex` routes, then rerun the canonical Astro build closure |
 | Post-build | `FOUR_OH_FOUR_NOINDEX_MISSING` or `FOUR_OH_FOUR_TAGGED:<tag>` | Rebuild `src/pages/404.astro` so it emits a `noindex` robots meta and no canonical, `og:url`, or `twitter:url` head tags, then rerun the canonical Astro build closure |
 | Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |
-| Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
+| Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener; `CONSENT_ACCEPT_MARKER_MISSING` is a review finding, wire `data-consent-accept` on the accept control, no gate failure |

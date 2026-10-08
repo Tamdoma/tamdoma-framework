@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parse } = require('node-html-parser');
+const { fileRoute } = require('../file-route');
 
 class MetaSliceDistError extends Error {
   constructor(code, distPath) {
@@ -41,10 +42,7 @@ function normalizeText(value) {
 }
 
 function routeFromFile(distPath, htmlFile) {
-  const relativePath = path.relative(distPath, htmlFile).replace(/\\/g, '/');
-  if (relativePath === 'index.html') return '/';
-  if (relativePath.endsWith('/index.html')) return `/${relativePath.slice(0, -'index.html'.length)}`;
-  return `/${relativePath}`;
+  return fileRoute(path.relative(distPath, htmlFile));
 }
 
 function extractMetaSlice(distPath) {

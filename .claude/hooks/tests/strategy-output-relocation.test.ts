@@ -294,7 +294,7 @@ test('repo scan finds no legacy strategy hits outside fixtures and self', () => 
       if (rel === '.claude/hooks/tests/fixtures' || rel.startsWith('.claude/hooks/tests/fixtures/')) {
         continue;
       }
-      if (entry.isDirectory()) {
+      if (entry.isDirectory() && entry.name !== 'node_modules') {
         walk(full);
       } else if (entry.isFile()) {
         let fileContent: string;

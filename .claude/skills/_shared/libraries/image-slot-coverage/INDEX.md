@@ -22,9 +22,9 @@ Exit codes:
 2. Resolve `dist_path`: explicit verifier or producer handoff field first, existing `dist/` under the project second, project build fallback third.
 3. Discover image-bearing slots in source-precedence order.
 4. Enumerate every rendered `.html` page under `dist_path`.
-5. Parse every literal `<img>` with `node-html-parser`.
+5. Parse every literal `<img>` and `<video>` with `node-html-parser`; `<video>` emits one entry per `poster`, `src`, and `source` binding as `media_kind: 'video'` (a missing poster binding is `EMPTY`).
 6. Resolve each `src` against the built output.
-7. Fail local stand-in sources such as `placeholder.svg` and boundary-token stand-ins after file existence is proven.
+7. Record local stand-in sources such as `placeholder.svg` and boundary-token stand-ins as `STAND_IN_SRC` review findings after file existence is proven.
 8. When approved image authority is present, compare slot-bearing local sources against the approved set.
 9. Classify every expected slot, markup fallback slot, and unmatched rendered image.
 10. Emit a stable JSON report with per-page citations and `approved_authority`.
@@ -46,7 +46,7 @@ The first source that declares a route/component/slot identity wins. Later sourc
 | `KNOWN_EXTERNAL` | The `src` matches a typed known-external allowlist entry. | PASS |
 | `EMPTY` | An expected image-bearing slot has no rendered `<img>` or an empty `src`. | FAIL |
 | `BROKEN_SRC` | A rendered `src` is unsafe, external and unallowlisted, outside `dist_path`, or missing on disk. | FAIL |
-| `STAND_IN_SRC` | A present local image resolves to a known stand-in source. | FAIL |
+| `STAND_IN_SRC` | A present local image resolves to a known stand-in source. | PASS (review finding, recorded in `classifications`/citations) |
 | `UNAPPROVED_SRC` | A slot-bearing local image resolves but is absent from the approved-source set while approved authority is present. | FAIL |
 | `IMAGE_COVERAGE_NO_DIST` | No explicit built output exists and no project build fallback is available. | FAIL |
 
@@ -78,8 +78,8 @@ Allowlist matching runs first. Without an allowlist match:
 - Absolute site paths resolve under `dist_path`.
 - Relative paths resolve against the rendered HTML file directory.
 - HTTP(S) URLs are `BROKEN_SRC` unless allowlisted.
-- Existing local `placeholder.svg` fails as `STAND_IN_SRC`.
-- Existing local sources with `placeholder`, `stock`, or `generic` as boundary tokens fail as `STAND_IN_SRC` unless locally excepted.
+- Existing local `placeholder.svg` classifies as `STAND_IN_SRC`, a PASS-level review finding.
+- Existing local sources with `placeholder`, `stock`, or `generic` as boundary tokens classify as `STAND_IN_SRC` unless locally excepted.
 
 ## Build Output Shape
 

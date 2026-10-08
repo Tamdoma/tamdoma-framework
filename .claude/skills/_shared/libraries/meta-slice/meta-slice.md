@@ -7,7 +7,7 @@ Shared runtime extractor for rendered HTML metadata used by `test-verify` and `d
 - Scan built `dist/**/*.html` files only.
 - Fail closed when `dist/` is missing, is not a directory, or contains no `.html` files.
 - Normalize text by collapsing whitespace, `&nbsp;`, and Unicode non-breaking spaces.
-- Derive route keys from HTML file paths: `index.html` becomes `/`, nested `index.html` files become their directory route, and standalone HTML files keep their filename route.
+- Derive route keys from HTML file paths via the shared `file-route` module's `fileRoute` (the route-key authority): `index.html` becomes `/`, nested `x/index.html` becomes `/x`, and standalone `x.html` becomes `/x`.
 - Emit one record per route with `route`, `title`, `description`, `h1_count`, `h1_first_nonempty_text`, and `robots_content`.
 - Count only non-empty normalized H1 text.
 

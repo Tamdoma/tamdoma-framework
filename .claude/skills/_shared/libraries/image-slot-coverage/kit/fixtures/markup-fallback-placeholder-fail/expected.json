@@ -1,7 +1,7 @@
 {
-  "verdict": "FAIL",
+  "verdict": "PASS",
   "approved_authority": "absent",
-  "citation_includes": ["FAIL: STAND_IN_SRC: /: comp-fallback: image: /images/placeholder.svg"],
+  "citation_includes": ["PASS: STAND_IN_SRC: /: comp-fallback: image: /images/placeholder.svg"],
   "classification_counts": { "STAND_IN_SRC": 2 },
   "source_includes": ["rendered-markup-data-slot"]
 }

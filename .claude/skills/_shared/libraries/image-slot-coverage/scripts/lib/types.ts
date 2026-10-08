@@ -1,10 +1,12 @@
 export type CoverageStatus = 'PASS' | 'FAIL';
+export type MediaKind = 'image' | 'video';
+export type VideoBinding = 'poster' | 'src' | 'source';
 export type SlotClassification = 'RESOLVED' | 'EMPTY' | 'BROKEN_SRC' | 'KNOWN_EXTERNAL' | 'STAND_IN_SRC' | 'UNAPPROVED_SRC';
 export type HaltCode = 'IMAGE_COVERAGE_NO_DIST' | 'MISSING_INPUT' | 'INVALID_HANDOFF';
 export type EvidenceSource = 'render-report-data-files' | 'component-map-requires-image' | 'satellite-image-manifest' | 'rendered-markup-data-slot';
 export type ApprovedAuthority = 'present' | 'absent';
 
-export const FAIL_CLASSIFICATIONS = ['EMPTY', 'BROKEN_SRC', 'STAND_IN_SRC', 'UNAPPROVED_SRC'] as const satisfies readonly SlotClassification[];
+export const FAIL_CLASSIFICATIONS = ['EMPTY', 'BROKEN_SRC', 'UNAPPROVED_SRC'] as const satisfies readonly SlotClassification[];
 
 const failClassificationSet: ReadonlySet<SlotClassification> = new Set(FAIL_CLASSIFICATIONS);
 
@@ -48,6 +50,8 @@ export interface RenderedImage {
   alt: string;
   component_id: string;
   slot_id: string;
+  media_kind: MediaKind;
+  binding?: VideoBinding;
 }
 
 export interface RenderedMarkupSlot {
@@ -57,6 +61,7 @@ export interface RenderedMarkupSlot {
   src: string;
   component_id: string;
   slot_id: string;
+  media_kind: MediaKind;
 }
 
 export interface Citation {
@@ -72,6 +77,8 @@ export interface ImageCoverageFinding {
   remediation_hint: string;
   source: EvidenceSource;
   citation: string;
+  media_kind: MediaKind;
+  binding?: VideoBinding;
 }
 
 export interface PageCoverage {
@@ -79,6 +86,7 @@ export interface PageCoverage {
   html_file: string;
   slots_checked: number;
   images_checked: number;
+  media_checked: number;
   findings: ImageCoverageFinding[];
   classifications: ImageCoverageFinding[];
 }

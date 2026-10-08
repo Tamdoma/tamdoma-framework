@@ -82,6 +82,7 @@ function collectInlineScriptReferences(node, attributes, relativePath, ordinal) 
 }
 
 module.exports = {
+  isExecutableInlineScript,
   collectInlineScriptReferences,
   collectScriptReferences,
 };

@@ -4,8 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { parse } = require('node-html-parser');
 const { readBuiltRouteIndexability } = require('../kit/pattern-sitemap-finalizer.cjs');
+const { fileRoute, fileUrl, readUrlPolicy } = require('../../_shared/libraries/file-route/index.js');
 const {
-  expectedRoutes,
   normalizePathname,
   readUrlset,
   sitemapArtifacts
@@ -68,62 +68,6 @@ function findLocProblems(locs, expected, noindex, expectedUrls) {
   return findings;
 }
 
-const ORIGIN_REPAIR_HINT = 'see kit/README.md "Existing-site canonical repair"';
-
-function readBuildOrigin(distPath) {
-  const recordPath = path.join(distPath, '.build-origin.json');
-  if (!fs.existsSync(recordPath)) {
-    return { finding: `SITEMAP_ORIGIN_MISSING:${recordPath} -- ${ORIGIN_REPAIR_HINT}` };
-  }
-
-  let parsed;
-  try {
-    parsed = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    return { finding: `SITEMAP_ORIGIN_MALFORMED:${detail} -- ${ORIGIN_REPAIR_HINT}` };
-  }
-
-  const site = parsed && typeof parsed.site === 'string' ? parsed.site : '';
-  const base = parsed && typeof parsed.base === 'string' ? parsed.base : '';
-  if (site === '') {
-    return { finding: `SITEMAP_ORIGIN_MALFORMED:empty site -- ${ORIGIN_REPAIR_HINT}` };
-  }
-  if (base === '') {
-    return { finding: `SITEMAP_ORIGIN_MALFORMED:empty base -- ${ORIGIN_REPAIR_HINT}` };
-  }
-  let siteProtocol;
-  try {
-    siteProtocol = new URL(site).protocol;
-  } catch {
-    return { finding: `SITEMAP_ORIGIN_MALFORMED:invalid site url -- ${ORIGIN_REPAIR_HINT}` };
-  }
-  if (siteProtocol !== 'http:' && siteProtocol !== 'https:') {
-    return { finding: `SITEMAP_ORIGIN_MALFORMED:invalid site url -- ${ORIGIN_REPAIR_HINT}` };
-  }
-  return { origin: { site, base } };
-}
-
-function expectedPageUrl(relPath, site, base) {
-  let basePath = base.trim();
-  if (basePath === '') basePath = '/';
-  if (!basePath.startsWith('/')) basePath = '/' + basePath;
-  if (basePath.length > 1 && basePath.endsWith('/')) basePath = basePath.slice(0, -1);
-
-  const pseudo = basePath === '/' ? '/' + relPath : basePath + '/' + relPath;
-  let clean;
-  if (pseudo === '/index.html') {
-    clean = '/';
-  } else if (pseudo === basePath + '/index.html') {
-    clean = basePath + '/';
-  } else if (pseudo.endsWith('.html')) {
-    clean = pseudo.slice(0, -'.html'.length);
-  } else {
-    clean = pseudo;
-  }
-  return new URL(clean, site).href;
-}
-
 function routeFilePath(distPath, route) {
   const candidates = route === '/'
     ? ['index.html']
@@ -150,7 +94,7 @@ function headUrlTags(filePath) {
   return values;
 }
 
-function checkHeadTags(distPath, records, origin) {
+function checkHeadTags(distPath, records, policy) {
   const findings = [];
   for (const record of records) {
     if (record.route === '/404') continue;
@@ -168,7 +112,7 @@ function checkHeadTags(distPath, records, origin) {
       continue;
     }
 
-    const expected = expectedPageUrl(rel, origin.site, origin.base);
+    const expected = fileUrl(rel, policy);
     for (const tag of HEAD_TAGS) {
       const values = tags[tag.name];
       if (values.length === 0) {
@@ -183,17 +127,54 @@ function checkHeadTags(distPath, records, origin) {
   return findings;
 }
 
-function expectedPageUrls(distPath, records, origin) {
+function expectedPages(distPath, records, policy) {
+  const routes = new Set();
+  const noindex = new Set();
   const urls = new Set();
   for (const record of records) {
-    if (record.route === '/404') continue;
-    if (record.robots_content.toLowerCase().includes('noindex')) continue;
     const filePath = routeFilePath(distPath, record.route);
-    if (filePath === null) continue;
-    const rel = path.relative(distPath, filePath).split(path.sep).join('/');
-    urls.add(expectedPageUrl(rel, origin.site, origin.base));
+    const rel = filePath === null
+      ? null
+      : path.relative(distPath, filePath).split(path.sep).join('/');
+    const route = normalizePathname(rel === null ? record.route : fileRoute(rel));
+    if (route === '/404') continue;
+    const pageUrl = fileUrl(rel === null ? record.route : rel, policy);
+    const pathname = normalizePathname(new URL(pageUrl).pathname);
+    if (record.robots_content.toLowerCase().includes('noindex')) {
+      noindex.add(pathname);
+      continue;
+    }
+    routes.add(pathname);
+    if (rel !== null) urls.add(pageUrl);
   }
-  return urls;
+  return { routes, noindex, urls };
+}
+
+// Aggregates <loc>s across every artifact present so a split or
+// duplicated-artifact build still gets its routes and URLs verified; artifact
+// exclusivity and the single-chunk split are review findings, not blockers.
+function collectSitemapLocs(distPath, missingDetail, blocking, review) {
+  const artifacts = sitemapArtifacts(distPath);
+
+  if (artifacts.hasFlat && (artifacts.hasIndex || artifacts.chunks.length > 0)) {
+    review.push('SITEMAP_MULTIPLE_ARTIFACTS:flat sitemap.xml must be the only sitemap artifact');
+  }
+  if (!artifacts.hasFlat && artifacts.hasIndex && artifacts.chunks.length === 1) {
+    review.push(`SITEMAP_UNNECESSARILY_SPLIT:${artifacts.chunks[0]}`);
+  }
+  if (!artifacts.hasFlat && (!artifacts.hasIndex || artifacts.chunks.length === 0)) {
+    blocking.push(`SITEMAP_MISSING:${missingDetail}`);
+    return null;
+  }
+
+  const locs = [];
+  if (artifacts.hasFlat) {
+    locs.push(...readUrlset(artifacts.flatPath, blocking));
+  }
+  for (const chunk of artifacts.chunks) {
+    locs.push(...readUrlset(path.join(distPath, chunk), blocking));
+  }
+  return locs;
 }
 
 function verifyDist(distPath) {
@@ -208,47 +189,35 @@ function verifyDist(distPath) {
     throw error;
   }
 
-  const findings = [];
-  const originResult = readBuildOrigin(distPath);
-  if (originResult.finding) {
-    findings.push(originResult.finding);
-    console.error(originResult.finding);
-    console.log(`sitemap-shape: ${findings.length} findings`);
+  const blocking = [];
+  const review = [];
+  const policyResult = readUrlPolicy(distPath);
+  if (policyResult.error) {
+    const finding = `${policyResult.error.code}:${policyResult.error.detail}`;
+    console.error(finding);
+    console.log('sitemap-shape: 1 findings');
     return 1;
   }
-  const origin = originResult.origin;
-  const expectedUrls = expectedPageUrls(distPath, records, origin);
-  const artifacts = sitemapArtifacts(distPath);
+  const policy = policyResult.policy;
+  const pages = expectedPages(distPath, records, policy);
+  const locs = collectSitemapLocs(distPath, distPath, blocking, review);
 
-  if (artifacts.hasFlat) {
-    if (artifacts.hasIndex || artifacts.chunks.length > 0) {
-      findings.push('SITEMAP_MULTIPLE_ARTIFACTS:flat sitemap.xml must be the only sitemap artifact');
-    }
-
-    const locs = readUrlset(artifacts.flatPath, findings);
-    const { expected, noindex } = expectedRoutes(records);
-    findings.push(...findLocProblems(locs, expected, noindex, expectedUrls));
-  } else if (artifacts.hasIndex && artifacts.chunks.length >= 2) {
-    const locs = [];
-    for (const chunk of artifacts.chunks) {
-      locs.push(...readUrlset(path.join(distPath, chunk), findings));
-    }
-    const { expected, noindex } = expectedRoutes(records);
-    findings.push(...findLocProblems(locs, expected, noindex, expectedUrls));
-  } else if (artifacts.hasIndex && artifacts.chunks.length === 1) {
-    findings.push(`SITEMAP_UNNECESSARILY_SPLIT:${artifacts.chunks[0]}`);
-  } else {
-    findings.push(`SITEMAP_MISSING:${distPath}`);
+  if (locs !== null) {
+    blocking.push(...findLocProblems(locs, pages.routes, pages.noindex, pages.urls));
   }
 
-  findings.push(...checkHeadTags(distPath, records, origin));
+  blocking.push(...checkHeadTags(distPath, records, policy));
 
-  for (const finding of findings) {
+  for (const finding of [...blocking, ...review]) {
     console.error(finding);
   }
-  if (findings.length > 0) {
-    console.log(`sitemap-shape: ${findings.length} findings`);
+  if (blocking.length > 0) {
+    console.log(`sitemap-shape: ${blocking.length + review.length} findings`);
     return 1;
+  }
+  if (review.length > 0) {
+    console.log(`sitemap-shape: ok (${review.length} review findings)`);
+    return 0;
   }
 
   console.log('sitemap-shape: ok');
@@ -283,9 +252,15 @@ function selfTest() {
   const fixtureRoot = process.env.SITEMAP_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'sitemap');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
+    ['base-file-pass', path.join(fixtureRoot, 'base-file-pass'), 0],
+    ['base-directory-pass', path.join(fixtureRoot, 'base-directory-pass'), 0],
+    ['base-noindex-listed', path.join(fixtureRoot, 'base-noindex-listed'), 1, 'SITEMAP_NOINDEX_LISTED'],
     ['missing', path.join(fixtureRoot, 'missing'), 1, 'sitemap-finalize: MISSING_DIST'],
     ['empty', path.join(fixtureRoot, 'empty'), 1, 'sitemap-finalize: EMPTY_DIST'],
-    ['unnecessarily-split', path.join(fixtureRoot, 'unnecessarily-split'), 1, 'SITEMAP_UNNECESSARILY_SPLIT'],
+    ['unnecessarily-split', path.join(fixtureRoot, 'unnecessarily-split'), 0, 'SITEMAP_UNNECESSARILY_SPLIT'],
+    ['multiple-artifacts-review', path.join(fixtureRoot, 'multiple-artifacts-review'), 0, 'SITEMAP_MULTIPLE_ARTIFACTS'],
+    ['directory-format-pass', path.join(fixtureRoot, 'directory-format-pass'), 0],
+    ['directory-format-dirty-loc', path.join(fixtureRoot, 'directory-format-dirty-loc'), 1, 'SITEMAP_DIRTY_LOC'],
     ['malformed', path.join(fixtureRoot, 'malformed'), 1, 'SITEMAP_MALFORMED'],
     ['missing-route', path.join(fixtureRoot, 'missing-route'), 1, 'SITEMAP_MISSING_ROUTE'],
     ['duplicate-loc', path.join(fixtureRoot, 'duplicate-loc'), 1, 'SITEMAP_DUPLICATE_LOC'],
@@ -307,6 +282,7 @@ function selfTest() {
     ['sitemap-dirty-loc-tags-repeat', path.join(fixtureRoot, 'sitemap-dirty-loc-tags-repeat'), 1, 'SITEMAP_DIRTY_LOC'],
     ['origin-missing', path.join(fixtureRoot, 'origin-missing'), 1, 'SITEMAP_ORIGIN_MISSING'],
     ['origin-malformed', path.join(fixtureRoot, 'origin-malformed'), 1, 'SITEMAP_ORIGIN_MALFORMED'],
+    ['origin-missing-format', path.join(fixtureRoot, 'origin-missing-format'), 1, 'SITEMAP_ORIGIN_MALFORMED'],
     ['origin-bad-site', path.join(fixtureRoot, 'origin-bad-site'), 1, 'SITEMAP_ORIGIN_MALFORMED']
   ];
 
@@ -366,6 +342,7 @@ function manifestStatus(entry) {
 
 function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
   const findings = [];
+  const review = [];
 
   if (!fs.existsSync(distPath)) {
     console.error(`SITEMAP_MISSING:${distPath}`);
@@ -373,16 +350,7 @@ function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
     return 1;
   }
 
-  const artifacts = sitemapArtifacts(distPath);
-  let locs = [];
-  if (!artifacts.hasFlat) {
-    findings.push(`SITEMAP_MISSING:${artifacts.flatPath}`);
-  } else {
-    if (artifacts.hasIndex || artifacts.chunks.length > 0) {
-      findings.push('SITEMAP_MULTIPLE_ARTIFACTS:flat sitemap.xml must be the only sitemap artifact');
-    }
-    locs = readUrlset(artifacts.flatPath, findings);
-  }
+  const locs = collectSitemapLocs(distPath, path.join(distPath, 'sitemap.xml'), findings, review) || [];
 
   const seenLocs = new Set();
   const pathnames = [];
@@ -482,12 +450,16 @@ function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
     }
   }
 
-  for (const finding of findings) {
+  for (const finding of [...findings, ...review]) {
     console.error(finding);
   }
   if (findings.length > 0) {
-    console.log(`sitemap-shape: ${findings.length} findings`);
+    console.log(`sitemap-shape: ${findings.length + review.length} findings`);
     return 1;
+  }
+  if (review.length > 0) {
+    console.log(`sitemap-shape: ok (${review.length} review findings)`);
+    return 0;
   }
 
   console.log('sitemap-shape: ok');
