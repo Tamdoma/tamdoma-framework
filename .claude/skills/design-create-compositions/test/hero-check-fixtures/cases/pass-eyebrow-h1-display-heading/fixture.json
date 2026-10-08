@@ -1,0 +1,21 @@
+{
+  "name": "pass-eyebrow-h1-display-heading",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "eyebrow": { "ref": "hero#plumbing-repair" },
+      "heading": { "ref": "hero#paragraph-1" }
+    },
+    "shown": ["eyebrow", "heading"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair\n\nA burst pipe never waits for morning. Our licensed plumbers reach Fairbrook homes same-day."
+    }
+  ],
+  "component": "SectionHeroEyebrowH1.astro",
+  "expectRules": []
+}

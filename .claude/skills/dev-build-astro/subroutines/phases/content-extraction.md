@@ -183,7 +183,7 @@ When `writer_content_path` is provided:
    - **Level 1 — Section boundaries:** Parse `<!-- section: {id} -->` metadata markers (see `_shared/constants/section-markers.json`). Each marker starts a new section. The section ID is the canonical key.
    - **Level 2 — Content unit boundaries:** Within each section, identify content units using multiple signals: H3 headings (strongest), repeated list structures (3+ similar items), repeated blockquote + attribution patterns, markdown tables, bold-lead paragraph patterns, and numbered sequences. Each content unit is a structured block with optional heading text + body content.
    - Store in `sections` map: `sections[sectionId] = { blocks: [{ heading, content, shape }] }`
-   - Hero sections treat the first H1 as the section heading source. Preserve that H1 text for projection into the structured entry's top-level `heading` field.
+   - Hero sections treat the first H1 as the section heading source. Preserve that H1 text for projection into the structured entry's top-level `heading` field, and strip the H1 line from section content before unit splitting; it must never leak into the display line or body.
 
    **Mode A — Composition-Driven Extraction** (MANDATORY when `composition_maps_path` is provided):
 
@@ -207,6 +207,7 @@ When `writer_content_path` is provided:
       - If the composition section has `images`: preserve the entire `images` array as a stable field on the structured section entry (for example, `entry.images = compositionSection.images`). Do not flatten or rename slots into synthetic top-level keys.
       - If neither `props` nor `images` is present on the composition section: no-op.
       This step is distinct from content parsing. It applies after the content-derived entry exists and before the data file is written. On the CUSTOM N:1 path, the `props.eyebrow`/`props.heading` value used for slice derivation is consumed once by Step 3 and must not be reinterpreted as a second content selector during override merge.
+      Exception (hero display values): for a section declared as role `hero`, when the binding declares `subheadline` or `body` as a writer ref and the parsed writer value is empty, leave it empty — do not fill it from composition `props`. The missing value fails required-field validation with its name; props never replace a missing writer line.
       **Logging:** When a composition-override merge is applied, record in the execution log: `COMPOSITION_OVERRIDE: Section [sectionId] on [page] - [N] prop overrides, [M] image slots preserved.`
    3c. **Required-field validation**:
       After the composition-override merge, each required field is the union of the role's shape-defining `required_fields[]` from `.claude/skills/_shared/schemas/section-shape-contract.ts` (read the role from `content_atoms[].role` in atom mode or top-level `shape` in legacy mode) and the composition section's `binding.shown` props. For each field in that union, inspect the structured section entry's top-level field of the same name. If the field is missing or normalizes to an empty string, HALT with `SECTION_FIELD_EMPTY:<page>/<sectionId>:<role>:<field>`.

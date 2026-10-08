@@ -1,0 +1,11 @@
+---
+interface Props {
+  eyebrow: string;
+  heading: string;
+}
+const { eyebrow, heading } = Astro.props;
+---
+<hgroup>
+  <h1 class="hero-title-small">{eyebrow}</h1>
+  <p class="hero-display">{heading}</p>
+</hgroup>

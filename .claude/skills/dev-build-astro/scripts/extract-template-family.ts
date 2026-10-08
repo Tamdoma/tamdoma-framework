@@ -112,7 +112,7 @@ interface CompositionSection {
   images?: unknown[];
   dataSource?: unknown;
   content_atoms?: Array<{ role?: string }>;
-  binding?: { shown?: string[] };
+  binding?: { shown?: string[]; props?: Record<string, unknown> };
 }
 
 interface TemplateComposition {
@@ -245,6 +245,7 @@ function splitUnits(sectionMarkdown: string): { sectionHeading: string; units: C
       if (!sectionHeading) sectionHeading = h2[1].trim();
       continue;
     }
+    if (/^#\s+/.test(trimmed)) continue;
     if (/^-{3,}$/.test(trimmed)) continue;
     if (current === null) lead.push(line);
     else bodyLines.push(line);
@@ -483,16 +484,38 @@ function mergeProjectedGroup(
   }
 }
 
+const HERO_WRITER_DISPLAY_FIELDS = new Set(['subheadline', 'body']);
+
+function isWriterBoundProp(section: CompositionSection, key: string): boolean {
+  const props = section.binding?.props;
+  if (!props || typeof props !== 'object') return false;
+  const value = props[key] as Record<string, unknown> | null | undefined;
+  return !!value && typeof value === 'object' && 'ref' in value && !('literal' in value);
+}
+
 function applyCompositionExtras(
   section: CompositionSection,
   entry: Record<string, unknown>,
   cid: string,
-  slug: string
+  slug: string,
+  roles: string[]
 ): void {
-  const propCount = section.props ? Object.keys(section.props).length : 0;
   const imageCount = Array.isArray(section.images) ? section.images.length : 0;
+  let propCount = 0;
   if (section.props) {
-    for (const [key, value] of Object.entries(section.props)) entry[key] = value;
+    for (const [key, value] of Object.entries(section.props)) {
+      if (
+        roles.includes('hero')
+        && HERO_WRITER_DISPLAY_FIELDS.has(key)
+        && isWriterBoundProp(section, key)
+        && normalizeFieldValue(entry[key]).length === 0
+      ) {
+        console.warn(`WARN: HERO_DISPLAY_OVERRIDE_SKIPPED:${slug}/${cid}:${key}`);
+        continue;
+      }
+      entry[key] = value;
+      propCount += 1;
+    }
   }
   if (Array.isArray(section.images)) entry.images = section.images;
   if (propCount > 0 || imageCount > 0) {
@@ -651,7 +674,7 @@ function extractPage(
         component: section.component,
         blocks: [],
       };
-      applyCompositionExtras(section, entry, cid, page.slug);
+      applyCompositionExtras(section, entry, cid, page.slug, roles);
       const errors: Array<{ role: string; field: string }> = propsOnlyFieldErrors(section, entry);
       if (errors.length > 0) halt('SECTION_FIELD_EMPTY', `${page.slug}/${cid}:${errors.map(({ role, field }) => `${role}:${field}`).join(', ')}`);
       entries[cid] = entry;
@@ -685,7 +708,7 @@ function extractPage(
       mergeProjectedGroup(entry, group, cid, page.slug);
     }
 
-    applyCompositionExtras(section, entry, cid, page.slug);
+    applyCompositionExtras(section, entry, cid, page.slug, roles);
     checkRequiredFields(roles, section.binding?.shown ?? [], entry, cid, page.slug);
     entries[cid] = entry;
     structuredCount++;
