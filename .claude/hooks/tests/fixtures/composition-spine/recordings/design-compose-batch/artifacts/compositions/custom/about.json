@@ -11,18 +11,22 @@
       "order": 1,
       "component": "comp-hero",
       "variant": "base",
-      "rationale": "Wireframe hero: H1 page name plus positioning line. Base variant because no photo is assigned in batch mode. The writer hero carries a phone line but no link target, so no CTA props are bound (missing CTA target reported, not invented).",
+      "rationale": "Wireframe section 1 (hero). Mockup data-component=comp-hero renders eyebrow 'Our story', heading, display line, supporting line, and a button. No hero image in the mockup, so base variant. Conflicts reported, props left unfilled: (1) mockup button 'Book a plumber' -> /plumbing-repair/ disagrees with the writer hero CTA line (phone call, no link target), so ctaText/ctaHref are not bound; (2) mockup H1 'About Spine Fixture Plumbing' differs from writer H1 'Spine Fixture Plumbing', heading binds the writer source; (3) mockup display line 'Fixed right the first time, priced before we start.' comes from writer story prose and has no confirmed component prop to carry it.",
       "content_source": "hero",
       "shape": "hero",
+      "props": {
+        "eyebrow": "Our story"
+      },
       "binding": {
         "consumer_id": "hero",
         "sources": ["hero"],
         "component": "comp-hero",
         "props": {
+          "eyebrow": { "literal": "Our story" },
           "heading": { "ref": "hero" },
           "body": { "ref": "hero" }
         },
-        "shown": ["heading", "body"]
+        "shown": ["eyebrow", "heading", "body"]
       },
       "background": "bg-surface-base",
       "decorations": [],
@@ -32,7 +36,7 @@
       "order": 2,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Wireframe story section is heading-plus-prose about operations and standards, which maps to the generic content section.",
+      "rationale": "Wireframe section 2 (story). Prose with H3 sub-blocks maps to the generic content section, matching mockup data-component=comp-section-content.story. Mockup H2 'How Spine Fixture Plumbing Works in Fairbrook' conflicts with writer H2 'Our Story in Fairbrook, OH'; heading binds the writer source.",
       "content_source": "story",
       "shape": "body-prose",
       "binding": {
@@ -53,9 +57,9 @@
       "order": 3,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Wireframe team section is H3 blocks per team member with role and credentials. The component map has no team card component, so the content section renders the H3 prose blocks.",
+      "rationale": "Wireframe section 3 (team). One H3 per team member renders as a list of items in the content section, matching mockup data-component=comp-section-content.team. Mockup H2 'The Licensed Plumbers Behind Spine Fixture Plumbing' conflicts with writer H2; heading binds the writer source. No team card component exists in the map.",
       "content_source": "team",
-      "shape": "body-prose",
+      "shape": "list-items",
       "binding": {
         "consumer_id": "team",
         "sources": ["team"],
@@ -74,7 +78,7 @@
       "order": 4,
       "component": "comp-block-cta",
       "variant": "base",
-      "rationale": "Closing contact call to action ends the page per the wireframe and CTA-terminal rule. Writer CTA gives phone and email text with no link target, so only heading and body are bound (missing CTA target reported, not invented).",
+      "rationale": "Wireframe section 4 (cta), terminal non-conditional CTA. Mockup data-component=comp-block-cta renders heading and paragraph only, no button. Mockup H2 'Book a Licensed Plumber in Fairbrook, OH' conflicts with writer H2; heading binds the writer source.",
       "content_source": "cta",
       "shape": "cta",
       "binding": {

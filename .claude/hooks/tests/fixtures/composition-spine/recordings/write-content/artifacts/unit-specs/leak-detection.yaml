@@ -17,7 +17,7 @@ inputs:
     usps:
       - Licensed and insured plumbers who give a flat-rate quote before work starts
       - A 90-day workmanship guarantee on every repair
-      - Same-day response inside the Fairbrook service area
+      - Same-day response inside our service area
     phone: (440) 555-0164
     email: hello@spinefixtureplumbing.example
     hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
@@ -73,24 +73,24 @@ inputs:
   internal_links:
     - to_route: /plumbing-repair/
       anchor_text: Plumbing repair in Fairbrook
-    - to_route: /water-heaters/
-      anchor_text: Water heater service in Fairbrook
+    - to_route: /sewer-repair/
+      anchor_text: Sewer repair in Fairbrook
   primary_service: Leak Detection
   primary_location: Fairbrook, OH
   service_description: Non-invasive locating of hidden water leaks
   target_word_count: null
 sections:
   client-gallery:
-    headline: Recent leak detection work around Fairbrook
-    subhead: Real leak detection jobs from customers across Fairbrook and Lake County.
+    headline: Examples of leak detection work we handle
+    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
 canonical_section_props:
   service-area-grid:
-    service:
+    service-detail:
       props:
-        headline: Where we offer leak detection
+        headline: Leak Detection help across nearby Lake County suburbs
         subhead: Same-day leak detection response across Fairbrook and the surrounding Lake County suburbs.
 source:
-  path: /.temp/composition-spine-2773659/ia/ia.md
+  path: /.temp/composition-spine-43982/ia/ia.md
   section: 'Page Inventory: Leak Detection | /leak-detection/'
   notes: null
 status: pending

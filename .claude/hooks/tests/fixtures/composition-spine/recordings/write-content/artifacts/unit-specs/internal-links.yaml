@@ -27,14 +27,14 @@ links:
     to_route: /plumbing-repair/
     anchor_text: Plumbing repair in Fairbrook
   - from_slug: leak-detection
-    to_route: /water-heaters/
-    anchor_text: Water heater service in Fairbrook
+    to_route: /sewer-repair/
+    anchor_text: Sewer repair in Fairbrook
   - from_slug: sewer-repair
     to_route: /drain-cleaning/
     anchor_text: Drain cleaning in Fairbrook
   - from_slug: sewer-repair
-    to_route: /plumbing-repair/
-    anchor_text: Plumbing repair in Fairbrook
+    to_route: /leak-detection/
+    anchor_text: Leak detection in Fairbrook
   - from_slug: about
     to_route: /plumbing-repair/
     anchor_text: Plumbing repair in Fairbrook
@@ -47,3 +47,6 @@ links:
   - from_slug: privacy
     to_route: /about/
     anchor_text: About Spine Fixture Plumbing
+  - from_slug: privacy
+    to_route: /plumbing-repair/
+    anchor_text: Plumbing repair in Fairbrook

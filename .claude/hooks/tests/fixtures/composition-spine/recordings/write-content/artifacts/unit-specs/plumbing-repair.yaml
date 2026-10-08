@@ -17,7 +17,7 @@ inputs:
     usps:
       - Licensed and insured plumbers who give a flat-rate quote before work starts
       - A 90-day workmanship guarantee on every repair
-      - Same-day response inside the Fairbrook service area
+      - Same-day response inside our service area
     phone: (440) 555-0164
     email: hello@spinefixtureplumbing.example
     hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
@@ -83,16 +83,16 @@ inputs:
   target_word_count: null
 sections:
   client-gallery:
-    headline: Recent plumbing repair work around Fairbrook
-    subhead: Real plumbing repair jobs from customers across Fairbrook and Lake County.
+    headline: Examples of plumbing repair work we handle
+    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
 canonical_section_props:
   service-area-grid:
-    service:
+    service-detail:
       props:
-        headline: Where we offer plumbing repair
+        headline: Plumbing Repair help across nearby Lake County suburbs
         subhead: Same-day plumbing repair response across Fairbrook and the surrounding Lake County suburbs.
 source:
-  path: /.temp/composition-spine-2773659/ia/ia.md
+  path: /.temp/composition-spine-43982/ia/ia.md
   section: 'Page Inventory: Plumbing Repair | /plumbing-repair/'
   notes: null
 status: pending

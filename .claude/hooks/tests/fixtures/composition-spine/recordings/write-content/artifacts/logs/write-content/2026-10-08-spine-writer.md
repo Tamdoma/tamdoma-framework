@@ -15,7 +15,7 @@ inventory:
   - /.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml
   - /.spec/workspaces/spine/context/writing/spine/unit-specs/internal-links.yaml
   - /.spec/workspaces/spine/context/writing/spine/unit-specs/_batch-assignments.yaml
-  - /.temp/composition-spine-2773659/content/manifest.yaml
+  - /.temp/composition-spine-43982/content/manifest.yaml
 ---
 
 # write-content prep log: spine
@@ -25,25 +25,19 @@ Route: prep (extract-unit-specs, then init-manifest). No pages written.
 ## Result
 
 - 7 unit specs: 5 service-page, 1 core-about, 1 legal-page. Scope LOCAL, SAB.
-- 1 batch (7 units, limit 8 per batch). `batch-lane.ts fit` passed (`batch=1 pages=4 size=86520`). Candidate published as `_batch-assignments.yaml`.
-- Manifest at `/.temp/composition-spine-2773659/content/manifest.yaml`, all units `pending`.
+- 1 batch (7 units, limit 8 per batch). `batch-lane.ts fit` passed (`batch=1 pages=4 size=86486`). Candidate published as `_batch-assignments.yaml`.
+- Manifest at `/.temp/composition-spine-43982/content/manifest.yaml`, all units `pending`.
 - Output directories created: `core-pages/`, `legal-pages/`, `service-pages/`.
 
 ## Decisions
 
-- Display labels (`primary_service`) taken from IA page names. `primary_location` is `Fairbrook, OH`, from the business address.
-- Sections taken from wireframes by IA TYPE: SERVICE, CUSTOM (about), SECONDARY (privacy).
-- Local-business framing (`client-gallery`, `service-area-grid`) added to the five service specs only. Plumbing, SAB, and SERVICE pages in the IA satisfy the trigger. The IA has no homepage, and about and privacy are not service or industry detail pages.
-- The IA has no internal link map. Links were derived from IA routes only: related services link to each other, about links to three services, privacy links to about. All targets exist in the IA.
-- USPs restated as customer benefits from `business/info.md`. None dropped.
-- `legal/` folder and `privacy-context.yaml` are absent. Privacy unit uses standard content with no `legal_source` or `privacy_context`.
-- Added `inputs.business.phone`, `email`, `hours`, `service_area` and `inputs.service_description` (service pages) so writers do not read shared files.
-
-## Not run
-
-- Step 0.7 `research/page-section-intelligence` was not run. The handoff objective limits this run to the two prep subroutines and supplies no `content_research_path`. All specs carry `content_research: null`.
+- Display labels (`primary_service`) come from the IA page name. `primary_location` is "Fairbrook, OH" from the business address, set on service pages only.
+- Local-Business Coverage trigger held (SAB, plumbing, SERVICE pages present). Service specs carry `sections.client-gallery` and `canonical_section_props.service-area-grid.service-detail` framing. No entity enumerations.
+- Internal links are drawn only from IA routes. The IA has no link map, so related services were paired by topic.
+- USPs restated as customer benefits. None omitted.
 
 ## Data gaps
 
-- None in the depth-field set (no product, category, guide, comparison, solution, or industry units).
-- No IA homepage or contact page, so no homepage or contact units exist.
+- None for depth fields (no national or ecommerce unit types).
+- `legal/privacy-context.yaml` and `legal/privacy.md` are absent. Privacy page is standard content with no `legal_source` or `privacy_context`.
+- `content_research` is null (no `content_research_path`). `target_word_count` is null.

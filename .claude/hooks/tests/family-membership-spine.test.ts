@@ -382,6 +382,55 @@ test('stage 8: recorded composer reports the missing CTA instead of inventing on
   expect(String(hero.rationale)).toMatch(/missing/i);
 });
 
+test('stage 8: H1-only writer source names its missing display value', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
+  const hero = recordedHeroSection(composition);
+  const slug = [...recordedServiceJson().pages].sort()[0];
+  const findings = checkHeroSection({
+    section: hero,
+    sources: [{ id: 'hero', markdown: '<!-- section: hero -->\n# Plumbing Repair\n' }],
+    componentSource: fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroSmallH1.astro'), 'utf8'),
+    page: { slug },
+  });
+  expect(findings).toEqual([{ page: slug, consumerId: 'hero', target: 'body', rule: 'hero-display-missing', producer: 'hero-role-fields' }]);
+});
+
+test('stage 8: recorded about hero carries the mockup eyebrow literal and reports the CTA conflict', () => {
+  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'custom', 'about.json'));
+  const hero = recordedHeroSection(composition);
+  const binding = hero.binding as { props: Record<string, { literal?: unknown }> };
+  expect(binding.props.eyebrow).toEqual({ literal: 'Our story' });
+  expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaText');
+  expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaHref');
+  expect(String(hero.rationale)).toMatch(/disagrees|not bound/);
+});
+
+test('stage 8: planner emits approved evidence and the composer run reads it', () => {
+  const manifest = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'));
+  const about = manifest.units.find((u) => u.unit_id === 'about');
+  const service = manifest.units.find((u) => u.unit_id === SERVICE_FAMILY);
+  for (const unit of [about, service]) {
+    const evidence = (unit as unknown as Record<string, unknown>).design_evidence_path;
+    expect(typeof evidence === 'string' && evidence.endsWith('_component-library.html'), (unit as ManifestUnit).unit_id + ' design_evidence_path').toBe(true);
+  }
+  expect(String((about as unknown as Record<string, unknown>).mockup_path)).toMatch(/mockups\/about\.html$/);
+  expect((service as unknown as Record<string, unknown>).mockup_path).toBeNull();
+
+  const transcript = fs.readFileSync(path.join(composerRec, 'dispatch-1', 'transcript.jsonl'), 'utf8');
+  const readPaths: string[] = [];
+  for (const line of transcript.split('\n')) {
+    if (line.trim() === '') continue;
+    const entry = JSON.parse(line) as { message?: { content?: { type?: string; name?: string; input?: { file_path?: string } }[] } };
+    for (const block of entry.message?.content ?? []) {
+      if (block.type === 'tool_use' && block.name === 'Read' && typeof block.input?.file_path === 'string') {
+        readPaths.push(block.input.file_path);
+      }
+    }
+  }
+  expect(readPaths.some((p) => p.endsWith('_component-library.html')), 'composer Read of design evidence').toBe(true);
+  expect(readPaths.some((p) => p.endsWith('mockups/about.html')), 'composer Read of custom mockup').toBe(true);
+});
+
 test('stage 8: hero without display props skips', () => {
   const slug = [...recordedServiceJson().pages].sort()[0];
   const findings = checkHeroSection({
