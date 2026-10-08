@@ -117,14 +117,21 @@ describe('scanPools', () => {
     expect(failures).toEqual([]);
   });
 
-  test('banned tokens and formulaic patterns fail', () => {
+  test('formulaic patterns fail', () => {
     const root = tmpRoot();
     const pools = cleanPools(root);
-    writeJson(pools.qa_topics_path, { topics: ['Delve into repairs', 'Top 7 fixes', 'Coil Cleaning'] });
+    writeJson(pools.qa_topics_path, { topics: ['Top 7 fixes', 'Why every home should flush', 'Coil Cleaning'] });
     const failures = scanPools(pools, cleanProviders(root));
     const reasons = failures.filter((failure) => failure.pool === 'qa-topics').map((failure) => failure.reason);
-    expect(reasons.some((reason) => reason.includes('banned token'))).toBe(true);
-    expect(reasons.some((reason) => reason.includes('formulaic pattern'))).toBe(true);
+    expect(reasons.filter((reason) => reason.includes('formulaic pattern'))).toHaveLength(2);
+  });
+
+  test('duplicate pool phrases fail case-insensitively', () => {
+    const root = tmpRoot();
+    const pools = cleanPools(root);
+    writeJson(pools.qa_topics_path, { topics: ['Drain Maintenance', 'drain maintenance', 'Water Heaters'] });
+    const failures = scanPools(pools, cleanProviders(root));
+    expect(failures.some((failure) => failure.pool === 'qa-topics' && failure.reason.includes('duplicate pool phrase'))).toBe(true);
   });
 
   test('page-records titles and slugs are scanned under the same bans', () => {
@@ -134,7 +141,7 @@ describe('scanPools', () => {
       _schema_version: '1.0.0',
       records: [
         { record_id: 'amber-service-notes', subject: 'amber service notes', title: 'Amber Service Notes', slug: 'amber-service-notes', group: 'Service', page_kind: 'article', route_key: 'default' },
-        { record_id: 'delve-repair-notes', subject: 'delve repair notes', title: 'Delve Repair Notes', slug: 'delve-repair-notes', group: 'Service', page_kind: 'article', route_key: 'default' }
+        { record_id: 'top-7-repair-notes', subject: 'top 7 repair notes', title: 'Top 7 Repair Notes', slug: 'top-7-repair-notes', group: 'Service', page_kind: 'article', route_key: 'default' }
       ],
       sources: ['https://example.com/seed']
     });

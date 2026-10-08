@@ -18,7 +18,6 @@ export interface PoolSmellFailure {
 }
 
 export interface BanFile {
-  banned_tokens: string[];
   phrase_patterns: string[];
   phrase_repetition_threshold: number;
 }
@@ -29,7 +28,6 @@ interface PoolFileEntry {
 }
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
-const bansPath = path.join(repoRoot, '.claude', 'skills', 'arch-differentiate-satellite-anatomy', 'data', 'llm-tic-bans.json');
 const copyFields = ['topics', 'question', 'neighborhoods', 'scopes', 'slugs', 'stems', 'descriptors', 'geo_suffixes', 'type_suffixes', 'publication_suffixes'];
 
 export function poolPhraseKey(value: string): string {
@@ -80,7 +78,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function loadPoolSmellBans(): BanFile {
-  return JSON.parse(fs.readFileSync(bansPath, 'utf8')) as BanFile;
+  return {
+    phrase_patterns: ['^the-[0-9]+-best', '^top-[0-9]+', 'you-need-to-know$', '^why-every-.+-should-.+'],
+    phrase_repetition_threshold: 0.05
+  };
 }
 
 export function poolCopyGroupsFromData(data: unknown): Array<{ field: string; values: string[] }> {
@@ -121,9 +122,6 @@ export function smellPoolValues(values: string[], bans: BanFile): string[] {
     const normalized = value.toLowerCase();
     if (seen.has(normalized)) failures.push('duplicate pool phrase: ' + value);
     seen.add(normalized);
-    for (const token of bans.banned_tokens) {
-      if (normalized.includes(token)) failures.push('banned token: ' + token);
-    }
     for (const pattern of patterns) {
       if (pattern.test(normalized.replace(/\s+/g, '-'))) failures.push('formulaic pattern: ' + value);
     }

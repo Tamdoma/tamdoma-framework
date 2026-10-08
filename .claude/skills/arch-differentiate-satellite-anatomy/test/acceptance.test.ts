@@ -3,7 +3,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { generateSitemap, readProductionJaccardThreshold, SitemapGenerationError, validateSitemap } from '../scripts/generate-sitemap';
 import { skillPoolPaths, type PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
-import { scanPools, smellPoolValues } from '../../_shared/scripts/pool-smell';
+import { loadPoolSmellBans, scanPools, smellPoolValues, type BanFile } from '../../_shared/scripts/pool-smell';
 
 interface SitemapLike {
   _schema_version: '0.1.0';
@@ -51,12 +51,6 @@ interface ProvidersFileLike {
       order: string[];
     };
   }>;
-}
-
-interface BanFile {
-  banned_tokens: string[];
-  phrase_patterns: string[];
-  phrase_repetition_threshold: number;
 }
 
 interface ThresholdFixture {
@@ -146,7 +140,7 @@ function validatePoolFloors(): void {
 }
 
 function validatePoolSmells(): void {
-  const bans = readJson<BanFile>(path.join(skillRoot, 'data', 'llm-tic-bans.json'));
+  const bans = loadPoolSmellBans();
   // The numbered hvac stub pools shipped with the skill fail the shared
   // numeric-dropping phrase key; real sourced pools are owned by research-pools.
   const expectedSmellPools = [
@@ -164,7 +158,6 @@ function validatePoolSmells(): void {
   const actualSmellPools = [...new Set(failures.map((failure) => failure.pool))].sort();
   assert(JSON.stringify(actualSmellPools) === JSON.stringify(expectedSmellPools), `unexpected pool smell set: ${JSON.stringify(actualSmellPools)}`);
   assertPoolSmellFailure(['clean phrase one repeated stem a', 'clean phrase one repeated stem b'], bans, 'phrase repetition above threshold');
-  assertPoolSmellFailure(['delve into filters', 'coil cleaning'], bans, 'banned token');
   assertPoolSmellFailure(['Top 7 repairs', 'coil cleaning'], bans, 'formulaic pattern');
 }
 

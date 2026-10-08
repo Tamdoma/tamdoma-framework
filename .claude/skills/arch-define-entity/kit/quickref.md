@@ -24,10 +24,6 @@ The core seed is `sha256(niche|geography|site_type|seed|canonical_blacklist)`. T
 
 `archetype_blacklist` is an array of `{brand_archetype, temperament}` cells. Automatic selection excludes blacklisted cells and halts with `all_cells_blacklisted` when no cell remains. `identity_blacklist` is an array of pool ids (`ed-NN`); the draw excludes blacklisted records and halts `identity_pool_exhausted` when none remain. A full or partial `archetype_override` bypasses the persona blacklist; partial override picks one of all three temperaments for that base archetype deterministically.
 
-## Universal Bans
-
-`data/voice-pools/universal-bans.json` is the network-level list with shape `{_schema_version, phrases}`. This skill prevents overlap between universal bans and per-site `voice_seed.banned_transitions`. Leaf 10 unions the two lists at prompt assembly time.
-
 ## Verification
 
 Run the deterministic test suite with:
