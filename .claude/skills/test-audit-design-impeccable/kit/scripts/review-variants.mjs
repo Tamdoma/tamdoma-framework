@@ -22,7 +22,7 @@
  * No usable browser -> "BROWSER_UNAVAILABLE" on stderr, non-zero exit, and
  * nothing written to --out.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
@@ -351,70 +351,109 @@ function casePlanPath(c, caseDir) {
   return planPath;
 }
 
+const SELF_TEST_CONCURRENCY = 4;
+const SELF_TEST_TIMEOUT_MS = 120000;
+const SELF_TEST_MB_TIMEOUT_MS = 60000;
+
+// Async child run with a per-case deadline. The child is spawned detached so a
+// deadline kill takes the whole process group: the reviewed run launches its
+// own Chrome grandchild through page-measure.mjs, and a killed child cannot
+// run its own finally cleanup.
+function runCaseChild(argv, opts, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, argv, { ...opts, detached: true });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { process.kill(-child.pid, 'SIGKILL'); }
+      catch { try { child.kill('SIGKILL'); } catch {} }
+    }, timeoutMs);
+    child.on('error', (e) => { stderr += String(e) + '\n'; });
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      resolve({ status: code, signal, stdout, stderr, timedOut });
+    });
+  });
+}
+
+async function runSelfTestCase(c, noState) {
+  const started = Date.now();
+  const caseDir = c.setup ? c.setup() : (c.dir ?? join(FIXTURES_DIR, c.name));
+  const outDir = join(SELF_TEST_OUT, c.name);
+  rmSync(outDir, { recursive: true, force: true });
+  try {
+    const r = await runCaseChild([fileURLToPath(import.meta.url),
+      '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],
+      { env: c.env ?? process.env }, c.timeoutMs ?? SELF_TEST_TIMEOUT_MS);
+    const errs = [];
+    if (r.timedOut) {
+      errs.push('timed out after ' + ((c.timeoutMs ?? SELF_TEST_TIMEOUT_MS) / 1000) + 's');
+    } else if (c.kind === 'missing-browser') {
+      if (r.status === 0) errs.push('exit 0, expected non-zero');
+      if (!(r.stderr || '').includes('BROWSER_UNAVAILABLE')) errs.push('stderr missing BROWSER_UNAVAILABLE');
+      if (existsSync(outDir) && readdirSync(outDir).length > 0) errs.push('files written to out dir');
+    } else if (c.expectFail !== undefined) {
+      if (r.status === 0) errs.push('exit 0, expected non-zero');
+      else if (!(r.stderr || '').includes(c.expectFail)) {
+        errs.push('stderr missing ' + c.expectFail + ': ' + (r.stderr || '').trim().slice(0, 200));
+      }
+    } else {
+      if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
+      const stem = c.json ?? 'variant-01';
+      const jsonPath = join(outDir, stem + '.json');
+      if (errs.length === 0 && !existsSync(jsonPath)) errs.push(stem + '.json missing');
+      if (errs.length === 0) {
+        const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
+        errs.push(...c.check(json, outDir));
+      }
+    }
+    return { name: c.name, errs, stderr: r.stderr || '', elapsed: (Date.now() - started) / 1000 };
+  } finally {
+    if (c.setup) rmSync(caseDir, { recursive: true, force: true });
+  }
+}
+
 async function selfTest() {
   // Pin --state to a nonexistent file so a live workspace selection record can
   // never contaminate the self-test.
   const noState = join(SELF_TEST_OUT, 'no-state.md');
   const log = [];
-  const results = [];
   mkdirSync(SELF_TEST_OUT, { recursive: true });
 
-  for (const c of SELF_TEST_CASES) {
-    const caseDir = c.setup ? c.setup() : join(FIXTURES_DIR, c.name);
-    const outDir = join(SELF_TEST_OUT, c.name);
-    rmSync(outDir, { recursive: true, force: true });
-    try {
-      const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
-        '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],
-        { encoding: 'utf8', timeout: 120000 });
-      const errs = [];
-      if (c.expectFail !== undefined) {
-        if (r.status === 0) errs.push('exit 0, expected non-zero');
-        else if (!(r.stderr || '').includes(c.expectFail)) {
-          errs.push('stderr missing ' + c.expectFail + ': ' + (r.stderr || '').trim().slice(0, 200));
-        }
-      } else {
-        if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
-        const stem = c.json ?? 'variant-01';
-        const jsonPath = join(outDir, stem + '.json');
-        if (errs.length === 0 && !existsSync(jsonPath)) errs.push(stem + '.json missing');
-        if (errs.length === 0) {
-          const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
-          errs.push(...c.check(json, outDir));
-        }
-      }
-      results.push({ name: c.name, errs });
-      log.push('=== ' + c.name + ' ===\n' + (r.stderr || '').trim() + '\n' + errs.join('\n'));
-    } finally {
-      if (c.setup) rmSync(caseDir, { recursive: true, force: true });
+  // Missing-browser case: explicit nonexistent binary must yield BROWSER_UNAVAILABLE and no files.
+  const specs = [...SELF_TEST_CASES, {
+    name: 'missing-browser',
+    kind: 'missing-browser',
+    dir: join(FIXTURES_DIR, 'pass'),
+    timeoutMs: SELF_TEST_MB_TIMEOUT_MS,
+    env: { ...process.env, CDP_BROWSER_BINARY: '/nonexistent/browser/binary' },
+  }];
+  const results = new Array(specs.length);
+  let next = 0;
+  async function worker() {
+    while (next < specs.length) {
+      const i = next++;
+      const done = await runSelfTestCase(specs[i], noState);
+      results[i] = done;
+      log.push('=== ' + done.name + ' ===\n' + done.stderr.trim() + '\n' + done.errs.join('\n'));
     }
   }
-
-  // Missing-browser case: explicit nonexistent binary must yield BROWSER_UNAVAILABLE and no files.
-  const mbOut = join(SELF_TEST_OUT, 'missing-browser');
-  rmSync(mbOut, { recursive: true, force: true });
-  const mb = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
-    '--variants-dir', join(FIXTURES_DIR, 'pass'),
-    '--plan', casePlanPath({ name: 'missing-browser' }, join(FIXTURES_DIR, 'pass')),
-    '--state', noState, '--out', mbOut], {
-    encoding: 'utf8', timeout: 60000,
-    env: { ...process.env, CDP_BROWSER_BINARY: '/nonexistent/browser/binary' },
-  });
-  const mbErrs = [];
-  if (mb.status === 0) mbErrs.push('exit 0, expected non-zero');
-  if (!(mb.stderr || '').includes('BROWSER_UNAVAILABLE')) mbErrs.push('stderr missing BROWSER_UNAVAILABLE');
-  if (existsSync(mbOut) && readdirSync(mbOut).length > 0) mbErrs.push('files written to out dir');
-  results.push({ name: 'missing-browser', errs: mbErrs });
-  log.push('=== missing-browser ===\n' + (mb.stderr || '').trim() + '\n' + mbErrs.join('\n'));
-
+  await Promise.all(Array.from({ length: Math.min(SELF_TEST_CONCURRENCY, specs.length) }, worker));
   writeFileSync(join(SELF_TEST_OUT, 'self-test.log'), log.join('\n') + '\n');
   let failed = 0;
+  let slowest = results[0];
   for (const r of results) {
-    if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + '\n');
-    else { failed += 1; process.stdout.write('FAIL ' + r.name + ': ' + r.errs.join('; ') + '\n'); }
+    if (r.elapsed > slowest.elapsed) slowest = r;
+    if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + ' (' + r.elapsed.toFixed(1) + 's)\n');
+    else { failed += 1; process.stdout.write('FAIL ' + r.name + ' (' + r.elapsed.toFixed(1) + 's): ' + r.errs.join('; ') + '\n'); }
   }
   if (failed > 0) fail('self-test failures: ' + failed, 1);
-  process.stdout.write('self-test ok: ' + results.length + ' cases, artifacts in ' + SELF_TEST_OUT + '\n');
+  process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name
+    + ' ' + slowest.elapsed.toFixed(1) + 's, artifacts in ' + SELF_TEST_OUT + '\n');
 }
 
 // ---------------------------------------------------------------------------
