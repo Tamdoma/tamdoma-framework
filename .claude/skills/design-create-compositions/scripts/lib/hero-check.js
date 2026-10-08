@@ -96,7 +96,6 @@ function checkHeroBinding({ binding, inventory, componentSource, page }) {
   }
 
   for (const prop of displayProps) {
-    if (hasLiteral(props[prop])) continue;
     const claimsParagraph = hookParagraphs.some((unit) => propClaimsUnit(props[prop], unit));
     const slotSatisfied = prop === 'body'
       ? hookParagraphs.length >= 2
