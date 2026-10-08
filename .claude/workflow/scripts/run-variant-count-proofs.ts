@@ -33,7 +33,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
-import { buildArgv, launchSkillSession, type SessionRecord, type SkillLaunch } from './lib/session-trace';
+import { buildArgv, launchSkillSession, type SessionRecord, type SkillDispatchRecord, type SkillLaunch } from './lib/session-trace';
 import { CONSUMER_ROOT, createAcceptanceConsumer } from './lib/context-acceptance-consumer';
 
 const LEAF_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -328,6 +328,60 @@ interface SessionEvidence {
   dispatches: Array<{ skill: string; handoff_path: string; agent_id: string }>;
 }
 
+const CAPTURE_DIR = path.join(CONSUMER, '.temp', 'hook-capture');
+
+function readCapture(file: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(CAPTURE_DIR, file), 'utf8')) as Record<string, unknown>;
+}
+
+// The session's own result can arrive before the posttool capture file lands;
+// when the collector times out waiting for it, rebuild the dispatch from the
+// pretool + subagentstop captures (posttool's agentId is only used to pair).
+async function collectDispatchesFallback(launch: SkillLaunch, started: number): Promise<SessionRecord | null> {
+  const argv = buildArgv(launch);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const files = fs.existsSync(CAPTURE_DIR) ? fs.readdirSync(CAPTURE_DIR).sort() : [];
+    const pretools = files.filter((f) => f.startsWith('pretool-'))
+      .filter((f) => fs.statSync(path.join(CAPTURE_DIR, f)).mtime.getTime() >= started - 5000);
+    const dispatches: SkillDispatchRecord[] = [];
+    for (const pretoolFile of pretools) {
+      const payload = readCapture(pretoolFile);
+      const input = payload.tool_input as { skill?: unknown; args?: unknown } | undefined;
+      if (typeof input?.skill !== 'string') continue;
+      const toolUseId = typeof payload.tool_use_id === 'string' ? payload.tool_use_id : '';
+      const agentId = (readCaptureSafe('posttool-' + toolUseId + '.json')?.tool_response as { agentId?: string } | undefined)?.agentId ?? '';
+      const stops = files.filter((f) => f.startsWith('subagentstop-') && (agentId === '' || f === 'subagentstop-' + agentId + '.json'));
+      for (const stopFile of stops) {
+        const stop = readCapture(stopFile);
+        const transcript = typeof stop.agent_transcript_path === 'string' ? stop.agent_transcript_path : '';
+        if (transcript === '') continue;
+        dispatches.push({
+          session_id: typeof payload.session_id === 'string' ? payload.session_id : '',
+          skill: input.skill,
+          handoff_path: typeof input.args === 'string' ? input.args : '',
+          tool_use_id: toolUseId,
+          agent_id: stopFile.replace('subagentstop-', '').replace('.json', ''),
+          child_transcript_path: transcript,
+          dispatched_at: fs.statSync(path.join(CAPTURE_DIR, pretoolFile)).mtime.toISOString(),
+          stopped_at: fs.statSync(path.join(CAPTURE_DIR, stopFile)).mtime.toISOString(),
+        });
+      }
+    }
+    const sid = dispatches[0]?.session_id ?? '';
+    if (dispatches.length > 0 && sid !== '') {
+      return { argv, cwd: launch.consumer, session_id: sid, dispatches };
+    }
+    await Bun.sleep(1000);
+  }
+  return null;
+}
+
+function readCaptureSafe(name: string): Record<string, unknown> | null {
+  const p = path.join(CAPTURE_DIR, name);
+  return fs.existsSync(p) ? readCapture(name) : null;
+}
+
 async function dispatchSkill(skill: string, handoffRel: string, label: string): Promise<{ record: SessionRecord; evidence: SessionEvidence }> {
   releaseConsumerLease();
   pinWorkerModel(skill);
@@ -338,7 +392,15 @@ async function dispatchSkill(skill: string, handoffRel: string, label: string): 
     effort: PROOF_PIN.effort,
     skipPermissions: false,
   };
-  const record = await launchSkillSession(launch);
+  const started = Date.now();
+  let record: SessionRecord;
+  try {
+    record = await launchSkillSession(launch);
+  } catch (error) {
+    const fallback = await collectDispatchesFallback(launch, started);
+    if (fallback === null) throw error;
+    record = fallback;
+  }
   if (record.dispatches.length === 0) {
     throw new Error(label + ': session captured no Skill dispatch');
   }
@@ -356,16 +418,22 @@ async function archiveTranscript(record: SessionRecord, destAbs: string, name: s
   const dispatch = record.dispatches[0];
   if (dispatch === undefined) return undefined;
   const src = dispatch.child_transcript_path;
-  // The daemon reports the transcript path before the file is flushed.
-  const deadline = Date.now() + 30_000;
-  while (!fs.existsSync(src)) {
-    if (Date.now() > deadline) return undefined;
-    await Bun.sleep(200);
+  // The daemon reports the transcript path while the file is still being
+  // written; it can briefly disappear under an atomic rewrite.
+  const deadline = Date.now() + 60_000;
+  const dest = path.join(destAbs, `${name}.jsonl`);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  for (;;) {
+    try {
+      fs.copyFileSync(src, dest);
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' || Date.now() > deadline) return undefined;
+      await Bun.sleep(500);
+    }
   }
-  const rel = `transcripts/${name}.jsonl`;
-  fs.mkdirSync(path.dirname(destAbs), { recursive: true });
-  fs.copyFileSync(src, path.join(destAbs, `${name}.jsonl`));
-  return rel;
+  return `transcripts/${name}.jsonl`;
 }
 
 // ---------------------------------------------------------------------------
@@ -502,7 +570,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
 
   // Record a selection so the post-edit refresh has something to rewrite.
   const sel = Bun.spawnSync(
-    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', `/${MOCKUP_REL}`,
+    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', MOCKUP_REL,
       '--words', 'recorded selection for the targeted proof', '--variants-dir', OUT_REL],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
@@ -532,7 +600,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
 
   // Post-edit obligation: refresh selection identity through the guarded writer.
   const reSel = Bun.spawnSync(
-    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', `/${MOCKUP_REL}`,
+    ['bun', '.claude/workflow/scripts/select-mockup.ts', 'select', MOCKUP_REL,
       '--words', 'post-edit refresh of the recorded selection', '--variants-dir', OUT_REL],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );

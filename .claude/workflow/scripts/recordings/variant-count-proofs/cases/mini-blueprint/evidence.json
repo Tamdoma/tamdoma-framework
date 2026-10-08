@@ -14,11 +14,11 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "started_at": "2026-10-08T05:32:39.933Z",
-  "finished_at": "2026-10-08T05:32:47.694Z",
-  "wall_seconds": 7.761,
+  "started_at": "2026-10-08T05:38:04.171Z",
+  "finished_at": "2026-10-08T05:40:13.010Z",
+  "wall_seconds": 128.839,
   "model": "claude-sonnet-5-5",
-  "leaf_revision": "ff72f24c1903b507a3d97338f8dbd3ec27d4886d",
-  "consumer_revision": "ff72f24c1903b507a3d97338f8dbd3ec27d4886d",
-  "launch_error": "session-trace: missing posttool capture /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/hook-capture/posttool-toolu_01NqDB2LJQoGHFBiahgJus1J.json"
+  "leaf_revision": "b24cff944b973b4d714f493b262738f49992e427",
+  "consumer_revision": "b24cff944b973b4d714f493b262738f49992e427",
+  "launch_error": "session-trace: timed out waiting for /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/hook-capture/posttool-toolu_016ekhPC3TwJkrC3AUAuZpbV.json"
 }

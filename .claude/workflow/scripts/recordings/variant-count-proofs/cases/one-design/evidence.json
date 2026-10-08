@@ -14,11 +14,11 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "started_at": "2026-10-08T05:31:52.147Z",
-  "finished_at": "2026-10-08T05:32:37.822Z",
-  "wall_seconds": 45.675,
+  "started_at": "2026-10-08T05:37:01.140Z",
+  "finished_at": "2026-10-08T05:38:02.108Z",
+  "wall_seconds": 60.968,
   "model": "claude-sonnet-5-5",
-  "leaf_revision": "ff72f24c1903b507a3d97338f8dbd3ec27d4886d",
-  "consumer_revision": "ff72f24c1903b507a3d97338f8dbd3ec27d4886d",
-  "launch_error": "ENOENT: no such file or directory, copyfile '/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e2faff33-7d2b-4a9f-955e-c690eac23fcd/subagents/agent-ae8d9208160c52da1.jsonl' -> '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-count-and-briefs/.temp/variant-count-proofs/evidence/cases/one-design/transcripts/prep-child.jsonl'"
+  "leaf_revision": "b24cff944b973b4d714f493b262738f49992e427",
+  "consumer_revision": "b24cff944b973b4d714f493b262738f49992e427",
+  "launch_error": "ENOENT: no such file or directory, copyfile '/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/92a90ce5-866c-4430-a13b-6f0ef5f45189/subagents/agent-a127b6d2d3df65b5a.jsonl' -> '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-count-and-briefs/.temp/variant-count-proofs/evidence/cases/one-design/transcripts/prep-child.jsonl'"
 }

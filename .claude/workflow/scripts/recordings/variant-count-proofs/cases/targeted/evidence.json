@@ -14,11 +14,11 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "started_at": "2026-10-08T05:32:49.841Z",
-  "finished_at": "2026-10-08T05:32:49.858Z",
-  "wall_seconds": 0.017,
+  "started_at": "2026-10-08T05:40:15.191Z",
+  "finished_at": "2026-10-08T05:40:15.211Z",
+  "wall_seconds": 0.02,
   "model": "claude-sonnet-5-5",
-  "leaf_revision": "ff72f24c1903b507a3d97338f8dbd3ec27d4886d",
-  "consumer_revision": "ff72f24c1903b507a3d97338f8dbd3ec27d4886d",
-  "launch_error": "targeted: selection write failed: SELECT_MOCKUP_VARIANTS_DIR: --variants-dir is not a directory: /.spec/workspaces/vcb/deliverables/design/mockups/vcb\n"
+  "leaf_revision": "b24cff944b973b4d714f493b262738f49992e427",
+  "consumer_revision": "b24cff944b973b4d714f493b262738f49992e427",
+  "launch_error": "targeted: selection write failed: SELECT_MOCKUP_ARTIFACT_OUTSIDE: /.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-vcb.html resolves outside the mockups dir /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/vcb/deliverables/design/mockups/vcb\n"
 }
