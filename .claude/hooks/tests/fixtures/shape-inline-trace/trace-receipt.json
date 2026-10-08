@@ -1,6 +1,6 @@
 {
   "label": "live",
-  "source_revision": "dc55d2d2541f1ec80e4fd7322782ff46cf009bc7",
+  "source_revision": "eb2d39bf6f19aaa0d65446ee834bc20c18cbdd12",
   "sessions": [
     {
       "argv": [
@@ -16,18 +16,18 @@
         "--allowedTools",
         "Skill"
       ],
-      "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-      "session_id": "98964f5b-c3ee-4657-847f-bfc35d69b7cc",
+      "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
+      "session_id": "957581de-7fd4-45e5-8946-304877f9a49b",
       "dispatches": [
         {
-          "session_id": "98964f5b-c3ee-4657-847f-bfc35d69b7cc",
+          "session_id": "957581de-7fd4-45e5-8946-304877f9a49b",
           "skill": "design-create-components",
           "handoff_path": "/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json",
-          "tool_use_id": "toolu_01HdA8Rf9bXnH3MyFRTSUpEC",
-          "agent_id": "a5743bc90919be229",
+          "tool_use_id": "toolu_01DcNhcCw3F8kPUhBtnw2b6Z",
+          "agent_id": "a5add6473f72c00cf",
           "child_transcript_path": "child-transcript.jsonl",
-          "dispatched_at": "2026-10-07T23:27:38.945Z",
-          "stopped_at": "2026-10-07T23:33:22.089Z"
+          "dispatched_at": "2026-10-08T01:31:56.186Z",
+          "stopped_at": "2026-10-08T01:35:26.606Z"
         }
       ]
     }
@@ -35,6 +35,7 @@
   "gates": [],
   "extension": {
     "fixture": "stem-sampling",
+    "source_skill_tree": "d621dff9c40adf6c6b6a60650c811ffd5c5a7646",
     "capture_command": [
       "claude",
       "-p",
@@ -49,7 +50,7 @@
       "Skill"
     ],
     "claude_version": "2.1.293 (Claude Code)",
-    "captured_at": "2026-10-07T23:27:35.654Z",
+    "captured_at": "2026-10-08T01:31:52.786Z",
     "handoff_path": "/.spec/workspaces/trace/orchestrator/handoffs/shape-inline-001.json",
     "expected_samples": [
       "homepage",
@@ -86,11 +87,11 @@
       "source": "frontmatter-pin"
     },
     "artifact_sha256": {
-      "child-transcript.jsonl": "fd422352fe5faf4510eb0460cff88d4c1a01056951045f27893d567af111ceb9",
+      "child-transcript.jsonl": "3fc3f92cf987dd66408290c07bc559ad775d72a84abaa9443bca505cffd9bceb",
       "artifacts/_sample-list.yaml": "a35693ee2c652df6647d53ad970946b5bcb7321d44d12ed29d84f5b3ed087a0e",
-      "artifacts/_section-inventory.yaml": "0e6d3ef2ec4dd63ecf6879a942ec02b7c1d59797fee833d3e96f8cadaa593e14",
+      "artifacts/_section-inventory.yaml": "5a874aa3a5d9aea27cdf9963b5d62d35d569994b4a1170792d890a8bc282aa2f",
       "artifacts/content/manifest.yaml": "da132541025812c3e47ad4e74e00c95d6776277075043ad2f324e9ec2162c296",
-      "artifacts/handoff.json": "2f02555ede4056fcc2d14752cb0c6e05101bf3d8e12ff7413857c4a7da0f6adc",
+      "artifacts/handoff.json": "12d0d1ce2a4f7efcd7b651a3bb446f90003cfea1b1e79f05e3fa14f17a43a8ce",
       "artifacts/shape-manifests/about.yaml": "8b66a7e6a9ca9fca4b287ab2ea5d64b2bbbf15ed8a5ac2ea5be86dad53917fbf",
       "artifacts/shape-manifests/homepage.yaml": "3b5d5be976d59ffa6fb1fe7350b3da23574d70b67642e309de0eb8a05ffea1e7",
       "artifacts/shape-manifests/location-a.yaml": "19304320f16746ffcc1dcdd8a9787119d67c018bd15b03125657b842b1a50b27",
