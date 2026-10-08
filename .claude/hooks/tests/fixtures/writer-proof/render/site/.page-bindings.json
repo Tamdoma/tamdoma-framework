@@ -1,0 +1,20 @@
+[
+  {
+    "route": "/proof/repair/",
+    "data_file": "src/data/_approved/proof/water-heater-repair.json",
+    "template": "src/pages/proof/repair.astro",
+    "sources": [
+      "src/data/_approved/proof/water-heater-repair.json",
+      "src/pages/proof/repair.astro"
+    ]
+  },
+  {
+    "route": "/proof/plans/",
+    "data_file": "src/data/_approved/proof/water-heater-plans.json",
+    "template": "src/pages/proof/plans.astro",
+    "sources": [
+      "src/data/_approved/proof/water-heater-plans.json",
+      "src/pages/proof/plans.astro"
+    ]
+  }
+]
