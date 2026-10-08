@@ -1,18 +1,18 @@
 {
   "_schema_version": "1.0.0",
   "slug": "contact",
-  "meta_description": "Contact Summit Movement Notes to suggest a walking route or a recovery question for coverage in Union and Morris counties.",
-  "anchor_judgments_body_sha256": "ec5e894c615ce54d530081fe6c09505b1dfd1361a726ec833e671339181814fa",
-  "anchor_judgments": [],
-  "claim_bindings": [],
+  "meta_description": "Contact Summit Movement Notes with a route, a question about moving after an injury, or a note from your own recovery.",
   "applied_ideas": [],
-  "session_id": "write-sonnet-high-b1",
-  "tool_use_id": "contact-1",
+  "session_id": "content-summit-notes-2026-q4-r1-b1",
+  "tool_use_id": "write-satellite-batch:contact",
+  "claim_bindings": [],
+  "anchor_judgments": [],
+  "anchor_judgments_body_sha256": "f7ace64e0eab2b4a84e4ec3aaa5588b16f338c61467f0b5c7cbfdade3bacdbb9",
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "write-sonnet-high-b1",
-    "tool_use_id": "contact-1",
-    "body_sha256": "ec5e894c615ce54d530081fe6c09505b1dfd1361a726ec833e671339181814fa"
+    "session_id": "content-summit-notes-2026-q4-r1-b1",
+    "tool_use_id": "write-satellite-batch:contact",
+    "body_sha256": "f7ace64e0eab2b4a84e4ec3aaa5588b16f338c61467f0b5c7cbfdade3bacdbb9"
   }
 }

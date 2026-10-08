@@ -6,10 +6,10 @@
     ".claude/workflow/scripts/record-satellite-write-stage.ts"
   ],
   "claude_version": "2.1.294 (Claude Code)",
-  "source_revision": "7b8208b6832fd0a91050de1638ce751f87f81cff",
-  "recorded_at_utc": "2026-10-08T13:08:14.113Z",
+  "source_revision": "a2ae6a6817528191524354eb58d99d9e40fb874b",
+  "recorded_at_utc": "2026-10-08T13:42:19.135Z",
   "launch": {
-    "consumer": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief-u4/.temp/client-voice/satellite-writing-brief/write-sonnet-high/consumer",
+    "consumer": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief-u5/.temp/client-voice/satellite-writing-brief/write-sonnet-high/consumer",
     "slot": "meta-batch-slot-6",
     "model": "claude-sonnet-5-5",
     "effort": "high"
@@ -36,7 +36,7 @@
     "walking-back-after-a-knee-injury"
   ],
   "session_ids": [
-    "f567a145-5577-42f7-b408-a1f4013b43b3"
+    "42f4c971-144e-4b5c-bfa3-0f7503b0ac0b"
   ],
-  "wall_seconds": 139
+  "wall_seconds": 188
 }
