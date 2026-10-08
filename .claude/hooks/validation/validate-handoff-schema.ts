@@ -870,8 +870,8 @@ function validatePathInput(value: unknown, input: ManifestEntry, consideredOutpu
       if (stats.size === 0) return [`Input path "${input.key}" references an empty file: ${value}`];
     }
     return [];
-  } catch {
-    return [`Input path "${input.key}" could not be resolved: ${value}`];
+  } catch (error) {
+    return [`Input path "${input.key}" could not be accessed: ${value}; ${error instanceof Error ? error.message : String(error)}`];
   }
 }
 
