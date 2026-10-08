@@ -296,16 +296,16 @@ An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page,
 Run the candidate-binding check over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <ia_pages>
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages>
 ```
 
-Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, and `<ia_pages>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution.
+Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), and `<ia_pages>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies).
 
 Rules:
 
 1. For template compositions the check runs once per `pages[]` member — the same `binding` is applied against each member page's own writer source inventory, so a blank `shown` prop fails on that page only.
 2. A conditional section absent on a page is skipped for that page.
-3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `unbound-unit`, `broken-relation`, `n1-unresolved`, `props-misfit`, `blank-shown`, `unresolved-ref`. Findings route to `design-create-compositions`.
+3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `unbound-unit`, `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, or when a ref (or ref-list element) points at a source outside `binding.sources`. `props-unavailable` fires when the component map names an `astroComponent` that is missing, unparseable, or declares an `interface Props` yielding no props — a declared Props contract never silently disables. Findings route to `design-create-compositions`.
 
 Any finding -> **HALT** listing every finding line. Findings are never HALT-skipped silently.
 

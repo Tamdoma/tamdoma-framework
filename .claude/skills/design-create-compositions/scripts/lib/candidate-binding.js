@@ -13,38 +13,60 @@
  *        relations: [{ kind: 'price-of'|'step-order'|'link-target'|'caption-of',
  *                      from, to }] }
  *
- * Unit kinds: heading | paragraph | list | table-row | ordered-step | link |
- * image-ref. Heading units are containers: binding a heading claims every unit
- * nested under it until the next heading of same or shallower level. Local
- * ids: headings use their slug; other kinds use "<kind>-<n>" per source.
- * link units carry .href, image-ref units carry .src, caption paragraphs carry
- * .caption, table-row units carry .cells.
+ * Unit kinds: heading | paragraph | list | table-row | table-row-part |
+ * ordered-step | link | image-ref. Heading units are containers: binding a
+ * heading claims every unit nested under it until the next heading of same
+ * or shallower level. Local ids: headings use their slug; other kinds use
+ * "<kind>-<n>" per source. A table-row carrying a priced cell emits two
+ * child part units — "<row-localId>.service" (first cell) and
+ * "<row-localId>.price" (first priced cell) — with .container = the row id;
+ * price-of runs part -> part inside the same row. link units carry .href,
+ * image-ref units carry .src, caption paragraphs carry .caption, table-row
+ * units carry .cells.
  *
- * checkBinding(binding, inventory, componentProps, page, producer)
+ * checkBinding(binding, inventory, componentProps, page, producerOrOptions)
  *   binding:        { consumer_id, sources: string[], component,
- *                     props: { <prop>: { ref: "<source>[#<unit-or-h3-slug>]" }
+ *                     props: { <prop>: { ref: "<source>[#<unit-or-h3-slug>]"
+ *                                     |    ["<source>[#<unit-or-h3-slug>]", ...]
  *                                     | { literal: <any> } },
  *                     shown: string[], shared_with?: (string|{...binding})[] }
+ *                   A ref list claims each ref's units in list order, so one
+ *                   prop may consume several sources.
  *   componentProps: { <prop>: { required?, shape?: 'scalar'|'array'|'object',
+ *                             tsType?: 'string'|'number'|'boolean'|null,
  *                             itemFields?: string[] } }
  *   page:           { slug: string, routes: string[] }
- *   producer:       string stamped on every finding
- *                   (default 'design-create-compositions'), or
- *                   { producer?: string, siblings?: [{...binding}] } where
- *                   siblings are this page's other binding objects; supplying
- *                   them enables shared-source unbound-unit coverage and the
- *                   two-bindings-claim-one-unit n1-unresolved case.
+ *   options:        string stamped on every finding as producer
+ *                   (default 'design-create-compositions'), or an object:
+ *                   { producer?: string,
+ *                     siblings?: [{...binding}],   // this page's other binding
+ *                                                  // objects; enables shared-
+ *                                                  // source coverage and n1
+ *                     authority?: { consumerId?: string,   // expected
+ *                                   component?: string,    // section authority;
+ *                                   sources?: string[] },  // mismatches emit
+ *                                                          // binding-invalid
+ *                     assetRoot?: string,          // absolute path root; media
+ *                                                  // values must exist on disk
+ *                                                  // beneath it
+ *                     assetExists?: (path) => boolean }    // injected resolver;
+ *                                                  // derived from assetRoot
+ *                                                  // when absent
  *   -> findings [{ page, consumerId, target, rule, producer }]; rule is one of
- *      unbound-unit | broken-relation | n1-unresolved | props-misfit |
- *      blank-shown | unresolved-ref.
+ *      unbound-unit | broken-relation | n1-unresolved | binding-invalid |
+ *      props-misfit | blank-shown | unresolved-ref. (props-unavailable is
+ *      emitted by the CLI driver, not checkBinding.)
  *
  * loadComponentProps(astroSource) parses an .astro file's frontmatter
  * "interface Props" via @babel/parser into the componentProps shape above
- * (itemFields = required member names of array-of-object items). Absent or
- * unparseable Props returns {}.
+ * (itemFields = required member names of array-of-object items, tsType = the
+ * primitive TS type for scalar members). Returns {} when the file declares no
+ * Props interface and null when the source cannot be parsed.
  */
 
 const babelParser = require('@babel/parser');
+const fs = require('fs');
+const path = require('path');
 const { slugifyN1Heading } = require('../../../dev-build-astro/scripts/lib/composition/n1-source.js');
 
 const SECTION_MARKER = /^<!--\s*\/?section[^>]*-->$/;
@@ -200,7 +222,8 @@ function parseSourceUnits(sourceId, lines) {
 }
 
 // Inline link extraction plus the four structural relations. link-target
-// runs unit -> href string; the other three run unit -> unit.
+// runs unit -> href string; the other three run unit -> unit. A priced
+// table-row also gains service/price part units and a same-row price-of.
 function deriveRelations(units) {
   const relations = [];
   const bySource = new Map();
@@ -211,19 +234,34 @@ function deriveRelations(units) {
   for (const [sourceId, sourceUnits] of bySource) {
     let lastImage = null;
     let blockedImage = null;
-    let previousPriceRow = null;
     let previousStep = null;
     let linkCounter = 0;
     for (const unit of sourceUnits) {
       if (unit.kind === 'table-row') {
-        const priced = unit.cells.some((cell) => PRICE_CELL.test(cell));
-        if (priced && previousPriceRow) {
-          relations.push({ kind: 'price-of', from: previousPriceRow.id, to: unit.id });
+        const priceCell = unit.cells.find((cell) => PRICE_CELL.test(cell));
+        if (priceCell !== undefined) {
+          const parts = [
+            { localId: unit.localId + '.service', text: unit.cells[0] || '' },
+            { localId: unit.localId + '.price', text: priceCell },
+          ];
+          for (const part of parts) {
+            units.push({
+              id: sourceId + '#' + part.localId,
+              kind: 'table-row-part',
+              source_ref: sourceId,
+              localId: part.localId,
+              text: part.text,
+              container: unit.id,
+            });
+          }
+          relations.push({
+            kind: 'price-of',
+            from: sourceId + '#' + parts[0].localId,
+            to: sourceId + '#' + parts[1].localId,
+          });
         }
-        previousPriceRow = priced ? unit : null;
         continue;
       }
-      previousPriceRow = null;
       if (unit.kind === 'ordered-step') {
         if (previousStep) relations.push({ kind: 'step-order', from: previousStep.id, to: unit.id });
         previousStep = unit;
@@ -279,7 +317,7 @@ function assignContainers(units) {
         while (stack.length > 0 && stack[stack.length - 1].level >= unit.level) stack.pop();
         if (stack.length > 0) unit.container = stack[stack.length - 1].id;
         stack.push(unit);
-      } else if (stack.length > 0) {
+      } else if (stack.length > 0 && unit.kind !== 'table-row-part') {
         unit.container = stack[stack.length - 1].id;
       }
     }
@@ -312,10 +350,21 @@ function parseRef(ref) {
 
 // A bare "<source>" ref claims every unit of that source. A "<source>#<frag>"
 // ref claims the matching unit and, for heading targets, its nested content.
+// Claiming a row or one of its parts claims the row's part units.
 function resolveRefTargets(ref, inventory) {
   const { source, frag } = parseRef(ref);
   const sourceUnits = inventory.units.filter((unit) => unit.source_ref === source);
-  if (frag === null) return { units: sourceUnits, missing: sourceUnits.length === 0 };
+  const withRowParts = (resolved) => {
+    const ids = new Set(resolved.units.map((unit) => unit.id));
+    for (const unit of sourceUnits) {
+      if (unit.kind === 'table-row-part' && ids.has(unit.container)) {
+        resolved.units.push(unit);
+        ids.add(unit.id);
+      }
+    }
+    return resolved;
+  };
+  if (frag === null) return withRowParts({ units: sourceUnits, missing: sourceUnits.length === 0 });
   const exact = sourceUnits.filter((unit) => unit.localId === frag || unit.slug === frag);
   if (exact.length === 0) return { units: [], missing: true };
   const claimed = new Set(exact.map((unit) => unit.id));
@@ -325,12 +374,19 @@ function resolveRefTargets(ref, inventory) {
       if (unit.container === target.id) claimed.add(unit.id);
     }
   }
-  return { units: sourceUnits.filter((unit) => claimed.has(unit.id)), missing: false };
+  return withRowParts({ units: sourceUnits.filter((unit) => claimed.has(unit.id)), missing: false });
 }
 
+// {ref: "<source>[#frag]"} or the ordered list form {ref: ["a", "b#frag"]}
+// both normalize to kind 'ref' with refs[]. {literal: v} is a literal; any
+// other shape is treated as a literal so misfit checks still run.
 function propBinding(value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
-    if (typeof value.ref === 'string') return { kind: 'ref', ref: value.ref };
+    if (typeof value.ref === 'string') return { kind: 'ref', refs: [value.ref] };
+    if (Array.isArray(value.ref) && value.ref.length > 0 &&
+        value.ref.every((entry) => typeof entry === 'string')) {
+      return { kind: 'ref', refs: value.ref.slice() };
+    }
     if (Object.prototype.hasOwnProperty.call(value, 'literal')) {
       return { kind: 'literal', value: value.literal };
     }
@@ -362,13 +418,16 @@ function normalizeRouteValue(route) {
 
 // Allowed ref values: no javascript:/data:/.. segments or protocol-relative URLs;
 // internal links must normalize onto page.routes; media values must live
-// under /.spec/ or /public/.
-function refValueResolves(value, media, routes) {
+// under /.spec/ or /public/ and, when assetExists is supplied, exist on disk.
+function refValueResolves(value, media, routes, assetExists) {
   const text = String(value).trim();
   if (/^(javascript|data):/i.test(text)) return false;
   if (/(^|\/)\.\.(\/|$)/.test(text)) return false;
   if (/^\/\//.test(text)) return false;
-  if (media) return text.startsWith('/.spec/') || text.startsWith('/public/');
+  if (media) {
+    if (!text.startsWith('/.spec/') && !text.startsWith('/public/')) return false;
+    return typeof assetExists === 'function' ? assetExists(text) : true;
+  }
   if (/^https?:\/\//i.test(text)) return URL.canParse(text);
   if (/^(tel|mailto|sms):\S+$/i.test(text)) return true;
   if (EXTERNAL_SCHEME.test(text)) return false;
@@ -395,17 +454,30 @@ function valueBlank(value) {
   return false;
 }
 
-// Resolved prop value for shape/blank checks. Refs produce unit text; array
-// props take one item per claimed non-link unit, scalars join the text.
+// Resolved prop value for shape/blank checks. Refs produce unit text in
+// ref-list order (one prop may consume several sources); array props take
+// one item per claimed non-link unit, scalars join the text. dangling lists
+// the ref elements that resolved to nothing.
 function resolvePropValue(propSpec, bound, inventory) {
-  if (bound.kind === 'literal') return { value: bound.value, units: [], missing: false };
-  const resolved = resolveRefTargets(bound.ref, inventory);
-  const texts = resolved.units.filter((unit) => unit.kind !== 'link').map((unit) => unit.text || '');
+  if (bound.kind === 'literal') return { value: bound.value, units: [], dangling: [] };
+  const units = [];
+  const seen = new Set();
+  const dangling = [];
+  for (const ref of bound.refs) {
+    const resolved = resolveRefTargets(ref, inventory);
+    if (resolved.missing) dangling.push(ref);
+    for (const unit of resolved.units) {
+      if (seen.has(unit.id)) continue;
+      seen.add(unit.id);
+      units.push(unit);
+    }
+  }
+  const texts = units.filter((unit) => unit.kind !== 'link').map((unit) => unit.text || '');
   const wantArray = propSpec && propSpec.shape === 'array';
   return {
     value: wantArray ? texts : texts.join('\n'),
-    units: resolved.units,
-    missing: resolved.missing,
+    units,
+    dangling,
   };
 }
 
@@ -423,6 +495,17 @@ function propsMisfit(spec, value) {
   if (spec.shape === 'object') {
     return !valueBlank(value) && (typeof value !== 'object' || Array.isArray(value));
   }
+  if (spec.tsType === 'number') {
+    if (typeof value === 'number') return false;
+    if (typeof value === 'string') return value.trim() === '' || Number.isNaN(Number(value));
+    return true;
+  }
+  if (spec.tsType === 'boolean') {
+    if (typeof value === 'boolean') return false;
+    if (typeof value === 'string') return value !== 'true' && value !== 'false';
+    return true;
+  }
+  if (spec.tsType === 'string') return value !== null && typeof value === 'object';
   return Array.isArray(value) && value.length > 0;
 }
 
@@ -438,6 +521,11 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   const siblings = Array.isArray(options.siblings) ? options.siblings : siblingObjects(binding);
   const props = componentProps && typeof componentProps === 'object' ? componentProps : {};
   const routes = new Set((page && Array.isArray(page.routes) ? page.routes : []).map(normalizeRouteValue));
+  const assetExists = typeof options.assetExists === 'function'
+    ? options.assetExists
+    : (typeof options.assetRoot === 'string' && options.assetRoot.length > 0
+      ? (p) => fs.existsSync(path.join(options.assetRoot, p))
+      : null);
   const consumerId = binding && typeof binding.consumer_id === 'string'
     ? binding.consumer_id
     : (binding && typeof binding.consumer === 'string' ? binding.consumer : 'unknown');
@@ -456,17 +544,52 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   const mySourcesSet = new Set(mySources);
   const unitsById = new Map(inventory.units.map((unit) => [unit.id, unit]));
 
+  // --- binding-invalid -------------------------------------------------------
+  // Authority comparison (options.authority) and contract rule 21 (every ref
+  // element's source must be declared in binding.sources). Each defect emits
+  // its own deduped finding.
+  const invalidSeen = new Set();
+  const authority = options.authority && typeof options.authority === 'object' ? options.authority : null;
+  if (authority) {
+    if (typeof authority.consumerId === 'string' && authority.consumerId.length > 0 &&
+        binding.consumer_id !== authority.consumerId) {
+      emitOnce(invalidSeen, 'binding-invalid', 'consumer_id=' + binding.consumer_id);
+    }
+    if (typeof authority.component === 'string' && authority.component.length > 0 &&
+        binding.component !== authority.component) {
+      emitOnce(invalidSeen, 'binding-invalid', 'component=' + binding.component);
+    }
+    if (Array.isArray(authority.sources) &&
+        (mySources.length !== authority.sources.length ||
+         mySources.some((source, index) => source !== authority.sources[index]))) {
+      emitOnce(invalidSeen, 'binding-invalid', 'sources=' + JSON.stringify(mySources));
+    }
+  }
+
   const claimed = new Set();
   const propUnits = {};
   const propValues = {};
+  const propBound = {};
   const danglingRefs = [];
   for (const [prop, raw] of Object.entries(bindingProps)) {
     const bound = propBinding(raw);
+    propBound[prop] = bound;
     const resolved = resolvePropValue(props[prop], bound, inventory);
     propValues[prop] = resolved.value;
     propUnits[prop] = resolved.units;
     for (const unit of resolved.units) claimed.add(unit.id);
-    if (bound.kind === 'ref' && resolved.missing) danglingRefs.push(bound.ref);
+    if (bound.kind === 'ref') {
+      for (const ref of bound.refs) {
+        if (resolved.dangling.includes(ref)) danglingRefs.push(ref);
+        if (!mySourcesSet.has(parseRef(ref).source)) {
+          emitOnce(invalidSeen, 'binding-invalid', 'ref=' + ref);
+        }
+      }
+    }
+  }
+  // Claiming a row part counts as claiming its container row.
+  for (const unit of inventory.units) {
+    if (unit.kind === 'table-row-part' && claimed.has(unit.id)) claimed.add(unit.container);
   }
 
   // Sibling claims: units claimed by the other bindings this binding shares
@@ -477,8 +600,10 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     for (const raw of Object.values(bindingPropsOf(sibling))) {
       const bound = propBinding(raw);
       if (bound.kind !== 'ref') continue;
-      for (const unit of resolveRefTargets(bound.ref, inventory).units) {
-        if (!siblingClaims.has(unit.id)) siblingClaims.set(unit.id, sibId);
+      for (const ref of bound.refs) {
+        for (const unit of resolveRefTargets(ref, inventory).units) {
+          if (!siblingClaims.has(unit.id)) siblingClaims.set(unit.id, sibId);
+        }
       }
     }
   }
@@ -489,7 +614,8 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       if (sibSources.includes(source)) return true;
       return Object.values(bindingPropsOf(sibling)).some((raw) => {
         const bound = propBinding(raw);
-        return bound.kind === 'ref' && parseRef(bound.ref).source === source;
+        return bound.kind === 'ref' &&
+          bound.refs.some((ref) => parseRef(ref).source === source);
       });
     })
   ));
@@ -500,6 +626,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
 
   // --- n1-unresolved -------------------------------------------------------
   const n1Seen = new Set();
+  const unresolvedSeen = new Set();
   const uniqueH3Match = (source, frag) => inventory.units.filter((unit) =>
     unit.source_ref === source && unit.kind === 'heading' && unit.level === 3 &&
     (unit.slug === frag || unit.localId === frag)).length === 1;
@@ -508,16 +635,17 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     if (frag !== null && sharedSources.has(source)) {
       emitOnce(n1Seen, 'n1-unresolved', ref);
     } else {
-      emit('unresolved-ref', ref);
+      emitOnce(unresolvedSeen, 'unresolved-ref', ref);
     }
   }
-  for (const [prop, raw] of Object.entries(bindingProps)) {
-    const bound = propBinding(raw);
+  for (const [prop, bound] of Object.entries(propBound)) {
     if (bound.kind !== 'ref') continue;
-    const { source, frag } = parseRef(bound.ref);
-    if (sharedSources.has(source)) {
-      const sliceOk = frag !== null && !danglingRefs.includes(bound.ref) && uniqueH3Match(source, frag);
-      if (!sliceOk) emitOnce(n1Seen, 'n1-unresolved', bound.ref);
+    for (const ref of bound.refs) {
+      const { source, frag } = parseRef(ref);
+      if (sharedSources.has(source)) {
+        const sliceOk = frag !== null && !danglingRefs.includes(ref) && uniqueH3Match(source, frag);
+        if (!sliceOk) emitOnce(n1Seen, 'n1-unresolved', ref);
+      }
     }
     for (const unit of propUnits[prop] || []) {
       const other = siblingClaims.get(unit.id);
@@ -527,6 +655,14 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
 
   // --- broken-relation -----------------------------------------------------
   const brokenSeen = new Set();
+  // Numeric suffix pairing: props sharing a trailing number pair up
+  // (svc1 <-> price1, step1 -> step2 -> step3).
+  const suffixOf = (name) => {
+    const match = String(name).match(/(\d+)$/);
+    return match ? match[1] : '';
+  };
+  const propClaiming = (unitId) =>
+    Object.keys(propUnits).find((prop) => propUnits[prop].some((unit) => unit.id === unitId));
   for (const relation of inventory.relations) {
     if (relation.kind === 'link-target') continue;
     const fromBound = claimed.has(relation.from);
@@ -535,6 +671,44 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       emitOnce(brokenSeen, 'broken-relation', fromBound ? relation.to : relation.from);
       continue;
     }
+    // A service and its price claimed by different props must pair on the
+    // props' numeric suffix; a mismatch crosses the pairing.
+    if (fromBound && relation.kind === 'price-of') {
+      const fromProp = propClaiming(relation.from);
+      const toProp = propClaiming(relation.to);
+      if (fromProp && toProp && fromProp !== toProp &&
+          suffixOf(fromProp) !== suffixOf(toProp)) {
+        emitOnce(brokenSeen, 'broken-relation', relation.to);
+      }
+    }
+  }
+  // Step order: the units a prop claims must appear in document order, and
+  // steps claimed by distinct numeric-suffixed props must ascend doc-index in
+  // prop-suffix order.
+  const docIndex = new Map(inventory.units.map((unit, index) => [unit.id, index]));
+  for (const units of Object.values(propUnits)) {
+    let max = -1;
+    for (const unit of units) {
+      if (unit.kind !== 'ordered-step') continue;
+      const index = docIndex.get(unit.id);
+      if (index < max) emitOnce(brokenSeen, 'broken-relation', unit.id);
+      if (index > max) max = index;
+    }
+  }
+  const suffixedSteps = Object.keys(propUnits)
+    .filter((prop) => suffixOf(prop) !== '' &&
+      propUnits[prop].some((unit) => unit.kind === 'ordered-step'))
+    .sort((a, b) => Number(suffixOf(a)) - Number(suffixOf(b)));
+  {
+    let max = -1;
+    for (const prop of suffixedSteps) {
+      for (const unit of propUnits[prop]) {
+        if (unit.kind !== 'ordered-step') continue;
+        const index = docIndex.get(unit.id);
+        if (index < max) emitOnce(brokenSeen, 'broken-relation', unit.id);
+        if (index > max) max = index;
+      }
+    }
   }
   // caption bound to a different image than its caption-of partner: a
   // caption/alt prop resolves to a caption unit whose partner is not the
@@ -542,10 +716,6 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   // one sharing the prop's numeric suffix, e.g. caption1 <-> image1). A
   // caption prop resolving to an image unit while a different image's bound
   // caption exists is the same crossing.
-  const suffixOf = (name) => {
-    const match = String(name).match(/(\d+)$/);
-    return match ? match[1] : '';
-  };
   const imageProps = [];
   const captionProps = [];
   for (const [prop, units] of Object.entries(propUnits)) {
@@ -587,28 +757,32 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   // --- unresolved-ref --------------------------------------------------------
-  const unresolvedSeen = new Set(danglingRefs.filter((ref) => n1Seen.has(ref)));
+  for (const ref of danglingRefs) {
+    if (n1Seen.has(ref)) unresolvedSeen.add(ref);
+  }
   for (const relation of inventory.relations) {
     if (relation.kind !== 'link-target') continue;
     if (!claimed.has(relation.from)) continue;
-    if (!refValueResolves(relation.to, false, routes)) {
+    if (!refValueResolves(relation.to, false, routes, assetExists)) {
       emitOnce(unresolvedSeen, 'unresolved-ref', relation.from + ' -> ' + relation.to);
     }
   }
   for (const unit of inventory.units) {
     if (unit.kind === 'image-ref' && claimed.has(unit.id) && unit.src &&
-        !refValueResolves(unit.src, true, routes)) {
+        !refValueResolves(unit.src, true, routes, assetExists)) {
       emitOnce(unresolvedSeen, 'unresolved-ref', unit.id + ' -> ' + unit.src);
     }
   }
-  for (const [prop, raw] of Object.entries(bindingProps)) {
-    const bound = propBinding(raw);
+  for (const [prop, bound] of Object.entries(propBound)) {
     if (bound.kind !== 'literal') continue;
     const media = MEDIA_PROP.test(prop);
+    // href props always check their literal target; other props only check
+    // values that look like references (paths, schemes, anchors, asset names).
+    const always = media || HREF_PROP.test(prop);
     const checkValue = (value) => {
       if (typeof value !== 'string') return;
-      if (!media && !looksLikeRef(value)) return;
-      if (!refValueResolves(value, media, routes)) {
+      if (!always && !looksLikeRef(value)) return;
+      if (!refValueResolves(value, media, routes, assetExists)) {
         emitOnce(unresolvedSeen, 'unresolved-ref', prop + '=' + value);
       }
     };
@@ -619,13 +793,31 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   // --- props-misfit ----------------------------------------------------------
+  // Membership: when the component's Props map is known, bound and shown prop
+  // names must exist in it — a phantom key cannot certify source coverage.
+  const knownProps = Object.keys(props);
+  const misfitSeen = new Set();
+  if (knownProps.length > 0) {
+    for (const prop of Object.keys(bindingProps)) {
+      if (!Object.prototype.hasOwnProperty.call(props, prop)) {
+        emitOnce(misfitSeen, 'props-misfit', prop);
+      }
+    }
+  }
   for (const [prop, value] of Object.entries(propValues)) {
-    if (propsMisfit(props[prop], value)) emit('props-misfit', prop);
+    if (propsMisfit(props[prop], value)) emitOnce(misfitSeen, 'props-misfit', prop);
   }
 
   // --- blank-shown -----------------------------------------------------------
   const blankSeen = new Set();
   const shown = Array.isArray(binding.shown) ? binding.shown : [];
+  if (knownProps.length > 0) {
+    for (const prop of shown) {
+      if (!Object.prototype.hasOwnProperty.call(props, prop)) {
+        emitOnce(misfitSeen, 'props-misfit', prop);
+      }
+    }
+  }
   for (const prop of shown) {
     if (!Object.prototype.hasOwnProperty.call(bindingProps, prop) || valueBlank(propValues[prop])) {
       emitOnce(blankSeen, 'blank-shown', prop);
@@ -633,31 +825,73 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   // --- CTA rule ----------------------------------------------------------------
-  // Link CTA: a required href-like prop means both the href and its label prop
-  // must be bound and non-blank; href resolvability comes from the value check
-  // above. Form CTA: action/submit props mean an href prop carrying a literal
-  // that is not a route is a fake href (unresolved-ref).
+  // Link CTA (no action/submit prop in Props): every bound-or-required href
+  // prop must resolve as a link target and keep its paired label prop bound
+  // and non-blank. A ref-bound href resolves when one of its claimed link
+  // units resolves or, absent claimed link units, when the joined resolved
+  // text carries a resolvable href. Form CTA (Props carries an action/submit
+  // prop): every such prop must be bound and non-blank, and a literal href
+  // value that is not a route is a fake href (unresolved-ref).
   const isForm = Object.keys(props).some((name) => ACTION_PROP.test(name) || SUBMIT_PROP.test(name));
-  for (const hrefProp of Object.keys(props).filter((name) => HREF_PROP.test(name))) {
-    if (isForm) {
-      const bound = propBinding(bindingProps[hrefProp]);
-      const value = propValues[hrefProp];
-      if (bound.kind === 'literal' && typeof value === 'string' && value.trim().length > 0 &&
-          !refValueResolves(value, false, routes)) {
-        emitOnce(unresolvedSeen, 'unresolved-ref', hrefProp + '=' + value);
-      }
-      continue;
+  const mdLinksOf = (text) => {
+    const hrefs = [];
+    let match;
+    MD_LINK.lastIndex = 0;
+    while ((match = MD_LINK.exec(text)) !== null) {
+      if (!match[0].startsWith('!')) hrefs.push(match[2].trim());
     }
-    if (!props[hrefProp] || !props[hrefProp].required) continue;
-    if (!Object.prototype.hasOwnProperty.call(bindingProps, hrefProp) || valueBlank(propValues[hrefProp])) {
-      emitOnce(blankSeen, 'blank-shown', hrefProp);
+    return hrefs;
+  };
+  const hrefValueResolves = (prop) => {
+    const bound = propBound[prop];
+    if (!bound) return false;
+    if (bound.kind === 'literal') {
+      return typeof bound.value === 'string' &&
+        refValueResolves(bound.value, false, routes, assetExists);
     }
-    const stem = hrefProp.replace(/href$/i, '').toLowerCase();
+    const units = propUnits[prop] || [];
+    const linkUnits = units.filter((unit) => unit.kind === 'link');
+    if (linkUnits.length > 0) {
+      return linkUnits.some((unit) => refValueResolves(unit.href, false, routes, assetExists));
+    }
+    return mdLinksOf(propValues[prop])
+      .some((href) => refValueResolves(href, false, routes, assetExists));
+  };
+  if (isForm) {
     for (const name of Object.keys(props)) {
-      if (name === hrefProp || !LABEL_PROP.test(name)) continue;
-      if (stem.length > 0 && !name.toLowerCase().startsWith(stem)) continue;
+      if (!ACTION_PROP.test(name) && !SUBMIT_PROP.test(name)) continue;
       if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
         emitOnce(blankSeen, 'blank-shown', name);
+      }
+    }
+    for (const hrefProp of Object.keys(props).filter((name) => HREF_PROP.test(name))) {
+      const bound = propBound[hrefProp];
+      const value = propValues[hrefProp];
+      if (bound && bound.kind === 'literal' && typeof value === 'string' && value.trim().length > 0 &&
+          !refValueResolves(value, false, routes, assetExists)) {
+        emitOnce(unresolvedSeen, 'unresolved-ref', hrefProp + '=' + value);
+      }
+    }
+  } else {
+    for (const hrefProp of Object.keys(props).filter((name) => HREF_PROP.test(name))) {
+      const required = !!(props[hrefProp] && props[hrefProp].required);
+      const bound = propBound[hrefProp];
+      if (!bound && !required) continue;
+      if (!bound || valueBlank(propValues[hrefProp])) {
+        emitOnce(blankSeen, 'blank-shown', hrefProp);
+      } else if (!hrefValueResolves(hrefProp)) {
+        const target = bound.kind === 'literal'
+          ? hrefProp + '=' + bound.value
+          : hrefProp + '=' + bound.refs.join(',');
+        emitOnce(unresolvedSeen, 'unresolved-ref', target);
+      }
+      const stem = hrefProp.replace(/href$/i, '').toLowerCase();
+      for (const name of Object.keys(props)) {
+        if (name === hrefProp || !LABEL_PROP.test(name)) continue;
+        if (stem.length > 0 && !name.toLowerCase().startsWith(stem)) continue;
+        if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
+          emitOnce(blankSeen, 'blank-shown', name);
+        }
       }
     }
   }
@@ -668,10 +902,10 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   // may belong to the sibling bindings).
   const suppressedSources = new Set();
   if (sharedIdsOnly) {
-    for (const raw of Object.values(bindingProps)) {
-      const bound = propBinding(raw);
-      if (bound.kind === 'ref' && bound.ref.includes('#')) {
-        suppressedSources.add(parseRef(bound.ref).source);
+    for (const bound of Object.values(propBound)) {
+      if (bound.kind !== 'ref') continue;
+      for (const ref of bound.refs) {
+        if (ref.includes('#')) suppressedSources.add(parseRef(ref).source);
       }
     }
   }
@@ -744,6 +978,28 @@ function tsTypeShape(annotation, itemFields) {
   }
 }
 
+// Primitive TS type name for a scalar member, else null ('string' | 'number'
+// | 'boolean'). Unions and literals collapse to null (kept lenient).
+function tsScalarType(annotation) {
+  const node = annotation && annotation.typeAnnotation ? annotation.typeAnnotation : annotation;
+  if (!node) return null;
+  switch (node.type) {
+    case 'TSStringKeyword': return 'string';
+    case 'TSNumberKeyword': return 'number';
+    case 'TSBooleanKeyword': return 'boolean';
+    case 'TSUnionType': {
+      const kinds = new Set(node.types.map((member) => tsScalarType(member)).filter((t) => t !== null));
+      return kinds.size === 1 ? [...kinds][0] : null;
+    }
+    default:
+      return null;
+  }
+}
+
+// Parses the frontmatter "interface Props". Returns {} when the source is
+// parseable but declares no Props interface; returns null when the source
+// cannot be parsed at all (callers treat null as unavailable, {} as a
+// legitimate empty contract).
 function loadComponentProps(astroSource) {
   const source = String(astroSource == null ? '' : astroSource);
   const fence = source.match(/^---\r?\n([\s\S]*?)\n---/);
@@ -756,7 +1012,7 @@ function loadComponentProps(astroSource) {
       allowImportExportEverywhere: true,
     });
   } catch (_) {
-    return {};
+    return null;
   }
   const props = {};
   for (const node of ast.program.body) {
@@ -774,6 +1030,7 @@ function loadComponentProps(astroSource) {
         shape: tsTypeShape(member.typeAnnotation, itemFields),
       };
       if (itemFields.length > 0) entry.itemFields = itemFields;
+      entry.tsType = tsScalarType(member.typeAnnotation);
       props[name] = entry;
     }
   }

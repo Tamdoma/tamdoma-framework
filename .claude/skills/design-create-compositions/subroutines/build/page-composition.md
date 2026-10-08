@@ -142,7 +142,7 @@ Enrich each section payload with visual prop decisions from the approved mockup 
 
 **Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot.
 
-**Binding emission:** Every section emits a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`) even when `mockup_path` is absent — the `sources`/`props` mapping is still required and `shown` may be minimal then.
+**Binding emission:** Every section emits a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`) even when `mockup_path` is absent — the `sources`/`props` mapping is still required and `shown` may be minimal then. `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`.
 
 #### Step 6c: Canonical Section Framing Binding
 
@@ -224,7 +224,7 @@ One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
 - [ ] When `mockup_path` is provided: enriched sections use `props` only for component-facing visual decisions
 - [ ] When `mockup_path` is provided: multi-image sections use `images` with one entry per distinct slot
 - [ ] When `mockup_path` is absent: enrichment is skipped cleanly and no `props` or `images` fields are added
-- [ ] Every section carries a `binding` object keyed by its consumer ID, with every `props` ref resolving to a source declared in `binding.sources`
+- [ ] Every section carries a `binding` object keyed by its consumer ID, with every `props` ref (or ref-list element) resolving to a source declared in `binding.sources`, and every props key a real prop the component renders
 - [ ] `binding.shown` lists the props the approved mockup renders (minimal when `mockup_path` is absent)
 - [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
 - [ ] The highest-`order` section is a non-conditional CTA and at most one geo surface is declared

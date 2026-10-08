@@ -114,7 +114,7 @@ Map the common content sections to components (batch: from `work.items[].compone
 For each section:
 - `content_mapping` describes how written content maps to the component (generic, not page-specific). Accepted forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`.
 - Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
-- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Sample-page reading still informs shape detection.
+- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Sample-page reading still informs shape detection.
 - `variant` defaults based on whether the template type typically has images (in batch, media checks are skipped; image sections keep `suggestion` text only)
 - `rationale` explains why this component serves this template type
 
@@ -262,7 +262,7 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Section ordering is sequential
 - [ ] Variable sections marked as `conditional: true`
 - [ ] Content mappings are generic (template-level, not page-specific) and each section declares exactly one content authority (`content_mapping` ID or ordered ID list, `content_mapping: "props"`, or `dataSource`)
-- [ ] Every content-area section carries a `binding` object keyed by its consumer ID, with every `props` ref resolving to a source declared in `binding.sources`
+- [ ] Every content-area section carries a `binding` object keyed by its consumer ID, with every `props` ref (or ref-list element) resolving to a source declared in `binding.sources`, and every props key a real prop the component renders
 - [ ] `binding.shown` is learned from the approved component evidence and the family's approved design and applies to every `pages[]` member
 - [ ] Content atoms reference valid components from `_component-map.json`
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest

@@ -228,7 +228,7 @@ Internal shape names such as `paragraphs`, `bullets`, and `cards` are `shape_kin
 Every content-area section in both schemas carries a `binding` object recording the candidate content binding for the design-time check. Shape:
 
 ```
-{ consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" } | { "literal": <value> } }, shown: string[] }
+{ consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" | ["<source-id-or-slice>", ...] } | { "literal": <value> } }, shown: string[] }
 ```
 
 ```json
@@ -249,7 +249,7 @@ Every content-area section in both schemas carries a `binding` object recording 
 - `consumer_id`: the section's resolved consumer ID — the bare source ID for a single-source section, the `consumer` field for multi-source and props-only sections, the canonical dataset identity for `dataSource` sections.
 - `sources`: the normalized ordered writer-source list; empty for props-only and canonical sections.
 - `component`: the section's `component` ID.
-- `props`: each bound prop maps to `{ "ref": "<source-id>" }`, `{ "ref": "<source-id>#<h3-slug>" }` for a slice of a shared (N:1) source, or `{ "literal": <value> }` for an approved literal value.
+- `props`: one key per real prop the component renders — never invent prop keys just to claim a source. Each bound prop maps to `{ "ref": "<source-id>" }`, `{ "ref": "<source-id>#<h3-slug>" }` for a slice of a shared (N:1) source, `{ "ref": ["<source-id>", "<other-source>", ...] }` when one prop consumes several sources in array order, or `{ "literal": <value> }` for an approved literal value.
 - `shown`: the prop names the approved design renders for this section.
 - `shared_with`: the other consumer IDs sharing a writer source with this binding; emitted only when one source feeds more than one binding on the page, with each consumer's slice refs resolving to unique H3 headings.
 
@@ -356,4 +356,4 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — a scalar `content_mapping`/`content_source` value or any entry in its ordered list (conditional sections count). A declared writer source with no matching marker is the reverse failure.
 20. **Background parity:** Adjacent sections sharing the same `background` class are a validation error, not a warning.
-21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value in `binding.props` resolves to a source declared in `binding.sources`.
+21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.

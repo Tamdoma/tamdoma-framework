@@ -4,18 +4,26 @@
  * (plan.md D6; brief AC5).
  *
  * Usage:
- *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> [ia-path]
+ *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]
+ *
+ * asset-root is the filesystem root media values resolve under: after the
+ * /.spec/ or /public/ prefix gate a bound media path must exist on disk
+ * beneath it, else unresolved-ref.
  *
  * ia-path names the IA deliverable (architecture.md) whose site-tree routes
- * join the known-route set for unresolved-ref checks; absent, routes fall
- * back to writer frontmatter routes + member slugs.
+ * join the known-route set for unresolved-ref checks; pass "-" when no IA
+ * file applies and routes fall back to writer frontmatter routes + member
+ * slugs.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
  *   <page> <consumerId> <rule> <target> <producer>
  * Sections without a binding emit a "binding-missing" finding (target is the
- * component id). Conditional sections whose sources are all absent on a page
- * are skipped for that page. Exits 1 when any finding prints, else 0.
+ * component id). A section whose component map entry names an astroComponent
+ * that is missing, unparseable, or declares an interface Props yielding no
+ * props emits "props-unavailable" — the Props contract never silently
+ * disables. Conditional sections whose sources are all absent on a page are
+ * skipped for that page. Exits 1 when any finding prints, else 0.
  *
  * page.routes = normalized writer frontmatter routes + member page routes +
  * site-tree routes parsed from ia-path + "#" anchors, which stands in for
@@ -121,7 +129,7 @@ function normalizeRouteValue(route) {
 // Site-tree routes from the IA deliverable: tree/table lines carry paths like
 // /services/plumbing/; fragments and queries are stripped by normalizeRouteValue.
 function iaRoutes(iaPath) {
-  if (!iaPath || !fs.existsSync(iaPath)) return [];
+  if (!iaPath || iaPath === '-' || !fs.existsSync(iaPath)) return [];
   const source = fs.readFileSync(iaPath, 'utf8');
   const out = new Set();
   for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
@@ -130,9 +138,9 @@ function iaRoutes(iaPath) {
 }
 
 function main() {
-  const [compositionPath, contentRoot, componentMapPath, iaPath] = process.argv.slice(2);
-  if (!compositionPath || !contentRoot || !componentMapPath) {
-    halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> [ia-path]');
+  const [compositionPath, contentRoot, componentMapPath, assetRoot, iaPath] = process.argv.slice(2);
+  if (!compositionPath || !contentRoot || !componentMapPath || !assetRoot) {
+    halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]');
   }
   const composition = readJson(compositionPath, 'composition');
   const componentMap = readJson(componentMapPath, 'component-map');
@@ -193,13 +201,27 @@ function main() {
     }
     const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
     let componentProps = {};
+    let propsUnavailable = false;
     if (mapEntry && typeof mapEntry.astroComponent === 'string') {
       const astroPath = path.join(componentDir, mapEntry.astroComponent);
-      if (fs.existsSync(astroPath)) {
-        componentProps = loadComponentProps(fs.readFileSync(astroPath, 'utf8'));
+      if (!fs.existsSync(astroPath)) {
+        propsUnavailable = true;
+      } else {
+        const loaded = loadComponentProps(fs.readFileSync(astroPath, 'utf8'));
+        if (loaded === null ||
+            (Object.keys(loaded).length === 0 && /interface\s+Props\b/.test(fs.readFileSync(astroPath, 'utf8')))) {
+          propsUnavailable = true;
+        } else {
+          componentProps = loaded;
+        }
       }
     }
-    return { section, label, normalized, consumer, authorityError, componentProps };
+    const authority = {
+      consumerId: consumer,
+      component: typeof section.component === 'string' ? section.component : undefined,
+      sources: normalized && normalized.kind === 'writer' ? normalized.sources : [],
+    };
+    return { section, label, normalized, consumer, authorityError, componentProps, propsUnavailable, authority };
   });
 
   const pageSlugs = isTemplate
@@ -239,6 +261,10 @@ function main() {
         report(slug, consumer, 'error', entry.authorityError.code + ': ' + entry.authorityError.message);
         continue;
       }
+      if (entry.propsUnavailable) {
+        report(slug, consumer, 'props-unavailable',
+          String(entry.section.component) + ':' + components[entry.section.component].astroComponent);
+      }
       const binding = entry.section.binding;
       if (!binding || typeof binding !== 'object') {
         report(slug, consumer, 'binding-missing',
@@ -254,6 +280,8 @@ function main() {
       const sectionFindings = checkBinding(binding, inventory, entry.componentProps, pageArg, {
         producer: PRODUCER,
         siblings,
+        authority: entry.authority,
+        assetRoot,
       });
       findings.push(...sectionFindings);
     }
