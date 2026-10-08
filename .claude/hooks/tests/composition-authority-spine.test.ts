@@ -240,10 +240,28 @@ describe('stage 6 stand-in: script-backed extraction parity', () => {
       fs.copyFileSync(path.join(STAGE2, 'output', 'templates', 'service.json'), path.join(compositionDir, 'service.json'));
       const writerDir = path.join(tmp, 'writer');
       fs.cpSync(path.join(FIXTURES, 'family', 'content', 'writer'), writerDir, { recursive: true });
+      // The extractor resolves members from the composition pages[] list and
+      // joins each to a writer unit via manifest.yaml — it no longer scans
+      // page_type frontmatter.
+      const composition = readJson(path.join(compositionDir, 'service.json'));
+      const members = composition.pages as string[];
+      fs.writeFileSync(path.join(tmp, 'members.json'), JSON.stringify(members));
+      const manifestUnits = members
+        .map((slug) => [
+          `  - unit_id: ${slug}`,
+          `    unit_type: page`,
+          `    path: service-pages/${slug}.md`,
+          `    route: /services/${slug}/`,
+          `    status: approved`,
+        ].join('\n'))
+        .join('\n');
+      fs.writeFileSync(path.join(writerDir, 'manifest.yaml'), `units:\n${manifestUnits}\n`);
       const result = spawnSync('bun', [
         path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
         '--family', 'services',
         '--composition', path.join(compositionDir, 'service.json'),
+        '--members', path.join(tmp, 'members.json'),
+        '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
         '--writer', writerDir,
         '--out', path.join(tmp, 'project'),
       ], { cwd: ROOT, encoding: 'utf8' });

@@ -253,13 +253,15 @@ test('composition validation boundary: validateCompositionRules consumes this fi
   const service = readComposition('templates/service.json');
   const about = readComposition('custom/about.json');
 
-  // Clean run: member sections mapped, custom sources mapped -> no halt.
+  // Clean run: every slug listed in writtenSections carries all writer sources
+  // its composition declares (hero + body for template members, hero + cta for
+  // about), and each source is consumed -> no halt.
   const clean: RulesFixture = {
     compositions: { 'templates/service.json': service, 'custom/about.json': about },
     writtenSections: {
       'drain-cleaning': ['hero', 'body'],
-      'plumbing-repair': ['hero'],
-      'sewer-repair': ['body'],
+      'plumbing-repair': ['hero', 'body'],
+      'sewer-repair': ['hero', 'body'],
       'about': ['hero', 'cta'],
     },
   };
