@@ -81,7 +81,7 @@ Every variant file satisfies the functional contract in `kit/contracts.md`:
 
 - One self-contained `variant-NN-[slug].html`; shared binaries live in the sibling `assets/` folder.
 - Lens-safe references: every `href`, `src`, `srcset`, `action`, `poster`, `data`, `cite`, `formaction`, and `ping` value is relative, protocol-relative, or scheme-qualified — never root-absolute. `<base>` is purely relative or absent.
-- `assets/` files use only `.css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, each under 10 MiB.
+- `assets/` files use only extensions from `LENS_MOCKUP_CONTENT_TYPES` (`integrations/lens/mockup-types.ts`, Lens revision recorded there), each under 25 MiB (26,214,400 bytes).
 - Every `<header>`, `<section>`, and `<footer>` carries a `data-section` attribute.
 - All motion CSS and JS is inline. A capability check picks the native path, with a JS path otherwise. Under `prefers-reduced-motion: reduce` and with JS off, all content stays visible: nothing is hidden unless JS has run.
 - No custom cursor, no scroll lock, no preloader overlay — nothing that blocks the Lens annotation widget.

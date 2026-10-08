@@ -41,7 +41,7 @@ Each variant HTML file must:
 - Include ALL tokens from tokens.yaml in Tailwind config
 - Include `data-section` attributes on every `<header>`, `<section>`, and `<footer>`
 - Use only relative, protocol-relative, or scheme-qualified references — never root-absolute (Lens-safe)
-- Reference shared binaries from the sibling `assets/` folder; allowed extensions `.css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, each under 10 MiB
+- Reference shared binaries from the sibling `assets/` folder; allowed extensions are exactly the keys of `LENS_MOCKUP_CONTENT_TYPES` in `integrations/lens/mockup-types.ts` (Lens revision recorded there), each under 25 MiB (26,214,400 bytes)
 - Carry no custom cursor, scroll lock, or preloader overlay
 - Keep all motion CSS and JS inline; a capability check picks the native path with a JS path otherwise
 - Leave all content visible with JS off and under `prefers-reduced-motion: reduce` — nothing hidden unless JS ran
@@ -72,7 +72,7 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 - [ ] Motion is inline CSS/JS; a capability check picks the native path with a JS path otherwise; at most one JS engine, and a CDN-loaded engine keeps its reveal guard (fallback defined before the CDN tags, `onerror` on each tag, `typeof` check plus timeout and try/catch at init)
 - [ ] Content visible with JS off and under `prefers-reduced-motion: reduce` — nothing hidden unless JS ran
 - [ ] Lens-safe references: relative, protocol-relative, or scheme-qualified only; no root-absolute refs; no custom cursor, scroll lock, or preloader
-- [ ] `assets/` files use allowed extensions only and stay under 10 MiB; the builder staged no binaries
+- [ ] `assets/` files use only extensions from `LENS_MOCKUP_CONTENT_TYPES` (`integrations/lens/mockup-types.ts`) and stay under 25 MiB (26,214,400 bytes); the builder staged no binaries
 - [ ] Content-first asset use (when the brief stages assets): sections reference their staged `asset_paths`, `prominence: "primary"` assets have dominant placement, portrait assets in portrait containers, proof screenshots shown as authentic images
 - [ ] Font delivery note in `<head>`; every `font-family` used is declared; variant-chosen fonts only from `google`, `system`, or licensed local/hosted-kit sources the brief lists as available; needed-but-unavailable fonts recorded `access.status: missing` with owner
 - [ ] Real content used (no lorem ipsum)

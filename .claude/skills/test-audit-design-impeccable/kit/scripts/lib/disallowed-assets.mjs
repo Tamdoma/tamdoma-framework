@@ -1,5 +1,5 @@
 /**
- * disallowed-assets.mjs — disallowed font extensions under a variants dir.
+ * disallowed-assets.mjs — unsupported mockup extensions under a variants dir.
  *
  * review-variants.mjs reports these in disallowed_files; the check lives here
  * so filesystem tests can import it without running the script's CLI.
@@ -7,7 +7,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 
-export const DISALLOWED_ASSET_EXT = new Set(['.otf', '.ttf', '.eot']);
+import { LENS_MOCKUP_CONTENT_TYPES } from '../../../../../../integrations/lens/mockup-types.ts';
 
 export function disallowedFiles(variantsDir) {
   const assetsDir = join(variantsDir, 'assets');
@@ -16,7 +16,7 @@ export function disallowedFiles(variantsDir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
-      else if (DISALLOWED_ASSET_EXT.has(extname(entry.name).toLowerCase())) {
+      else if (!(extname(entry.name).toLowerCase() in LENS_MOCKUP_CONTENT_TYPES)) {
         out.push(p.slice(resolve(variantsDir).length + 1));
       }
     }

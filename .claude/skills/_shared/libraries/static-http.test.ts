@@ -57,6 +57,19 @@ test("path traversal outside root is refused with 403", async () => {
   expect(response.status).toBe(403);
 });
 
+test("serves copy MIME types for vtt, mp4 and ttf", async () => {
+  const root = makeRoot();
+  writeFileSync(join(root, "captions.vtt"), "WEBVTT\n\n00:00.000 --> 01:00.000\nHi");
+  writeFileSync(join(root, "hero.mp4"), Buffer.alloc(16));
+  writeFileSync(join(root, "brand.ttf"), Buffer.alloc(16));
+  writeFileSync(join(root, "tool.exe"), Buffer.alloc(16));
+  const server = await serve(root);
+  expect((await fetch(`${server.origin}/captions.vtt`)).headers.get("content-type")).toBe("text/vtt");
+  expect((await fetch(`${server.origin}/hero.mp4`)).headers.get("content-type")).toBe("video/mp4");
+  expect((await fetch(`${server.origin}/brand.ttf`)).headers.get("content-type")).toBe("font/ttf");
+  expect((await fetch(`${server.origin}/tool.exe`)).headers.get("content-type")).toBe("application/octet-stream");
+});
+
 test("transform applies to served html only", async () => {
   const server = await serveStatic(makeRoot(), (html) => html.replace("</html>", "<!--x--></html>"));
   servers.push(server);

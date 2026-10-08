@@ -27,6 +27,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { LENS_MOCKUP_CONTENT_TYPES as MIME } from '../../../../integrations/lens/mockup-types.ts';
 const { chromium } = await import('@playwright/test');
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
@@ -34,12 +35,6 @@ type Page = Awaited<ReturnType<Browser['newPage']>>;
 const WIDTHS = [360, 1440];
 const BOX_TOLERANCE_PX = 1;
 const VIEWPORT = { width: 1440, height: 900 };
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
-};
 
 interface Options { variant: string; dist: string; code: string; record: string; out: string; }
 interface Manifest { styles?: { selectors?: string[] }[]; scripts?: { selectors?: string[] }[]; }
@@ -303,6 +298,13 @@ function usage(): never {
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
+  const checkMimeIndex = argv.indexOf('--check-mime');
+  if (checkMimeIndex !== -1) {
+    for (const ext of argv.slice(checkMimeIndex + 1)) {
+      console.log(`${ext}=${MIME[ext.toLowerCase()] || 'application/octet-stream'}`);
+    }
+    return;
+  }
   const opts: Record<string, string> = {};
   let self = false;
   for (let i = 0; i < argv.length; i += 1) {
