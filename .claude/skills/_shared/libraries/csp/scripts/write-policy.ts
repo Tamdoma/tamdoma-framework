@@ -307,6 +307,45 @@ function compareContributions(a: CspContribution, b: CspContribution): number {
   );
 }
 
+export interface ContributionInputs {
+  project: string;
+  analytics: string | null;
+  forms: string | null;
+  fontDelivery: string | null;
+  embeds: string[];
+}
+
+// Collect contributions from the supplied input files, resolved against the
+// project root, prefixed by the build-owner baseline. Throws naming the file.
+export function collectContributions(inputs: ContributionInputs): CspContribution[] {
+  const project = path.resolve(inputs.project);
+  const resolveInput = (input: string): string => path.resolve(project, input);
+  const contributions: CspContribution[] = [...BASELINE];
+  if (inputs.analytics !== null) {
+    contributions.push(...analyticsContributions(resolveInput(inputs.analytics)));
+  }
+  if (inputs.forms !== null) {
+    contributions.push(...formsContributions(resolveInput(inputs.forms)));
+  }
+  if (inputs.fontDelivery !== null) {
+    contributions.push(...fontDeliveryContributions(resolveInput(inputs.fontDelivery)));
+  }
+  for (const embed of inputs.embeds) {
+    contributions.push(...embedContributions(resolveInput(embed)));
+  }
+  return contributions;
+}
+
+export function toPolicyFile(contributions: CspContribution[]): CspPolicyFile {
+  const { header } = compileCsp(contributions, POSTURE);
+  const sorted = [...contributions].sort(compareContributions);
+  return {
+    contributions: sorted,
+    contributions_sha256: createHash('sha256').update(JSON.stringify(sorted)).digest('hex'),
+    header,
+  };
+}
+
 function run(argv: string[]): number {
   let args: Args;
   try {
@@ -316,45 +355,32 @@ function run(argv: string[]): number {
     return 2;
   }
   const project = path.resolve(args.project as string);
-  const resolveInput = (input: string): string => path.resolve(project, input);
   const resolveOutput = (output: string): string =>
     path.isAbsolute(output) ? output : path.resolve(project, output);
 
-  let contributions: CspContribution[];
+  let policy: CspPolicyFile;
   try {
-    contributions = [...BASELINE];
-    if (args.analytics !== null) {
-      contributions.push(...analyticsContributions(resolveInput(args.analytics)));
-    }
-    if (args.forms !== null) {
-      contributions.push(...formsContributions(resolveInput(args.forms)));
-    }
-    if (args.fontDelivery !== null) {
-      contributions.push(...fontDeliveryContributions(resolveInput(args.fontDelivery)));
-    }
-    for (const embed of args.embeds) {
-      contributions.push(...embedContributions(resolveInput(embed)));
-    }
+    policy = toPolicyFile(collectContributions({
+      project,
+      analytics: args.analytics,
+      forms: args.forms,
+      fontDelivery: args.fontDelivery,
+      embeds: args.embeds,
+    }));
   } catch (error) {
     console.error('write-policy: ' + (error as Error).message);
     return 1;
   }
 
-  const { header } = compileCsp(contributions, POSTURE);
-  const sorted = [...contributions].sort(compareContributions);
-  const policy: CspPolicyFile = {
-    contributions: sorted,
-    contributions_sha256: createHash('sha256').update(JSON.stringify(sorted)).digest('hex'),
-    header,
-  };
-
   const headersPath = resolveOutput(args.outHeaders as string);
   const policyPath = resolveOutput(args.outPolicy as string);
   fs.mkdirSync(path.dirname(headersPath), { recursive: true });
   fs.mkdirSync(path.dirname(policyPath), { recursive: true });
-  fs.writeFileSync(headersPath, '/*\n  Content-Security-Policy: ' + header + '\n');
+  fs.writeFileSync(headersPath, '/*\n  Content-Security-Policy: ' + policy.header + '\n');
   fs.writeFileSync(policyPath, JSON.stringify(policy, null, 2) + '\n');
   return 0;
 }
 
-process.exit(run(process.argv.slice(2)));
+if (import.meta.main) {
+  process.exit(run(process.argv.slice(2)));
+}

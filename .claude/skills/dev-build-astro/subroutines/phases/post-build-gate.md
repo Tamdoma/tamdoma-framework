@@ -117,6 +117,14 @@ Runs before the skill reports completion.
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
      never open, using the shipped `dist/**/*.html` output and
      `analytics_config_path`
+   - `csp-freshness` proves the built CSP evidence still represents the current
+     contribution inputs: `verify-csp-freshness.ts` recomputes
+     `contributions_sha256` and the compiled header from the same inputs the
+     pre-build write-policy run used and compares both against the `csp` block
+     in `dist/.build-origin.json`; any mismatch exits 1 with `CSP_STALE`, which
+     means a contribution changed after the build and the site returns to the
+     build owner. A site with no CSP inputs and no recorded `csp` block passes
+     trivially; a build predating the `csp` block while inputs exist is stale.
    - `schema-conformance` verifies bound schema-recommendations builds emit exactly one JSON-LD script containing one Schema.org `@graph` per indexable route, resolve same-page `@id` references, and contain no producer tokens
    - No writer metadata in data files (SEO Principles, Handoff Notes)
    - All `set:html` sinks use `md()` or explicit sanitization
@@ -158,6 +166,12 @@ Runs before the skill reports completion.
 (cd <project-path> && npx astro check)
 # Expect: exit 0 - zero errors; zero unclosed-tag errors required
 (cd <project-path> && npm run build)
+```
+
+**CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags used by the pre-build write-policy step. Omit inputs absent from that step and repeat `--embed` for every embed note. A `CSP_STALE` result blocks completion and returns the site to the build owner to materialize the current policy and rebuild.
+
+```bash
+bun .claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts --project <project-path> --dist-root <dist-root> [--analytics <analytics-config-path>] [--forms <forms.yaml>] [--font-delivery <_font-delivery.json>] [--embed <note.json>]...
 ```
 
 **Gate list** (the single source of truth — this document does not enumerate gate commands):
@@ -221,6 +235,7 @@ Content Safety Checks:
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
 - [ ] `default-404` found `dist/404.html` with the `noindex` robots token and zero canonical, `og:url`, or `twitter:url` head tags: [PASS/FAIL]
 - [ ] `sitemap-shape` found a parseable `dist/.build-origin.json`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL: [PASS/FAIL]
+- [ ] `csp-freshness` found the `csp` block in `dist/.build-origin.json` equal to the freshly recomputed `contributions_sha256` and header for the current contribution inputs, or the site carries neither inputs nor a recorded `csp` block: [PASS/FAIL]
 - [ ] `page-map` found `.page-map.json` covering every dist route and entry with no `PAGE_MAP_*` findings: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
@@ -313,6 +328,7 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | `SITE_URL_PAIR_STALE` or `SITE_URL_MISSING` | Repair the Check 27 config/helper pair through the Step 3C migration in `environment-check.md`, then rerun the canonical Astro build closure; the build supplies `SITE` through `.env` from the handoff `site_url` |
 | Post-build | Relative, duplicate, mixed-host, malformed, dirty (`SITEMAP_DIRTY_LOC`), or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route equal to the `dist/.build-origin.json`-derived URL |
 | Post-build | `SITEMAP_ORIGIN_MISSING` or `SITEMAP_ORIGIN_MALFORMED` | Follow the `Existing-site canonical repair` section in `kit/README.md`: install the `build-origin` integration beside `astro.config.mjs`, then rerun the canonical Astro build closure so the build writes `dist/.build-origin.json` |
+| Post-build | `CSP_STALE` | A CSP contribution input (analytics, forms, font delivery, or embeds) changed after the build. Rerun the pre-build write-policy step from `phases/setup.md` against the current inputs, then rerun the canonical Astro build closure so `dist/.build-origin.json` records the new `csp` block |
 | Post-build | `HEAD_TAG_MISSING`, `HEAD_TAG_DUPLICATE`, `HEAD_TAG_MISMATCH`, or `HEAD_NOINDEX_TAGGED` | Route the route's canonical, `og:url`, and `twitter:url` head tags through the shared `pageUrl` helper so each emits once on indexable routes and not at all on `noindex` routes, then rerun the canonical Astro build closure |
 | Post-build | `FOUR_OH_FOUR_NOINDEX_MISSING` or `FOUR_OH_FOUR_TAGGED:<tag>` | Rebuild `src/pages/404.astro` so it emits a `noindex` robots meta and no canonical, `og:url`, or `twitter:url` head tags, then rerun the canonical Astro build closure |
 | Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |

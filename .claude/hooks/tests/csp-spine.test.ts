@@ -75,6 +75,13 @@ const EMDASH_REDIRECTS = path.join(
   'emdash',
   'worker-redirects.ts',
 );
+const VERIFY_FRESHNESS = path.join(
+  ROOT,
+  'skills',
+  'dev-build-astro',
+  'scripts',
+  'verify-csp-freshness.ts',
+);
 
 // Generated artifacts inside the committed fixture site match biome's
 // .claude/**/*.ts include (e.g. .astro/content.d.ts, review-csp-contract.ts),
@@ -468,6 +475,7 @@ describe('stage 4: fixture astro build ships the written policy', () => {
   });
 
   test('a changed contribution produces a different contributions_sha256 than the recorded build', () => {
+    ensureBuiltSite();
     const policy = JSON.parse(
       fs.readFileSync(path.join(SITE, 'csp-policy.json'), 'utf8'),
     ) as CspPolicyFile;
@@ -495,6 +503,50 @@ describe('stage 4: fixture astro build ships the written policy', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test('csp-freshness accepts the current build and returns CSP_STALE when a contribution input changes post-build', () => {
+    ensureBuiltSite();
+    const embedDir = scratchDir('csp-spine-fresh-embeds-');
+    const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
+    const embedArgs: string[] = [];
+    embedNotes.forEach((note, index) => {
+      const notePath = path.join(embedDir, 'embed-' + index + '.json');
+      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
+      embedArgs.push('--embed', notePath);
+    });
+    const freshnessArgs = (forms: string): string[] => [
+      VERIFY_FRESHNESS,
+      '--project', SITE,
+      '--dist-root', path.join(SITE, 'dist'),
+      '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
+      '--forms', forms,
+      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
+      ...embedArgs,
+    ];
+    const fresh = spawnSync('bun', freshnessArgs(path.join(INPUTS, 'forms.yaml')), {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    expect(fresh.status, fresh.stderr).toBe(0);
+
+    const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
+      '  - provider: formspark',
+      '    form_id: "SecondF0rm"',
+      '    name: "Second form"',
+      '    owner: "csp-spine-fixture"',
+      '    action: "https://submit-form.com/SecondF0rm"',
+      '    source: "/about"',
+      '    source_ref: "inputs/form-intake.txt"',
+      '',
+    ].join('\n');
+    const formsPath = path.join(embedDir, 'forms-two.yaml');
+    fs.writeFileSync(formsPath, secondForm);
+    const stale = spawnSync('bun', freshnessArgs(formsPath), { cwd: ROOT, encoding: 'utf8' });
+    expect(stale.status, stale.stderr).toBe(1);
+    expect(stale.stderr).toContain('CSP_STALE');
+    expect(stale.stderr).toContain('owner=build-owner');
+    fs.rmSync(embedDir, { recursive: true, force: true });
   });
 });
 
