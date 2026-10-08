@@ -29,6 +29,11 @@ function liveSchemaBody(): LensSchemaBody {
   return fixture.body;
 }
 
+function malformedMimeResponse(): Response {
+  const body: LensSchemaBody = liveSchemaBody();
+  return new Response(JSON.stringify({ ...body, mockupContentTypes: { ...body.mockupContentTypes, '.vtt': 42 } }));
+}
+
 function createSupportContext(overrides: Partial<IntegrationContext> = {}): IntegrationContext {
   return {
     integration: 'lens',
@@ -112,6 +117,16 @@ describe('checkMockupSupport', () => {
 });
 
 describe('fetchLensSchema discovery failures', () => {
+  test('non-string MIME reports structured discovery failure', async () => {
+    globalThis.fetch = mock(() => Promise.resolve(malformedMimeResponse())) as typeof fetch;
+    await expect(fetchLensSchema('https://lens.example.com', '/v1')).rejects.toMatchObject({
+      name: 'LensSchemaDiscoveryError',
+      url: 'https://lens.example.com/v1/schema',
+      status: 200,
+      snippet: await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200))
+    });
+  });
+
   test('denied schema reports URL, status, and response with support unknown', async () => {
     globalThis.fetch = mock(() => Promise.resolve(new Response('forbidden-body', { status: 403 }))) as typeof fetch;
     let thrown: Error | null = null;
@@ -163,6 +178,21 @@ function mockDoctorFetch(schemaResponse: Response): void {
 }
 
 describe('doctor support step', () => {
+  test('non-string MIME leaves support unknown with discovery context', async () => {
+    mockDoctorFetch(malformedMimeResponse());
+    const result = await doctor(createSupportContext());
+    const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
+    const schema = steps.find((step) => step.name === 'schema')!;
+    const support = steps.find((step) => step.name === 'support')!;
+    expect(schema.ok).toBe(false);
+    expect(schema.detail).toContain('https://lens.example.com/v1/schema');
+    expect(schema.detail).toContain('200');
+    expect(schema.detail).toContain(await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200)));
+    expect(support.ok).toBe(false);
+    expect(support.detail.toLowerCase()).toContain('support unknown');
+    expect(support.detail).toContain('repair access');
+  });
+
   test('recorded live schema yields a passing support step', async () => {
     mockDoctorFetch(new Response(JSON.stringify(liveSchemaBody()), { status: 200 }));
     const result = await doctor(createSupportContext());
@@ -199,6 +229,22 @@ describe('upload support gate', () => {
     fs.writeFileSync(path.join(dir, 'index.html'), '<html>ok</html>');
     return dir;
   }
+
+  test('non-string MIME stops before writes with discovery context', async () => {
+    const methods: string[] = [];
+    globalThis.fetch = mock((_input: string | URL | Request, init?: RequestInit) => {
+      methods.push(init?.method ?? 'GET');
+      return Promise.resolve(malformedMimeResponse());
+    }) as typeof fetch;
+    await expect(upload(createSupportContext({ args: { dir: writeValidDir(), 'agent-acknowledged-write': 'true' } })))
+      .rejects.toMatchObject({
+        name: 'LensSchemaDiscoveryError',
+        url: 'https://lens.example.com/v1/schema',
+        status: 200,
+        snippet: await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200))
+      });
+    expect(methods).toEqual(['GET']);
+  });
 
   test('missing .vtt stops before any upload or prune with zero POST/DELETE', async () => {
     const body = liveSchemaBody();
