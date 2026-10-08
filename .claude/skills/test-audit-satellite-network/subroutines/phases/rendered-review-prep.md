@@ -21,7 +21,7 @@ outputs:
     description: "<network_root>/08-review/review-manifest.yaml and _batch-assignments.yaml."
   - key: handoffs
     type: path
-    description: "<network_root>/08-review/handoffs/rendered-review-r1-b*.json"
+    description: "<network_root>/08-review/handoffs/rendered-review-r<N>-b*.json plus request.json (the resume request record); N is the next free round so reruns never reuse round-1 ids"
 ---
 
 # Subroutine: phases/rendered-review-prep
@@ -43,7 +43,7 @@ bun .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.
 ```
 
 2. The script reads the ledger and config, resolves `affectedSites` (every site when no update cycle is open), and for each affected site reads `03-ia/sitemap.json` and serves `07-build/dist` through `serveStatic` with a null transform. It captures home plus one page per emitted page kind (the first depth-2 page and `/404` when emitted) at 360px and 1440px, plus home at 390x844 with the menu open, the longest page at 1440 scrolled past the first screen, an anchor arrival at 1440 when the longest page carries an h2 id, and header-fit at 1024 and 1440, through the shared `page-measure.mjs` library, one headless browser launch per run. Each site gets `08-review/capture/manifest.json` plus `<slug>-<width>[-<state>].png` and `<slug>-<width>[-<state>].json` per page and state.
-3. `prepare-rendered-review.ts` owns batch sizing: it runs the `batch-lane.ts fit` check and regroups oversize batches before its `batch-lane.ts create` call. It writes `08-review/review-manifest.yaml` (blueprint `satellite-network-v2`, `units_per_batch: 10`, one `site` unit per affected site in config order, `review_only: true` when the site review already exists) and `_batch-assignments.yaml` beside it, then `08-review/review-objective.md`, then runs `batch-lane.ts create` with handoff dir `08-review/handoffs`, id-prefix `rendered-review`, round 1, phase `network-rendered-review`, skill `test-rendered-satellite-batch`. Worker logs land under `.spec/testing/logs/test-rendered-satellite-batch/` per the batch-lane log rule.
+3. `prepare-rendered-review.ts` owns batch sizing: it runs the `batch-lane.ts fit` check and regroups oversize batches before its `batch-lane.ts create` call. It writes `08-review/review-manifest.yaml` (blueprint `satellite-network-v2`, `units_per_batch: 10`, one `site` unit per affected site in config order, `review_only: true` when the site review already exists) and `_batch-assignments.yaml` beside it, then `08-review/review-objective.md`, then runs `batch-lane.ts create` with handoff dir `08-review/handoffs`, id-prefix `rendered-review`, the next free round, phase `network-rendered-review`, skill `test-rendered-satellite-batch`. When `08-review/handoffs/request.json`'s `requirements_fingerprint` matches the inputs on disk the rerun resumes: `captureSite` is skipped and only units still unfinished in `unit-outcomes.json` are dispatched under the new round (the request manifest stays the full unit set). Worker logs land under `.spec/testing/logs/test-rendered-satellite-batch/` per the batch-lane log rule.
 
 ## Halts
 

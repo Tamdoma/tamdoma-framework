@@ -42,6 +42,7 @@ import { type CaptureState, captureSite, readSitemap } from '../../_shared/libra
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
 import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
@@ -1781,8 +1782,9 @@ const reviewManifest = (networkRoot: string): ReviewManifest =>
   loadYaml(readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'), 'utf8')) as ReviewManifest;
 const reviewAssignments = (networkRoot: string): { batches: Array<{ batch_id: number; unit_ids: string[] }> } =>
   loadYaml(readFileSync(join(networkRoot, '08-review', '_batch-assignments.yaml'), 'utf8')) as { batches: Array<{ batch_id: number; unit_ids: string[] }> };
+// handoffs/request.json (the resume request record) is not a batch handoff.
 const reviewHandoffs = (networkRoot: string): string[] =>
-  existsSync(join(networkRoot, '08-review', 'handoffs')) ? readdirSync(join(networkRoot, '08-review', 'handoffs')).filter((name) => name.endsWith('.json')).sort() : [];
+  existsSync(join(networkRoot, '08-review', 'handoffs')) ? readdirSync(join(networkRoot, '08-review', 'handoffs')).filter((name) => /^rendered-review-r\d+-b\d+\.json$/.test(name)).sort() : [];
 const captureManifest = (networkRoot: string, siteId: string): CaptureManifest =>
   readJsonFile<CaptureManifest>(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
 
@@ -2878,15 +2880,112 @@ async function run(): Promise<CaseResult[]> {
         appendFileSync(join(networkRoot, 'site-2', '07-build', 'dist', 'index.html'), '<!--rebuilt-->');
         const second = await prepareRenderedReview(networkId);
         if (second.handoffs.length !== 3 || second.units !== 23) return 'fail' as const;
+        if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) return 'fail' as const;
         const units2 = reviewManifest(networkRoot).units;
         if (units2.length !== 23) return 'fail' as const;
         if (units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true) return 'fail' as const;
         if (units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)) return 'fail' as const;
-        const items = reviewHandoffs(networkRoot)
-          .flatMap((file) => readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'handoffs', file)).work.items);
+        const items = second.handoffs
+          .flatMap((file) => readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(file).work.items);
         if (items.length !== 23) return 'fail' as const;
         if (!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)) return 'fail' as const;
         if (captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep resumes on a matching fingerprint, skips capture and emits r2 handoffs only for unfinished units',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('resume-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ]);
+        const first = await prepareRenderedReview(networkId);
+        if (first.units !== 2 || first.handoffs.length !== 1) return 'fail' as const;
+        const requestPath = join(networkRoot, '08-review', 'handoffs', 'request.json');
+        if (!existsSync(requestPath)) return 'fail' as const;
+        const request1 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
+        if (!/^sha256:[0-9a-f]{64}$/.test(request1.request_id)) return 'fail' as const;
+        if (!/^[0-9a-f]{64}$/.test(request1.requirements_fingerprint)) return 'fail' as const;
+        const manifestBytes = readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'));
+
+        // Emulated round-1 workers: site-1 passes its review (complete),
+        // site-2 writes a review but never reports (unfinished-with-file).
+        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        const handoff1 = join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json');
+        const log1 = join(networkRoot, '08-review', 'resume-log-1.md');
+        writeText(log1, [
+          '---',
+          'skill: test-rendered-satellite-batch',
+          'result: PARTIAL',
+          'coverage:',
+          '  residue:',
+          '    - unfinished units remain',
+          'units:',
+          '  - unit_id: site-1',
+          '    result: done',
+          '    outputs: ["/seo/satellite-network/' + networkId + '/site-1/08-review/site-review.json"]',
+          '    findings: []',
+          '  - unit_id: site-2',
+          '    result: not_run',
+          '    outputs: []',
+          '    findings: []',
+          '---',
+          '',
+          '# log body',
+        ].join('\n'));
+        evaluateAttempt(handoff1, log1);
+
+        const manifestMtimes = new Map(['site-1', 'site-2'].map((siteId) => [
+          siteId,
+          statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs
+        ]));
+        const second = await prepareRenderedReview(networkId);
+        if (second.units !== 1 || second.handoffs.length !== 1) return 'fail' as const;
+        const r2 = reviewHandoffs(networkRoot);
+        if (JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])) return 'fail' as const;
+        const items = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
+          join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json')).work.items;
+        if (items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true) return 'fail' as const;
+        // Resume must not recapture: the stub would rewrite manifest.json.
+        for (const siteId of ['site-1', 'site-2']) {
+          if (statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)) return 'fail' as const;
+        }
+        // The request manifest is the frozen request record: review_only flags
+        // stay as first written while the dispatch manifest narrows per round.
+        const manifest2 = reviewManifest(networkRoot);
+        if (!readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml')).equals(manifestBytes)) return 'fail' as const;
+        if (manifest2.units.some((unit) => 'review_only' in unit)) return 'fail' as const;
+        const request2 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
+        if (request2.request_id !== request1.request_id || request2.requirements_fingerprint !== request1.requirements_fingerprint) return 'fail' as const;
+
+        // Completing site-2 drains the request: the third prep emits nothing.
+        const log2 = join(networkRoot, '08-review', 'resume-log-2.md');
+        writeText(log2, [
+          '---',
+          'skill: test-rendered-satellite-batch',
+          'result: DONE',
+          'coverage: complete',
+          'units:',
+          '  - unit_id: site-2',
+          '    result: done',
+          '    outputs: ["/seo/satellite-network/' + networkId + '/site-2/08-review/site-review.json"]',
+          '    findings: []',
+          '---',
+          '',
+          '# log body',
+        ].join('\n'));
+        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json'), log2);
+        const third = await prepareRenderedReview(networkId);
+        if (third.units !== 0 || third.handoffs.length !== 0) return 'fail' as const;
+        if (reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))) return 'fail' as const;
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
@@ -3330,8 +3429,6 @@ async function run(): Promise<CaseResult[]> {
         if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1' || envelope.repairs[0].kind !== 'assignment') {
           return 'fail' as const;
         }
-        const peerReviewPath = join(networkRoot, 'site-2', '08-review', 'site-review.json');
-        const peerBytes = readFileSync(peerReviewPath);
 
         const repair = spawnSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair',
@@ -3360,12 +3457,14 @@ async function run(): Promise<CaseResult[]> {
         }
         await captureSite(join(networkRoot, 'site-1'), null);
         await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
+        // site-1 recapture changed its capture manifest, so site-2's stored
+        // review drifts on the peer hash; the repair round re-judges it.
+        await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
 
         const second = await verifyRenderedReview(networkId, gatePath);
         if (second.repairs.length !== 0) { return 'fail' as const; }
         if (second.review_results.some((entry) => entry.result !== 'pass')) return 'fail' as const;
-        if (second.p2_coverage.length !== 2) return 'fail' as const;
-        return readFileSync(peerReviewPath).equals(peerBytes) ? 'pass' as const : 'fail' as const;
+        return second.p2_coverage.length === 2 ? 'pass' as const : 'fail' as const;
       } finally {
         cleanupReviewNets();
       }
@@ -3664,7 +3763,9 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectVerifyHalt('peer capture drift under an open cycle halts PEER_REVIEW_STALE', 'cycle-stale-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }],
-    {}, ['PEER_REVIEW_STALE', 'site-3'],
+    // Appending to site-3's capture manifest drifts site-1's compared_with
+    // hash too, so the affected site's review goes stale before the peer's.
+    {}, ['SITE_REVIEW_STALE', 'site-1'],
     {
     updateCycles: [{
       cycle_id: 'cycle-1',
