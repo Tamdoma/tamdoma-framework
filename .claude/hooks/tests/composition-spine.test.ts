@@ -871,6 +871,24 @@ describe('stage 5: candidate-binding function check', () => {
     expect(hasFinding(findings, { rule: 'blank-shown', target: 'submitLabel' })).toBe(true);
   });
 
+  test('shown optional CTA label requires its optional target', () => {
+    const props: ComponentProps = loadComponentProps('interface Props { ctaText?: string; ctaHref?: string; }') as ComponentProps;
+    const labelOnly: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Book' } }, shown: ['ctaText'],
+    };
+    const findings: Finding[] = checkBinding(labelOnly, buildInventory([]), props,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'blank-shown', target: 'ctaHref' })).toBe(true);
+    expect(checkBinding({ ...labelOnly, props: {
+      ctaText: { literal: 'Book' }, ctaHref: { literal: '/contact/' },
+    } }, buildInventory([]), props, pageArg('plumbing'),
+    { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+    expect(checkBinding({ ...labelOnly, props: {}, shown: [] }, buildInventory([]),
+      props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
   test('negative: a bare unresolvable ctaHref literal reports unresolved-ref', () => {
     const binding: Binding = {
       consumer_id: 'cta', sources: [], component: 'Cta',
