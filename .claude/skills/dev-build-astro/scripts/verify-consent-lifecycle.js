@@ -343,6 +343,7 @@ function selfTest() {
     ['none-denied-fail', 1],
     ['no-config-no-analytics-pass', 0],
     ['loader-mention-pass', 0],
+    ['operation-mentions-pass', 0],
     ['analytics-missing-config-fail', 1]
   ];
 
