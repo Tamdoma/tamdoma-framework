@@ -43,6 +43,7 @@ const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 const BLUEPRINT = 'local-business-website';
 const CASE_NAMES = ['one-design', 'mini-blueprint', 'targeted'] as const;
+const today = (): string => new Date().toISOString().slice(0, 10);
 type CaseName = (typeof CASE_NAMES)[number];
 
 const USAGE = [
@@ -267,7 +268,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
       ...(opts.supplied === true ? { supplied_briefs: [`/${SUPPLIED_REL}`] } : {}),
     },
     verified_inputs: ['master_handoff_path', 'content_path', 'output_path', 'design_system_path'],
-    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/mockup/${prefix}-prep.md` },
+    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/design-create-mockup/${today()}-${prefix}-prep.md` },
     user_confirmation: { proceed: true },
   };
   const finalizeId = `${prefix}-finalize`;
@@ -290,7 +291,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
       content_path: `/${CONTENT_REL}/`,
     },
     verified_inputs: ['assignments_path', 'output_path', 'master_handoff_path', 'design_system_path'],
-    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/mockup/${prefix}-finalize.md` },
+    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/design-create-mockup/${today()}-${prefix}-finalize.md` },
     user_confirmation: { proceed: true },
   };
   const coverageId = `${prefix}-coverage`;
@@ -306,7 +307,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
     objective: `Verify mockup content coverage for ${prefix}.`,
     inputs: { phase_handoff_path: prepRel },
     verified_inputs: ['phase_handoff_path'],
-    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/testing/test-verify/${prefix}-coverage.md` },
+    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/testing/test-verify/${today()}-${prefix}-coverage.md` },
     user_confirmation: { proceed: true },
   };
   const reviewId = `${prefix}-review`;
@@ -322,7 +323,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
     objective: `Rendered review of the ${prefix} variants.`,
     inputs: { phase_handoff_path: finalizeRel },
     verified_inputs: ['phase_handoff_path'],
-    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/testing/test-audit-design-impeccable/${prefix}-review.md` },
+    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/testing/test-audit-design-impeccable/${today()}-${prefix}-review.md` },
     user_confirmation: { proceed: true },
   };
   writeJson(path.join(CONSUMER, prepRel.slice(1)), prep);
@@ -491,7 +492,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
     ['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
       `/${OUT_REL}/manifest.yaml`, `/${OUT_REL}/_batch-assignments.yaml`,
       `/${HANDOFF_DIR_REL}`, `${prefix}-mockups`, '1', objectiveRel,
-      `/${WS_REL}/logs/design/mockup/batch`, 'mockups', 'design-variant-batch'],
+      `/${WS_REL}/logs/design/design-variant-batch`, 'mockups', 'design-variant-batch'],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
   if (create.exitCode !== 0) throw new Error(caseName + ': batch-lane create failed: ' + create.stderr.toString());
@@ -540,7 +541,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   if (fs.existsSync(reviewSummaryAbs)) {
     fs.copyFileSync(reviewSummaryAbs, path.join(caseDirAbs, 'review-summary.json'));
   }
-  const coverageLogAbs = path.join(CONSUMER, WS_REL, 'logs', 'testing', 'test-verify', `${prefix}-coverage.md`);
+  const coverageLogAbs = path.join(CONSUMER, WS_REL, 'logs', 'testing', 'test-verify', `${today()}-${prefix}-coverage.md`);
 
   // Snapshot all walk handoffs.
   for (const [label, rel] of Object.entries(handoffs)) {
@@ -600,7 +601,7 @@ async function runTargetedCase(caseDirAbs: string): Promise<Record<string, unkno
     objective: 'Change the hero heading from "Sunrise Bakehouse" to "Sunrise Bakehouse — Fresh Daily". Change only that heading.',
     inputs: { mockup_path: `/${MOCKUP_REL}` },
     verified_inputs: ['mockup_path'],
-    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/mockup/vcb-targeted.md` },
+    outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/design-create-mockup/${today()}-vcb-targeted.md` },
     user_confirmation: { proceed: true },
   });
 
