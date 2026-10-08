@@ -312,8 +312,8 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   // Joint coverage: a unit split across consecutive values (e.g. a bold
   // lead-in stored as a block heading plus its body) certifies when their
   // join contains its complete text. Grouping-sensitive units (parts,
-  // captions, links, images, table rows) never certify jointly.
-  const JOINABLE = new Set(['paragraph', 'heading', 'list', 'ordered-step']);
+  // captions, links, images, table rows, ordered steps) never certify jointly.
+  const JOINABLE = new Set(['paragraph', 'heading', 'list']);
   const contentItems = values.filter((item) => !item.keyValue);
   const joinTarget = (unit) => unit.kind === 'paragraph'
     ? [norm(unit.text || ''), norm(stripInline(unit.text || ''))]
