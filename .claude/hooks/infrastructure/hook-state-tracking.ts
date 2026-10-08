@@ -770,11 +770,29 @@ export function clearEffortFailure(dispatchId: string): void {
   });
 }
 
-/** Record one gate execution for close coverage. Latest run wins per key. */
+/**
+ * Record one gate execution for close coverage. Latest run wins per key. A
+ * gate that ran also resolves its unknowns: the skipped-unknown for this
+ * gate and any runner-unknown for this skill and phase.
+ */
 export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now(), artifacts: Record<string, string> = {}): void {
   mutateHookStateStrict((state) => {
     state.gate_runs = state.gate_runs || {};
     state.gate_runs[gateRunKey(skill, gateId, phase)] = { skill, gateId, phase, at: now, artifacts };
+    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (problem.kind === 'unknown'
+        && (problem.location === `unknown:${skill}:${gateId}:${phase}`
+          || problem.location === `unknown:${skill}:runner:${phase}`)) {
+        delete state.triage_problems![id];
+        if (state.residue_acceptances) delete state.residue_acceptances[id];
+      }
+    }
+    if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+      delete state.triage_problems;
+    }
+    if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+      delete state.residue_acceptances;
+    }
   });
 }
 

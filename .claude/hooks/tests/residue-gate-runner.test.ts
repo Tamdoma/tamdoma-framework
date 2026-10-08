@@ -282,6 +282,58 @@ describe('residue gate runner', () => {
     expect(problems[0].evidence).toContain('boom');
   });
 
+  test('residue log records unknowns for applicable gates that never ran', () => {
+    writeScript('skipped-a.ts', PASS_SCRIPT);
+    writeScript('skipped-b.ts', PASS_SCRIPT);
+    writeGates([
+      { id: 'skipped-a', type: 'script', script: 'scripts/skipped-a.ts', blocking: true },
+      { id: 'skipped-b', type: 'script', script: 'scripts/skipped-b.ts', blocking: true, phases: ['other-phase'] }
+    ]);
+    const dispatch = seedDispatch('skip-unknown');
+    writeLog(dispatch.log_path, 'status: partial', 'Coverage: residue: sidebar missing');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+
+    expect(marker('skipped-a')).toBeNull();
+    const unknowns = readTriageProblems().filter((problem) => problem.kind === 'unknown');
+    expect(unknowns.length).toBe(1);
+    expect(unknowns[0].location).toBe(`unknown:${SKILL}:skipped-a:direct-mode`);
+    expect(unknowns[0].acceptable).toBe(false);
+    expect(unknowns[0].recommendation).toBe('fix');
+    expect(unknowns[0].evidence).toContain('skipped-a');
+    expect(unknowns[0].dispatch).toBe(dispatch.window_key);
+    expect(readTriageProblems().filter((problem) => problem.kind === 'leftover').length).toBe(1);
+  });
+
+  test('rerun that executes the gate clears its unknown', () => {
+    writeScript('late-run.ts', PASS_SCRIPT);
+    writeGates([{ id: 'late-run', type: 'script', script: 'scripts/late-run.ts', blocking: true }]);
+    const first = seedDispatch('skip-then-run');
+    writeLog(first.log_path, 'status: partial', 'Coverage: residue: sidebar missing');
+    completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: directHandoff(first.log_path) });
+    expect(readTriageProblems().filter((problem) => problem.kind === 'unknown').length).toBe(1);
+
+    const second = seedDispatch('skip-then-run-2');
+    writeLog(second.log_path, 'status: success', 'Coverage: complete');
+    completeDispatch(second, { skillName: SKILL, argsPath: second.handoff_path, handoff: directHandoff(second.log_path) });
+
+    expect(marker('late-run')).toBe('ran');
+    expect(readTriageProblems().filter((problem) => problem.kind === 'unknown').length).toBe(0);
+  });
+
+  test('killed run records unknowns for applicable gates', () => {
+    writeScript('killed-gate.ts', PASS_SCRIPT);
+    writeGates([{ id: 'killed-gate', type: 'script', script: 'scripts/killed-gate.ts', blocking: true }]);
+    const dispatch = seedDispatch('killed-unknown');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+
+    expect(marker('killed-gate')).toBeNull();
+    const unknowns = readTriageProblems().filter((problem) => problem.kind === 'unknown');
+    expect(unknowns.length).toBe(1);
+    expect(unknowns[0].evidence).toContain('killed run');
+  });
+
   test('checker problem binds unit artifacts; editing one voids acceptance', () => {
     const seed = seedManifestUnit('checker');
     writeScript('bind-fail.ts', FAIL_SCRIPT);
