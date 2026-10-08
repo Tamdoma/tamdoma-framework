@@ -331,7 +331,10 @@ function stageGateHandoff(tmp: string, recDir: string, findings: FindingsDoc): s
   fs.writeFileSync(path.join(tmp, 'gate', 'gate-handoff.json'), JSON.stringify({
     $schema: 'handoff-v1',
     id: findings.gate_handoff_id,
-    outputs: { log_path: 'gate/gate.log.md' },
+    // run_dir binds the replay's emit/repair receipts (run/*.json) to this
+    // gate run per the gate-run-receipts contract; without it repair
+    // refuses with GATE_RECEIPT_UNBOUND.
+    outputs: { log_path: 'gate/gate.log.md', run_dir: 'run' },
   }) + '\n');
   return 'gate/gate-handoff.json';
 }
