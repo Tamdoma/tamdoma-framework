@@ -27,9 +27,9 @@ seo-structured-data.md library would silently ship non-spec, scope-blind JSON-LD
 
 ## Selection
 
-Treat `schema_recommendations_path` as a live build input. For each route, select the recommendation by the route-to-page-type mapping supplied in that artifact. The producer-side `schema-recommendation.md` templates are the contract shape and illustrative examples, not builder-owned templates to copy here.
+In a batch page unit, render the `schema_facts` bundle attached to the worker's own `work.items[]` entry: its `graph` is the bound template's entity array with resolved token values already substituted, `token_values` records that resolved map, `required_relationships` carries the relationships the emitted edges must satisfy, and `route` names the page route the bundle belongs to. Emit exactly one JSON-LD object — `{"@context":"https://schema.org","@graph": <schema_facts.graph>}` — where the `@graph` array is `schema_facts.graph` verbatim, not a graph the worker composes. Workers never open `schema-recommendations.md`. Outside the batch path, treat `schema_recommendations_path` as a live build input and select the recommendation for the page's route. The producer-side `schema-recommendation.md` templates are the contract shape and illustrative examples, not builder-owned templates to copy here.
 
-Render whatever entity set the selected `@graph` contains. Do not add a local-business-only type allow-list, and do not reject national-brand or ecommerce entity types solely because they differ from local-business examples.
+Render whatever entity set the bound `@graph` contains. Do not add a local-business-only type allow-list, and do not reject national-brand or ecommerce entity types solely because they differ from local-business examples.
 
 ## Token Resolution
 
@@ -43,6 +43,8 @@ Resolve producer tokens from existing build data before emission:
 | `[Business Name]`, `[Business description]`, `[Phone]`, `[Email]`, `[Street]`, `[City]`, `[State]`, `[ZIP]`, `[LAT]`, `[LONG]`, `[Logo_URL]`, `[Price Range]`, `[Business_Schema_Type]`, opening hours, `sameAs` URLs | Step 0.5 business-data discovery and explicit handoff inputs when supplied. |
 | `[Service Name]` | The current service route data. |
 | `[Area Name]` | The current service-area or location route data. |
+
+When a unit carries `schema_facts`, `token_values` is the resolved set — the worker substitutes nothing beyond it. If a token a required entity, property, or relationship depends on has no resolved value, the page is not complete; report it rather than inventing a value.
 
 If an optional token has no available value, omit the containing optional property. Never emit a residual `[Token]` string.
 

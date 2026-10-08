@@ -560,3 +560,122 @@ ${member}status: pending
     expect(result.stdout).toBe('1 complete\n');
   });
 }
+
+
+const SCHEMA_FACTS = {
+  route: '/',
+  template: 'local-page',
+  graph: {
+    '@type': ['LocalBusiness', 'WebPage'],
+    ids: { organization: 'https://acme.test#organization' },
+    required_entities: ['LocalBusiness', 'WebPage'],
+    required_properties: { LocalBusiness: ['name'] },
+    required_relationships: [{ from: 'https://acme.test#webpage', via: 'about', to: 'https://acme.test#organization' }],
+  },
+  token_values: { 'site-url': 'https://acme.test' },
+  required_relationships: [{ from: 'https://acme.test#webpage', via: 'about', to: 'https://acme.test#organization' }],
+};
+
+test('dev-assemble-batch create carries manifest schema_facts into work.items verbatim', () => {
+  writeFixture('sa/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  schema_facts: ${JSON.stringify(SCHEMA_FACTS)}
+  status: pending
+- unit_id: about
+  unit_type: page
+  path: src/pages/about.astro
+  schema_facts: ${JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' })}
+  status: pending
+`);
+  writeFixture('sa/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [homepage, about]
+`);
+  const dir = path.join(fixtureRoot, 'sa/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/sa/manifest.yaml', dir, 'sac', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(r.code === 0, 'dev-assemble-batch create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const byId = new Map(items.map((u) => [u.unit_id as string, u.schema_facts]));
+  expect(JSON.stringify(byId.get('homepage')) === JSON.stringify(SCHEMA_FACTS), 'homepage schema_facts verbatim: ' + JSON.stringify(byId.get('homepage'))).toBe(true);
+  expect(JSON.stringify(byId.get('about')) === JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' }), 'about schema_facts verbatim').toBe(true);
+  for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
+});
+
+test('dev-assemble-batch repair joins manifest schema_facts onto repair work.items', () => {
+  writeFixture('sr/out/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  schema_facts: ${JSON.stringify(SCHEMA_FACTS)}
+  status: pending
+- unit_id: about
+  unit_type: page
+  path: src/pages/about.astro
+  schema_facts: ${JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' })}
+  status: pending
+`);
+  writeFixture('sr/out/src/pages/index.astro', '<h1>Home</h1>\n');
+  writeFixture('sr/out/src/pages/about.astro', '<h1>About</h1>\n');
+  writeFixture('gate-fixture-1/repairs-sr.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('sr/out')}
+units_per_batch: 8
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  kind: failing_checks
+  items:
+  - SCHEMA_MISSING_ID
+- unit_id: about
+  unit_type: page
+  path: src/pages/about.astro
+  kind: failing_checks
+  items:
+  - img-alt-missing
+`);
+  const dir = path.join(fixtureRoot, 'sr/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sr.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(r.code === 0, 'dev-assemble-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const byId = new Map(items.map((u) => [u.unit_id as string, u.schema_facts]));
+  expect(JSON.stringify(byId.get('homepage')) === JSON.stringify(SCHEMA_FACTS), 'homepage repair schema_facts verbatim: ' + JSON.stringify(byId.get('homepage'))).toBe(true);
+  expect(JSON.stringify(byId.get('about')) === JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' }), 'about repair schema_facts verbatim').toBe(true);
+  for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
+});
+
+test('dev-assemble-batch repair refuses a SCHEMA_ finding whose manifest row lacks schema_facts', () => {
+  writeFixture('sx/out/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  status: pending
+`);
+  writeFixture('sx/out/src/pages/index.astro', '<h1>Home</h1>\n');
+  writeFixture('gate-fixture-1/repairs-sx.yaml', `blueprint: test-blueprint
+output_dir: ${rootRef('sx/out')}
+units_per_batch: 8
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  kind: failing_checks
+  items:
+  - SCHEMA_RESIDUAL_TOKEN
+`);
+  const dir = path.join(fixtureRoot, 'sx/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sx.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(r.code === 1, 'repair with a SCHEMA_ finding and no schema_facts must exit 1: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('SCHEMA_FACTS_MISSING:homepage'), 'stderr names the unit: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+

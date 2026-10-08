@@ -1,0 +1,35 @@
+{
+  "$schema": "handoff-v1",
+  "id": "schema-spine-producer-national",
+  "mode": "direct",
+  "skill": "test-audit-technical-seo",
+  "route": "planning-national",
+  "blueprint": null,
+  "phase": null,
+  "objective": "Run planning-national schema and meta planning for the spine-national IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.",
+  "inputs": {
+    "scope": "planning",
+    "ia_path": "/.spec/workspaces/schema-spine/deliverables/architecture/spine-national-ia/ia.md",
+    "business_name": "Spine Cloud Systems",
+    "business_type": "B2B",
+    "business_scope": "NATIONAL",
+    "has_ecommerce": false
+  },
+  "verified_inputs": [
+    "scope",
+    "ia_path",
+    "business_name",
+    "business_type"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/",
+    "log_path": "/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-national.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  },
+  "session_run": {
+    "model": "sonnet",
+    "effort": "high"
+  }
+}

@@ -1,7 +1,0 @@
-{
-  "/": {
-    "requiredTypes": ["Organization"],
-    "forbiddenTypes": [],
-    "requiredIds": []
-  }
-}

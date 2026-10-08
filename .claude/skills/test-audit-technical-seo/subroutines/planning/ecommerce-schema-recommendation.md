@@ -1,6 +1,7 @@
 ---
 name: ecommerce-schema-recommendation
 parent_skill: test-audit-technical-seo
+version: "1.0.2"
 inputs:
   required:
   - key: scope
@@ -238,6 +239,30 @@ Returns schema recommendations per page type with:
 - JSON-LD template snippets with placeholder tokens
 - Required vs conditional property checklist for Product schema
 - Notes on e-commerce model-specific variations
+- One machine plan block (below)
+
+## Machine Plan
+
+End schema-recommendations.md with exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
+
+Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
+
+```json
+{
+  "plan_format": "schema-plan/v1",
+  "scope": "ecommerce",
+  "producer_revision": "ecommerce-schema-recommendation@<this file's frontmatter version>",
+  "tokens": ["site-url", "business-name", "..."],
+  "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
+  "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
+}
+```
+
+- `scope`: `"ecommerce"`.
+- `producer_revision`: `ecommerce-schema-recommendation@` + the `version` in this file's frontmatter.
+- `tokens`: canonical name of every substitution token the plan uses (`[Home_URL]`/`[site-url]` → `home-url`/`site-url`, `[product_name]` → `product-name`, `[Current_URL]` → `current-url`).
+- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim per the section 3 mapping — bracket tokens and the section 2 `@id` convention kept (`[site-url]#organization`, the page's `#webpage`/`#breadcrumb`/`#product`/`#offer`/`#rating`/`#itemlist` patterns, `[site-url]#website` on HOME only), Organization on every page (full on HOME, compact elsewhere) plus the page type's primary schema and BreadcrumbList (FUNCTIONAL pages are WebPage + BreadcrumbList only, matching their noindex guidance). Product's graph follows the section 4 required set (name, description, image, sku, brand, offers with price/priceCurrency/availability); conditional entities/properties (aggregateRating, review, gtin/mpn) appear only when the page meets the documented condition. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
+- `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `current-url`, `product-name`, `sku`), set them under that route's `tokens`.
 
 ## Validation
 
@@ -250,3 +275,4 @@ Returns schema recommendations per page type with:
 - [ ] Organization schema on every page (full on HOME, compact on inner pages)
 - [ ] FUNCTIONAL pages marked as noindex with no rich schema except BreadcrumbList
 - [ ] E-commerce model nuances applied correctly (D2C vs marketplace vs hybrid)
+- [ ] Exactly one `<!-- schema-plan:v1 -->` + fenced json block at the end; `scope` is `ecommerce`; every page-inventory route binds a declared template; plan requirements mirror the mapping table, nothing extra

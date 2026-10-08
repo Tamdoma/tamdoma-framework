@@ -129,7 +129,7 @@
       "blocking": true,
       "script": "scripts/verify-schema-conformance.js",
       "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies bound schema-recommendations builds emit one Schema.org @graph JSON-LD block per indexable route, with same-page @id resolution, no residual producer tokens, and scope-specific fixture coverage for local, national, and e-commerce entity sets.",
+      "description": "Verifies every route the bound schema-recommendations plan binds — including noindex routes the plan declares — carries the planned entities, @id patterns, and relationships with same-page @id resolution and no residual declared tokens; JSON-LD packaging counts (double ld+json, unbound @graph blocks) are SCHEMA_REVIEW findings that do not block.",
       "timeout_ms": 15000
     },
     {

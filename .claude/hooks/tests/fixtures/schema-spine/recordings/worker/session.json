@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "sonnet",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"dev-assemble-batch\" and args \"/.spec/workspaces/schema-spine/orchestrator/handoffs/schema-spine-assembly-r1-b1.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "d45b433e-58e2-46ca-bcea-819277bd2a27",
+  "dispatches": [
+    {
+      "session_id": "d45b433e-58e2-46ca-bcea-819277bd2a27",
+      "skill": "dev-assemble-batch",
+      "handoff_path": "/.spec/workspaces/schema-spine/orchestrator/handoffs/schema-spine-assembly-r1-b1.json",
+      "tool_use_id": "toolu_018LGfyoABKBT6LM2aErxVyD",
+      "agent_id": "a6aa9bf4bf9e81352",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/d45b433e-58e2-46ca-bcea-819277bd2a27/subagents/agent-a6aa9bf4bf9e81352.jsonl",
+      "dispatched_at": "2026-10-08T08:17:12.723Z",
+      "stopped_at": "2026-10-08T08:18:12.848Z"
+    }
+  ]
+}

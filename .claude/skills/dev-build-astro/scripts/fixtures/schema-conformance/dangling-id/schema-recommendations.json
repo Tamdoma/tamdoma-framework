@@ -1,6 +1,0 @@
-{
-  "scope": "local",
-  "pageTypes": {
-    "SERVICE": ["Plumber", "Service"]
-  }
-}

@@ -2,7 +2,7 @@
 created: [YYYY-MM-DD]
 skill: test-audit-technical-seo
 mode: planning
-version: 2.0.0
+version: 2.2.1
 project: [Project Name]
 business_type: [PLB|SAB|B2B|B2C|D2C|marketplace]
 business_schema_type: [Specific Schema.org type]
@@ -63,8 +63,8 @@ Google processes structured data page-by-page; cross-page `@id` references are d
         {
           "@type": "OpeningHoursSpecification",
           "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-          "opens": "[HH:MM]",
-          "closes": "[HH:MM]"
+          "opens": "[Opens]",
+          "closes": "[Closes]"
         }
       ],
       "sameAs": [
@@ -397,6 +397,26 @@ Google processes structured data page-by-page; cross-page `@id` references are d
 
 ---
 
+## Machine Plan
+
+This artifact ends with exactly one marked machine plan block, placed after the prose. The block between the marker and its closing fence is the only machine-read region of this document; prose and the fenced examples above are human documentation only.
+
+<!-- schema-plan:v1 -->
+```json
+{
+  "plan_format": "schema-plan/v1",
+  "scope": "local|national|ecommerce",
+  "producer_revision": "<subroutine>@<version>",
+  "tokens": ["site-url", "business-name", "..."],
+  "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
+  "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
+}
+```
+
+Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every route in the IA page inventory to a template name, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`). Properties that take different values use different tokens: opening-hours `opens` is `[Opens]` and `closes` is `[Closes]`, never one shared token.
+
+---
+
 ## LocalBusiness Subtypes
 
 Choose the most specific subtype for `@type`. See the **Canonical LocalBusiness Subtypes Reference** in `libraries/schema-structured-data-guide.md` for the full categorized list.
@@ -408,12 +428,13 @@ Full list: https://schema.org/LocalBusiness
 ## Implementation Notes
 
 1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`. Google processes pages independently and cannot resolve cross-page `@id` references.
-2. **Consistent @id:** The organization `@id` is always `[site-url]#organization` on every page (`[site-url]` = `[Home_URL]` = the homepage base URL). Never change the `@id` per page — this causes entity fragmentation.
-3. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
-4. **Entity ordering:** Define the referenced entity (organization) first in the `@graph` array, then the referencing entity (Service, WebPage, etc.).
-5. **Compact vs Full:** Only the homepage needs the full organization schema (with openingHours, sameAs, priceRange, logo, email, description); other pages use the compact version (name, url, telephone, address, geo).
-6. **BreadcrumbList:** Include in the same `@graph` array for consistency.
-7. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test before deployment.
+2. **Machine plan:** Fill the `## Machine Plan` block — it is the only machine-read region; its `templates.<NAME>.graph` is the authoritative entity array downstream tooling emits for routes bound to that template.
+3. **Consistent @id:** The organization `@id` is always `[site-url]#organization` on every page (`[site-url]` = `[Home_URL]` = the homepage base URL). Never change the `@id` per page — this causes entity fragmentation.
+4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
+5. **Entity ordering:** Define the referenced entity (organization) first in the `@graph` array, then the referencing entity (Service, WebPage, etc.).
+6. **Compact vs Full:** Only the homepage needs the full organization schema (with openingHours, sameAs, priceRange, logo, email, description); other pages use the compact version (name, url, telephone, address, geo).
+7. **BreadcrumbList:** Include in the same `@graph` array for consistency.
+8. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test before deployment.
 
 ---
 

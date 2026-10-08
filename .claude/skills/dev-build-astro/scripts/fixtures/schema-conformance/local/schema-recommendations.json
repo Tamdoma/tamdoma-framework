@@ -1,8 +1,0 @@
-{
-  "scope": "local",
-  "pageTypes": {
-    "HOME": ["Plumber", "WebPage", "BreadcrumbList"],
-    "SERVICE": ["Plumber", "Service"],
-    "LOCATION": ["Plumber", "WebPage"]
-  }
-}
