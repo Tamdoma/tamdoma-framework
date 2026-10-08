@@ -560,8 +560,23 @@ function main() {
         .filter((finding) => finding.rule === 'broken-relation')
         .map((finding) => finding.target));
       for (const finding of sectionFindings) {
-        if (finding.rule === 'unbound-unit') continue;
+        if (finding.rule === 'unbound-unit' || finding.rule === 'props-misfit') continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
+      }
+      const valueBinding = {
+        ...binding,
+        props: Object.fromEntries(Object.entries(pageData[entry.cons] || {})
+          .filter(([key]) => !STRUCTURAL_SKIP.has(key))
+          .map(([key, value]) => [key, { literal: value }])),
+      };
+      for (const finding of checkBinding(valueBinding, inventory, entry.componentProps, pageArg, {
+        producer: PRODUCER,
+        authority: entry.authority,
+        assetRoot: args['asset-root'],
+      })) {
+        if (finding.rule === 'props-misfit') {
+          report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
+        }
       }
       const mySources = entry.normalized.kind === 'writer' ? entry.normalized.sources : [];
       for (const gap of auditCoverage(mySources, unitsById, direct, siblingDirect, brokenTargets)) {
