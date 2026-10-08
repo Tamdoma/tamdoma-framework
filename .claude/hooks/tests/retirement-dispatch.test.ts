@@ -196,3 +196,30 @@ test('retired rows read as retired, never accepted or passed', () => {
   const content = fs.readFileSync(WS_STATE, 'utf8');
   expect(content).not.toMatch(/accepted|passed/);
 });
+
+for (const planLocation of ['in-dir', 'context']) {
+  test('imported selection retires planned designs from the ' + planLocation + ' plan', () => {
+    seedAll();
+    const first = runScript(SELECT_CLI, ['select', 'variant-b.html', '--words', 'take B', '--variants-dir', MOCKUPS_DIR]);
+    expect(first.status).toBe(0);
+    if (planLocation === 'context') {
+      const contextPlan = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'context', 'design', 'fixture-site', 'unit-specs', '_variant-assignments.yaml');
+      fs.mkdirSync(path.dirname(contextPlan), { recursive: true });
+      fs.renameSync(path.join(MOCKUPS_DIR, '_variant-assignments.yaml'), contextPlan);
+    }
+    const outside = path.join(TEMP_ROOT, 'outside');
+    fs.mkdirSync(outside, { recursive: true });
+    fs.writeFileSync(path.join(outside, 'index.html'), '<html><body>operator</body></html>');
+    const imported = runScript(SELECT_CLI, ['import', path.join(outside, 'index.html'), '--source-root', outside, '--words', 'choose imported', '--variants-dir', MOCKUPS_DIR]);
+    expect(imported.status, imported.stderr).toBe(0);
+    const fm = stateFrontmatter();
+    const retired = fm.retired_designs as Array<{ path: string; retired_at: string }>;
+    expect(retired.map((row) => path.basename(row.path)).sort()).toEqual(['variant-a.html', 'variant-b.html', 'variant-c.html']);
+    for (const design of ['variant-a.html', 'variant-b.html']) {
+      const handoff = writeHandoff('import-excluded-' + design + '.json', design);
+      const dispatch = runSkill('test-retired-gate', handoff);
+      expect(dispatch.status, dispatch.stderr).toBe(2);
+      expect(dispatch.stderr).toContain('[tamdoma][BLOCK][retired-dispatch]');
+    }
+  });
+}
