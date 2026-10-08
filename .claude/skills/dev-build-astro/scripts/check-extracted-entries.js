@@ -170,8 +170,8 @@ function stripInline(text) {
   return String(text).replace(MD_INLINE, (m, alt, _u, label) => (alt !== undefined ? alt : label));
 }
 
-function shortExact(a, b) {
-  return Math.min(a.length, b.length) < 4 ? a === b : (a.includes(b) || b.includes(a));
+function sourceFitsValue(source, value) {
+  return Math.min(source.length, value.length) < 4 ? source === value : value.includes(source);
 }
 
 function collectValues(node, key, group, out) {
@@ -273,7 +273,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   const fits = (unit, text) => {
     const candidates = textsOf(unit);
     return candidates.exact.some((candidate) => candidate === text) ||
-      candidates.fuzzy.some((candidate) => shortExact(candidate, text));
+      candidates.fuzzy.some((candidate) => sourceFitsValue(candidate, text));
   };
 
   // One value claims every unit it fits: content present in the entry is
@@ -308,10 +308,10 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     if (unit.kind !== 'link' || matched.has(unit.id)) continue;
     const label = norm(unit.text || '');
     const href = norm(unit.href || '');
-    const labelHit = [...valueTexts].some((text) => shortExact(text, label));
+    const labelHit = [...valueTexts].some((text) => sourceFitsValue(label, text));
     const hrefHit = valueTexts.has(href);
     if (labelHit && hrefHit) {
-      const owner = values.find((item) => shortExact(item.text, label));
+      const owner = values.find((item) => sourceFitsValue(label, item.text));
       matched.set(unit.id, { key: owner ? owner.key : '', group: '' });
     }
   }
