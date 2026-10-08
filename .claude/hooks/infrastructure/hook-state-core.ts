@@ -125,6 +125,7 @@ export interface GateRun {
   gateId: string;
   phase: string;
   at: number;
+  artifacts: Record<string, string>;
 }
 
 export function gateRunKey(skill: string, gateId: string, phase: string): string {
@@ -146,6 +147,12 @@ export type TriageProblemKind = 'leftover' | 'checker' | 'unknown' | 'hard-break
 export type TriageRecommendation = 'fix' | 'harmless';
 export type TriageAnswer = 'good enough' | 'fix';
 
+export interface TriageBindings {
+  artifacts: Record<string, string>;
+  manifest?: { path: string; sha: string };
+  attempt?: { path: string | null; id: string; inputs_sha: string };
+}
+
 export interface TriageProblem {
   problem_id: string;
   kind: TriageProblemKind;
@@ -153,6 +160,8 @@ export interface TriageProblem {
   obligation: string;
   phase: string;
   skill?: string;
+  dispatch?: string | null;
+  bindings?: TriageBindings;
   effect: string;
   recommendation: TriageRecommendation;
   evidence: string;
@@ -209,6 +218,7 @@ export function hardBreakProblem(
     problem_id: triageProblemId('hard-break', location, fact.category, factKey),
     kind: 'hard-break',
     location,
+    dispatch: fact.dispatch,
     obligation: fact.category,
     phase: fact.phase,
     effect: `${fact.category} blocks the step; it must be resolved and is never acceptable`,

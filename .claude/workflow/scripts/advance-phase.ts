@@ -30,7 +30,8 @@ import type {
   SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
-import { normalizeRepoRelative, repoRoot, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { createHash } from 'node:crypto';
+import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { readRetiredPathSet } from '../../skills/_shared/scripts/active-set';
 import {
@@ -389,6 +390,21 @@ function isStaleLeftover(state: HookStateData, location: string, superseded: Set
     && !superseded.has(key));
 }
 
+// Every recorded run artifact must still match live bytes: a run counts only
+// against the revision it executed on.
+function runArtifactsCurrent(artifacts: Record<string, string>): boolean {
+  for (const [declared, sha] of Object.entries(artifacts)) {
+    try {
+      const abs = resolveDeclaredArtifact(declared);
+      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
+      if (createHash('sha256').update(fs.readFileSync(abs)).digest('hex') !== sha) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Required gates for the phase skill that never ran in this entry. Blocking
 // gates with no binding or a matching phases/phase binding count; routes-
 // bound gates are enforced at completion time by the runner's fail-closed
@@ -415,7 +431,7 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
       }
       if (typeof gate.id !== 'string') continue;
       const run = state.gate_runs?.[`${skillName.toLowerCase()}::${gate.id}::${from}`];
-      if (!run || run.at <= enteredAt) missing.push(gate.id);
+      if (!run || run.at <= enteredAt || !runArtifactsCurrent(run.artifacts ?? {})) missing.push(gate.id);
     }
     return missing;
   } catch {

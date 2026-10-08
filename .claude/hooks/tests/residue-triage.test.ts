@@ -13,6 +13,7 @@ import * as path from 'path';
 import { afterAll, test as runTest, expect } from 'bun:test';
 import {
   buildTriageProblems,
+  canonicalJson,
   readTriageProblems,
   recordAnswer,
   recordHardBreak,
@@ -188,4 +189,63 @@ test('residueDisposition tracks accepted, fix, open, void and hard-break', () =>
   const hard = readTriageProblems().find((problem) => problem.kind === 'hard-break')!;
   expect(residueDisposition(readHookState(), hard.problem_id).status).toBe('hard-break');
   expect(residueDisposition(readHookState(), 'no-such-problem').status).toBe('open');
+});
+
+test('bindings void on changed unit artifact, manifest and attempt inputs', () => {
+  const unit = seedArtifact('.temp/residue-triage-tests/unit.md', 'u1');
+  const manifest = seedArtifact('.temp/residue-triage-tests/manifest.yaml', 'units: [u]');
+  const handoffAbs = path.join(process.cwd(), '.temp/residue-triage-tests/h.json');
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  tmpRoots.push(handoffAbs);
+  const problems = buildTriageProblems(
+    { leftovers: [{ location: 'w/u.md', obligation: 'unit-u', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: 'opaque-1' }], gateFindings: [], unrunChecks: [], hardBreaks: [] },
+    { phase: 'build' }
+  );
+  problems[0].bindings = {
+    artifacts: { [unit.rel]: unit.revision },
+    manifest: { path: manifest.rel, sha: manifest.revision },
+    attempt: { path: '.temp/residue-triage-tests/h.json', id: 'h1', inputs_sha: canonicalJson({ a: 1 }) }
+  };
+  saveTriageProblems(problems);
+  recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+
+  fs.writeFileSync(path.join(process.cwd(), unit.rel), 'u2');
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  fs.writeFileSync(path.join(process.cwd(), unit.rel), 'u1');
+
+  fs.writeFileSync(path.join(process.cwd(), manifest.rel), 'units: [u, v]');
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  fs.writeFileSync(path.join(process.cwd(), manifest.rel), 'units: [u]');
+
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h2', inputs: { a: 1 } }));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+});
+
+test('bindings skip missing manifest and attempt files but void on missing artifact', () => {
+  const unit = seedArtifact('.temp/residue-triage-tests/unit-gone.md', 'u1');
+  const problems = buildTriageProblems(
+    { leftovers: [{ location: 'w/u.md', obligation: 'unit-u', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: 'opaque-2' }], gateFindings: [], unrunChecks: [], hardBreaks: [] },
+    { phase: 'build' }
+  );
+  problems[0].bindings = {
+    artifacts: { [unit.rel]: unit.revision },
+    manifest: { path: '.temp/residue-triage-tests/no-manifest.yaml', sha: 'x' },
+    attempt: { path: '.temp/residue-triage-tests/no-handoff.json', id: 'h9', inputs_sha: 'y' }
+  };
+  saveTriageProblems(problems);
+  recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+
+  fs.rmSync(path.join(process.cwd(), unit.rel));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+});
+
+test('canonicalJson is stable under key order', () => {
+  expect(canonicalJson({ b: 1, a: { d: 4, c: 3 } })).toBe(canonicalJson({ a: { c: 3, d: 4 }, b: 1 }));
+  expect(canonicalJson({ a: 1 })).not.toBe(canonicalJson({ a: 2 }));
 });

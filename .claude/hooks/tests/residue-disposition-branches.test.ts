@@ -191,6 +191,18 @@ describe('close branch', () => {
     expect(closeRefusals(ENTERED_AT)).toEqual([]);
   });
 
+  test('gate run against changed bytes does not cover the close', () => {
+    const rel = 'triage-cover/unit.txt';
+    const abs = path.join(project.root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, 'v1');
+    const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 10, { [rel]: sha });
+    expect(closeRefusals(ENTERED_AT)).toEqual([]);
+    fs.writeFileSync(abs, 'v2');
+    expect(closeRefusals(ENTERED_AT).join(';')).toContain('g-run');
+  });
+
   test('effort break refuses while live; execution break skips once superseded', () => {
     setEffortFailure('d1', { skill: SKILL, phase: PHASE, handoff_path: null, status: 'mismatch', record_id: 'r1' });
     recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 10);

@@ -19,7 +19,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { createRequire } from 'module';
-import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
+import { normalizeRepoRelative, resolveDeclaredArtifact, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { SkillInfo } from '../infrastructure/skill-registry';
@@ -57,7 +57,8 @@ import {
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
-import { buildTriageProblems, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, canonicalJson, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import type { TriageBindings } from '../infrastructure/residue-triage';
 import type { LogFacts } from '../infrastructure/log-facts';
 import type {
   EffortEvidenceRecord,
@@ -77,8 +78,9 @@ import type { ParsedHandoff } from '../types';
 // the hooks tsconfig's checked set; a static import would pull that module's
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
-const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as {
+const { evaluateAttempt, readOutcomes } = require('../../skills/_shared/scripts/unit-outcomes') as {
   evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
+  readOutcomes: (manifestDir: string) => { requests: Record<string, { units: Record<string, { artifact_revision?: Record<string, string> }> }> };
 };
 
 // Untyped require: active-set sits under skills/_shared/scripts, outside the
@@ -236,7 +238,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
           ? 'residue coverage in log: ' + logPath
           : null;
       try {
-        recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode');
+        recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, handoff, handoffPath: argsPath });
       } catch (error) {
         emit('WARN', 'triage-record', `Leftover triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
@@ -249,7 +251,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   }
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
   const verificationGatesFailed = logFailureEvidence === null && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
-    ? withSignalOrigin(originCtx, () => runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', openedAt))
+    ? withSignalOrigin(originCtx, () => runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', openedAt, { dispatchKey: dispatch?.window_key ?? null, handoffPath: argsPath }))
     : false;
   const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
@@ -325,13 +327,139 @@ function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: st
   recordDispatchFailure(dispatch.window_key, evidence, Date.now(), hardBreak);
 }
 
+// Handoff unit ids, mirroring advance-phase handoffUnitIds (work.items,
+// top-level unit_id, inputs.unit_id fallbacks).
+function handoffUnitIdsLocal(handoff: ParsedHandoff | null): string[] {
+  if (handoff === null) return [];
+  const work = handoff.work;
+  if (work && typeof work === 'object' && !Array.isArray(work)) {
+    const items = (work as Record<string, unknown>).items;
+    if (Array.isArray(items)) {
+      const ids = items.flatMap((item): string[] => {
+        const unitId = item && typeof item === 'object'
+          ? (item as Record<string, unknown>).unit_id
+          : undefined;
+        return typeof unitId === 'string' && unitId !== '' ? [unitId] : [];
+      });
+      if (ids.length > 0) return ids;
+    }
+  }
+  if (typeof handoff.unit_id === 'string' && handoff.unit_id !== '') return [handoff.unit_id];
+  const inputUnit = handoff.inputs?.unit_id;
+  return typeof inputUnit === 'string' && inputUnit !== '' ? [inputUnit] : [];
+}
+
+// Declared unit artifact paths from the outcomes store (authoritative keys)
+// plus the handoff's own item outputs, per unit. Best-effort: unreadable
+// stores contribute nothing.
+function unitArtifactPaths(handoff: ParsedHandoff | null): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  if (handoff === null) return out;
+  const units = handoffUnitIdsLocal(handoff);
+  const manifestPath = typeof handoff.inputs?.manifest_path === 'string' ? handoff.inputs.manifest_path : null;
+  if (manifestPath !== null) {
+    try {
+      const store = readOutcomes(path.dirname(resolveRepoPathField(manifestPath)));
+      for (const request of Object.values(store.requests)) {
+        for (const unitId of units) {
+          const revision = request.units[unitId]?.artifact_revision;
+          if (revision !== undefined) {
+            out.set(unitId, [...(out.get(unitId) ?? []), ...Object.keys(revision)]);
+          }
+        }
+      }
+    } catch {
+      // Unreadable store: item outputs below still bind.
+    }
+  }
+  const work = handoff.work;
+  const items = work && typeof work === 'object' && !Array.isArray(work)
+    ? (work as Record<string, unknown>).items
+    : undefined;
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      const record = item as Record<string, unknown>;
+      if (typeof record.unit_id !== 'string' || record.unit_id === '') continue;
+      const extra = [record.output_path, record.path].filter((value): value is string => typeof value === 'string' && value !== '');
+      if (extra.length > 0) out.set(record.unit_id, [...(out.get(record.unit_id) ?? []), ...extra]);
+    }
+  }
+  return out;
+}
+
+function hashArtifacts(paths: string[]): Record<string, string> {
+  const hashed: Record<string, string> = {};
+  for (const declared of [...new Set(paths)].sort()) {
+    try {
+      const abs = resolveDeclaredArtifact(declared);
+      if (abs !== '' && fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+        hashed[declared] = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+      }
+    } catch {
+      // Unreadable artifact: omitted, never trusted.
+    }
+  }
+  return hashed;
+}
+
+// Shared record-time context for triage problems and gate runs: dispatch
+// linkage plus artifact/request/attempt bindings. Identity (problem ids,
+// finding keys) never depends on these bindings.
+export interface ProblemRecordContext {
+  dispatchKey: string | null;
+  units: string[];
+  artifacts: Record<string, string>;
+  perUnitArtifacts: Map<string, Record<string, string>>;
+  manifest?: { path: string; sha: string };
+  attempt?: { path: string | null; id: string; inputs_sha: string };
+}
+
+export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath: string | null, dispatchKey: string | null): ProblemRecordContext {
+  const units = handoffUnitIdsLocal(handoff);
+  const perUnit = unitArtifactPaths(handoff);
+  const perUnitArtifacts = new Map<string, Record<string, string>>();
+  for (const [unitId, paths] of perUnit) perUnitArtifacts.set(unitId, hashArtifacts(paths));
+  const artifacts: Record<string, string> = {};
+  for (const hashed of perUnitArtifacts.values()) Object.assign(artifacts, hashed);
+  const ctx: ProblemRecordContext = { dispatchKey, units, artifacts, perUnitArtifacts };
+  const manifestPath = typeof handoff?.inputs?.manifest_path === 'string' ? handoff.inputs.manifest_path : null;
+  if (manifestPath !== null) {
+    try {
+      const abs = resolveRepoPathField(manifestPath);
+      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+        ctx.manifest = { path: normalizeRepoRelative(manifestPath), sha: crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex') };
+      }
+    } catch {
+      // Unreadable manifest: attempt bindings still apply.
+    }
+  }
+  if (handoff !== null) {
+    ctx.attempt = {
+      path: handoffPath === null ? null : normalizeRepoRelative(handoffPath),
+      id: typeof handoff.id === 'string' ? handoff.id : '',
+      inputs_sha: crypto.createHash('sha256').update(canonicalJson(handoff.inputs ?? null)).digest('hex')
+    };
+  }
+  return ctx;
+}
+
+function bindingsFor(ctx: ProblemRecordContext | null, artifacts: Record<string, string>): TriageBindings | undefined {
+  if (ctx === null) return undefined;
+  if (ctx.attempt === undefined && ctx.manifest === undefined && Object.keys(artifacts).length === 0) return undefined;
+  const bindings: TriageBindings = { artifacts };
+  if (ctx.manifest !== undefined) bindings.manifest = ctx.manifest;
+  if (ctx.attempt !== undefined) bindings.attempt = ctx.attempt;
+  return bindings;
+}
+
 /**
  * Persist leftover triage problems from a successfully read log: one per
  * residue obligation plus one per unit carrying findings. Logs are the
  * evidence, so the log bytes are the evidence revision. Never claims
  * harmlessness: worker prose is the problem statement, not proof.
  */
-export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string): void {
+export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; handoff: ParsedHandoff | null; handoffPath: string | null }): void {
   let evidenceRevision: string;
   try {
     evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(logPath))).digest('hex');
@@ -360,7 +488,17 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
     clearLogLeftovers(logPath);
     return;
   }
-  saveTriageProblems(buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase }));
+  const ctx = extra === undefined ? null : problemRecordContext(extra.handoff, extra.handoffPath, extra.dispatchKey);
+  const problems = buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase });
+  if (ctx !== null) {
+    for (const problem of problems) {
+      problem.dispatch = ctx.dispatchKey;
+      const unitArtifacts = ctx.perUnitArtifacts.get(problem.obligation);
+      const bindings = bindingsFor(ctx, unitArtifacts ?? {});
+      if (bindings !== undefined) problem.bindings = bindings;
+    }
+  }
+  saveTriageProblems(problems);
 }
 
 const RUNNER_ERROR_GATE_ID = 'runner-error';
@@ -792,11 +930,11 @@ function resolveDispatchRoute(
   return { route: null, reason: 'handoff carries no blueprint or route' };
 }
 
-function failGate(skillName: string, gateId: string, script: string, phase: string, output: string): true {
+function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null): true {
   const finding_id = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
   setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired });
   try {
-    saveTriageProblems(buildTriageProblems({
+    const problems = buildTriageProblems({
       leftovers: [],
       gateFindings: [{
         gateId,
@@ -811,7 +949,13 @@ function failGate(skillName: string, gateId: string, script: string, phase: stri
       }],
       unrunChecks: [],
       hardBreaks: []
-    }, { phase }));
+    }, { phase });
+    if (ctx !== null) {
+      problems[0].dispatch = ctx.dispatchKey;
+      const bindings = bindingsFor(ctx, ctx.artifacts);
+      if (bindings !== undefined) problems[0].bindings = bindings;
+    }
+    saveTriageProblems(problems);
   } catch (error) {
     emit('WARN', 'triage-record', `Checker triage record failed: ${(error as Error).message}`, { skill: skillName });
   }
@@ -823,8 +967,10 @@ function runVerificationGates(
   skillName: string,
   handoff: ParsedHandoff | null,
   currentPhase: string,
-  openedAt: number | null
+  openedAt: number | null,
+  recordCtx?: { dispatchKey: string | null; handoffPath: string | null }
 ): boolean {
+  const problemCtx = problemRecordContext(handoff, recordCtx?.handoffPath ?? null, recordCtx?.dispatchKey ?? null);
   try {
     const skillDir = path.dirname(skill.path);
     const gatesFile = path.join(skillDir, 'verification-gates.json');
@@ -835,7 +981,7 @@ function runVerificationGates(
     try {
       gatesConfig = JSON.parse(fs.readFileSync(gatesFile, 'utf8'));
     } catch (parseError) {
-      failGate(skillName, 'parse-error', gatesFile, currentPhase, `Failed to parse verification-gates.json: ${(parseError as Error).message}`);
+      failGate(skillName, 'parse-error', gatesFile, currentPhase, `Failed to parse verification-gates.json: ${(parseError as Error).message}`, problemCtx);
       emit('WARN', 'verification-gate-parse-error', `Could not parse ${gatesFile}`, { skill: skillName });
       return true;
     }
@@ -858,7 +1004,7 @@ function runVerificationGates(
           routeGateId,
           typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
           currentPhase,
-          'GATE_BINDING_CONFLICT: gate "' + routeGateId + '" declares a malformed binding; a gate carries exactly one binding key: routes, or the legacy phases/phase'
+          'GATE_BINDING_CONFLICT: gate "' + routeGateId + '" declares a malformed binding; a gate carries exactly one binding key: routes, or the legacy phases/phase', problemCtx
         );
       }
       for (const routeName of gate.routes) {
@@ -869,7 +1015,7 @@ function runVerificationGates(
             routeGateId,
             typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
             currentPhase,
-            'GATE_ROUTE_UNDECLARED: gate "' + routeGateId + '" binds route "' + String(routeName) + '" which is not a key of ' + skillName + ' routes:'
+            'GATE_ROUTE_UNDECLARED: gate "' + routeGateId + '" binds route "' + String(routeName) + '" which is not a key of ' + skillName + ' routes:', problemCtx
           );
         }
       }
@@ -885,7 +1031,7 @@ function runVerificationGates(
           routeBoundGates.length === 1 && typeof routeBoundGates[0].id === 'string' ? routeBoundGates[0].id : 'route-unresolved',
           'verification-gates.json',
           currentPhase,
-          'GATE_ROUTE_UNRESOLVED: skill ' + skillName + ' gates [' + named + '] are route-bound and the completion resolved no route: ' + resolved.reason
+          'GATE_ROUTE_UNRESOLVED: skill ' + skillName + ' gates [' + named + '] are route-bound and the completion resolved no route: ' + resolved.reason, problemCtx
         );
       }
       dispatchRoute = resolved;
@@ -920,7 +1066,7 @@ function runVerificationGates(
           typeof gate.id === 'string' ? gate.id : 'invalid-type',
           typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
           currentPhase,
-          `Unsupported gate type "${gateType}" in verification-gates.json`
+          `Unsupported gate type "${gateType}" in verification-gates.json`, problemCtx
         );
         failed = true;
         continue;
@@ -956,7 +1102,7 @@ function runVerificationGates(
               currentPhase,
               bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
                 ? bound.code + ': evidence gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
-                : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" has no bound value'
+                : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" has no bound value', problemCtx
             );
             failed = true;
             continue;
@@ -978,7 +1124,7 @@ function runVerificationGates(
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
-            `Evidence gate "${String(gate.id || 'unknown')}" missing evidence.path and no handoff.outputs.log_path available`
+            `Evidence gate "${String(gate.id || 'unknown')}" missing evidence.path and no handoff.outputs.log_path available`, problemCtx
           );
           failed = true;
           continue;
@@ -997,7 +1143,7 @@ function runVerificationGates(
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
-            `Evidence file not found: ${sourcePath}`
+            `Evidence file not found: ${sourcePath}`, problemCtx
           );
           failed = true;
           continue;
@@ -1018,7 +1164,7 @@ function runVerificationGates(
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
-            `Could not read evidence file: ${(error as Error).message}`
+            `Could not read evidence file: ${(error as Error).message}`, problemCtx
           );
           failed = true;
           continue;
@@ -1059,14 +1205,14 @@ function runVerificationGates(
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
-            output
+            output, problemCtx
           );
-          if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
+          if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts);
           failed = true;
           continue;
         }
 
-        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
+        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts);
         if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
           emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
             gateId: gate.id,
@@ -1091,7 +1237,7 @@ function runVerificationGates(
           typeof gate.id === 'string' ? gate.id : 'unknown',
           typeof gate.script === 'string' ? gate.script : '',
           currentPhase,
-          `Gate script not found: ${scriptPath}`
+          `Gate script not found: ${scriptPath}`, problemCtx
         );
         failed = true;
         continue;
@@ -1111,7 +1257,7 @@ function runVerificationGates(
             currentPhase,
             bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
               ? bound.code + ': gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
-              : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" has no bound value'
+              : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" has no bound value', problemCtx
           );
           failed = true;
           continue gateLoop;
@@ -1138,14 +1284,14 @@ function runVerificationGates(
           typeof gate.id === 'string' ? gate.id : 'unknown',
           typeof gate.script === 'string' ? gate.script : '',
           currentPhase,
-          output
+          output, problemCtx
         );
-        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
+        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts);
         failed = true;
         continue;
       }
 
-      if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase);
+      if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts);
       if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
         emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
           gateId: gate.id,

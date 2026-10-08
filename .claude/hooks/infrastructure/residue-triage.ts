@@ -16,11 +16,12 @@ import type {
   HookStateData,
   ResidueAcceptance,
   TriageAnswer,
+  TriageBindings,
   TriageProblem,
   TriageProblemKind,
   TriageRecommendation
 } from './hook-state-core';
-import { resolveRepoPathField } from './paths';
+import { resolveDeclaredArtifact, resolveRepoPathField } from './paths';
 import { readEffectivePhaseSnapshot } from './phase-actor';
 
 export type {
@@ -33,6 +34,8 @@ export type {
 };
 
 export { checkerProblemId, effortProblemId, haltProblemId, triageProblemId };
+
+export type { TriageBindings };
 
 export type DispositionStatus = 'accepted' | 'fix' | 'open' | 'void' | 'hard-break';
 
@@ -274,6 +277,64 @@ function artifactCurrent(problem: TriageProblem): boolean {
   return /^[0-9a-f]{64}$/i.test(problem.evidence_revision) ? false : true;
 }
 
+/** Stable stringify with sorted object keys for revision hashing. */
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`);
+  return `{${entries.join(',')}}`;
+}
+
+function fileSha(absolute: string): string | null {
+  try {
+    return fs.existsSync(absolute) && fs.statSync(absolute).isFile()
+      ? createHash('sha256').update(fs.readFileSync(absolute)).digest('hex')
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Recheck recorded bindings against live bytes: every bound artifact must
+ * still match (a deleted artifact voids); manifest and attempt bindings
+ * void on mismatch but skip when their files are gone (infra files with
+ * their own lifecycle; never silently treated as current on mismatch).
+ */
+function bindingsCurrent(problem: TriageProblem): boolean {
+  const bindings = problem.bindings;
+  if (bindings === undefined) return true;
+  for (const [declared, sha] of Object.entries(bindings.artifacts)) {
+    const resolved = resolveDeclaredArtifact(declared);
+    if (resolved === '' || fileSha(resolved) !== sha) return false;
+  }
+  if (bindings.manifest !== undefined) {
+    try {
+      const abs = resolveRepoPathField(bindings.manifest.path);
+      if (fs.existsSync(abs)) {
+        if (fileSha(abs) !== bindings.manifest.sha) return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+  if (bindings.attempt !== undefined && bindings.attempt.path !== null) {
+    let parsed: { id?: unknown; inputs?: unknown };
+    try {
+      const abs = resolveRepoPathField(bindings.attempt.path);
+      if (!fs.existsSync(abs)) return true;
+      parsed = JSON.parse(fs.readFileSync(abs, 'utf8')) as { id?: unknown; inputs?: unknown };
+    } catch {
+      return true;
+    }
+    if (parsed.id !== bindings.attempt.id) return false;
+    if (canonicalJson(parsed.inputs ?? null) !== bindings.attempt.inputs_sha) return false;
+  }
+  return true;
+}
+
 /**
  * The one disposition read by close, Skill admission and effort
  * reconciliation. Readers that know the current phase entry pass it for the
@@ -295,6 +356,9 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
       return { status: 'void', current: false };
     }
     if (!artifactCurrent(problem)) {
+      return { status: 'void', current: false };
+    }
+    if (!bindingsCurrent(problem)) {
       return { status: 'void', current: false };
     }
     return { status: 'accepted', current: true };

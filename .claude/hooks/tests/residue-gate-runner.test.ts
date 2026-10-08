@@ -21,7 +21,8 @@ import {
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { completeDispatch, recordLeftoverProblems, recordRunnerUnknown } from '../posttool/skill-completion';
-import { readTriageProblems } from '../infrastructure/residue-triage';
+import { readTriageProblems, recordAnswer, residueDisposition } from '../infrastructure/residue-triage';
+import { readHookState } from '../infrastructure/hook-state';
 import type { ParsedHandoff } from '../types';
 
 const SKILL = 'test-residue-runner';
@@ -105,14 +106,46 @@ function seedDispatch(label: string): SkillDispatch {
   return dispatch;
 }
 
-function directHandoff(logPath: string): ParsedHandoff {
+function directHandoff(logPath: string, inputs: Record<string, string> = {}): ParsedHandoff {
   return {
     id: 'handoff-residue-direct',
     skill: SKILL,
     mode: 'direct',
-    inputs: {},
+    inputs,
     outputs: { log_path: logPath, deliverable_dir: '.spec/testing/deliv' }
   };
+}
+
+function seedManifestUnit(suffix: string): { manifestRel: string; unitRel: string; unitAbs: string } {
+  const manifestRel = 'triage-bind-' + suffix + '/manifest.yaml';
+  const unitRel = 'triage-bind-' + suffix + '/out/unit.txt';
+  const unitAbs = path.join(project.root, unitRel);
+  fs.mkdirSync(path.dirname(unitAbs), { recursive: true });
+  fs.writeFileSync(unitAbs, 'v1-' + suffix);
+  const manifestAbs = path.join(project.root, manifestRel);
+  fs.mkdirSync(path.dirname(manifestAbs), { recursive: true });
+  fs.writeFileSync(manifestAbs, 'blueprint: b\noutput_dir: triage-bind\nunits:\n  - unit_id: u-bind\n');
+  const store = {
+    schema_version: 1,
+    requests: {
+      'req-1': {
+        phase: 'build',
+        manifest_path: manifestRel,
+        units: {
+          'u-bind': {
+            unit_id: 'u-bind', kind: 'ordinary', disposition: 'complete', request_id: 'req-1',
+            attempt_id: 'a1', artifact_revision: { [unitRel]: '' }, input_revision: 'in-1',
+            evidence: { log_path: null, result: 'done', outputs: [], findings: [] },
+            recorded_at: '2026-10-08T00:00:00.000Z', attempts: []
+          }
+        }
+      }
+    }
+  };
+  const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(unitAbs)).digest('hex');
+  (store.requests['req-1'].units['u-bind'].artifact_revision as Record<string, string>)[unitRel] = sha;
+  fs.writeFileSync(path.join(project.root, 'triage-bind-' + suffix, 'unit-outcomes.json'), JSON.stringify(store));
+  return { manifestRel, unitRel, unitAbs };
 }
 
 beforeAll(() => {
@@ -247,6 +280,49 @@ describe('residue gate runner', () => {
     expect(problems[0].acceptable).toBe(false);
     expect(problems[0].recommendation).toBe('fix');
     expect(problems[0].evidence).toContain('boom');
+  });
+
+  test('checker problem binds unit artifacts; editing one voids acceptance', () => {
+    const seed = seedManifestUnit('checker');
+    writeScript('bind-fail.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'bind-fail', type: 'script', script: 'scripts/bind-fail.ts', blocking: true }]);
+    const dispatch = seedDispatch('bind');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { manifest_path: seed.manifestRel });
+    (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-bind' }] };
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(1);
+    expect(problems[0].dispatch).toBe(dispatch.window_key);
+    expect(Object.keys(problems[0].bindings?.artifacts ?? {})).toContain(seed.unitRel);
+    expect(problems[0].bindings?.attempt?.id).toBe('handoff-residue-direct');
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    fs.writeFileSync(seed.unitAbs, 'v2-changed');
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  });
+
+  test('leftover unit findings bind that unit only', () => {
+    const seed = seedManifestUnit('leftover');
+    writeGates([]);
+    const dispatch = seedDispatch('bind-leftover');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { manifest_path: seed.manifestRel });
+    (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-bind' }] };
+    const logAbs = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    fs.writeFileSync(logAbs, ['---', 'skill: ' + SKILL, 'result: DONE', 'coverage: complete', 'units:', '  - unit_id: u-bind', '    result: done', '    findings:', '      - rough edge', '---', '', '# log', ''].join('\n'));
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'leftover');
+    expect(problems.length).toBe(1);
+    expect(problems[0].obligation).toBe('u-bind');
+    expect(Object.keys(problems[0].bindings?.artifacts ?? {})).toEqual([seed.unitRel]);
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
+    fs.writeFileSync(seed.unitAbs, 'v2-changed');
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
   });
 
   test('recordLeftoverProblems saves residue obligations and unit findings', () => {

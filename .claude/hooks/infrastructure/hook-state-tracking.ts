@@ -771,10 +771,10 @@ export function clearEffortFailure(dispatchId: string): void {
 }
 
 /** Record one gate execution for close coverage. Latest run wins per key. */
-export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now()): void {
+export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now(), artifacts: Record<string, string> = {}): void {
   mutateHookStateStrict((state) => {
     state.gate_runs = state.gate_runs || {};
-    state.gate_runs[gateRunKey(skill, gateId, phase)] = { skill, gateId, phase, at: now };
+    state.gate_runs[gateRunKey(skill, gateId, phase)] = { skill, gateId, phase, at: now, artifacts };
   });
 }
 
