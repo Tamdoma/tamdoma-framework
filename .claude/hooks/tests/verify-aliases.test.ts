@@ -371,9 +371,12 @@ test('framework:verify stays wrapped by the root-state guard over fast plus core
   ).toBe(`${guardCommand} bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core`);
 });
 
-test('framework:verify:core is five lanes with each script reached exactly once', () => {
+test('framework:verify:core is six lanes with each script reached exactly once', () => {
   const laneRoots = directTokens(script(current, 'framework:verify:core'));
-  expect([...new Set(laneRoots)].sort(), 'core direct members').toEqual([...heavyLanes, 'framework:verify:rest'].sort());
+  const restLanes = laneRoots.filter((name) => name.startsWith('framework:verify:rest'));
+  expect([...new Set(laneRoots)].sort(), 'core direct members')
+    .toEqual([...heavyLanes, 'framework:verify:rest-a', 'framework:verify:rest-b'].sort());
+  expect(restLanes.sort(), 'rest lanes').toEqual(['framework:verify:rest-a', 'framework:verify:rest-b']);
 
   const counts = new Map<string, string[]>();
   for (const root of laneRoots) {
@@ -415,11 +418,16 @@ test('parallel no-exit-on-error run names every failing lane script and exits no
 });
 
 test('emdash-kit install, unit and e2e stay in one lane in today order', () => {
-  const restDirect = directTokens(script(current, 'framework:verify:rest'));
+  const laneRoots = directTokens(script(current, 'framework:verify:core'));
+  const restLanes = laneRoots.filter((name) => name.startsWith('framework:verify:rest'));
+  const lanesWith = (member: string): string[] => restLanes.filter((lane) =>
+    directTokens(script(current, lane)).includes(member));
+  expect(lanesWith('test:emdash-kit'), 'lanes holding test:emdash-kit').toHaveLength(1);
+  expect(lanesWith('test:e2e:emdash-kit'), 'lanes holding test:e2e:emdash-kit')
+    .toEqual(lanesWith('test:emdash-kit'));
+  const restDirect = directTokens(script(current, lanesWith('test:emdash-kit')[0]));
   const kitIndex = restDirect.indexOf('test:emdash-kit');
   const e2eIndex = restDirect.indexOf('test:e2e:emdash-kit');
-  expect(kitIndex, 'test:emdash-kit in rest').not.toBe(-1);
-  expect(e2eIndex, 'test:e2e:emdash-kit in rest').not.toBe(-1);
   expect(kitIndex < e2eIndex, 'install/unit before e2e').toBe(true);
 
   const segments = script(current, 'test:emdash-kit').split('&&');
