@@ -21,7 +21,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import { checkChildTier, type SessionRecord, type SkillDispatchRecord, type TranscriptEntry } from './lib/session-trace';
+import { checkChildTier, launchSkillSessionAsync, type SessionRecord, type SkillDispatchRecord, type TranscriptEntry } from './lib/session-trace';
 import { createReplayConsumer, type ReplayConsumer } from './lib/satellite-replay-consumer';
 import {
   advanceChecked,
@@ -32,12 +32,15 @@ import {
   consumerPaths,
   enterBlueprint,
   readPinnedTier,
+  releaseLease,
   repoRel,
   runBatchChunk,
   runBun,
   runGatePhase,
   skillPrompt,
+  watchDispatchCapture,
   type BatchChunkJob,
+  type BatchChunkSeams,
   type ConsumerPaths,
 } from './run-satellite-live-replay';
 import { parseChromeJson, sectionRoots } from '../../skills/_shared/libraries/chrome-copy';
@@ -90,6 +93,15 @@ interface ChromeFile {
   not_found: { heading: string; body: string; return_link: string };
   footer_line: string;
 }
+
+// The forked slot binds its agent_id when the Skill call returns, which is after
+// the whole child run, so the default 120 s dispatch watch is too short here.
+const DISPATCH_BIND_TIMEOUT_MS: number = 900_000;
+const BIND_SEAMS: BatchChunkSeams = {
+  launch: (job) => launchSkillSessionAsync(job.launch),
+  watchDispatch: (_job, watch) => watchDispatchCapture({ ...watch, timeoutMs: DISPATCH_BIND_TIMEOUT_MS }),
+  release: releaseLease,
+};
 
 function fail(message: string): never {
   console.error('[record-satellite-write-stage] ' + message);
@@ -317,7 +329,7 @@ async function record(): Promise<void> {
   advanceOrdinary(consumer.root, 'content-prep', 'content-writing');
   clearPendingLogReads(paths.hookStateFile);
 
-  const sessions: SessionRecord[] = await runBatchChunk(consumer, paths, 'content-writing', jobsFor(consumer, paths));
+  const sessions: SessionRecord[] = await runBatchChunk(consumer, paths, 'content-writing', jobsFor(consumer, paths), BIND_SEAMS);
   const dispatches: SkillDispatchRecord[] = sessions.flatMap((session) => session.dispatches.filter((d) => d.skill === SLOT));
   if (dispatches.length !== sessions.length) fail('expected one ' + SLOT + ' dispatch per session, got ' + dispatches.length + ' for ' + sessions.length + ' sessions');
   log('sessions: ' + sessions.map((s) => s.session_id).join(', '));
@@ -354,5 +366,5 @@ async function record(): Promise<void> {
 }
 
 if (import.meta.main) {
-  record().catch((error: Error) => fail(error.stack ?? error.message));
+  record().catch((error: Error) => fail(error.message + '\n' + (error.stack ?? '')));
 }
