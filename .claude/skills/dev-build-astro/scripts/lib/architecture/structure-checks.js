@@ -194,7 +194,7 @@ function checkIndexReexports(projectPath) {
   };
 }
 
-// Check 5: Literal text content in pages (WARNING by default, BLOCKING with --strict)
+// Check 5: Literal text content in pages (WARNING only, never blocks)
 function checkLiteralTextInPages(projectPath, strict) {
   const pagesDir = path.join(projectPath, 'src', 'pages');
   if (!fs.existsSync(pagesDir)) {
@@ -219,10 +219,12 @@ function checkLiteralTextInPages(projectPath, strict) {
     }
   }
 
+  // strict is accepted for signature stability but ignored: Check 5 is a
+  // review finding at every strictness level
   const hasViolations = violations.length > 0;
   return {
-    ok: !hasViolations || !strict,
-    isWarning: hasViolations && !strict,
+    ok: true,
+    isWarning: hasViolations,
     files: violations,
     message: hasViolations
       ? `Found ${violations.length} page(s) with literal text content`

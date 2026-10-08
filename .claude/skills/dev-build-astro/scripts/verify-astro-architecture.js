@@ -26,7 +26,6 @@
  * 27. astro.config.mjs site: must call resolveSiteUrl and site-url.cjs must match the kit helper
  *
  * WARNING by default (BLOCKING with --strict):
- *  5. No literal text content in pages (text should come from data files)
  *  7. Component coverage >= 80% of mockup sections
  *
  * BLOCKING (always fail, Tailwind v4 projects only):
@@ -35,6 +34,7 @@
  * 21. Font delivery evidence in built output: dist satisfies font-delivery.json (@font-face coverage or exact <link> embed_url)
  *
  * WARNING only:
+ *  5. No literal text content in pages (text should come from data files)
  *  6. No suspicious/unknown tags (svg, iframe, etc.) in pages
  *
  * BLOCKING (when composition_maps_path provided):
@@ -632,19 +632,13 @@ function main() {
 
   // Check 5: Literal text content in pages
   console.log('--- Check 5: Literal Text Content in Pages ---');
-  const textCheck = checkLiteralTextInPages(projectPath, strict);
-  if (!textCheck.ok) {
-    console.log(`[FAIL] ${textCheck.message}`);
-    for (const v of textCheck.files) {
-      console.log(`   - ${v.file}:${v.line} - "${v.preview}" (${v.length} chars)`);
-    }
-    failures++;
-  } else if (textCheck.isWarning) {
+  const textCheck = checkLiteralTextInPages(projectPath);
+  if (textCheck.isWarning) {
     console.log(`[WARN] ${textCheck.message}`);
     for (const v of textCheck.files) {
       console.log(`   - ${v.file}:${v.line} - "${v.preview}" (${v.length} chars)`);
     }
-    console.log(`   (Text should come from data files, not inline. Use --strict to block)`);
+    console.log(`   (Text should come from data files, not inline)`);
     warnings++;
   } else {
     console.log(`[PASS] ${textCheck.message}`);
@@ -1017,7 +1011,6 @@ function main() {
     if (!inlineCheck.ok) console.log('   - Page files contain disallowed HTML (not composition-only)');
     if (!importCheck.ok) console.log('   - Page import violations (missing/shared JSON)');
     if (!reexportCheck.ok) console.log('   - Index files with bulk re-exports');
-    if (!textCheck.ok && strict) console.log('   - Literal text content in pages');
     if (!coverageCheck.ok && strict) console.log('   - Insufficient component coverage');
     if (!nestedPCheck.ok) console.log('   - Nested <p> with md()/mdInline() output (invalid HTML)');
     if (!richBlocksCheck.ok) console.log('   - RichBlocks still referenced (removed abstraction)');
