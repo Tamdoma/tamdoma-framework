@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { itemVisibilityExpr } from '../../kit/scripts/lib/motion-probe.mjs';
@@ -14,7 +15,10 @@ const underBun = (globalThis as { Bun?: unknown }).Bun !== undefined;
 // blepsis probe stage runs against, so the two never drift apart.
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = path.resolve(HERE, '..', 'variant-review-fixtures', 'probe');
-const OUT_FILE = path.resolve(HERE, '.temp', 'motion-probe-playwright-states.json');
+// States land in the runner's out-of-tree scratch dir (merge F5); a direct
+// `playwright test` without the runner gets its own temp dir, printed below.
+const SCRATCH = process.env.MOTION_PROBE_TEMP ?? fs.mkdtempSync(path.join(os.tmpdir(), 'motion-probe-direct-'));
+const OUT_FILE = path.join(SCRATCH, 'motion-probe-playwright-states.json');
 
 type MapItem = { id: string; target?: string; state?: string; unmapped?: boolean; controls?: Array<{ selector: string }> };
 type PageName = 'reveal' | 'accordion' | 'drawer' | 'disconnected';
@@ -67,6 +71,7 @@ async function reach(page: Page, item: MapItem): Promise<void> {
 }
 
 if (!underBun) {
+if (!process.env.MOTION_PROBE_TEMP) console.log('motion-probe: direct run, states at ' + OUT_FILE);
 test.describe.configure({ mode: 'serial' });
 
 test('reveal: data-animate below the fold becomes visible after scroll', async ({ page, browser }) => {

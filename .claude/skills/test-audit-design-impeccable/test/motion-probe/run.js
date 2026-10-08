@@ -1,18 +1,23 @@
 // motion-probe acceptance runner (leaf criterion 9): Playwright asserts the
 // mapped states on the fixture pages, then the real blepsis probe runs over
 // the same bytes, then each mapped item's probe record is compared against
-// the Playwright observations the spec wrote to .temp/.
+// the Playwright observations the spec wrote to the run scratch dir.
 // Exit non-zero on spec failure, probe failure, or any state mismatch.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtureDir = path.resolve(here, '..', 'variant-review-fixtures', 'probe');
 const probeScript = path.resolve(here, '..', '..', 'kit', 'scripts', 'lib', 'motion-probe.mjs');
-const statesFile = path.join(here, '.temp', 'motion-probe-playwright-states.json');
-const probeDir = path.join(here, '.temp', 'probe-records');
+// Scratch lives outside the repo tree in a run-scoped temp dir: the parallel
+// framework gate walks .claude/skills while this runner (re)creates its temp
+// files, and in-tree scratch races that walk with ENOENT (merge F5).
+const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-probe-'));
+const statesFile = path.join(SCRATCH, 'motion-probe-playwright-states.json');
+const probeDir = path.join(SCRATCH, 'probe-records');
 const PAGES = ['reveal', 'accordion', 'drawer', 'disconnected'];
 
 function run(cmd, args, opts = {}) {
@@ -31,6 +36,12 @@ function expectStatus(actual, expected, label, problems) {
   if (actual !== expected) problems.push(label + ': expected ' + expected + ', got ' + actual);
 }
 
+function fail(msg) {
+  console.error(msg);
+  console.error('motion-probe: scratch kept at ' + SCRATCH);
+  process.exit(1);
+}
+
 async function main() {
   let failed = false;
   const problems = [];
@@ -45,19 +56,18 @@ async function main() {
     const inst = await run('bun', ['install'], { cwd: here });
     process.stdout.write(inst.stdout);
     process.stderr.write(inst.stderr);
-    if (inst.code !== 0) { console.error('motion-probe: bun install failed'); process.exit(1); }
+    if (inst.code !== 0) { fs.rmSync(SCRATCH, { recursive: true, force: true }); console.error('motion-probe: bun install failed'); process.exit(1); }
   }
 
-  fs.rmSync(path.join(here, '.temp'), { recursive: true, force: true });
   fs.mkdirSync(probeDir, { recursive: true });
 
   console.log('motion-probe: playwright spec...');
-  const spec = await run('bunx', ['playwright', 'test', '--project=chromium'], { cwd: here });
+  const spec = await run('bunx', ['playwright', 'test', '--project=chromium'],
+    { cwd: here, env: { ...process.env, MOTION_PROBE_TEMP: SCRATCH } });
   process.stdout.write(spec.stdout);
   process.stderr.write(spec.stderr);
   if (spec.code !== 0 || !fs.existsSync(statesFile)) {
-    console.error('motion-probe: playwright spec failed or wrote no states file');
-    process.exit(1);
+    fail('motion-probe: playwright spec failed or wrote no states file');
   }
   const observed = JSON.parse(fs.readFileSync(statesFile, 'utf8'));
 
@@ -72,7 +82,7 @@ async function main() {
       '--out', out], { cwd: here });
     process.stdout.write(r.stdout);
     process.stderr.write(r.stderr);
-    if (r.code !== 0) { console.error('motion-probe: probe failed for ' + page); process.exit(1); }
+    if (r.code !== 0) fail('motion-probe: probe failed for ' + page);
     records[page] = JSON.parse(fs.readFileSync(out, 'utf8'));
   }
 
@@ -107,7 +117,8 @@ async function main() {
     for (const p of problems) console.error('MISMATCH ' + p);
     failed = true;
   }
-  if (failed) { console.error('motion-probe: FAILED'); process.exit(1); }
+  if (failed) fail('motion-probe: FAILED');
+  fs.rmSync(SCRATCH, { recursive: true, force: true });
   console.log('motion-probe: ok — probe records match playwright observations on ' + PAGES.length + ' pages');
 }
 
