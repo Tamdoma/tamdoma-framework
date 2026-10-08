@@ -8,10 +8,10 @@
   "objective": "Assemble the Acme Drains fixture pages into the project source tree.",
   "inputs": {
     "batch_id": 1,
-    "manifest_path": "/.temp/proof-34b/site-review/assembly/manifest.yaml",
-    "batch_assignments_path": "/.temp/proof-34b/site-review/assembly/_batch-assignments.yaml",
-    "output_path": "/.temp/proof-34b/site-review/project/",
-    "project_path": "/.temp/proof-34b/site-review/project"
+    "manifest_path": "/.temp/proof-34b/site-review-unacceptable/assembly/manifest.yaml",
+    "batch_assignments_path": "/.temp/proof-34b/site-review-unacceptable/assembly/_batch-assignments.yaml",
+    "output_path": "/.temp/proof-34b/site-review-unacceptable/project/",
+    "project_path": "/.temp/proof-34b/site-review-unacceptable/project"
   },
   "verified_inputs": [
     "manifest_path",
@@ -20,8 +20,8 @@
     "project_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/proof-34b/site-review/project/",
-    "log_path": "/.temp/proof-34b/site-review/logs/assembly.log.md"
+    "deliverable_dir": "/.temp/proof-34b/site-review-unacceptable/project/",
+    "log_path": "/.temp/proof-34b/site-review-unacceptable/logs/assembly.log.md"
   },
   "work": {
     "batchId": "b1",
@@ -30,26 +30,14 @@
       {
         "unit_id": "index",
         "unit_type": "page",
-        "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/index.yaml",
+        "spec_path": "/.temp/proof-34b/site-review-unacceptable/assembly/unit-specs/index.yaml",
         "path": "src/pages/index.astro"
       },
       {
         "unit_id": "services-drain-clearing",
         "unit_type": "page",
-        "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/services-drain-clearing.yaml",
+        "spec_path": "/.temp/proof-34b/site-review-unacceptable/assembly/unit-specs/services-drain-clearing.yaml",
         "path": "src/pages/services-drain-clearing.astro"
-      },
-      {
-        "unit_id": "thank-you",
-        "unit_type": "page",
-        "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/thank-you.yaml",
-        "path": "src/pages/thank-you.astro"
-      },
-      {
-        "unit_id": "404.html",
-        "unit_type": "page",
-        "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/404.html.yaml",
-        "path": "src/pages/404.astro"
       }
     ]
   },

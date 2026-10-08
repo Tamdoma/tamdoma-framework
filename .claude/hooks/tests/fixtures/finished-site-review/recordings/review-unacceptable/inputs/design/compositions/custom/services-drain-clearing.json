@@ -20,13 +20,7 @@
         "order": 3,
         "component": "comp-section-cta",
         "content_mapping": "contact",
-        "surface": "brand",
-        "actions": [
-          {
-            "label": "Book a drain survey",
-            "href": "/thank-you"
-          }
-        ]
+        "surface": "brand"
       }
     ]
   }

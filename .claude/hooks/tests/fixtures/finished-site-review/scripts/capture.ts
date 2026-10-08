@@ -46,7 +46,10 @@ if (CASE !== 'acceptable' && CASE !== 'unacceptable') {
   process.exit(1);
 }
 const REC_REL = '.claude/hooks/tests/fixtures/finished-site-review/recordings/review-' + CASE;
-const LANE_REL = '.temp/proof-34b/site-review';
+// Case-suffixed lane dir: sibling worktrees share this consumer and wipe
+// .temp/proof-34b/site-review at run start; a per-case path keeps a run's
+// staged tree from being deleted mid-flight.
+const LANE_REL = '.temp/proof-34b/site-review-' + CASE;
 const LANE_ABS = path.join(CONSUMER, LANE_REL);
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
@@ -109,7 +112,9 @@ function syncConsumer(): void {
     if (!fs.existsSync(src)) continue;
     const rsync = spawnSync(
       'rsync',
-      ['-a', '--exclude', 'settings.local.json', src + '/', CONSUMER + '/' + dir + '/'],
+      // --delete: stale consumer copies (e.g. directory-format fixture
+      // siblings left by an earlier shape) must not survive into the run.
+      ['-a', '--delete', '--exclude', 'settings.local.json', src + '/', CONSUMER + '/' + dir + '/'],
       { encoding: 'utf8' },
     );
     if (rsync.status !== 0) fail('rsync ' + dir + ' failed: ' + rsync.stderr);
@@ -122,6 +127,42 @@ function syncConsumer(): void {
   if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
   // Clear stale orchestration leases left by earlier crashed sessions.
   fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  clearStalePendingLogs();
+}
+
+// Completed dispatch notices linger as pending_log_reads in the shared
+// consumer hook state (this driver's parent never reads its dispatch's log);
+// the pending-log rule then blocks the next session's Skill dispatch after 5
+// tool calls. Drop only that map (root .spec and any workspace-scoped state):
+// leases, windows and dispatch records stay intact for live sibling runs.
+function clearStalePendingLogs(): void {
+  const specDir = path.join(CONSUMER, '.spec');
+  const dirs = [path.join(specDir, 'orchestrator')];
+  const wsRoot = path.join(specDir, 'workspaces');
+  if (fs.existsSync(wsRoot)) {
+    for (const w of fs.readdirSync(wsRoot, { withFileTypes: true })) {
+      if (w.isDirectory()) dirs.push(path.join(wsRoot, w.name, 'orchestrator'));
+    }
+  }
+  for (const dir of dirs) {
+    const statePath = path.join(dir, '.hook-state.json');
+    if (!fs.existsSync(statePath)) continue;
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf8')) as Record<string, unknown>;
+    delete state.pending_log_reads;
+    delete state.pending_log_read;
+    fs.writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
+  }
+}
+
+// A hook-denied Skill call leaves a pretool capture with no posttool and no
+// child; launchSkillSession's collection fails on it. Delete the denied
+// call's pretool (named by the collection error) so a retried session
+// collects only real dispatches.
+function purgeDeniedPretool(collectionError: string): void {
+  const m = /posttool-(toolu_[A-Za-z0-9]+)\.json/.exec(collectionError);
+  if (!m) return;
+  const pretool = path.join(CONSUMER, '.temp', 'hook-capture', 'pretool-' + m[1] + '.json');
+  fs.rmSync(pretool, { force: true });
 }
 
 function skillPin(skill: string): { model: string; effort: string } {
@@ -622,9 +663,22 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
       delete process.env[key];
     }
   }
+  clearStalePendingLogs();
   let session: SessionRecord;
   try {
-    session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
+    try {
+      session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
+    } catch (err) {
+      // One retry: a hook-denied Skill attempt (shared-consumer pending-log
+      // state arriving mid-session) leaves a pretool without posttool; purge
+      // orphan pretools and re-run the session once.
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/missing posttool capture|timed out waiting for/.test(msg)) throw err;
+      console.error('capture: session collection failed (' + msg.split('\n')[0] + '); retrying once');
+      purgeDeniedPretool(msg);
+      clearStalePendingLogs();
+      session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
+    }
   } finally {
     for (const [k, v] of Object.entries(saved)) process.env[k] = v;
   }

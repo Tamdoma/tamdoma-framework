@@ -1,0 +1,27 @@
+{
+  "$schema": "template-composition-v1",
+  "page": "/",
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "content_mapping": "hero",
+        "surface": "brand",
+        "actions": [
+          {
+            "label": "See drain clearing",
+            "href": "/services/drain-clearing"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-list",
+        "content_mapping": "services",
+        "surface": "light",
+        "shape": "list"
+      }
+    ]
+  }
+}

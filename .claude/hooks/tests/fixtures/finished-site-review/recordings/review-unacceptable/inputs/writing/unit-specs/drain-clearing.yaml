@@ -1,0 +1,12 @@
+unit_id: drain-clearing
+unit_type: service-page
+route: /services/drain-clearing
+title: Drain clearing
+output_relpath: service-pages/drain-clearing.md
+sections:
+  - key: service-detail
+    structure: prose
+  - key: prices
+    structure: bullet-list
+  - key: contact
+    structure: call-to-action

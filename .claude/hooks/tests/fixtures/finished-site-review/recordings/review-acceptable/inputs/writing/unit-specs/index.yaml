@@ -1,0 +1,11 @@
+unit_id: index
+unit_type: core-homepage
+route: /
+title: Acme Drains
+output_relpath: core-pages/index.md
+sections:
+  - key: hero
+    structure: headline-lede
+  - key: services
+    structure: bullet-list
+    note: The services section is a four-item bullet list; do not flatten it into prose.

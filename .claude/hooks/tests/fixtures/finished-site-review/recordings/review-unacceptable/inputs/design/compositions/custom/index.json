@@ -17,9 +17,10 @@
       },
       {
         "order": 2,
-        "component": "comp-section-content",
+        "component": "comp-section-list",
         "content_mapping": "services",
-        "surface": "light"
+        "surface": "light",
+        "shape": "list"
       }
     ]
   }

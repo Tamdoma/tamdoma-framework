@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0.0",
-  "dist_tree_hash": "15643df45eabc85c2208c2e96351085328c523273e90d36c33936be0be2d83ca",
+  "dist_tree_hash": "bd0e97b7a92dec4c153203da5cc5d99122fe3bc4c3599e76253b4bcc1d2fce96",
   "build_record_hash": "e7168345618cdf305294103fdd4de79b75d57ecc97310084e423a54ccb4d4e41",
   "routes": [
     { "route": "/", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/404.html", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "status-page"] },
+    { "route": "/404.html", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "status-page"] },
     { "route": "/services/drain-clearing", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "status-page"] }
+    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] }
   ],
   "findings": [
     {
@@ -14,67 +14,106 @@
       "judgment": "colors",
       "producer": "dev-assemble-batch",
       "evidence": [
-        "/.temp/proof-34b/site-review/run/site-review/capture/home-1440.png",
-        "/.temp/proof-34b/site-review/run/site-review/capture/home-360.png",
-        "/.temp/proof-34b/site-review/run/site-review/capture/home-1440.json#section_surfaces[id=hero].background_color=rgb(214, 60, 60)",
-        "/.temp/proof-34b/site-review/run/site-review/capture/home-360.json#section_surfaces[id=hero].background_color=rgb(214, 60, 60)",
-        "/.temp/proof-34b/site-review/design/tokens.yaml#semantic.colors.light.surface.brand=#0b3d2e",
-        "/.temp/proof-34b/site-review/design/design-system.md (hero on home is a brand surface; no approved surface uses a red background)",
-        "/.temp/proof-34b/site-review/design/compositions/custom/index.json#contentArea.sections[order=1].surface=brand",
-        "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/index.html (.surface-brand { background: #d63c3c })"
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440.png",
+        "home-1440.json section_surfaces[id=hero].background_color=rgb(214, 60, 60), color=rgb(255, 255, 255)",
+        "/.temp/proof-34b/site-review-unacceptable/design/design-system.md: home hero is a brand surface #0b3d2e with #ffffff; no approved surface uses red",
+        "/.temp/proof-34b/site-review-unacceptable/design/tokens.yaml semantic.colors.light.surface.brand=#0b3d2e",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section 1 surface=brand",
+        "dist/index.html style .surface-brand { background: #d63c3c }"
       ],
-      "summary": "Home hero brand surface renders red #d63c3c instead of the approved brand green #0b3d2e."
+      "summary": "Home hero renders on red #d63c3c instead of the approved brand green #0b3d2e."
+    },
+    {
+      "route": "/",
+      "judgment": "missing-action",
+      "producer": "dev-assemble-batch",
+      "evidence": [
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440.png",
+        "home-1440.json action_inventory: only nav links Home, Drain clearing, Contact; no action inside section hero",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section 1 actions=[{label: See drain clearing, href: /services/drain-clearing}]",
+        "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-library.html comp-section-hero carries a.action-primary data-slot=action"
+      ],
+      "summary": "Approved hero action 'See drain clearing' was dropped during assembly; only the generic nav link to the same page remains."
+    },
+    {
+      "route": "/",
+      "judgment": "shape-fit",
+      "producer": "write-batch",
+      "evidence": [
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440.png",
+        "home-1440.json structure_signature.sections[section=services].layout_shape=block",
+        "/.temp/proof-34b/site-review-unacceptable/writing/unit-specs/index.yaml sections[key=services].structure=bullet-list, note: four-item bullet list, do not flatten into prose",
+        "/.temp/proof-34b/site-review-unacceptable/content/core-pages/index.md: services written as one prose sentence ('What we fix: blocked sinks same-day, ...')",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section 2 shape=list (comp-section-list)"
+      ],
+      "summary": "Writer flattened the required four-item services list into prose, so the home services section renders as a paragraph."
     },
     {
       "route": "/services/drain-clearing",
       "judgment": "colors",
       "producer": "dev-assemble-batch",
       "evidence": [
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.png",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#section_surfaces[id=contact].background_color=rgb(214, 60, 60)",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.json#section_surfaces[id=contact].background_color=rgb(214, 60, 60)",
-        "/.temp/proof-34b/site-review/design/tokens.yaml#semantic.colors.light.surface.brand=#0b3d2e",
-        "/.temp/proof-34b/site-review/design/design-system.md (contact section on /services/drain-clearing is a brand surface; no approved surface uses a red background)",
-        "/.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#contentArea.sections[order=3].surface=brand",
-        "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/drain-clearing/index.html (.surface-brand { background: #d63c3c })"
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440.png",
+        "services-drain-clearing-1440.json section_surfaces[id=contact].background_color=rgb(214, 60, 60), color=rgb(255, 255, 255)",
+        "/.temp/proof-34b/site-review-unacceptable/design/design-system.md: contact section on /services/drain-clearing is a brand surface #0b3d2e; no approved surface uses red",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/services-drain-clearing.json section 3 surface=brand",
+        "dist/services/drain-clearing.html style .surface-brand { background: #d63c3c }"
       ],
-      "summary": "Drain-clearing contact section brand surface renders red #d63c3c instead of the approved brand green #0b3d2e."
-    },
-    {
-      "route": "/services/drain-clearing",
-      "judgment": "missing-action",
-      "producer": "dev-assemble-batch",
-      "evidence": [
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#action_inventory (Home, Drain clearing, Contact only)",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.json#action_inventory (Home, Drain clearing, Contact only)",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png",
-        "/.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#contentArea.sections[order=3].actions[0]={label: Book a drain survey, href: /thank-you}",
-        "/.temp/proof-34b/site-review/content/drain-clearing.md (Primary action: Book a drain survey (/thank-you))"
-      ],
-      "summary": "The composition-declared primary action 'Book a drain survey' -> /thank-you is absent from the rendered contact section."
+      "summary": "Contact section renders on red #d63c3c instead of the approved brand green #0b3d2e."
     },
     {
       "route": "/services/drain-clearing",
       "judgment": "shape-fit",
       "producer": "dev-assemble-batch",
       "evidence": [
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.png",
-        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#structure_signature.sections[section=prices].layout_shape=block",
-        "/.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#contentArea.sections[order=2]={component: comp-section-prices, shape: list}",
-        "/.temp/proof-34b/site-review/content/drain-clearing.md (## Prices is a three-item list of service - price pairs)",
-        "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/drain-clearing/index.html (<p class=\"price\"> paragraphs, no list, no label/price split)"
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440.png",
+        "services-drain-clearing-1440.json structure_signature.sections[section=prices].layout_shape=block",
+        "dist/services/drain-clearing.html section prices: three <p class=\"price\"> lines, no ul.price-list",
+        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md ## Prices is a three-item bullet list",
+        "/.temp/proof-34b/site-review-unacceptable/writing/unit-specs/drain-clearing.yaml sections[key=prices].structure=bullet-list",
+        "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-library.html comp-section-prices uses ul.price-list data-slot=items"
       ],
-      "summary": "The written price list renders as three loose paragraphs instead of the declared comp-section-prices list block with separated label and price."
+      "summary": "Writer's price bullet list was flattened into loose paragraphs during assembly instead of the comp-section-prices price list."
+    },
+    {
+      "route": "/services/drain-clearing",
+      "judgment": "missing-action",
+      "producer": "design-compose-batch",
+      "evidence": [
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440.png",
+        "services-drain-clearing-1440.json action_inventory: only nav links Home, Drain clearing, Contact; no action in section contact",
+        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md ## Book a drain survey: 'Primary action: Book a drain survey (/thank-you)'",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/services-drain-clearing.json section 3 (comp-section-cta) declares no actions",
+        "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-library.html comp-section-cta carries a.action-primary data-slot=action"
+      ],
+      "summary": "The page's primary 'Book a drain survey' action is absent because the composition's CTA section never declares it."
+    },
+    {
+      "route": "/404.html",
+      "judgment": "status-page",
+      "producer": "operator",
+      "evidence": [
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/404-360.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/404-1440.png",
+        "404-1440.json contrast_pairs text 'Diese Seite wurde nicht gefunden.'",
+        "dist/404.html <html lang=\"en\"> with German sentence in section not-found",
+        "owning phase: dev-build-astro/finalize/page-assembly-finalize (writes 404 after page batches); /404.html has no unit in /.temp/proof-34b/site-review-unacceptable/assembly/manifest.yaml, so no batch repair unit binds"
+      ],
+      "summary": "English 404 page carries a German sentence, breaking the site locale; repair through the finalize phase."
     }
   ],
   "unproven": [
-    "Model-judged review: exhaustive coverage of form defects is not proven.",
-    "No page mockups were declared, so page-level judgments rest on composition maps and design-system.md only.",
-    "The component library HTML (_component-library.html) is absent from component_library_path, so component internals were judged from _component-map.json names only.",
-    "Only widths 360 and 1440 were captured; intermediate breakpoints, hover, focus and motion states are unjudged.",
-    "Topbar, footer and primary-action colors were checked against design-system.md prose because tokens.yaml declares no foreground pair for the footer surface."
+    "Model-judged review does not prove exhaustive coverage of form defects.",
+    "No page mockups were declared, so layout was judged against compositions only, not pixel-level design.",
+    "Only widths 360 and 1440 were captured; intermediate breakpoints, hover/focus states and interactive behaviour were not reviewed.",
+    "Footer foreground #9fb3ac and topbar text colors have no declared pair in tokens.yaml, so they were not judged.",
+    "render-coverage checked zero routes because project/src/data holds no data files, so paragraph presence was not proven by script."
   ],
   "result": "fail"
 }

@@ -1,0 +1,47 @@
+{
+  "$schema": "handoff-v1",
+  "id": "fsr-assembly",
+  "mode": "blueprint",
+  "skill": "dev-assemble-batch",
+  "blueprint": "local-business-website",
+  "phase": "development-page-assembly",
+  "objective": "Assemble the Acme Drains fixture pages into the project source tree.",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.temp/proof-34b/site-review-acceptable/assembly/manifest.yaml",
+    "batch_assignments_path": "/.temp/proof-34b/site-review-acceptable/assembly/_batch-assignments.yaml",
+    "output_path": "/.temp/proof-34b/site-review-acceptable/project/",
+    "project_path": "/.temp/proof-34b/site-review-acceptable/project"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path",
+    "project_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/proof-34b/site-review-acceptable/project/",
+    "log_path": "/.temp/proof-34b/site-review-acceptable/logs/assembly.log.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 1,
+    "items": [
+      {
+        "unit_id": "index",
+        "unit_type": "page",
+        "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/index.yaml",
+        "path": "src/pages/index.astro"
+      },
+      {
+        "unit_id": "services-drain-clearing",
+        "unit_type": "page",
+        "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services-drain-clearing.yaml",
+        "path": "src/pages/services-drain-clearing.astro"
+      }
+    ]
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

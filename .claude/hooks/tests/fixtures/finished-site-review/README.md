@@ -1,14 +1,17 @@
 # finished-site-review fixtures
 
 Proof fixtures for the rendered-site review (finished-site-review leaf, plan
-D9/D10).
+D9/D10, brief-6 replay extension).
 
 ## recording layout
 
-recordings/review-unacceptable/ holds one real claude -p session that
-dispatched Skill: test-verify with route render-minimal (phase
-development-render-verify) over the committed unacceptable built-site
-fixture:
+recordings/review-unacceptable/ and recordings/review-acceptable/ each hold
+one real claude -p session that dispatched Skill: test-verify with route
+render-minimal (phase development-render-verify) over the committed
+built-site fixture of the same name under
+.claude/skills/test-verify/kit/fixtures/finished-site-review/<case>/dist.
+SITE_REVIEW_CASE selects which fixture case a run records
+(default unacceptable).
 
 - handoff.json - the dispatched test-verify handoff.
 - session.json - launchSkillSession record (argv, cwd, dispatches).
@@ -16,35 +19,48 @@ fixture:
 - captures/ - the pretool/posttool/subagentstop hook captures for the
   dispatch.
 - inputs/ - snapshot of the producer-side tree the session read
-  (consumer path /.temp/proof-34b/site-review/): the assembly and compose
-  producer handoffs; the assembly, compose and writer manifests plus batch
-  assignments and unit specs the per-producer unit binding resolves findings
-  against (status pages are finalize-owned and appear in none); the fabricated
-  project root (.build-published.json, .page-map.json, src/data, page
-  sources); and the approved design inputs (tokens.yaml, design-system.md,
-  component map + library HTML, composition maps, writer markdown). The
-  replay test restores these so the recorded findings' cited paths exist
-  verbatim.
+  (consumer path /.temp/proof-34b/site-review-<case>/): the assembly and
+  compose producer handoffs; the assembly, compose and writer manifests plus
+  batch assignments and unit specs the per-producer unit binding resolves
+  findings against (status pages are finalize-owned and appear in none); the
+  fabricated project root (.build-published.json, .page-map.json, src/data,
+  page sources); and the approved design inputs (tokens.yaml,
+  design-system.md, component map + library HTML, composition maps, writer
+  markdown). The replay test restores these so the recorded findings' cited
+  paths exist verbatim.
 - output/ - the gate run directory verbatim: findings.json, repairs.json,
   test-verify.log.md, and site-review/ (the emitted site-review.json plus
-  capture/ manifest and PNG/JSON pairs).
+  capture/ manifest and PNG/JSON pairs from real browser captures at 360 and
+  1440).
 - log.md - the gate log copy.
 - meta.json - {source, revision, captured_at, capture_command} pinning the
   launch pin, worktree HEAD, capture timestamp and command line.
+
+The unacceptable recording proves the fail path: seeded defects bind
+dev-assemble-batch (rendered colors, dropped hero action, assembly-flattened
+price list), design-compose-batch (contact action the composition never
+declares), write-batch (writer-flattened services list) and operator (the
+manifest-less finalize-owned /404.html). The acceptable recording proves the
+pass path: empty findings, result pass, filled unproven.
 
 Recordings are never hand-patched; re-record instead.
 
 ## consumer
 
-The session runs in the lane-dedicated trusted consumer
+Sessions run in the trusted consumer
 /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review
 (created under the registered repo's .temp/, outside the worktree's git
-reach). scripts/capture.ts rsyncs this worktree's .claude, integrations,
-shared, package.json and bun.lock into it, pre-accepts consumer trust via
-acceptConsumerTrust, strips ANTHROPIC_API_KEY, CLAUDE_PROJECT_DIR,
-TAMDOMA_TEST_SPEC_ROOT and CLAUDE_CODE_EFFORT_LEVEL for the session, and
-launches with skipPermissions: false, model claude-sonnet-5-5, effort
-medium, --allowedTools Skill.
+reach). scripts/capture.ts rsyncs this worktree's .claude, integrations and
+shared trees into it with --delete (stale consumer copies must not survive a
+fixture reshape), pre-accepts consumer trust via acceptConsumerTrust, strips
+ANTHROPIC_API_KEY, CLAUDE_PROJECT_DIR, TAMDOMA_TEST_SPEC_ROOT and
+CLAUDE_CODE_EFFORT_LEVEL for the session, and launches with
+skipPermissions: false, model claude-sonnet-5-5, effort medium,
+--allowedTools Skill. Each case stages its producer tree under a case-suffixed
+lane dir (.temp/proof-34b/site-review-<case>) and clears stale
+pending_log_reads/session-lease state in the consumer before launching, so a
+sibling lane's unread completion notices cannot block the dispatch; a
+hook-denied dispatch attempt is purged and the session retried once.
 
 ## recapture
 
@@ -55,3 +71,11 @@ Re-record on a subroutine-doc, model, settings or fixture change only. The
 script re-fabricates the producer tree, runs the session, collects the
 dispatch captures and gate outputs, and prints capture: MISSING seeded
 judgment ... when a seeded defect did not land.
+
+## consumer path for replay
+
+.claude/hooks/tests/finished-site-review.test.ts replays both recordings:
+meta/session/transcript pins per recording, the unacceptable findings replay
+through gate-repairs emit and per-producer batch-lane repair under a
+throwaway git root (inputs/ materializes every cited path), and the
+acceptable recording asserts the empty-findings pass verdict.

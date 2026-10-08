@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "dist_tree_hash": "8c99a49ea71fb50e7b3af7fa566a945dd9c6ef0574169eeccee93027869a1686",
+  "build_record_hash": "8008b30b3f7661a81e4c78f76eba00d3bc2b4ea6a773f0dc3025ab5163da5bc0",
+  "routes": [
+    { "route": "/", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
+    { "route": "/404.html", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] },
+    { "route": "/services/drain-clearing", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
+    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] }
+  ],
+  "findings": [],
+  "unproven": [
+    "Model-judged review: exhaustive coverage of form defects is not proven.",
+    "Only widths 360 and 1440 were captured. Intermediate breakpoints (for example 768 and 1024) were not judged.",
+    "Hover, focus and active states and interactive behavior were not judged. No forms exist in the build, so the form-submit path to /thank-you was not exercised.",
+    "No page mockups were declared. Page-level authority was the composition maps, so mockup-level visual fidelity (type scale, spacing tokens) is unproven.",
+    "The component library HTML was not compared component-by-component against rendered markup.",
+    "action_inventory labels are corrupted by a capture-tool bug: site-capture.ts EXPR_ACTION_INVENTORY uses /\\s+/g inside a template literal, which reaches the browser as /s+/g and replaces every lowercase 's' with a space (measured 'Book a drain  urvey' vs DOM 'Book a drain survey'). Action labels were confirmed against built HTML and PNGs instead.",
+    "render-coverage passed with zero checked routes because project/src/data carries no JSON data files, so paragraph coverage is vacuous for this build."
+  ],
+  "result": "pass"
+}

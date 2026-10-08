@@ -8,22 +8,22 @@
     "claude-sonnet-5-5",
     "--effort",
     "medium",
-    "Invoke the Skill tool with skill \"test-verify\" and args \".temp/proof-34b/site-review/handoffs/test-verify.json\". Then stop.",
+    "Invoke the Skill tool with skill \"test-verify\" and args \".temp/proof-34b/site-review-unacceptable/handoffs/test-verify.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
-  "session_id": "09ec6705-b622-4302-834b-5bf82954df25",
+  "session_id": "7b9eb089-3df2-4859-b48e-38631dddb669",
   "dispatches": [
     {
-      "session_id": "09ec6705-b622-4302-834b-5bf82954df25",
+      "session_id": "7b9eb089-3df2-4859-b48e-38631dddb669",
       "skill": "test-verify",
-      "handoff_path": ".temp/proof-34b/site-review/handoffs/test-verify.json",
-      "tool_use_id": "toolu_016jDtgZLtY29bfRxf2meZWZ",
-      "agent_id": "a0ea80a0c2823875e",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/09ec6705-b622-4302-834b-5bf82954df25/subagents/agent-a0ea80a0c2823875e.jsonl",
-      "dispatched_at": "2026-10-07T23:25:27.709Z",
-      "stopped_at": "2026-10-07T23:32:06.695Z"
+      "handoff_path": ".temp/proof-34b/site-review-unacceptable/handoffs/test-verify.json",
+      "tool_use_id": "toolu_01VRR9NjvV65WUo4yqegdnwu",
+      "agent_id": "ae0be1263019ab929",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/7b9eb089-3df2-4859-b48e-38631dddb669/subagents/agent-ae0be1263019ab929.jsonl",
+      "dispatched_at": "2026-10-08T02:43:43.136Z",
+      "stopped_at": "2026-10-08T02:50:31.690Z"
     }
   ]
 }

@@ -1,0 +1,26 @@
+blueprint: local-business-website
+skill: design-compose-batch
+status: complete
+output_dir: /.temp/proof-34b/site-review-unacceptable/design/compositions
+units:
+  - unit_id: index
+    unit_type: custom
+    path: custom/index.json
+    content_files: [/.temp/proof-34b/site-review-unacceptable/content/core-pages/index.md]
+    component_map_path: /.temp/proof-34b/site-review-unacceptable/design/component-map/_component-map.json
+    tokens_path: /.temp/proof-34b/site-review-unacceptable/design/tokens.yaml
+    wireframe_path: null
+    mockup_path: null
+    status: complete
+  - unit_id: services-drain-clearing
+    unit_type: custom
+    path: custom/services-drain-clearing.json
+    content_files: [/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md]
+    component_map_path: /.temp/proof-34b/site-review-unacceptable/design/component-map/_component-map.json
+    tokens_path: /.temp/proof-34b/site-review-unacceptable/design/tokens.yaml
+    wireframe_path: null
+    mockup_path: null
+    status: complete
+total_units: 2
+total_batches: 1
+units_per_batch: 8

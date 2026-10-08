@@ -1,0 +1,8 @@
+{
+  "gate_handoff_id": "fsr-test-verify",
+  "blueprint": "local-business-website",
+  "route": "development-render-verify",
+  "output_dir": "/.temp/proof-34b/site-review-acceptable/project",
+  "verdict": "pass",
+  "findings": []
+}

@@ -10,14 +10,14 @@
           "url_path": "/",
           "png": "home-360.png",
           "measured_json": "home-360.json",
-          "png_sha256": "57542c8b2300f72ef9d03e04e5b7a8dd97119ef0d8655201f6dd3c8409774041",
+          "png_sha256": "a9c1d6ca046ec0ee918243bed5910a20be21ddaa40492ea560bc17cd28a779c4",
           "width": 360
         },
         {
           "url_path": "/",
           "png": "home-1440.png",
           "measured_json": "home-1440.json",
-          "png_sha256": "07ba07b5706bfc66b2eab3df2ac70aacd83170777fa14aca007a152def5d3bb6",
+          "png_sha256": "ff158bb11dac3e2a4a18c30033fef05f7be6b6213bab9050605bd7b26cc7c5fa",
           "width": 1440
         }
       ]
@@ -29,14 +29,14 @@
           "url_path": "/404.html",
           "png": "404-360.png",
           "measured_json": "404-360.json",
-          "png_sha256": "2c0b37ef02b4a915d83b074a26ac5173de7391f4e1b86907e09b8308190b4117",
+          "png_sha256": "8970d9b517a66059a98c4575a1b69a5bacb0fc896f6aa8eed1d48da43a8be5cf",
           "width": 360
         },
         {
           "url_path": "/404.html",
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
-          "png_sha256": "235332677dce2f231c273d0e9a5e212604478118f17de9a86ad975d8e4d9d4c9",
+          "png_sha256": "3801e8e741f4f918f76e458da22e81a48f1728f3554dba57dfee29aa35f30c34",
           "width": 1440
         }
       ]

@@ -1,0 +1,32 @@
+{
+  "$schema": "handoff-v1",
+  "id": "fsr-compose",
+  "mode": "blueprint",
+  "skill": "design-compose-batch",
+  "blueprint": "local-business-website",
+  "phase": "design-composition-maps",
+  "objective": "Compose the Acme Drains fixture pages.",
+  "inputs": {
+    "manifest_path": "/.temp/proof-34b/site-review-acceptable/design/compositions/manifest.yaml",
+    "batch_assignments_path": "/.temp/proof-34b/site-review-acceptable/design/compositions/_batch-assignments.yaml",
+    "composition_maps_path": "/.temp/proof-34b/site-review-acceptable/design/compositions",
+    "component_library_path": "/.temp/proof-34b/site-review-acceptable/design/component-map",
+    "component_map": "/.temp/proof-34b/site-review-acceptable/design/component-map/_component-map.json",
+    "design_system_path": "/.temp/proof-34b/site-review-acceptable/design",
+    "writer_content_path": "/.temp/proof-34b/site-review-acceptable/content",
+    "output_path": "/.temp/proof-34b/site-review-acceptable/design/compositions/"
+  },
+  "verified_inputs": [
+    "composition_maps_path",
+    "component_map",
+    "design_system_path",
+    "writer_content_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/proof-34b/site-review-acceptable/design/compositions/",
+    "log_path": "/.temp/proof-34b/site-review-acceptable/logs/compose.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

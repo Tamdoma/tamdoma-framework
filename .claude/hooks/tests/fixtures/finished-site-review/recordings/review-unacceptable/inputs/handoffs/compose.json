@@ -7,14 +7,14 @@
   "phase": "design-composition-maps",
   "objective": "Compose the Acme Drains fixture pages.",
   "inputs": {
-    "manifest_path": "/.temp/proof-34b/site-review/assembly/manifest.yaml",
-    "batch_assignments_path": "/.temp/proof-34b/site-review/assembly/_batch-assignments.yaml",
-    "composition_maps_path": "/.temp/proof-34b/site-review/design/compositions",
-    "component_library_path": "/.temp/proof-34b/site-review/design/component-map",
-    "component_map": "/.temp/proof-34b/site-review/design/component-map/_component-map.json",
-    "design_system_path": "/.temp/proof-34b/site-review/design",
-    "writer_content_path": "/.temp/proof-34b/site-review/content",
-    "output_path": "/.temp/proof-34b/site-review/design/compositions/"
+    "manifest_path": "/.temp/proof-34b/site-review-unacceptable/design/compositions/manifest.yaml",
+    "batch_assignments_path": "/.temp/proof-34b/site-review-unacceptable/design/compositions/_batch-assignments.yaml",
+    "composition_maps_path": "/.temp/proof-34b/site-review-unacceptable/design/compositions",
+    "component_library_path": "/.temp/proof-34b/site-review-unacceptable/design/component-map",
+    "component_map": "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-map.json",
+    "design_system_path": "/.temp/proof-34b/site-review-unacceptable/design",
+    "writer_content_path": "/.temp/proof-34b/site-review-unacceptable/content",
+    "output_path": "/.temp/proof-34b/site-review-unacceptable/design/compositions/"
   },
   "verified_inputs": [
     "composition_maps_path",
@@ -23,8 +23,8 @@
     "writer_content_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/proof-34b/site-review/design/compositions/",
-    "log_path": "/.temp/proof-34b/site-review/logs/compose.log.md"
+    "deliverable_dir": "/.temp/proof-34b/site-review-unacceptable/design/compositions/",
+    "log_path": "/.temp/proof-34b/site-review-unacceptable/logs/compose.log.md"
   },
   "user_confirmation": {
     "proceed": true

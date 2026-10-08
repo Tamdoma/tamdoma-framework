@@ -1,0 +1,228 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:45163"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Home"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Drain clearing"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "See drain clearing"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Home Drain clearing Contact\nBlocked drain? Cleared today.\n\nA"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Home",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Drain clearing",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Blocked drain? Cleared today.",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Acme Drains unblocks, repairs and survey",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "See drain clearing",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(232,177,60,1)",
+      "ratio": 7.58
+    },
+    {
+      "text": "What we fix",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Blocked sinks",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "same-day",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Root-cut sewers",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "CCTV verified",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Cracked pipes",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "patched or relined",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "CCTV surveys",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "full report",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Acme Drains · 12 Canal Row · 555-0182",
+      "fg": "rgba(159,179,172,1)",
+      "bg": "rgba(16,38,30,1)",
+      "ratio": 7.22
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 307,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/services/drain-clearing"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/thank-you"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/services/drain-clearing"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "services"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "services",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "url_path": "/",
+  "width": 1440,
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "http://127.0.0.1:45163/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "http://127.0.0.1:45163/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "http://127.0.0.1:45163/thank-you",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "See drain clearing",
+      "href": "http://127.0.0.1:45163/services/drain-clearing",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "hero",
+      "background_color": "rgb(11, 61, 46)",
+      "color": "rgb(255, 255, 255)",
+      "top": 42,
+      "height": 248
+    },
+    {
+      "id": "services",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 290,
+      "height": 288
+    }
+  ]
+}

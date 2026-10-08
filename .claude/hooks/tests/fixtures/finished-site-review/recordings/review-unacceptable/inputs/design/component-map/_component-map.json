@@ -13,6 +13,12 @@
       "source": "content",
       "category": "content-blocks"
     },
+    "comp-section-list": {
+      "astroComponent": "sections/SectionList.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks"
+    },
     "comp-section-prices": {
       "astroComponent": "sections/SectionPrices.astro",
       "status": "matched",

@@ -1,44 +1,26 @@
 blueprint: local-business-website
 skill: dev-build-astro
 status: complete
-output_dir: /.temp/proof-34b/site-review/project
+output_dir: /.temp/proof-34b/site-review-unacceptable/project
 units:
   - unit_id: index
     unit_type: page
     path: src/pages/index.astro
-    spec_path: /.temp/proof-34b/site-review/assembly/unit-specs/index.yaml
-    content_files: [/.temp/proof-34b/site-review/content/index.md]
-    component_map_path: /.temp/proof-34b/site-review/design/component-map/_component-map.json
-    tokens_path: /.temp/proof-34b/site-review/design/tokens.yaml
+    spec_path: /.temp/proof-34b/site-review-unacceptable/assembly/unit-specs/index.yaml
+    content_files: [/.temp/proof-34b/site-review-unacceptable/content/core-pages/index.md]
+    component_map_path: /.temp/proof-34b/site-review-unacceptable/design/component-map/_component-map.json
+    tokens_path: /.temp/proof-34b/site-review-unacceptable/design/tokens.yaml
     wireframe_path: null
     status: complete
   - unit_id: services-drain-clearing
     unit_type: page
     path: src/pages/services-drain-clearing.astro
-    spec_path: /.temp/proof-34b/site-review/assembly/unit-specs/services-drain-clearing.yaml
-    content_files: [/.temp/proof-34b/site-review/content/drain-clearing.md]
-    component_map_path: /.temp/proof-34b/site-review/design/component-map/_component-map.json
-    tokens_path: /.temp/proof-34b/site-review/design/tokens.yaml
+    spec_path: /.temp/proof-34b/site-review-unacceptable/assembly/unit-specs/services-drain-clearing.yaml
+    content_files: [/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md]
+    component_map_path: /.temp/proof-34b/site-review-unacceptable/design/component-map/_component-map.json
+    tokens_path: /.temp/proof-34b/site-review-unacceptable/design/tokens.yaml
     wireframe_path: null
     status: complete
-  - unit_id: thank-you
-    unit_type: page
-    path: src/pages/thank-you.astro
-    spec_path: /.temp/proof-34b/site-review/assembly/unit-specs/thank-you.yaml
-    content_files: [/.temp/proof-34b/site-review/content/thank-you.md]
-    component_map_path: /.temp/proof-34b/site-review/design/component-map/_component-map.json
-    tokens_path: /.temp/proof-34b/site-review/design/tokens.yaml
-    wireframe_path: null
-    status: complete
-  - unit_id: 404.html
-    unit_type: page
-    path: src/pages/404.astro
-    spec_path: /.temp/proof-34b/site-review/assembly/unit-specs/404.html.yaml
-    content_files: [/.temp/proof-34b/site-review/content/404.md]
-    component_map_path: /.temp/proof-34b/site-review/design/component-map/_component-map.json
-    tokens_path: /.temp/proof-34b/site-review/design/tokens.yaml
-    wireframe_path: null
-    status: complete
-total_units: 4
+total_units: 2
 total_batches: 1
 units_per_batch: 8
