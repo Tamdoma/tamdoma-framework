@@ -260,6 +260,16 @@ record('cli/record-fail', () => {
   }
 });
 
+record('cli/reveal-attribute-after-style', () => {
+  const filePath = cliFixture('reveal-attribute-after-style.html');
+  const run = spawnSync(process.execPath, [cliScript, '--record', filePath], { encoding: 'utf8' });
+  if (run.status !== 1) throw new Error(`expected exit 1, got ${run.status}`);
+  const report = JSON.parse(run.stdout) as { files: { status: string; findings: { code: string }[] }[] };
+  if (report.files[0].status !== 'fail' || !report.files[0].findings.some((finding) => finding.code === 'MOTION_TERMINAL_STATE_MISSING')) {
+    throw new Error(`hidden declared reveal passed: ${run.stdout.trim()}`);
+  }
+});
+
 for (const failure of failures) console.log(`FAIL ${failure.name}: ${failure.message}`);
 if (failures.length > 0) {
   throw new Error(`motion vocabulary fixture failures: ${failures.map((failure) => failure.name).join(', ')}`);
