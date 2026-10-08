@@ -2986,6 +2986,13 @@ async function run(): Promise<CaseResult[]> {
         const third = await prepareRenderedReview(networkId);
         if (third.units !== 0 || third.handoffs.length !== 0) return 'fail' as const;
         if (reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))) return 'fail' as const;
+        appendFileSync(join(networkRoot, 'site-1', '08-review', 'site-review.json'), ' ');
+        const fourth = await prepareRenderedReview(networkId);
+        if (fourth.units !== 1 || fourth.handoffs.length !== 1) return 'fail' as const;
+        const retry = readJsonFile<{ work: { items: Array<{ unit_id: string }> } }>(fourth.handoffs[0]);
+        if (retry.work.items.length !== 1 || retry.work.items[0].unit_id !== 'site-1') return 'fail' as const;
+        const store = readJsonFile<{ requests: Record<string, { units: Record<string, { disposition: string }> }> }>(join(networkRoot, '08-review', 'unit-outcomes.json'));
+        if (Object.keys(store.requests).length !== 1 || store.requests[request1.request_id].units['site-2'].disposition !== 'complete') return 'fail' as const;
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
