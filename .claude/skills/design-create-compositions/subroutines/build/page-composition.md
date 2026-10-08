@@ -85,6 +85,8 @@ For each content section:
    - Whether `media_path` has relevant photos (direct; skipped in batch)
    - Whether the component has an image variant
 
+When `work.items[].design_evidence_path` is non-null (batch), read the approved component structure from that file as well; shown props and visual literals follow the approved evidence, never inference.
+
 #### Step 3: Determine Section Order
 
 **Wireframe order is authoritative.** When `work.items[].wireframe_path` is non-null (batch) or `wireframes_path` is available (direct), use the wireframe's section list order for this page type. The wireframe defines the canonical section sequence. Composition heuristics may annotate rationale but must not reorder sections.
