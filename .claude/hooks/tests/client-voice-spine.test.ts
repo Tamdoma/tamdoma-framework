@@ -526,7 +526,6 @@ interface ContentBlock {
 
 interface ChildLine extends TranscriptEntry {
   message?: { model?: string; content?: string | ContentBlock[] };
-  attachment?: { type?: string; content?: string };
 }
 
 interface HandoffFile {
@@ -625,21 +624,6 @@ function childLines(caseName: string): ChildLine[] {
     .map((line) => JSON.parse(line) as ChildLine);
 }
 
-// The harness skill listing carries every installed skill's description, and each
-// owning leaf retires names from its own skill. Only this skill's entry is scanned.
-function pitchDispatchContext(lines: readonly ChildLine[]): string {
-  return lines
-    .map((line): string => {
-      if (line.type !== 'attachment' || line.attachment?.type !== 'skill_listing') return JSON.stringify(line);
-      const listing = line.attachment.content ?? '';
-      const start = listing.indexOf('- write-draft-pitch-copy:');
-      if (start === -1) throw new Error('skill listing has no write-draft-pitch-copy entry');
-      const end = listing.indexOf('\n- ', start + 1);
-      return listing.slice(start, end === -1 ? undefined : end);
-    })
-    .join('\n');
-}
-
 function assistantText(lines: readonly ChildLine[]): string {
   return lines
     .filter((line) => line.type === 'assistant')
@@ -703,17 +687,6 @@ describe('spine checkers', () => {
     expect(retiredNameHits(`read ${['joanna', 'wiebe', 'methodology'].join('-')}.md`).length).toBe(1);
   });
 
-  test('pitchDispatchContext scans the pitch skill listing entry and drops other skills', () => {
-    const listing: ChildLine = {
-      type: 'attachment',
-      attachment: {
-        type: 'skill_listing',
-        content: '- write-draft-landing-copy: Applies the Rule of One.\n- write-draft-pitch-copy: Run the Seven Sweeps.\n- write-network-link-plan',
-      },
-    };
-    expect(retiredNameHits(pitchDispatchContext([listing]))).toEqual(['Seven Sweeps']);
-  });
-
   test('ownershipErrors rejects a prospect entry sourced from the agency business folder', () => {
     const errors = ownershipErrors(
       [{ name: 'Dana Kessler', owner: 'prospect', source: '.spec/shared/business/business/info.md' }],
@@ -769,8 +742,8 @@ describe('stage 4 write (pitch-writing-brief): accept recording', () => {
     expect(tier).toEqual({ pass: true, failure: null });
   });
 
-  test('the child dispatch context names no retired method', () => {
-    expect(retiredNameHits(pitchDispatchContext(childLines(CASE)))).toEqual([]);
+  test('the child transcript names no retired method', () => {
+    expect(retiredNameHits(readRecordedText(CASE, 'transcript-child.jsonl'))).toEqual([]);
   });
 
   test('handoff binds the agency business folder and carries no brand_voice', () => {
