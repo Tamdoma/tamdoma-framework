@@ -99,7 +99,7 @@ function assertSiteReviewPlacement(phases: ParsedPhase[]): void {
 }
 
 function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
-  expect(phases.length, 'Phase count').toBe(48);
+  expect(phases.length, 'Phase count').toBe(49);
   expect(phases[0].name, 'Phase 0 name').toBe('project-init');
   expect(phases[0].skill, 'Phase 0 skill').toBe('manual');
   expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(false);
@@ -278,7 +278,7 @@ test('parses advertising-landing-page blueprint', () => {
   expect(phases, 'Should parse real blueprint').not.toBeNull();
   if (!phases) throw new Error('unreachable');
 
-  expect(phases.length, 'Phase count').toBe(36);
+  expect(phases.length, 'Phase count').toBe(37);
 
   const deploymentPrep = phases.find(p => p.name === 'deployment-prep');
   expect(deploymentPrep, 'Deployment prep phase exists').not.toBeNull();

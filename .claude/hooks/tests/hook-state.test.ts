@@ -309,7 +309,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 47
+current_phase_index: 48
 phase_entered_at: 1750000000000
 active_skill: dev-index-urls
 blocked: false`);
@@ -320,7 +320,7 @@ blocked: false`);
     expect(result.to, 'to phase').toBe('completed');
 
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(48);
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(49);
     expect(getStringField(fm, 'phase'), 'phase').toBe('completed');
   });
 
@@ -328,7 +328,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 49
+current_phase_index: 50
 phase_entered_at: 1750000000000
 active_skill: dev-index-urls
 blocked: false
@@ -336,7 +336,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'url-indexing',
-      phaseIndex: 49,
+      phaseIndex: 50,
       skill: 'dev-index-urls'
     });
 
@@ -345,7 +345,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
 
     expect(result.status, 'final checkpoint approval status').toBe('resolved');
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(50);
+    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(51);
     expect(getStringField(fm, 'phase'), 'effective completed phase').toBe('completed');
     const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
       step_commits?: string[];

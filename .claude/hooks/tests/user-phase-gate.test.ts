@@ -155,7 +155,7 @@ test('detects skill phase in advertising-landing-page deployment prep', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: advertising-landing-page
-current_phase_index: 30
+current_phase_index: 31
 phase: deployment-prep
 ---
 `);
@@ -234,7 +234,7 @@ test('AC5 project-init blank Write to missing allows, rest denies', () => {
 });
 
 test('AC3 denies business Write/Edit in system phase other than project-init', () => {
-  setPhase('local-business-website', 45, 'seo-audit-call');
+  setPhase('local-business-website', 46, 'seo-audit-call');
   expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('seo-audit-call');
   const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
   expectUserPhaseDeny(w, 'seo-audit-call', 'system-other Write');
