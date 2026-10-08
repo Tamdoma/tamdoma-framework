@@ -24,6 +24,12 @@
  * writes evidence.json carrying launch_error. Verdicts belong to
  * check-variant-count-proofs.ts; this script records raw evidence only.
  *
+ * The consumer path is shared across parallel leaf lanes whose rebuilds
+ * ignore the flock. Before rebuilding, main() waits for 60s of consecutive
+ * consumer idleness (no live 'claude -p' inside CONSUMER); every dispatch
+ * re-checks that our seeded workspace is still intact so a mid-run wipe
+ * fails fast with launch_error instead of burning capture timeouts.
+ *
  * Usage:
  *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|all [--evidence-dir <abs>] [--keep-consumer]
  *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --help
@@ -334,6 +340,41 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
 }
 
 // ---------------------------------------------------------------------------
+// shared-consumer coexistence: sibling lanes rebuild this path without
+// taking the flock, so gate the rebuild on idleness and fail fast on wipes.
+// ---------------------------------------------------------------------------
+
+async function waitConsumerIdle(): Promise<void> {
+  const deadline = Date.now() + 120 * 60_000;
+  let idleSince = Date.now();
+  for (;;) {
+    let busy: string | null = null;
+    const out = Bun.spawnSync(['pgrep', '-af', 'claude -p'], { stdout: 'pipe', stderr: 'pipe' }).stdout.toString();
+    for (const line of out.split('\n').filter(Boolean)) {
+      const pid = line.split(' ')[0];
+      try {
+        if (fs.readlinkSync('/proc/' + pid + '/cwd') === CONSUMER) busy = 'claude -p ' + pid;
+      } catch { /* exited */ }
+    }
+    if (busy === null) {
+      if (Date.now() - idleSince >= 60_000) return;
+    } else {
+      idleSince = Date.now();
+      console.log('[run-variant-count-proofs] consumer busy: ' + busy);
+    }
+    if (Date.now() > deadline) throw new Error('consumer ' + CONSUMER + ' stayed busy for 120min; rerun');
+    await Bun.sleep(20_000);
+  }
+}
+
+function requireConsumerIntact(label: string): void {
+  if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json')) ||
+      !fs.existsSync(path.join(CONSUMER, WS_REL))) {
+    throw new Error(label + ': consumer was wiped mid-run (shared path); rerun the case');
+  }
+}
+
+// ---------------------------------------------------------------------------
 // session helpers
 // ---------------------------------------------------------------------------
 
@@ -398,6 +439,7 @@ function readCaptureSafe(name: string): Record<string, unknown> | null {
 }
 
 async function dispatchSkill(skill: string, handoffRel: string, label: string): Promise<{ record: SessionRecord; evidence: SessionEvidence }> {
+  requireConsumerIntact(label);
   releaseConsumerLease();
   pinWorkerModel(skill);
   const launch: SkillLaunch = {
@@ -663,6 +705,7 @@ async function main(): Promise<void> {
   }
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: LEAF_ROOT, encoding: 'utf8' }).trim();
 
+  await waitConsumerIdle();
   await createAcceptanceConsumer();
   const cases: CaseName[] = caseArg === 'all' ? [...CASE_NAMES] : [caseArg as CaseName];
   let failures = 0;
