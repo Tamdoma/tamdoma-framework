@@ -19,7 +19,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
 import { createAcceptanceConsumer, type AcceptanceConsumer } from './lib/context-acceptance-consumer';
 

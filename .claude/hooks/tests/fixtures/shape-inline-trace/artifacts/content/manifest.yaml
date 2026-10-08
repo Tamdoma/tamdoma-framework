@@ -1,0 +1,33 @@
+units:
+  - unit_id: homepage
+    unit_type: core-homepage
+    path: homepage.md
+    status: complete
+  - unit_id: about
+    unit_type: core-about
+    path: about.md
+    status: complete
+  - unit_id: service-a
+    unit_type: service-page
+    path: service-a.md
+    status: complete
+  - unit_id: service-b
+    unit_type: service-page
+    path: service-b.md
+    status: complete
+  - unit_id: location-a
+    unit_type: location-page
+    path: location-a.md
+    status: complete
+  - unit_id: location-b
+    unit_type: location-page
+    path: location-b.md
+    status: complete
+  - unit_id: product-a
+    unit_type: product-page
+    path: product-a.md
+    status: complete
+  - unit_id: draft
+    unit_type: service-page
+    path: draft.md
+    status: pending

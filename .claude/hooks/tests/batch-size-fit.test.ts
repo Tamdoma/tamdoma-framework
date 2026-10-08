@@ -92,7 +92,6 @@ function workerUnits(worker: string): string[] {
 const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
   'arch-template-build-batch': { types: ['template-type'], keys: ['research_path'] },
   'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path'] },
-  'design-shape-extraction-batch': { types: ['buying-guide', 'service-page'], keys: [] },
   'design-variant-batch': { types: ['variant'], keys: ['spec_path', 'tokens_path', 'content_files', 'ia_path'] },
   'dev-assemble-batch': { types: ['page'], keys: [] },
   'dev-extract-batch': { types: ['page'], keys: ['spec_path', 'context_paths'] },
@@ -281,7 +280,7 @@ test('fit pages equal the emitted handoff slot-render page count (size-fit-batch
 // Criterion 2: one sized-pool fit pass per writer's worker. The writer ->
 // worker mapping is: write -> write-batch, write-satellite-batch; dev ->
 // dev-assemble-batch, dev-extract-batch; design -> design-compose-batch,
-// design-shape-extraction-batch, design-variant-batch; arch ->
+// design-variant-batch; arch ->
 // arch-template-build-batch; test -> test-check-batch, test-meta-tag-batch,
 // test-schema-batch, test-rendered-satellite-batch.
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-import { readFileSync } from "fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { basename, dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 
@@ -105,13 +106,16 @@ function parseManifest(yamlText: string): ContentManifest {
     if (
       !isRecord(entry) ||
       typeof entry.unit_id !== "string" ||
-      typeof entry.unit_type !== "string" ||
+      (entry.unit_type !== undefined && typeof entry.unit_type !== "string") ||
       typeof entry.path !== "string" ||
       typeof entry.status !== "string"
     ) {
-      throw new Error("Fixture manifest unit requires string unit_id, unit_type, path, status");
+      throw new Error("Fixture manifest unit requires string unit_id, path, status and optional string unit_type");
     }
-    return { unit_id: entry.unit_id, unit_type: entry.unit_type, path: entry.path, status: entry.status };
+    // unit_type may be absent; normalize to "" so the stem resolver treats it
+    // as unresolvable instead of a literal stem.
+    const unitType = typeof entry.unit_type === "string" ? entry.unit_type : "";
+    return { unit_id: entry.unit_id, unit_type: unitType, path: entry.path, status: entry.status };
   });
 
   return { units };
@@ -133,7 +137,8 @@ function frontmatterPageType(pagePath: string): string | undefined {
     return undefined;
   }
 
-  return parsed.pageType;
+  // "" counts as unresolvable: an empty frontmatter pageType cannot claim a stem.
+  return parsed.pageType === "" ? undefined : parsed.pageType;
 }
 
 function resolveStem(unit: ManifestUnit, contract: StemContract, handoff: Handoff, contentDir: string): string | null {
@@ -144,7 +149,7 @@ function resolveStem(unit: ManifestUnit, contract: StemContract, handoff: Handof
         const candidatePath = normalizePath(candidate.contentPath);
         return candidatePath === unitPath || basename(candidatePath) === basename(unitPath);
       });
-      if (page !== undefined && page.pageType !== undefined) {
+      if (page !== undefined && page.pageType !== undefined && page.pageType !== "") {
         return page.pageType;
       }
       continue;
@@ -158,7 +163,9 @@ function resolveStem(unit: ManifestUnit, contract: StemContract, handoff: Handof
       continue;
     }
 
-    return unit.unit_type;
+    // manifest_unit_type "": unresolvable. Fall through to null so the shipped
+    // contract's `unstemmed: own-stem` binds unit_id in sampleUnits.
+    return unit.unit_type === "" ? null : unit.unit_type;
   }
 
   return null;
@@ -194,3 +201,46 @@ const sampledUnitIds = sampleUnits(manifest.units, contract, handoff, contentDir
 assertArrayEquals("sampled_unit_ids", sampledUnitIds, expected.sampled_unit_ids);
 
 console.log(`Stem-sampling verification passed: ${sampledUnitIds.join(", ")}`);
+
+// ---------------------------------------------------------------------------
+// Synthetic unresolved-stem case (plan D7): completed units that are absent
+// from handoff.inputs.pages, whose page files carry no pageType frontmatter,
+// and whose manifest unit_type is empty or absent must each become their own
+// sample. resolveStem returns null for them and the shipped contract's
+// `unstemmed: own-stem` then binds unit_id. Temp files live under os.tmpdir();
+// frontmatterPageType only reads the file, so no repo scratch is needed.
+// ---------------------------------------------------------------------------
+
+const syntheticContentDir = mkdtempSync(join(tmpdir(), "stem-sampling-unresolved-"));
+try {
+  writeFileSync(join(syntheticContentDir, "unstemmed-empty.md"), "# Untyped Page\n\nNo pageType frontmatter.\n");
+  writeFileSync(join(syntheticContentDir, "unstemmed-absent.md"), "# Absent Type Page\n\nNo pageType frontmatter.\n");
+
+  const syntheticManifest = parseManifest(
+    [
+      "units:",
+      "  - unit_id: unstemmed-empty",
+      '    unit_type: ""',
+      "    path: unstemmed-empty.md",
+      "    status: complete",
+      "  - unit_id: unstemmed-absent",
+      "    path: unstemmed-absent.md",
+      "    status: complete",
+      "",
+    ].join("\n"),
+  );
+  const syntheticHandoff: Handoff = { inputs: { content_path: ".", pages: [] } };
+
+  for (const unit of syntheticManifest.units) {
+    if (resolveStem(unit, contract, syntheticHandoff, syntheticContentDir) !== null) {
+      throw new Error(`unresolved-stem case: resolveStem should return null for ${unit.unit_id}`);
+    }
+  }
+
+  const syntheticSampled = sampleUnits(syntheticManifest.units, contract, syntheticHandoff, syntheticContentDir);
+  assertArrayEquals("synthetic unresolved-stem sampled_unit_ids", syntheticSampled, ["unstemmed-empty", "unstemmed-absent"]);
+} finally {
+  rmSync(syntheticContentDir, { recursive: true, force: true });
+}
+
+console.log("Unresolved-stem synthetic case passed: unstemmed-empty, unstemmed-absent");

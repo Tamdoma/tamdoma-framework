@@ -1,0 +1,62 @@
+{
+  "$schema": "handoff-v1",
+  "id": "shape-inline-001",
+  "mode": "direct",
+  "skill": "design-create-components",
+  "route": "default",
+  "inputs": {
+    "output_path": "/.spec/workspaces/trace/deliverables/design/components/trace",
+    "chosen_variant_path": "/.spec/workspaces/trace/deliverables/trace/design/chosen-variant.html",
+    "design_system_path": "/.spec/workspaces/trace/deliverables/trace/design",
+    "content_path": "/.spec/workspaces/trace/deliverables/trace/content",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "CUSTOM",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "Service A",
+        "url": "/services/a/",
+        "pageType": "SERVICE",
+        "contentPath": "content/service-a.md"
+      },
+      {
+        "title": "Service B",
+        "url": "/services/b/",
+        "pageType": "SERVICE",
+        "contentPath": "content/service-b.md"
+      },
+      {
+        "title": "Location A",
+        "url": "/locations/a/",
+        "pageType": "LOCATION",
+        "contentPath": "content/location-a.md"
+      },
+      {
+        "title": "Location B",
+        "url": "/locations/b/",
+        "pageType": "LOCATION",
+        "contentPath": "content/location-b.md"
+      },
+      {
+        "title": "Product A",
+        "url": "/products/a/",
+        "pageType": "PRODUCT",
+        "contentPath": "content/product-a.md"
+      }
+    ]
+  },
+  "verified_inputs": [
+    "output_path",
+    "chosen_variant_path",
+    "design_system_path",
+    "content_path",
+    "pages"
+  ],
+  "outputs": {
+    "log_path": "/.spec/workspaces/trace/logs/design/design-create-components/2026-10-08-shape-inline.md",
+    "deliverable_dir": "/.spec/workspaces/trace/deliverables/design/components/trace"
+  }
+}

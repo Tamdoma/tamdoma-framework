@@ -2,7 +2,7 @@
 
 One line per area. Open the linked entry point before searching wider.
 
-- Skills: `.claude/skills/<prefix>-<name>/SKILL.md`, 88 skills plus `_shared`, `_principles`, `_template`. See [.claude/skills/AREA.md](../.claude/skills/AREA.md).
+- Skills: `.claude/skills/<prefix>-<name>/SKILL.md`, 93 skills plus `_shared`, `_principles`, `_template`. See [.claude/skills/AREA.md](../.claude/skills/AREA.md).
 - Hooks: PreToolUse/PostToolUse enforcement engine and validators under `.claude/hooks/`. See [.claude/hooks/AREA.md](../.claude/hooks/AREA.md).
 - Workflow: orchestrator contract, handoff schema, lifecycle scripts under `.claude/workflow/`. See [.claude/workflow/AREA.md](../.claude/workflow/AREA.md).
 - Docs: concepts, commands, architecture and operator guides indexed at [.claude/README.md](../.claude/README.md).

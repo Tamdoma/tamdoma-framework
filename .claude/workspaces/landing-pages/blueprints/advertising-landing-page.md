@@ -77,7 +77,7 @@ phases:
   - name: design-components
     skill: design-create-components
     checkpoint: false
-    route: prep
+    route: default
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -663,7 +663,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json`
 
 **Subroutines:**
-- `/.claude/skills/design-create-components/subroutines/prep/compute-batch-assignments.md`
+- `/.claude/skills/design-create-components/subroutines/phases/whole-skill-default.md`
 
 **Actions:**
 1. Extract reusable sections, components, and states from the chosen mockup.

@@ -4,7 +4,7 @@ parent_skill: design-create-components
 version: "1.0.0"
 description: |
   Extract content shapes from written page files to identify what component types are needed.
-  Parallelizable prep subroutine — one agent processes a batch of page files.
+  Inline logic executed over the stem-sampled set of page files during Step 4b.
 inputs:
   required:
     - key: page_paths
@@ -23,11 +23,11 @@ outputs:
 
 ## Purpose
 
-Extract content shapes from written page files to identify what component types are needed. This is a parallelizable prep subroutine — one agent processes a batch of page files.
+Extract content shapes from written page files to identify what component types are needed. This is subroutine logic executed inline over the stem-sampled set of page files.
 
 ## When to Use
 
-Invoke during Step 4b of design-create-components (Round 1, parallel).
+Invoke during Step 4b of design-create-components.
 
 ## Input
 

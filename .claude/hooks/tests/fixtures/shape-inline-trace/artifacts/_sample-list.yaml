@@ -1,0 +1,26 @@
+samples:
+  - unit_id: homepage
+    stem: CUSTOM
+    path: homepage.md
+    reason: custom
+  - unit_id: about
+    stem: CUSTOM
+    path: about.md
+    reason: custom
+  - unit_id: service-a
+    stem: SERVICE
+    path: service-a.md
+    reason: stem-representative
+  - unit_id: location-a
+    stem: LOCATION
+    path: location-a.md
+    reason: stem-representative
+  - unit_id: product-a
+    stem: PRODUCT
+    path: product-a.md
+    reason: stem-representative
+stem_totals:
+  CUSTOM: 2
+  SERVICE: 2
+  LOCATION: 2
+  PRODUCT: 1

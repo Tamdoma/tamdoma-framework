@@ -51,27 +51,12 @@ const WRITE_SKILL = path.join(tempRoot, '.claude', 'skills', 'write-content', 'S
 const MOCKUP_SKILL = path.join(tempRoot, '.claude', 'skills', 'design-create-mockup', 'SKILL.md');
 const TECHNICAL_SEO_SKILL = path.join(tempRoot, '.claude', 'skills', 'test-audit-technical-seo', 'SKILL.md');
 
-test('internal prep/content-shape-extraction is BLOCKED', () => {
+// Post-retire contract: design-create-components is non-parallelizable with no
+// unit_execution, so prep subroutines are admissible-but-now-unrouted (no
+// allowed_prep gate remains to check them against).
+test('design-create-components prep/content-shape-extraction is admissible-but-unrouted', () => {
   const r = validate(DESIGN_SKILL, 'design-create-components', 'prep/content-shape-extraction');
-  expect(r.allowed, 'should block').toBe(false);
-  expect(r.code, 'mandate code').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
-});
-
-test('allowed prep/compute-batch-assignments is ALLOWED', () => {
-  const r = validate(DESIGN_SKILL, 'design-create-components', 'prep/compute-batch-assignments');
-  expect(r.allowed, 'should allow').toBe(true);
-});
-
-test('unlisted prep/something-else is BLOCKED', () => {
-  const r = validate(DESIGN_SKILL, 'design-create-components', 'prep/something-else');
-  expect(r.allowed, 'should block').toBe(false);
-  expect(r.code, 'mandate code').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
-});
-
-test('batch/shape-extraction-batch is BLOCKED (post-D9: batch/* is not an admitted lane)', () => {
-  const r = validate(DESIGN_SKILL, 'design-create-components', 'batch/shape-extraction-batch');
-  expect(r.allowed, 'should block').toBe(false);
-  expect(r.code, 'mandate code').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
+  expect(r.allowed, 'no allowed_prep gate remains').toBe(true);
 });
 
 test('write-content allowed prep/extract-unit-specs is ALLOWED', () => {
@@ -110,20 +95,19 @@ test('test-audit-technical-seo unlisted redirect prep is BLOCKED', () => {
 test('plural selected subroutines enforce every applicable entry', () => {
   const r = v.validateParallelExecution({
     taskContent: '',
-    fullSkillPath: DESIGN_SKILL,
-    skillName: 'design-create-components',
+    fullSkillPath: WRITE_SKILL,
+    skillName: 'write-content',
     workItems: ['a', 'b'],
-    handoffSubroutines: ['batch/shape-extraction-batch', 'prep/content-shape-extraction'],
+    handoffSubroutines: ['batch/batch-writer', 'prep/extract-unit-specs'],
     handoffInputs: {}
   });
   expect(r.allowed, 'should block batch/* entry').toBe(false);
   expect(r.code, 'mandate code').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
-test('isAllowedPrepSubroutine reads explicit allowed_prep from design frontmatter', () => {
-  // design-create-components has allowed_prep: ["prep/compute-batch-assignments"]
+test('isAllowedPrepSubroutine returns false on design frontmatter with no allowed_prep', () => {
+  // design-create-components no longer declares allowed_prep (retired with unit_execution)
   const fm = v.readSkillFrontmatter(DESIGN_SKILL);
-  expect(v.isAllowedPrepSubroutine('prep/compute-batch-assignments', fm), 'listed prep').toBe(true);
   expect(v.isAllowedPrepSubroutine('prep/content-shape-extraction', fm), 'unlisted prep').toBe(false);
 });
 
@@ -191,11 +175,11 @@ artifact_root: website/
 planning_root: .spec/workspaces/website/
 phases:
   - name: inferred-batch
-    skill: design-create-components
+    skill: design-create-mockup
     checkpoint: false
     route: batch
   - name: inferred-non-batch
-    skill: design-create-components
+    skill: design-create-mockup
     checkpoint: false
     route: prep
 ---
@@ -257,7 +241,7 @@ test('parallel_mode: internal + unit_execution -> BLOCK (mixed mode)', () => {
 });
 
 test('parallelizable: true with unit_execution.batching -> ALLOW (existing behavior)', () => {
-  const r = validate(DESIGN_SKILL, 'design-create-components', 'units/shape-extraction', {
+  const r = validate(MOCKUP_SKILL, 'design-create-mockup', 'units/variant', {
     unit_spec_path: '/.spec/design/deliverables/unit-spec.yaml'
   });
   expect(r.allowed, 'should allow').toBe(true);
@@ -321,8 +305,8 @@ phase: inferred-batch
 `);
   const batch = v.validateParallelExecution({
     taskContent: '',
-    fullSkillPath: DESIGN_SKILL,
-    skillName: 'design-create-components',
+    fullSkillPath: MOCKUP_SKILL,
+    skillName: 'design-create-mockup',
     handoffInputs: {}
   });
   expect(batch.allowed, 'state-inferred route that resolves to zero entries is allowed').toBe(true);
@@ -339,8 +323,8 @@ phase: inferred-non-batch
 `);
   const nonBatch = v.validateParallelExecution({
     taskContent: '',
-    fullSkillPath: DESIGN_SKILL,
-    skillName: 'design-create-components',
+    fullSkillPath: MOCKUP_SKILL,
+    skillName: 'design-create-mockup',
     handoffInputs: {}
   });
   expect(nonBatch.allowed, 'state-inferred non-batch should stay outside the mandate').toBe(true);
