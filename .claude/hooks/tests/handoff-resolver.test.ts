@@ -1118,7 +1118,7 @@ test('page-assembly selection record resolves chosen variant over stale glob can
   }
 });
 
-test('page-assembly explicit overlay chosen variant beats the selection record', () => {
+test('page-assembly overlay chosen variant differing from the selection record is refused as a conflict', () => {
   writeVariantPair();
   writeActiveWorkspaceState(STATE_PATH, 'website');
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
@@ -1140,12 +1140,58 @@ test('page-assembly explicit overlay chosen variant beats the selection record',
         outputs: { log_path: '.spec/test/logs/path-policy.md' }
       }
     });
+    const conflict = report.ambiguous_fields.find((field) => field.key === 'fidelity_sources');
+
+    expect(report.status, 'A differing overlay chosen variant must be refused, not resolved').toBe('AMBIGUOUS');
+    expect(conflict?.reason, 'Should report the selection conflict').toBe('chosen_variant_path_conflicts_with_selection');
+    expect(conflict?.candidates, 'Should name the recorded and supplied paths').toEqual([
+      '.temp/handoff-resolver-tests/variant-02-bold.html',
+      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+    ]);
+    expect(report.draft_handoff.fidelity_sources, 'Conflict must not produce fidelity sources').toBe(undefined);
+    expect(
+      report.draft_handoff.inputs?.chosen_variant_path,
+      'Draft handoff must not adopt the differing supplied path'
+    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+    expect(
+      report.orchestrator_next_steps.some((step) => step.field === 'chosen_variant_path'),
+      'Should ask the operator to resolve the conflict'
+    ).toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('page-assembly overlay chosen variant equal to the selection record resolves', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      scope: 'page-assembly',
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: { required: [] },
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '.temp/handoff-resolver-tests/variant-02-bold.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md' }
+      }
+    });
     const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
 
-    expect(report.status, 'Explicit overlay chosen variant should beat the recorded selection').toBe('RESOLVED');
+    expect(report.status, 'An overlay chosen variant equal to the recorded selection should resolve').toBe('RESOLVED');
     expect(sources.length, 'Should derive one canonical source').toBe(1);
-    expect(sources[0].path, 'Should use the overlay chosen variant, not the recorded selection').toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
-    expect(report.ambiguous_fields.length === 0, 'Explicit chosen variant should not produce ambiguity').toBe(true);
+    expect(sources[0].path, 'Should use the recorded selected artifact').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+    expect(report.draft_handoff.inputs?.chosen_variant_path, 'Equal supplied path should round-trip into inputs').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+    expect(report.ambiguous_fields.length === 0, 'An equal supplied path must not produce ambiguity').toBe(true);
   } finally {
     restoreWorkspace();
     fs.rmSync(statePath, { force: true });
