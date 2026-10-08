@@ -221,7 +221,7 @@
     "tests/rule-path.test.ts": "547a8478ef395c12f5c11d3777de7554d09badee3e2fc1077eb77244402753f1",
     "tests/rule-pipeline-order.test.ts": "a7a64e4287a744d3e53d8f9eaff49e492ccade2fa938e94815aed0abc5484982",
     "tests/run-manifest-validator.test.ts": "b32e139151a6e3c19b28cedcb9ccb65c39e125d18a6c604c5e52a16e62827756",
-    "tests/run-with-root-state-guard.test.ts": "02926bbc5d98b74d4b465f420617c08947559a6406f42eec8557c4d235a63177",
+    "tests/run-with-root-state-guard.test.ts": "7c3747e90c0e44f55f92526b54b6bd6a401d202918bcc9d34537e2a9478caf35",
     "tests/satellite-config-gate.test.ts": "be29927d3177bb31503473d63c7dbdd80c236f2ab6def98480ff27c857fe7081",
     "tests/satellite-live-replay-batch-phase.test.ts": "97df23e21947fee241060b5c63a5616ed9fc29dd7b364b751f4ea6a1dcd0c817",
     "tests/satellite-replay-consumer.test.ts": "79988d803284c30b970f024c7d9b229315efaa10a07df710c4dfaba888da169e",
