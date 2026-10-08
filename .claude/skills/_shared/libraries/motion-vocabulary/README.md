@@ -20,6 +20,10 @@ Allowed values:
 
 Use `data-delay` for stagger offsets. The value is a CSS time such as `100ms` or a seconds value such as `0.1`. When absent, the runtime uses the `--motion-stagger-step` CSS variable.
 
+## Static Scope
+
+Static coverage checks declared reveals only: hidden states on `data-animate` selectors and `data-animate` inline styles, plus the drivers that reveal them. Undeclared motion (hidden widgets, drawers, accordions on other selectors) is not statically checked; rendered probes own that coverage. Non-executable `<script>` types (`application/json`, `application/ld+json`, `importmap`, `speculationrules`, `text/plain`, and `src` bodies) are data blocks, never parsed as JavaScript; they keep their own gates (font delivery still reads `id="font-delivery"` independently).
+
 ## Constraints
 
 - Do not introduce `data-reveal` or `data-reveal-stagger`.
