@@ -1,0 +1,589 @@
+// Unit outcome evaluator: one shared module that turns batch-worker log facts
+// into persisted per-unit dispositions (plan D1/D2/D6). The store lives at
+// <manifest-dir>/unit-outcomes.json beside each lane's manifest; records are
+// never deleted, only superseded — voiding (artifact/input/request drift) is
+// computed live, so a stale "complete" stops counting without losing evidence.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve as resolvePath } from 'node:path';
+import { load as loadYaml } from 'js-yaml';
+import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsUnit } from '../../../hooks/infrastructure/log-facts';
+import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { parseSiteReviewValue, type SiteReview } from '../libraries/satellite-review-records';
+import type { Unit } from './batch-size-fit';
+
+export type UnitDisposition = 'pending' | 'failed' | 'complete' | 'unresolved';
+export type UnitKind = 'ordinary' | 'extraction-review' | 'satellite-update' | 'rendered-review';
+
+export interface UnitEvidence {
+  log_path: string | null;
+  result: string | null;
+  outputs: string[];
+  findings: string[];
+  family?: string;
+  representative?: string;
+  sampled_scope?: string[];
+}
+
+export interface UnitOutcome {
+  unit_id: string;
+  kind: UnitKind;
+  disposition: UnitDisposition;
+  request_id: string;
+  attempt_id: string;
+  artifact_revision: Record<string, string>;
+  input_revision: string;
+  evidence: UnitEvidence;
+  recorded_at: string;
+}
+
+export type AttemptRecord = Omit<UnitOutcome, 'unit_id' | 'request_id'>;
+
+export interface StoredUnitOutcome extends UnitOutcome {
+  attempts: AttemptRecord[];
+  // Computed by readOutcomes: the record still belongs to a live request and
+  // its recorded revisions match the bytes on disk. Absent only in stores
+  // written by hand or older writers.
+  current?: boolean;
+}
+
+export interface RequestRecord {
+  phase: string;
+  manifest_path: string;
+  units: Record<string, StoredUnitOutcome>;
+}
+
+export interface OutcomeStore {
+  schema_version: 1;
+  requests: Record<string, RequestRecord>;
+}
+
+type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const asJson = (value: unknown): JsonValue => {
+  if (value === undefined) return null;
+  if (value === null || typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(asJson);
+  if (isRecord(value)) {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, asJson(entry)]));
+  }
+  return JSON.stringify(value);
+};
+
+// Key-order-free canonicalization: manifest field order never changes the id,
+// while units[] array order still does (it is the dispatched list).
+const sortKeys = (value: JsonValue): JsonValue => {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, entry]) => [key, sortKeys(entry)]),
+    );
+  }
+  return value;
+};
+
+const sha256Hex = (content: string | Buffer): string =>
+  createHash('sha256').update(content).digest('hex');
+
+const sha256Field = (content: string | Buffer): string => 'sha256:' + sha256Hex(content);
+
+export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }): string {
+  return sha256Field(JSON.stringify(sortKeys(asJson({
+    blueprint: manifest.blueprint,
+    output_dir: manifest.output_dir,
+    units: manifest.units,
+  }))));
+}
+
+export function outcomesPath(manifestDir: string): string {
+  return join(manifestDir, 'unit-outcomes.json');
+}
+
+const emptyStore = (): OutcomeStore => ({ schema_version: 1, requests: {} });
+
+// The outcomes file binds to <manifest-dir>; a manifest ref written elsewhere
+// keeps its own store, so two manifests in one dir share one file.
+const readStoreFile = (manifestDir: string): OutcomeStore => {
+  const file = outcomesPath(manifestDir);
+  if (!existsSync(file)) return emptyStore();
+  const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!isRecord(value) || !isRecord(value.requests)) return emptyStore();
+  return value as unknown as OutcomeStore;
+};
+
+// A request is live when its manifest file still exists and fingerprints to
+// the same request_id; the set covers sibling manifests sharing the store.
+const liveRequestIds = (store: OutcomeStore): Set<string> => {
+  const ids = new Set<string>();
+  for (const [requestId, request] of Object.entries(store.requests)) {
+    try {
+      const manifestFile = resolveDeclaredPath(request.manifest_path);
+      if (!existsSync(manifestFile)) continue;
+      const manifest = loadYaml(readFileSync(manifestFile, 'utf8'));
+      if (isRecord(manifest) && requestIdFor(manifest) === requestId) ids.add(requestId);
+    } catch {
+      // Unreadable or unparseable manifest: the request is not live.
+    }
+  }
+  return ids;
+};
+
+const manifestUnitIndex = (manifest: Record<string, unknown>): Map<string, Record<string, unknown>> => {
+  const index = new Map<string, Record<string, unknown>>();
+  const units = manifest.units;
+  if (!Array.isArray(units)) return index;
+  for (const unit of units) {
+    if (isRecord(unit) && typeof unit.unit_id === 'string') index.set(unit.unit_id, unit);
+  }
+  return index;
+};
+
+// Artifact and input paths follow the batch-lane convention (absPath):
+// a leading slash is repo-rooted ('/seo/...' names <repo>/seo/...), a bare
+// relative path is repo-rooted too. An existing absolute path (test fixtures
+// under $TMPDIR) stays absolute, and '/.spec/...' resolves through the
+// spec-root override like hook readers do.
+const resolveDeclaredPath = (declared: string): string => {
+  const normalized = declared.trim().replace(/\\/g, '/');
+  if (normalized === '') return '';
+  if (resolvePath(normalized) === normalized && existsSync(normalized)) return normalized;
+  if (normalized.replace(/^\/+/, '').split('/')[0] === '.spec') return resolveRepoPathField(normalized);
+  return join(repoRoot(), normalized.replace(/^\/+/, ''));
+};
+
+const fileBytes = (path: string): Buffer | null => {
+  try {
+    const abs = resolveDeclaredPath(path);
+    return abs !== '' && existsSync(abs) ? readFileSync(abs) : null;
+  } catch {
+    return null;
+  }
+};
+
+// artifact_revision: declared path -> raw sha256 over every declared artifact
+// (outputs[] union the unit's path), sorted by key. Missing files are skipped
+// by the caller before a disposition is decided complete.
+const artifactRevisionFor = (paths: string[]): { revision: Record<string, string>; missing: string[] } => {
+  const revision: Record<string, string> = {};
+  const missing: string[] = [];
+  for (const declared of [...new Set(paths)].sort()) {
+    const bytes = fileBytes(declared);
+    if (bytes === null) {
+      missing.push(declared);
+    } else {
+      revision[declared] = sha256Hex(bytes);
+    }
+  }
+  return { revision, missing };
+};
+
+const unitPathOf = (unit: Record<string, unknown>, manifest: Record<string, unknown>, manifestDir: string): string | null => {
+  // work.items[] carries the path already rebased under output_dir; the raw
+  // manifest path is relative to output_dir, which itself resolves like
+  // batch-lane's resolveOutdir: '' -> the manifest dir, '/...' -> repo-rooted,
+  // relative -> manifest-dir-relative.
+  const unitPath = unit.path;
+  if (typeof unitPath !== 'string' || unitPath === '') return null;
+  if (resolvePath(unitPath) === unitPath) return unitPath;
+  const outputDir = manifest.output_dir;
+  if (typeof outputDir !== 'string' || outputDir === '') return join(manifestDir, unitPath);
+  if (outputDir.startsWith('/')) return outputDir.replace(/\/+$/, '') + '/' + unitPath;
+  if (resolvePath(outputDir) === outputDir) return join(outputDir, unitPath);
+  return join(manifestDir, outputDir, unitPath);
+};
+
+const inputPathsOf = (manifestUnit: Record<string, unknown> | undefined): string[] => {
+  const paths: string[] = [];
+  if (manifestUnit === undefined) return paths;
+  if (typeof manifestUnit.spec_path === 'string' && manifestUnit.spec_path !== '') {
+    paths.push(manifestUnit.spec_path);
+  }
+  const contextPaths = manifestUnit.context_paths;
+  if (Array.isArray(contextPaths)) {
+    for (const entry of contextPaths) {
+      if (typeof entry === 'string' && entry !== '') paths.push(entry);
+    }
+  }
+  return paths;
+};
+
+interface ParsedReview {
+  review: SiteReview | null;
+  ownHash: string | null;
+  peerHashes: Record<string, string>;
+}
+
+const parseReviewArtifact = (artifactPath: string | null): ParsedReview => {
+  const empty: ParsedReview = { review: null, ownHash: null, peerHashes: {} };
+  if (artifactPath === null) return empty;
+  const bytes = fileBytes(artifactPath);
+  if (bytes === null) return empty;
+  let review: SiteReview;
+  try {
+    review = parseSiteReviewValue(JSON.parse(bytes.toString('utf8')));
+  } catch {
+    return empty;
+  }
+  const peerHashes: Record<string, string> = {};
+  for (const p2 of review.p2) {
+    for (const compared of p2.compared_with) {
+      peerHashes[compared.site_id] = compared.capture_manifest_hash;
+    }
+  }
+  return { review, ownHash: review.capture_manifest_hash, peerHashes };
+};
+
+// input_revision: sha256 over {unit_id, per-path input bytes, and for rendered
+// reviews the unit's capture_manifest_hash plus every compared_with peer hash
+// named by the artifact}. Missing inputs hash as null so a later appearance
+// still changes the fingerprint.
+const inputRevisionFor = (
+  unitId: string,
+  inputPaths: string[],
+  rendered: ParsedReview | null,
+): string =>
+  sha256Field(JSON.stringify({
+    unit_id: unitId,
+    inputs: inputPaths.map((path) => ({ path, sha256: (() => { const b = fileBytes(path); return b === null ? null : sha256Hex(b); })() })),
+    capture_manifest_hash: rendered?.ownHash ?? null,
+    peer_hashes: rendered === null ? {} : rendered.peerHashes,
+  }));
+
+const kindFor = (skill: string, unit: Record<string, unknown> | undefined): UnitKind => {
+  if (skill === 'dev-extract-batch' && unit?.review_only === true) return 'extraction-review';
+  if (skill === 'write-satellite-batch' && unit?.review_only === true) return 'satellite-update';
+  if (skill === 'test-rendered-satellite-batch') return 'rendered-review';
+  return 'ordinary';
+};
+
+const reviewArtifactPath = (unitPath: string | null, outputs: string[]): string | null =>
+  (unitPath !== null && unitPath.endsWith('.json') ? unitPath : null)
+    ?? outputs.find((o) => o.endsWith('.json'))
+    ?? unitPath
+    ?? outputs[0]
+    ?? null;
+
+// Domain evidence per kind (plan D2): every declared artifact must exist and
+// be non-empty; review kinds additionally require their artifact and, for
+// rendered reviews, a schema-valid site review with result pass.
+const domainCheck = (
+  kind: UnitKind,
+  artifactPaths: string[],
+  artifactPath: string | null,
+): { ok: boolean; missing: string[]; review: ParsedReview | null } => {
+  const { missing } = artifactRevisionFor(artifactPaths);
+  const empty = artifactPaths.filter((path) => {
+    const bytes = fileBytes(path);
+    return bytes !== null && bytes.length === 0;
+  });
+  if (missing.length > 0 || empty.length > 0) {
+    return { ok: false, missing: [...missing, ...empty], review: null };
+  }
+  if ((kind === 'extraction-review' || kind === 'satellite-update' || kind === 'rendered-review') && artifactPath === null) {
+    return { ok: false, missing: ['<unit path>'], review: null };
+  }
+  if (kind === 'rendered-review') {
+    const parsed = parseReviewArtifact(artifactPath);
+    return parsed.review !== null && parsed.review.result === 'pass'
+      ? { ok: true, missing: [], review: parsed }
+      : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: parsed };
+  }
+  return { ok: true, missing: [], review: null };
+};
+
+const familyEvidence = (
+  manifestUnit: Record<string, unknown> | undefined,
+  assignments: Record<string, unknown> | null,
+  fallbackPath: string | null,
+): Pick<UnitEvidence, 'family' | 'representative' | 'sampled_scope'> | Record<string, never> => {
+  const reviewFor = manifestUnit?.review_for;
+  if (manifestUnit?.review_only !== true || typeof reviewFor !== 'string' || reviewFor === '') return {};
+  const families = assignments?.script_families;
+  const scope = isRecord(families) ? families[reviewFor] : undefined;
+  const sampledScope = Array.isArray(scope) && scope.every((entry) => typeof entry === 'string')
+    ? scope as string[]
+    : (fallbackPath !== null ? [fallbackPath] : []);
+  return { family: reviewFor, representative: manifestUnit.unit_id as string, sampled_scope: sampledScope };
+};
+
+const loadAssignments = (handoff: Record<string, unknown>, manifestDir: string): Record<string, unknown> | null => {
+  const inputs = isRecord(handoff.inputs) ? handoff.inputs : {};
+  const declared = inputs.batch_assignments_path;
+  const candidates = [
+    ...(typeof declared === 'string' && declared !== '' ? [resolveDeclaredPath(declared)] : []),
+    join(manifestDir, '_content-batch-assignments.yaml'),
+    join(manifestDir, '_batch-assignments.yaml'),
+  ];
+  try {
+    for (const entry of readdirSync(manifestDir)) {
+      if (/assignments.*\.(yaml|yml|json)$/.test(entry)) candidates.push(join(manifestDir, entry));
+    }
+  } catch {
+    // manifestDir unreadable: no assignments evidence to join.
+  }
+  for (const candidate of candidates) {
+    if (!existsSync(candidate)) continue;
+    try {
+      const parsed: unknown = candidate.endsWith('.json')
+        ? JSON.parse(readFileSync(candidate, 'utf8'))
+        : loadYaml(readFileSync(candidate, 'utf8'));
+      if (isRecord(parsed)) return parsed;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+};
+
+const writeStoreAtomic = (manifestDir: string, store: OutcomeStore): void => {
+  const file = outcomesPath(manifestDir);
+  const tmp = file + '.' + String(process.pid) + '.tmp';
+  writeFileSync(tmp, JSON.stringify(store, null, 2) + '\n');
+  renameSync(tmp, file);
+};
+
+const handoffUnitItems = (handoff: Record<string, unknown>): Unit[] => {
+  const work = handoff.work;
+  if (!isRecord(work) || !Array.isArray(work.items)) return [];
+  return work.items.filter(isRecord);
+};
+
+const evaluateUnits = (
+  handoff: Record<string, unknown>,
+  manifest: Record<string, unknown>,
+  manifestDir: string,
+  requestId: string,
+  logPath: string | null,
+): UnitOutcome[] => {
+  const items = handoffUnitItems(handoff);
+  const manifestIndex = manifestUnitIndex(manifest);
+  const attemptId = typeof handoff.id === 'string' ? handoff.id : 'unknown-attempt';
+  const skill = typeof handoff.skill === 'string' ? handoff.skill : '';
+  const context: LogFactsContext = {
+    skill,
+    route: null,
+    entries: [],
+    unit_ids: items
+      .map((item) => item.unit_id)
+      .filter((id): id is string => typeof id === 'string'),
+  };
+
+  let units: LogFactsUnit[] | null = null;
+  let factsError: string | null = null;
+  if (logPath !== null) {
+    try {
+      units = parseLogFacts(readFileSync(resolveDeclaredPath(logPath), 'utf8'), context).units;
+    } catch (error) {
+      if (!(error instanceof UnresolvedLogFacts) && !(error instanceof Error && 'code' in error)) throw error;
+      factsError = error instanceof UnresolvedLogFacts ? error.repair : String(error);
+    }
+  } else {
+    factsError = 'log missing';
+  }
+
+  const assignments = loadAssignments(handoff, manifestDir);
+  const factsByUnit = new Map((units ?? []).map((unit) => [unit.unit_id, unit]));
+  const recordedAt = new Date().toISOString();
+
+  return items.map((item): UnitOutcome => {
+    const unitId = typeof item.unit_id === 'string' ? item.unit_id : JSON.stringify(item.unit_id);
+    const manifestUnit = manifestIndex.get(unitId);
+    // The dispatched item is the worker's view (path already rebased under
+    // output_dir); the manifest unit fills fields items do not re-carry.
+    const unit = { ...manifestUnit, ...item };
+    const kind = kindFor(skill, unit);
+    const facts = factsByUnit.get(unitId) ?? null;
+    const unitPath = unitPathOf(unit, manifest, manifestDir);
+    const outputs = facts?.outputs ?? [];
+    const artifactPaths = [...outputs, ...(unitPath !== null ? [unitPath] : [])];
+    const artifactPath = kind === 'rendered-review'
+      ? reviewArtifactPath(unitPath, outputs)
+      : unitPath ?? outputs[0] ?? null;
+
+    let disposition: UnitDisposition;
+    let review: ParsedReview | null = null;
+    if (facts === null || facts.result !== 'done') {
+      disposition = facts === null ? 'unresolved' : facts.result === 'failed' ? 'failed' : 'unresolved';
+    } else {
+      const check = domainCheck(kind, artifactPaths, artifactPath);
+      review = check.review;
+      disposition = check.ok ? 'complete' : 'unresolved';
+    }
+
+    const { revision } = artifactRevisionFor(artifactPaths);
+    const evidence: UnitEvidence = {
+      log_path: logPath,
+      result: facts?.result ?? null,
+      outputs,
+      findings: facts === null && factsError !== null ? [factsError] : (facts?.findings ?? []),
+      ...familyEvidence(unit, assignments, unitPath),
+    };
+
+    return {
+      unit_id: unitId,
+      kind,
+      disposition,
+      request_id: requestId,
+      attempt_id: attemptId,
+      artifact_revision: revision,
+      input_revision: inputRevisionFor(unitId, inputPathsOf(unit), review),
+      evidence,
+      recorded_at: recordedAt,
+    };
+  });
+};
+
+const combineDisposition = (attempts: AttemptRecord[]): UnitDisposition => {
+  // A unit done in any attempt stays complete; otherwise the latest attempt
+  // wins. Records are kept verbatim under attempts[] either way.
+  if (attempts.some((attempt) => attempt.disposition === 'complete')) return 'complete';
+  return attempts.length === 0 ? 'pending' : attempts[attempts.length - 1].disposition;
+};
+
+const recordOutcomes = (
+  store: OutcomeStore,
+  manifestDir: string,
+  manifest: Record<string, unknown>,
+  requestId: string,
+  handoff: Record<string, unknown>,
+  outcomes: UnitOutcome[],
+): void => {
+  const existing = store.requests[requestId];
+  const request: RequestRecord = existing ?? {
+    phase: typeof handoff.phase === 'string' ? handoff.phase
+      : typeof manifest.phase === 'string' ? manifest.phase : '',
+    manifest_path: typeof (isRecord(handoff.inputs) ? handoff.inputs.manifest_path : undefined) === 'string'
+      ? (handoff.inputs as Record<string, unknown>).manifest_path as string
+      : '',
+    units: {},
+  };
+  store.requests[requestId] = request;
+
+  for (const outcome of outcomes) {
+    const attempt: AttemptRecord = {
+      kind: outcome.kind,
+      disposition: outcome.disposition,
+      attempt_id: outcome.attempt_id,
+      artifact_revision: outcome.artifact_revision,
+      input_revision: outcome.input_revision,
+      evidence: outcome.evidence,
+      recorded_at: outcome.recorded_at,
+    };
+    const record = request.units[outcome.unit_id];
+    if (record === undefined) {
+      request.units[outcome.unit_id] = { ...outcome, attempts: [attempt] };
+      continue;
+    }
+    // Idempotent per (request_id, attempt_id, unit_id): re-reading the same
+    // log records no second attempt and leaves the disposition untouched.
+    if (record.attempts.some((entry) => entry.attempt_id === outcome.attempt_id)) continue;
+    record.attempts.push(attempt);
+    const disposition = combineDisposition(record.attempts);
+    // Top-level fields mirror the most recent attempt carrying the winning
+    // disposition, so artifact_revision on a kept 'complete' describes the
+    // bytes that completed, not a later failed retry's view.
+    const winner = [...record.attempts].reverse().find((entry) => entry.disposition === disposition) ?? attempt;
+    Object.assign(record, winner, { unit_id: outcome.unit_id, request_id: requestId, disposition });
+  }
+  writeStoreAtomic(manifestDir, store);
+};
+
+export function evaluateAttempt(handoffPath: string, logPath: string | null): UnitOutcome[] {
+  const handoffAbs = resolveDeclaredPath(handoffPath);
+  const handoffText = readFileSync(handoffAbs, 'utf8').replace(/^﻿/, '');
+  const handoff: unknown = JSON.parse(handoffText);
+  if (!isRecord(handoff)) throw new Error('unit-outcomes: handoff is not an object: ' + handoffPath);
+  const inputs = isRecord(handoff.inputs) ? handoff.inputs : {};
+  const manifestField = inputs.manifest_path;
+  if (typeof manifestField !== 'string' || manifestField === '') {
+    throw new Error('unit-outcomes: handoff carries no inputs.manifest_path: ' + handoffPath);
+  }
+  const manifestAbs = resolveDeclaredPath(manifestField);
+  const manifestDir = dirname(manifestAbs);
+  const manifest: unknown = existsSync(manifestAbs) ? loadYaml(readFileSync(manifestAbs, 'utf8')) : {};
+  const manifestRecord = isRecord(manifest) ? manifest : {};
+  const requestId = requestIdFor(manifestRecord);
+
+  const store = readStoreFile(manifestDir);
+  const outcomes = evaluateUnits(handoff, manifestRecord, manifestDir, requestId, logPath);
+  recordOutcomes(store, manifestDir, manifestRecord, requestId, handoff, outcomes);
+  return outcomes;
+}
+
+// Revisions still describe the bytes on disk: every recorded artifact path
+// rehashes equal, and spec/context inputs (plus rendered-review peer hashes
+// re-derived from the artifact) rehash to the recorded input_revision.
+const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, unknown> | undefined): boolean => {
+  for (const [declared, hash] of Object.entries(record.artifact_revision)) {
+    const bytes = fileBytes(declared);
+    if (bytes === null || sha256Hex(bytes) !== hash) return false;
+  }
+  let rendered: ParsedReview | null = null;
+  if (record.kind === 'rendered-review') {
+    const artifactPath = Object.keys(record.artifact_revision).find((path) => path.endsWith('.json'))
+      ?? Object.keys(record.artifact_revision)[0]
+      ?? null;
+    rendered = parseReviewArtifact(artifactPath);
+  }
+  return inputRevisionFor(record.unit_id, inputPathsOf(manifestUnit), rendered) === record.input_revision;
+};
+
+export function readOutcomes(manifestDir: string): OutcomeStore {
+  const store = readStoreFile(manifestDir);
+  const live = liveRequestIds(store);
+  const indexes = new Map<string, Map<string, Record<string, unknown>>>();
+  for (const [requestId, request] of Object.entries(store.requests)) {
+    const requestLive = live.has(requestId);
+    let index = indexes.get(requestId);
+    if (index === undefined) {
+      index = new Map();
+      try {
+        const manifestFile = resolveDeclaredPath(request.manifest_path);
+        if (existsSync(manifestFile)) {
+          const manifest = loadYaml(readFileSync(manifestFile, 'utf8'));
+          if (isRecord(manifest)) index = manifestUnitIndex(manifest);
+        }
+      } catch {
+        // Unreadable manifest: units fall back to the empty index.
+      }
+      indexes.set(requestId, index);
+    }
+    for (const [unitId, record] of Object.entries(request.units)) {
+      record.current = requestLive
+        && (record.disposition !== 'complete' || revisionsMatch(record, index.get(unitId)));
+    }
+  }
+  return store;
+}
+
+export function unfinishedUnits(manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown }): Set<string> {
+  const unfinished = new Set<string>();
+  const units = Array.isArray(manifest.units) ? manifest.units : [];
+  const requestId = requestIdFor(manifest as Record<string, unknown>);
+  const store = readOutcomes(manifestDir);
+  for (const unit of units) {
+    const unitId = isRecord(unit) && typeof unit.unit_id === 'string' ? unit.unit_id : null;
+    if (unitId === null) continue;
+    const record = store.requests[requestId]?.units[unitId];
+    if (record === undefined || record.disposition !== 'complete' || record.current !== true) {
+      unfinished.add(unitId);
+    }
+  }
+  return unfinished;
+}
+
+export function unitStatus(manifestDir: string, unit: { unit_id: string }): 'complete' | 'pending' {
+  const store = readOutcomes(manifestDir);
+  for (const request of Object.values(store.requests)) {
+    const record = request.units[unit.unit_id];
+    if (record !== undefined && record.disposition === 'complete' && record.current === true) return 'complete';
+  }
+  return 'pending';
+}

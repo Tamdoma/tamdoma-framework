@@ -1,0 +1,521 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import * as fs from 'fs';
+import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
+
+const tempRoot = createTempProjectRoot('unit-outcomes-');
+const TEMP_ROOT = tempRoot.root;
+
+const {
+  evaluateAttempt,
+  outcomesPath,
+  readOutcomes,
+  requestIdFor,
+  unfinishedUnits,
+  unitStatus,
+} = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
+type UnitOutcome = import('../../skills/_shared/scripts/unit-outcomes').UnitOutcome;
+
+afterAll(() => {
+  tempRoot.cleanup();
+});
+
+// One scenario dir per test: manifest, handoff, artifacts and logs are plain
+// files under $TMPDIR; every path field is absolute so no repo-root or hook
+// state is needed.
+function scenarioDir(name: string): string {
+  return fs.mkdtempSync(path.join(TEMP_ROOT, name + '-'));
+}
+
+interface UnitSpec {
+  unit_id: string;
+  path?: string;
+  spec_path?: string;
+  context_paths?: string[];
+  review_only?: boolean;
+  review_for?: string;
+}
+
+function writeFile(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content, 'utf8');
+}
+
+function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
+  const lines = [
+    'blueprint: test-blueprint',
+    'output_dir: ' + dir + '/out',
+    'units:',
+    ...units.flatMap((unit) => [
+      '  - unit_id: ' + unit.unit_id,
+      '    unit_type: page',
+      ...(unit.path === undefined ? [] : ['    path: ' + unit.path]),
+      ...(unit.spec_path === undefined ? [] : ['    spec_path: ' + unit.spec_path]),
+      ...(unit.context_paths === undefined ? [] : ['    context_paths: [' + unit.context_paths.join(', ') + ']']),
+      ...(unit.review_only === true ? ['    review_only: true'] : []),
+      ...(unit.review_for === undefined ? [] : ['    review_for: ' + unit.review_for]),
+      '    status: pending',
+    ]),
+    extra,
+  ].filter((line) => line !== '');
+  const file = path.join(dir, 'manifest.yaml');
+  writeFile(file, lines.join('\n') + '\n');
+  return file;
+}
+
+interface HandoffSpec {
+  id: string;
+  skill: string;
+  manifestPath: string;
+  assignmentsPath?: string;
+  unitIds: string[];
+  itemPaths?: Record<string, string>;
+}
+
+function writeHandoff(dir: string, spec: HandoffSpec): string {
+  const file = path.join(dir, spec.id + '.json');
+  writeFile(file, JSON.stringify({
+    '$schema': 'handoff-v1',
+    id: spec.id,
+    mode: 'blueprint',
+    skill: spec.skill,
+    blueprint: 'test-blueprint',
+    phase: 'testing',
+    inputs: {
+      manifest_path: spec.manifestPath,
+      ...(spec.assignmentsPath === undefined ? {} : { batch_assignments_path: spec.assignmentsPath }),
+    },
+    outputs: { log_path: dir + '/' + spec.id + '.md' },
+    work: {
+      batchId: 'b1',
+      parallel_max: 4,
+      items: spec.unitIds.map((unit_id) => ({
+        unit_id,
+        ...(spec.itemPaths?.[unit_id] === undefined ? {} : { path: spec.itemPaths[unit_id] }),
+      })),
+    },
+  }, null, 2) + '\n');
+  return file;
+}
+
+interface LogUnit {
+  unit_id: string;
+  result: 'done' | 'failed' | 'not_run';
+  outputs?: string[];
+  findings?: string[];
+}
+
+function writeLog(dir: string, skill: string, units: LogUnit[], name: string): string {
+  const fm = [
+    'skill: ' + skill,
+    'result: ' + (units.some((u) => u.result !== 'done') ? 'PARTIAL' : 'DONE'),
+    ...(units.some((u) => u.result !== 'done')
+      ? ['coverage:', '  residue:', '    - unfinished units remain']
+      : ['coverage: complete']),
+    'units:',
+    ...units.flatMap((u) => [
+      '  - unit_id: ' + u.unit_id,
+      '    result: ' + u.result,
+      '    outputs: [' + (u.outputs ?? []).map((o) => JSON.stringify(o)).join(', ') + ']',
+      '    findings: [' + (u.findings ?? []).map((f) => JSON.stringify(f)).join(', ') + ']',
+    ]),
+  ].join('\n');
+  const file = path.join(dir, name);
+  writeFile(file, '---\n' + fm + '\n---\n\n# log body\n');
+  return file;
+}
+
+function byId(outcomes: UnitOutcome[], unitId: string): UnitOutcome {
+  const found = outcomes.find((o) => o.unit_id === unitId);
+  if (found === undefined) throw new Error('no outcome for ' + unitId);
+  return found;
+}
+
+const sha = (s: string): string => require('node:crypto').createHash('sha256').update(s).digest('hex');
+
+function writeSiteReview(file: string, result: 'pass' | 'fail', peerHash: string): void {
+  writeFile(file, JSON.stringify({
+    _schema_version: '1.0.0',
+    site_id: 'site-a',
+    build_record_hash: sha('build'),
+    dist_tree_hash: sha('dist'),
+    capture_manifest_hash: sha('capture'),
+    review_session_id: 'sess-1',
+    p1: [],
+    p2: [{
+      page_kind: 'home',
+      region: 'chrome',
+      result,
+      compared_with: [{ site_id: 'site-b', capture_manifest_hash: peerHash }],
+      evidence: result === 'fail' ? [{ capture_path: 'c.png', selector: null, note: 'drift' }] : [],
+    }],
+    result,
+    findings: [],
+  }, null, 2) + '\n');
+}
+
+describe('criterion 1+2: per-unit dispositions and findings evidence', () => {
+  test('done+outputs complete, failed, not_run unresolved, done+missing output unresolved', () => {
+    const dir = scenarioDir('d1');
+    const spec1 = path.join(dir, 'specs', 'u1.json');
+    const spec2 = path.join(dir, 'specs', 'u2.json');
+    const spec3 = path.join(dir, 'specs', 'u3.json');
+    const spec4 = path.join(dir, 'specs', 'u4.json');
+    for (const spec of [spec1, spec2, spec3, spec4]) writeFile(spec, '{"s":1}');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    writeFile(out1, 'u1 body');
+    const manifest = writeManifest(dir, [
+      { unit_id: 'u1', path: 'u1.md', spec_path: spec1 },
+      { unit_id: 'u2', path: 'u2.md', spec_path: spec2 },
+      { unit_id: 'u3', path: 'u3.md', spec_path: spec3 },
+      { unit_id: 'u4', path: 'u4.md', spec_path: spec4 },
+    ]);
+    const missingOut = path.join(dir, 'out', 'u4.md');
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1', 'u2', 'u3', 'u4'],
+      itemPaths: { u1: out1, u2: path.join(dir, 'out', 'u2.md'), u3: path.join(dir, 'out', 'u3.md'), u4: missingOut },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1], findings: ['fixed a typo'] },
+      { unit_id: 'u2', result: 'failed', findings: ['spec unreadable'] },
+      { unit_id: 'u3', result: 'not_run' },
+      { unit_id: 'u4', result: 'done', outputs: [missingOut] },
+    ], 'run1.md');
+
+    const outcomes = evaluateAttempt(handoff, log);
+    expect(byId(outcomes, 'u1').disposition).toBe('complete');
+    expect(byId(outcomes, 'u1').kind).toBe('ordinary');
+    expect(byId(outcomes, 'u1').evidence.findings).toEqual(['fixed a typo']);
+    expect(byId(outcomes, 'u1').evidence.log_path).toBe(log);
+    expect(byId(outcomes, 'u1').artifact_revision[out1]).toMatch(/^[0-9a-f]{64}$/);
+    expect(byId(outcomes, 'u2').disposition).toBe('failed');
+    expect(byId(outcomes, 'u3').disposition).toBe('unresolved');
+    expect(byId(outcomes, 'u4').disposition).toBe('unresolved');
+  });
+
+  test('done with an empty output file is unresolved', () => {
+    const dir = scenarioDir('d1e');
+    const out = path.join(dir, 'out', 'u1.md');
+    writeFile(out, '');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out] },
+    ], 'run.md');
+    expect(byId(evaluateAttempt(handoff, log), 'u1').disposition).toBe('unresolved');
+  });
+});
+
+describe('criterion 8: missing or refused log marks every dispatched unit unresolved', () => {
+  test('null log path records all units unresolved with the attempt kept', () => {
+    const dir = scenarioDir('d8');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1' }, { unit_id: 'u2' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest, unitIds: ['u1', 'u2'],
+    });
+    const outcomes = evaluateAttempt(handoff, null);
+    expect(outcomes.map((o) => o.disposition)).toEqual(['unresolved', 'unresolved']);
+    const store = readOutcomes(dir);
+    const rid = requestIdFor({ blueprint: 'test-blueprint', output_dir: dir + '/out', units: [{ unit_id: 'u1' }, { unit_id: 'u2' }] });
+    // The request id is computed off the manifest the evaluator parsed; assert
+    // via the store instead of duplicating field choices.
+    const request = Object.values(store.requests)[0];
+    expect(Object.keys(store.requests)).toHaveLength(1);
+    expect(request.units.u1.attempts).toHaveLength(1);
+    expect(request.units.u1.attempts[0].attempt_id).toBe('w-r1-b1');
+    void rid;
+  });
+
+  test('a log parseLogFacts refuses records all units unresolved', () => {
+    const dir = scenarioDir('d8r');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1' }, { unit_id: 'u2' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b2', skill: 'test-batch-worker', manifestPath: manifest, unitIds: ['u1', 'u2'],
+    });
+    const badLog = path.join(dir, 'bad.md');
+    writeFile(badLog, 'no frontmatter, not JSON either\n');
+    const outcomes = evaluateAttempt(handoff, badLog);
+    expect(outcomes.every((o) => o.disposition === 'unresolved')).toBe(true);
+    expect(byId(outcomes, 'u1').evidence.findings[0]).toContain('units');
+  });
+
+  test('a log listing only part of the dispatch is refused to all unresolved', () => {
+    const dir = scenarioDir('d8p');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1' }, { unit_id: 'u2' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b3', skill: 'test-batch-worker', manifestPath: manifest, unitIds: ['u1', 'u2'],
+    });
+    const log = writeLog(dir, 'test-batch-worker', [{ unit_id: 'u1', result: 'done' }], 'partial.md');
+    const outcomes = evaluateAttempt(handoff, log);
+    expect(outcomes.every((o) => o.disposition === 'unresolved')).toBe(true);
+  });
+});
+
+describe('criterion 8 head: two attempts combine and re-evaluation is idempotent', () => {
+  test('done in either attempt is complete; attempts[] preserved; no duplicate attempt', () => {
+    const dir = scenarioDir('d8h');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    const out2 = path.join(dir, 'out', 'u2.md');
+    writeFile(out1, 'one');
+    writeFile(out2, 'two');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1' }, { unit_id: 'u2' }]);
+    const h1 = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest, unitIds: ['u1', 'u2'],
+      itemPaths: { u1: out1, u2: out2 },
+    });
+    const log1 = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+      { unit_id: 'u2', result: 'not_run' },
+    ], 'r1.md');
+    evaluateAttempt(h1, log1);
+
+    const h2 = writeHandoff(dir, {
+      id: 'w-r2-b1', skill: 'test-batch-worker', manifestPath: manifest, unitIds: ['u2'],
+      itemPaths: { u2: out2 },
+    });
+    const log2 = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u2', result: 'done', outputs: [out2] },
+    ], 'r2.md');
+    const second = evaluateAttempt(h2, log2);
+    expect(byId(second, 'u2').disposition).toBe('complete');
+
+    const store = readOutcomes(dir);
+    const request = Object.values(store.requests)[0];
+    expect(request.units.u1.disposition).toBe('complete');
+    expect(request.units.u1.attempts.map((a: { attempt_id: string }) => a.attempt_id)).toEqual(['w-r1-b1']);
+    expect(request.units.u2.disposition).toBe('complete');
+    expect(request.units.u2.attempts.map((a: { attempt_id: string }) => a.attempt_id)).toEqual(['w-r1-b1', 'w-r2-b1']);
+
+    // Re-reading the same log records no second attempt.
+    evaluateAttempt(h2, log2);
+    const again = readOutcomes(dir);
+    expect(Object.values(again.requests)[0].units.u2.attempts).toHaveLength(2);
+  });
+});
+
+describe('criterion 1 tail: unfinishedUnits returns exactly the non-complete set', () => {
+  test('no record, failed, unresolved, pending and voided complete are unfinished', () => {
+    const dir = scenarioDir('d4');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    writeFile(out1, 'kept');
+    const manifest = writeManifest(dir, [
+      { unit_id: 'u1' }, { unit_id: 'u2' }, { unit_id: 'u3' }, { unit_id: 'u4' }, { unit_id: 'u5' },
+    ]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1', 'u2', 'u3'],
+      itemPaths: { u1: out1, u2: path.join(dir, 'out', 'u2.md'), u3: path.join(dir, 'out', 'u3.md') },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+      { unit_id: 'u2', result: 'failed' },
+      { unit_id: 'u3', result: 'not_run' },
+    ], 'run.md');
+    evaluateAttempt(handoff, log);
+
+    // Seed a pending record for u4 and void u1's complete with an outside edit.
+    const storeFile = outcomesPath(dir);
+    const store = JSON.parse(fs.readFileSync(storeFile, 'utf8'));
+    const rid = Object.keys(store.requests)[0];
+    store.requests[rid].units.u4 = {
+      unit_id: 'u4', kind: 'ordinary', disposition: 'pending', request_id: rid,
+      attempt_id: 'seeded', artifact_revision: {}, input_revision: '',
+      evidence: { log_path: null, result: null, outputs: [], findings: [] },
+      recorded_at: new Date().toISOString(), attempts: [],
+    };
+    fs.writeFileSync(storeFile, JSON.stringify(store, null, 2) + '\n');
+    writeFile(out1, 'tampered bytes');
+
+    const parsed = require('js-yaml').load(fs.readFileSync(manifest, 'utf8'));
+    const unfinished = unfinishedUnits(dir, parsed);
+    expect([...unfinished].sort()).toEqual(['u1', 'u2', 'u3', 'u4', 'u5']);
+  });
+});
+
+describe('criterion 4: voiding and the same-request kept case', () => {
+  test('external artifact edit voids; worker correction under a new attempt keeps complete', () => {
+    const dir = scenarioDir('d5');
+    const spec = path.join(dir, 'specs', 'u1.json');
+    writeFile(spec, '{"s":1}');
+    const out = path.join(dir, 'out', 'u1.md');
+    writeFile(out, 'v1');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md', spec_path: spec }]);
+    const h1 = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out },
+    });
+    const log1 = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out] },
+    ], 'r1.md');
+    evaluateAttempt(h1, log1);
+    const parsed = require('js-yaml').load(fs.readFileSync(manifest, 'utf8'));
+    expect(unfinishedUnits(dir, parsed).size).toBe(0);
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('complete');
+
+    // Voided: another actor rewrites the artifact between attempts.
+    writeFile(out, 'v2 external');
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('pending');
+    expect(unfinishedUnits(dir, parsed).has('u1')).toBe(true);
+    const store = readOutcomes(dir);
+    expect(Object.values(store.requests)[0].units.u1.current).toBe(false);
+
+    // Kept: the worker's own correction lands under a new attempt and the new
+    // artifact revision binds to the corrected bytes.
+    const h2 = writeHandoff(dir, {
+      id: 'w-r2-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out },
+    });
+    const log2 = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out], findings: ['corrected the body'] },
+    ], 'r2.md');
+    evaluateAttempt(h2, log2);
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('complete');
+    expect(unfinishedUnits(dir, parsed).size).toBe(0);
+    const after = readOutcomes(dir);
+    const record = Object.values(after.requests)[0].units.u1;
+    expect(record.current).toBe(true);
+    expect(record.attempts).toHaveLength(2);
+    expect(record.artifact_revision[out]).toBe(sha('v2 external'));
+  });
+
+  test('editing an input file voids the complete record', () => {
+    const dir = scenarioDir('d5i');
+    const spec = path.join(dir, 'specs', 'u1.json');
+    writeFile(spec, '{"s":1}');
+    const out = path.join(dir, 'out', 'u1.md');
+    writeFile(out, 'body');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md', spec_path: spec }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out] },
+    ], 'run.md');
+    evaluateAttempt(handoff, log);
+    const parsed = require('js-yaml').load(fs.readFileSync(manifest, 'utf8'));
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('complete');
+
+    writeFile(spec, '{"s":2}');
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('pending');
+    expect(unfinishedUnits(dir, parsed).has('u1')).toBe(true);
+  });
+});
+
+describe('criterion 7: request_id fingerprints blueprint+output_dir+units', () => {
+  test('identical manifest yields the same id; changed units yield a new id and stale outcomes', () => {
+    const dir = scenarioDir('d7');
+    const out = path.join(dir, 'out', 'u1.md');
+    writeFile(out, 'body');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out] },
+    ], 'run.md');
+    const first = evaluateAttempt(handoff, log);
+    const rid = byId(first, 'u1').request_id;
+    expect(rid).toMatch(/^sha256:[0-9a-f]{64}$/);
+
+    // Identical re-prep: same fingerprint, outcome still matches.
+    const parsed = require('js-yaml').load(fs.readFileSync(manifest, 'utf8'));
+    expect(requestIdFor(parsed)).toBe(rid);
+    expect(unfinishedUnits(dir, parsed).size).toBe(0);
+
+    // Changed units: new request id, old complete record stops counting.
+    const manifest2 = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }, { unit_id: 'u9', path: 'u9.md' }]);
+    const reparsed = require('js-yaml').load(fs.readFileSync(manifest2, 'utf8'));
+    const rid2 = requestIdFor(reparsed);
+    expect(rid2).not.toBe(rid);
+    const unfinished = unfinishedUnits(dir, reparsed);
+    expect([...unfinished].sort()).toEqual(['u1', 'u9']);
+    // The old record is preserved, not deleted; it stops counting because
+    // its request_id no longer matches the manifest on disk.
+    const store = readOutcomes(dir);
+    expect(Object.keys(store.requests)).toEqual([rid]);
+    expect(store.requests[rid].units.u1.current).toBe(false);
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('pending');
+  });
+});
+
+describe('criterion 7 wording: family review evidence for review_only units', () => {
+  test('review_for unit records family, representative and sampled_scope from assignments', () => {
+    const dir = scenarioDir('d8f');
+    const spec = path.join(dir, 'specs', 'rep.json');
+    writeFile(spec, '{"s":1}');
+    const repPath = path.join(dir, 'out', 'services-plumbing.json');
+    writeFile(repPath, '{}');
+    const manifest = writeManifest(dir, [
+      { unit_id: 'services-plumbing', path: 'services-plumbing.json', spec_path: spec, review_only: true, review_for: 'services' },
+    ]);
+    const assignments = path.join(dir, '_content-batch-assignments.yaml');
+    writeFile(assignments, 'script_families:\n  services: [services-plumbing, services-electrical]\nbatches: []\n');
+    const handoff = writeHandoff(dir, {
+      id: 'x-r1-b1', skill: 'dev-extract-batch', manifestPath: manifest, assignmentsPath: assignments,
+      unitIds: ['services-plumbing'], itemPaths: { 'services-plumbing': repPath },
+    });
+    const log = writeLog(dir, 'dev-extract-batch', [
+      { unit_id: 'services-plumbing', result: 'done', outputs: [repPath], findings: ['one field corrected'] },
+    ], 'run.md');
+    const outcome = byId(evaluateAttempt(handoff, log), 'services-plumbing');
+    expect(outcome.kind).toBe('extraction-review');
+    expect(outcome.disposition).toBe('complete');
+    expect(outcome.evidence.family).toBe('services');
+    expect(outcome.evidence.representative).toBe('services-plumbing');
+    expect(outcome.evidence.sampled_scope).toEqual(['services-plumbing', 'services-electrical']);
+  });
+
+  test('without an assignments file sampled_scope falls back to the unit path', () => {
+    const dir = scenarioDir('d8n');
+    const repPath = path.join(dir, 'out', 'rep.json');
+    writeFile(repPath, '{}');
+    const manifest = writeManifest(dir, [
+      { unit_id: 'rep', path: 'rep.json', review_only: true, review_for: 'families' },
+    ]);
+    const handoff = writeHandoff(dir, {
+      id: 'x-r1-b2', skill: 'dev-extract-batch', manifestPath: manifest,
+      unitIds: ['rep'], itemPaths: { rep: repPath },
+    });
+    const log = writeLog(dir, 'dev-extract-batch', [
+      { unit_id: 'rep', result: 'done', outputs: [repPath] },
+    ], 'run.md');
+    const outcome = byId(evaluateAttempt(handoff, log), 'rep');
+    expect(outcome.evidence.family).toBe('families');
+    expect(outcome.evidence.sampled_scope).toEqual([repPath]);
+  });
+});
+
+describe('kind adapters: rendered-review requires a passing schema-valid site review', () => {
+  test('pass review completes; fail review is unresolved', () => {
+    const dir = scenarioDir('rr');
+    const reviewFile = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
+    writeSiteReview(reviewFile, 'pass', sha('peer'));
+    const manifest = writeManifest(dir, [{ unit_id: 'site-a', path: 'site-a/08-review/site-review.json' }]);
+    const handoff = writeHandoff(dir, {
+      id: 't-r1-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
+      unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
+    });
+    const log = writeLog(dir, 'test-rendered-satellite-batch', [
+      { unit_id: 'site-a', result: 'done', outputs: [reviewFile] },
+    ], 'run.md');
+    const outcome = byId(evaluateAttempt(handoff, log), 'site-a');
+    expect(outcome.kind).toBe('rendered-review');
+    expect(outcome.disposition).toBe('complete');
+
+    writeSiteReview(reviewFile, 'fail', sha('peer'));
+    const handoff2 = writeHandoff(dir, {
+      id: 't-r2-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
+      unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
+    });
+    const log2 = writeLog(dir, 'test-rendered-satellite-batch', [
+      { unit_id: 'site-a', result: 'done', outputs: [reviewFile] },
+    ], 'run2.md');
+    expect(byId(evaluateAttempt(handoff2, log2), 'site-a').disposition).toBe('unresolved');
+  });
+});
