@@ -1,0 +1,76 @@
+{
+  "case": "targeted",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "started_at": "2026-10-08T08:05:20.477Z",
+  "finished_at": "2026-10-08T08:05:49.651Z",
+  "wall_seconds": 29.174,
+  "model": "claude-sonnet-5-5",
+  "leaf_revision": "f847bf24e587d0fa9cc4f8756bba07a2925e4201",
+  "consumer_revision": "f847bf24e587d0fa9cc4f8756bba07a2925e4201",
+  "handoff": {
+    "$schema": "handoff-v1",
+    "id": "vcb-targeted",
+    "mode": "direct",
+    "skill": "design-create-mockup",
+    "route": "targeted",
+    "objective": "Change the hero heading from \"Sunrise Bakehouse\" to \"Sunrise Bakehouse — Fresh Daily\". Change only that heading.",
+    "inputs": {
+      "mockup_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/vcb-targeted.html"
+    },
+    "verified_inputs": [
+      "mockup_path"
+    ],
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+      "log_path": "/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-vcb-targeted.md"
+    },
+    "user_confirmation": {
+      "proceed": true
+    }
+  },
+  "mockup_before_sha256": "40b5bedb69acaa5f6358f76fe30ead5e56d4cd8c7a7532f310f3281c9502fa57",
+  "mockup_after_sha256": "0ebd47bac6a78aea9e94af1e519eacbf0708e7b18d41485880d78d8263ecb886",
+  "mockup_after": "<!doctype html>\n<html><head><title>vcb mockup</title><style>body{font-family:system-ui}</style></head>\n<body><header data-section=\"hero\"><h1>Sunrise Bakehouse — Fresh Daily</h1></header>\n<section data-section=\"menu\"><p>Breads and pastries.</p></section></body></html>",
+  "state_md": "---\n_schema_version: \"1.0.0\"\n_created_with: \"vcb-proof\"\nworkflow_state: ready\nmode: blueprint\nblueprint: local-business-website\nphase: mockups-prep\ncurrent_phase_index: 12\nphase_entered_at: 0\nactive_agent: null\nblocked: false\nblocked_reason: null\nresume_state_path: null\npending_units: []\nfailed_units: []\nselected_extension_ids: []\nlast_updated: \"2026-10-08T08:05:20.478Z\"\nselected_artifact_path: \".spec/workspaces/vcb/deliverables/design/mockups/vcb/vcb-targeted.html\"\nselected_artifact_hash: \"0ebd47bac6a78aea9e94af1e519eacbf0708e7b18d41485880d78d8263ecb886\"\nselection_log:\n  - {\"words\":\"recorded selection for the targeted proof\",\"date\":\"2026-10-08T08:05:20.498Z\",\"source\":\"operator\"}\n  - {\"words\":\"post-edit refresh of the recorded selection\",\"date\":\"2026-10-08T08:05:49.647Z\",\"source\":\"operator\"}\n---\n\n# Workspace State\n",
+  "sessions": [
+    {
+      "session_id": "84b1a92f-6a5f-4a1d-933e-813ca13dfb87",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/vcb-targeted.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-create-mockup",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/vcb-targeted.json",
+          "agent_id": "aa38bc1ad7e31088c"
+        }
+      ]
+    }
+  ],
+  "child_models": [
+    "claude-sonnet-5-5"
+  ]
+}
