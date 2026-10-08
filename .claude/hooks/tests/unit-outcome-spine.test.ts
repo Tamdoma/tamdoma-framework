@@ -17,8 +17,9 @@
  *   | 7. Selection retirement and confirmed termination of an excluded worker | excluded-worker-stop | Harness termination replayed from the recorded criterion 2 run. Retirement and the termination record run real. |
  *   | 8. Close, Skill admission and effort reconciliation over the stage 3, 6 and 7 outputs | phase-close-obligations (close), residue-triage (admission and reconciliation) | real |
  *
- * Stages 1-4 and 7 run real here; stages 5, 6, 8 are labelled stand-ins
- * for the leaves that own them.
+ * Stages 1-4 run real here (unit-outcome-evaluator); stages 5-6 run real here
+ * (residue-triage); stage 7 replays confirmed termination and runs retirement
+ * real (excluded-worker-stop); stage 8 remains a labelled stand-in.
  *
  * Stage 1 replays the committed unit-outcome recordings
  * (.claude/hooks/tests/fixtures/unit-outcome/<kind>/): the seeded-file
@@ -27,13 +28,21 @@
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'child_process';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { contextFromHandoff, parseLogFacts, readLogFacts, type LogFacts } from '../infrastructure/log-facts';
+import { resetState } from '../infrastructure/hook-state';
+import { buildTriageProblems, readTriageProblems, recordAnswer, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
+import {
+  assertRecordingHashes,
+  assertTriageReport,
+  driveAcceptanceCLI,
+  fixtureRoot as residueFixtureRoot,
+  loadRecording
+} from '../../workflow/scripts/lib/residue-triage-replay';
 import type { ParsedHandoff } from '../types';
 import { resetRepoRootCache, resolveRepoPathField } from '../../skills/_shared/libraries/repo-paths';
 import { resetWorkspaceCache, setTestSpecRoot } from '../infrastructure/paths';
@@ -308,6 +317,112 @@ describe('stage 1-4: ordinary-batch stand-in (hand-written fixture)', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Stage 5: triage report replay (owner: residue-triage). Replays the
+// committed recording of a real orchestrator triage session over two worker
+// leftovers plus one checker complaint.
+// ---------------------------------------------------------------------------
+
+describe('stage 5: triage report replay (residue-triage)', () => {
+  const dir = residueFixtureRoot();
+
+  test('recording carries report, problems, session and capture', () => {
+    const { evidence, problems } = loadRecording(dir);
+    expect(problems.length).toBe(3);
+    expect(problems.filter((problem) => problem.kind === 'leftover').length).toBe(2);
+    expect(problems.filter((problem) => problem.kind === 'checker').length).toBe(1);
+    expect(evidence.kind).toBe('triage');
+    expect(evidence.model).toBe('claude-sonnet-5-5');
+    expect(evidence.session_id).not.toBe('');
+    expect(evidence.dispatch?.skill).toBe('test-triage-reporter');
+    expect(evidence.capture_command).toContain('run-residue-triage-proof.ts');
+    expect(evidence.source_revision).not.toBe('');
+  });
+
+  test('recorded bytes hash to the recorded shas', () => {
+    const { evidence } = loadRecording(dir);
+    expect(assertRecordingHashes(dir, evidence)).toEqual([]);
+  });
+
+  test('report lists every problem with all fields and fix for the unproven', () => {
+    const { problems, report } = loadRecording(dir);
+    expect(assertTriageReport(problems, report, ['unit-triage-cta', 'build'])).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 6: acceptance + disposition, real (owner: residue-triage). A
+// hand-written operator answer drives the real acceptance code over the
+// replayed problems.
+// ---------------------------------------------------------------------------
+
+describe('stage 6: acceptance + disposition, real (residue-triage)', () => {
+  const dir = residueFixtureRoot();
+  const build = () => {
+    const { problems } = loadRecording(dir);
+    return buildTriageProblems({
+      leftovers: problems.filter((problem) => problem.kind === 'leftover').map((problem) => ({
+        location: problem.location,
+        obligation: problem.obligation,
+        effect: problem.effect,
+        evidence: problem.evidence,
+        uncertainty: problem.uncertainty,
+        evidence_revision: 'spine-' + problem.obligation
+      })),
+      gateFindings: problems.filter((problem) => problem.kind === 'checker').map((problem) => ({
+        gateId: 'coverage-check',
+        finding_id: 'spine-f1',
+        location: problem.location,
+        obligation: problem.obligation,
+        effect: problem.effect,
+        evidence: problem.evidence,
+        uncertainty: problem.uncertainty,
+        evidence_revision: 'spine-f1'
+      })),
+      unrunChecks: [],
+      hardBreaks: []
+    }, { phase: 'build' });
+  };
+
+  test('hand-written answers record one acceptance and route one fix', () => {
+    resetState();
+    const built = build();
+    saveTriageProblems(built);
+    const ids = built.map((problem) => problem.problem_id);
+    const accepted = recordAnswer(ids[0], 'good enough', 'good enough, sidebar follows', 'operator', { phase: 'build', enteredAt: null });
+    expect('problem_id' in accepted && (accepted as { problem_id: string }).problem_id).toBe(ids[0]);
+    expect(recordAnswer(ids[1], 'fix', 'fix the CTA', 'operator', { phase: 'build', enteredAt: null })).toEqual({ routed: true, problem_id: ids[1] });
+    expect(readTriageProblems().length).toBe(3);
+  });
+
+  test('dispositions agree: accepted, fix, open', () => {
+    resetState();
+    const built = build();
+    saveTriageProblems(built);
+    const ids = built.map((problem) => problem.problem_id);
+    recordAnswer(ids[0], 'good enough', 'good enough', 'operator', { phase: 'build', enteredAt: null });
+    recordAnswer(ids[1], 'fix', 'fix', 'operator', { phase: 'build', enteredAt: null });
+    const { readHookState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+    const state = readHookState();
+    expect(residueDisposition(state, ids[0]).status).toBe('accepted');
+    expect(residueDisposition(state, ids[1]).status).toBe('fix');
+    expect(residueDisposition(state, ids[2]).status).toBe('open');
+  });
+
+  test('hand-written answer drives the real acceptance CLI', () => {
+    const ids = build().map((problem) => problem.problem_id);
+    const { summary, state } = driveAcceptanceCLI(
+      path.resolve(import.meta.dir, '../../..'),
+      build,
+      `${ids[0]}: good enough\n${ids[1]}: fix\n`
+    );
+    expect(summary.recorded).toEqual([ids[0]]);
+    expect(summary.routed).toEqual([ids[1]]);
+    expect(summary.refused).toEqual([]);
+    expect(Object.keys((state.residue_acceptances as Record<string, unknown> ?? {}))).toEqual([ids[0]]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Stage 7: selection retirement + confirmed termination (excluded-worker-stop).
 // Harness termination replays the recorded criterion-2 run
 // (fixtures/outcome-spine/stage-7/, captured 2026-10-08, never hand-patched);
@@ -505,25 +620,22 @@ describe('stage 7: selection retirement + confirmed termination', () => {
         }
       }, null, 2));
       invalidateCache();
-      expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
+      expect(pendingRefusals(readHookState(true), 'mockups', { enteredAt: 0 }).some((entry: string) =>
         entry.includes('unconfirmed-termination') && entry.includes(String(worker.task_id)))).toBe(true);
       const dispatch = readHookState(true).skill_dispatches[handoffC];
       const record = await confirmDispatchTermination(dispatch, { stillMs: 20 });
       expect(record.confirmed).toBe(true);
       expect(record.task_id).toBe(worker.task_id);
-      expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
+      expect(pendingRefusals(readHookState(true), 'mockups', { enteredAt: 0 }).some((entry: string) =>
         entry.includes('unconfirmed-termination'))).toBe(false);
     });
   });
 });
 
 // ---------------------------------------------------------------------------
-// Stages 5, 6, 8: stand-ins owned by later leaves (removed when those leaves
-// land their stage).
+// Stage 8: stand-in owned by phase-close-obligations.
 // ---------------------------------------------------------------------------
 
-describe('stages 5, 6, 8 stand-ins', () => {
-  test.todo('stage 5: triage report over the step problems, including stage 3 findings (residue-triage)');
-  test.todo('stage 6: acceptance + disposition function (residue-triage)');
+describe('stage 8 stand-in', () => {
   test.todo('stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)');
 });
