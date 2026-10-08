@@ -29,6 +29,11 @@ export interface SelectionRecord {
 }
 export interface ActiveSetResult { selection: SelectionRecord | null; artifacts: ActiveArtifact[]; }
 
+export interface RetiredDesign {
+  path: string;              // repo-relative retired artifact path
+  retired_at: string;        // ISO timestamp of the retiring selection
+}
+
 interface VariantEntry { id: string; path: string; }
 
 const sha256File = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -134,6 +139,24 @@ export function readActiveSet(args: { variantsDir: string; assignmentsPath?: str
     ? normalizeSlashes(rel)
     : selection.selected_artifact_path;
   return { selection, artifacts: [toArtifact(path, provenance)] };
+}
+
+// Exclusion source: the retired designs recorded by select-mockup.ts.
+// Returns [] when no workspace state or no retirement is recorded.
+export function readRetiredSet(args: { statePath?: string }): RetiredDesign[] {
+  const statePath = args.statePath ?? specPath('orchestrator', 'state.md');
+  if (!isFile(statePath)) return [];
+  const frontmatter = extractFrontmatter(readFileSync(statePath, 'utf8'));
+  if (frontmatter === null || isFrontmatterError(frontmatter)) return [];
+  const value: unknown = frontmatter.retired_designs;
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row): RetiredDesign[] => {
+    if (typeof row !== 'object' || row === null) return [];
+    const record = row as Record<string, unknown>;
+    return typeof record.path === 'string' && record.path !== '' && typeof record.retired_at === 'string'
+      ? [{ path: record.path, retired_at: record.retired_at }]
+      : [];
+  });
 }
 
 export function selectedArtifactDeps(variantsDir: string, artifactPath: string): Array<{ path: string; sha256: string }> {

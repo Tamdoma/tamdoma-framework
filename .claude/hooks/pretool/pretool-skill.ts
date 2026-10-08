@@ -275,6 +275,12 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     return { decision: 'block', message: resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate' };
   }
 
+  const { validateRetiredDispatch } = require('../validation/validate-orchestrator-work');
+  const retiredDispatchResult = validateRetiredDispatch(invocation.handoffPath, invocation.handoff);
+  if (!retiredDispatchResult.allowed) {
+    return { decision: 'block', message: retiredDispatchResult.message || '[tamdoma][BLOCK][retired-dispatch] Skill dispatch blocked: writes a retired design' };
+  }
+
   // Reject dispatch when the declared log path already holds a DONE log.
   const declaredLogPath = invocation.handoff?.outputs?.log_path;
   if (typeof declaredLogPath === 'string' && declaredLogPath.trim() !== '') {

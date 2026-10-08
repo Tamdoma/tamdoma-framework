@@ -148,13 +148,11 @@ function isUnder(target: string, dir: string): boolean {
 }
 
 /**
- * True when the artifact names an entry of the declared plan. The plan file
- * is the in-dir _variant-assignments.yaml when present, else the
- * workspace-derived unit-specs copy for a mockups/<project> artifact dir.
- * variant path values are relative names resolved against the mockups dir,
- * so basename equality is the naming test.
+ * Declared-plan lookup for a mockups artifact: the in-dir
+ * _variant-assignments.yaml when present, else the workspace-derived
+ * unit-specs copy for a mockups/<project> artifact dir.
  */
-function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boolean {
+function findPlanFile(artifactAbs: string): string | undefined {
   const candidates = [path.join(path.dirname(artifactAbs), '_variant-assignments.yaml')];
   const workspace = activeWorkspace();
   const mockupsRoot = specPath('deliverables', 'design', 'mockups');
@@ -165,10 +163,10 @@ function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boole
       candidates.push(specPath('context', 'design', relToMockups, 'unit-specs', '_variant-assignments.yaml'));
     }
   }
-  const planPath = candidates.find((candidate) => fs.existsSync(candidate));
-  if (planPath === undefined) {
-    return false;
-  }
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
+function parsePlanVariantPaths(planPath: string): string[] {
   let parsed: unknown;
   try {
     parsed = loadYaml(fs.readFileSync(planPath, 'utf8'));
@@ -179,13 +177,28 @@ function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boole
     ? (parsed as Record<string, unknown>).variants
     : undefined;
   if (!Array.isArray(variants)) {
-    return false;
+    return [];
   }
-  const names = variants
+  return variants
     .map((variant) => (variant !== null && typeof variant === 'object'
       ? (variant as Record<string, unknown>).path
       : undefined))
     .filter((value): value is string => typeof value === 'string' && value !== '');
+}
+
+/**
+ * True when the artifact names an entry of the declared plan. The plan file
+ * is the in-dir _variant-assignments.yaml when present, else the
+ * workspace-derived unit-specs copy for a mockups/<project> artifact dir.
+ * variant path values are relative names resolved against the mockups dir,
+ * so basename equality is the naming test.
+ */
+function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boolean {
+  const planPath = findPlanFile(artifactAbs);
+  if (planPath === undefined) {
+    return false;
+  }
+  const names = parsePlanVariantPaths(planPath);
   const artifactRel = path.relative(variantsDir, artifactAbs).split(path.sep).join('/');
   const artifactBase = path.basename(artifactAbs);
   return names.some((name) => {
@@ -194,7 +207,30 @@ function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boole
   });
 }
 
+/**
+ * Repo-relative paths of the declared plan entries the selection retires:
+ * every plan entry except the selected artifact. No plan file means
+ * nothing to retire.
+ */
+function retiredPlanEntries(artifactAbs: string, variantsDir: string): string[] {
+  const planPath = findPlanFile(artifactAbs);
+  if (planPath === undefined) {
+    return [];
+  }
+  return parsePlanVariantPaths(planPath)
+    .map((name) => path.resolve(variantsDir, name))
+    .filter((entryAbs) => entryAbs !== artifactAbs)
+    .map((entryAbs) => normalizeRepoRelative(entryAbs));
+}
+
 function renderSelectionLog(rows: Array<Record<string, unknown>>): string {
+  return '\n' + rows.map((row) => '  - ' + JSON.stringify(row)).join('\n');
+}
+
+function renderRetiredList(rows: Array<{ path: string; retired_at: string }>): string {
+  if (rows.length === 0) {
+    return '[]';
+  }
   return '\n' + rows.map((row) => '  - ' + JSON.stringify(row)).join('\n');
 }
 
@@ -244,10 +280,11 @@ function requireWorkspaceState(): string {
 }
 
 /**
- * Shared admit tail: hash the artifact, append one selection_log row, and
- * write the three selection fields inside the locked withProgression write.
+ * Shared admit tail: hash the artifact, append one selection_log row, record
+ * the retired designs, and write the selection fields inside the locked
+ * withProgression write.
  */
-function admitSelected(artifactAbs: string, words: string, source: SelectionSource): SelectResult {
+function admitSelected(artifactAbs: string, words: string, source: SelectionSource, variantsDir: string): SelectResult {
   const hash = createHash('sha256').update(fs.readFileSync(artifactAbs)).digest('hex');
   const artifactRepoRelative = normalizeRepoRelative(artifactAbs);
   const stateMdPath = requireWorkspaceState();
@@ -265,6 +302,9 @@ function admitSelected(artifactAbs: string, words: string, source: SelectionSour
           entry !== null && typeof entry === 'object' && !Array.isArray(entry))
       : [];
     const rows = [...prior, row];
+    const retiredAt = new Date().toISOString();
+    const retired = retiredPlanEntries(artifactAbs, variantsDir)
+      .map((entry) => ({ path: entry, retired_at: retiredAt }));
     return {
       result: { status: 'selected', path: artifactRepoRelative, hash, source },
       write: (c: string) => {
@@ -272,6 +312,7 @@ function admitSelected(artifactAbs: string, words: string, source: SelectionSour
           let next = upsertField(fm, 'selected_artifact_path', JSON.stringify(artifactRepoRelative));
           next = upsertField(next, 'selected_artifact_hash', JSON.stringify(hash));
           next = upsertField(next, 'selection_log', renderSelectionLog(rows));
+          next = upsertField(next, 'retired_designs', renderRetiredList(retired));
           return next;
         });
         return rewritten ?? c;
@@ -296,7 +337,7 @@ function runSelect(args: SelectArgs): SelectResult {
   }
   mockupDependencyFiles(artifactAbs, variantsDir);
   const source = args.source ?? (artifactNamesPlanEntry(artifactAbs, variantsDir) ? 'planned' : 'operator');
-  return admitSelected(artifactAbs, args.words, source);
+  return admitSelected(artifactAbs, args.words, source, variantsDir);
 }
 
 function runImport(args: ImportArgs): SelectResult {
@@ -306,7 +347,7 @@ function runImport(args: ImportArgs): SelectResult {
   const variantsDir = resolveVariantsDir(args.variantsDir);
   requireWorkspaceState();
   const staged = stageImport(args.outsidePath, args.sourceRoot as string, variantsDir);
-  return admitSelected(staged.artifactAbs, args.words, 'imported');
+  return admitSelected(staged.artifactAbs, args.words, 'imported', variantsDir);
 }
 
 function main(): void {

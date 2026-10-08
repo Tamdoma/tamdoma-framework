@@ -43,6 +43,14 @@ import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateRe
 import { escapeRegex } from './validate-spec-path';
 import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow } from '../infrastructure/hook-state';
 import { decideBusinessWrite, type BusinessPhasePermission } from './business-write-gate';
+import type { ParsedHandoff } from '../types';
+
+// Untyped require: active-set sits under skills/_shared/scripts, outside
+// the hooks tsconfig, same as the context-build require in
+// validate-handoff-schema.ts.
+const { readRetiredSet } = require('../../skills/_shared/scripts/active-set') as {
+  readRetiredSet: (args: { statePath?: string }) => Array<{ path: string; retired_at: string }>;
+};
 
 // ============================================================================
 // Types
@@ -317,6 +325,42 @@ function formatResumeDispatchBlock(predicate: string, message: string): string {
   return `[tamdoma][BLOCK][resume-dispatch] Workspace Resume State is not fresh enough for Agent dispatch predicate=${predicate} reason=${message}`;
 }
 
+// Design paths a handoff writes: batch work items carry output_path (create)
+// and path (repair). deliverable_dir is deliberately excluded: it names the
+// shared mockups dir, not one design.
+function collectHandoffWritePaths(handoff: ParsedHandoff): string[] {
+  const work = (handoff as unknown as { work?: unknown }).work;
+  if (work === null || typeof work !== 'object' || Array.isArray(work)) {
+    return [];
+  }
+  const items = (work as { items?: unknown }).items;
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const paths: string[] = [];
+  for (const item of items) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      continue;
+    }
+    const record = item as Record<string, unknown>;
+    for (const key of ['output_path', 'path']) {
+      const value = record[key];
+      if (typeof value === 'string' && value !== '') {
+        paths.push(value);
+      }
+    }
+  }
+  return paths;
+}
+
+function formatRetiredDispatchBlock(handoffPath: string | null, retiredPath: string): string {
+  emit('BLOCK', 'retired-dispatch', 'Dispatch writes a retired design; selection retired it', {
+    handoff_path: handoffPath,
+    retired_path: retiredPath
+  });
+  return `[tamdoma][BLOCK][retired-dispatch] Dispatch writes retired design path=${retiredPath}: the selection retired this design; dispatch the selected artifact instead`;
+}
+
 // ============================================================================
 // Main Validator
 // ============================================================================
@@ -402,6 +446,28 @@ function validateResumeDispatch(handoffPath: string | null, skillName: string | 
   };
 }
 
+function validateRetiredDispatch(handoffPath: string | null, handoff: ParsedHandoff | null): OrchestratorWorkResult {
+  if (!handoff) {
+    return { allowed: true };
+  }
+  const retired = readRetiredSet({});
+  if (retired.length === 0) {
+    return { allowed: true };
+  }
+  const retiredPaths = new Set(retired.map((row) => normalizeRepoRelative(row.path)));
+  const hit = collectHandoffWritePaths(handoff)
+    .map((written) => ({ raw: written, normalized: normalizeRepoRelative(written) }))
+    .find((written) => retiredPaths.has(written.normalized));
+  if (!hit) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    type: 'retired-dispatch',
+    message: formatRetiredDispatchBlock(handoffPath, hit.raw)
+  };
+}
+
 // ============================================================================
 // CLI Entry Point
 // ============================================================================
@@ -431,4 +497,4 @@ if (require.main === module) {
   }
 }
 
-export { validateOrchestratorWork, validateResumeDispatch, isSkillOutputPath };
+export { validateOrchestratorWork, validateResumeDispatch, validateRetiredDispatch, isSkillOutputPath };
