@@ -351,7 +351,7 @@ describe('readable-outbound-links e2e', () => {
     });
     capture('verify-network exit=' + verify.exitCode, verify.stdout.toString() + verify.stderr.toString());
     expect(verify.exitCode, verify.stderr.toString()).toBe(0);
-    const repairs = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'repairs.json'), 'utf8')) as { repairs: unknown[] };
+    const repairs = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'gate-rol-e2e', 'repairs.json'), 'utf8')) as { repairs: unknown[] };
     expect(repairs.repairs).toEqual([]);
 
     // Positive render assertions on the assembled pages (AC5.1 + AC5.3).
