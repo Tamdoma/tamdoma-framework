@@ -697,7 +697,7 @@ interface RoutePhaseRef {
 }
 
 interface RouteSkillInfo {
-  routes: Set<string>;
+  routes: Map<string, string[]>;
 }
 
 function routePhaseRefs(filePath: string, phases: unknown[]): RoutePhaseRef[] {
@@ -757,7 +757,12 @@ function loadRouteSkillInfo(root: string, cache: Map<string, RouteSkillInfo | nu
     if (fm && !isFrontmatterError(fm) && fm.batch === undefined) {
       const routes = fm.routes;
       if (routes && typeof routes === 'object' && !Array.isArray(routes) && Object.keys(routes).length > 0) {
-        info = { routes: new Set(Object.keys(routes)) };
+        info = {
+          routes: new Map(Object.entries(routes).map(([name, entries]) => [
+            name,
+            Array.isArray(entries) ? entries.filter((entry): entry is string => typeof entry === 'string') : []
+          ]))
+        };
       }
     }
   }
@@ -771,9 +776,25 @@ function checkPhaseRoutes(root: string, phases: RoutePhaseRef[], cache: Map<stri
     const info = loadRouteSkillInfo(root, cache, phase.skill);
     if (info === null) continue;
     if (phase.route === null) {
-      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-route-missing', `Phase ${phase.name} lacks route: (skill ${phase.skill} declares routes: ${Array.from(info.routes).join(', ')})`, null));
+      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-route-missing', `Phase ${phase.name} lacks route: (skill ${phase.skill} declares routes: ${Array.from(info.routes.keys()).join(', ')})`, null));
     } else if (!info.routes.has(phase.route)) {
-      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-route-unknown', `Phase ${phase.name} route ${phase.route} is not a key in skill ${phase.skill} routes: (${Array.from(info.routes).join(', ')})`, null));
+      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-route-unknown', `Phase ${phase.name} route ${phase.route} is not a key in skill ${phase.skill} routes: (${Array.from(info.routes.keys()).join(', ')})`, null));
+    }
+  }
+  return findings;
+}
+
+const MOCKUP_PUBLISH_ENTRY = 'connectors/publish';
+
+function checkMockupPublicationRoute(root: string, phases: RoutePhaseRef[], cache: Map<string, RouteSkillInfo | null>): CoverageFinding[] {
+  const findings: CoverageFinding[] = [];
+  for (const phase of phases) {
+    if (phase.name !== 'lens-client-review' || phase.skill !== 'dev-lens-connector' || phase.route === null) continue;
+    const info = loadRouteSkillInfo(root, cache, phase.skill);
+    const entries = info === null ? undefined : info.routes.get(phase.route);
+    if (entries === undefined) continue;
+    if (!entries.includes(MOCKUP_PUBLISH_ENTRY)) {
+      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-mockup-route-missing-publish', `Phase ${phase.name} declares route "${phase.route}" whose entries lack ${MOCKUP_PUBLISH_ENTRY}`, null));
     }
   }
   return findings;
@@ -1049,6 +1070,7 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
     ...checkParallelBarrierRows(root, entry.filePath, entry.parsed.report)
   ]);
   findings.push(...checkPhaseRoutes(root, routePhases, routeCache));
+  findings.push(...checkMockupPublicationRoute(root, routePhases, routeCache));
   findings.push(...checkDuplicateFailureCodes(root, allBlockingRows));
   return findings.sort((a, b) => (
     a.path.localeCompare(b.path)

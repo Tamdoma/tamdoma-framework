@@ -65,7 +65,8 @@ export type CoverageFindingKind =
   | 'no-blocking-row-missing-reason'
   | 'parallel-barrier-missing'
   | 'phase-route-missing'
-  | 'phase-route-unknown';
+  | 'phase-route-unknown'
+  | 'phase-mockup-route-missing-publish';
 
 export interface CoverageFinding {
   kind: CoverageFindingKind;

@@ -971,3 +971,113 @@ test('T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>
 
 
 
+
+const MOCKUP_SKILL_ROUTES: Record<string, string[]> = {
+  default: ['connectors/doctor', 'connectors/provision', 'connectors/publish'],
+  'site-review': ['connectors/register-site-host', 'connectors/open-site-round'],
+  pull: ['connectors/pull']
+};
+
+test('T61 lens-client-review route without connectors/publish fires phase-mockup-route-missing-publish', () => {
+  const report = routeReport(
+    [
+      { name: 'lens-client-review', skill: 'dev-lens-connector', route: 'site-review' },
+      { name: 'beta', skill: 'manual' }
+    ],
+    { '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES) }
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-mockup-route-missing-publish').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-mockup-route-missing-publish'
+      && finding.path === '.claude/workspaces/fixture/blueprints/site.md'
+      && finding.message.includes('lens-client-review')
+    )),
+    `Expected phase-mockup-route-missing-publish naming file and lens-client-review, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T62 lens-client-review route default exits 0', () => {
+  const report = routeReport(
+    [
+      { name: 'lens-client-review', skill: 'dev-lens-connector', route: 'default' },
+      { name: 'beta', skill: 'manual' }
+    ],
+    { '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES) }
+  );
+  assertClean(report);
+});
+
+test('T63 lens-client-review route pull fires phase-mockup-route-missing-publish', () => {
+  const report = routeReport(
+    [
+      { name: 'lens-client-review', skill: 'dev-lens-connector', route: 'pull' },
+      { name: 'beta', skill: 'manual' }
+    ],
+    { '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES) }
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-mockup-route-missing-publish').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-mockup-route-missing-publish'
+      && finding.path === '.claude/workspaces/fixture/blueprints/site.md'
+      && finding.message.includes('lens-client-review')
+    )),
+    `Expected phase-mockup-route-missing-publish naming file and lens-client-review, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T64 non-lens-client-review name and non-dev-lens-connector skill produce no publish findings', () => {
+  const report = routeReport(
+    [
+      { name: 'site-client-review', skill: 'dev-lens-connector', route: 'site-review' },
+      { name: 'lens-client-review', skill: 'routed-skill', route: 'site-review' }
+    ],
+    {
+      '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES),
+      '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { 'site-review': ['sub-a'] })
+    }
+  );
+  assertClean(report);
+});
+
+test('T65 lens-client-review without route only fires phase-route-missing', () => {
+  const report = routeReport(
+    [
+      { name: 'lens-client-review', skill: 'dev-lens-connector' },
+      { name: 'beta', skill: 'manual' }
+    ],
+    { '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES) }
+  );
+  expect(
+    hasKind(report, 'phase-route-missing'),
+    `Expected phase-route-missing, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+  expect(
+    hasKind(report, 'phase-mockup-route-missing-publish'),
+    `Expected no phase-mockup-route-missing-publish, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(false);
+});
+
+test('T66 extension.yaml lens-client-review route without connectors/publish fires phase-mockup-route-missing-publish', () => {
+  const report = routeReport(
+    [
+      { name: 'alpha', skill: 'manual' },
+      { name: 'beta', skill: 'manual' }
+    ],
+    {
+      '.claude/extensions/fixture-ext/extension.yaml': extensionManifest([
+        { name: 'lens-client-review', skill: 'dev-lens-connector', route: 'site-review' }
+      ]),
+      '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES)
+    }
+  );
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-mockup-route-missing-publish'
+      && finding.path === '.claude/extensions/fixture-ext/extension.yaml'
+      && finding.message.includes('lens-client-review')
+    )),
+    `Expected phase-mockup-route-missing-publish naming extension.yaml and lens-client-review, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
