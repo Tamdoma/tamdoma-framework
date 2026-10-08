@@ -91,7 +91,7 @@ function workerUnits(worker: string): string[] {
 // exists on disk; reads and inject keys are declared per worker below.
 const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
   'arch-template-build-batch': { types: ['template-type'], keys: ['research_path'] },
-  'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path', 'members'] },
+  'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path', 'design_evidence_path', 'members'] },
   'design-variant-batch': { types: ['variant'], keys: ['spec_path', 'tokens_path', 'content_files', 'ia_path'] },
   'dev-assemble-batch': { types: ['page'], keys: [] },
   'dev-extract-batch': { types: ['page'], keys: ['spec_path', 'context_paths'] },
