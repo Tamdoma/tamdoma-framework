@@ -280,9 +280,9 @@ describe('close branch', () => {
 
 describe('reconcile branch', () => {
   test('mismatch effort problem blocks; no failure proceeds', () => {
-    expect(reconcileBlocked(readHookState(), 'd9', null)).toBeNull();
+    expect(reconcileBlocked(readHookState(), 'd9', null, { skill: SKILL, phase: PHASE })).toBeNull();
     setEffortFailure('d9', { skill: SKILL, phase: PHASE, handoff_path: null, status: 'mismatch', record_id: 'r9' });
-    expect(reconcileBlocked(readHookState(), 'd9', null)).toContain('hard-break');
+    expect(reconcileBlocked(readHookState(), 'd9', null, { skill: SKILL, phase: PHASE })).toContain('hard-break');
   });
 
   test('log problems block until accepted', () => {
@@ -291,9 +291,9 @@ describe('reconcile branch', () => {
       gateFindings: [], unrunChecks: [], hardBreaks: []
     }, { phase: PHASE });
     saveTriageProblems(problems);
-    expect(reconcileBlocked(readHookState(), 'd-log', 'logs/r.md')).toContain('open');
+    expect(reconcileBlocked(readHookState(), 'd-log', 'logs/r.md', { skill: SKILL, phase: PHASE })).toContain('open');
     recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: PHASE, enteredAt: null });
-    expect(reconcileBlocked(readHookState(), 'd-log', 'logs/r.md')).toBeNull();
+    expect(reconcileBlocked(readHookState(), 'd-log', 'logs/r.md', { skill: SKILL, phase: PHASE })).toBeNull();
   });
 });
 

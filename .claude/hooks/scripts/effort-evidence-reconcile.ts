@@ -160,13 +160,20 @@ export function writeFailure(dispatchId: string, skill: string, handoffPath: str
  * a failure stands) plus leftover problems recorded against its log must
  * all be accepted-current, else the progression waits for triage.
  */
-export function reconcileBlocked(state: HookStateData, dispatchId: string, logPath: string | null): string | null {
+export function reconcileBlocked(state: HookStateData, dispatchId: string, logPath: string | null, target: { skill: string; phase: string }): string | null {
   const fresh = readResidueFreshness();
   const failure = state.effort_failures?.[dispatchId];
   if (failure !== undefined) {
     const disposition = residueDisposition(state, effortProblemId(dispatchId, failure), fresh);
     if (!(disposition.status === 'accepted' && disposition.current)) {
       return `effort ${dispatchId} blocked (disposition: ${disposition.status})`;
+    }
+  }
+  for (const problem of Object.values(state.triage_problems ?? {})) {
+    if (problem.kind !== 'checker' || problem.skill !== target.skill || problem.phase !== target.phase) continue;
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    if (!(disposition.status === 'accepted' && disposition.current)) {
+      return `checker ${problem.location} blocked (disposition: ${disposition.status})`;
     }
   }
   if (logPath !== null) {
@@ -226,7 +233,7 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     if (probe.status === 'verified' || probe.status === 'no-model-request') {
       clearEffortFailure(dispatchId);
       const prunedLog = parseHandoff(taken.ctx.argsPath)?.outputs?.log_path;
-      const prunedBlocked = reconcileBlocked(readHookState(true), dispatchId, typeof prunedLog === 'string' ? prunedLog : null);
+      const prunedBlocked = reconcileBlocked(readHookState(true), dispatchId, typeof prunedLog === 'string' ? prunedLog : null, { skill: taken.ctx.skillName, phase: phaseOf(taken.ctx.argsPath) });
       if (prunedBlocked !== null) {
         return 'blocked:' + prunedBlocked;
       }
@@ -239,7 +246,7 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
 
   clearEffortFailure(dispatchId);
   const pendingLog = parseHandoff(taken.ctx.argsPath)?.outputs?.log_path;
-  const blocked = reconcileBlocked(readHookState(true), dispatchId, typeof pendingLog === 'string' ? pendingLog : null);
+  const blocked = reconcileBlocked(readHookState(true), dispatchId, typeof pendingLog === 'string' ? pendingLog : null, { skill: taken.ctx.skillName, phase: phaseOf(taken.ctx.argsPath) });
   if (blocked !== null) {
     return 'blocked:' + blocked;
   }
@@ -294,7 +301,7 @@ function main(): void {
       if (next.status === 'verified' || next.status === 'no-model-request') {
         clearEffortFailure(dispatchId);
         const logPath = readHookState(true).deferred_progressions?.[dispatchId]?.logPath ?? null;
-        const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath);
+        const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath, { skill: latest.skill, phase: phaseOf(latest.handoff_path) });
         if (blocked !== null) {
           summary[dispatchId] = 'blocked:' + blocked;
           continue;
