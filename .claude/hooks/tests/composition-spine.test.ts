@@ -618,6 +618,44 @@ describe('stage 5: candidate-binding function check', () => {
     expect(hasFinding(findings, { rule: 'props-misfit', consumerId: 'trust-stats', target: 'stats' })).toBe(true);
   });
 
+  test('writer links and CTA literals accept supported external destinations', () => {
+    const destinations: string[] = [
+      'tel:+12025551234', 'mailto:office@example.com', 'sms:+12025551234',
+      'https://example.com/reference', 'http://example.com/reference',
+    ];
+    for (const destination of destinations) {
+      const inventory = buildInventory([{ id: 'cta', markdown: `[Contact](${destination})` }]);
+      const binding: Binding = {
+        consumer_id: 'cta', sources: ['cta'], component: 'comp-section-cta',
+        props: { body: { ref: 'cta' }, ctaText: { literal: 'Contact' }, ctaHref: { literal: destination } },
+        shown: ['body', 'ctaText', 'ctaHref'],
+      };
+      expect(checkBinding(binding, inventory,
+        { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] }), destination).toEqual([]);
+    }
+  });
+
+  test('unsafe links and external media remain unresolved', () => {
+    const destinations: string[] = ['javascript:alert(1)', 'data:text/plain,hello', '//example.com', '/../secret', 'tel:'];
+    for (const destination of destinations) {
+      const binding: Binding = {
+        consumer_id: 'cta', sources: [], component: 'comp-section-cta',
+        props: { ctaText: { literal: 'Contact' }, ctaHref: { literal: destination } },
+        shown: ['ctaText', 'ctaHref'],
+      };
+      expect(checkBinding(binding, buildInventory([]),
+        { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })
+        .some((finding: Finding) => finding.rule === 'unresolved-ref'), destination).toBe(true);
+    }
+    expect(checkBinding({ consumer_id: 'image', sources: [], component: 'Photo',
+      props: { src: { literal: 'https://example.com/photo.png' } }, shown: ['src'] },
+      buildInventory([]), { src: { shape: 'scalar' } }, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })
+      .some((finding: Finding) => finding.rule === 'unresolved-ref')).toBe(true);
+  });
+
   test('negative: a non-route ctaHref literal reports unresolved-ref', () => {
     const sections = withSection(compositionSections(), 'cta', (section) => {
       const binding = section.binding as Binding;
