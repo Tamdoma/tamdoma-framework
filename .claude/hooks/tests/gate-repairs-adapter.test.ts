@@ -248,6 +248,20 @@ test('data check emits a script-producer finding that names its producer, not un
   const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
   expect(envelope.repairs).toEqual(findings);
   expect(JSON.stringify(envelope).includes('unmappable'), 'envelope must not mention unmappable').toBe(false);
+  writeFixture('split-script/out/services/braunfels.json', '{"services":{}}\n');
+  const handoff = gateHandoff(doc.gate_handoff_id, rootRef('logs/complete-new.md'));
+  const receipt = boundRepairs(handoff, envelope);
+  const dir = path.join(fixtureRoot, 'handoffs-script');
+  const repaired = run(['bun', batchLane, 'repair', rel(receipt), rel(dir),
+    'script', '2', rel(path.join(fixtureRoot, 'objective.txt')),
+    '.spec/testing/logs/dev-extract-batch', 'development-data-extraction', 'dev-extract-batch', rel(handoff)]);
+  expect(repaired.code, repaired.stderr).toBe(0);
+  const handoffs = emittedIn(dir);
+  expect(handoffs.length).toBe(1);
+  const repairHandoff = path.join(dir, handoffs[0]);
+  const injected = run(['bun', path.join(scriptsDir, 'inject-context.ts'), 'dev-extract-batch', rel(repairHandoff)]);
+  expect(injected.code, injected.stderr).toBe(0);
+  expect(injected.stdout).toContain('## Subroutine: targeted/missing-fields');
 });
 
 test('repair refuses a stale envelope against a newer gate handoff even though the old log is valid', () => {
