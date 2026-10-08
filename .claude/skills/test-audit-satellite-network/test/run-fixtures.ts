@@ -2908,7 +2908,7 @@ async function run(): Promise<CaseResult[]> {
         ]);
         const first = await prepareRenderedReview(networkId);
         if (first.units !== 2 || first.handoffs.length !== 1) return 'fail' as const;
-        const requestPath = join(networkRoot, '08-review', 'handoffs', 'request.json');
+        const requestPath = join(networkRoot, '08-review', 'request.json');
         if (!existsSync(requestPath)) return 'fail' as const;
         const request1 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
         if (!/^sha256:[0-9a-f]{64}$/.test(request1.request_id)) return 'fail' as const;

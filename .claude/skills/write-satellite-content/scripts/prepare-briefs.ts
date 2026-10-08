@@ -776,11 +776,6 @@ async function main(): Promise<void> {
   const updatedLine = priorUpdated
     ?? "updated: '" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   atomicWrite(manifestPath, renderManifest(units, updatedLine, relBase, (unit) => unitStatus(artifactRoot, unit)));
-  // The request manifest is the request_id carrier handed to fit/create: its
-  // units always render 'pending' so the fingerprint survives completion
-  // bookkeeping (status lives only in the canonical manifest).
-  const requestManifestPath = join(artifactRoot, '_request-manifest.yaml');
-  atomicWrite(requestManifestPath, renderManifest(requestUnits, updatedLine, relBase, () => 'pending'));
   let batches = chunkBatches(units);
   // The canonical assignments publish only once: candidates stage at the
   // sibling path, fit/regroup rewrites the candidate, and the file that passed
@@ -811,7 +806,7 @@ async function main(): Promise<void> {
     cmd: [
       process.execPath,
       join(SHARED_SCRIPTS, 'batch-lane.ts'), 'fit',
-      requestManifestPath,
+      manifestPath,
       candidatePath,
       SKILL,
       '--objective', objectivePath,
@@ -830,7 +825,7 @@ async function main(): Promise<void> {
     cmd: [
       process.execPath,
       join(SHARED_SCRIPTS, 'batch-lane.ts'), 'create',
-      requestManifestPath,
+      manifestPath,
       assignmentsPath,
       roundDir,
       'content-' + networkId,

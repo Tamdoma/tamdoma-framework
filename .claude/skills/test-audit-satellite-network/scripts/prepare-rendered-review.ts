@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Rendered-review prep (satellite-review design.md, "Review manifest"; plan D4/D5).
 // Reads the ledger plus config, then resumes or recaptures:
-// 08-review/handoffs/request.json carries the requirements fingerprint; a
+// 08-review/request.json carries the requirements fingerprint; a
 // matching rerun skips captureSite entirely and emits the unfinished units'
 // handoffs under the next free round, while a mismatch recaptures every site
 // through captureSite (the shared helper apply-review-repair reuses for
@@ -253,7 +253,9 @@ export async function prepareRenderedReview(
   const manifestPath = path.join(reviewDir, "review-manifest.yaml");
   const dispatchManifestPath = path.join(reviewDir, "_dispatch-manifest.yaml");
   const handoffDir = path.join(reviewDir, "handoffs");
-  const requestPath = path.join(handoffDir, "request.json");
+  // The request record sits beside the manifest, not inside handoffs/: every
+  // *.json under handoffs/ is a dispatchable handoff to directory consumers.
+  const requestPath = path.join(reviewDir, "request.json");
 
   const unitFor = (siteId: string, siteRoot: string): ReviewUnit => ({
     unit_id: siteId,

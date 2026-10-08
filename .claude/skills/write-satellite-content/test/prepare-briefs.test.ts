@@ -407,10 +407,10 @@ interface SeedOutcome {
 }
 
 // Records a worker outcome through the real evaluator: a synthetic handoff
-// bound to the request manifest plus a log-facts frontmatter log. repoRoot()
+// bound to the content manifest plus a log-facts frontmatter log. repoRoot()
 // caches per process, so the fixture env rebind brackets the cache reset.
 function recordOutcomes(repo: RepoFixture, units: SeedOutcome[]): void {
-  const requestManifest = path.join(repo.artifact, '_request-manifest.yaml');
+  const requestManifest = path.join(repo.artifact, '_content-manifest.yaml');
   const handoff = path.join(repo.control, 'seeded-handoff.json');
   writeJson(handoff, {
     $schema: 'handoff-v1',
@@ -744,6 +744,7 @@ describe('prepare-briefs', () => {
     expect(first.code, first.stderr).toBe(0);
     expect(first.stdout).toContain('3 pending');
     for (const p of pages(3)) writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
+    recordOutcomes(repo, pages(3).map((p) => pageOutcome('site-1', p.slug)));
     const second = runSync(repo);
     expect(second.code, second.stderr).toBe(0);
     expect(second.stdout).toContain('3 complete');
