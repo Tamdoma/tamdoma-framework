@@ -286,19 +286,55 @@ target_word_count: [number|null]
 
 ## Reusable Blocks
 
-### Canonical Markdown Patterns
+### Canonical Structure Examples
 
-Unit writers select one writer pattern per section from the section's wireframe role. These patterns map to `shape_kind` values in `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+Illustrative markdown shapes, not a closed set. Pick the structure the content needs; the wireframe role is a hint.
 
-| Writer pattern | `shape_kind` |
-|---|---|
-| H3 plus unordered list | `bullets` |
-| H3 plus card-shaped paragraph | `cards` |
-| H3 question plus answer paragraph | `qa-pairs` |
-| blockquote plus attribution | `quote-attribution` |
-| markdown table | `card-grid` |
-| H3 plus plain paragraphs | `paragraphs` |
-| H3 plus numbered ordered list | `process-steps` |
+Price list:
+
+```markdown
+| Service | Price |
+| --- | --- |
+| Leak tracing | $50 |
+| Pipe replacement | $120 |
+```
+
+Feature rows:
+
+```markdown
+### Licensed crew
+
+Every visit by a licensed plumber.
+
+### Same-week visits
+
+Book today, fixed this week.
+```
+
+Table:
+
+```markdown
+| Drain | 2 inch |
+| --- | --- |
+| Vent | Through roof |
+```
+
+Gallery framing:
+
+```markdown
+![Replaced water heater](/public/heater.png)
+*New 50-gallon heater in a Harrison basement*
+```
+
+Lists:
+
+```markdown
+- Isolate the water supply
+- Replace the failed section
+- Pressure-test the line
+```
+
+A real component-library gap routes to the design owner with the section, the content shape, and the nearest approved block. Never flatten structured content into prose to fit a block.
 
 ### Canonical Client Gallery Framing
 
