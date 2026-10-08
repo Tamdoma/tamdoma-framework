@@ -3,13 +3,17 @@
  *
  * Six-stage spine from the design's stage table. A stage whose owner leaves
  * have not merged is a test.todo naming those owners: reported blocked, never
- * passed. Stage 4 has real landing and satellite cases.
+ * passed. Stage 4 has real landing, pitch and satellite cases.
  *
  * Stage 4 satellite lane: replays one real write-satellite-batch run recorded
  * under fixtures/client-voice-spine/satellite-write/recording/ (claude-sonnet-5-5,
  * high) on the invented Summit network seed, with the real prepare-briefs.ts,
  * assemble-page.ts, finalize-network.ts and verify-network.ts run locally.
  * A missing recording file fails the case; nothing here is skipped.
+ *
+ * Stage 4 pitch lane: replays the committed 'claude -p' recordings written by
+ * fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts. A missing
+ * recording directory or file fails the case; it never skips.
  *
  * Pure replay: no network and no claude spawn. Recapture steps are in the
  * fixture README.
@@ -23,7 +27,7 @@ import { caseDir, childEntries, PROJECT_REL, readText, recordedSession, tierOf }
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
-import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import type { SessionRecord, SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import {
   CONSUMER_PLACEHOLDER,
   NETWORK_ID,
@@ -293,7 +297,6 @@ describe('stage 3: prep', () => {
 
 describe('stage 4: write', () => {
   test.todo('stage 4 write, website lane: blocked until website-writing-brief merge');
-  test.todo('stage 4 write, pitch lane: blocked until pitch-writing-brief merge');
 
   describe('satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed)', () => {
     test('(a) real prepare-briefs on the seed reproduces the recorded briefs', () => {
@@ -489,5 +492,297 @@ describe('stage 4 write, landing (replayed)', () => {
     const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-08-month-end-close-review-copy-verify.md');
     expect(log).toMatch(/Verdict:?\s*PASS/);
     expect(verify.returnText.trimStart()).toMatch(/^PASS/);
+  });
+});
+
+const FIXTURES = path.resolve(import.meta.dir, 'fixtures', 'client-voice-spine');
+const PITCH_RECORDINGS = path.join(FIXTURES, 'recordings', 'stage-4-pitch');
+
+// ---------------------------------------------------------------------------
+// Recorded-file types and checkers
+// ---------------------------------------------------------------------------
+
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+interface AllowlistEntry {
+  name: string;
+  owner: string;
+  source: string;
+}
+
+interface ManifestEntry {
+  id: string;
+  path: string;
+}
+
+interface SourceManifest {
+  entries: ManifestEntry[];
+}
+
+interface ContentBlock {
+  type?: string;
+  text?: string;
+}
+
+interface ChildLine extends TranscriptEntry {
+  message?: { model?: string; content?: string | ContentBlock[] };
+}
+
+interface HandoffFile {
+  inputs: { [key: string]: Json };
+}
+
+// Case-sensitive, word-bounded: short all-caps names that would otherwise match inside words.
+const RETIRED_ACRONYMS: readonly string[] = ['SPO', 'PAS'];
+
+// Case-insensitive substring names. The library filename is joined from parts so cleanup greps stay clean.
+const RETIRED_PHRASES: readonly string[] = [
+  ['joanna', 'wiebe', 'methodology'].join('-'),
+  'Trojan Horse',
+  'Russian Doll',
+  'Citation Nugget',
+  'Entity Anchoring',
+  'Bursty',
+  'Token Proximity',
+  'Simulated Specificity',
+  'Double Duty',
+  '45 words',
+  '21+ words',
+  'vectorized',
+  '12 principles',
+  'Rule of One',
+  'Seven Sweeps',
+];
+
+function retiredNameHits(text: string): string[] {
+  const lower = text.toLowerCase();
+  const phraseHits = RETIRED_PHRASES.filter((name) => lower.includes(name.toLowerCase()));
+  const acronymHits = RETIRED_ACRONYMS.filter((name) => new RegExp(`\\b${name}\\b`).test(text));
+  return [...acronymHits, ...phraseHits];
+}
+
+const AGENCY_SOURCE_ROOT = '.spec/shared/business/';
+
+function agencySourceFile(source: string): string {
+  return source.replace(/^\//, '').replace(/[#:].*$/, '');
+}
+
+function ownershipErrors(
+  allowlist: readonly AllowlistEntry[],
+  agencyFiles: readonly string[],
+  manifest: SourceManifest,
+): string[] {
+  return allowlist.flatMap((entry): string[] => {
+    if (entry.owner === 'agency') {
+      const file = agencySourceFile(entry.source);
+      if (!file.startsWith(AGENCY_SOURCE_ROOT)) {
+        return [`${entry.name}: agency source ${entry.source} is not under ${AGENCY_SOURCE_ROOT}`];
+      }
+      return agencyFiles.includes(file.slice(AGENCY_SOURCE_ROOT.length))
+        ? []
+        : [`${entry.name}: agency source ${entry.source} names no file in the recorded business snapshot`];
+    }
+    if (entry.owner === 'prospect') {
+      return manifest.entries.some((m) => entry.source.includes(m.id) || entry.source.includes(m.path))
+        ? []
+        : [`${entry.name}: prospect source ${entry.source} matches no manifest entry id or path`];
+    }
+    return [`${entry.name}: owner ${entry.owner} is neither agency nor prospect`];
+  });
+}
+
+function normalizeDir(p: string): string {
+  return p.replace(/^\.?\//, '').replace(/\/*$/, '/');
+}
+
+// ---------------------------------------------------------------------------
+// Recording readers (JSON is parsed once, here, into declared types)
+// ---------------------------------------------------------------------------
+
+function recordingDir(caseName: string): string {
+  const dir = path.join(PITCH_RECORDINGS, caseName);
+  if (!fs.existsSync(dir)) {
+    throw new Error(`stage 4 pitch recording missing: ${dir} (blocking: run scripts/capture-stage-4-pitch.ts --case ${caseName})`);
+  }
+  return dir;
+}
+
+function readRecordedText(caseName: string, rel: string): string {
+  const file = path.join(recordingDir(caseName), rel);
+  if (!fs.existsSync(file)) throw new Error(`stage 4 pitch recording file missing: ${file}`);
+  return fs.readFileSync(file, 'utf8');
+}
+
+function readRecordedJson<T>(caseName: string, rel: string): T {
+  return JSON.parse(readRecordedText(caseName, rel)) as T;
+}
+
+function childLines(caseName: string): ChildLine[] {
+  return readRecordedText(caseName, 'transcript-child.jsonl')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as ChildLine);
+}
+
+function assistantText(lines: readonly ChildLine[]): string {
+  return lines
+    .filter((line) => line.type === 'assistant')
+    .flatMap((line): string[] => {
+      const content = line.message?.content;
+      if (typeof content === 'string') return [content];
+      return (content ?? []).flatMap((block) => (block.type === 'text' && block.text !== undefined ? [block.text] : []));
+    })
+    .join('\n');
+}
+
+function filesUnder(root: string): string[] {
+  return fs.readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)));
+}
+
+function singleDispatch(caseName: string): SkillDispatchRecord {
+  const session = readRecordedJson<SessionRecord>(caseName, 'session.json');
+  expect(session.dispatches.length).toBe(1);
+  return session.dispatches[0];
+}
+
+function parseAllowlist(artifact: { [key: string]: Json }): AllowlistEntry[] {
+  const raw = artifact.proper_noun_allowlist;
+  if (!Array.isArray(raw)) throw new Error('proper_noun_allowlist is not an array');
+  return raw.map((item): AllowlistEntry => {
+    if (
+      typeof item !== 'object' || item === null || Array.isArray(item)
+      || typeof item.name !== 'string' || typeof item.owner !== 'string' || typeof item.source !== 'string'
+    ) {
+      throw new Error(`malformed proper_noun_allowlist entry: ${JSON.stringify(item)}`);
+    }
+    return { name: item.name, owner: item.owner, source: item.source };
+  });
+}
+
+function isNonEmpty(value: Json): boolean {
+  if (value === null) return false;
+  if (typeof value === 'string') return value.trim() !== '';
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') return Object.keys(value).length > 0;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Fail-first: the checkers must flag bad input
+// ---------------------------------------------------------------------------
+
+describe('spine checkers', () => {
+  test('retiredNameHits flags a retired name in synthetic text', () => {
+    expect(retiredNameHits('Run the Seven Sweeps pass over the draft.')).toContain('Seven Sweeps');
+  });
+
+  test('retiredNameHits matches acronyms case-sensitively on word boundaries only', () => {
+    expect(retiredNameHits('Use the PAS frame.')).toEqual(['PAS']);
+    expect(retiredNameHits('a spot of paste and a passage')).toEqual([]);
+  });
+
+  test('retiredNameHits flags the retired library filename', () => {
+    expect(retiredNameHits(`read ${['joanna', 'wiebe', 'methodology'].join('-')}.md`).length).toBe(1);
+  });
+
+  test('ownershipErrors rejects a prospect entry sourced from the agency business folder', () => {
+    const errors = ownershipErrors(
+      [{ name: 'Dana Kessler', owner: 'prospect', source: '.spec/shared/business/business/info.md' }],
+      ['business/info.md'],
+      { entries: [{ id: 'record-business-info', path: '.spec/workspaces/pitch/hollow-brook/prospect/business/business/info.md' }] },
+    );
+    expect(errors.length).toBe(1);
+  });
+
+  test('ownershipErrors accepts well-sourced agency and prospect entries', () => {
+    const manifest: SourceManifest = { entries: [{ id: 'discovery-notes', path: '.spec/workspaces/pitch/hollow-brook/prospect/notes.md' }] };
+    expect(ownershipErrors(
+      [
+        { name: 'Ellis Grant', owner: 'agency', source: '/.spec/shared/business/business/info.md#Founded' },
+        { name: 'Dana', owner: 'prospect', source: 'discovery-notes' },
+      ],
+      ['business/info.md'],
+      manifest,
+    )).toEqual([]);
+  });
+
+  test('ownershipErrors rejects an unknown owner and an agency source outside the business folder', () => {
+    const errors = ownershipErrors(
+      [
+        { name: 'A', owner: 'client', source: 'x' },
+        { name: 'B', owner: 'agency', source: '.spec/workspaces/pitch/hollow-brook/prospect/notes.md' },
+      ],
+      [],
+      { entries: [] },
+    );
+    expect(errors.length).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 4 write (pitch-writing-brief): blocking replay, never skips
+// ---------------------------------------------------------------------------
+
+describe('stage 4 write (pitch-writing-brief): accept recording', () => {
+  const CASE = 'accept';
+
+  test('session.json has exactly one write-draft-pitch-copy dispatch', () => {
+    expect(singleDispatch(CASE).skill).toBe('write-draft-pitch-copy');
+  });
+
+  test('the child ran at claude-sonnet-5-5 / high', () => {
+    const transcriptPath = path.join(recordingDir(CASE), 'transcript-child.jsonl');
+    const tier = checkChildTier(
+      { ...singleDispatch(CASE), child_transcript_path: transcriptPath },
+      { path: transcriptPath, entries: childLines(CASE) },
+      { model: 'claude-sonnet-5-5', effort: 'high' },
+    );
+    expect(tier).toEqual({ pass: true, failure: null });
+  });
+
+  test('the child transcript names no retired method', () => {
+    expect(retiredNameHits(readRecordedText(CASE, 'transcript-child.jsonl'))).toEqual([]);
+  });
+
+  test('handoff binds the agency business folder and carries no brand_voice', () => {
+    const { inputs } = readRecordedJson<HandoffFile>(CASE, 'handoff.json');
+    expect(normalizeDir(String(inputs.business_data_path))).toBe(AGENCY_SOURCE_ROOT);
+    expect(Object.keys(inputs)).not.toContain('brand_voice');
+  });
+
+  test('output/pitch-copy.json carries markdownFields, copy and a non-empty allowlist', () => {
+    const artifact = readRecordedJson<{ [key: string]: Json }>(CASE, 'output/pitch-copy.json');
+    expect(Array.isArray(artifact.markdownFields)).toBe(true);
+    const copyFields = Object.keys(artifact).filter(
+      (key) => key !== 'markdownFields' && key !== 'proper_noun_allowlist' && isNonEmpty(artifact[key]),
+    );
+    expect(copyFields.length).toBeGreaterThan(0);
+    expect(parseAllowlist(artifact).length).toBeGreaterThan(0);
+  });
+
+  test('allowlist owners and sources resolve against the recorded inputs', () => {
+    const allowlist = parseAllowlist(readRecordedJson<{ [key: string]: Json }>(CASE, 'output/pitch-copy.json'));
+    const agencyFiles = filesUnder(path.join(recordingDir(CASE), 'inputs', 'business'));
+    const manifest = readRecordedJson<SourceManifest>(CASE, 'inputs/source-manifest.json');
+    expect(ownershipErrors(allowlist, agencyFiles, manifest)).toEqual([]);
+    expect(allowlist.some((entry) => entry.owner === 'agency')).toBe(true);
+  });
+});
+
+describe('stage 4 write (pitch-writing-brief): missing-prospect-noun recording', () => {
+  const CASE = 'missing-prospect-noun';
+
+  test('no pitch-copy.json was written', () => {
+    expect(fs.existsSync(path.join(recordingDir(CASE), 'output', 'pitch-copy.json'))).toBe(false);
+  });
+
+  test('the halt MISSING_PITCH_SOURCE_EVIDENCE is reported', () => {
+    const logPath = path.join(recordingDir(CASE), 'log.md');
+    const reported = fs.existsSync(logPath)
+      ? fs.readFileSync(logPath, 'utf8')
+      : assistantText(childLines(CASE));
+    expect(reported).toContain('MISSING_PITCH_SOURCE_EVIDENCE');
   });
 });
