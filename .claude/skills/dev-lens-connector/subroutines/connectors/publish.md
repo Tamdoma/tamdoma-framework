@@ -3,9 +3,9 @@ name: connectors/publish
 parent_skill: dev-lens-connector
 version: "1.0.0"
 description: |
-  Generate the deterministic gallery index, compose the upload of gallery plus
-  variants (or the refined canon on loop rounds), ensure one review link
-  starting at the gallery, verify identity round-trip, and write round state.
+  Generate the deterministic gallery index, compose the upload of the staged
+  publish set, ensure one review link starting at the gallery, verify identity
+  round-trip, and write round state.
 inputs:
   required:
     - key: variants_dir
@@ -34,7 +34,7 @@ outputs:
 
 ## Purpose
 
-Publish the review surface: a deterministic gallery index linking every variant, the uploaded content under `/<client_slug>/` on the mockup host, and exactly one review link whose `start_url` is the gallery. Round 1 publishes gallery plus all audited variants; loop rounds publish the refined canon (`final.html`). This is a leaf-static executable subroutine.
+Publish the review surface: a deterministic gallery index linking the declared active set, the uploaded content under `/<client_slug>/` on the mockup host, and exactly one review link whose `start_url` is the gallery. Round 1 publishes the gallery plus the active set — the recorded selection's artifact when a selection exists, the full declared plan otherwise; loop rounds publish the refined canon (`final.html`). This is a leaf-static executable subroutine.
 
 ## Process
 
@@ -58,7 +58,7 @@ The generator is fixture-tested and deterministic: it links the declared active 
 bun .claude/skills/dev-lens-connector/scripts/stage-publish-set.ts --variants-dir "<variants_dir>" --round "<round>" --out "<deliverable_dir>/_lens-publish/round-NNN/"
 ```
 
-The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the audited `variant-*.html`; loop rounds: `final.html`), and only the local assets that HTML references. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full declared plan otherwise, including missing planned outputs and excluding stray HTML. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
+The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the active set; loop rounds: `final.html`), and only the local assets that HTML references. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full declared plan otherwise, including missing planned outputs and excluding stray HTML. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
 
 ### Step 2.6: Check Review Evidence
 
@@ -80,13 +80,13 @@ On nonzero exit, end with the HALT literal matching the script's finding code �
 
 ### Step 3: Upload Composition Point
 
-Upload the staged publish set `<deliverable_dir>/_lens-publish/round-NNN/` — the gallery plus variant files (round 1) or the refined canon (loop rounds) — into `/<client_slug>/` on the mockup host through the upload command:
+Upload the staged publish set `<deliverable_dir>/_lens-publish/round-NNN/` — the gallery plus the active set (round 1) or the refined canon (loop rounds) — into `/<client_slug>/` on the mockup host through the upload command:
 
 ```bash
 bun run integration lens upload --dir "<publish_dir>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
-The command mirrors the folder: callers pass the complete intended serving set, anything absent locally is pruned remotely, and a final remote-set equality check is the pass/fail authority. Before dispatch, the caller must satisfy the authoritative HTML prefix-compatibility contract in `integrations/lens/README.md` under "Mockup mirror upload". `scripts/generate-gallery.ts` is the reference implementation and emits `./`-prefixed gallery references, including an optional presentation logo.
+The command mirrors the folder: callers pass the complete intended serving set, anything absent locally is pruned remotely, and a final remote-set equality check is the pass/fail authority. The command writes every batch before any delete and asserts remote-set equality last, so an interrupted upload — batch failure, prune failure, or remote-set mismatch — reports `HALT: LENS_RUNNER_COMMAND_FAILED` (or the typed subpath halt), leaves the mirror unresolved, and never completes a prune; a batch failure prunes nothing because deletes run only after all batches succeed. Callers never claim a clean mirror after a mid-run failure. Before dispatch, the caller must satisfy the authoritative HTML prefix-compatibility contract in `integrations/lens/README.md` under "Mockup mirror upload". `scripts/generate-gallery.ts` is the reference implementation and emits `./`-prefixed gallery references, including an optional presentation logo.
 
 Availability gate: check the declared `commands` list in `integrations/lens/config.yaml` for the upload command. When it is absent: `HALT: UPLOAD_COMMAND_UNAVAILABLE`, reporting the generated gallery path and the exact file set that is ready to upload. When upload runner output begins with the exact `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE:` token, map it to `HALT: MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE` with the sanitized upload command, violation count, every offending file/tag/attribute/reference tuple, and the repair action `convert to prefix-safe relative URLs and rerun`. Every other upload failure remains `HALT: LENS_RUNNER_COMMAND_FAILED`. Never mock upload success, never fall back to any other transport, never fetch Lens directly.
 
@@ -100,7 +100,7 @@ The gallery index residence under `/<client_slug>/` satisfies the partner mockup
 
 ### Step 5: Identity Round-Trip (BLOCKING)
 
-Fetch one just-uploaded URL (the gallery index) and confirm content round-trip — the served bytes contain the gallery title and variant links generated in Step 2. This is the identity tier of the two-tier liveness contract: a root 404 before upload proves reachability only, never Worker identity; only a served known-content path proves the host is the Mockups Worker fronting this upload. A round-trip mismatch is `HALT: MOCKUP_CONTENT_NOT_SERVED` with context `{ url, status?, expected_title, expected_link_marker, miss_class? }`; `miss_class` is the verbatim `X-Lens-Mockups-Miss` header value when present.
+Fetch one just-uploaded URL (the gallery index) and confirm content round-trip — the served bytes contain the gallery title and the active-set links generated in Step 2. This is the identity tier of the two-tier liveness contract: a root 404 before upload proves reachability only, never Worker identity; only a served known-content path proves the host is the Mockups Worker fronting this upload. A round-trip mismatch is `HALT: MOCKUP_CONTENT_NOT_SERVED` with context `{ url, status?, expected_title, expected_link_marker, miss_class? }`; `miss_class` is the verbatim `X-Lens-Mockups-Miss` header value when present.
 
 ### Step 6: Review-State Write
 

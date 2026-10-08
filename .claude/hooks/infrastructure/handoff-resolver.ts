@@ -51,6 +51,7 @@ interface ChosenVariantResolution {
   existingCandidates: string[];
   dependency?: DependencyEntry;
   confirmed: boolean;
+  conflict?: { recorded: string; supplied: string };
 }
 
 interface EffectiveBlueprintContext {
@@ -406,13 +407,17 @@ function recordedSelectedArtifactPath(): string | undefined {
 function resolveChosenVariant(input: ResolverInput, draftHandoff: HandoffObject, dependencies: Record<string, DependencyEntry>, fileExists: (repoRelativePath: string) => boolean): ChosenVariantResolution {
   const dependency = dependencies[CHOSEN_VARIANT_KEY];
   const confirmedPath = confirmedChosenVariantPath(input, draftHandoff);
-  const recordedPath = confirmedPath === undefined ? recordedSelectedArtifactPath() : undefined;
+  const recordedPath = recordedSelectedArtifactPath();
+  const conflict = confirmedPath !== undefined && recordedPath !== undefined && repoRelative(confirmedPath) !== repoRelative(recordedPath)
+    ? { recorded: recordedPath, supplied: confirmedPath }
+    : undefined;
   const candidates = confirmedPath ? [confirmedPath] : recordedPath ? [recordedPath] : candidatePaths(dependency, input);
   return {
     candidates,
-    existingCandidates: existingCandidatePaths(candidates, input, fileExists),
+    existingCandidates: conflict ? [conflict.recorded] : existingCandidatePaths(candidates, input, fileExists),
     dependency,
-    confirmed: confirmedPath !== undefined
+    confirmed: confirmedPath !== undefined,
+    conflict
   };
 }
 
@@ -425,6 +430,7 @@ interface PageAssemblyFidelityDerivationTarget {
   missingFields: ResolverField[];
   verificationActions: VerificationAction[];
   nextSteps: OrchestratorNextStep[];
+  handledInputKeys: Set<string>;
   fileExists: (repoRelativePath: string) => boolean;
 }
 
@@ -437,6 +443,7 @@ function applyPageAssemblyFidelityDerivation({
   missingFields,
   verificationActions,
   nextSteps,
+  handledInputKeys,
   fileExists
 }: PageAssemblyFidelityDerivationTarget): void {
   if (input.scope !== PAGE_ASSEMBLY_SCOPE || draftHandoff.fidelity_sources !== undefined) {
@@ -444,6 +451,23 @@ function applyPageAssemblyFidelityDerivation({
   }
 
   const resolution = resolveChosenVariant(input, draftHandoff, dependencies, fileExists);
+  if (resolution.conflict) {
+    handledInputKeys.add(CHOSEN_VARIANT_KEY);
+    if (draftHandoff.inputs) {
+      delete draftHandoff.inputs[CHOSEN_VARIANT_KEY];
+    }
+    ambiguousFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'AMBIGUOUS', 'canonical_path', true, {
+      reason: 'chosen_variant_path_conflicts_with_selection',
+      candidates: [resolution.conflict.recorded, resolution.conflict.supplied]
+    }));
+    addNextStep(nextSteps, {
+      type: 'ask_user',
+      field: CHOSEN_VARIANT_KEY,
+      candidates: [resolution.conflict.recorded, resolution.conflict.supplied],
+      message: 'Supplied chosen_variant_path ' + resolution.conflict.supplied + ' conflicts with the recorded selection ' + resolution.conflict.recorded + '; confirm the recorded selection or update it'
+    });
+    return;
+  }
   if (resolution.existingCandidates.length === 1) {
     const sourcePath = resolution.existingCandidates[0];
     draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [CHOSEN_VARIANT_KEY]: sourcePath };
@@ -832,6 +856,48 @@ function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolution
   return false;
 }
 
+function suppliedChosenVariant(context: DraftResolutionContext, requiredKeys: ReadonlySet<string>): { value: unknown; source: ResolverSource } | undefined {
+  const existing: { value: unknown; source: ResolverSource } = { value: context.existing.inputs?.[CHOSEN_VARIANT_KEY], source: 'existing_handoff' };
+  const overlay: { value: unknown; source: ResolverSource } = { value: overlayInputValue(context.overlay, CHOSEN_VARIANT_KEY), source: 'user_overlay' };
+  const candidates: Array<{ value: unknown; source: ResolverSource }> = [
+    ...(requiredKeys.has(CHOSEN_VARIANT_KEY) ? [existing, overlay] : [overlay, existing]),
+    ...(requiredKeys.has(CHOSEN_VARIANT_KEY)
+      ? [{ value: context.blueprintBindings[CHOSEN_VARIANT_KEY], source: 'blueprint_binding' as ResolverSource }]
+      : []),
+    { value: context.draftHandoff.inputs?.[CHOSEN_VARIANT_KEY], source: context.phaseInputKeys.has(CHOSEN_VARIANT_KEY) ? 'blueprint_phase' : 'existing_handoff' }
+  ];
+  return candidates.find((candidate) => hasValue(candidate.value));
+}
+
+function refuseConflictingChosenVariant(context: DraftResolutionContext, requiredKeys: ReadonlySet<string>): boolean {
+  const supplied = suppliedChosenVariant(context, requiredKeys);
+  if (!supplied || typeof supplied.value !== 'string' || supplied.value.trim() === '') {
+    return false;
+  }
+  const recordedPath = recordedSelectedArtifactPath();
+  if (recordedPath === undefined) {
+    return false;
+  }
+  if (repoRelative(supplied.value) === repoRelative(recordedPath) || path.basename(supplied.value) === 'final.html') {
+    return false;
+  }
+  if (context.draftHandoff.inputs) {
+    delete context.draftHandoff.inputs[CHOSEN_VARIANT_KEY];
+  }
+  const entry = context.manifestEntriesByKey.get(CHOSEN_VARIANT_KEY);
+  context.ambiguousFields.push(makeField(CHOSEN_VARIANT_KEY, 'AMBIGUOUS', supplied.source, entry !== undefined && requiresVerification(entry), {
+    reason: 'chosen_variant_path_conflicts_with_selection',
+    candidates: [recordedPath, supplied.value]
+  }));
+  addNextStep(context.nextSteps, {
+    type: 'ask_user',
+    field: CHOSEN_VARIANT_KEY,
+    candidates: [recordedPath, supplied.value],
+    message: 'Supplied chosen_variant_path ' + supplied.value + ' conflicts with the recorded selection ' + recordedPath + '; confirm the recorded selection or update it'
+  });
+  return true;
+}
+
 function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionContext): boolean {
   const verificationRequired = requiresVerification(entry);
   if (resolveExcludedOrSkipped(entry, context)) {
@@ -941,6 +1007,9 @@ function resolveDependencyEntry(entry: ManifestEntry, context: DraftResolutionCo
 
 function resolveRequiredEntries(entries: ManifestEntry[], context: DraftResolutionContext): void {
   for (const entry of entries) {
+    if (context.handledInputKeys.has(entry.key)) {
+      continue;
+    }
     context.handledInputKeys.add(entry.key);
     if (!resolveImmediateEntry(entry, context)) {
       resolveDependencyEntry(entry, context);
@@ -1018,8 +1087,13 @@ export function draft(input: ResolverInput): ResolverReport {
     missingFields: context.missingFields,
     verificationActions: context.verificationActions,
     nextSteps: context.nextSteps,
+    handledInputKeys: context.handledInputKeys,
     fileExists: context.fileExists
   });
+
+  if (refuseConflictingChosenVariant(context, new Set(requiredEntries.map((entry) => entry.key)))) {
+    context.handledInputKeys.add(CHOSEN_VARIANT_KEY);
+  }
 
   resolveRequiredEntries(requiredEntries, context);
 
