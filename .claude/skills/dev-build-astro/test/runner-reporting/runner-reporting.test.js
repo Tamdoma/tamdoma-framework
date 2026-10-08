@@ -130,10 +130,10 @@ const cases = [
     env: 'EXTRACT_TEMPLATE_FAMILY_FIXTURE_ROOT',
     root: join(testDir, 'extract-template-family-fixtures'),
     corrupt: (root) => {
-      editFixtureJson(root, 'fail-shape-mismatch', (fixture) => { fixture.families[0].expectStatus = 'pass'; });
+      editFixtureJson(root, 'fail-field-empty', (fixture) => { fixture.families[0].expectStatus = 'pass'; });
       editFixtureJson(root, 'pass-three-families', (fixture) => { fixture.families[0].expectStatus = 'fail'; });
     },
-    names: ['fail-shape-mismatch', 'pass-three-families'],
+    names: ['fail-field-empty', 'pass-three-families'],
   },
   {
     name: 'verify-404 --self-test',
