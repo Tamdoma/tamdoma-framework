@@ -1,12 +1,12 @@
 {
-  "run_id": "eb2d39b-20261008T013152Z",
+  "run_id": "b6479b8-20261008T142647Z",
   "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
-  "captured_at": "2026-10-08T01:31:52.786Z",
-  "claude_version": "2.1.293 (Claude Code)",
-  "session_id": "957581de-7fd4-45e5-8946-304877f9a49b",
+  "captured_at": "2026-10-08T14:26:47.967Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "session_id": "9c6cf0c8-1dd9-47e6-9bb1-06bae91f5fe5",
   "dispatch": {
-    "tool_use_id": "toolu_01DcNhcCw3F8kPUhBtnw2b6Z",
-    "agent_id": "a5add6473f72c00cf"
+    "tool_use_id": "toolu_01AEmpfsw7uX8eyER4Kc8fpa",
+    "agent_id": "a83d1c71872eab773"
   },
   "sampled_unit_ids": [
     "homepage",
@@ -23,15 +23,15 @@
   },
   "section_inventory_write_count": 1,
   "artifact_sha256": {
-    "child-transcript.jsonl": "3fc3f92cf987dd66408290c07bc559ad775d72a84abaa9443bca505cffd9bceb",
+    "child-transcript.jsonl": "90ba41ee2d5ed4070cbbfcdfbcb801e5a3aeb98e75b7ef29beaa570d7882aa2b",
     "artifacts/_sample-list.yaml": "a35693ee2c652df6647d53ad970946b5bcb7321d44d12ed29d84f5b3ed087a0e",
-    "artifacts/_section-inventory.yaml": "5a874aa3a5d9aea27cdf9963b5d62d35d569994b4a1170792d890a8bc282aa2f",
+    "artifacts/_section-inventory.yaml": "80eb6b4b33592db5aeb8c1ad017078dcd35cdf82d892266a0d0e03a1ab682228",
     "artifacts/content/manifest.yaml": "da132541025812c3e47ad4e74e00c95d6776277075043ad2f324e9ec2162c296",
     "artifacts/handoff.json": "12d0d1ce2a4f7efcd7b651a3bb446f90003cfea1b1e79f05e3fa14f17a43a8ce",
-    "artifacts/shape-manifests/about.yaml": "8b66a7e6a9ca9fca4b287ab2ea5d64b2bbbf15ed8a5ac2ea5be86dad53917fbf",
-    "artifacts/shape-manifests/homepage.yaml": "3b5d5be976d59ffa6fb1fe7350b3da23574d70b67642e309de0eb8a05ffea1e7",
-    "artifacts/shape-manifests/location-a.yaml": "19304320f16746ffcc1dcdd8a9787119d67c018bd15b03125657b842b1a50b27",
-    "artifacts/shape-manifests/product-a.yaml": "1d259bd063f847bd7845c4999fc2ad9da491b053a12da731a51e80b017682040",
-    "artifacts/shape-manifests/service-a.yaml": "a202603106fa6cdc7efc1d9be5d631a63073105e7ef18354ab2126e3083386d3"
+    "artifacts/shape-manifests/about.yaml": "7f885a8aec95eb2f28532a89bd18b6c3aea7d30d0df173fb43d497b8464b34d2",
+    "artifacts/shape-manifests/homepage.yaml": "12b393138552801804725658338fa5ab1ca7176268c0139892b58d2c4428fdac",
+    "artifacts/shape-manifests/location-a.yaml": "a0ce0864d9bc11b1a04da714b50809d07d9931bfb99c57fc7712632098421259",
+    "artifacts/shape-manifests/product-a.yaml": "23acb38978f0bf096becda12cef7384f8321048c0c8be44865800305a0fa8bb3",
+    "artifacts/shape-manifests/service-a.yaml": "d2751c47842a3fa32c2cb563336325cf0ab9c08f7f7c66be8640d5ca3d28bbbc"
   }
 }

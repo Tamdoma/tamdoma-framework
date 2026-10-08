@@ -1,11 +1,10 @@
-page_slug: /products/a/
+page_slug: product-a
 page_type: PRODUCT
+stem_source: handoff_pageType
 sections:
   - id: product-detail
-    block_count: 1
-    blocks:
-      - type: pdp-layout
-        heading: null
-        word_count: 0
-        position: first
-        sample: ""
+    block_count: 0
+    word_count: 0
+    section_shape: pdp-layout
+    blocks: []
+    note: "Page body holds only the section marker. No content units to classify; section-level shape taken from the marker id."
