@@ -1,0 +1,7 @@
+{
+  "source": "criterion-2 live proof",
+  "revision": "987fe6752fed854cce88b59ffd0f8b7a2973bd8f",
+  "date": "2026-10-08",
+  "capture_command": "proofwork/proof-c2-driver.sh (saved as capture.sh)",
+  "result": "3 ticks before stop, in-flight Bash alive at stop, TaskStop hook completed dispatch, termination confirmed, 0 writes in 12s post-confirmation watch"
+}

@@ -17,8 +17,8 @@
  *   | 7. Selection retirement and confirmed termination of an excluded worker | excluded-worker-stop | Harness termination replayed from the recorded criterion 2 run. Retirement and the termination record run real. |
  *   | 8. Close, Skill admission and effort reconciliation over the stage 3, 6 and 7 outputs | phase-close-obligations (close), residue-triage (admission and reconciliation) | real |
  *
- * Stages 1-4 run real here; stages 5-8 are labelled stand-ins for the leaves
- * that own them.
+ * Stages 1-4 and 7 run real here; stages 5, 6, 8 are labelled stand-ins
+ * for the leaves that own them.
  *
  * Stage 1 replays the committed unit-outcome recordings
  * (.claude/hooks/tests/fixtures/unit-outcome/<kind>/): the seeded-file
@@ -27,6 +27,7 @@
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
+import { spawnSync } from 'child_process';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -35,6 +36,7 @@ import { load as loadYaml } from 'js-yaml';
 import { contextFromHandoff, parseLogFacts, readLogFacts, type LogFacts } from '../infrastructure/log-facts';
 import type { ParsedHandoff } from '../types';
 import { resetRepoRootCache, resolveRepoPathField } from '../../skills/_shared/libraries/repo-paths';
+import { resetWorkspaceCache, setTestSpecRoot } from '../infrastructure/paths';
 import { evaluateAttempt, readOutcomes, unfinishedUnits, unitStatus, type UnitOutcome } from '../../skills/_shared/scripts/unit-outcomes';
 
 const FIXTURE_ROOT = path.resolve(import.meta.dir, 'fixtures', 'unit-outcome');
@@ -306,13 +308,175 @@ describe('stage 1-4: ordinary-batch stand-in (hand-written fixture)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Stages 5-8: stand-ins owned by later leaves (removed when those leaves
+// Stage 7: selection retirement + confirmed termination (excluded-worker-stop).
+// Harness termination replays the recorded criterion-2 run
+// (fixtures/outcome-spine/stage-7/, captured 2026-10-08, never hand-patched);
+// retirement and the termination record run real.
+// ---------------------------------------------------------------------------
+
+const STAGE7_DIR = path.resolve(import.meta.dir, 'fixtures', 'outcome-spine', 'stage-7');
+const SOURCE_ROOT = process.cwd();
+const SELECT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/select-mockup.ts');
+
+const { invalidateCache, readHookState, recordTermination } = require('../infrastructure/hook-state');
+const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set');
+const { validateRetiredDispatch } = require('../validation/validate-orchestrator-work');
+const { pendingRefusals } = require('../../workflow/scripts/advance-phase');
+const { confirmStill } = require('../../workflow/scripts/stop-excluded-worker');
+
+describe('stage 7: selection retirement + confirmed termination', () => {
+  const stage7Roots: string[] = [];
+
+  afterAll(() => {
+    for (const root of stage7Roots) {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  const materialize = (): { root: string; spec: string; mockups: string; handoffC: string } => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outcome-spine-stage-7-'));
+    stage7Roots.push(root);
+    const spec = path.join(root, '.spec');
+    fs.mkdirSync(path.join(spec, 'orchestrator'), { recursive: true });
+    fs.mkdirSync(path.join(spec, 'workspaces', 'site', 'orchestrator', 'handoffs'), { recursive: true });
+    fs.writeFileSync(path.join(spec, 'config.md'), '---\nmode: direct\nstarted: null\n---\n');
+    fs.writeFileSync(path.join(spec, 'orchestrator', 'state.md'), '---\nworkspace: site\n---\n');
+    fs.writeFileSync(path.join(spec, 'workspaces', 'site', 'orchestrator', 'state.md'), [
+      '---', 'mode: blueprint', 'blueprint: local-business-website', 'phase: mockups',
+      'workflow_state: phase_active', 'selected_artifact_path: null',
+      'selected_artifact_hash: null', 'selection_log: []', '---', '# state', ''
+    ].join('\n'));
+    const mockups = path.join(spec, 'workspaces', 'site', 'deliverables', 'design', 'mockups', 'demo');
+    fs.mkdirSync(mockups, { recursive: true });
+    fs.writeFileSync(path.join(mockups, 'b.html'), '<html>b</html>');
+    fs.writeFileSync(path.join(mockups, 'c.html'), '<html>c</html>');
+    fs.writeFileSync(path.join(mockups, '_variant-assignments.yaml'), 'variants:\n  - id: b\n    path: b.html\n  - id: c\n    path: c.html\n');
+    const handoffC = '.spec/workspaces/site/orchestrator/handoffs/run-c.json';
+    fs.writeFileSync(path.join(spec, 'workspaces', 'site', 'orchestrator', 'handoffs', 'run-c.json'), JSON.stringify({
+      $schema: 'handoff-v1', id: 'spine-stage-7', mode: 'direct', skill: 'test-spine', inputs: {},
+      outputs: { log_path: '.spec/workspaces/site/logs/testing/test-spine/run.md' },
+      work: { items: [{ unit_id: 'u-c', output_path: '.spec/workspaces/site/deliverables/design/mockups/demo/c.html' }] },
+      user_confirmation: { proceed: true }
+    }, null, 2));
+    return { root, spec, mockups, handoffC };
+  };
+
+  const withStage7Root = <T>(root: string, spec: string, fn: () => T): T => {
+    const prevProjectDir = process.env.CLAUDE_PROJECT_DIR;
+    const prevSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+    process.env.CLAUDE_PROJECT_DIR = root;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = spec;
+    setTestSpecRoot(spec);
+    resetRepoRootCache();
+    resetWorkspaceCache();
+    invalidateCache();
+    try {
+      return fn();
+    } finally {
+      if (prevProjectDir === undefined) {
+        delete process.env.CLAUDE_PROJECT_DIR;
+      } else {
+        process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
+      }
+      if (prevSpecRoot === undefined) {
+        delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+      } else {
+        process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+      }
+      resetRepoRootCache();
+      resetWorkspaceCache();
+      invalidateCache();
+    }
+  };
+
+  const selectB = (root: string, spec: string, mockups: string): void => {
+    const selected = spawnSync('bun', [SELECT_CLI, 'select', 'b.html', '--words', 'take B', '--variants-dir', mockups], {
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: spec },
+      cwd: root, encoding: 'utf8', timeout: 30000
+    });
+    expect(selected.status, 'select stderr=' + selected.stderr).toBe(0);
+  };
+
+  test('replays the recorded harness termination: 3 ticks, stop, silence', async () => {
+    const meta = JSON.parse(fs.readFileSync(path.join(STAGE7_DIR, 'meta.json'), 'utf8')) as Record<string, unknown>;
+    expect(typeof meta.source).toBe('string');
+    expect(typeof meta.revision).toBe('string');
+    expect(typeof meta.date).toBe('string');
+    expect(typeof meta.capture_command).toBe('string');
+    const proof = fs.readFileSync(path.join(STAGE7_DIR, 'proof.log'), 'utf8');
+    for (const marker of ['dispatch_exit=0', 'select_exit=0', 'stop1_exit=3', 'stop2_exit=0', 'ticks_before_stop=3', 'ticks_after=3', 'NO POST-CONFIRMATION WRITES']) {
+      expect(proof.includes(marker), 'missing marker ' + marker).toBe(true);
+    }
+    expect(proof.includes('completed_at=undefined')).toBe(false);
+    const ticks = fs.readFileSync(path.join(STAGE7_DIR, 'tick.log'), 'utf8').trim().split('\n');
+    expect(ticks.length).toBe(3);
+    expect(crypto.createHash('sha256').update(fs.readFileSync(path.join(STAGE7_DIR, 'tick.log'))).digest('hex'))
+      .toBe('e28ddbd328b14ce67a0fd954117604801400dfbeed4daf5a6c9f83d053d032b4');
+    // The replayed bytes run through the real stillness check.
+    const { mockups } = materialize();
+    const replayed = path.join(mockups, 'tick.log');
+    fs.copyFileSync(path.join(STAGE7_DIR, 'tick.log'), replayed);
+    expect(await confirmStill([replayed], 20)).toBe(true);
+  });
+
+  test('retirement runs real: c refused, b allowed', () => {
+    const { root, spec, mockups } = materialize();
+    selectB(root, spec, mockups);
+    withStage7Root(root, spec, () => {
+      const retired = readRetiredPathSet();
+      expect([...retired].some((entry: string) => entry.endsWith('/c.html'))).toBe(true);
+      const refused = validateRetiredDispatch('.spec/h.json', {
+        id: 'x', skill: 't', inputs: {}, outputs: { log_path: 'l' },
+        work: { items: [{ unit_id: 'u-c', output_path: '.spec/workspaces/site/deliverables/design/mockups/demo/c.html' }] }
+      });
+      expect(refused.allowed).toBe(false);
+      expect(refused.message).toContain('retired');
+      const allowed = validateRetiredDispatch('.spec/h.json', {
+        id: 'x', skill: 't', inputs: {}, outputs: { log_path: 'l' },
+        work: { items: [{ unit_id: 'u-b', output_path: '.spec/workspaces/site/deliverables/design/mockups/demo/b.html' }] }
+      });
+      expect(allowed.allowed).toBe(true);
+    });
+  });
+
+  test('termination record runs real: close refused until confirmed', () => {
+    const { root, spec, mockups, handoffC } = materialize();
+    selectB(root, spec, mockups);
+    withStage7Root(root, spec, () => {
+      const now = Date.now();
+      fs.writeFileSync(path.join(spec, 'workspaces', 'site', 'orchestrator', '.hook-state.json'), JSON.stringify({
+        skill_dispatches: {
+          [handoffC]: {
+            session_id: 's', skill: 'test-spine', handoff_path: handoffC,
+            log_path: '.spec/workspaces/site/logs/testing/test-spine/run.md',
+            window_key: handoffC, task_id: 'task-spine-7', opened_at: now - 1000,
+            completed_at: now - 500, failure_evidence: 'stopped by TaskStop'
+          }
+        }
+      }, null, 2));
+      invalidateCache();
+      expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
+        entry.includes('unconfirmed-termination') && entry.includes('task-spine-7'))).toBe(true);
+      recordTermination(handoffC, {
+        dispatch_id: handoffC, task_id: 'task-spine-7',
+        stopped_at: new Date().toISOString(), confirmed: true
+      });
+      const records = readHookState(true).termination_records as Record<string, Record<string, unknown>>;
+      expect(records[handoffC].confirmed).toBe(true);
+      expect(records[handoffC].task_id).toBe('task-spine-7');
+      expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) =>
+        entry.includes('unconfirmed-termination'))).toBe(false);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stages 5, 6, 8: stand-ins owned by later leaves (removed when those leaves
 // land their stage).
 // ---------------------------------------------------------------------------
 
-describe('stages 5-8 stand-ins', () => {
+describe('stages 5, 6, 8 stand-ins', () => {
   test.todo('stage 5: triage report over the step problems, including stage 3 findings (residue-triage)');
   test.todo('stage 6: acceptance + disposition function (residue-triage)');
-  test.todo('stage 7: selection retirement + confirmed termination of an excluded worker (excluded-worker-stop)');
   test.todo('stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)');
 });

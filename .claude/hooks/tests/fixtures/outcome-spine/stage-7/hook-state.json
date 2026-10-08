@@ -1,0 +1,27 @@
+{
+  "skill_dispatches": {
+    ".spec/workspaces/proof/orchestrator/handoffs/run-c.json": {
+      "session_id": "sess-proof",
+      "skill": "test-proof-worker",
+      "handoff_path": ".spec/workspaces/proof/orchestrator/handoffs/run-c.json",
+      "log_path": ".spec/workspaces/proof/logs/testing/test-proof-worker/2026-10-08-proof.md",
+      "window_key": ".spec/workspaces/proof/orchestrator/handoffs/run-c.json",
+      "opened_at": 1791473844374,
+      "agent_id": "agent-proof-1",
+      "task_id": "proof-task-1",
+      "claimed_at": 1791473853490,
+      "failure_evidence": "context-delivery transcript-unreadable (no-path)",
+      "completed_at": 1791473853492,
+      "notice_pending": true,
+      "notice_line": "Batch 2026-10-08-proof complete — log: .spec/workspaces/proof/logs/testing/test-proof-worker/2026-10-08-proof.md"
+    }
+  },
+  "termination_records": {
+    ".spec/workspaces/proof/orchestrator/handoffs/run-c.json": {
+      "dispatch_id": ".spec/workspaces/proof/orchestrator/handoffs/run-c.json",
+      "task_id": "proof-task-1",
+      "stopped_at": "2026-10-08T15:37:42.528Z",
+      "confirmed": true
+    }
+  }
+}
