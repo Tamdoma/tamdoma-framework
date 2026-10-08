@@ -1459,6 +1459,43 @@ test('mockups-refine manifest-absent overlay chosen variant differing from the s
   }
 });
 
+const chosenVariantPrecedenceCases: Array<{ name: string; manifest: InputManifest; existing: string; overlay: string; conflict: boolean }> = [
+  { name: 'optional conflicting overlay', manifest: refineOptionalManifest, existing: 'variant-02-bold.html', overlay: 'variant-01-clean.html', conflict: true },
+  { name: 'manifest-absent conflicting overlay', manifest: { required: [] }, existing: 'variant-02-bold.html', overlay: 'variant-01-clean.html', conflict: true },
+  { name: 'optional matching overlay replaces a stale existing pick', manifest: refineOptionalManifest, existing: 'variant-01-clean.html', overlay: 'variant-02-bold.html', conflict: false },
+  { name: 'required matching existing pick takes precedence over overlay', manifest: refineManifest, existing: 'variant-02-bold.html', overlay: 'variant-01-clean.html', conflict: false }
+];
+
+for (const scenario of chosenVariantPrecedenceCases) {
+  test(`mockups-refine input precedence: ${scenario.name}`, () => {
+    writeVariantPair();
+    writeActiveWorkspaceState(STATE_PATH, 'website');
+    fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+    const selected: string = '.temp/handoff-resolver-tests/variant-02-bold.html';
+    const statePath: string = writeSelectionState('website', selected);
+    try {
+      const report: ResolverReport = draft({
+        skillName: 'design-create-mockup', mode: 'blueprint', phase: 'mockups-refine',
+        blueprintPhases: [refinePhase], workspace: 'website', project: 'acme-site',
+        manifest: scenario.manifest, dependencyRegistry,
+        existingHandoff: { inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.existing}` } },
+        userOverlay: {
+          inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.overlay}` },
+          outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+        }
+      });
+      expect(report.status).toBe(scenario.conflict ? 'AMBIGUOUS' : 'RESOLVED');
+      expect(report.draft_handoff.inputs?.chosen_variant_path).toBe(scenario.conflict ? undefined : selected);
+      if (scenario.conflict) {
+        expect(report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path')?.reason).toBe('chosen_variant_path_conflicts_with_selection');
+      }
+    } finally {
+      restoreWorkspace();
+      fs.rmSync(statePath, { force: true });
+    }
+  });
+}
+
 test('page-assembly null selection record keeps glob candidate behavior', () => {
   writeVariantPair();
   writeActiveWorkspaceState(STATE_PATH, 'website');
