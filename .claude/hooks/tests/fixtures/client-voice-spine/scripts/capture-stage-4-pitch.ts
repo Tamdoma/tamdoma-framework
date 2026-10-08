@@ -49,6 +49,11 @@ const EVIDENCE_ROOT = path.join(REPO, '.temp', 'client-voice', 'pitch-writing-br
 const REPO_SPINE_TMP = path.join(REPO, '.temp', 'client-voice-spine');
 
 const SPINE_TMP_REL = '.temp/client-voice-spine';
+// A real accept child grepped the consumer and read the spine test before writing.
+const SPINE_TEST_RELS: readonly string[] = [
+  '.claude/hooks/tests/client-voice-spine.test.ts',
+  '.claude/hooks/tests/fixtures/client-voice-spine',
+];
 const PROSPECT_REL = '.spec/workspaces/pitch/hollow-brook/prospect';
 const AGENCY_REL = '.spec/shared/business';
 const OUTLINE_FILE: Record<CaseName, string> = {
@@ -203,6 +208,7 @@ async function captureCase(caseName: CaseName, consumer: ReplayConsumer): Promis
   fs.rmSync(REPO_SPINE_TMP, { recursive: true, force: true });
   try {
     const seeds = seedsFor(caseName);
+    for (const rel of SPINE_TEST_RELS) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
     for (const seed of seeds) copyPath(seed.source, path.join(consumer.root, seed.consumerRel));
 
     const handoff = buildHandoff(caseName);
