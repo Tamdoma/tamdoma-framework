@@ -224,7 +224,7 @@ const inputPathsOf = (manifestUnit: Record<string, unknown> | undefined): string
 interface ParsedReview {
   review: SiteReview | null;
   ownHash: string | null;
-  peerHashes: Record<string, string>;
+  peerHashes: Record<string, string | null>;
 }
 
 const parseReviewArtifact = (artifactPath: string | null): ParsedReview => {
@@ -238,17 +238,19 @@ const parseReviewArtifact = (artifactPath: string | null): ParsedReview => {
   } catch {
     return empty;
   }
-  const peerHashes: Record<string, string> = {};
+  const peerHashes: Record<string, string | null> = {};
+  const networkRoot: string = dirname(dirname(dirname(resolveDeclaredPath(artifactPath))));
   for (const p2 of review.p2) {
     for (const compared of p2.compared_with) {
-      peerHashes[compared.site_id] = compared.capture_manifest_hash;
+      const peerBytes: Buffer | null = fileBytes(join(networkRoot, compared.site_id, '08-review', 'capture', 'manifest.json'));
+      peerHashes[compared.site_id] = peerBytes === null ? null : sha256Hex(peerBytes);
     }
   }
   return { review, ownHash: review.capture_manifest_hash, peerHashes };
 };
 
 // input_revision: sha256 over {unit_id, per-path input bytes, and for rendered
-// reviews the unit's capture_manifest_hash plus every compared_with peer hash
+// reviews the unit's capture_manifest_hash plus each live compared-peer hash
 // named by the artifact}. Missing inputs hash as null so a later appearance
 // still changes the fingerprint.
 const inputRevisionFor = (
@@ -298,7 +300,8 @@ const domainCheck = (
   }
   if (kind === 'rendered-review') {
     const parsed = parseReviewArtifact(artifactPath);
-    return parsed.review !== null
+    return parsed.review !== null && parsed.review.p2.every((entry) =>
+      entry.compared_with.every((peer) => parsed.peerHashes[peer.site_id] === peer.capture_manifest_hash))
       ? { ok: true, missing: [], review: parsed }
       : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: parsed };
   }
