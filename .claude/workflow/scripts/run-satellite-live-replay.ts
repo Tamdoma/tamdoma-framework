@@ -185,18 +185,18 @@ function runGit(args: string[], cwd: string): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
-function repoRel(consumerRoot: string, absPath: string): string {
+export function repoRel(consumerRoot: string, absPath: string): string {
   return '/' + path.relative(consumerRoot, absPath).split(path.sep).join('/');
 }
 
-interface SpawnResult { code: number; stdout: string; stderr: string }
+export interface SpawnResult { code: number; stdout: string; stderr: string }
 
 // The trap preload flag from the consumer lib. Applied ONLY to bun script
 // subprocess spawns below: the claude CLI is a bun-compiled binary, so a
 // session inheriting BUN_OPTIONS would trap its own subscription API calls.
 let bunPreloadFlag = '';
 
-function spawnBun(argv: string[], cwd: string): SpawnResult {
+export function spawnBun(argv: string[], cwd: string): SpawnResult {
   const result = Bun.spawnSync([process.execPath, ...argv], {
     cwd,
     stdout: 'pipe',
@@ -206,7 +206,7 @@ function spawnBun(argv: string[], cwd: string): SpawnResult {
   return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
-function runBun(argv: string[], cwd: string, label: string): SpawnResult {
+export function runBun(argv: string[], cwd: string, label: string): SpawnResult {
   const result = spawnBun(argv, cwd);
   if (result.code !== 0) {
     throw new Error(label + ' failed (exit ' + result.code + '): ' + result.stderr.slice(0, 2000));
@@ -217,7 +217,7 @@ function runBun(argv: string[], cwd: string, label: string): SpawnResult {
 // The session lease admits one orchestrating session per checkout: every
 // launcher owns it alone for its whole life, then releases it so the next
 // launcher can take it. Always safe (exit 0 whether held or not).
-function releaseLease(consumerRoot: string): void {
+export function releaseLease(consumerRoot: string): void {
   runBun([RELEASE_LEASE_SCRIPT], consumerRoot, 'release-session-lease');
 }
 
@@ -235,7 +235,7 @@ function runNpm(argv: string[], cwd: string, extraEnv: Record<string, string>): 
 // the stripped names are deleted outright, the rest assigned (brief-1 handoff
 // note). BUN_OPTIONS is deleted defensively and the trap flag is kept in
 // bunPreloadFlag for spawnBun only (sessions must never inherit it).
-function applyConsumerEnv(consumer: ReplayConsumer): void {
+export function applyConsumerEnv(consumer: ReplayConsumer): void {
   for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS']) {
     delete process.env[key];
   }
@@ -250,7 +250,7 @@ function applyConsumerEnv(consumer: ReplayConsumer): void {
 // Pins: model/effort read live from the consumer's SKILL.md frontmatter (N2)
 // ---------------------------------------------------------------------------
 
-function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
+export function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
   const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
   if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
   const lines = fs.readFileSync(file, 'utf8').split('\n');
@@ -284,7 +284,7 @@ export function slotPoolSize(consumerRoot: string): number {
 // Consumer runtime paths
 // ---------------------------------------------------------------------------
 
-interface ConsumerPaths {
+export interface ConsumerPaths {
   specRoot: string;
   wsSpec: string;
   wsOrchestrator: string;
@@ -319,7 +319,7 @@ export function consumerPaths(consumerRoot: string, networkId: string): Consumer
 // (admin-activate-workspace equivalent), workspace state plus handoffs dir
 // exist for enter-blueprint, and git automation is disabled so no
 // phase-advance commit signal ever fires inside the disposable consumer.
-function bootstrapWorkspaceState(paths: ConsumerPaths): void {
+export function bootstrapWorkspaceState(paths: ConsumerPaths): void {
   // .spec/config.md must exist before any session runs: the first hook call
   // copies the whole .spec template when config.md is missing, which would
   // overwrite the workspace selection below (proven by live-replay run 5).
@@ -356,7 +356,7 @@ function bootstrapWorkspaceState(paths: ConsumerPaths): void {
 
 // Read phase + phase_entered_at straight off the workspace state frontmatter;
 // the state file is the machinery's own record.
-function readWorkspacePhase(paths: ConsumerPaths): { phase: string; enteredAt: number } {
+export function readWorkspacePhase(paths: ConsumerPaths): { phase: string; enteredAt: number } {
   const content = fs.readFileSync(paths.wsStatePath, 'utf8');
   const phase = /^phase:\s*(\S+)\s*$/m.exec(content)?.[1];
   const enteredAt = /^phase_entered_at:\s*(\d+)\s*$/m.exec(content)?.[1];
@@ -384,7 +384,7 @@ function mergeHookState(hookStateFile: string, merge: (state: Record<string, unk
 
 // batch-lane repair reads the worker's earlier log through the registry;
 // completed session logs sit on disk, so stale pending_log_reads just clear.
-function clearPendingLogReads(hookStateFile: string): void {
+export function clearPendingLogReads(hookStateFile: string): void {
   if (!fs.existsSync(hookStateFile)) return;
   mergeHookState(hookStateFile, (state) => {
     delete state.pending_log_reads;
@@ -416,14 +416,14 @@ function seedGateDispatchRecord(paths: ConsumerPaths, consumerRoot: string, seed
   });
 }
 
-function enterBlueprint(consumerRoot: string, networkId: string): void {
+export function enterBlueprint(consumerRoot: string, networkId: string): void {
   runBun([ENTER_BLUEPRINT, BLUEPRINT, '--bind', 'network_id=' + networkId], consumerRoot, 'enter-blueprint');
 }
 
 // Ordinary phases close on their completion via the same advancePhase() the
 // posttool hook calls; the driver runs it in a consumer-cwd subprocess so the
 // consumer's own hook modules resolve its own .spec state.
-function advanceOrdinary(consumerRoot: string, from: string, to: string): void {
+export function advanceOrdinary(consumerRoot: string, from: string, to: string): void {
   const code =
     "const m=await import(" + JSON.stringify('file://' + path.join(consumerRoot, HOOK_STATE_MODULE)) + ");" +
     "const r=m.advancePhase();process.stdout.write(JSON.stringify(r));" +
@@ -436,7 +436,7 @@ function advanceOrdinary(consumerRoot: string, from: string, to: string): void {
   }
 }
 
-function advanceChecked(consumerRoot: string, from: string, flag: '--manifest' | '--gate-handoff', arg: string, to: string): void {
+export function advanceChecked(consumerRoot: string, from: string, flag: '--manifest' | '--gate-handoff', arg: string, to: string): void {
   const result = runBun([ADVANCE_PHASE, '--from', from, flag, arg], consumerRoot, 'advance-phase ' + from);
   const line = result.stdout.trim().split('\n').pop() ?? '';
   if (!line.includes(from + ' -> ' + to)) {
@@ -513,7 +513,7 @@ function plantFault(paths: ConsumerPaths, target: FaultTarget): { before_sha256:
 // (/seo/..., where review-prep writes), and a true absolute path breaks the
 // hook (it joins the repo root onto any leading-slash path). Proven by
 // rehearsal R3 (both failure modes observed).
-function skillPrompt(skill: string, args: string): string {
+export function skillPrompt(skill: string, args: string): string {
   return 'Invoke the Skill tool with skill "' + skill + '" and args "' + args + '". Then stop.';
 }
 
@@ -773,7 +773,7 @@ async function runRepairSession(
 // advance-phase --gate-handoff.
 // ---------------------------------------------------------------------------
 
-interface GateRun {
+export interface GateRun {
   id: string;
   handoffRel: string;
   handoffAbs: string;
@@ -787,7 +787,7 @@ function readEnvelope(repairsPath: string): { repairs?: { unit_id?: unknown }[] 
   return JSON.parse(fs.readFileSync(repairsPath, 'utf8')) as { repairs?: { unit_id?: unknown }[] };
 }
 
-function runGatePhase(
+export function runGatePhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
   input: {

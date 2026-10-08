@@ -1,0 +1,10 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "summit-notes-2026-q4",
+  "active": false,
+  "client": {
+    "name": "Hollow Brook Physical Therapy",
+    "website": "https://hollowbrookpt.example/"
+  },
+  "geographies": []
+}
