@@ -1,0 +1,22 @@
+{
+  "$schema": "handoff-v1",
+  "id": "one-design-review",
+  "mode": "blueprint",
+  "skill": "test-audit-design-impeccable",
+  "blueprint": "local-business-website",
+  "phase": "mockups-impeccable-audit",
+  "objective": "Rendered review of the one-design variants.",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-finalize.json"
+  },
+  "verified_inputs": [
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "log_path": "/.spec/workspaces/vcb/logs/testing/test-audit-design-impeccable/2026-10-08-one-design-review.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

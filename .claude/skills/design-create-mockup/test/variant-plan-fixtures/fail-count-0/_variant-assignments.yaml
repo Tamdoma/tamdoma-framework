@@ -3,6 +3,7 @@ meta:
   business_type: "bakery"
   created: "2026-01-01"
   total_variants: 3
+  count_source: explicit
 
 client_direction: "Must keep the order-online CTA above the fold."
 

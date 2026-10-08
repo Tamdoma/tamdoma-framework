@@ -41,8 +41,16 @@ import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-reg
 import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
-import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow, handoffWritePaths, terminationBlockForPath } from '../infrastructure/hook-state';
 import { decideBusinessWrite, type BusinessPhasePermission } from './business-write-gate';
+import type { ParsedHandoff } from '../types';
+
+// Untyped require: active-set sits under skills/_shared/scripts, outside
+// the hooks tsconfig, same as the context-build require in
+// validate-handoff-schema.ts.
+const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
+  readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
+};
 
 // ============================================================================
 // Types
@@ -317,6 +325,17 @@ function formatResumeDispatchBlock(predicate: string, message: string): string {
   return `[tamdoma][BLOCK][resume-dispatch] Workspace Resume State is not fresh enough for Agent dispatch predicate=${predicate} reason=${message}`;
 }
 
+// Design paths a handoff writes live in hook-state (handoffWritePaths): batch
+// work items carry output_path (create) and path (repair); deliverable_dir
+// is deliberately excluded there.
+function formatRetiredDispatchBlock(handoffPath: string | null, retiredPath: string): string {
+  emit('BLOCK', 'retired-dispatch', 'Dispatch writes a retired design; selection retired it', {
+    handoff_path: handoffPath,
+    retired_path: retiredPath
+  });
+  return `[tamdoma][BLOCK][retired-dispatch] Dispatch writes retired design path=${retiredPath}: the selection retired this design; dispatch the selected artifact instead`;
+}
+
 // ============================================================================
 // Main Validator
 // ============================================================================
@@ -340,6 +359,17 @@ function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Wr
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
     if (typeof caller.agentId === 'string' && caller.agentId !== '' && matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
+      const retired = readRetiredPathSet({});
+      const terminationBlock = terminationBlockForPath(normalizeRepoRelative(filePath), retired);
+      if (terminationBlock !== null) {
+        const message = `[tamdoma][BLOCK][unconfirmed-termination] Cannot write: ${terminationBlock}; confirm termination first path=${filePath}`;
+        emit('BLOCK', 'unconfirmed-termination', 'Write collides with an unconfirmed excluded worker output', {
+          path: filePath,
+          refusal: terminationBlock,
+          caller: caller.agentId
+        });
+        return { allowed: false, type: 'unconfirmed-termination', message };
+      }
       return { allowed: true };
     }
     return {
@@ -402,6 +432,27 @@ function validateResumeDispatch(handoffPath: string | null, skillName: string | 
   };
 }
 
+function validateRetiredDispatch(handoffPath: string | null, handoff: ParsedHandoff | null): OrchestratorWorkResult {
+  if (!handoff) {
+    return { allowed: true };
+  }
+  const retiredPaths = readRetiredPathSet({});
+  if (retiredPaths.size === 0) {
+    return { allowed: true };
+  }
+  const hit = handoffWritePaths(handoff)
+    .map((written) => ({ raw: written, normalized: normalizeRepoRelative(written) }))
+    .find((written) => retiredPaths.has(written.normalized));
+  if (!hit) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    type: 'retired-dispatch',
+    message: formatRetiredDispatchBlock(handoffPath, hit.raw)
+  };
+}
+
 // ============================================================================
 // CLI Entry Point
 // ============================================================================
@@ -431,4 +482,4 @@ if (require.main === module) {
   }
 }
 
-export { validateOrchestratorWork, validateResumeDispatch, isSkillOutputPath };
+export { validateOrchestratorWork, validateResumeDispatch, validateRetiredDispatch, isSkillOutputPath };

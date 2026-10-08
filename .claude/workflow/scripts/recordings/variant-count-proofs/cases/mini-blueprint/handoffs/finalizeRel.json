@@ -1,0 +1,31 @@
+{
+  "$schema": "handoff-v1",
+  "id": "mini-blueprint-finalize",
+  "mode": "blueprint",
+  "skill": "design-create-mockup",
+  "blueprint": "local-business-website",
+  "phase": "mockups-finalize",
+  "scope": "finalize",
+  "route": "variant-finalize",
+  "objective": "Assemble variant notes for mini-blueprint.",
+  "inputs": {
+    "assignments_path": "/.spec/workspaces/vcb/context/design/vcb/unit-specs/_variant-assignments.yaml",
+    "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "master_handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-prep.json",
+    "design_system_path": "/.spec/workspaces/vcb/deliverables/design/systems/vcb/",
+    "content_path": "/.spec/workspaces/vcb/deliverables/writing/pages/vcb/"
+  },
+  "verified_inputs": [
+    "assignments_path",
+    "output_path",
+    "master_handoff_path",
+    "design_system_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "log_path": "/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-finalize.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

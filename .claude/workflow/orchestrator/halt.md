@@ -15,7 +15,7 @@ First-class HALT codes in this runbook:
 
 The handoff resolver reduces preventable missing-input HALTs by drafting manifest-required fields before invocation, but it does not change this protocol. A returned HALT is still authoritative execution feedback: verify existing resources, gather missing inputs when needed, and re-dispatch only after the handoff is complete.
 
-A recorded HALT also sets the `pending-halt` Skill-lane gate, which blocks further `Skill` invocations until it clears. Gather the inputs and re-dispatch through the Skill lane once the gate clears.
+A recorded HALT also sets the `pending-halt` Skill-lane gate, which blocks further `Skill` invocations until it clears. Gather the inputs and re-dispatch through the Skill lane once the gate clears. A HALT whose origin is only a retired design retires instead of gating: it is recorded as retired and never blocks close.
 
 ### HALT Signal Format
 

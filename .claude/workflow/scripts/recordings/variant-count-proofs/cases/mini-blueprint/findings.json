@@ -1,0 +1,9 @@
+{
+  "gate_handoff_id": "mini-blueprint-review",
+  "blueprint": "local-business-website",
+  "route": "mockups-impeccable-audit",
+  "output_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+  "units_per_batch": 1,
+  "verdict": "pass",
+  "findings": []
+}

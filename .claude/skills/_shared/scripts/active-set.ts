@@ -11,7 +11,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
-import { specPath } from '../../../hooks/infrastructure/paths';
+import { normalizeRepoRelative, specPath } from '../../../hooks/infrastructure/paths';
 import { resolveRepoPathField } from '../libraries/repo-paths';
 import { readMockupDependencies, type MockupDependency } from './mockup-dependencies';
 
@@ -28,6 +28,11 @@ export interface SelectionRecord {
   selection_log: Array<{ words: string; date: string; source: string }>;
 }
 export interface ActiveSetResult { selection: SelectionRecord | null; artifacts: ActiveArtifact[]; }
+
+export interface RetiredDesign {
+  path: string;              // repo-relative retired artifact path
+  retired_at: string;        // ISO timestamp of the retiring selection
+}
 
 interface VariantEntry { id: string; path: string; }
 
@@ -134,6 +139,29 @@ export function readActiveSet(args: { variantsDir: string; assignmentsPath?: str
     ? normalizeSlashes(rel)
     : selection.selected_artifact_path;
   return { selection, artifacts: [toArtifact(path, provenance)] };
+}
+
+// Exclusion source: the retired designs recorded by select-mockup.ts.
+// Returns [] when no workspace state or no retirement is recorded.
+export function readRetiredSet(args: { statePath?: string } = {}): RetiredDesign[] {
+  const statePath = args.statePath ?? specPath('orchestrator', 'state.md');
+  if (!isFile(statePath)) return [];
+  const frontmatter = extractFrontmatter(readFileSync(statePath, 'utf8'));
+  if (frontmatter === null || isFrontmatterError(frontmatter)) return [];
+  const value: unknown = frontmatter.retired_designs;
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row): RetiredDesign[] => {
+    if (typeof row !== 'object' || row === null) return [];
+    const record = row as Record<string, unknown>;
+    return typeof record.path === 'string' && record.path !== '' && typeof record.retired_at === 'string'
+      ? [{ path: record.path, retired_at: record.retired_at }]
+      : [];
+  });
+}
+
+// Normalized retired-path set for membership tests.
+export function readRetiredPathSet(args: { statePath?: string } = {}): Set<string> {
+  return new Set(readRetiredSet(args).map((row) => normalizeRepoRelative(row.path)));
 }
 
 export function selectedArtifactDeps(variantsDir: string, artifactPath: string): Array<{ path: string; sha256: string }> {

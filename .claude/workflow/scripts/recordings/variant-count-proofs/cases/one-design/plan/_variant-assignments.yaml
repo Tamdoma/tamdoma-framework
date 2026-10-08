@@ -1,0 +1,34 @@
+meta:
+  project: "vcb"
+  business_type: "bakery"
+  created: "2026-10-08"
+  total_variants: 1
+  count_source: explicit
+  landing: false
+
+client_direction: "The bakehouse is warm and unfussy. Keep the order-online CTA visible."
+
+hard_requirements:
+  - id: "req-1"
+    text: "Keep the order-online CTA visible."
+
+industry_frame:
+  summary: "Bakery visitors expect a menu with categories, photos and prices, a clear way to order (online ordering or pre-order, local pickup counts as a conversion; custom cakes often need a request form), and hours, address, phone and map that are easy to find. Trust comes from reviews, a real story about the people and baking, and visible contact details, placed where visitors hesitate (near the order button and the hours block). The homepage should push one main action, usually order online, and keep it visible while scrolling. Typical order: hero with one button, featured products, ordering section, visit and contact details, story and social proof. Tone is warm and inviting. Layout types that do not fit: agency or portfolio-style experimental layouts that hide the menu, hours or order action behind novelty. Sources are vendor and agency guides, so treat specifics as common practice."
+  sources:
+    - "https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries"
+    - "https://www.godaddy.com/resources/ae/skills/how-to-make-a-bakery-website.md"
+    - "https://peakbeak.com/websites-for-bakeries/"
+    - "https://consultevo.com/hubspot-bakery-website-tips/"
+    - "https://omma.build/solutions/bakery-website"
+
+variants:
+  - id: variant-01
+    slug: "dark-editorial"
+    provenance: supplied
+    supplied_source:
+      path: ".spec/workspaces/vcb/context/design/vcb/supplied/brief.md"
+      sha256: "1a299ab81a721afe5e055eb2077def8536beee6d86c0bf5da5e757a7caa85a47"
+    brief_path: ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md"
+    path: "variant-01-dark-editorial.html"
+    section_ids: ["hero", "menu", "story", "contact"]
+    requirement_ids: ["req-1"]

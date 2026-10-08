@@ -39,10 +39,13 @@
  * }
  */
 
-export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
+export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats, appendRetiredSignal } from './hook-state-core';
 export type {
   DeclaredOutputWindow,
+  ConfirmedTermination,
   DeferredProgression,
+  RetiredSignal,
+  SignalOrigin,
   EffortFailure,
   ExpectedPin,
   HookStateData,
@@ -80,6 +83,7 @@ export {
   getPendingVerificationGate,
   resolveVerificationGate,
   DECLARED_OUTPUT_WINDOW_TTL_MS,
+  buildDeclaredOutputAuthority,
   openDeclaredOutputWindow,
   closeDeclaredOutputWindow,
   matchDeclaredOutputWindow,
@@ -93,6 +97,17 @@ export {
   resolveDispatchByAgent,
   resolveDispatchByToolUse,
   resolveDispatchByTaskId,
+  stampDispatchForked,
+  isNeverForked,
+  handoffWritePaths,
+  handoffUnitIds,
+  buildSignalOrigin,
+  signalOriginRetired,
+  dispatchWritesRetired,
+  recordTermination,
+  getTerminationRecord,
+  terminationBlocking,
+  terminationBlockForPath,
   pendingSkillStopKey,
   holdPendingStop,
   drainPendingStop,
@@ -111,7 +126,7 @@ export {
   resolveDispatchIdentity,
   tryMarkStepCommitted
 } from './hook-state-tracking';
-export type { DispatchIdentity } from './hook-state-tracking';
+export type { DispatchIdentity, SignalWriteOptions } from './hook-state-tracking';
 
 export {
   setCheckpointGate,

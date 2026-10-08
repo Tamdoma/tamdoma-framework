@@ -193,12 +193,12 @@ function buildWorkspaceOutputPatterns(prefix: string): SpecPatternDef[] {
 function buildWorkspaceContextPatterns(prefix: string): SpecPatternDef[] {
   return [
     prefixedPattern(prefix, {
-      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/([a-z0-9-]+)\.yaml/, description: 'workspace unit spec file',
-      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/[unit-id].yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/([a-z0-9-]+)\.(yaml|md)/, description: 'workspace unit spec file',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/[unit-id].(yaml|md)', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
-      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/_batch-assignments(?:\.candidate)?\.yaml/, description: 'workspace batch assignments or candidate file',
-      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments[.candidate].yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/(_batch-assignments(?:\.candidate)?|_variant-assignments)\.yaml/, description: 'workspace batch or variant assignments file',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/{_batch-assignments[.candidate],_variant-assignments}.yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/(_content-batch-assignments(?:\.candidate)?|manifest)\.yaml/, description: 'workspace content batch assignments, candidate, or manifest file',
@@ -305,12 +305,12 @@ function buildRootOutputPatterns(prefix: string): SpecPatternDef[] {
 function buildRootContextPatterns(prefix: string): SpecPatternDef[] {
   return [
     prefixedPattern(prefix, {
-      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/([a-z0-9-]+)\.yaml/, description: 'unit spec file',
-      displayPattern: '.spec/[category]/context/[project]/unit-specs/[unit-id].yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/([a-z0-9-]+)\.(yaml|md)/, description: 'unit spec file',
+      displayPattern: '.spec/[category]/context/[project]/unit-specs/[unit-id].(yaml|md)', scope: 'root', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
-      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/_batch-assignments(?:\.candidate)?\.yaml/, description: 'batch assignments or candidate file',
-      displayPattern: '.spec/[category]/context/[project]/unit-specs/_batch-assignments[.candidate].yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/(_batch-assignments(?:\.candidate)?|_variant-assignments)\.yaml/, description: 'batch or variant assignments file',
+      displayPattern: '.spec/[category]/context/[project]/unit-specs/{_batch-assignments[.candidate],_variant-assignments}.yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/(_content-batch-assignments(?:\.candidate)?|manifest)\.yaml/, description: 'content batch assignments, candidate, or manifest file',

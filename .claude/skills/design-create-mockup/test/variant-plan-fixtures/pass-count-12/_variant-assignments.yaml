@@ -3,6 +3,7 @@ meta:
   business_type: "bakery"
   created: "2026-01-01"
   total_variants: 12
+  count_source: explicit
 
 client_direction: "explore freely"
 
@@ -14,72 +15,84 @@ industry_frame:
 variants:
   - id: variant-01
     slug: warm-grid
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-01-brief.md
     path: variant-01-warm-grid.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-02
     slug: photo-led
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-02-brief.md
     path: variant-02-photo-led.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-03
     slug: minimal-type
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-03-brief.md
     path: variant-03-minimal-type.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-04
     slug: editorial
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-04-brief.md
     path: variant-04-editorial.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-05
     slug: brutalist
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-05-brief.md
     path: variant-05-brutalist.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-06
     slug: soft-pastel
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-06-brief.md
     path: variant-06-soft-pastel.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-07
     slug: dark-mode
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-07-brief.md
     path: variant-07-dark-mode.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-08
     slug: card-stack
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-08-brief.md
     path: variant-08-card-stack.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-09
     slug: split-screen
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-09-brief.md
     path: variant-09-split-screen.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-10
     slug: type-first
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-10-brief.md
     path: variant-10-type-first.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-11
     slug: image-wall
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-11-brief.md
     path: variant-11-image-wall.html
     section_ids: [hero, menu, visit]
     requirement_ids: []
   - id: variant-12
     slug: compact-list
+    provenance: generated
     brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-12-brief.md
     path: variant-12-compact-list.html
     section_ids: [hero, menu, visit]

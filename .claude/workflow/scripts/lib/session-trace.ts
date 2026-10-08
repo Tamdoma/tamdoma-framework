@@ -10,9 +10,16 @@ import * as path from 'path';
 
 const CAPTURE_REL = path.join('.temp', 'hook-capture');
 const SESSION_TIMEOUT_MS = 1_800_000;
-const STOP_WAIT_MS = 120_000;
+// Subagentstop captures land when the dispatched child settles, which
+// can take the session's full budget; the wait must outlive slow children.
+const STOP_WAIT_MS = 1_800_000;
+const POSTTOOL_GRACE_MS = 300_000;
+// Posttool fires with the tool result while the session is still alive, so
+// collection (which runs after the session ended) only ever waits out hook
+// flush lag. A pretool still missing its posttool past this grace is a
+// blocked or dropped call: skip it instead of burning the child budget.
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[] }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -56,6 +63,15 @@ async function waitForCapture(filePath: string): Promise<void> {
     if (Date.now() > deadline) throw new Error('session-trace: timed out waiting for ' + filePath);
     await Bun.sleep(1000);
   }
+}
+
+async function posttoolLanded(filePath: string): Promise<boolean> {
+  const deadline = Date.now() + POSTTOOL_GRACE_MS;
+  while (!fs.existsSync(filePath)) {
+    if (Date.now() > deadline) return false;
+    await Bun.sleep(1000);
+  }
+  return true;
 }
 
 async function runSession(argv: string[], cwd: string): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
@@ -104,8 +120,11 @@ function parseSessionId(stdout: string, exitCode: number, stderr: string): strin
 export interface SkillLaunchHandle { done: Promise<SessionRecord> }
 
 // Permission mode: default skips all permission prompts; skipPermissions ===
-// false drops the skip flag and grants only the Skill tool, leaving every
-// other tool to the consumer's own permission settings.
+// false drops the skip flag and grants only the listed tools (default Skill),
+// leaving every other tool to the consumer's own permission settings.
+// Callers needing a backgroundable, stoppable worker pass Task plus TaskStop:
+// Skill children block their -p parent until completion, while Task children
+// run concurrently and stop by id.
 export function buildArgv(launch: SkillLaunch): string[] {
   const argv = [
     'claude', '-p', '--output-format', 'json',
@@ -113,7 +132,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
     launch.prompt,
   ];
   if (launch.skipPermissions === false) {
-    argv.push('--allowedTools', 'Skill');
+    argv.push('--allowedTools', ...(launch.allowedTools ?? ['Skill']));
   } else {
     argv.push('--dangerously-skip-permissions');
   }
@@ -159,14 +178,10 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
       throw new Error('session-trace: pretool capture missing tool_use_id: ' + pretoolPath);
     }
     const posttoolPath = path.join(captureDir, 'posttool-' + toolUseId + '.json');
-    if (!fs.existsSync(posttoolPath)) {
-      throw new Error('session-trace: missing posttool capture ' + posttoolPath);
-    }
+    if (!(await posttoolLanded(posttoolPath))) continue;
     const posttool = readCapture(captureDir, 'posttool-' + toolUseId + '.json');
     const toolResponse = posttool.tool_response as { agentId?: string } | undefined;
-    if (typeof toolResponse?.agentId !== 'string' || toolResponse.agentId === '') {
-      throw new Error('session-trace: posttool receipt missing tool_response.agentId for ' + toolUseId);
-    }
+    if (typeof toolResponse?.agentId !== 'string' || toolResponse.agentId === '') continue;
     const agentId = toolResponse.agentId;
 
     const stopPath = path.join(captureDir, 'subagentstop-' + agentId + '.json');
@@ -189,6 +204,9 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
     });
   }
   dispatches.sort((a, b) => a.tool_use_id.localeCompare(b.tool_use_id));
+  if (pretoolFiles.length > 0 && dispatches.length === 0) {
+    throw new Error('session-trace: session ' + sessionId + ' made ' + pretoolFiles.length + ' Skill call(s) but none produced a dispatch receipt');
+  }
   return { argv, cwd: launch.consumer, session_id: sessionId, dispatches };
   })();
   return { done };

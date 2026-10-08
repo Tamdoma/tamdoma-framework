@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunrise Bakehouse</title>
+<meta name="description" content="Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.">
+<script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[{"family":"system-ui","roles":["heading","body"],"faces":[{"weight_min":400,"weight_max":800,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font, no licence needed","access":{"status":"not-needed","evidence":"Resolved by the visitor's operating system","owner":"operator"},"chosen_by":"variant"},{"family":"ui-monospace","roles":["mono"],"faces":[{"weight_min":400,"weight_max":700,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font, no licence needed","access":{"status":"not-needed","evidence":"Resolved by the visitor's operating system","owner":"operator"},"chosen_by":"variant"},{"family":"monospace","roles":["mono"],"faces":[{"weight_min":400,"weight_max":700,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Generic family keyword, no licence needed","access":{"status":"not-needed","evidence":"Generic fallback for ui-monospace","owner":"operator"},"chosen_by":"variant"},{"family":"sans-serif","roles":["heading","body"],"faces":[{"weight_min":400,"weight_max":800,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Generic family keyword, no licence needed","access":{"status":"not-needed","evidence":"Generic fallback for system-ui","owner":"operator"},"chosen_by":"variant"}]}</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: { 500: "#7c3aed", 600: "#6d28d9" },
+        neutral: { 50: "#fafafa", 900: "#171717" },
+        success: "#16a34a",
+        warning: "#d97706",
+        error: "#dc2626",
+        info: "#2563eb",
+        surface: { base: "#ffffff", card: "#f5f5f4", elevated: "#fafaf9" },
+        ink: { primary: "#171717", secondary: "#44403c", muted: "#78716c", inverse: "#fafafa" },
+        line: { DEFAULT: "#e7e5e4", subtle: "#f5f5f4" }
+      },
+      fontFamily: {
+        heading: ["system-ui", "sans-serif"],
+        body: ["system-ui", "sans-serif"],
+        mono: ["ui-monospace", "monospace"]
+      },
+      minHeight: { touch: "44px" },
+      minWidth: { touch: "44px" },
+      ringColor: { focus: "#fafafa" }
+    }
+  }
+};
+</script>
+<style>
+:root {
+  --primary-500: #7c3aed;
+  --primary-600: #6d28d9;
+  --neutral-50: #fafafa;
+  --neutral-900: #171717;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #2563eb;
+  --surface-base: #ffffff;
+  --surface-card: #f5f5f4;
+  --surface-elevated: #fafaf9;
+  --ink-primary: #171717;
+  --ink-secondary: #44403c;
+  --ink-muted: #78716c;
+  --ink-inverse: #fafafa;
+  --border-default: #e7e5e4;
+  --border-subtle: #f5f5f4;
+  --font-heading: system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --touch: 44px;
+  --rail: 56px;
+  --pad: 20px;
+  --soft: rgba(250, 250, 250, 0.78);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--neutral-900);
+  color: var(--ink-inverse);
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+:focus-visible { outline: 3px solid var(--neutral-50); outline-offset: 3px; box-shadow: 0 0 0 6px var(--primary-600); }
+
+/* Hard left rail */
+.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  z-index: 20;
+  background: var(--neutral-900);
+  border-right: 2px solid var(--primary-500);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+.rail-logo { width: 40px; flex: none; }
+.rail-logo img { width: 40px; border-radius: 3px; }
+.nav-toggle {
+  display: none;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  background: none;
+  color: var(--ink-inverse);
+  border: 1px solid var(--ink-inverse);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.js .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
+.nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.nav a {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-decoration: none;
+  writing-mode: vertical-rl;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 10px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.rail-cta {
+  margin-top: auto;
+  writing-mode: vertical-rl;
+  min-width: var(--touch);
+  min-height: 160px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-600);
+  color: var(--ink-inverse);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 16px 0;
+  border: 1px solid var(--ink-inverse);
+}
+.rail-cta:hover { background: var(--ink-inverse); color: var(--neutral-900); }
+
+main, .site-footer { margin-left: var(--rail); }
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--soft);
+  margin: 0 0 24px;
+}
+.label b { color: var(--ink-inverse); font-weight: 700; }
+
+/* Hero */
+.hero {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 32px var(--pad) 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ink-secondary);
+}
+.hero h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 11.5vw, 11rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.hero h1 span { display: block; }
+.hero-foot {
+  display: grid;
+  gap: 24px;
+  border-top: 1px solid var(--ink-inverse);
+  padding-top: 24px;
+  margin-top: 40px;
+}
+.lede { margin: 0; font-size: 1.25rem; max-width: 30ch; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 12px 24px;
+  background: var(--primary-600);
+  color: var(--ink-inverse);
+  border: 1px solid var(--ink-inverse);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.cta:hover { background: var(--ink-inverse); color: var(--neutral-900); }
+
+/* Sections */
+.block {
+  padding: 72px var(--pad);
+  border-bottom: 1px solid var(--ink-secondary);
+}
+.statement {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 5.4vw, 3.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  max-width: 22ch;
+}
+.menu-grid { display: grid; gap: 40px; }
+.wholesale {
+  border-top: 1px solid var(--ink-inverse);
+  padding-top: 20px;
+  max-width: 44ch;
+}
+.wholesale p { margin: 0; }
+.wholesale .label { margin-bottom: 12px; }
+.contact-grid { display: grid; gap: 32px; }
+.site-footer {
+  padding: 28px var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.site-footer p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+/* Mobile navigation (JS enhances; without JS the links stay in the rail) */
+@media (max-width: 767px) {
+  .js .nav { display: none; }
+  .js .nav.open {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: var(--rail);
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: var(--neutral-900);
+    border-bottom: 2px solid var(--primary-500);
+    padding: 12px var(--pad);
+    z-index: 30;
+  }
+  .js .nav.open a { writing-mode: horizontal-tb; justify-content: flex-start; padding: 12px 0; border-bottom: 1px solid var(--ink-secondary); }
+  .nav { gap: 0; }
+}
+
+@media (min-width: 768px) {
+  :root { --rail: 88px; --pad: 40px; }
+  .rail-logo, .rail-logo img { width: 64px; }
+  .hero-foot { grid-template-columns: 1fr auto; align-items: end; }
+  .block { padding: 96px var(--pad); }
+  .menu-grid { grid-template-columns: 1.4fr 1fr; align-items: end; gap: 56px; }
+  .contact-grid { grid-template-columns: 1.4fr 1fr; align-items: end; gap: 56px; }
+}
+@media (min-width: 1024px) {
+  :root { --rail: 104px; --pad: 64px; }
+  .block { padding: 128px var(--pad); }
+  .lede { font-size: 1.5rem; }
+}
+@media (min-width: 1440px) {
+  :root { --pad: 96px; }
+  .block { padding: 160px var(--pad); }
+  .statement { font-size: 4.5rem; }
+}
+
+/* Motion: translate only, so content is always visible */
+@keyframes rise { from { transform: translateY(28px); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+  .js-reveal .reveal-pending { transform: translateY(28px); transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .js-reveal .reveal-pending.in { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body class="bg-neutral-900 text-neutral-50 font-body">
+
+<header class="rail" data-section="rail">
+  <a class="rail-logo" href="#hero"><img src="assets/logo.svg" width="120" height="40" alt="Sunrise Bakehouse"></a>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation" data-nav-toggle>&#9776;</button>
+  <nav class="nav" id="site-nav" aria-label="Primary">
+    <a href="#menu">Menu</a>
+    <a href="#story">Story</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a class="rail-cta" href="#contact">Order online</a>
+</header>
+
+<main>
+  <section class="hero" id="hero" data-section="hero">
+    <p class="label"><b>00</b> / Sunrise Bakehouse</p>
+    <div>
+      <h1><span>Sunrise</span><span>Bakehouse</span></h1>
+      <div class="hero-foot">
+        <p class="lede">Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.</p>
+        <a class="cta" href="#contact">Order online</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="menu" data-section="menu">
+    <p class="label"><b>01</b> / Menu</p>
+    <div class="menu-grid">
+      <p class="statement reveal">The counter stocks day-of breads, a rotating cake, and a standing list of pantry goods.</p>
+      <div class="wholesale reveal">
+        <p class="label">Wholesale</p>
+        <p>Wholesale orders for offices and cafes close at two in the afternoon for next-day delivery.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="story" data-section="story">
+    <p class="label"><b>02</b> / Story</p>
+    <p class="statement reveal">Our ovens run from five in the morning so the first batch lands before the doors open.</p>
+  </section>
+
+  <section class="block" id="contact" data-section="contact">
+    <p class="label"><b>03</b> / Contact</p>
+    <div class="contact-grid">
+      <p class="statement reveal">Find us on Mill Street beside the library, open seven days until the bread sells out.</p>
+      <div class="reveal"><a class="cta" href="#contact">Order online</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" data-section="footer">
+  <p>Sunrise Bakehouse</p>
+  <a class="cta" href="#contact">Order online</a>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add("js");
+
+  var toggle = document.querySelector("[data-nav-toggle]");
+  var nav = document.getElementById("site-nav");
+  function setOpen(open) {
+    toggle.setAttribute("aria-expanded", String(open));
+    nav.classList.toggle("open", open);
+  }
+  toggle.addEventListener("click", function () {
+    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+  });
+  nav.addEventListener("click", function (e) {
+    if (e.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") setOpen(false);
+  });
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var native = window.CSS && CSS.supports("animation-timeline: view()");
+  if (!reduce && !native && "IntersectionObserver" in window) {
+    root.classList.add("js-reveal");
+    var items = document.querySelectorAll(".reveal");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    items.forEach(function (el) {
+      el.classList.add("reveal-pending");
+      io.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

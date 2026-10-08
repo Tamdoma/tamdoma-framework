@@ -4892,6 +4892,67 @@ test('handoff blueprint mismatch blocks before effective continuity can be skipp
   assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block state/handoff blueprint mismatch explicitly');
 });
 
+describe('handoff blueprint canonical identity', () => {
+  beforeAll(() => {
+    seedWorkspaceState({
+      workspace: 'canonical-blueprint',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'project-init',
+      currentPhaseIndex: 0,
+      selectedExtensionIds: []
+    });
+  });
+
+  function identityHandoff(blueprint: string) {
+    return {
+      $schema: 'handoff-v1',
+      skill: 'test-audit-technical-seo',
+      mode: 'blueprint',
+      blueprint,
+      phase: 'not-a-real-phase',
+      inputs: {},
+      outputs: {
+        deliverable_dir: '.spec/testing/deliverables/seo/',
+        log_path: '.spec/testing/logs/seo-canonical-identity.md'
+      },
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  function hasMismatch(errors: string[]): boolean {
+    return errors.some((error) => error.includes('handoff-blueprint-mismatch'));
+  }
+
+  test('repo-path blueprint matching the active blueprint passes', () => {
+    const result = validateHandoffSchema(identityHandoff('.claude/workspaces/website/blueprints/local-business-website.md'), 'test-audit-technical-seo');
+    expect(hasMismatch(result.errors), `path form must resolve to the active blueprint: ${JSON.stringify(result.errors)}`).toBe(false);
+  });
+
+  test('qualified blueprint matching a bare active blueprint passes', () => {
+    const result = validateHandoffSchema(identityHandoff('website/local-business-website'), 'test-audit-technical-seo');
+    expect(hasMismatch(result.errors), `qualified form must resolve to the active blueprint: ${JSON.stringify(result.errors)}`).toBe(false);
+  });
+
+  test('a different resolvable blueprint still mismatches', () => {
+    const result = validateHandoffSchema(identityHandoff('website/ecommerce-website'), 'test-audit-technical-seo');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block a genuinely different blueprint');
+  });
+
+  test('an unresolvable blueprint value still mismatches', () => {
+    const result = validateHandoffSchema(identityHandoff('website/no-such-blueprint'), 'test-audit-technical-seo');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block an unresolvable blueprint value');
+  });
+
+  test('a missing blueprint file path still mismatches', () => {
+    const result = validateHandoffSchema(identityHandoff('.claude/workspaces/website/blueprints/no-such-blueprint.md'), 'test-audit-technical-seo');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block a blueprint path that names no file');
+  });
+});
+
 resetState();
 test('every dispatch-valid encoding is parkable under both legal roles', () => {
   for (const encoding of PARK_DISPATCH_ENCODINGS) {

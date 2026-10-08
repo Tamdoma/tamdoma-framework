@@ -26,7 +26,7 @@ Read `handoff.objective` as the authoritative change request. If it is missing o
 
 ### Step 3: Inspect the Existing Artifact
 
-Read the parent-declared target artifact input, then inspect only the files needed to understand the current structure, naming, and output conventions.
+Read the parent-declared target artifact input, then inspect only the files needed to understand the current structure, naming, and output conventions. Inspect the declared reference input only when the objective's change depends on it.
 
 If the target artifact cannot be found, return `HALT: MISSING_ARTIFACT`.
 

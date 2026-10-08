@@ -16,8 +16,10 @@ import {
   readEffectivePhaseSnapshot
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
+import { appendRetiredSignal } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
+  ConfirmedTermination,
   DeferredProgression,
   EffortFailure,
   ExpectedPin,
@@ -27,13 +29,39 @@ import type {
   CohortTracker,
   PendingSkillStop,
   PendingVerificationGateState,
+  RetiredSignal,
+  SignalOrigin,
   SkillDispatch,
   SlotDispatch
 } from './hook-state-core';
+import type { ParsedHandoff } from '../types';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
 type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths'>;
+
+function normalizeDirectoryRoot(filePath: string): string {
+  return normalizeRepoRelative(filePath).replace(/\/+$/, '');
+}
+
+export function buildDeclaredOutputAuthority(
+  handoffPath: string,
+  handoff: ParsedHandoff
+): DeclaredOutputAuthority {
+  const exactPaths = [handoff.outputs.log_path]
+    .filter((value): value is string => typeof value === 'string')
+    .map(normalizeRepoRelative);
+  const directoryRoots = typeof handoff.outputs.deliverable_dir === 'string'
+    ? [normalizeDirectoryRoot(handoff.outputs.deliverable_dir)]
+    : [];
+
+  return {
+    handoff_path: handoffPath,
+    exact_paths: exactPaths,
+    directory_roots: directoryRoots,
+    business_paths: (handoff.outputs.business_paths ?? []).map(normalizeRepoRelative)
+  };
+}
 
 export interface DispatchIdentity {
   session_id: string;
@@ -409,13 +437,196 @@ export function resolveDispatchByToolUse(toolUseId: string): SkillDispatch | nul
 export function resolveDispatchByTaskId(taskId: string, sessionId?: string | null): SkillDispatch | null {
   const dispatches: Record<string, SkillDispatch> = readHookState(true).skill_dispatches || {};
   for (const dispatch of Object.values(dispatches)) {
-    if (dispatch.task_id !== taskId && dispatch.agent_id !== taskId) {
+    if (dispatch.task_id !== taskId && dispatch.agent_id !== taskId
+      && dispatch.unbound_task_id !== taskId && dispatch.unbound_agent_id !== taskId) {
       continue;
     }
     // Never complete another session's dispatch; records without a session
     // (self-healed binding) match any session.
     if (!sessionId || dispatch.session_id === sessionId || dispatch.session_id === '') {
       return dispatch;
+    }
+  }
+  return null;
+}
+
+// Stamp the fork outcome from the Skill response. Skips unknown window
+// keys: a response for an unadmitted dispatch stamps nothing.
+export function stampDispatchForked(
+  windowKey: string,
+  forked: boolean,
+  unbound?: { agent_id: string; task_id?: string }
+): void {
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch) {
+      return;
+    }
+    // Monotonic: one call yields one response, so a recorded fork is never
+    // downgraded by a duplicate delivery.
+    if (dispatch.forked === true && forked === false) {
+      return;
+    }
+    dispatch.forked = forked;
+    if (unbound !== undefined) {
+      dispatch.unbound_agent_id = unbound.agent_id;
+      if (unbound.task_id !== undefined) {
+        dispatch.unbound_task_id = unbound.task_id;
+      }
+    }
+  });
+}
+
+// True when the harness response itself proves no worker was forked: no
+// receipt arrived and no identity was ever bound. Anything else (forked,
+// unknown, or carrying an id) keeps the termination barrier.
+export function isNeverForked(dispatch: SkillDispatch): boolean {
+  return dispatch.forked === false
+    && dispatch.task_id === undefined
+    && dispatch.agent_id === undefined;
+}
+
+// Design paths a handoff writes: batch work items carry output_path (create)
+// and path (repair). deliverable_dir is deliberately excluded: it names a
+// shared dir, not one design.
+export function handoffWritePaths(handoff: ParsedHandoff | null): string[] {
+  if (handoff === null) {
+    return [];
+  }
+  const work = (handoff as unknown as { work?: unknown }).work;
+  if (work === null || typeof work !== 'object' || Array.isArray(work)) {
+    return [];
+  }
+  const items = (work as { items?: unknown }).items;
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const paths: string[] = [];
+  for (const item of items) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      continue;
+    }
+    const record = item as Record<string, unknown>;
+    for (const key of ['output_path', 'path']) {
+      const value = record[key];
+      if (typeof value === 'string' && value !== '') {
+        paths.push(value);
+      }
+    }
+  }
+  return paths;
+}
+
+export function handoffUnitIds(handoff: ParsedHandoff | null): string[] {
+  if (handoff === null) {
+    return [];
+  }
+  const work = (handoff as unknown as { work?: unknown }).work;
+  if (work === null || typeof work !== 'object' || Array.isArray(work)) {
+    return [];
+  }
+  const items = (work as { items?: unknown }).items;
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const ids: string[] = [];
+  for (const item of items) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      continue;
+    }
+    const value = (item as Record<string, unknown>).unit_id;
+    if (typeof value === 'string' && value !== '') {
+      ids.push(value);
+    }
+  }
+  return ids;
+}
+
+export function buildSignalOrigin(dispatch: SkillDispatch | null, handoff: ParsedHandoff | null, argsPath: string): SignalOrigin | null {
+  const dispatchId = dispatch?.window_key ?? (argsPath !== '' ? normalizeRepoRelative(argsPath) : '');
+  if (dispatchId === '') {
+    return null;
+  }
+  const ids = handoffUnitIds(handoff);
+  return { dispatch_id: dispatchId, unit_id: ids.length === 1 ? ids[0] : '' };
+}
+
+// True when the origin attributes work that is entirely retired: at least
+// one written path and every written path in the retired set. Missing
+// origin, unresolvable handoff, and empty path lists all keep blocking.
+export function signalOriginRetired(origin: SignalOrigin | null | undefined, retiredPaths: Set<string>): boolean {
+  if (!origin || origin.dispatch_id === '' || retiredPaths.size === 0) {
+    return false;
+  }
+  const handoff = parseHandoffFile(origin.dispatch_id)?.handoff ?? null;
+  if (handoff === null) {
+    return false;
+  }
+  const paths = handoffWritePaths(handoff);
+  return paths.length > 0 && paths.every((written) => retiredPaths.has(normalizeRepoRelative(written)));
+}
+
+export function dispatchWritesRetired(dispatch: SkillDispatch, retiredPaths: Set<string>): boolean {
+  if (retiredPaths.size === 0 || dispatch.handoff_path === '') {
+    return false;
+  }
+  const handoff = parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
+  return handoffWritePaths(handoff).some((written) => retiredPaths.has(normalizeRepoRelative(written)));
+}
+
+export function recordTermination(windowKey: string, record: ConfirmedTermination): void {
+  mutateHookStateStrict((state) => {
+    state.termination_records = state.termination_records || {};
+    state.termination_records[windowKey] = record;
+  });
+}
+
+export function getTerminationRecord(windowKey: string): ConfirmedTermination | null {
+  return readHookState(true).termination_records?.[windowKey] ?? null;
+}
+
+// Every retired-attributed dispatch still lacking a termination record,
+// finished or not: completion is not confirmation, and a finished excluded
+// dispatch confirms trivially through the stop script's stillness check.
+export function terminationBlocking(state: HookStateData, retiredPaths: Set<string>): string[] {
+  if (retiredPaths.size === 0) {
+    return [];
+  }
+  const names: string[] = [];
+  for (const [key, dispatch] of Object.entries(state.skill_dispatches ?? {})) {
+    if (state.termination_records?.[key] !== undefined) {
+      continue;
+    }
+    if (isNeverForked(dispatch)) {
+      continue;
+    }
+    if (!dispatchWritesRetired(dispatch, retiredPaths)) {
+      continue;
+    }
+    names.push(`unconfirmed-termination ${key} (task ${dispatch.task_id ?? dispatch.agent_id ?? 'unknown'})`);
+  }
+  return names;
+}
+
+export function terminationBlockForPath(normalizedPath: string, retiredPaths: Set<string>): string | null {
+  if (retiredPaths.size === 0) {
+    return null;
+  }
+  const state = readHookState(true);
+  const dispatches = state.skill_dispatches ?? {};
+  for (const [key, dispatch] of Object.entries(dispatches)) {
+    if (state.termination_records?.[key] !== undefined) {
+      continue;
+    }
+    if (isNeverForked(dispatch)) {
+      continue;
+    }
+    if (!dispatchWritesRetired(dispatch, retiredPaths)) {
+      continue;
+    }
+    const handoff = parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
+    if (handoff !== null && windowCoversPath(buildDeclaredOutputAuthority(dispatch.handoff_path, handoff), normalizedPath)) {
+      return `unconfirmed-termination ${key} (task ${dispatch.task_id ?? dispatch.agent_id ?? 'unknown'})`;
     }
   }
   return null;
@@ -496,10 +707,28 @@ export function takePendingInlineCompletion(dispatchId: string): PendingInlineCo
   });
 }
 
-export function setEffortFailure(dispatchId: string, failure: EffortFailure): void {
+export interface SignalWriteOptions {
+  origin?: SignalOrigin | null;
+  // Invoked inside the state mutation: true retires the signal instead of
+  // writing the blocking entry. The callback reads the retired set fresh so
+  // a concurrent selection lands on one side, never lost.
+  isRetired?: () => boolean;
+}
+
+export function setEffortFailure(dispatchId: string, failure: EffortFailure, opts?: SignalWriteOptions): void {
   mutateHookStateStrict((state) => {
+    if (opts?.isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'effort',
+        skill: failure.skill,
+        reason: 'effort ' + failure.status + ': ' + failure.record_id,
+        origin: opts?.origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
     state.effort_failures = state.effort_failures || {};
-    state.effort_failures[dispatchId] = failure;
+    state.effort_failures[dispatchId] = opts?.origin ? { ...failure, origin: opts.origin } : failure;
   });
 }
 
@@ -517,10 +746,20 @@ export function listEffortFailures(): Record<string, EffortFailure> {
   return readHookState(true).effort_failures ?? {};
 }
 
-export function putDeferredProgression(dispatchId: string, progression: DeferredProgression): void {
+export function putDeferredProgression(dispatchId: string, progression: DeferredProgression, opts?: SignalWriteOptions): void {
   mutateHookStateStrict((state) => {
+    if (opts?.isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'deferred',
+        skill: progression.skillName,
+        reason: 'deferred progression for ' + progression.skillName,
+        origin: opts?.origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
     state.deferred_progressions = state.deferred_progressions || {};
-    state.deferred_progressions[dispatchId] = progression;
+    state.deferred_progressions[dispatchId] = opts?.origin ? { ...progression, origin: opts.origin } : progression;
   });
 }
 
@@ -604,7 +843,7 @@ export function pruneExpiredDeclaredOutputWindows(observedKeys: string[], now: n
   });
 }
 
-export function windowCoversPath(window: DeclaredOutputWindow, normalizedPath: string): boolean {
+export function windowCoversPath(window: DeclaredOutputAuthority, normalizedPath: string): boolean {
   return window.exact_paths.includes(normalizedPath)
     || window.directory_roots.some(
       (root) => normalizedPath === root || normalizedPath.startsWith(`${root}/`)
@@ -914,10 +1153,25 @@ export function setPendingVerificationGate(gate: {
   script: string;
   phase: string;
   output: string;
+  origin?: SignalOrigin | null;
+  isRetired?: () => boolean;
 }): void {
   mutateHookStateStrict((state) => {
+    if (gate.isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'verification',
+        skill: gate.skill,
+        reason: 'verification gate failed: ' + gate.gateId,
+        origin: gate.origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
+    const { isRetired: _retired, origin, ...stored } = gate;
+    void _retired;
     state.pending_verification_gate = {
-      ...gate,
+      ...stored,
+      ...(origin ? { origin } : {}),
       set_at: Date.now()
     };
   });

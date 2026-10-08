@@ -1,0 +1,25 @@
+meta:
+  project: "fixture-bakery"
+  business_type: "bakery"
+  created: "2026-01-01"
+  total_variants: 1
+  count_source: explicit
+
+client_direction: "explore freely"
+
+industry_frame:
+  summary: "Bakery visitors expect warmth, product photos, and clear ordering."
+  sources:
+    - "https://example.com/bakery-frame"
+
+variants:
+  - id: variant-01
+    slug: warm-grid
+    provenance: supplied
+    supplied_source:
+      path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-supplied-brief/supplied-brief.md
+      sha256: 43ada31284b82bcffc0efc617495d6e041b4040edc2960d37883fe0384fde6fe
+    brief_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-supplied-brief/briefs/variant-01-brief.md
+    path: variant-01-warm-grid.html
+    section_ids: [hero, menu, visit]
+    requirement_ids: []

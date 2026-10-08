@@ -28,6 +28,17 @@ inputs:
     - key: landing
       type: boolean
       description: "True for landing jobs; planner writes meta.landing and the landing data block."
+    - key: variant_count
+      type: integer
+      minimum: 1
+      default: 3
+      description: "Designs to build; absent resolves to the default 3, recorded as count_source: default"
+    - key: supplied_briefs
+      type: array
+      items_type: path
+      nonempty: true
+      max_items_from: variant_count
+      description: "Operator-supplied brief files; each becomes one verbatim unit spec"
   one_of:
     - mode: at_most_one
       keys: [reference_site_path, reference_url]
@@ -80,6 +91,8 @@ The prep agent reads expensive shared context once. Each build agent reads only 
 | `client_direction` | string | Yes | Operator direction for this job; hard requirements plus softer guidance. "explore freely" is valid. |
 | `reskin` | boolean | No | True only when the job re-skins the reference; reference binds only then. |
 | `landing` | boolean | No | True for landing jobs; planner writes meta.landing and the landing data block. |
+| `variant_count` | integer | No | Designs to build; absent resolves to the manifest default 3. Bounds enforced by the manifest. |
+| `supplied_briefs` | array of paths | No | Operator-supplied brief files; each becomes one verbatim unit spec. Bounds enforced by the manifest. |
 
 ## Process
 
@@ -91,6 +104,7 @@ The prep agent reads expensive shared context once. Each build agent reads only 
 4. Extract `handoff.inputs.*` for all input paths
 5. Extract output paths from `handoff.outputs.*`
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
+7. Extract `variant_count` and `supplied_briefs` when present. The handoff validator has already refused a count under 1, an unreadable or empty supplied brief, and more supplied briefs than the resolved count; the planner trusts that verdict and never re-checks the bounds.
 
 Verify ALL required inputs:
 - [ ] `design_system_path` present
@@ -160,11 +174,13 @@ Split the direction into:
 
 ### Step 8: Write the N Variant Briefs
 
-The variant count N comes from the operator's ask (default 3). Write exactly N briefs, one per variant, at:
+The variant count N is the `variant_count` input, or the manifest default 3 when it is absent. Write exactly N briefs, one per variant, at:
 
 `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-NN-brief.md`
 
-Each brief is free Markdown (no fixed headings) covering all of:
+**Supplied briefs.** Each file in `supplied_briefs` becomes one variant's spec: write `variant-NN-brief.md` as a provenance header (the source path and the file's sha256) followed by the supplied file's bytes verbatim, followed by a `## Hard requirements` appendix listing each assigned hard requirement id with its verbatim text. The supplied text is never rewritten, reordered, or summarized. The appendix is required because the build worker is isolated to this brief plus tokens and content and never sees the assignments file: without it, hard requirements are worker-invisible and get dropped. The planner still resolves that variant's section order, requirement ids, fonts, and staged assets and records them in the assignments file and manifest; the supplied spec is delivered to its build agent through the single `spec_path` injection like every other unit spec. When `supplied_briefs` has fewer entries than N, the remaining variants get generated briefs; supplied entries take the first variant numbers.
+
+Each generated brief is free Markdown (no fixed headings) covering all of:
 
 - **Structure**: the section order for the page. Each variant gets a different section order, recorded as `section_ids[]` in page order in the assignments file. Name the layouts to avoid.
 - **Type**: the type hierarchy and scale approach.
@@ -185,8 +201,9 @@ When `landing` is true, each brief also covers the five landing facts (audience,
 
 Before writing the assignments, compare the N briefs:
 
-- **Same structure in new words must change.** If two briefs describe the same structure in different words, that is a repeat: rewrite one brief so its structure genuinely differs.
+- **Same structure in new words must change.** If two briefs describe the same structure in different words, that is a repeat: rewrite one brief so its structure genuinely differs. Supplied specs are exempt: their text is verbatim operator input and is never rewritten; a repeat involving a supplied spec stays as the operator wrote it.
 - **Shared structure required by a hard requirement is allowed.** When a hard requirement forces the same structure across all N variants, sharing it is not a repeat that needs repair. The same applies to conventions the industry frame shares.
+- **Supplied conflicts are recorded, not rewritten.** When a supplied brief contradicts a `hard_requirements[]` entry, record it in the assignments file `conflicts[]` (`variant`, `requirement`, `note`) and in the prep log. The plan still writes; the operator sees the conflict report.
 
 Also verify:
 
@@ -218,6 +235,7 @@ meta:
   business_type: "[extracted business_type]"
   created: "[YYYY-MM-DD]"
   total_variants: [N]
+  count_source: [explicit|default]  # explicit when variant_count was provided, default when it resolved to 3
   landing: [true|false]
 
 client_direction: "[verbatim client direction text]"
@@ -244,15 +262,25 @@ landing:  # present only when meta.landing is true
   approved_copy_path: "[repo-relative path to the approved landing-page.md]"
   form_intent: "[what the form collects and why]"
 
+conflicts:  # present only when a supplied brief contradicts a hard_requirements[] entry
+  - variant: variant-NN
+    requirement: "req-N"
+    note: "[what the supplied brief says vs the requirement]"
+
 variants:
   - id: variant-01
     slug: "[kebab-case-name]"
+    provenance: supplied  # generated | supplied
+    supplied_source:  # required iff provenance is supplied
+      path: "[repo-relative path of the supplied brief file]"
+      sha256: "[sha256 of that file's bytes]"
     brief_path: ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-01-brief.md"
     path: "variant-01-[slug].html"
     section_ids: ["[section id]", "[section id]"]  # page order
     requirement_ids: ["req-1"]  # every declared hard requirement id
   - id: variant-02
     slug: "[kebab-case-name]"
+    provenance: generated
     brief_path: ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-02-brief.md"
     path: "variant-02-[slug].html"
     section_ids: ["[section id]", "[section id]"]
@@ -337,27 +365,28 @@ Write prep execution log to `outputs.log_path` with:
 
 ### Prep Handoff Contract
 
-The orchestrator must include `outputs.deliverable_path` in the prep handoff — required by `validate-handoff-schema.ts:617`. Point it to the assignments file:
+The prep handoff follows the explicit-route contract: `route: variant-planner` selects this subroutine through the skill's `routes:` map, and `outputs` carries `deliverable_dir` plus `log_path`. The removed fields `subroutines` and `outputs.deliverable_path` are blocked — never write them.
 
 ```json
 {
   "$schema": "handoff-v1",
   "id": "mockup-002-prep",
   "skill": "design-create-mockup",
-  "subroutines": ["prep/variant-planner"],
+  "route": "variant-planner",
   "mode": "blueprint",
   "inputs": {
-    "subroutines": ["prep/variant-planner"],
     "pages": ["homepage"],
     "client_direction": "[operator direction or 'explore freely']",
+    "variant_count": 3,
+    "supplied_briefs": [".spec/workspaces/[workspace]/context/design/[project]/supplied/brief-01.md"],
     "content_path": ".spec/workspaces/[workspace]/deliverables/writing/pages/[project]/",
     "output_path": ".spec/workspaces/[workspace]/deliverables/design/mockups/[project]/",
     "design_system_path": ".spec/workspaces/[workspace]/deliverables/design/systems/[project]/",
     "master_handoff_path": ".spec/orchestrator/handoffs/mockup-002.json"
   },
   "outputs": {
-    "deliverable_path": ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/_variant-assignments.yaml",
-    "log_path": ".spec/workspaces/[workspace]/logs/design/mockup/[date]-[project]-prep.md"
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/",
+    "log_path": "/.spec/workspaces/[workspace]/logs/design/mockup/[date]-[project]-prep.md"
   },
   "user_confirmation": {
     "proceed": true
@@ -365,7 +394,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 }
 ```
 
-**Note:** `outputs.deliverable_path` points to the assignments YAML (the primary artifact), not the log. The orchestrator reads the assignments path from this field to create per-variant handoffs.
+**Note:** `variant_count` and `supplied_briefs` are optional. Omit both for the default count of 3 generated briefs. `deliverable_dir` is the mockup output directory; the orchestrator reads the assignments path from the execution log to create per-variant handoffs.
 
 ## Validation
 
@@ -377,9 +406,12 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] Hard requirements extracted with ids; conflicting requirements halted naming both
 - [ ] Industry frame researched this job with sources recorded
 - [ ] Named-gap research recorded under `research[]` when a gap was named
-- [ ] N briefs written, each covering structure, type, colour, imagery, motion, fonts, avoids, hard requirements, industry frame
+- [ ] N briefs written, N = `variant_count` or the default 3; each generated brief covers structure, type, colour, imagery, motion, fonts, avoids, hard requirements, industry frame
+- [ ] Each supplied brief written verbatim after its provenance header with a Hard requirements appendix carrying every assigned requirement text; source path and sha256 recorded
 - [ ] Each variant has a different section order; layouts to avoid named
-- [ ] Self-check passed (no same-structure-in-new-words repeats; hard-requirement sharing allowed)
+- [ ] Self-check passed (no same-structure-in-new-words repeats among generated briefs; supplied specs exempt; hard-requirement sharing allowed)
+- [ ] Supplied-brief conflicts with `hard_requirements[]` recorded in `conflicts[]` and the prep log, never rewritten
+- [ ] `meta.count_source` is `explicit` or `default`; every variant carries `provenance`, and supplied variants carry `supplied_source`
 - [ ] Logo and client fonts copied to `[output_path]/assets/`; `.otf` halted for a `.woff2`/`.ttf` build
 - [ ] `reskin: true` without a reference halted; reference without reskin left `reference_path: null`
 - [ ] `landing` copied to `meta.landing`; when true, the `landing` block carries all five non-empty keys and one shared repo-relative `approved_copy_path`

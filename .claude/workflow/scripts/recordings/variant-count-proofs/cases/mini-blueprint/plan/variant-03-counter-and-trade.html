@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunrise Bakehouse</title>
+<meta name="description" content="Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.">
+
+<script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[{"family":"Bricolage Grotesque","roles":["heading"],"faces":[{"weight_min":600,"weight_max":600,"style":"normal"},{"weight_min":800,"weight_max":800,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"google","files":[],"embed_url":"https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap","license_evidence":"SIL Open Font License 1.1, served by Google Fonts","access":{"status":"granted","evidence":"Variant brief lists google as an available source","owner":"operator"},"chosen_by":"variant"},{"family":"system-ui","roles":["body"],"faces":[{"weight_min":400,"weight_max":700,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font stack","access":{"status":"not-needed","evidence":"System font, nothing to deliver","owner":"operator"},"chosen_by":"variant"},{"family":"ui-monospace","roles":["mono"],"faces":[{"weight_min":400,"weight_max":700,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font stack","access":{"status":"not-needed","evidence":"System font, nothing to deliver","owner":"operator"},"chosen_by":"variant"}]}</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&amp;display=swap">
+
+<script>document.documentElement.classList.add('js');</script>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+if (typeof tailwind !== 'undefined') {
+  tailwind.config = {
+    theme: {
+      screens: { xs: '375px', md: '768px', lg: '1024px', xl: '1440px' },
+      extend: {
+        colors: {
+          primary: { 500: '#7c3aed', 600: '#6d28d9' },
+          neutral: { 50: '#fafafa', 900: '#171717' },
+          success: '#16a34a',
+          warning: '#d97706',
+          error: '#dc2626',
+          info: '#2563eb',
+          surface: { base: '#ffffff', card: '#f5f5f4', elevated: '#fafaf9' },
+          typography: { primary: '#171717', secondary: '#44403c', muted: '#78716c', inverse: '#fafafa' },
+          border: { DEFAULT: '#e7e5e4', default: '#e7e5e4', subtle: '#f5f5f4' }
+        },
+        fontFamily: {
+          heading: ['Bricolage Grotesque', 'system-ui'],
+          body: ['system-ui'],
+          mono: ['ui-monospace']
+        },
+        minHeight: { touch: '44px' },
+        minWidth: { touch: '44px' }
+      }
+    }
+  };
+}
+</script>
+
+<style>
+:root {
+  --primary-500: #7c3aed;
+  --primary-600: #6d28d9;
+  --neutral-50: #fafafa;
+  --neutral-900: #171717;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #2563eb;
+  --surface-base: #ffffff;
+  --surface-card: #f5f5f4;
+  --surface-elevated: #fafaf9;
+  --text-primary: #171717;
+  --text-secondary: #44403c;
+  --text-muted: #78716c;
+  --text-inverse: #fafafa;
+  --border-default: #e7e5e4;
+  --border-subtle: #f5f5f4;
+  --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --touch: 44px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { font-family: var(--font-heading); margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--primary-600); outline-offset: 3px; }
+.band-dark :focus-visible { outline-color: var(--text-inverse); }
+
+.wrap { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+@media (min-width: 768px) { .wrap { padding: 0 2rem; } }
+@media (min-width: 1440px) { .wrap { max-width: 80rem; } }
+
+.band { border-top: 1px solid var(--border-default); }
+.band-base { background: var(--surface-base); }
+.band-card { background: var(--surface-card); }
+.band-elevated { background: var(--surface-elevated); }
+.band-dark { background: var(--neutral-900); color: var(--text-inverse); border-top: 0; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0.5rem 1.25rem;
+  border-radius: 6px;
+  background: var(--primary-600);
+  color: var(--text-inverse);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--primary-500); }
+
+/* Header */
+.site-header { background: var(--surface-base); border-bottom: 1px solid var(--border-default); position: relative; }
+.header-row { display: flex; align-items: center; gap: 0.75rem; min-height: 4.5rem; }
+.brand { display: inline-flex; align-items: center; min-height: var(--touch); }
+.brand img { width: 96px; height: auto; }
+.header-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.nav-toggle {
+  display: none;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-base);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+}
+.nav-toggle span { display: block; width: 20px; height: 2px; background: var(--text-primary); }
+.site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.site-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 0.25rem;
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.site-nav a:hover { color: var(--text-primary); text-decoration: underline; }
+
+@media (max-width: 767px) {
+  .js .nav-toggle { display: inline-flex; }
+  .js .site-nav {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    background: var(--surface-base);
+    border-bottom: 1px solid var(--border-default);
+    padding: 0.5rem 1.25rem 1rem;
+    z-index: 20;
+  }
+  .js .site-nav.open { display: block; }
+  .site-header .header-row { flex-wrap: wrap; }
+  .no-js-nav, .site-nav { flex-basis: 100%; order: 3; }
+  .js .site-nav { flex-basis: auto; }
+}
+@media (min-width: 768px) {
+  .brand img { width: 120px; }
+  .header-row { gap: 2rem; }
+  .site-nav ul { flex-direction: row; gap: 1.5rem; }
+  .header-actions { margin-left: auto; }
+}
+
+/* Hero */
+.hero { padding: 2.5rem 0 3rem; }
+.hero-grid { display: grid; gap: 2rem; align-items: start; }
+.hero h1 {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.hero-lead { margin-top: 1.25rem; max-width: 34rem; color: var(--text-secondary); font-size: 1.125rem; }
+.entry-panel {
+  background: var(--surface-base);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+.entry-panel .btn { width: 100%; }
+.entry-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.entry-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-elevated);
+  color: var(--primary-600);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entry-link:hover { border-color: var(--primary-600); }
+@media (min-width: 768px) {
+  .hero { padding: 4rem 0 4.5rem; }
+  .hero-grid { grid-template-columns: 1.4fr 1fr; gap: 3rem; }
+  .hero h1 { font-size: 3.5rem; }
+}
+
+/* Counter */
+.counter { position: relative; padding: 3rem 0; overflow: hidden; }
+.counter .wrap { position: relative; z-index: 1; }
+.crumbs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.crumbs * { fill: var(--border-subtle); }
+.section-title { font-size: 1.75rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.counter-lead { margin-top: 0.75rem; max-width: 40rem; color: var(--text-secondary); }
+.counter-cols { margin-top: 2rem; display: grid; gap: 1rem; }
+.counter-col {
+  background: var(--surface-base);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  padding: 1.25rem;
+}
+.counter-col h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+@media (min-width: 768px) {
+  .counter { padding: 4.5rem 0; }
+  .counter-cols { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+}
+
+/* Wholesale */
+.wholesale { padding: 3rem 0; }
+.wholesale-grid { display: grid; gap: 1.5rem; align-items: center; }
+.wholesale .section-title { color: var(--text-inverse); }
+.wholesale-copy { margin-top: 0.75rem; max-width: 34rem; color: var(--text-inverse); }
+.cutoff {
+  font-family: var(--font-mono);
+  font-size: 5rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--text-inverse);
+}
+@media (min-width: 768px) {
+  .wholesale { padding: 4rem 0; }
+  .wholesale-grid { grid-template-columns: 1fr auto; gap: 3rem; }
+}
+
+/* First batch */
+.first-batch { padding: 2.5rem 0; }
+.first-batch p {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  max-width: 44rem;
+}
+@media (min-width: 768px) { .first-batch { padding: 3.5rem 0; } }
+
+/* Find us */
+.find-us { padding: 3rem 0; }
+.find-us h2 { max-width: 40rem; }
+@media (min-width: 768px) { .find-us { padding: 4rem 0; } }
+
+/* Footer */
+.site-footer { padding: 2rem 0 6rem; }
+.footer-row { display: flex; flex-direction: column; gap: 1rem; }
+.footer-brand { display: flex; align-items: center; gap: 0.75rem; }
+.footer-brand img { width: 96px; height: auto; }
+.footer-brand span { font-family: var(--font-heading); font-weight: 600; }
+.footer-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.footer-links a { display: flex; align-items: center; min-height: var(--touch); color: var(--text-secondary); font-weight: 600; }
+@media (min-width: 768px) {
+  .site-footer { padding: 2rem 0; }
+  .footer-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .footer-links { flex-direction: row; gap: 1.5rem; }
+}
+
+/* Floating order pill (mobile only) */
+.pill {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  background: var(--primary-600);
+  color: var(--text-inverse);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(23, 23, 23, 0.25);
+}
+.pill:hover { background: var(--primary-500); }
+.pill.is-hidden { display: none; }
+@media (min-width: 768px) { .pill { display: none; } }
+
+/* Motion: one-shot reveal, only after JS has run */
+.reveal { transition: opacity 0.6s ease, transform 0.6s ease; transition-delay: calc(var(--i, 0) * 80ms); }
+.reveal-ready .reveal:not(.in) { opacity: 0; transform: translateY(12px); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { transition: none; }
+  .reveal-ready .reveal:not(.in) { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header" data-section="header">
+  <div class="wrap header-row">
+    <a class="brand" href="#hero"><img src="assets/logo.svg" alt="Sunrise Bakehouse" width="120" height="40"></a>
+    <div class="header-actions">
+      <a class="btn" href="#find-us">Order online</a>
+      <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+    </div>
+    <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <ul>
+        <li><a href="#counter">At the counter</a></li>
+        <li><a href="#wholesale">For offices and cafes</a></li>
+        <li><a href="#find-us">Find us</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero band band-elevated" id="hero" data-section="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Sunrise Bakehouse</h1>
+        <p class="hero-lead">Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.</p>
+      </div>
+      <div class="entry-panel">
+        <a class="btn" href="#find-us">Order online</a>
+        <ul class="entry-list">
+          <li><a class="entry-link" href="#counter"><span>At the counter</span><span aria-hidden="true">&rarr;</span></a></li>
+          <li><a class="entry-link" href="#wholesale"><span>For offices and cafes</span><span aria-hidden="true">&rarr;</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="counter band band-base" id="counter" data-section="counter">
+    <svg class="crumbs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="crumb-pattern" width="56" height="56" patternUnits="userSpaceOnUse">
+          <circle cx="8" cy="10" r="2.5"></circle>
+          <circle cx="32" cy="6" r="1.5"></circle>
+          <ellipse cx="44" cy="30" rx="3.5" ry="2.2"></ellipse>
+          <circle cx="16" cy="38" r="1.8"></circle>
+          <circle cx="28" cy="24" r="1.2"></circle>
+          <circle cx="50" cy="50" r="2"></circle>
+          <circle cx="6" cy="52" r="1.2"></circle>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#crumb-pattern)"></rect>
+    </svg>
+    <div class="wrap">
+      <h2 class="section-title">At the counter</h2>
+      <p class="counter-lead">The counter stocks day-of breads, a rotating cake, and a standing list of pantry goods.</p>
+      <div class="counter-cols">
+        <div class="counter-col reveal" style="--i:0"><h3>Day-of breads</h3></div>
+        <div class="counter-col reveal" style="--i:1"><h3>A rotating cake</h3></div>
+        <div class="counter-col reveal" style="--i:2"><h3>A standing list of pantry goods</h3></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wholesale band band-dark" id="wholesale" data-section="wholesale">
+    <div class="wrap wholesale-grid">
+      <div>
+        <h2 class="section-title">For offices and cafes</h2>
+        <p class="wholesale-copy">Wholesale orders for offices and cafes close at two in the afternoon for next-day delivery.</p>
+      </div>
+      <p class="cutoff reveal" aria-label="2:00">2:00</p>
+    </div>
+  </section>
+
+  <section class="first-batch band band-card" id="first-batch" data-section="first-batch">
+    <div class="wrap">
+      <p>Our ovens run from five in the morning so the first batch lands before the doors open.</p>
+    </div>
+  </section>
+
+  <section class="find-us band band-elevated" id="find-us" data-section="find-us">
+    <div class="wrap">
+      <h2 class="section-title">Find us on Mill Street beside the library, open seven days until the bread sells out.</h2>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer band band-card" data-section="footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <img src="assets/logo.svg" alt="Sunrise Bakehouse" width="120" height="40">
+    </div>
+    <ul class="footer-links">
+      <li><a href="#counter">At the counter</a></li>
+      <li><a href="#wholesale">For offices and cafes</a></li>
+      <li><a href="#find-us">Find us</a></li>
+    </ul>
+  </div>
+</footer>
+
+<a class="pill" id="order-pill" href="#find-us">Order online</a>
+
+<script>
+(function () {
+  var toggle = document.querySelector('.nav-toggle');
+  var nav = document.getElementById('site-nav');
+  toggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  nav.addEventListener('click', function (event) {
+    if (event.target.closest('a')) {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  var pill = document.getElementById('order-pill');
+  var footer = document.querySelector('footer[data-section="footer"]');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      pill.classList.toggle('is-hidden', entries[0].isIntersecting);
+    }).observe(footer);
+
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+      var reveal = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            reveal.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      document.querySelectorAll('.reveal').forEach(function (el) { reveal.observe(el); });
+      document.documentElement.classList.add('reveal-ready');
+    }
+  }
+})();
+</script>
+</body>
+</html>

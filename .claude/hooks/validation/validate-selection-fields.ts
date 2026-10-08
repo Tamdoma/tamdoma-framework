@@ -4,7 +4,8 @@
  * Refuses an agent Write or Edit to an existing orchestrator/state.md that
  * changes any selection-record frontmatter key:
  *
- *   selected_artifact_path, selected_artifact_hash, selection_log
+ *   selected_artifact_path, selected_artifact_hash, selection_log,
+ *   retired_designs
  *
  * Those fields move only through the checked writer
  * .claude/workflow/scripts/select-mockup.ts. Every other frontmatter field
@@ -28,7 +29,8 @@ interface SelectionGuardResult {
 const SELECTION_FIELD_KEYS = [
   'selected_artifact_path',
   'selected_artifact_hash',
-  'selection_log'
+  'selection_log',
+  'retired_designs'
 ] as const;
 
 function canonical(value: unknown): string | undefined {

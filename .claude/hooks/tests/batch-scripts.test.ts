@@ -98,6 +98,7 @@ units:
 `;
 writeFixture('manifest.yaml', MANIFEST);
 writeFixture('manifest-sync.yaml', MANIFEST);
+writeFixture('manifest-path-blueprint.yaml', MANIFEST.replace('blueprint: test-blueprint', 'blueprint: .claude/workspaces/website/blueprints/local-business-website.md'));
 writeFixture('manifest-subject.yaml', MANIFEST.replace('units:', `subject_identity:
 - name: astro
   resolution: installed
@@ -249,6 +250,20 @@ test('create emits one VALID handoff per non-empty batch', () => {
     const v = validateHandoff(path.join(handoffDir, f));
     expect(v.code === 0 && v.stdout.trim() === 'VALID', `${f} not VALID: ${v.stdout} ${v.stderr}`).toBe(true);
   }
+});
+
+test('create normalizes a manifest blueprint path to the qualified handoff name', () => {
+  const dir = path.join(fixtureRoot, 'handoffs-path-blueprint');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-path-blueprint.yaml')),
+    rel(path.join(fixtureRoot, 'assignments.yaml')),
+    rel(dir),
+    'pathpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code === 0, `batch script exited ${r.code}: ${r.stderr}`).toBe(true);
+  const b1 = JSON.parse(fs.readFileSync(path.join(dir, 'pathpfx-r1-b1.json'), 'utf8'));
+  expect(b1.blueprint === 'website/local-business-website', `blueprint normalized: ${JSON.stringify(b1.blueprint)}`).toBe(true);
 });
 
 test('create fails on an unknown batch worker naming the skill', () => {

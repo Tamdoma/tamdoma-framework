@@ -1,0 +1,7 @@
+{
+  "blueprint": "local-business-website",
+  "output_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+  "units_per_batch": 1,
+  "gate_handoff_id": "mini-blueprint-review",
+  "repairs": []
+}

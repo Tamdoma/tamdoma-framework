@@ -20,6 +20,8 @@ import {
   applyPendingCheckpointToStateContent,
   armManualCheckpointGate,
   deleteBlueprintPhaseRecords,
+  signalOriginRetired,
+  terminationBlocking,
   withProgression
 } from '../../hooks/infrastructure/hook-state';
 import type {
@@ -30,6 +32,7 @@ import type {
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
+import { readRetiredPathSet } from '../../skills/_shared/scripts/active-set';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -343,16 +346,19 @@ function checkGateRule(
 }
 
 // Pending-signal refusals for the closing categories (criterion 5), each named.
-function pendingRefusals(state: HookStateData, from: string): string[] {
+export function pendingRefusals(state: HookStateData, from: string): string[] {
   const names: string[] = [];
-  if (state.pending_halt) {
+  const retired = readRetiredPathSet({});
+  names.push(...terminationBlocking(state, retired));
+  if (state.pending_halt && !signalOriginRetired(state.pending_halt.origin, retired)) {
     names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason})`);
   }
-  if (state.pending_verification_gate && state.pending_verification_gate.phase === from) {
+  if (state.pending_verification_gate && state.pending_verification_gate.phase === from
+    && !signalOriginRetired(state.pending_verification_gate.origin, retired)) {
     names.push(`pending_verification_gate ${state.pending_verification_gate.gateId} for phase ${from}`);
   }
   for (const [key, failure] of Object.entries(state.effort_failures ?? {})) {
-    if (failure.phase === from) {
+    if (failure.phase === from && !signalOriginRetired(failure.origin, retired)) {
       names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from}`);
     }
   }
@@ -361,7 +367,7 @@ function pendingRefusals(state: HookStateData, from: string): string[] {
       continue;
     }
     const phase = handoffPhase(deferred.handoff_path);
-    if (phase !== null && phase.phase === from) {
+    if (phase !== null && phase.phase === from && !signalOriginRetired(deferred.origin, retired)) {
       names.push(`deferred_progressions ${key} for phase ${from}`);
     }
   }

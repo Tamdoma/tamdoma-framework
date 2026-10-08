@@ -48,6 +48,15 @@ export interface HandoffFields {
   subject_identity?: unknown;
 }
 
+// Handoff blueprint is a name (handoff-schema), but plan manifests record the
+// repo path and batch-lane copies it across. Normalize the path form to the
+// qualified package/name so phase resolution, which only understands names,
+// accepts batch handoffs; names pass through verbatim.
+export const normalizeHandoffBlueprint = (raw: string): string => {
+  const match = /^\/?\.claude\/workspaces\/([^/]+)\/blueprints\/([^/]+)\.md$/.exec(raw.trim());
+  return match ? `${match[1]}/${match[2]}` : raw;
+};
+
 // The one constructor for the handoff object emitHandoffs serializes. Returns
 // the emitted id and log path so callers keep their collision and lane checks.
 export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: Unit[] }): {
@@ -64,7 +73,7 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
     mode: 'blueprint',
     skill: f.skill,
     objective: f.objective,
-    blueprint: f.blueprint,
+    blueprint: normalizeHandoffBlueprint(f.blueprint),
     phase: f.phase,
     inputs: {
       batch_id: bidJson,

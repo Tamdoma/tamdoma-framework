@@ -27,6 +27,7 @@ import { resolveHandoffPhaseDetailed } from '../infrastructure/handoff-route';
 import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult } from '../infrastructure/phase-actor';
 import {
+  buildSignalOrigin,
   claimDispatch,
   clearEffortFailure,
   clearPendingLogRead,
@@ -45,9 +46,10 @@ import {
   setPendingLogReadUnlessAcknowledged,
   setPendingVerificationGate,
   shouldEmitNotice,
+  signalOriginRetired,
   takeDeferredProgressionsForRerun
 } from '../infrastructure/hook-state';
-import type { EffortFailure, SkillDispatch } from '../infrastructure/hook-state';
+import type { EffortFailure, SignalOrigin, SkillDispatch } from '../infrastructure/hook-state';
 import {
   appendEvidence,
   buildForkEvidence,
@@ -75,6 +77,43 @@ import type { ParsedHandoff } from '../types';
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as {
   evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
 };
+
+// Untyped require: active-set sits under skills/_shared/scripts, outside the
+// hooks tsconfig's checked set (same precedent as unit-outcomes above).
+const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
+  readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
+};
+
+// Signal origin for this completion's writers, resolved once from the
+// completing dispatch. The isRetired callback reads the retired set fresh
+// inside each state mutation so a concurrent selection lands on one side.
+export interface SignalOriginContext {
+  origin: SignalOrigin | null;
+  isRetired?: () => boolean;
+}
+
+function signalOriginContext(dispatch: SkillDispatch | null, handoff: ParsedHandoff | null, argsPath: string): SignalOriginContext {
+  const origin = buildSignalOrigin(dispatch, handoff, argsPath);
+  return origin === null
+    ? { origin: null }
+    : { origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) };
+}
+
+// Scoped origin for the verification-gate cluster: runVerificationGates and
+// its failGate sites run synchronously inside one completion, so a scoped
+// value avoids threading one parameter through a dozen binding-error sites
+// (which keep blocking as unknown-origin when no scope is set).
+let scopedSignalOrigin: SignalOriginContext | null = null;
+
+function withSignalOrigin<T>(ctx: SignalOriginContext, fn: () => T): T {
+  const previous = scopedSignalOrigin;
+  scopedSignalOrigin = ctx;
+  try {
+    return fn();
+  } finally {
+    scopedSignalOrigin = previous;
+  }
+}
 
 export interface CompleteDispatchContext {
   skillName: string;
@@ -110,10 +149,11 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   let { skillName, argsPath, handoff } = ctx;
   skillName = resolveDispatchIdentity(dispatch?.session_id ?? null, dispatch?.skill || skillName);
+  const originCtx = signalOriginContext(dispatch, handoff, argsPath);
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;
   const openedAt = dispatch?.opened_at ?? ctx.opened_at ?? null;
-  const effort = dispatch ? recordEffortEvidence(dispatch, ctx, skillName) : null;
+  const effort = dispatch ? recordEffortEvidence(dispatch, ctx, skillName, originCtx) : null;
 
   const skill = getSkillByName(skillName);
   const isHandoffSkill = skill?.argumentKind === 'handoff';
@@ -193,7 +233,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   }
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
   const verificationGatesFailed = logFailureEvidence === null && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
-    ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', openedAt)
+    ? withSignalOrigin(originCtx, () => runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', openedAt))
     : false;
   const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
@@ -204,7 +244,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   recordDispatchSkillFailure(dispatch, failureEvidence);
 
   if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
-    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at });
+    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at }, originCtx);
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
@@ -217,7 +257,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     }
   }
 
-  recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
+  recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName, originCtx);
 
   finalizeDispatchRecord(dispatch, logPath, skillName);
 }
@@ -323,7 +363,7 @@ function buildUnclassifiableRecord(
  * launch-time expected pin exists; pin-less dispatches still persist an
  * unverified record for observability.
  */
-function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchContext, skillName: string): EffortCompletionEvidence {
+function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchContext, skillName: string, originCtx: SignalOriginContext): EffortCompletionEvidence {
   const dispatchId = dispatch.session_id + ':' + (dispatch.tool_use_id ?? dispatch.window_key);
   const expected = dispatch.expected_pin ?? ctx.expectedPin ?? null;
   const input = ctx.effortEvidence;
@@ -359,7 +399,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
       handoff_path: handoffPath,
       status: record.status,
       record_id: record.record_id
-    });
+    }, originCtx);
   } else if (guarded && record.status === 'verified') {
     clearMatchingEffortFailures(dispatchId, dispatch.skill || skillName, phase, handoffPath);
     takeDeferredProgressionsForRerun(skillName, phase, handoffPath, dispatchId);
@@ -510,7 +550,7 @@ function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: Effe
   return { blueprint: resolution.blueprint, step: matchedPhase.name, index: matchedIdx + 1, total: resolution.phases.length };
 }
 
-function recordSkillHalt(toolOutput: string | undefined, skillName: string): void {
+function recordSkillHalt(toolOutput: string | undefined, skillName: string, originCtx?: SignalOriginContext): void {
   if (!toolOutput) {
     return;
   }
@@ -521,7 +561,9 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string): voi
   setPendingHalt({
     skill: analysis.halt.skill,
     missingInputs: analysis.halt.missingInputs,
-    reason: analysis.halt.reason
+    reason: analysis.halt.reason,
+    origin: originCtx?.origin ?? null,
+    isRetired: originCtx?.isRetired
   });
 }
 
@@ -687,7 +729,9 @@ function failGate(skillName: string, gateId: string, script: string, phase: stri
     gateId,
     script,
     phase,
-    output: output.slice(0, 2000)
+    output: output.slice(0, 2000),
+    origin: scopedSignalOrigin?.origin ?? null,
+    isRetired: scopedSignalOrigin?.isRetired
   });
   return true;
 }
@@ -714,7 +758,9 @@ function runVerificationGates(
         gateId: 'parse-error',
         script: gatesFile,
         phase: currentPhase,
-        output: `Failed to parse verification-gates.json: ${(parseError as Error).message}`
+        output: `Failed to parse verification-gates.json: ${(parseError as Error).message}`,
+        origin: scopedSignalOrigin?.origin ?? null,
+        isRetired: scopedSignalOrigin?.isRetired
       });
       emit('WARN', 'verification-gate-parse-error', `Could not parse ${gatesFile}`, { skill: skillName });
       return true;
@@ -1027,7 +1073,9 @@ function runVerificationGates(
       gateId: 'runner-error',
       script: 'verification-gates.json',
       phase: currentPhase,
-      output: `Verification gate runner error: ${(gateLoadError as Error).message}`
+      output: `Verification gate runner error: ${(gateLoadError as Error).message}`,
+      origin: scopedSignalOrigin?.origin ?? null,
+      isRetired: scopedSignalOrigin?.isRetired
     });
     emit(
       'WARN',

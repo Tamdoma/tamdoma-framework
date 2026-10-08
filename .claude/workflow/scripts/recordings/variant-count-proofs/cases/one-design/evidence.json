@@ -1,0 +1,169 @@
+{
+  "case": "one-design",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count",
+  "started_at": "2026-10-08T15:40:47.363Z",
+  "finished_at": "2026-10-08T15:49:11.471Z",
+  "wall_seconds": 504.108,
+  "model": "claude-sonnet-5-5",
+  "leaf_revision": "8073aa581fd8524b26adee1d57d353f77d0f9ccd",
+  "consumer_revision": "8073aa581fd8524b26adee1d57d353f77d0f9ccd",
+  "handoffs": {
+    "prepRel": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-prep.json",
+    "finalizeRel": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-finalize.json",
+    "coverageRel": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-coverage.json",
+    "reviewRel": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-review.json"
+  },
+  "plan": {
+    "assignments": "meta:\n  project: \"vcb\"\n  business_type: \"bakery\"\n  created: \"2026-10-08\"\n  total_variants: 1\n  count_source: explicit\n  landing: false\n\nclient_direction: \"The bakehouse is warm and unfussy. Keep the order-online CTA visible.\"\n\nhard_requirements:\n  - id: \"req-1\"\n    text: \"Keep the order-online CTA visible.\"\n\nindustry_frame:\n  summary: \"Bakery visitors expect a menu with categories, photos and prices, a clear way to order (online ordering or pre-order, local pickup counts as a conversion; custom cakes often need a request form), and hours, address, phone and map that are easy to find. Trust comes from reviews, a real story about the people and baking, and visible contact details, placed where visitors hesitate (near the order button and the hours block). The homepage should push one main action, usually order online, and keep it visible while scrolling. Typical order: hero with one button, featured products, ordering section, visit and contact details, story and social proof. Tone is warm and inviting. Layout types that do not fit: agency or portfolio-style experimental layouts that hide the menu, hours or order action behind novelty. Sources are vendor and agency guides, so treat specifics as common practice.\"\n  sources:\n    - \"https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries\"\n    - \"https://www.godaddy.com/resources/ae/skills/how-to-make-a-bakery-website.md\"\n    - \"https://peakbeak.com/websites-for-bakeries/\"\n    - \"https://consultevo.com/hubspot-bakery-website-tips/\"\n    - \"https://omma.build/solutions/bakery-website\"\n\nvariants:\n  - id: variant-01\n    slug: \"dark-editorial\"\n    provenance: supplied\n    supplied_source:\n      path: \".spec/workspaces/vcb/context/design/vcb/supplied/brief.md\"\n      sha256: \"1a299ab81a721afe5e055eb2077def8536beee6d86c0bf5da5e757a7caa85a47\"\n    brief_path: \".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md\"\n    path: \"variant-01-dark-editorial.html\"\n    section_ids: [\"hero\", \"menu\", \"story\", \"contact\"]\n    requirement_ids: [\"req-1\"]\n",
+    "manifest": "blueprint: local-business-website\noutput_dir: /.spec/workspaces/vcb/deliverables/design/mockups/vcb/\nskill: design-create-mockup\nstatus: in_progress\nunits:\n  - unit_id: variant-01\n    unit_type: variant\n    path: variant-01-dark-editorial.html\n    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md\n    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml\n    content_files:\n      - .spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md\n    ia_path: null\n    asset_paths:\n      - .spec/workspaces/vcb/deliverables/design/mockups/vcb/assets/logo.svg\n    reference_path: null\n    status: pending\n",
+    "specs": {},
+    "supplied": "Operator-supplied brief, verbatim text: dark editorial homepage for the demo bakery.\nLead with a full-viewport typographic hero, then menu, then story, then contact.\nMonospace accents, wide letter-spaced labels, and a hard left rail are required.\nAvoid gradients entirely."
+  },
+  "batch_handoffs": [
+    "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-mockups-r1-b1.json"
+  ],
+  "artifacts": {
+    "variant-01-dark-editorial.html": {
+      "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-dark-editorial.html",
+      "sha256": "8117548211a873896b5f6929a38454dcf895925019d63e93bbf0468a673e5adc"
+    }
+  },
+  "staged_assets": [
+    "logo.svg"
+  ],
+  "review_summary": "{\n  \"schema\": \"variant-review-summary-v1\",\n  \"accepted\": true,\n  \"variants\": [\n    {\n      \"id\": \"variant-01\",\n      \"file\": \"variant-01-dark-editorial.html\",\n      \"files\": [\n        {\n          \"path\": \"variant-01-dark-editorial.html\",\n          \"sha256\": \"8117548211a873896b5f6929a38454dcf895925019d63e93bbf0468a673e5adc\"\n        },\n        {\n          \"path\": \"assets/logo.svg\",\n          \"sha256\": \"61ef7766dba2ae8d8519883973923e6bf852280171579098cd15c0fb8921111d\"\n        }\n      ],\n      \"p1\": \"pass\",\n      \"p2\": \"not_applicable\",\n      \"repair\": \"none\",\n      \"evidence\": \".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json\"\n    }\n  ],\n  \"recheck\": {\n    \"repaired\": null,\n    \"p1\": [],\n    \"p2\": []\n  }\n}\n",
+  "coverage": "---\nskill: test-verify\nresult: DONE\ncoverage: complete\ninventory: []\nlocal_plans:\n  - verify/mockup-content-coverage\n---\n\n# Mockup Content Coverage: one-design\n\n## Summary\n\nThe writer paragraphs for `vcb` all appear in the one planned mockup. Verdict is PASS.\n\n## Deliverables Reviewed\n\n- Writer content: `/.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md` (5 body paragraphs)\n- Mockup: `/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-dark-editorial.html`\n- Planned set: `_variant-assignments.yaml` declares `total_variants: 1`, and the deliverable directory holds exactly one variant HTML file.\n\n## Coverage Findings\n\nCommand: `bun run .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff /.spec/workspaces/vcb/orchestrator/handoffs/one-design-coverage.json`\n\nResult: `COVERAGE pass matched=5 missing=0 invented=6` (exit 0).\n\n- No writer paragraph is missing from `variant-01-dark-editorial.html`.\n- No unpaired mockup file and no malformed `mockup-skip` marker.\n- `invented=6` counts mockup-only text (labels, nav, CTA). It is not a FAIL condition for this subroutine.\n- Sanctions check (`verify/mockup-content-coverage`): no match. No findings to downgrade.\n\n## Final Verdict\n\nPASS. matched=5 missing=0 for `variant-01-dark-editorial.html`.\n\n## Coverage Basis\n\ncoverage_basis: scope=census; surface=every non-skipped writer paragraph; renditions=every paired mockup HTML file\n\nRepairs epilogue: not applicable. Phase `mockups-content-verify` is not a key in `ROUTE_KINDS`, so no `findings.json` or `repairs.json` was written.\n",
+  "sessions": [
+    {
+      "session_id": "896be766-4098-44cf-9bf5-d7b92ed38f7f",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/one-design-prep.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-create-mockup",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-prep.json",
+          "agent_id": "a13c13ece68647901"
+        }
+      ]
+    },
+    {
+      "session_id": "b9a6e595-b9ae-42a2-b172-e76275095f30",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-one-design-prep.md. Then invoke the Skill tool with skill \"design-variant-batch\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/one-design-mockups-r1-b1.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-variant-batch",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-mockups-r1-b1.json",
+          "agent_id": "a316d6a1c46cc3c93"
+        }
+      ]
+    },
+    {
+      "session_id": "e04e305b-55f4-43d4-a4e2-6395a61a9dae",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-one-design-prep.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-one-design-mockups-r1-b1.md. Then invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/one-design-finalize.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-create-mockup",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-finalize.json",
+          "agent_id": "a536daf67c4496700"
+        }
+      ]
+    },
+    {
+      "session_id": "a47740ae-3c4b-486e-b531-4042a5e1a35d",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-one-design-prep.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-one-design-mockups-r1-b1.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-one-design-finalize.md. Then invoke the Skill tool with skill \"test-verify\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/one-design-coverage.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "test-verify",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-coverage.json",
+          "agent_id": "a47ae1f85b6fa97ac"
+        }
+      ]
+    },
+    {
+      "session_id": "bdfd309c-36f7-4e27-bea9-a896b2a398ce",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-one-design-prep.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-one-design-mockups-r1-b1.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-one-design-finalize.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/testing/test-verify/2026-10-08-one-design-coverage.md. Then invoke the Skill tool with skill \"test-audit-design-impeccable\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/one-design-review.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "test-audit-design-impeccable",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-review.json",
+          "agent_id": "af468d332c3bedcba"
+        }
+      ]
+    }
+  ],
+  "child_models": [
+    "claude-sonnet-5-5"
+  ]
+}

@@ -17,9 +17,9 @@ inputs:
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
   one_of:
-    - mode: exactly_one
+    - mode: at_most_one
       keys: [reference_site_path, reference_url]
-      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
+      description: "At most one reference source; a reference is required only when the change depends on it"
 outputs:
   - key: affected_files
     type: array
@@ -36,3 +36,11 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Read `_principles/principles-design.md` before editing.
 - Preserve approved aesthetic direction, source content completeness, and component-library authority in page mode.
 - Verify any touched HTML still uses real project content and valid responsive structure.
+
+## Post-Edit Obligations
+
+After a successful edit the caller discharges these obligations before the change is accepted (the selection writer is fork-refused, so the orchestrator runs it):
+
+- If the edited artifact is a recorded selection's artifact, refresh `selected_artifact_hash` by running `bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<verbatim edit note>"`.
+- Rerun `test-verify/verify/mockup-content-coverage` on touched artifacts.
+- Rerun the rendered-variant review unless the refine-round exemption applies (`check-refine-freshness.ts` reports `review: 'none (refine round)'` for `final.html`).

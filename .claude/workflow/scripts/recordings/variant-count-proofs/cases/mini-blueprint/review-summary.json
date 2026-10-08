@@ -1,0 +1,65 @@
+{
+  "schema": "variant-review-summary-v1",
+  "accepted": true,
+  "variants": [
+    {
+      "id": "variant-01",
+      "file": "variant-01-first-batch.html",
+      "files": [
+        {
+          "path": "variant-01-first-batch.html",
+          "sha256": "3645edf80ba33978baab97b828379bd85876807774006fa59ca09467c0ccbf2f"
+        },
+        {
+          "path": "assets/logo.svg",
+          "sha256": "61ef7766dba2ae8d8519883973923e6bf852280171579098cd15c0fb8921111d"
+        }
+      ],
+      "p1": "pass",
+      "p2": "distinct",
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json"
+    },
+    {
+      "id": "variant-02",
+      "file": "variant-02-find-us-first.html",
+      "files": [
+        {
+          "path": "variant-02-find-us-first.html",
+          "sha256": "a3fe7a0f26135dc3ef16d41a7935d0e2387c8a06f53a83f95cd35141956a479a"
+        },
+        {
+          "path": "assets/logo.svg",
+          "sha256": "61ef7766dba2ae8d8519883973923e6bf852280171579098cd15c0fb8921111d"
+        }
+      ],
+      "p1": "pass",
+      "p2": "distinct",
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-02.json"
+    },
+    {
+      "id": "variant-03",
+      "file": "variant-03-counter-and-trade.html",
+      "files": [
+        {
+          "path": "variant-03-counter-and-trade.html",
+          "sha256": "c6514e9e9fcee7ba5960857a316f36d54b3740230662e825e366d2894be63b4d"
+        },
+        {
+          "path": "assets/logo.svg",
+          "sha256": "61ef7766dba2ae8d8519883973923e6bf852280171579098cd15c0fb8921111d"
+        }
+      ],
+      "p1": "pass",
+      "p2": "distinct",
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-03.json"
+    }
+  ],
+  "recheck": {
+    "repaired": null,
+    "p1": [],
+    "p2": []
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "handoff-v1",
+  "id": "mini-blueprint-prep",
+  "mode": "blueprint",
+  "skill": "design-create-mockup",
+  "blueprint": "local-business-website",
+  "phase": "mockups-prep",
+  "scope": "prep",
+  "route": "variant-planner",
+  "objective": "Plan the homepage variants for vcb (mini-blueprint walk).",
+  "inputs": {
+    "master_handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-prep.json",
+    "client_direction": "The bakehouse is warm and unfussy. Keep the order-online CTA visible.",
+    "pages": [
+      "homepage"
+    ],
+    "content_path": "/.spec/workspaces/vcb/deliverables/writing/pages/vcb/",
+    "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "design_system_path": "/.spec/workspaces/vcb/deliverables/design/systems/vcb/",
+    "brand_assets_path": "/.spec/workspaces/vcb/context/design/vcb/brand/"
+  },
+  "verified_inputs": [
+    "master_handoff_path",
+    "content_path",
+    "output_path",
+    "design_system_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "log_path": "/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

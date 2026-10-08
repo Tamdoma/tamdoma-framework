@@ -1,0 +1,39 @@
+meta:
+  project: "vcb"
+  business_type: "bakery"
+  created: "2026-10-08"
+  total_variants: 1
+  count_source: explicit
+  landing: false
+
+client_direction: "The bakehouse is warm and unfussy. Keep the order-online CTA visible."
+
+hard_requirements:
+  - id: "req-1"
+    text: "Keep the order-online CTA visible."
+
+industry_frame:
+  summary: "Bakery visitors want practical details up front: hours, location, a menu grouped by category with prices, and real product photos, visible without extra clicks. Ordering (pickup, pre-order, custom cake request) should be simple, with one clear primary action on the homepage. Trust comes from a personal story, real photos, reviews, and visible contact details. Tone is warm and approachable. Layout types that do not fit: agency or portfolio-style experimental layouts that bury hours, menu, or ordering. Source guidance comes from website builders and bakery-software vendors, so it is best practice rather than visitor research."
+  sources:
+    - "https://weblium.com/blog/10-best-bakery-websites-to-find-inspiration/"
+    - "https://www.restroworks.com/blog/how-to-make-a-bakery-website/"
+    - "https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries"
+    - "https://www.godaddy.com/resources/uk/web-pro/how-to-make-a-bakery-website.md"
+    - "https://consultevo.com/hubspot-bakery-website-tips/"
+
+conflicts:
+  - variant: variant-01
+    requirement: "req-1"
+    note: "The supplied brief says 'Strictly no call-to-action elements anywhere: no order buttons, no order links, no conversion prompts of any kind.' req-1 requires the order-online CTA to stay visible. The supplied text was not rewritten. The operator must resolve this before build."
+
+variants:
+  - id: variant-01
+    slug: "dark-editorial"
+    provenance: supplied
+    supplied_source:
+      path: ".spec/workspaces/vcb/context/design/vcb/supplied/conflict-brief.md"
+      sha256: "82e37a6155a6124a5b4c937c53acf3926d97fe6b7a9ddef80273bcd8793b802f"
+    brief_path: ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md"
+    path: "variant-01-dark-editorial.html"
+    section_ids: ["hero", "menu", "story", "contact"]
+    requirement_ids: ["req-1"]

@@ -1,0 +1,22 @@
+{
+  "$schema": "handoff-v1",
+  "id": "stop-proof-worker",
+  "mode": "direct",
+  "skill": "test-stop-worker",
+  "inputs": {},
+  "outputs": {
+    "log_path": ".spec/workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md",
+    "deliverable_dir": ".spec/workspaces/site/deliverables/design/mockups/demo"
+  },
+  "work": {
+    "items": [
+      {
+        "unit_id": "u-c",
+        "output_path": ".spec/workspaces/site/deliverables/design/mockups/demo/c.html"
+      }
+    ]
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

@@ -1,39 +1,9 @@
 import type { ParsedHandoff } from '../types';
 import { emit } from '../infrastructure/hook-logger';
-import { openDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { buildDeclaredOutputAuthority, openDeclaredOutputWindow } from '../infrastructure/hook-state';
 import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
 
-type DeclaredOutputHandoff = ParsedHandoff;
-
-interface DeclaredOutputAuthority {
-  handoff_path: string;
-  exact_paths: string[];
-  directory_roots: string[];
-  business_paths: string[];
-}
-
-function normalizeDirectoryRoot(filePath: string): string {
-  return normalizePath(filePath).replace(/\/+$/, '');
-}
-
-export function buildDeclaredOutputAuthority(
-  handoffPath: string,
-  handoff: DeclaredOutputHandoff
-): DeclaredOutputAuthority {
-  const exactPaths = [handoff.outputs.log_path]
-    .filter((value): value is string => typeof value === 'string')
-    .map(normalizePath);
-  const directoryRoots = typeof handoff.outputs.deliverable_dir === 'string'
-    ? [normalizeDirectoryRoot(handoff.outputs.deliverable_dir)]
-    : [];
-
-  return {
-    handoff_path: handoffPath,
-    exact_paths: exactPaths,
-    directory_roots: directoryRoots,
-    business_paths: (handoff.outputs.business_paths ?? []).map(normalizePath)
-  };
-}
+export { buildDeclaredOutputAuthority } from '../infrastructure/hook-state';
 
 export interface DispatchIdentityInput {
   sessionId: string | null;
@@ -43,7 +13,7 @@ export interface DispatchIdentityInput {
 
 export function openDeclaredOutputAuthority(
   handoffPath: string,
-  handoff: DeclaredOutputHandoff,
+  handoff: ParsedHandoff,
   identity?: DispatchIdentityInput
 ): void {
   try {

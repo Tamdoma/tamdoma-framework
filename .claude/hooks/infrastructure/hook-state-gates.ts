@@ -6,10 +6,11 @@
  */
 
 import * as gates from './gates';
-import { mutateHookStateStrict, readHookState } from './hook-state-core';
+import { appendRetiredSignal, mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   PendingHaltState,
-  ParallelOverrideState
+  ParallelOverrideState,
+  SignalOrigin
 } from './hook-state-core';
 
 export const PENDING_HALT_TTL_MS = gates.getTiming('pending_halt_ttl_ms');
@@ -21,17 +22,30 @@ export const PENDING_HALT_TTL_MS = gates.getTiming('pending_halt_ttl_ms');
 /**
  * Set pending halt state when skill returns HALT: MISSING_INPUT
  */
-export function setPendingHalt({ skill, missingInputs, reason }: {
+export function setPendingHalt({ skill, missingInputs, reason, origin, isRetired }: {
   skill: string;
   missingInputs: string[];
   reason: string;
+  origin?: SignalOrigin | null;
+  isRetired?: () => boolean;
 }): void {
   mutateHookStateStrict((state) => {
+    if (isRetired?.() === true) {
+      appendRetiredSignal(state, {
+        kind: 'halt',
+        skill,
+        reason,
+        origin: origin ?? null,
+        retired_at: new Date().toISOString()
+      });
+      return;
+    }
     state.pending_halt = {
       skill,
       missingInputs,
       reason,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      ...(origin ? { origin } : {})
     };
   });
 }

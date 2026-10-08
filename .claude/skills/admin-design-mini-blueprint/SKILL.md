@@ -136,10 +136,56 @@ Allowed phase keys:
 | `parallel-with` | no | Scheduling hint only. |
 | `checkpoint` | yes | `true` pauses on `checkpoint_gate`; `false` auto-advances after verification. |
 
+## Design Request Walk
+
+When the operator request is a mockup design build — one site, any variant count — plan this fixed five-phase walk instead of inventing phases. It mirrors the `website/local-business-website` blueprint's mockup phases.
+
+```yaml
+phases:
+  - name: variant-planner
+    skill: design-create-mockup
+    objective: "Plan the mockup variants: briefs, assignments, manifest, batch assignments."
+    route: variant-planner
+    inputs:
+      client_direction: "<operator direction>"
+      variant_count: "<operator's requested count; omit for the planner default>"
+      supplied_briefs: "<operator-supplied brief files; omit when none>"
+    checkpoint: false
+  - name: variant-batch
+    skill: design-variant-batch
+    objective: "Build every variant unit produced by the plan."
+    checkpoint: false
+  - name: variant-finalize
+    skill: design-create-mockup
+    objective: "Finalize built variants: status sync and shared artifacts."
+    route: variant-finalize
+    checkpoint: false
+  - name: content-verify
+    skill: test-verify
+    objective: "Verify mockup content coverage."
+    route: mockup-content
+    inputs:
+      phase_handoff_path: "<filled-by-orchestrator>"
+    checkpoint: false
+  - name: rendered-review
+    skill: test-audit-design-impeccable
+    objective: "Rendered functional and distinctness review of the built variants."
+    route: rendered-variants
+    inputs:
+      phase_handoff_path: "<filled-by-orchestrator>"
+    checkpoint: false
+```
+
+Walk rules:
+
+- `variant-batch` carries no `route` and no `work` hint: `design-variant-batch` is a `context: fork` worker with no `routes:` map, and the orchestrator expands batching per `/.claude/workflow/orchestrator/parallel.md` — one batch handoff per contiguous batch from the prep phase's `_batch-assignments.yaml`.
+- Every phase handoff the orchestrator writes for this walk carries `mode: blueprint` and `blueprint: <a real, existing blueprint name>` such as `website/local-business-website`. The recipe names the governing blueprint in the log's `## Handoff Notes`; prep (`batch-lane.ts`), rendered review (`rendered-variant-review`), and repair (`gate-repairs.ts`) refuse a null blueprint, so a null blueprint never runs and a fabricated blueprint name is never emitted.
+- Operator `variant_count` and `supplied_briefs` pass through the `variant-planner` phase's `inputs`. The handoff validator refuses a zero count, an unreadable or empty supplied brief, and more supplied briefs than the resolved count (explicit `variant_count`, else the planner default).
+
 ## Malformed Plan Handling
 
 If the plan cannot be expressed as one parseable `## Phase Plan` YAML block, return `HALT: PLAN_PARSE_FAILED` with the exact reason. Recovery is either a re-dispatch of this planner or an operator-edited inline YAML paste followed by explicit operator authorization.
 
 ## Output Convention
 
-For v1, `outputs.deliverable_path` and `outputs.log_path` both resolve to the same planner log path. The planner's deliverable is the log itself.
+The log path contract is `outputs.log_path`: the planner writes its log there, and the log is the deliverable. `outputs.deliverable_dir` is required on a handoff unless the target skill manifest declares `output-type: log` — this planner does, so its own handoff carries `log_path` alone. No other `outputs` key is legal; the removed single-path output field never appears in a handoff or in a phase `outputs:`.
