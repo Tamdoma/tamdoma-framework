@@ -76,7 +76,7 @@ function findingsOf(stdout: string, stderr: string): { verdict: string; directiv
 describe('directiveChain', () => {
   test('maps every evaluation kind to its CSP3 chain', () => {
     expect(directiveChain('script')).toEqual(['script-src-elem', 'script-src', 'default-src']);
-    expect(directiveChain('inline-script')).toEqual(['script-src-attr', 'script-src', 'default-src']);
+    expect(directiveChain('inline-script')).toEqual(['script-src-elem', 'script-src', 'default-src']);
     expect(directiveChain('stylesheet')).toEqual(['style-src-elem', 'style-src', 'default-src']);
     expect(directiveChain('inline-style')).toEqual(['style-src-attr', 'style-src', 'default-src']);
     expect(directiveChain('image')).toEqual(['img-src', 'default-src']);

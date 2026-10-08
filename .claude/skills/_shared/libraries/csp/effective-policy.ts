@@ -39,14 +39,15 @@ export interface PolicyFinding {
   detail: string;
 }
 
-// CSP3 fallback chains. Ponytail approximation: the brief maps inline-script
-// to the -attr chain and inline-style likewise, covering blocks and
-// attributes with one kind. CSP3 actually puts inline <script> blocks and
-// <style> elements on the -elem chains, so a policy granting inline only via
-// script-src-elem/style-src-elem reads as blocked here.
+// CSP3 fallback chains. The collector emits inline-script only for inline
+// <script> blocks (event-handler attributes are not collected), so it sits on
+// the -elem chain per CSP3. inline-style covers both style attributes and
+// <style> blocks, which CSP3 governs through style-src-attr and
+// style-src-elem respectively; the -attr chain is the conservative reading
+// (a policy granting inline styles only on -elem reads as blocked here).
 const DIRECTIVE_CHAINS: Readonly<Record<EvaluationKind, readonly string[]>> = {
   script: ['script-src-elem', 'script-src', 'default-src'],
-  'inline-script': ['script-src-attr', 'script-src', 'default-src'],
+  'inline-script': ['script-src-elem', 'script-src', 'default-src'],
   stylesheet: ['style-src-elem', 'style-src', 'default-src'],
   'inline-style': ['style-src-attr', 'style-src', 'default-src'],
   image: ['img-src', 'default-src'],
