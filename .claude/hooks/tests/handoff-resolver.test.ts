@@ -4,6 +4,7 @@ import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { spawnSync } from 'child_process';
 import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
+import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { afterAll, describe, test, expect } from 'bun:test';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
@@ -1192,6 +1193,175 @@ test('page-assembly overlay chosen variant equal to the selection record resolve
     expect(sources[0].path, 'Should use the recorded selected artifact').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
     expect(report.draft_handoff.inputs?.chosen_variant_path, 'Equal supplied path should round-trip into inputs').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
     expect(report.ambiguous_fields.length === 0, 'An equal supplied path must not produce ambiguity').toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+const refinePhase: ParsedPhase = {
+  name: 'mockups-refine',
+  skill: 'design-create-mockup',
+  checkpoint: false,
+  actor: null,
+  scope: null,
+  parallelizable: false,
+  parallel_with: null
+};
+
+const refineManifest: InputManifest = {
+  required: [{ key: 'chosen_variant_path', type: 'path', description: 'Chosen mockup variant' }]
+};
+
+test('mockups-refine overlay chosen variant differing from the selection record is refused as a conflict', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'design-create-mockup',
+      mode: 'blueprint',
+      phase: 'mockups-refine',
+      blueprintPhases: [refinePhase],
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: refineManifest,
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+      }
+    });
+    const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
+
+    expect(report.status, 'A differing overlay chosen variant must be refused, not resolved').toBe('AMBIGUOUS');
+    expect(conflict?.reason, 'Should report the selection conflict').toBe('chosen_variant_path_conflicts_with_selection');
+    expect(conflict?.candidates, 'Should name the recorded and supplied paths').toEqual([
+      '.temp/handoff-resolver-tests/variant-02-bold.html',
+      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+    ]);
+    expect(
+      report.draft_handoff.inputs?.chosen_variant_path,
+      'Draft handoff must not adopt the differing supplied path'
+    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+    expect(
+      report.orchestrator_next_steps.some((step) => step.field === 'chosen_variant_path'),
+      'Should ask the operator to resolve the conflict'
+    ).toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('mockups-refine overlay chosen variant equal to the selection record resolves', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'design-create-mockup',
+      mode: 'blueprint',
+      phase: 'mockups-refine',
+      blueprintPhases: [refinePhase],
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: refineManifest,
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+      }
+    });
+
+    expect(report.status, 'An overlay chosen variant equal to the recorded selection should resolve').toBe('RESOLVED');
+    expect(report.draft_handoff.inputs?.chosen_variant_path, 'Equal supplied path should round-trip into inputs').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+    expect(report.ambiguous_fields.length === 0, 'An equal supplied path must not produce ambiguity').toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('mockups-refine overlay final.html exempt from the selection conflict', () => {
+  writeVariantPair();
+  fs.writeFileSync(path.join(TEST_DIR, 'final.html'), '<html><body>final</body></html>', 'utf8');
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'design-create-mockup',
+      mode: 'blueprint',
+      phase: 'mockups-refine',
+      blueprintPhases: [refinePhase],
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: refineManifest,
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/final.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+      }
+    });
+    const conflict = report.ambiguous_fields.find((field) => field.reason === 'chosen_variant_path_conflicts_with_selection');
+
+    expect(report.status, 'Round-N final.html should resolve, not conflict with the round-1 selection').toBe('RESOLVED');
+    expect(conflict, 'final.html basename must not emit the selection conflict').toBe(undefined);
+    expect(report.draft_handoff.inputs?.chosen_variant_path, 'final.html should round-trip into inputs').toBe('/.temp/handoff-resolver-tests/final.html');
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('mockups-refine existing handoff chosen variant differing from the selection record is refused as a conflict', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'design-create-mockup',
+      mode: 'blueprint',
+      phase: 'mockups-refine',
+      blueprintPhases: [refinePhase],
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: refineManifest,
+      dependencyRegistry,
+      existingHandoff: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+        }
+      },
+      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
+    });
+    const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
+
+    expect(report.status, 'A differing existing-handoff chosen variant must be refused, not resolved').toBe('AMBIGUOUS');
+    expect(conflict?.reason, 'Should report the selection conflict').toBe('chosen_variant_path_conflicts_with_selection');
+    expect(conflict?.source, 'Should attribute the conflict to the existing handoff').toBe('existing_handoff');
+    expect(conflict?.candidates, 'Should name the recorded and supplied paths').toEqual([
+      '.temp/handoff-resolver-tests/variant-02-bold.html',
+      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+    ]);
+    expect(
+      report.draft_handoff.inputs?.chosen_variant_path,
+      'Conflicting existing-handoff input merged into the draft must be deleted'
+    ).toBe(undefined);
   } finally {
     restoreWorkspace();
     fs.rmSync(statePath, { force: true });

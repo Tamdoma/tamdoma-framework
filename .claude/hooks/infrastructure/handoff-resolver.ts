@@ -856,9 +856,50 @@ function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolution
   return false;
 }
 
+function suppliedChosenVariant(context: DraftResolutionContext): { value: unknown; source: ResolverSource } | undefined {
+  const candidates: Array<{ value: unknown; source: ResolverSource }> = [
+    { value: context.existing.inputs?.[CHOSEN_VARIANT_KEY], source: 'existing_handoff' },
+    { value: overlayInputValue(context.overlay, CHOSEN_VARIANT_KEY), source: 'user_overlay' },
+    { value: context.blueprintBindings[CHOSEN_VARIANT_KEY], source: 'blueprint_binding' },
+    { value: context.draftHandoff.inputs?.[CHOSEN_VARIANT_KEY], source: context.phaseInputKeys.has(CHOSEN_VARIANT_KEY) ? 'blueprint_phase' : 'existing_handoff' }
+  ];
+  return candidates.find((candidate) => hasValue(candidate.value));
+}
+
+function refuseConflictingChosenVariant(context: DraftResolutionContext, verificationRequired: boolean): boolean {
+  const supplied = suppliedChosenVariant(context);
+  if (!supplied || typeof supplied.value !== 'string' || supplied.value.trim() === '') {
+    return false;
+  }
+  const recordedPath = recordedSelectedArtifactPath();
+  if (recordedPath === undefined) {
+    return false;
+  }
+  if (repoRelative(supplied.value) === repoRelative(recordedPath) || path.basename(supplied.value) === 'final.html') {
+    return false;
+  }
+  if (context.draftHandoff.inputs) {
+    delete context.draftHandoff.inputs[CHOSEN_VARIANT_KEY];
+  }
+  context.ambiguousFields.push(makeField(CHOSEN_VARIANT_KEY, 'AMBIGUOUS', supplied.source, verificationRequired, {
+    reason: 'chosen_variant_path_conflicts_with_selection',
+    candidates: [recordedPath, supplied.value]
+  }));
+  addNextStep(context.nextSteps, {
+    type: 'ask_user',
+    field: CHOSEN_VARIANT_KEY,
+    candidates: [recordedPath, supplied.value],
+    message: 'Supplied chosen_variant_path ' + supplied.value + ' conflicts with the recorded selection ' + recordedPath + '; confirm the recorded selection or update it'
+  });
+  return true;
+}
+
 function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionContext): boolean {
   const verificationRequired = requiresVerification(entry);
   if (resolveExcludedOrSkipped(entry, context)) {
+    return true;
+  }
+  if (entry.key === CHOSEN_VARIANT_KEY && refuseConflictingChosenVariant(context, verificationRequired)) {
     return true;
   }
   const bound = context.boundProject;
