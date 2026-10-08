@@ -1,7 +1,7 @@
 ---
 name: schema-recommendation
 parent_skill: test-audit-technical-seo
-version: "1.0.2"
+version: "1.0.3"
 inputs:
   required:
   - key: scope
@@ -212,8 +212,8 @@ All template placeholders (e.g., `[Business Name]`, `[Service Name]`) are interp
         {
           "@type": "OpeningHoursSpecification",
           "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-          "opens": "[HH:MM]",
-          "closes": "[HH:MM]"
+          "opens": "[Opens]",
+          "closes": "[Closes]"
         }
       ],
       "sameAs": [
@@ -413,7 +413,7 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"local"`.
 - `producer_revision`: `schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses. Bracket tokens inside graphs keep their existing spelling (`[Home_URL]`, `[site-url]` → `home-url`/`site-url`; `[Business Name]` → `business-name`).
-- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
+- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields. Properties that take different values use different tokens: opening-hours `opens`/`closes` are `[Opens]`/`[Closes]`, never one shared token.
 - `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
 
 ## Validation

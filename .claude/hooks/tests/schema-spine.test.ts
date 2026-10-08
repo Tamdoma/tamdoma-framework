@@ -498,6 +498,31 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
       }
     }
   });
+
+  test('built HOME opening hours equal the supplied business hours', () => {
+    // F4: fidelity proves copying, not correct substitution. The parent facts
+    // carry the business hours from the capture Business Info seed
+    // (Mo-Fr 08:00-18:00); the built page must show those distinct values.
+    const project = buildSite();
+    const supplied = (readJson(path.join(FIXTURES, 'family', 'facts.json')) as {
+      tokens: Record<string, string>;
+    }).tokens;
+    expect(supplied.opens, 'fixture must supply distinct hours').not.toBe(supplied.closes);
+    const { blocks } = jsonLdBlocks(distHtml(project, '/'));
+    const bound = blocks.filter((b) =>
+      b['@context'] === 'https://schema.org' && Array.isArray(b['@graph']));
+    expect(bound.length).toBe(1);
+    const specs = collectObjects(bound[0]['@graph'], [])
+      .filter((o) => (Array.isArray(o['@type']) ? o['@type'] : [o['@type']])
+        .includes('OpeningHoursSpecification'))
+      .filter((o) => (Array.isArray(o.dayOfWeek) ? o.dayOfWeek : [o.dayOfWeek])
+        .includes('Monday'));
+    expect(specs.length, 'built HOME must carry a Monday hours spec').toBeGreaterThan(0);
+    for (const spec of specs) {
+      expect(spec.opens, 'built opens matches supplied business hours').toBe(supplied.opens);
+      expect(spec.closes, 'built closes matches supplied business hours').toBe(supplied.closes);
+    }
+  });
 });
 
 describe('stage 10: repair dispatch carries schema_facts', () => {

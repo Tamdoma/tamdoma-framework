@@ -2,7 +2,7 @@
 created: [YYYY-MM-DD]
 skill: test-audit-technical-seo
 mode: planning
-version: 2.2.0
+version: 2.2.1
 project: [Project Name]
 business_type: [PLB|SAB|B2B|B2C|D2C|marketplace]
 business_schema_type: [Specific Schema.org type]
@@ -63,8 +63,8 @@ Google processes structured data page-by-page; cross-page `@id` references are d
         {
           "@type": "OpeningHoursSpecification",
           "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-          "opens": "[HH:MM]",
-          "closes": "[HH:MM]"
+          "opens": "[Opens]",
+          "closes": "[Closes]"
         }
       ],
       "sameAs": [
@@ -413,7 +413,7 @@ This artifact ends with exactly one marked machine plan block, placed after the 
 }
 ```
 
-Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every route in the IA page inventory to a template name, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`).
+Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every route in the IA page inventory to a template name, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`). Properties that take different values use different tokens: opening-hours `opens` is `[Opens]` and `closes` is `[Closes]`, never one shared token.
 
 ---
 
