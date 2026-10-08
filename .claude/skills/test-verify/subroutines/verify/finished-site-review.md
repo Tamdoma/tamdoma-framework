@@ -72,11 +72,13 @@ For every route in `capture-manifest.json`, read both PNG widths and the measure
 |---|---|---|
 | `colors` | are the design system's declared surface/foreground pairs delivered on the rendered sections the design assigns them to? | rendered PNGs plus measured `section_surfaces` color pairs vs `design_system_path` declared pairs and `component_library_path` component internals |
 | `rhythm` | do section order and spacing hold on the rendered page after conditional sections drop out? | rendered PNGs plus `section_surfaces` order and bounds vs the page mockup or the approved composition |
-| `missing-action` | is an action the page purpose needs absent everywhere on the rendered route when the approved design shows it? | measured `action_inventory` vs the actions the mockup or composition declares, read against the page purpose |
+| `missing-action` | is an action needed for this page's purpose absent everywhere on the rendered route, including when the approved composition omitted it? | measured `action_inventory`, page purpose from the approved page spec and written content, and the mockup or composition's declared actions |
 | `shape-fit` | was written structure flattened into prose or forced into the wrong block (tables, price lists, galleries, feature rows)? | rendered PNGs and section structure vs the route's written data and the component library's blocks |
 | `status-page` | do generated thank-you, error, and 404 pages fit the project's layout and locale in look and wording? | rendered PNGs and copy vs the project layout, `design_system_path` tokens, and the page's locale |
 
 The checklist is open: sibling leaves append judgment names through their own branches. Record each under its added name.
+
+Judge needed actions from the page's purpose independently of declared-action preservation. A needed action omitted by the composition is a composition finding; an approved action lost during assembly is an assembly finding. Cite the approved purpose/content that makes the action necessary. Respect conditional and optional actions. Do not invent a universal closing CTA, action count, or sales action for policy/status pages.
 
 ## Step 3: Findings and site-review.json
 
@@ -87,6 +89,7 @@ Producer dispatch:
 | finding | producer |
 |---|---|
 | rendered page surface or assembly defect (`colors` on rendered classes, `rhythm` after conditional drop-out, `status-page` markup) | `dev-assemble-batch` |
+| approved action missing from the assembled page, or written structure preserved upstream but flattened during assembly | `dev-assemble-batch` |
 | `missing-action` where the page needs a section or action the composition never declares | `design-compose-batch` |
 | `shape-fit` where the writer flattened its own structure | `write-batch` |
 | anything not bindable to a producer artifact (a real component-library gap, operator judgment needed) | `operator` |
