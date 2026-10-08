@@ -1,6 +1,7 @@
 {
   "tokens": {
     "site-url": "https://spine.example.com",
+    "home-url": "https://spine.example.com",
     "city-slug": "harrison",
     "business-name": "Spine Plumbing Co",
     "business description": "Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.",
@@ -18,12 +19,13 @@
     "facebook-url": "https://facebook.com/spineplumbingco",
     "instagram-url": "https://instagram.com/spineplumbingco",
     "opens": "08:00",
-    "closes": "18:00"
+    "closes": "18:00",
+    "area-name": "Harrison"
   },
   "routes": {
-    "/": {},
-    "/services/drain-cleaning/": { "service-name": "Drain Cleaning" },
-    "/contact/": {},
-    "/thank-you/": {}
+    "/": { "page-name": "Home", "current-url": "https://spine.example.com/" },
+    "/services/drain-cleaning/": { "service-name": "Drain Cleaning", "page-name": "Drain Cleaning", "service-description": "Scheduled drain cleaning that clears blockages and restores full pipe flow.", "current-url": "https://spine.example.com/services/drain-cleaning/" },
+    "/contact/": { "page-name": "Contact", "current-url": "https://spine.example.com/contact/" },
+    "/thank-you/": { "page-name": "Thank You", "current-url": "https://spine.example.com/thank-you/" }
   }
 }

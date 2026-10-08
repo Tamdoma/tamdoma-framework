@@ -1,6 +1,6 @@
 {
   "pipeline": "schema-chain spine (10 stages)",
-  "note": "Recorded producer output -> shared reader -> injector -> batch-lane create -> recorded worker output -> real astro build -> published build record -> finalize Step 9 verifier -> repair dispatch. Producer national/ecommerce recordings replay through the reader stage only (plan D10); every other stage runs real code over committed artifacts. Pure replay: no network, no claude spawn, writes only under the repo .temp scratch and os.tmpdir.",
+  "note": "Recorded producer output -> shared reader -> injector -> batch-lane create -> recorded worker output -> real astro build -> published build record -> post-build schema-conformance gate -> repair dispatch. Producer national/ecommerce recordings replay through the reader stage only (plan D10); every other stage runs real code over committed artifacts. Pure replay: no network, no claude spawn, writes only under the repo .temp scratch and os.tmpdir.",
   "stages": [
     {
       "n": 1,
@@ -52,9 +52,9 @@
     },
     {
       "n": 9,
-      "name": "finalize Step 9 schema-conformance verification",
+      "name": "post-build schema-conformance gate",
       "mode": "real",
-      "provenance": "this test: the verbatim Step 9 invocation, verify-schema-conformance.js <project> --schema-recommendations-path <md> --dist-root <dist>, plus a negative matrix per plan D12"
+      "provenance": "this test: the verification-gates.json schema-conformance gate driven as configured (script + args resolved the way post-build-gate launches it) on the published dist, plus a negative matrix per plan D12"
     },
     {
       "n": 10,

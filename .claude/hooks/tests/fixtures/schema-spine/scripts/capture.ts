@@ -37,6 +37,11 @@ import {
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
 import { checkConsumerTrust } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
+import schemaPlan from '../../../../../skills/_shared/libraries/schema-plan/index.js';
+
+const { parseSchemaPlan } = schemaPlan as {
+  parseSchemaPlan(markdown: string): { plan?: unknown; error?: { code: string; message: string } };
+};
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const FIXTURE = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'schema-spine');
@@ -370,6 +375,7 @@ async function producerStage(def: ProducerStage): Promise<void> {
 
   const deliverableAbs = path.join(CONSUMER, deliverableRel.slice(1));
   const schemaMd = path.join(deliverableAbs, 'schema-recommendations.md');
+  let mdForCheck = fs.existsSync(schemaMd) ? fs.readFileSync(schemaMd, 'utf8') : '';
   if (!fs.existsSync(schemaMd)) {
     // The leaf subroutine docs name only the artifact file; if the run wrote it
     // elsewhere in the workspace, locate it as evidence rather than guessing.
@@ -386,9 +392,15 @@ async function producerStage(def: ProducerStage): Promise<void> {
     walk(wsDir);
     if (found.length !== 1) fail('producer wrote no unique schema-recommendations.md (found: ' + found.join(', ') + ')');
     copyFile(found[0], path.join(recDir, 'output', 'schema-recommendations.md'));
+    mdForCheck = fs.readFileSync(found[0], 'utf8');
   } else {
     copyFile(schemaMd, path.join(recDir, 'output', 'schema-recommendations.md'));
   }
+  // The recording is only valid if the emitted artifact parses under THIS
+  // worktree's reader; a stale-shape plan means the session saw another
+  // lane's docs (shared consumer rebuild) and the stage must be re-run.
+  const planCheck = parseSchemaPlan(mdForCheck);
+  if (planCheck.error) fail('recorded plan does not parse under this worktree reader: ' + planCheck.error.code + ' ' + planCheck.error.message);
   for (const extra of ['meta-mapping.md', 'content-cluster-map.md']) {
     const p = path.join(deliverableAbs, extra);
     if (fs.existsSync(p)) copyFile(p, path.join(recDir, 'output', extra));

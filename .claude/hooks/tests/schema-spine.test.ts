@@ -4,8 +4,9 @@
  * End-to-end spine replay for the schema chain: recorded real producer
  * artifacts -> shared reader -> injector + batch-lane create -> recorded real
  * dev-assemble-batch output -> real astro build -> published build record ->
- * the verbatim finalize Step 9 verifier on --dist-root -> repair dispatch.
- * Plus the plan D12 negative matrix.
+ * the configured schema-conformance gate (script + args resolved from
+ * dev-build-astro/verification-gates.json as post-build-gate runs it) ->
+ * repair dispatch. Plus the plan D12 negative matrix.
  *
  * - stages 1-3 replay committed 'claude -p' recordings of real
  *   test-audit-technical-seo planning runs (local is the spine plan; national
@@ -30,7 +31,7 @@ import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import schemaPlan from '../../skills/_shared/libraries/schema-plan/index.js';
 
 interface TemplateGraph {
-  '@type': string[];
+  graph: Record<string, unknown>[];
   ids: Record<string, string>;
   required_entities: string[];
   required_properties: Record<string, string[]>;
@@ -47,7 +48,7 @@ interface Plan {
 interface SchemaFacts {
   route: string;
   template: string;
-  graph: Record<string, unknown>;
+  graph: Record<string, unknown>[];
   token_values: Record<string, string>;
   required_relationships: { from: string; via: string; to: string }[];
 }
@@ -65,8 +66,7 @@ const SCRATCH = path.join(GIT_ROOT, '.temp', 'schema-spine-test');
 const INJECTOR = path.join(ROOT, 'skills', '_shared', 'scripts', 'inject-schema-facts.ts');
 const BATCH_LANE = path.join(ROOT, 'skills', '_shared', 'scripts', 'batch-lane.ts');
 const GATE_REPAIRS = path.join(ROOT, 'skills', '_shared', 'scripts', 'gate-repairs.ts');
-const VERIFIER = path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'verify-schema-conformance.js');
-const FINALIZE_MD = path.join(ROOT, 'skills', 'dev-build-astro', 'subroutines', 'finalize', 'page-assembly-finalize.md');
+const GATES_JSON = path.join(ROOT, 'skills', 'dev-build-astro', 'verification-gates.json');
 const LOG_DIR = '/.spec/development/logs/dev-assemble-batch';
 
 const PRODUCER_STAGES = ['producer-local', 'producer-national', 'producer-ecommerce'] as const;
@@ -243,11 +243,25 @@ function buildSite(): string {
   return project;
 }
 
-// The verbatim finalize Step 9 verifier invocation on a project dir.
-const verify = (project: string, mdPath: string): { status: number; stdout: string; stderr: string } =>
-  run(['node', VERIFIER, project,
-    '--schema-recommendations-path', mdPath,
-    '--dist-root', path.join(project, 'dist')], project);
+// The schema-conformance gate exactly as post-build-gate runs it: script and
+// args from dev-build-astro/verification-gates.json with handoff placeholders
+// resolved (skill-completion.ts resolveTemplateValue semantics — unknown
+// placeholders resolve to '' and drop out of argv) and the script launched
+// through process.execPath like the live gate runner.
+const schemaGate = (project: string, mdPath: string): { status: number; stdout: string; stderr: string } => {
+  const gates = (readJson(GATES_JSON) as { gates: { id: string; script: string; args: string[] }[] }).gates;
+  const gate = gates.find((g) => g.id === 'schema-conformance');
+  if (!gate) throw new Error('verification-gates.json has no schema-conformance gate');
+  const values: Record<string, string> = {
+    project_path: project,
+    schema_recommendations_path: mdPath,
+    dist_root: path.join(project, 'dist'),
+  };
+  const args = gate.args
+    .map((arg) => arg.replace(/\$\{(\w+)\}/g, (_m, key: string) => values[key] ?? ''))
+    .filter((arg) => arg !== '');
+  return run([process.execPath, path.join(ROOT, 'skills', 'dev-build-astro', gate.script), ...args], project);
+};
 
 // Clone a built project (dist intact, .build-* records preserved) for a
 // negative variant without rebuilding.
@@ -439,7 +453,7 @@ describe('stage 7: dev-assemble-batch recording', () => {
   });
 });
 
-describe('stages 8-9: real astro build, published record, live verifier', () => {
+describe('stages 8-9: real astro build, published record, post-build gate', () => {
   test('astro build emits every planned route plus the build records', () => {
     const project = buildSite();
     for (const route of PLANNED_ROUTES) {
@@ -454,27 +468,17 @@ describe('stages 8-9: real astro build, published record, live verifier', () => 
     expect(distHtml(buildSite(), '/thank-you/').toLowerCase()).toContain('name="robots" content="noindex"');
   });
 
-  test('finalize Step 9 verifier invocation passes on the built output', () => {
-    const r = verify(buildSite(), PLAN_MD);
-    expect(r.status, 'verifier stderr: ' + r.stderr).toBe(0);
+  test('the configured schema-conformance gate passes on the built output', () => {
+    const r = schemaGate(buildSite(), PLAN_MD);
+    expect(r.status, 'gate stderr: ' + r.stderr).toBe(0);
     expect(r.stdout).toContain('schema-conformance: ok');
-  });
-
-  test('finalize Step 9 documents the verifier and no src/pages grep', () => {
-    const md = fs.readFileSync(FINALIZE_MD, 'utf8');
-    const step9 = md.slice(md.indexOf('### Step 9'));
-    const step10 = step9.indexOf('Step 10');
-    const body = step9.slice(0, step10 === -1 ? undefined : step10);
-    expect(body).toContain('verify-schema-conformance.js');
-    expect(body).toContain('--dist-root');
-    expect(body).not.toContain('src/pages');
   });
 });
 
 describe('stage 10: repair dispatch carries schema_facts', () => {
   // Shared: a failing development-render-verify findings doc -> gate-repairs
   // emit -> batch-lane repair against the injected manifest under site-out.
-  function repairRun(dir: string, dropFactsFor: string | undefined, gateId: string, finding: string) {
+  function repairRun(dir: string, dropFactsFor: string | undefined, gateId: string, findings: string[]) {
     const outdir = path.join(dir, 'site');
     writeManifest(outdir, dropFactsFor);
     const gateDir = path.join(dir, 'gate');
@@ -492,7 +496,7 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
         unit_id: 'drain-cleaning',
         path: 'src/pages/services/drain-cleaning.astro',
         kind: 'failing_checks',
-        items: [finding],
+        items: findings,
       }],
     }, null, 2) + '\n');
     fs.writeFileSync(path.join(gateDir, 'log.md'), '# gate run\n\n## Summary\nChecked schema conformance.\n');
@@ -515,7 +519,7 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
   test('a failing planned route emits a repair handoff carrying that route facts', () => {
     const { repair, handoffDir } = repairRun(
       path.join(SCRATCH, 'repair'), undefined, 'spine-gate-1',
-      'SCHEMA_PLANNED_CONTENT_MISSING:/services/drain-cleaning/:#service->provider->#organization');
+      ['SCHEMA_PLANNED_CONTENT_MISSING:/services/drain-cleaning/:#service->provider->#organization']);
     expect(repair.status, 'batch-lane repair stderr: ' + repair.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBe(1);
@@ -531,30 +535,21 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
   test('a repair unit with SCHEMA findings and no manifest schema_facts is refused', () => {
     const { repair } = repairRun(
       path.join(SCRATCH, 'repair-missing-facts'), 'drain-cleaning', 'spine-gate-2',
-      'SCHEMA_MISSING_ENTITY:/services/drain-cleaning/:Service');
+      ['SCHEMA_MISSING_ENTITY:/services/drain-cleaning/:Service']);
     expect(repair.status).toBe(1);
     expect(repair.stderr).toContain('SCHEMA_FACTS_MISSING:drain-cleaning');
   });
-});
 
-describe('negative matrix (plan D12)', () => {
-  test('planned route removed from built output names SCHEMA_PLANNED_ROUTE_MISSING', () => {
-    const project = cloneProject('route-missing');
-    fs.rmSync(path.join(project, 'dist', 'contact'), { recursive: true, force: true });
-    const r = verify(project, PLAN_MD);
-    expect(r.status).toBe(1);
-    expect(r.stderr).toContain('SCHEMA_PLANNED_ROUTE_MISSING:/contact/');
-  });
-
-  test('a required relationship removed from a built page names route and edge', () => {
-    const project = cloneProject('relationship-missing');
+  // The live route: the schema-conformance gate fails on broken built output,
+  // its findings drive gate-repairs emit, and batch-lane repair hands the
+  // unit's schema_facts back to a worker.
+  test('a real gate failure on drain-cleaning feeds emit and repair with schema_facts', () => {
+    const project = cloneProject('gate-failure');
     const route = '/services/drain-cleaning/';
     const facts = schemaFacts()[route];
     const rel = facts.required_relationships.find((r) => r.via === 'provider')
       ?? facts.required_relationships[0];
-    // rel.from may be a logical id ('service'); resolve it through graph.ids.
-    const fromPattern = (facts.graph.ids as Record<string, string>)[rel.from] ?? rel.from;
-    const fromMatches = idMatcher(fromPattern);
+    const fromMatches = idMatcher(rel.from);
     let removed = false;
     const mutated = rewriteJsonLd(distHtml(project, route), (block) => {
       for (const obj of collectObjects(block, [])) {
@@ -566,7 +561,56 @@ describe('negative matrix (plan D12)', () => {
     });
     expect(removed, 'no built node carried ' + rel.from + '.' + rel.via).toBe(true);
     writeDistHtml(project, route, mutated);
-    const r = verify(project, PLAN_MD);
+
+    const gate = schemaGate(project, PLAN_MD);
+    expect(gate.status).toBe(1);
+    const emitted = gate.stderr.split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith('SCHEMA_') && !l.startsWith('SCHEMA_REVIEW:'));
+    expect(emitted.length, 'expected blocking SCHEMA_ findings: ' + gate.stderr).toBeGreaterThan(0);
+
+    const { repair, handoffDir } = repairRun(
+      path.join(SCRATCH, 'gate-failure-repair'), undefined, 'spine-gate-3', emitted);
+    expect(repair.status, 'batch-lane repair stderr: ' + repair.stderr).toBe(0);
+    const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBe(1);
+    const handoff = readJson(path.join(handoffDir, files[0])) as {
+      work: { items: { unit_id: string; schema_facts?: SchemaFacts }[] };
+    };
+    expect(handoff.work.items[0].unit_id).toBe('drain-cleaning');
+    expect(handoff.work.items[0].schema_facts?.route).toBe(route);
+  });
+});
+
+describe('negative matrix (plan D12)', () => {
+  test('planned route removed from built output names SCHEMA_PLANNED_ROUTE_MISSING', () => {
+    const project = cloneProject('route-missing');
+    fs.rmSync(path.join(project, 'dist', 'contact'), { recursive: true, force: true });
+    const r = schemaGate(project, PLAN_MD);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('SCHEMA_PLANNED_ROUTE_MISSING:/contact/');
+  });
+
+  test('a required relationship removed from a built page names route and edge', () => {
+    const project = cloneProject('relationship-missing');
+    const route = '/services/drain-cleaning/';
+    const facts = schemaFacts()[route];
+    const rel = facts.required_relationships.find((r) => r.via === 'provider')
+      ?? facts.required_relationships[0];
+    // rel.from is the resolved @id of the linking entity.
+    const fromMatches = idMatcher(rel.from);
+    let removed = false;
+    const mutated = rewriteJsonLd(distHtml(project, route), (block) => {
+      for (const obj of collectObjects(block, [])) {
+        if (typeof obj['@id'] === 'string' && fromMatches(obj['@id']) && rel.via in obj) {
+          delete obj[rel.via];
+          removed = true;
+        }
+      }
+    });
+    expect(removed, 'no built node carried ' + rel.from + '.' + rel.via).toBe(true);
+    writeDistHtml(project, route, mutated);
+    const r = schemaGate(project, PLAN_MD);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('SCHEMA_PLANNED_CONTENT_MISSING:' + route);
     expect(r.stderr).toContain(rel.via);
@@ -577,8 +621,10 @@ describe('negative matrix (plan D12)', () => {
     const route = '/thank-you/';
     expect(distHtml(project, route).toLowerCase()).toContain('noindex');
     // Remove the node defining one resolved non-organization @id.
-    const ids = (schemaFacts()[route].graph.ids ?? {}) as Record<string, string>;
-    const victim = Object.values(ids).find((p) => !p.includes('#organization')) ?? Object.values(ids)[0];
+    const ids = schemaFacts()[route].graph
+      .map((entity) => entity['@id'])
+      .filter((id): id is string => typeof id === 'string');
+    const victim = ids.find((p) => !p.includes('#organization')) ?? ids[0];
     let removed = false;
     const matches = idMatcher(victim);
     const mutated = rewriteJsonLd(distHtml(project, route), (block) => {
@@ -594,7 +640,7 @@ describe('negative matrix (plan D12)', () => {
     });
     expect(removed, 'no built node carried @id ' + victim).toBe(true);
     writeDistHtml(project, route, mutated);
-    const r = verify(project, PLAN_MD);
+    const r = schemaGate(project, PLAN_MD);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain(route);
   });
@@ -603,7 +649,7 @@ describe('negative matrix (plan D12)', () => {
     const stripped = fs.readFileSync(PLAN_MD, 'utf8').replace(/<!--\s*schema-plan:v1\s*-->[\s\S]*$/, '');
     const noMarker = path.join(SCRATCH, 'no-marker.md');
     fs.writeFileSync(noMarker, stripped);
-    const r = verify(buildSite(), noMarker);
+    const r = schemaGate(buildSite(), noMarker);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('SCHEMA_PLAN_MISSING');
   });
@@ -616,7 +662,7 @@ describe('negative matrix (plan D12)', () => {
     expect(blocks.length).toBeGreaterThan(0);
     const dup = html.slice(spans[0][0], spans[0][1]);
     writeDistHtml(project, route, html.slice(0, spans[0][1]) + dup + html.slice(spans[0][1]));
-    const r = verify(project, PLAN_MD);
+    const r = schemaGate(project, PLAN_MD);
     expect(r.status, 'verifier stderr: ' + r.stderr).toBe(0);
     expect(r.stderr).toContain('SCHEMA_REVIEW:DOUBLE_JSONLD:' + route);
   });
