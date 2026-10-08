@@ -50,15 +50,15 @@ routes:
   default:
     - prep/voc-research-synthesis
     - prep/awareness-stage-classifier
-    - prep/trust-signal-planner
     - prep/section-sequence-planner
+    - prep/trust-signal-planner
     - sections/hero
     - sections/benefits
   prep:
     - prep/voc-research-synthesis
     - prep/awareness-stage-classifier
-    - prep/trust-signal-planner
     - prep/section-sequence-planner
+    - prep/trust-signal-planner
   execution:
     - sections/hero
     - sections/benefits
@@ -182,6 +182,15 @@ If `voc_data` provided:
 If `voc_data` NOT provided:
 - Use offer description and target audience to infer likely pain points
 - Flag in output that copy should be validated with real VOC data
+
+### Step 3: Copy Prep
+
+Routes prep and default run all four prep subroutines, in this order, each writing its file under `prep/`:
+
+1. `prep/voc-research-synthesis` writes `voc-synthesis.md`.
+2. `prep/awareness-stage-classifier` writes `awareness-and-offer-mode.md`.
+3. `prep/section-sequence-planner` writes `section-sequence.md`.
+4. `prep/trust-signal-planner` reads `section-sequence.md` and writes `trust-signal-plan.md`.
 
 ### Step 4: Write Section Copy
 
