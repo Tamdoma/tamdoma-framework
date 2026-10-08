@@ -11,11 +11,10 @@ Service page referencing an organization @id the page does not define.
   "tokens": ["site-url", "page-url"],
   "templates": {
     "SERVICE": {
-      "@type": ["Service"],
-      "ids": {"service": "[page-url]#service"},
-      "required_entities": ["Service"],
-      "required_properties": {},
-      "required_relationships": [{"from": "service", "via": "provider", "to": "[site-url]#organization"}]
+      "graph": [
+        {"@type": "Service", "@id": "[page-url]#service", "name": "Repair", "provider": {"@id": "[site-url]#organization"}},
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "Austin Pipe Co"}
+      ]
     }
   },
   "routes": {

@@ -41,12 +41,19 @@ const PLAN = {
   tokens: ['site-url', 'business-name', 'promo-text'],
   templates: {
     'local-page': {
-      '@type': ['LocalBusiness', 'WebPage'],
-      ids: { organization: '[site-url]#organization', webpage: '{site-url}#webpage' },
-      required_entities: ['LocalBusiness', 'WebPage'],
-      required_properties: { LocalBusiness: ['name', 'url'], WebPage: ['about', 'description: [promo-text]'] },
-      required_relationships: [
-        { from: '[site-url]#webpage', via: 'about', to: '[site-url]#organization' },
+      graph: [
+        {
+          '@type': 'LocalBusiness',
+          '@id': '[site-url]#organization',
+          name: '[business-name]',
+          url: '[site-url]',
+        },
+        {
+          '@type': 'WebPage',
+          '@id': '{site-url}#webpage',
+          about: { '@id': '[site-url]#organization' },
+          description: '[promo-text]',
+        },
       ],
     },
   },
@@ -72,11 +79,13 @@ test('resolves declared tokens from facts into every bound route graph', () => {
   const home = out['/'];
   expect(home.route).toBe('/');
   expect(home.template).toBe('local-page');
-  const graph = home.graph as Record<string, unknown>;
-  const ids = graph.ids as Record<string, string>;
-  expect(ids.organization).toBe('https://acme.test#organization');
+  const graph = home.graph as Record<string, unknown>[];
+  // graph is the template's entity array with token substitution applied
+  expect(graph[0]['@id']).toBe('https://acme.test#organization');
+  expect(graph[0].name).toBe('Acme Inc');
   // curly-brace spellings of the same declared token resolve too
-  expect(ids.webpage).toBe('https://acme.test#webpage');
+  expect(graph[1]['@id']).toBe('https://acme.test#webpage');
+  expect((graph[1].about as Record<string, unknown>)['@id']).toBe('https://acme.test#organization');
   // plan route tokens outrank global facts
   const tv = home.token_values as Record<string, string>;
   expect(tv['site-url']).toBe('https://acme.test');

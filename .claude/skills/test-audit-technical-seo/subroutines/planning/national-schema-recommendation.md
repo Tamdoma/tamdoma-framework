@@ -1,7 +1,7 @@
 ---
 name: national-schema-recommendation
 parent_skill: test-audit-technical-seo
-version: "1.0.1"
+version: "1.0.2"
 inputs:
   required:
   - key: scope
@@ -236,7 +236,7 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
   "scope": "national",
   "producer_revision": "national-schema-recommendation@<this file's frontmatter version>",
   "tokens": ["site-url", "business-name", "..."],
-  "templates": { "<NAME>": {"@type": ["..."], "ids": {"<logical>": "<@id pattern>"}, "required_entities": ["..."], "required_properties": {"<type>": ["<prop>"]}, "required_relationships": [{"from": "<@id>", "via": "<prop>", "to": "<@id>"}]} },
+  "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
   "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
 }
 ```
@@ -244,7 +244,7 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"national"`.
 - `producer_revision`: `national-schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses (`[Home_URL]`/`[site-url]` → `home-url`/`site-url`, `[business_name]` → `business-name`, `[Current_URL]` → `current-url`).
-- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, SOLUTION, INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT, SECONDARY-OTHER. Each entry restates the section 3 mapping and the section 4–5 graphs: `@type` values (e.g. SOLUTION → Product or SoftwareApplication per B2B/B2C), `ids` from the section 2 convention (`organization` → `[site-url]#organization`, `webpage`/`breadcrumb`/`product`/`article`/`faq` → the page's `#webpage`/`#breadcrumb`/… @id patterns; `website` → `[site-url]#website`, HOME only), `required_entities` (Organization on every page — full on HOME, compact elsewhere — plus the page type's primary schema and BreadcrumbList), `required_properties` per type, and `required_relationships` mirroring the examples (e.g. AboutPage `about → organization`, ContactPage `contactPoint → organization`). Add nothing the examples do not already require; conditional schema (FAQPage, SearchAction) stays required only when the page meets its documented condition.
+- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, SOLUTION, INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT, SECONDARY-OTHER. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim per the section 3 mapping — bracket tokens and the section 2 `@id` convention kept (`[site-url]#organization`, the page's `#webpage`/`#breadcrumb`/`#product`/`#article`/`#faq` patterns, `[site-url]#website` on HOME only), `@type` values as the examples resolve them (e.g. SOLUTION → Product or SoftwareApplication per B2B/B2C), Organization on every page (full on HOME, compact elsewhere) plus the page type's primary schema and BreadcrumbList. Conditional entities (FAQPage, SearchAction) appear in the graph only when the page meets the documented condition. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
 - `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `current-url`), set them under that route's `tokens`.
 
 ## Validation

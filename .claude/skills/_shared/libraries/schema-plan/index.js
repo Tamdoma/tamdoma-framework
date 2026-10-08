@@ -23,55 +23,103 @@ const isStringArray = (value) => Array.isArray(value) && value.every((entry) => 
 const isStringRecord = (value) =>
   isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string');
 
-function parseRelationships(value, field) {
-  if (!Array.isArray(value)) {
-    return fail(
-      'SCHEMA_PLAN_INVALID:' + field,
-      field + ' must be an array of { from, via, to } relationship objects'
-    );
-  }
-  const relationships = [];
-  for (const entry of value) {
-    if (!isRecord(entry) || typeof entry.from !== 'string' || typeof entry.via !== 'string' || typeof entry.to !== 'string') {
-      return fail(
-        'SCHEMA_PLAN_INVALID:' + field,
-        field + ' entries must be objects with string keys from, via, to'
-      );
-    }
-    relationships.push({ from: entry.from, via: entry.via, to: entry.to });
-  }
-  return { value: relationships };
+// A template's graph array is the authored form: the producer copies its own
+// example's entity array verbatim. ids, required_entities,
+// required_properties and required_relationships are derived here so the plan
+// carries one authority and no descriptor/graph drift is possible.
+function typeList(entity) {
+  if (typeof entity['@type'] === 'string') return [entity['@type']];
+  if (isStringArray(entity['@type']) && entity['@type'].length > 0) return entity['@type'];
+  return null;
 }
+
+const idKey = (id) => id.split('#').pop();
 
 function parseTemplate(name, value) {
   const field = 'templates.' + name;
   if (!isRecord(value)) {
     return fail('SCHEMA_PLAN_INVALID:' + field, field + ' must be an object');
   }
-  if (!isStringArray(value['@type'])) {
-    return fail('SCHEMA_PLAN_INVALID:' + field + '.@type', field + '.@type must be an array of schema.org type names');
+  for (const key of Object.keys(value)) {
+    if (key !== 'graph') {
+      return fail(
+        'SCHEMA_PLAN_INVALID:' + field,
+        field + ' carries only the graph key; ' + JSON.stringify(key) + ' is unknown (templates.<name> = { "graph": [<entity objects>] })'
+      );
+    }
   }
-  if (!isStringRecord(value.ids)) {
-    return fail('SCHEMA_PLAN_INVALID:' + field + '.ids', field + '.ids must be an object of logical id to @id pattern');
+  if (!Array.isArray(value.graph)) {
+    return fail('SCHEMA_PLAN_INVALID:' + field + '.graph', field + '.graph must be an array of entity objects');
   }
-  if (!isStringArray(value.required_entities)) {
-    return fail('SCHEMA_PLAN_INVALID:' + field + '.required_entities', field + '.required_entities must be an array of type names');
+  const graph = value.graph.map((entity) => {
+    if (!isRecord(entity)) {
+      return { error: field + '.graph entries must be objects carrying @type and @id' };
+    }
+    if (typeList(entity) === null) {
+      return { error: field + '.graph entries must carry @type as a string or array of schema.org type names' };
+    }
+    if (typeof entity['@id'] !== 'string') {
+      return { error: field + '.graph entries must carry @id as a string pattern' };
+    }
+    return { value: entity };
+  });
+  for (const entry of graph) {
+    if (entry.error) return fail('SCHEMA_PLAN_INVALID:' + field + '.graph', entry.error);
   }
-  if (!isRecord(value.required_properties) ||
-      !Object.values(value.required_properties).every(isStringArray)) {
-    return fail('SCHEMA_PLAN_INVALID:' + field + '.required_properties', field + '.required_properties must map type names to property name arrays');
+  const entities = graph.map((entry) => entry.value);
+
+  const ids = {};
+  for (const entity of entities) {
+    const key = idKey(entity['@id']);
+    if (key in ids && ids[key] !== entity['@id']) {
+      return fail(
+        'SCHEMA_PLAN_INVALID:' + field,
+        field + ' ids collide: ' + JSON.stringify(ids[key]) + ' and ' + JSON.stringify(entity['@id']) + ' share fragment ' + JSON.stringify(key)
+      );
+    }
+    ids[key] = entity['@id'];
   }
-  const relationships = parseRelationships(value.required_relationships, field + '.required_relationships');
-  if (relationships.error) return relationships;
+
+  const idPatterns = new Set(entities.map((entity) => entity['@id']));
+  const idLinks = (propValue, collect) => {
+    if (isRecord(propValue) && idPatterns.has(propValue['@id'])) collect(propValue['@id']);
+    if (Array.isArray(propValue)) {
+      for (const entry of propValue) {
+        if (isRecord(entry) && idPatterns.has(entry['@id'])) collect(entry['@id']);
+      }
+    }
+  };
+
+  const requiredEntities = [];
+  const requiredProperties = {};
+  const requiredRelationships = [];
+  for (const entity of entities) {
+    for (const type of typeList(entity)) {
+      if (!requiredEntities.includes(type)) requiredEntities.push(type);
+    }
+    for (const key of Object.keys(entity)) {
+      if (key === '@type' || key === '@id') continue;
+      for (const type of typeList(entity)) {
+        const props = requiredProperties[type] || (requiredProperties[type] = []);
+        if (!props.includes(key)) props.push(key);
+      }
+      const targets = [];
+      idLinks(entity[key], (to) => {
+        if (!targets.includes(to)) targets.push(to);
+      });
+      for (const to of targets) {
+        requiredRelationships.push({ from: entity['@id'], via: key, to });
+      }
+    }
+  }
+
   return {
     value: {
-      '@type': value['@type'].slice(),
-      ids: { ...value.ids },
-      required_entities: value.required_entities.slice(),
-      required_properties: Object.fromEntries(
-        Object.entries(value.required_properties).map(([type, props]) => [type, props.slice()])
-      ),
-      required_relationships: relationships.value,
+      ids,
+      required_entities: requiredEntities,
+      required_properties: requiredProperties,
+      required_relationships: requiredRelationships,
+      graph: JSON.parse(JSON.stringify(entities)),
     },
   };
 }

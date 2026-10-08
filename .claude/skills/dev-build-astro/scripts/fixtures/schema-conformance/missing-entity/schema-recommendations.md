@@ -11,14 +11,11 @@ Product page missing its required Offer entity.
   "tokens": ["site-url", "page-url"],
   "templates": {
     "PRODUCT": {
-      "@type": ["Product", "Offer", "WebPage"],
-      "ids": {
-        "product": "[page-url]#product",
-        "webpage": "[page-url]#webpage"
-      },
-      "required_entities": ["Product", "Offer"],
-      "required_properties": {},
-      "required_relationships": [{"from": "webpage", "via": "mainEntity", "to": "product"}]
+      "graph": [
+        {"@type": "Product", "@id": "[page-url]#product", "name": "Widget"},
+        {"@type": "Offer", "@id": "[page-url]#offer", "price": "19.00", "priceCurrency": "USD"},
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "mainEntity": {"@id": "[page-url]#product"}}
+      ]
     }
   },
   "routes": {

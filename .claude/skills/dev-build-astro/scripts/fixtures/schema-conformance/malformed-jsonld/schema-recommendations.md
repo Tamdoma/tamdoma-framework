@@ -11,11 +11,9 @@ Page carries unparseable JSON-LD.
   "tokens": ["site-url"],
   "templates": {
     "HOME": {
-      "@type": ["Organization"],
-      "ids": {},
-      "required_entities": ["Organization"],
-      "required_properties": {},
-      "required_relationships": []
+      "graph": [
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "National Brand"}
+      ]
     }
   },
   "routes": {

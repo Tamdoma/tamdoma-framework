@@ -1,7 +1,7 @@
 ---
 name: schema-recommendation
 parent_skill: test-audit-technical-seo
-version: "1.0.1"
+version: "1.0.2"
 inputs:
   required:
   - key: scope
@@ -405,7 +405,7 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
   "scope": "local",
   "producer_revision": "schema-recommendation@<this file's frontmatter version>",
   "tokens": ["site-url", "business-name", "..."],
-  "templates": { "<NAME>": {"@type": ["..."], "ids": {"<logical>": "<@id pattern>"}, "required_entities": ["..."], "required_properties": {"<type>": ["<prop>"]}, "required_relationships": [{"from": "<@id>", "via": "<prop>", "to": "<@id>"}]} },
+  "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
   "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
 }
 ```
@@ -413,7 +413,7 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"local"`.
 - `producer_revision`: `schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses. Bracket tokens inside graphs keep their existing spelling (`[Home_URL]`, `[site-url]` → `home-url`/`site-url`; `[Business Name]` → `business-name`).
-- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry restates the template's example graph: `@type` values, `ids` (`organization` → `[site-url]#organization`, `location` → `[site-url]/locations/[city-slug]#location`, `service` → the page's `#service` @id pattern, `webpage` → the page's `#webpage` @id pattern), `required_entities` (every logical id the graph must define), `required_properties` per type, and `required_relationships` mirroring the examples — SERVICE*/SERVICE-LOCATION: `service.provider → organization`; LOCATION: `location.parentOrganization → organization` and `webpage.mainEntity → location`; HOME/CUSTOM/SECONDARY-*: `webpage.mainEntity → organization`. Add nothing the examples do not already require.
+- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
 - `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
 
 ## Validation

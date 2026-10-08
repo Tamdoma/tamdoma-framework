@@ -11,31 +11,18 @@ National scope: Northstar SaaS.
   "tokens": ["site-url", "page-url"],
   "templates": {
     "HOME": {
-      "@type": ["Organization", "WebSite", "WebPage", "SearchAction"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "website": "[site-url]#website",
-        "webpage": "[site-url]#webpage"
-      },
-      "required_entities": ["Organization", "WebSite", "WebPage"],
-      "required_properties": {"Organization": ["name", "url"], "WebSite": ["url"]},
-      "required_relationships": [
-        {"from": "website", "via": "publisher", "to": "organization"},
-        {"from": "webpage", "via": "mainEntity", "to": "organization"}
+      "graph": [
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "Northstar SaaS", "url": "[site-url]"},
+        {"@type": "WebSite", "@id": "[site-url]#website", "url": "[site-url]", "publisher": {"@id": "[site-url]#organization"}, "potentialAction": {"@type": "SearchAction", "target": "[site-url]search?q={search_term_string}", "query-input": "required name=search_term_string"}},
+        {"@type": "WebPage", "@id": "[site-url]#webpage", "mainEntity": {"@id": "[site-url]#organization"}}
       ]
     },
     "SOLUTION": {
-      "@type": ["SoftwareApplication", "WebPage", "BreadcrumbList", "Organization", "ListItem"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "product": "[page-url]#product",
-        "webpage": "[page-url]#webpage"
-      },
-      "required_entities": ["SoftwareApplication", "WebPage", "BreadcrumbList"],
-      "required_properties": {"SoftwareApplication": ["name"]},
-      "required_relationships": [
-        {"from": "product", "via": "brand", "to": "organization"},
-        {"from": "webpage", "via": "mainEntity", "to": "product"}
+      "graph": [
+        {"@type": "SoftwareApplication", "@id": "[page-url]#product", "name": "Northstar Platform", "brand": {"@id": "[site-url]#organization"}},
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "mainEntity": {"@id": "[page-url]#product"}},
+        {"@type": "BreadcrumbList", "@id": "[page-url]#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]"}]},
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "Northstar SaaS"}
       ]
     }
   },

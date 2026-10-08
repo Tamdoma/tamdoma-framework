@@ -11,11 +11,9 @@ Page emits two ld+json blocks; packaging is review-only, content still checked.
   "tokens": ["site-url"],
   "templates": {
     "HOME": {
-      "@type": ["Organization"],
-      "ids": {"organization": "[site-url]#organization"},
-      "required_entities": ["Organization"],
-      "required_properties": {},
-      "required_relationships": []
+      "graph": [
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "National Brand"}
+      ]
     }
   },
   "routes": {

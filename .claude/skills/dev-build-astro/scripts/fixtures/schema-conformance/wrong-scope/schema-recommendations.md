@@ -11,11 +11,9 @@ National page emitting a local-scope business type under the plan's declared @id
   "tokens": ["site-url"],
   "templates": {
     "HOME": {
-      "@type": ["Organization", "WebSite"],
-      "ids": {"organization": "[site-url]#organization"},
-      "required_entities": ["Organization"],
-      "required_properties": {},
-      "required_relationships": []
+      "graph": [
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "Northstar SaaS"}
+      ]
     }
   },
   "routes": {

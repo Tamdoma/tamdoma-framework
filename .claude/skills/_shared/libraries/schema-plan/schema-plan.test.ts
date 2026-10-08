@@ -27,12 +27,9 @@ const VALID_PLAN = {
   tokens: ['site-url', 'business-name'],
   templates: {
     'local-page': {
-      '@type': ['LocalBusiness'],
-      ids: { business: '{site-url}#business' },
-      required_entities: ['LocalBusiness'],
-      required_properties: { LocalBusiness: ['name', 'url'] },
-      required_relationships: [
-        { from: '{site-url}#page', via: 'about', to: '{site-url}#business' },
+      graph: [
+        { '@type': 'LocalBusiness', '@id': '{site-url}#business', name: '{business-name}', url: '{site-url}' },
+        { '@type': 'WebPage', '@id': '{site-url}#page', about: { '@id': '{site-url}#business' } },
       ],
     },
   },
@@ -71,6 +68,25 @@ test('acceptance 1: returns the plan from the marked json block', () => {
   expect(result.plan?.producer_revision).toBe('r1');
   expect(result.plan?.tokens).toEqual(['site-url', 'business-name']);
   expect(Object.keys(result.plan?.templates ?? {})).toEqual(['local-page']);
+  const template = result.plan?.templates['local-page'] as {
+    graph: unknown[];
+    ids: Record<string, string>;
+    required_entities: string[];
+    required_properties: Record<string, string[]>;
+    required_relationships: { from: string; via: string; to: string }[];
+  };
+  // Descriptors derive from the graph entity array: id fragments -> @id
+  // patterns, unique entity @types, own keys minus @type/@id, and @id links.
+  expect(template.graph).toHaveLength(2);
+  expect(template.ids).toEqual({ business: '{site-url}#business', page: '{site-url}#page' });
+  expect(template.required_entities).toEqual(['LocalBusiness', 'WebPage']);
+  expect(template.required_properties).toEqual({
+    LocalBusiness: ['name', 'url'],
+    WebPage: ['about'],
+  });
+  expect(template.required_relationships).toEqual([
+    { from: '{site-url}#page', via: 'about', to: '{site-url}#business' },
+  ]);
   expect(result.plan?.routes['/']?.template).toBe('local-page');
   expect(result.plan?.routes['/']?.tokens['business-name']).toBe('Acme');
   expect(result.plan?.routes['/contact/']?.tokens).toEqual({});
@@ -133,20 +149,78 @@ test('acceptance 3e: missing required keys return SCHEMA_PLAN_INVALID:<field>', 
   }
 });
 
-test('malformed template fields return SCHEMA_PLAN_INVALID naming the field', () => {
+test('malformed template graph fields return SCHEMA_PLAN_INVALID naming the field', () => {
   const base = VALID_PLAN.templates['local-page'];
   const bad = [
-    { ...base, '@type': 'LocalBusiness' },
-    { ...base, ids: ['x'] },
-    { ...base, required_entities: 'LocalBusiness' },
-    { ...base, required_properties: { LocalBusiness: 'name' } },
-    { ...base, required_relationships: [{ from: 'a', via: 'about' }] },
+    { graph: 'x' },
+    { graph: [{}] },
+    { graph: [{ '@id': 'x' }] },
+    { graph: [{ '@type': 'WebPage' }] },
+    { graph: [{ '@type': 3, '@id': 'x' }] },
+    { graph: [{ '@type': [], '@id': 'x' }] },
+    { ...base, '@type': ['LocalBusiness'] },
+    { ...base, ids: {} },
+    { ...base, required_entities: [] },
+    { ...base, required_properties: {} },
+    { ...base, required_relationships: [] },
   ];
   for (const template of bad) {
     const plan = { ...VALID_PLAN, templates: { 'local-page': template } };
     const result = parseSchemaPlan(markedDoc(plan));
     expect(result.error?.code).toMatch(/^SCHEMA_PLAN_INVALID:/);
   }
+});
+
+test('template graph supports @type arrays and array-valued @id links', () => {
+  const plan = {
+    ...VALID_PLAN,
+    templates: {
+      'local-page': {
+        graph: [
+          { '@type': ['Organization', 'LocalBusiness'], '@id': '[site-url]#org', name: 'x' },
+          {
+            '@type': 'WebPage',
+            '@id': '[site-url]#page',
+            mainEntity: { '@id': '[site-url]#org' },
+            publisher: [{ '@id': '[site-url]#org' }, 'skip'],
+          },
+        ],
+      },
+    },
+  };
+  const result = parseSchemaPlan(markedDoc(plan));
+  expect(result.error).toBeUndefined();
+  const template = result.plan?.templates['local-page'] as {
+    required_entities: string[];
+    required_properties: Record<string, string[]>;
+    required_relationships: { from: string; via: string; to: string }[];
+  };
+  expect(template.required_entities).toEqual(['Organization', 'LocalBusiness', 'WebPage']);
+  expect(template.required_properties).toEqual({
+    Organization: ['name'],
+    LocalBusiness: ['name'],
+    WebPage: ['mainEntity', 'publisher'],
+  });
+  expect(template.required_relationships).toEqual([
+    { from: '[site-url]#page', via: 'mainEntity', to: '[site-url]#org' },
+    { from: '[site-url]#page', via: 'publisher', to: '[site-url]#org' },
+  ]);
+});
+
+test('two graph entities whose @id fragments collide return SCHEMA_PLAN_INVALID', () => {
+  const plan = {
+    ...VALID_PLAN,
+    templates: {
+      page: {
+        graph: [
+          { '@type': 'A', '@id': '[site-url]#thing' },
+          { '@type': 'B', '@id': 'https://other.example/#thing' },
+        ],
+      },
+    },
+  };
+  const result = parseSchemaPlan(markedDoc(plan));
+  expect(result.error?.code).toBe('SCHEMA_PLAN_INVALID:templates.page');
 });
 
 test('acceptance 4a: route template not declared in templates returns SCHEMA_PLAN_INVALID', () => {

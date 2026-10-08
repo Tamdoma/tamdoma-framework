@@ -11,37 +11,22 @@ Local scope: Austin Pipe Co.
   "tokens": ["site-url", "page-url", "location-slug"],
   "templates": {
     "HOME": {
-      "@type": ["Plumber", "WebPage", "BreadcrumbList", "ListItem"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "webpage": "[site-url]#webpage"
-      },
-      "required_entities": ["Plumber", "WebPage", "BreadcrumbList"],
-      "required_properties": {"Plumber": ["name", "url"]},
-      "required_relationships": [{"from": "webpage", "via": "mainEntity", "to": "organization"}]
+      "graph": [
+        {"@type": "Plumber", "@id": "[site-url]#organization", "name": "Austin Pipe Co", "url": "[site-url]"},
+        {"@type": "WebPage", "@id": "[site-url]#webpage", "url": "[site-url]", "mainEntity": {"@id": "[site-url]#organization"}},
+        {"@type": "BreadcrumbList", "@id": "[site-url]#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]"}]}
+      ]
     },
     "SERVICE": {
-      "@type": ["Plumber", "Service"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "service": "[page-url]#service"
-      },
-      "required_entities": ["Plumber", "Service"],
-      "required_properties": {"Service": ["name"]},
-      "required_relationships": [{"from": "service", "via": "provider", "to": "organization"}]
+      "graph": [
+        {"@type": "Plumber", "@id": "[site-url]#organization", "name": "Austin Pipe Co", "url": "[site-url]"},
+        {"@type": "Service", "@id": "[page-url]#service", "name": "Drain Cleaning", "provider": {"@id": "[site-url]#organization"}, "areaServed": {"@type": "City", "name": "Austin"}}
+      ]
     },
     "LOCATION": {
-      "@type": ["Plumber", "WebPage"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "location": "[site-url]locations/[location-slug]/#location",
-        "webpage": "[page-url]#webpage"
-      },
-      "required_entities": ["Plumber", "WebPage"],
-      "required_properties": {"Plumber": ["name"]},
-      "required_relationships": [
-        {"from": "location", "via": "parentOrganization", "to": "organization"},
-        {"from": "webpage", "via": "mainEntity", "to": "location"}
+      "graph": [
+        {"@type": "Plumber", "@id": "[site-url]locations/[location-slug]/#location", "name": "Austin Pipe Co - Austin", "parentOrganization": {"@type": "Plumber", "@id": "[site-url]#organization", "name": "Austin Pipe Co"}},
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "mainEntity": {"@id": "[site-url]locations/[location-slug]/#location"}}
       ]
     }
   },

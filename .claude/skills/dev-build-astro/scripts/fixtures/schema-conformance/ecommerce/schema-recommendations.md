@@ -11,38 +11,24 @@ Ecommerce scope: Widget Shop.
   "tokens": ["site-url", "page-url"],
   "templates": {
     "HOME": {
-      "@type": ["Organization", "WebSite"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "website": "[site-url]#website"
-      },
-      "required_entities": ["Organization", "WebSite"],
-      "required_properties": {"Organization": ["name", "url"], "WebSite": ["url"]},
-      "required_relationships": [{"from": "website", "via": "publisher", "to": "organization"}]
+      "graph": [
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "Widget Shop", "url": "[site-url]"},
+        {"@type": "WebSite", "@id": "[site-url]#website", "url": "[site-url]", "publisher": {"@id": "[site-url]#organization"}}
+      ]
     },
     "PRODUCT": {
-      "@type": ["Product", "Offer", "WebPage", "BreadcrumbList", "Brand", "AggregateRating", "ListItem"],
-      "ids": {
-        "product": "[page-url]#product",
-        "offer": "[page-url]#offer",
-        "webpage": "[page-url]#webpage"
-      },
-      "required_entities": ["Product", "Offer", "WebPage", "BreadcrumbList"],
-      "required_properties": {"Product": ["name"], "Offer": ["price", "priceCurrency"]},
-      "required_relationships": [
-        {"from": "product", "via": "offers", "to": "offer"},
-        {"from": "webpage", "via": "mainEntity", "to": "product"}
+      "graph": [
+        {"@type": "Product", "@id": "[page-url]#product", "name": "Widget", "description": "A sturdy widget.", "brand": {"@type": "Brand", "name": "Widget Shop"}, "offers": {"@type": "Offer", "@id": "[page-url]#offer", "url": "[page-url]", "price": "19.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock"}, "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "32"}},
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "mainEntity": {"@id": "[page-url]#product"}},
+        {"@type": "BreadcrumbList", "@id": "[page-url]#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]"}]}
       ]
     },
     "CATEGORY": {
-      "@type": ["ItemList", "CollectionPage", "BreadcrumbList", "ListItem"],
-      "ids": {
-        "itemlist": "[page-url]#itemlist",
-        "webpage": "[page-url]#webpage"
-      },
-      "required_entities": ["ItemList", "CollectionPage", "BreadcrumbList"],
-      "required_properties": {"ItemList": ["itemListElement"]},
-      "required_relationships": [{"from": "webpage", "via": "mainEntity", "to": "itemlist"}]
+      "graph": [
+        {"@type": "ItemList", "@id": "[page-url]#itemlist", "itemListElement": [{"@type": "ListItem", "position": 1, "url": "[site-url]products/widget/"}]},
+        {"@type": "CollectionPage", "@id": "[page-url]#webpage", "mainEntity": {"@id": "[page-url]#itemlist"}},
+        {"@type": "BreadcrumbList", "@id": "[page-url]#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]"}]}
+      ]
     }
   },
   "routes": {

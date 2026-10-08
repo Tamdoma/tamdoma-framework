@@ -11,15 +11,11 @@ Product page that dropped its required offers relationship.
   "tokens": ["site-url", "page-url"],
   "templates": {
     "PRODUCT": {
-      "@type": ["Product", "Offer", "WebPage"],
-      "ids": {
-        "product": "[page-url]#product",
-        "offer": "[page-url]#offer",
-        "webpage": "[page-url]#webpage"
-      },
-      "required_entities": ["Product", "Offer"],
-      "required_properties": {"Offer": ["price"]},
-      "required_relationships": [{"from": "product", "via": "offers", "to": "offer"}]
+      "graph": [
+        {"@type": "Product", "@id": "[page-url]#product", "name": "Widget", "offers": {"@id": "[page-url]#offer"}},
+        {"@type": "Offer", "@id": "[page-url]#offer", "price": "19.00", "priceCurrency": "USD"},
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "mainEntity": {"@id": "[page-url]#product"}}
+      ]
     }
   },
   "routes": {

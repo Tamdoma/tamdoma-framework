@@ -11,14 +11,10 @@ Page with a declared substitution token left unresolved in the built output.
   "tokens": ["site-url", "business-name"],
   "templates": {
     "HOME": {
-      "@type": ["Plumber", "WebPage"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "webpage": "[site-url]#webpage"
-      },
-      "required_entities": ["Plumber", "WebPage"],
-      "required_properties": {"Plumber": ["name"]},
-      "required_relationships": [{"from": "webpage", "via": "mainEntity", "to": "organization"}]
+      "graph": [
+        {"@type": "Plumber", "@id": "[site-url]#organization", "name": "[business-name]"},
+        {"@type": "WebPage", "@id": "[site-url]#webpage", "mainEntity": {"@id": "[site-url]#organization"}}
+      ]
     }
   },
   "routes": {

@@ -4,10 +4,11 @@
 // declared bracket tokens from a facts file, and prints one
 // { "<route>": schema_facts } map to stdout. schema_facts shape:
 // { route, template, graph, token_values, required_relationships } — graph is
-// the bound template graph with resolved values substituted into its strings
-// ([site-url] and {site-url} spellings both match the declared token site-url);
-// token_values records the resolved map; required_relationships copies the
-// bound template's relationships.
+// the bound template's entity array with resolved values substituted into its
+// strings ([site-url] and {site-url} spellings both match the declared token
+// site-url); the worker emits it as the page's @graph verbatim. token_values
+// records the resolved map; required_relationships carries the template's
+// derived relationships with the same substitution applied.
 //
 // Usage: bun inject-schema-facts.ts <schema-recommendations.md> <facts.json>
 // facts.json: { "tokens": { "<name>": "<value>" }, "routes": { "<route>": { "<name>": "<value>" } } }
@@ -108,13 +109,12 @@ const main = (): void => {
     };
     const resolved = new Map(Object.entries(tokenValues).map(([k, v]) => [canonical(k), v]));
     const template = plan.templates[binding.template];
-    const graph = substitute(template, resolved) as Json;
     out[route] = {
       route,
       template: binding.template,
-      graph,
+      graph: substitute(template.graph, resolved) as Json[],
       token_values: tokenValues,
-      required_relationships: graph.required_relationships,
+      required_relationships: substitute(template.required_relationships, resolved) as Json[],
     };
   }
   process.stdout.write(JSON.stringify(out, null, 2) + '\n');

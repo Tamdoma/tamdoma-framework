@@ -2,7 +2,7 @@
 created: [YYYY-MM-DD]
 skill: test-audit-technical-seo
 mode: planning
-version: 2.1.0
+version: 2.2.0
 project: [Project Name]
 business_type: [PLB|SAB|B2B|B2C|D2C|marketplace]
 business_schema_type: [Specific Schema.org type]
@@ -408,12 +408,12 @@ This artifact ends with exactly one marked machine plan block, placed after the 
   "scope": "local|national|ecommerce",
   "producer_revision": "<subroutine>@<version>",
   "tokens": ["site-url", "business-name", "..."],
-  "templates": { "<NAME>": {"@type": ["..."], "ids": {"<logical>": "<@id pattern>"}, "required_entities": ["..."], "required_properties": {"<type>": ["<prop>"]}, "required_relationships": [{"from": "<@id>", "via": "<prop>", "to": "<@id>"}]} },
+  "templates": { "<NAME>": {"graph": [{"@type": "...", "@id": "<@id pattern>", "...": "..."}]} },
   "routes": { "/route/": {"template": "<NAME>", "tokens": {"<name>": "<value>"}} }
 }
 ```
 
-Emit it per the producing subroutine's **Machine plan** spec: one `templates` entry per template type above (required entities, properties, and relationships mirror what those examples already show — no new schema rules), `routes` binding every route in the IA page inventory to a template name, and `tokens` listing the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`).
+Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every route in the IA page inventory to a template name, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`).
 
 ---
 
@@ -428,7 +428,7 @@ Full list: https://schema.org/LocalBusiness
 ## Implementation Notes
 
 1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`. Google processes pages independently and cannot resolve cross-page `@id` references.
-2. **Machine plan:** Fill the `## Machine Plan` block — it is the only machine-read region and the authoritative summary of template bindings for downstream tooling.
+2. **Machine plan:** Fill the `## Machine Plan` block — it is the only machine-read region; its `templates.<NAME>.graph` is the authoritative entity array downstream tooling emits for routes bound to that template.
 3. **Consistent @id:** The organization `@id` is always `[site-url]#organization` on every page (`[site-url]` = `[Home_URL]` = the homepage base URL). Never change the `@id` per page — this causes entity fragmentation.
 4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
 5. **Entity ordering:** Define the referenced entity (organization) first in the `@graph` array, then the referencing entity (Service, WebPage, etc.).

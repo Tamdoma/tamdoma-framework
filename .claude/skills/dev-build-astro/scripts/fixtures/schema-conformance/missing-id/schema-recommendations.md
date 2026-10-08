@@ -11,14 +11,10 @@ Plan declares an id the built page does not define.
   "tokens": ["site-url"],
   "templates": {
     "HOME": {
-      "@type": ["Organization"],
-      "ids": {
-        "organization": "[site-url]#organization",
-        "missing": "[site-url]#missing"
-      },
-      "required_entities": ["Organization"],
-      "required_properties": {},
-      "required_relationships": []
+      "graph": [
+        {"@type": "Organization", "@id": "[site-url]#organization", "name": "National Brand"},
+        {"@type": "Organization", "@id": "[site-url]#missing"}
+      ]
     }
   },
   "routes": {

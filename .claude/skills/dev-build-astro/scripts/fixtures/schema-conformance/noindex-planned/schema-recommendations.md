@@ -11,11 +11,9 @@ A noindex route the plan binds is still checked.
   "tokens": ["site-url", "page-url"],
   "templates": {
     "FUNCTIONAL": {
-      "@type": ["WebPage"],
-      "ids": {"webpage": "[page-url]#webpage"},
-      "required_entities": ["WebPage"],
-      "required_properties": {},
-      "required_relationships": []
+      "graph": [
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "url": "[page-url]"}
+      ]
     }
   },
   "routes": {

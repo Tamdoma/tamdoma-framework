@@ -78,13 +78,6 @@ function idMatcher(pattern) {
   return (id) => id === pattern;
 }
 
-function resolveRef(template, value, routeTokens) {
-  return resolveTokens(
-    Object.prototype.hasOwnProperty.call(template.ids, value) ? template.ids[value] : value,
-    routeTokens
-  );
-}
-
 function robotsContent(root) {
   const robotsNode = root.querySelectorAll('meta').find((node) => (
     (node.getAttribute('name') || '').toLowerCase() === 'robots'
@@ -209,8 +202,8 @@ function verifyPlannedContent(route, template, routeTokens, content) {
   }
 
   for (const relationship of template.required_relationships) {
-    const from = resolveRef(template, relationship.from, routeTokens);
-    const to = resolveRef(template, relationship.to, routeTokens);
+    const from = resolveTokens(relationship.from, routeTokens);
+    const to = resolveTokens(relationship.to, routeTokens);
     const fromMatches = idMatcher(from);
     const toMatches = idMatcher(to);
     const satisfied = idNodes
@@ -230,13 +223,14 @@ function verifyPlannedContent(route, template, routeTokens, content) {
   }
 
   // Wrong scope: an entity the plan names by id whose @type is not a type the
-  // bound template declares. The plan schema carries no forbiddenTypes; the
-  // bound template's declared types are the scope rule.
-  const allowedTypes = new Set([
-    ...template['@type'],
-    ...template.required_entities,
-    ...Object.keys(template.required_properties)
-  ]);
+  // bound template's graph declares. The plan schema carries no
+  // forbiddenTypes; the template's entity types are the scope rule.
+  const allowedTypes = new Set();
+  for (const entity of template.graph) {
+    for (const type of arrayFromType(entity['@type'])) {
+      allowedTypes.add(type);
+    }
+  }
   for (const resolved of Object.values(resolvedIds)) {
     if (resolved.includes('[')) continue; // unresolved pattern; SCHEMA_MISSING_ID covers it
     const matches = idMatcher(resolved);
