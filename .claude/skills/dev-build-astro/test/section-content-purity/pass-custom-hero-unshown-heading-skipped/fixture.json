@@ -1,5 +1,6 @@
 {
   "kind": "custom",
+  "component": "SectionHeroSmallH1.astro",
   "slug": "homepage",
   "expectStatus": "pass",
   "composition": {

@@ -317,6 +317,24 @@ function main() {
       && Object.prototype.hasOwnProperty.call(section, 'consumer');
   }
 
+  // Approved component source for hero carrier resolution: map entry joined
+  // to the map's directory (check-candidate-bindings precedent). Null when
+  // the map, entry, or file is missing; the purity check skips then.
+  function componentSourceFor(section) {
+    if (!componentMapResult.mapPath || !componentMapResult.components) return null;
+    const mapEntry = typeof section.component === 'string'
+      ? componentMapResult.components[section.component]
+      : null;
+    const rel = mapEntry && typeof mapEntry.astroComponent === 'string' ? mapEntry.astroComponent : null;
+    if (!rel) return null;
+    const abs = path.join(path.dirname(componentMapResult.mapPath), rel);
+    try {
+      return fs.existsSync(abs) && fs.statSync(abs).isFile() ? fs.readFileSync(abs, 'utf8') : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // One normalization per composition section per scope, memoized on the section object.
   // Errors carry the normalizer code and are recorded once; conditional sections
   // missing any authority stay a silent skip (existing conditional-absent contract).
@@ -642,7 +660,8 @@ function main() {
                     entry,
                     strict,
                     violations,
-                    warnings
+                    warnings,
+                    componentSource: componentSourceFor(section)
                   });
                 }
               }
@@ -941,7 +960,8 @@ function main() {
                   entry,
                   strict,
                   violations,
-                  warnings
+                  warnings,
+                  componentSource: componentSourceFor(expected.section)
                 });
                 if (!Array.isArray(entry.blocks)) {
                   const msg = `template/${templateType}: Data file ${fname} structured entry "${expected.key}" missing required blocks[] array`;

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { regions, interpolates, stripScanned } = require('../../../../_shared/scripts/hero-render-scan.js');
 const babelParser = require('@babel/parser');
 const traverseModule = require('@babel/traverse');
 
@@ -214,25 +215,35 @@ function normalizeComparisonText(value) {
   return value.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-// Bound H1 carriers: with a binding, only shown slots count, and a bound
-// `eyebrow` prop carries the H1 on small-H1 heroes. Without a binding the
-// extractor convention (heading slots) is the only signal.
-function heroHeadingCandidates(entry, shown) {
-  const bound = (slot) => shown === null || shown.includes(slot);
+// H1 carriers without a binding: the extractor's documented output slots.
+// entry.heading (or its line splits) holds the H1 by extractor construction,
+// not by name-guessing; Gate 12 halts unbound sections before this runs.
+function legacyHeadingCandidates(entry) {
   const candidates = [];
-  if (typeof entry.heading === 'string' && bound('heading')) {
+  if (typeof entry.heading === 'string') {
     candidates.push({ fieldPath: 'heading', value: entry.heading, exclude: null });
   }
-  if (typeof entry.headingLine1 === 'string' && bound('headingLine1')) {
+  if (typeof entry.headingLine1 === 'string') {
     candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1, exclude: null });
     if (typeof entry.headingLine2 === 'string') {
       candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}`, exclude: null });
     }
   }
-  if (shown !== null && typeof entry.eyebrow === 'string' && bound('eyebrow')) {
-    candidates.push({ fieldPath: 'eyebrow', value: entry.eyebrow, exclude: 'eyebrow' });
-  }
   return candidates;
+}
+
+// H1 carriers with a binding: shown props the approved component renders
+// inside <h1>. Custom prop names resolve by render site, never by name list.
+function renderedHeadingCandidates(entry, shown, componentSource) {
+  const h1Regions = regions(stripScanned(componentSource), 'h1');
+  return shown
+    .filter((prop) => typeof entry[prop] === 'string'
+      && h1Regions.some((region) => interpolates(region, prop)))
+    .map((prop) => ({
+      fieldPath: prop,
+      value: entry[prop],
+      exclude: H1_LABEL_FIELDS.includes(prop) ? prop : null,
+    }));
 }
 
 function heroLabelValues(entry, exclude) {
@@ -252,7 +263,7 @@ function hasLabelPrefixWithRemainder(candidate, label) {
   return rest.slice(separatorMatch[0].length).length > 0;
 }
 
-function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings, componentSource }) {
   const roles = declaredSectionRoles(section);
   for (const role of roles) {
     const narrativePaths = NARRATIVE_FIELD_PATHS_BY_ROLE[role] || [];
@@ -268,8 +279,16 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
     }
   }
   if (roles.includes('hero')) {
-    const shown = Array.isArray(section.binding?.shown) ? section.binding.shown : null;
-    for (const candidate of heroHeadingCandidates(entry, shown)) {
+    // Bound heroes resolve carriers through the approved render; without
+    // component evidence the carrier is unknowable and Gate 12 (which
+    // fail-closes on unresolvable components) owns the gap, so this skips.
+    const shown = section.binding && Array.isArray(section.binding.shown) ? section.binding.shown : null;
+    const candidates = shown === null
+      ? legacyHeadingCandidates(entry)
+      : (typeof componentSource === 'string' && componentSource.length > 0
+        ? renderedHeadingCandidates(entry, shown, componentSource)
+        : []);
+    for (const candidate of candidates) {
       const normalizedCandidate = normalizeComparisonText(candidate.value);
       for (const label of heroLabelValues(entry, candidate.exclude)) {
         if (hasLabelPrefixWithRemainder(normalizedCandidate, label.value)) {
