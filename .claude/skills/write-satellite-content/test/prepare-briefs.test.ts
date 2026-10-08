@@ -10,6 +10,8 @@ import {
 } from '../scripts/content-weaver-contract';
 import { unknownProperNoun } from '../scripts/assemble-page';
 import { networkPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
@@ -399,6 +401,69 @@ function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; ou
 
 const PAGE_BODY = 'Intro paragraph one.\n\nMiddle paragraph two.\n\nClosing paragraph three.\n';
 
+interface SeedOutcome {
+  unit_id: string;
+  path?: string;
+}
+
+// Records a worker outcome through the real evaluator: a synthetic handoff
+// bound to the request manifest plus a log-facts frontmatter log. repoRoot()
+// caches per process, so the fixture env rebind brackets the cache reset.
+function recordOutcomes(repo: RepoFixture, units: SeedOutcome[]): void {
+  const requestManifest = path.join(repo.artifact, '_request-manifest.yaml');
+  const handoff = path.join(repo.control, 'seeded-handoff.json');
+  writeJson(handoff, {
+    $schema: 'handoff-v1',
+    id: 'seeded-attempt',
+    mode: 'blueprint',
+    skill: 'write-satellite-batch',
+    blueprint: 'satellite-network-v2',
+    phase: 'content-writing',
+    inputs: { manifest_path: requestManifest },
+    outputs: { log_path: requestManifest + '.seeded.md' },
+    work: {
+      batchId: 'b1',
+      parallel_max: 5,
+      items: units.map((u) => ({ unit_id: u.unit_id, ...(u.path === undefined ? {} : { path: u.path }) })),
+    },
+  });
+  const log = requestManifest + '.seeded.md';
+  writeFile(log, '---\n' + [
+    'skill: write-satellite-batch',
+    'result: DONE',
+    'coverage: complete',
+    'units:',
+    ...units.flatMap((u) => [
+      '  - unit_id: ' + u.unit_id,
+      '    result: done',
+      '    outputs: [' + (u.path === undefined ? '' : JSON.stringify(u.path)) + ']',
+      '    findings: []',
+    ]),
+  ].join('\n') + '\n---\n\n# seeded\n');
+  const prevDir = process.env.CLAUDE_PROJECT_DIR;
+  const prevSpec = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  try {
+    process.env.CLAUDE_PROJECT_DIR = repo.root;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(repo.root, '.spec');
+    resetRepoRootCache();
+    const outcomes = evaluateAttempt(handoff, log);
+    if (!outcomes.every((o) => o.disposition === 'complete')) {
+      throw new Error('seeded outcome not complete: ' + JSON.stringify(outcomes));
+    }
+  } finally {
+    if (prevDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+    else process.env.CLAUDE_PROJECT_DIR = prevDir;
+    if (prevSpec === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpec;
+    resetRepoRootCache();
+  }
+}
+
+const pageOutcome = (siteId: string, slug: string): SeedOutcome => ({
+  unit_id: siteId + '/' + slug,
+  path: '/seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/pages/' + slug + '.md',
+});
+
 // The smell gate feeds pool-smell.ts whatever networkPoolPaths returns; its
 // name_pool_dir already resolves to the persona name-pool dir under
 // arch-define-entity/data.
@@ -615,6 +680,55 @@ describe('prepare-briefs', () => {
     expect(new Set(manifest.units.map((u) => u.unit_id)).size).toBe(manifest.units.length);
   });
 
+  // Criterion 5: a rerun over an unchanged request resumes it — prepared
+  // inputs stay byte-identical and round-2 handoffs cover only the units the
+  // evaluator store still calls unfinished.
+  test('request.json match resumes: briefs untouched, round-2 emits only unfinished units', () => {
+    const repo = baseRepo(['site-1'], 3);
+    expectOk(runPrep(repo));
+
+    const requestFile = path.join(repo.control, 'content-handoffs', 'request.json');
+    expect(fs.existsSync(requestFile)).toBe(true);
+    const request = JSON.parse(fs.readFileSync(requestFile, 'utf8')) as {
+      request_id: string;
+      requirements_fingerprint: string;
+    };
+    expect(request.request_id).toMatch(/^sha256:[0-9a-f]{64}$/);
+
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    recordOutcomes(repo, [pageOutcome('site-1', 'page-01')]);
+
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    const before = new Map(
+      fs.readdirSync(briefsDir)
+        .map((f) => [f, { mtime: fs.statSync(path.join(briefsDir, f)).mtimeMs, body: fs.readFileSync(path.join(briefsDir, f), 'utf8') }])
+    );
+
+    const second = runPrep(repo);
+    expectOk(second);
+    expect(second.stdout).not.toContain('-r1-');
+
+    for (const [file, prior] of before) {
+      const abs = path.join(briefsDir, file);
+      expect(fs.statSync(abs).mtimeMs, file + ' rewritten').toBe(prior.mtime);
+      expect(fs.readFileSync(abs, 'utf8')).toBe(prior.body);
+    }
+
+    const handoffs = emittedHandoffs(repo, 2);
+    expect(handoffs.length).toBeGreaterThan(0);
+    expect(handoffs.every((h) => h.file.includes('-r2-'))).toBe(true);
+    const items = allItems(repo, 2);
+    expect(items.map((i) => i.unit_id)).not.toContain('site-1/page-01');
+    expect(new Set(items.map((i) => i.unit_id))).toEqual(
+      new Set(['site-1/page-02', 'site-1/page-03'])
+    );
+
+    const manifest = readManifest(repo);
+    const statusByUnit = new Map(manifest.units.map((u) => [u.unit_id as string, u.status as string]));
+    expect(statusByUnit.get('site-1/page-01')).toBe('complete');
+    expect(statusByUnit.get('site-1/page-02')).toBe('pending');
+  });
+
   test('F1.1 canonical manifest style feeds real batch-lane sync end to end', () => {
     const repo = baseRepo(['site-1'], 3);
     expectOk(runPrep(repo));
@@ -645,6 +759,7 @@ describe('prepare-briefs', () => {
     const firstManifest = fs.readFileSync(manifestPath, 'utf8');
     const firstAssignments = fs.readFileSync(assignmentsPath, 'utf8');
     writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    recordOutcomes(repo, [pageOutcome('site-1', 'page-01')]);
     expectOk(runPrep(repo));
     const secondManifest = fs.readFileSync(manifestPath, 'utf8');
     expect(fs.readFileSync(assignmentsPath, 'utf8')).toBe(firstAssignments);
@@ -656,11 +771,16 @@ describe('prepare-briefs', () => {
 
   test('AC4.4 empty pending set prints NO_UNITS and skips create', () => {
     const repo = baseRepo(['site-1'], 4);
-    for (const p of pages(4)) writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
+    expectOk(runPrep(repo));
+    const done = pages(4).map((p) => {
+      writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
+      return pageOutcome('site-1', p.slug);
+    });
+    recordOutcomes(repo, done);
     const r = runPrep(repo);
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('NO_UNITS');
-    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+    expect(fs.existsSync(handoffDir(repo, 2))).toBe(false);
   });
 
   test('AC4.5 refresh idea yields one review_only unit, peer site untouched', () => {

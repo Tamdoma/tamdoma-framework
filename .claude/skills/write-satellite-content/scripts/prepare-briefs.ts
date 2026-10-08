@@ -6,6 +6,7 @@
 // updateNetworkLedger), per-unit brief writes, cumulative manifest plus
 // deterministic batch assignments, then batch-lane create. Empty pending set
 // prints NO_UNITS and skips create. Exit 0 on success, 1 on failure.
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -61,6 +62,11 @@ import {
   type SuppliedFacts,
 } from './content-weaver-contract';
 import { buildUpdateBlock, isValidChoiceFile } from './update-units';
+import {
+  requestIdFor,
+  unfinishedUnits,
+  unitStatus,
+} from '../../_shared/scripts/unit-outcomes';
 
 const UNITS_PER_BATCH = 8;
 const PHASE = 'content-writing';
@@ -101,6 +107,45 @@ function atomicWrite(file: string, content: string): void {
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+}
+
+// requirements_fingerprint canonical JSON: objects serialize with sorted keys
+// (matching unit-outcomes' sortKeys) so field order never changes the hash.
+type CanonicalValue = null | boolean | number | string | CanonicalValue[] | { [key: string]: CanonicalValue };
+
+const canonicalJson = (value: unknown): string => {
+  const sort = (node: unknown): CanonicalValue => {
+    if (Array.isArray(node)) return node.map(sort);
+    if (node !== null && typeof node === 'object') {
+      return Object.fromEntries(
+        Object.entries(node as Record<string, unknown>)
+          .filter(([, entry]) => entry !== undefined)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, entry]) => [key, sort(entry)])
+      );
+    }
+    return node as CanonicalValue;
+  };
+  return JSON.stringify(sort(value)) as string;
+};
+
+// The request record under <controlRoot>/content-handoffs binds one prepared
+// input set; an unreadable or partial file counts as absent (no resume).
+interface ContentRequest {
+  request_id: string;
+  requirements_fingerprint: string;
+}
+
+function readRequest(file: string): ContentRequest | null {
+  if (!existsSync(file)) return null;
+  try {
+    const value = JSON.parse(readFileSync(file, 'utf8')) as Partial<ContentRequest>;
+    return typeof value.request_id === 'string' && typeof value.requirements_fingerprint === 'string'
+      ? { request_id: value.request_id, requirements_fingerprint: value.requirements_fingerprint }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- producer shapes, read-only at this boundary ----------
@@ -667,7 +712,32 @@ async function main(): Promise<void> {
     }
   }
 
+  // request_id comes from the request manifest bytes: the same units with
+  // status fixed to 'pending' (see the render below). requirements drift is
+  // covered by the fingerprint over the computed inputs, so a rerun with a
+  // matching file skips the brief/choice writes instead of recapturing.
+  const requestUnits: ManifestUnit[] = units.map((unit) => ({ ...unit, status: 'pending' }));
+  const requestId = requestIdFor({ blueprint: BLUEPRINT, output_dir: '/' + relBase, units: requestUnits });
+  const fingerprint = 'sha256:' + createHash('sha256')
+    .update(canonicalJson({
+      networkId,
+      phase: PHASE,
+      units,
+      briefWrites,
+      ledgerOps,
+      choiceDeletes,
+    }))
+    .digest('hex');
+  const handoffsRoot = join(controlRoot, 'content-handoffs');
+  const requestFile = join(handoffsRoot, 'request.json');
+  const prior = readRequest(requestFile);
+  const resume = prior !== null
+    && prior.request_id === requestId
+    && prior.requirements_fingerprint === fingerprint;
+
   // Ledger mutations through the single primitive, one locked update per site.
+  // They run on resume too: setIdeaOutcome/setPlannedSlug are idempotent over
+  // equal input, so a resumed run writes the same outcomes it recorded before.
   for (const op of ledgerOps) {
     const cycle = openCycleSite(ledger, op.siteId);
     if (!cycle) continue;
@@ -687,8 +757,14 @@ async function main(): Promise<void> {
     });
   }
 
-  for (const file of choiceDeletes) rmSync(file, { force: true });
-  for (const write of briefWrites) atomicWrite(write.absPath, write.content);
+  // Prepared inputs (briefs, stale choices) survive a resume; the request
+  // record is written only after them so a matching file always implies the
+  // briefs on disk are the fingerprinted ones.
+  if (!resume) {
+    for (const file of choiceDeletes) rmSync(file, { force: true });
+    for (const write of briefWrites) atomicWrite(write.absPath, write.content);
+    atomicWrite(requestFile, JSON.stringify({ request_id: requestId, requirements_fingerprint: fingerprint }, null, 2) + '\n');
+  }
 
   const manifestPath = join(artifactRoot, '_content-manifest.yaml');
   const assignmentsPath = join(artifactRoot, '_batch-assignments.yaml');
@@ -699,7 +775,12 @@ async function main(): Promise<void> {
     : undefined;
   const updatedLine = priorUpdated
     ?? "updated: '" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
-  atomicWrite(manifestPath, renderManifest(units, updatedLine, relBase, artifactRoot));
+  atomicWrite(manifestPath, renderManifest(units, updatedLine, relBase, (unit) => unitStatus(artifactRoot, unit)));
+  // The request manifest is the request_id carrier handed to fit/create: its
+  // units always render 'pending' so the fingerprint survives completion
+  // bookkeeping (status lives only in the canonical manifest).
+  const requestManifestPath = join(artifactRoot, '_request-manifest.yaml');
+  atomicWrite(requestManifestPath, renderManifest(requestUnits, updatedLine, relBase, () => 'pending'));
   let batches = chunkBatches(units);
   // The canonical assignments publish only once: candidates stage at the
   // sibling path, fit/regroup rewrites the candidate, and the file that passed
@@ -708,16 +789,17 @@ async function main(): Promise<void> {
   const candidatePath = assignmentsPath.replace(/\.yaml$/, '.candidate.yaml');
   atomicWrite(candidatePath, yaml.dump({ batches }));
 
-  const pending = units.filter(
-    (u) => u.review_only === true || !existsSync(join(artifactRoot, u.path))
-  );
-  if (pending.length === 0) {
+  const unfinished = unfinishedUnits(artifactRoot, {
+    blueprint: BLUEPRINT,
+    output_dir: '/' + relBase,
+    units: requestUnits,
+  });
+  if (unfinished.size === 0) {
     renameSync(candidatePath, assignmentsPath);
     process.stdout.write('NO_UNITS\n');
     return;
   }
 
-  const handoffsRoot = join(controlRoot, 'content-handoffs');
   const round = nextRound(handoffsRoot);
   const roundDir = join(handoffsRoot, 'round-' + round);
   mkdirSync(roundDir, { recursive: true });
@@ -729,7 +811,7 @@ async function main(): Promise<void> {
     cmd: [
       process.execPath,
       join(SHARED_SCRIPTS, 'batch-lane.ts'), 'fit',
-      manifestPath,
+      requestManifestPath,
       candidatePath,
       SKILL,
       '--objective', objectivePath,
@@ -748,7 +830,7 @@ async function main(): Promise<void> {
     cmd: [
       process.execPath,
       join(SHARED_SCRIPTS, 'batch-lane.ts'), 'create',
-      manifestPath,
+      requestManifestPath,
       assignmentsPath,
       roundDir,
       'content-' + networkId,
@@ -824,7 +906,7 @@ function yamlScalar(value: string): string {
   return PLAIN_SCALAR.test(value) ? value : JSON.stringify(value);
 }
 
-function renderManifest(units: ManifestUnit[], updatedLine: string, relBase: string, artifactRoot: string): string {
+function renderManifest(units: ManifestUnit[], updatedLine: string, relBase: string, statusFor: (unit: ManifestUnit) => 'complete' | 'pending'): string {
   const lines = [
     'blueprint: ' + yamlScalar(BLUEPRINT),
     'output_dir: ' + yamlScalar('/' + relBase),
@@ -836,7 +918,7 @@ function renderManifest(units: ManifestUnit[], updatedLine: string, relBase: str
     if (!PLAIN_SCALAR.test(unit.path)) {
       halt('MANIFEST_PATH_UNSAFE', unit.unit_id + ' path ' + unit.path);
     }
-    const status = existsSync(join(artifactRoot, unit.path)) ? 'complete' : 'pending';
+    const status = statusFor(unit);
     lines.push('- unit_id: ' + yamlScalar(unit.unit_id));
     lines.push('  unit_type: ' + yamlScalar(unit.unit_type));
     lines.push('  group: ' + yamlScalar(unit.group));
