@@ -67,7 +67,9 @@
         "JOIN_HEAD_MOVED",
         "FORM_INTAKE_MISSING",
         "UNCHANGED_OUTPUT_FAILED",
-        "UNCHANGED_OUTPUT_NOT_COMPARED"
+        "UNCHANGED_OUTPUT_NOT_COMPARED",
+        "GO_LIVE_CSP_MISMATCH",
+        "GO_LIVE_CSP_IDENTITY_MISSING"
       ]
     },
     "error_message": { "type": "string" },

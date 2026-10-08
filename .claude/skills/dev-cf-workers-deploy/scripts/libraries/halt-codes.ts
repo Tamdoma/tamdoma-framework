@@ -62,6 +62,8 @@ export const HALT_CODES = [
   "FORM_INTAKE_MISSING",
   "UNCHANGED_OUTPUT_FAILED",
   "UNCHANGED_OUTPUT_NOT_COMPARED",
+  "GO_LIVE_CSP_MISMATCH",
+  "GO_LIVE_CSP_IDENTITY_MISSING",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];
