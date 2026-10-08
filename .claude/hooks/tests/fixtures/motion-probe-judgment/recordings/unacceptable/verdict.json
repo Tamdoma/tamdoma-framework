@@ -1,0 +1,7 @@
+{
+  "verdict": "unacceptable",
+  "reasons": [
+    "pricing-table status is not_visible in its declared reachable state (hidden by section#pricing-wrap display:none before and after)",
+    "pricing-table is not_visible on initial, reduced_motion, and js_off fresh loads"
+  ]
+}

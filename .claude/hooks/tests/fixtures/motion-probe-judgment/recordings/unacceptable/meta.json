@@ -1,0 +1,26 @@
+{
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "child_models": [
+    "claude-sonnet-5-5"
+  ],
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/unacceptable/record.json motion-judge.lane/unacceptable/verdict.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "captured_at": "2026-10-08T06:09:31.833Z",
+  "session_id": "17048b36-6870-4b69-8c8c-3d46b15d6be8",
+  "leaf_revision": "1b8350c55931c7148b9f0e9ff7b790b10d45a02b",
+  "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-motion-judge",
+  "record": "motion-judge.lane/unacceptable/record.json",
+  "expected_verdict": "unacceptable"
+}

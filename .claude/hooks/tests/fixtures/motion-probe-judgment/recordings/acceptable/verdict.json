@@ -1,0 +1,8 @@
+{
+  "verdict": "acceptable",
+  "reasons": [
+    "All three items have status visible",
+    "The only clicked control (coverage-drawer summary) has effect true",
+    "All items are visible under reduced_motion and js_off fresh loads"
+  ]
+}

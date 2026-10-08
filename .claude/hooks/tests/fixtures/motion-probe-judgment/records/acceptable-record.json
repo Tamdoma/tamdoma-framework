@@ -1,0 +1,165 @@
+{
+  "schema": "motion-probe-v1",
+  "artifact": {
+    "path": "variant-02-services.html",
+    "sha256": "3f6a9c1d8e2b4f7a0c5d9e1b3a6f8c2d4e7a9b1c3d5f7a9b0c2d4e6f8a1b3c5d"
+  },
+  "items": [
+    {
+      "id": "hero-headline",
+      "source": "section:hero",
+      "status": "visible",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 320,
+            "h": 64,
+            "top": 96,
+            "left": 20
+          },
+          "in_viewport": true,
+          "scroll_y": 0,
+          "visible": true
+        },
+        "after": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 320,
+            "h": 64,
+            "top": 96,
+            "left": 20
+          },
+          "in_viewport": true,
+          "scroll_y": 0,
+          "visible": true
+        }
+      },
+      "controls": [],
+      "loads": {
+        "initial": "visible",
+        "reduced_motion": "visible",
+        "js_off": "visible"
+      }
+    },
+    {
+      "id": "reviews-strip",
+      "source": "requirement:reviews-visible-after-scroll",
+      "status": "visible",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 320,
+            "h": 180,
+            "top": 2400,
+            "left": 20
+          },
+          "in_viewport": false,
+          "scroll_y": 0,
+          "visible": false
+        },
+        "after": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 320,
+            "h": 180,
+            "top": 240,
+            "left": 20
+          },
+          "in_viewport": true,
+          "scroll_y": 2160,
+          "visible": true
+        }
+      },
+      "controls": [],
+      "loads": {
+        "initial": "not_visible",
+        "reduced_motion": "visible",
+        "js_off": "visible"
+      }
+    },
+    {
+      "id": "quote-drawer",
+      "source": "quote: See all coverage options",
+      "status": "visible",
+      "checks": {
+        "before": {
+          "found": true,
+          "check_visibility": false,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": "div.drawer-wrap[display:none]",
+          "rect": {
+            "w": 0,
+            "h": 0,
+            "top": 0,
+            "left": 0
+          },
+          "in_viewport": false,
+          "scroll_y": 0,
+          "visible": false
+        },
+        "after": {
+          "found": true,
+          "check_visibility": true,
+          "opacity": "1",
+          "opacity_ok": true,
+          "transform": null,
+          "zero_scale": false,
+          "hidden_ancestor": null,
+          "rect": {
+            "w": 320,
+            "h": 420,
+            "top": 80,
+            "left": 20
+          },
+          "in_viewport": true,
+          "scroll_y": 0,
+          "visible": true
+        }
+      },
+      "controls": [
+        {
+          "selector": "details#coverage-drawer > summary",
+          "kind": "toggle",
+          "clicked": true,
+          "effect": true,
+          "aria_expanded_before": null,
+          "aria_expanded_after": null
+        }
+      ],
+      "loads": {
+        "initial": "not_visible",
+        "reduced_motion": "visible",
+        "js_off": "visible"
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"proof-motion-judge\" and args \"motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-motion-judge",
+  "session_id": "51928678-8ba1-424b-bfdf-9611909cd790",
+  "dispatches": [
+    {
+      "session_id": "51928678-8ba1-424b-bfdf-9611909cd790",
+      "skill": "proof-motion-judge",
+      "handoff_path": "motion-judge.lane/acceptable/record.json motion-judge.lane/acceptable/verdict.json",
+      "tool_use_id": "toolu_01B1G9NYymSwmVCGTKCyjY1t",
+      "agent_id": "ad4876b27da4ebd64",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-motion-judge/51928678-8ba1-424b-bfdf-9611909cd790/subagents/agent-ad4876b27da4ebd64.jsonl",
+      "dispatched_at": "2026-10-08T06:09:07.968Z",
+      "stopped_at": "2026-10-08T06:09:13.997Z"
+    }
+  ]
+}
