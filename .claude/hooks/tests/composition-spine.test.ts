@@ -58,7 +58,7 @@ interface Binding {
   consumer_id?: string;
   sources?: string[];
   component?: string;
-  props?: Record<string, { ref?: string; literal?: unknown } | unknown>;
+  props?: Record<string, { ref?: string | string[]; literal?: unknown } | unknown>;
   shown?: string[];
   shared_with?: (string | Binding)[];
 }
@@ -71,9 +71,10 @@ interface Finding {
   producer: string;
 }
 
-type ComponentProps = Record<string, Record<string, { required?: boolean; shape?: string; itemFields?: string[] }>>;
+type ComponentPropSpec = { required?: boolean; shape?: string; tsType?: string | null; itemFields?: string[] };
+type ComponentProps = Record<string, ComponentPropSpec>;
 
-const { buildInventory, checkBinding } = candidateBinding as {
+const { buildInventory, checkBinding, loadComponentProps } = candidateBinding as {
   buildInventory: (normalizedSources: { id: string; markdown: string }[]) => {
     sources: string[];
     units: InventoryUnit[];
@@ -82,10 +83,17 @@ const { buildInventory, checkBinding } = candidateBinding as {
   checkBinding: (
     binding: Binding,
     inventory: { sources: string[]; units: InventoryUnit[]; relations: { kind: string; from: string; to: string }[] },
-    componentProps: Record<string, { required?: boolean; shape?: string; itemFields?: string[] }>,
+    componentProps: Record<string, ComponentPropSpec>,
     page: { slug: string; routes: string[] },
-    options: { producer?: string; siblings?: Binding[] },
+    options: {
+      producer?: string;
+      siblings?: Binding[];
+      authority?: { consumerId?: string; component?: string; sources?: string[] };
+      assetRoot?: string;
+      assetExists?: (p: string) => boolean;
+    },
   ) => Finding[];
+  loadComponentProps: (astroSource: string) => ComponentProps | null;
 };
 
 const ROOT = path.resolve(import.meta.dir, '..', '..');
@@ -217,13 +225,22 @@ function pageArg(slug: string): { slug: string; routes: string[] } {
   return { slug, routes };
 }
 
-// Fixture components are stubs without Props interfaces, so the per-component
-// props surface is declared here instead of loadComponentProps (module docs).
-const COMPONENT_PROPS: ComponentProps = {
-  'comp-section-content': {},
-  'comp-section-stats': { stats: { required: true, shape: 'array', itemFields: ['value', 'label'] } },
-  'comp-section-cta': { ctaHref: {}, ctaText: {} },
-};
+// The fixture component library ships real stub .astro components whose
+// frontmatter Props interfaces are the contract the check validates against —
+// the same files the Gate 12 CLI resolves through _component-map.json.
+const FAMILY_DIR = path.join(FIXTURES, 'family');
+const COMPONENT_MAP_PATH = path.join(FAMILY_DIR, 'component-library', '_component-map.json');
+const COMPONENT_PROPS: Record<string, ComponentProps> = (() => {
+  const map = readJson(COMPONENT_MAP_PATH) as { components: Record<string, { astroComponent?: string }> };
+  const props: Record<string, ComponentProps> = {};
+  for (const [id, entry] of Object.entries(map.components)) {
+    if (typeof entry.astroComponent !== 'string') continue;
+    const file = path.join(path.dirname(COMPONENT_MAP_PATH), entry.astroComponent);
+    const loaded = fs.existsSync(file) ? loadComponentProps(fs.readFileSync(file, 'utf8')) : null;
+    props[id] = loaded ?? {};
+  }
+  return props;
+})();
 
 function sectionConsumerId(section: Record<string, unknown>): string {
   return consumerId(section, normalizeContentAuthority(section) as { kind: string; sources?: string[] });
@@ -241,6 +258,10 @@ function sectionActiveOnPage(section: Record<string, unknown>, pageSections: Map
   return (normalized.sources as string[]).some((source) => pageSections.has(source));
 }
 
+// Mirrors check-candidate-bindings.js: siblings come from active sections
+// sharing normalized writer sources (never self-reported shared_with), and
+// every section passes its normalized authority (expected consumer, component
+// and ordered sources) plus the family dir as the media asset root.
 function checkPage(
   slug: string,
   options?: { sections?: Record<string, unknown>[]; pageSections?: Map<string, string> },
@@ -250,46 +271,60 @@ function checkPage(
   const inventory = buildInventory(
     [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown })),
   );
-  const bindings = new Map<Record<string, unknown>, Binding>();
-  for (const section of sections) {
-    const binding = sectionBinding(section);
-    if (binding) bindings.set(section, binding);
-  }
+  const active = sections
+    .filter((section) => sectionActiveOnPage(section, pageSections))
+    .map((section) => {
+      let normalized: { kind: string; sources?: string[] } | null = null;
+      let consumer = 'unknown';
+      try {
+        normalized = normalizeContentAuthority(section) as { kind: string; sources?: string[] };
+        consumer = consumerId(section, normalized);
+      } catch { /* normalized stays null; consumer falls back to 'unknown' */ }
+      return { section, normalized, consumer, binding: sectionBinding(section) };
+    });
   const findings: Finding[] = [];
-  for (const section of sections) {
-    if (!sectionActiveOnPage(section, pageSections)) continue;
-    const binding = bindings.get(section);
-    const consumer = binding?.consumer_id ?? safeConsumerId(section);
+  for (const entry of active) {
+    const binding = entry.binding;
+    const consumer = binding?.consumer_id ?? entry.consumer;
     if (!binding) {
       findings.push({
         page: slug,
         consumerId: consumer,
-        target: typeof section.component === 'string' ? section.component : 'section',
+        target: typeof entry.section.component === 'string' ? entry.section.component : 'section',
         rule: 'binding-missing',
         producer: BINDING_PRODUCER,
       });
       continue;
     }
-    const sharedIds = Array.isArray(binding.shared_with) ? binding.shared_with : [];
-    const siblings = [...bindings.values()].filter((other) =>
-      other !== binding && sharedIds.includes(other.consumer_id ?? ''));
+    const siblings = active
+      .filter((other) =>
+        other !== entry &&
+        entry.normalized !== null && entry.normalized.kind === 'writer' &&
+        other.normalized !== null && other.normalized.kind === 'writer' &&
+        (entry.normalized.sources as string[]).some((source) =>
+          (other.normalized as { sources: string[] }).sources.includes(source)))
+      .map((other) => other.binding)
+      .filter((other): other is Binding => other !== undefined);
     findings.push(...checkBinding(
       binding,
       inventory,
       COMPONENT_PROPS[binding.component ?? ''] ?? {},
       pageArg(slug),
-      { producer: BINDING_PRODUCER, siblings },
+      {
+        producer: BINDING_PRODUCER,
+        siblings,
+        authority: {
+          consumerId: entry.consumer,
+          component: typeof entry.section.component === 'string' ? entry.section.component : undefined,
+          sources: entry.normalized && entry.normalized.kind === 'writer'
+            ? entry.normalized.sources as string[]
+            : [],
+        },
+        assetRoot: FAMILY_DIR,
+      },
     ));
   }
   return findings;
-}
-
-function safeConsumerId(section: Record<string, unknown>): string {
-  try {
-    return sectionConsumerId(section);
-  } catch {
-    return 'unknown';
-  }
 }
 
 function withSection(
@@ -389,18 +424,35 @@ describe('stage 2: design-create-compositions recording', () => {
       expect(binding?.sources).toEqual(normalized.kind === 'writer' ? normalized.sources : []);
       expect(binding?.component).toBe(section.component);
       expect(Array.isArray(binding?.shown)).toBe(true);
+      // One props key per real rendered prop — no phantom source-claim props.
+      const componentProps = COMPONENT_PROPS[typeof section.component === 'string' ? section.component : ''] ?? {};
+      expect(Object.keys(componentProps).length, 'component props missing for ' + String(section.component))
+        .toBeGreaterThan(0);
+      for (const prop of Object.keys(binding?.props ?? {})) {
+        expect(componentProps, 'phantom binding prop: ' + prop).toHaveProperty(prop);
+      }
       const sources = new Set(binding?.sources ?? []);
       for (const value of Object.values(binding?.props ?? {})) {
-        const isRef = !!value && typeof value === 'object' && typeof (value as { ref?: unknown }).ref === 'string';
+        const isRef = !!value && typeof value === 'object' && (
+          typeof (value as { ref?: unknown }).ref === 'string' ||
+          (Array.isArray((value as { ref?: unknown }).ref) &&
+            (value as { ref: unknown[] }).ref.every((entry) => typeof entry === 'string')));
         const isLiteral = !!value && typeof value === 'object' &&
           Object.prototype.hasOwnProperty.call(value, 'literal');
         expect(isRef || isLiteral).toBe(true);
         if (isRef) {
-          const ref = (value as { ref: string }).ref;
-          expect(sources.has(ref.split('#')[0])).toBe(true);
+          const refs = (value as { ref: string | string[] }).ref;
+          for (const ref of Array.isArray(refs) ? refs : [refs]) {
+            expect(sources.has(ref.split('#')[0])).toBe(true);
+          }
         }
       }
     }
+    // Multi-source sections consume their sources through an ordered ref list
+    // on a real prop.
+    const serviceBody = sections.find((s) => sectionConsumerId(s) === 'service-body');
+    const bodyProps = (serviceBody?.binding as Binding | undefined)?.props ?? {};
+    expect(bodyProps.blocks).toEqual({ ref: ['intro', 'detail'] });
   });
 
   test('recorded vocabulary manifest is keyed by consumer IDs', () => {
@@ -516,7 +568,7 @@ describe('stage 5: candidate-binding function check', () => {
     expect(findings.some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
   });
 
-  test('dropping a price row fails a source relationship', () => {
+  test('dropping a price row leaves its units unbound', () => {
     const inventory = buildInventory([{ id: 'prices', markdown:
       '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
     const binding: Binding = {
@@ -526,7 +578,84 @@ describe('stage 5: candidate-binding function check', () => {
     };
     const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
       { producer: BINDING_PRODUCER, siblings: [] });
-    expect(findings.some((finding: Finding) => finding.rule === 'broken-relation')).toBe(true);
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'unbound-unit' && finding.target === 'prices#table-row-3')).toBe(true);
+  });
+
+  test('crossed service/price claims across props fail broken-relation', () => {
+    const inventory = buildInventory([{ id: 'pricing', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'pricing', sources: ['pricing'], component: 'Prices',
+      props: {
+        svc1: { ref: 'pricing#table-row-2.service' },
+        price1: { ref: 'pricing#table-row-3.price' },
+        svc2: { ref: 'pricing#table-row-3.service' },
+        price2: { ref: 'pricing#table-row-2.price' },
+      },
+      shown: ['svc1', 'price1', 'svc2', 'price2'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'pricing#table-row-3.price')).toBe(true);
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'pricing#table-row-2.price')).toBe(true);
+  });
+
+  test('matching service/price prop suffixes pass', () => {
+    const inventory = buildInventory([{ id: 'pricing', markdown:
+      '| Service | Price |\n| --- | --- |\n| Repair | $50 |\n| Replace | $100 |' }]);
+    const binding: Binding = {
+      consumer_id: 'pricing', sources: ['pricing'], component: 'Prices',
+      props: {
+        header: { ref: 'pricing#table-row-1' },
+        svc1: { ref: 'pricing#table-row-2.service' },
+        price1: { ref: 'pricing#table-row-2.price' },
+        svc2: { ref: 'pricing#table-row-3.service' },
+        price2: { ref: 'pricing#table-row-3.price' },
+      },
+      shown: ['header', 'svc1', 'price1', 'svc2', 'price2'],
+    };
+    expect(checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('reversed ordered steps fail broken-relation', () => {
+    const inventory = buildInventory([{ id: 'steps', markdown:
+      '1. Open the valve\n2. Tighten the joint\n3. Test the line' }]);
+    // Distinct suffixed props claiming steps out of document order.
+    const reversedProps: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: {
+        step1: { ref: 'steps#ordered-step-2' },
+        step2: { ref: 'steps#ordered-step-1' },
+        step3: { ref: 'steps#ordered-step-3' },
+      },
+      shown: ['step1', 'step2', 'step3'],
+    };
+    const reversedFindings: Finding[] = checkBinding(reversedProps, inventory, {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(reversedFindings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'steps#ordered-step-1')).toBe(true);
+    // A single prop consuming a ref list in reversed order.
+    const reversedList: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { steps: { ref: ['steps#ordered-step-3', 'steps#ordered-step-2', 'steps#ordered-step-1'] } },
+      shown: ['steps'],
+    };
+    const listFindings: Finding[] = checkBinding(reversedList, inventory, {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(listFindings.some((finding: Finding) =>
+      finding.rule === 'broken-relation' && finding.target === 'steps#ordered-step-2')).toBe(true);
+    // Document order passes clean.
+    const ordered: Binding = {
+      consumer_id: 'steps', sources: ['steps'], component: 'Steps',
+      props: { steps: { ref: ['steps#ordered-step-1', 'steps#ordered-step-2', 'steps#ordered-step-3'] } },
+      shown: ['steps'],
+    };
+    expect(checkBinding(ordered, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
   });
 
   test('a link CTA target without its label fails', () => {
@@ -605,7 +734,8 @@ describe('stage 5: candidate-binding function check', () => {
         path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
         compositionPath,
         WRITER_DIR,
-        path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
+        COMPONENT_MAP_PATH,
+        FAMILY_DIR,
         IA_PATH,
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(1);
@@ -670,7 +800,7 @@ describe('stage 5: candidate-binding function check', () => {
         shown: ['body', 'ctaText', 'ctaHref'],
       };
       expect(checkBinding(binding, inventory,
-        { ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
+        { body: { shape: 'scalar' }, ctaHref: { required: true, shape: 'scalar' }, ctaText: { shape: 'scalar' } },
         pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] }), destination).toEqual([]);
     }
   });
@@ -719,6 +849,291 @@ describe('stage 5: candidate-binding function check', () => {
       { producer: BINDING_PRODUCER, siblings: [] },
     );
     expect(hasFinding(findings, { rule: 'unresolved-ref', consumerId: 'cta', target: 'ctaHref=form-action' })).toBe(true);
+  });
+
+  test('negative: a form CTA missing submit/action props reports blank-shown', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Form',
+      props: { heading: { literal: 'Contact us' } }, shown: ['heading'],
+    };
+    const findings = checkBinding(binding, buildInventory([]),
+      {
+        heading: { required: true, shape: 'scalar' },
+        action: { required: true, shape: 'scalar' },
+        submitLabel: { required: true, shape: 'scalar' },
+      },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'blank-shown', target: 'action' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'blank-shown', target: 'submitLabel' })).toBe(true);
+  });
+
+  test('negative: a bare unresolvable ctaHref literal reports unresolved-ref', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Book now' }, ctaHref: { literal: 'book-now' } },
+      shown: ['ctaText', 'ctaHref'],
+    };
+    const findings = checkBinding(binding, buildInventory([]),
+      { ctaText: { shape: 'scalar' }, ctaHref: { shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'unresolved-ref', target: 'ctaHref=book-now' })).toBe(true);
+  });
+
+  test('negative: a bound link CTA label without its href reports on the href', () => {
+    const binding: Binding = {
+      consumer_id: 'cta', sources: [], component: 'Cta',
+      props: { ctaText: { literal: 'Book now' } }, shown: ['ctaText'],
+    };
+    const findings = checkBinding(binding, buildInventory([]),
+      { ctaText: { shape: 'scalar' }, ctaHref: { required: true, shape: 'scalar' } },
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) =>
+      finding.target === 'ctaHref' &&
+      (finding.rule === 'blank-shown' || finding.rule === 'unresolved-ref'))).toBe(true);
+  });
+
+  test('ref-bound ctaHref resolves through the claimed link or text href', () => {
+    const inventory = buildInventory([
+      { id: 'cta', markdown: '## Book\n[Book now](/contact/)' },
+      { id: 'dead', markdown: '## Dead end\n[Missing page](/no-such-route/)' },
+    ]);
+    // Claimed link unit whose href resolves.
+    const good: Binding = {
+      consumer_id: 'cta', sources: ['cta'], component: 'comp-section-cta',
+      props: { heading: { ref: 'cta#book' }, ctaText: { literal: 'Book now' }, ctaHref: { ref: 'cta' } },
+      shown: ['heading', 'ctaText', 'ctaHref'],
+    };
+    expect(checkBinding(good, inventory, COMPONENT_PROPS['comp-section-cta'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+    // Claimed link unit whose href does not resolve.
+    const bad: Binding = {
+      consumer_id: 'dead', sources: ['dead'], component: 'comp-section-cta',
+      props: { heading: { ref: 'dead#dead-end' }, ctaText: { literal: 'Missing' }, ctaHref: { ref: 'dead' } },
+      shown: ['heading', 'ctaText', 'ctaHref'],
+    };
+    const findings = checkBinding(bad, inventory, COMPONENT_PROPS['comp-section-cta'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) => finding.rule === 'unresolved-ref')).toBe(true);
+  });
+
+  test('a ref list consumes multiple sources in order', () => {
+    const inventory = buildInventory([
+      { id: 'intro', markdown: '## Intro\nFirst copy.' },
+      { id: 'detail', markdown: '## Detail\nSecond copy.' },
+    ]);
+    const binding: Binding = {
+      consumer_id: 'body', sources: ['intro', 'detail'], component: 'comp-section-content',
+      props: { blocks: { ref: ['intro', 'detail'] } }, shown: ['blocks'],
+    };
+    expect(checkBinding(binding, inventory, COMPONENT_PROPS['comp-section-content'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('negative: binding identity, sources and ref membership report binding-invalid', () => {
+    const inventory = buildInventory([{ id: 'intro', markdown: '## Intro\nCopy.' }]);
+    const binding: Binding = {
+      consumer_id: 'wrong', sources: [], component: 'not-the-component',
+      props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+    };
+    const findings = checkBinding(binding, inventory,
+      COMPONENT_PROPS['comp-section-content'] ?? {},
+      pageArg('plumbing'), {
+        producer: BINDING_PRODUCER,
+        siblings: [],
+        authority: { consumerId: 'body', component: 'comp-section-content', sources: ['intro'] },
+      });
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'consumer_id=wrong' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'component=not-the-component' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'sources=[]' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'binding-invalid', target: 'ref=intro' })).toBe(true);
+  });
+
+  test('negative: a prop outside the component Props map reports props-misfit', () => {
+    const inventory = buildInventory([
+      { id: 'intro', markdown: '## Intro\nFirst copy.' },
+      { id: 'detail', markdown: '## Detail\nSecond copy.' },
+    ]);
+    const binding: Binding = {
+      consumer_id: 'body', sources: ['intro', 'detail'], component: 'comp-section-content',
+      props: { blocks: { ref: 'intro' }, detail: { ref: 'detail' } }, shown: ['blocks'],
+    };
+    const findings = checkBinding(binding, inventory,
+      COMPONENT_PROPS['comp-section-content'] ?? {},
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'detail' })).toBe(true);
+  });
+
+  test('negative: scalar Props types reject mismatched literals and values', () => {
+    const misfitProps: Record<string, ComponentPropSpec> = {
+      count: { shape: 'scalar', tsType: 'number' },
+      label: { shape: 'scalar', tsType: 'string' },
+      flag: { shape: 'scalar', tsType: 'boolean' },
+    };
+    const bad: Binding = {
+      consumer_id: 'panel', sources: [], component: 'Panel',
+      props: { count: { literal: 'many' }, label: { literal: { nested: true } }, flag: { literal: 'yes' } },
+      shown: [],
+    };
+    const findings = checkBinding(bad, buildInventory([]), misfitProps,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'count' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'label' })).toBe(true);
+    expect(hasFinding(findings, { rule: 'props-misfit', target: 'flag' })).toBe(true);
+    const good: Binding = {
+      consumer_id: 'panel', sources: [], component: 'Panel',
+      props: { count: { literal: 4 }, label: { literal: 'Weekend rate' }, flag: { literal: 'false' } },
+      shown: [],
+    };
+    expect(checkBinding(good, buildInventory([]), misfitProps,
+      pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('loadComponentProps parses real stubs and fails closed on unparseable source', () => {
+    const sectionsDir = path.join(FAMILY_DIR, 'component-library', 'sections');
+    const stats = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionStats.astro'), 'utf8'));
+    expect(stats).toEqual({
+      heading: { required: false, shape: 'scalar', tsType: 'string' },
+      stats: { required: true, shape: 'array', itemFields: ['value', 'label'], tsType: null },
+    });
+    const cta = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionCta.astro'), 'utf8'));
+    expect(cta).toEqual({
+      heading: { required: true, shape: 'scalar', tsType: 'string' },
+      ctaText: { required: true, shape: 'scalar', tsType: 'string' },
+      ctaHref: { required: true, shape: 'scalar', tsType: 'string' },
+    });
+    expect(loadComponentProps('---\nconst broken = {{{\n---\n')).toBeNull();
+    expect(loadComponentProps('---\nconst x = 1;\n---\n<div/>')).toEqual({});
+  });
+
+  test('media values must exist beneath assetRoot after the prefix gate', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-assets-'));
+    try {
+      fs.mkdirSync(path.join(tmp, '.spec', 'shared'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, '.spec', 'shared', 'ok.png'), 'x');
+      const missing: Binding = {
+        consumer_id: 'hero', sources: [], component: 'Photo',
+        props: { src: { literal: '/.spec/shared/missing.png' } }, shown: ['src'],
+      };
+      const missingFindings = checkBinding(missing, buildInventory([]), {},
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [], assetRoot: tmp });
+      expect(hasFinding(missingFindings, {
+        rule: 'unresolved-ref', target: 'src=/.spec/shared/missing.png',
+      })).toBe(true);
+      const present: Binding = {
+        consumer_id: 'hero', sources: [], component: 'Photo',
+        props: { src: { literal: '/.spec/shared/ok.png' } }, shown: ['src'],
+      };
+      expect(checkBinding(present, buildInventory([]), {},
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [], assetRoot: tmp })).toEqual([]);
+      // Claimed image-ref units check their src the same way.
+      const inventory = buildInventory([{ id: 'hero', markdown: '![Hero](/public/hero.png)' }]);
+      const imageBinding: Binding = {
+        consumer_id: 'hero', sources: ['hero'], component: 'Photo',
+        props: { src: { ref: 'hero' } }, shown: ['src'],
+      };
+      const imageFindings = checkBinding(imageBinding, inventory, {},
+        pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [], assetRoot: tmp });
+      expect(imageFindings.some((finding: Finding) =>
+        finding.rule === 'unresolved-ref' && finding.target.includes('/public/hero.png'))).toBe(true);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('CLI reports props-unavailable for a missing astroComponent file', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-props-unavailable-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'components'), { recursive: true });
+      const mapPath: string = path.join(tmp, 'components', '_component-map.json');
+      fs.writeFileSync(mapPath, JSON.stringify({
+        components: { 'comp-section-content': { astroComponent: 'sections/NotThere.astro' } },
+      }));
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          binding: {
+            consumer_id: 'intro', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, mapPath, FAMILY_DIR, IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('props-unavailable');
+      expect(result.stdout).toContain('sections/NotThere.astro');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('CLI reports binding-invalid when binding identity disagrees with the section', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-binding-invalid-'));
+    try {
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          binding: {
+            consumer_id: 'wrong-consumer', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('binding-invalid');
+      expect(result.stdout).toContain('consumer_id=wrong-consumer');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('CLI reports unresolved-ref for media absent beneath the asset root', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-asset-missing-'));
+    try {
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          binding: {
+            consumer_id: 'intro', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' }, image: { literal: '/public/no-such-image.png' } },
+            shown: ['blocks', 'image'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('unresolved-ref');
+      expect(result.stdout).toContain('/public/no-such-image.png');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
 
