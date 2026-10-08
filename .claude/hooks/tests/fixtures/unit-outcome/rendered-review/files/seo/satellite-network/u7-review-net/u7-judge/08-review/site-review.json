@@ -1,0 +1,132 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "u7-judge",
+  "build_record_hash": "e827b4df5d6c0602b2e3b4b960372fa376d6c5aa60071f2a11799513103bd172",
+  "dist_tree_hash": "6df96849d491901b9ffc0ab14e5ecfad5889f287c349b3d02e35d910ce4be110",
+  "capture_manifest_hash": "3fe8665e00919b112445474ffa36429b72f88033d4361987845d105b5c7c205c",
+  "review_session_id": "unit-outcome-rendered-review-r1-b1/u7-judge",
+  "p1": [
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "menu-open",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1024,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/service",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/service",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/service",
+      "width": 1440,
+      "state": "scrolled",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    }
+  ],
+  "p2": [
+    {
+      "page_kind": "home",
+      "region": "chrome",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "u7-peer",
+          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "page_kind": "home",
+      "region": "main",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "u7-peer",
+          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "page_kind": "service",
+      "region": "chrome",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "u7-peer",
+          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "page_kind": "service",
+      "region": "main",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "u7-peer",
+          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+        }
+      ],
+      "evidence": []
+    }
+  ],
+  "result": "pass",
+  "findings": []
+}

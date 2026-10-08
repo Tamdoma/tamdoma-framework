@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:444c3bc145c5907824fbad594c53468a0ca80ae2a0787a6f9553081c9bdab096": {
+      "phase": "content-writing",
+      "manifest_path": "seo/satellite-network/u7-update-net/_content-manifest.yaml",
+      "units": {
+        "u7-update/drain-service": {
+          "unit_id": "u7-update/drain-service",
+          "kind": "satellite-update",
+          "disposition": "complete",
+          "request_id": "sha256:444c3bc145c5907824fbad594c53468a0ca80ae2a0787a6f9553081c9bdab096",
+          "attempt_id": "unit-outcome-satellite-update-r1-b1",
+          "artifact_revision": {
+            "/seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md": "06e3c4dd9fc340426058756813314c53b1854642628b0e173df8375fe51e0ae8",
+            "seo/satellite-network/u7-update-net/u7-update/04-content/bodies/drain-service.body.md": "a95dc8365defc1f22e25bc3e189e119bfc7ac06cf38f99484e34ab021f19283d",
+            "seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json": "6d2b8eca6e261c9a8c5ce6e0d4246c6623407c41220521c69e24ac1d2efb9582",
+            "seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md": "06e3c4dd9fc340426058756813314c53b1854642628b0e173df8375fe51e0ae8"
+          },
+          "input_revision": "sha256:4a068930c0f0ada688f878900cb32437f2f89c9c19f975760a35fc2f9a25d51e",
+          "evidence": {
+            "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-08-unit-outcome-satellite-update-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "seo/satellite-network/u7-update-net/u7-update/04-content/bodies/drain-service.body.md",
+              "seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json",
+              "seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md"
+            ],
+            "findings": [
+              "The documented final-body hash command crashed because m.injectDilutors is not a function. The no-injection variant was used, which is valid because the brief has no client_link and no dilutors.",
+              "First assembly flagged unknown_proper_noun on the H1 Drain Service (fixed with sentence case) and evidence schema gaps (_schema_version, slug, applied_ideas as objects with cycle_id and idea_id), all fixed in-session."
+            ]
+          },
+          "recorded_at": "2026-10-08T02:53:18.683Z",
+          "attempts": [
+            {
+              "kind": "satellite-update",
+              "disposition": "complete",
+              "attempt_id": "unit-outcome-satellite-update-r1-b1",
+              "artifact_revision": {
+                "/seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md": "06e3c4dd9fc340426058756813314c53b1854642628b0e173df8375fe51e0ae8",
+                "seo/satellite-network/u7-update-net/u7-update/04-content/bodies/drain-service.body.md": "a95dc8365defc1f22e25bc3e189e119bfc7ac06cf38f99484e34ab021f19283d",
+                "seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json": "6d2b8eca6e261c9a8c5ce6e0d4246c6623407c41220521c69e24ac1d2efb9582",
+                "seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md": "06e3c4dd9fc340426058756813314c53b1854642628b0e173df8375fe51e0ae8"
+              },
+              "input_revision": "sha256:4a068930c0f0ada688f878900cb32437f2f89c9c19f975760a35fc2f9a25d51e",
+              "evidence": {
+                "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-08-unit-outcome-satellite-update-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "seo/satellite-network/u7-update-net/u7-update/04-content/bodies/drain-service.body.md",
+                  "seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json",
+                  "seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md"
+                ],
+                "findings": [
+                  "The documented final-body hash command crashed because m.injectDilutors is not a function. The no-injection variant was used, which is valid because the brief has no client_link and no dilutors.",
+                  "First assembly flagged unknown_proper_noun on the H1 Drain Service (fixed with sentence case) and evidence schema gaps (_schema_version, slug, applied_ideas as objects with cycle_id and idea_id), all fixed in-session."
+                ]
+              },
+              "recorded_at": "2026-10-08T02:53:18.683Z"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

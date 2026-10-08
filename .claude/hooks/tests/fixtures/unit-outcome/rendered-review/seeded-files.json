@@ -1,0 +1,275 @@
+{
+  "snapshot_of": "post-run consumer tree (worker outputs and unit-outcomes.json included)",
+  "files": [
+    {
+      "path": ".spec/orchestrator/state.md",
+      "sha256": "8db69abccccc6fc8b0e47b08ed7e7445af80f5e374cbf8052c79c193235ac1c6",
+      "bytes": 23
+    },
+    {
+      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-10-08-unit-outcome-rendered-review-r1-b1.md",
+      "sha256": "f339cec4c3e2fd486137bfa7abd9a6ddc5afa8689fffe3112734ce2f2b2225a6",
+      "bytes": 1170
+    },
+    {
+      "path": ".spec/workspaces/seo/orchestrator/state.md",
+      "sha256": "5f228b22d6730fcb74ac705a9a948054a65edbc8177eeaad15d232c4d70b88d8",
+      "bytes": 30
+    },
+    {
+      "path": ".spec/workspaces/seo/satellite-network/u7-review-net/satellite-network-config.json",
+      "sha256": "a5bf83086ecba3fcce6c075d6de2f5957dd24e44401863da4233a3c985674847",
+      "bytes": 4584
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/08-review/_batch-assignments.yaml",
+      "sha256": "b223f9ebd3fd93b3c3a31538ee168893b5165c0a935430576decab75f153224a",
+      "bytes": 56
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/08-review/review-manifest.yaml",
+      "sha256": "cd18dbd486f8a5ebc4472bd3017d93e39d982c2ca9158cf22aca960feecd254d",
+      "bytes": 310
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/08-review/unit-outcomes.json",
+      "sha256": "e5f53fbdf8afca97d6a6133e7d21ecead2c787d1005d2fc6f4276ccac9cd504a",
+      "bytes": 2581
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/07-build/build-record.json",
+      "sha256": "e827b4df5d6c0602b2e3b4b960372fa376d6c5aa60071f2a11799513103bd172",
+      "bytes": 1308
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/07-build/dist/404.html",
+      "sha256": "032841d9bbbfadd83e407c3820c6e65220163bdea71d2b4cbc035ff8cb6ea5f0",
+      "bytes": 140
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/07-build/dist/index.html",
+      "sha256": "e109d7cf74ce394202d5590ec478b77c09d223329ec9500c6eb55ca309303122",
+      "bytes": 130
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/07-build/dist/service/index.html",
+      "sha256": "31f980dd8962257eb23552b009b11be23e3573d6370679de2c46c1d667c4730d",
+      "bytes": 136
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.json",
+      "sha256": "1be99c994e14b01a10251232716fff39f0ac74c11a25bd4692b8fca5ae18beb9",
+      "bytes": 587
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.json",
+      "sha256": "9f769173f862fd03379ab2506bb5bb143a52666c57b2cc3d198cb7e05ee656bb",
+      "bytes": 586
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.json",
+      "sha256": "ae7d06a37cc599eff1f1825e32f95984df4c30d22451fe8090556bec50405190",
+      "bytes": 177
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.json",
+      "sha256": "3b66eb42859f74fe19d2415597b35535d57d434540c101004c4d9db23b528220",
+      "bytes": 177
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.json",
+      "sha256": "c63d9cec216eac2ace98c910e6b8d9a2cd15d0f184c8c5fd76e957642c0f329a",
+      "bytes": 584
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.json",
+      "sha256": "694d157dae289635fe6f38eaba577cd6762ba1f6b4712c8daf95d17772d9f58b",
+      "bytes": 583
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.json",
+      "sha256": "e0a8928157dc9bb8293291ad63388a909c4581f503821b76da4532e5ec90e70f",
+      "bytes": 209
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/manifest.json",
+      "sha256": "3fe8665e00919b112445474ffa36429b72f88033d4361987845d105b5c7c205c",
+      "bytes": 3321
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.json",
+      "sha256": "8e4761ce9f78e90c4a26cb3107a2d59945d6e6561d0413cda13081115d0f674f",
+      "bytes": 195
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.json",
+      "sha256": "b32f18580d9058acf3b9b74b27b9a4712bec41f9fd5b45bbe0e516da92e052ad",
+      "bytes": 591
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.json",
+      "sha256": "69b072f0e7db2d0cc8ecf9bbc902c356272d5ce10cad01c78002e42e58cf4e0f",
+      "bytes": 590
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json",
+      "sha256": "ac1d54f6faff8f2e9cbf7af4a40683d471c8ce8b83986c0154da1f37208800f7",
+      "bytes": 2970
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.json",
+      "sha256": "1be99c994e14b01a10251232716fff39f0ac74c11a25bd4692b8fca5ae18beb9",
+      "bytes": 587
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.json",
+      "sha256": "9f769173f862fd03379ab2506bb5bb143a52666c57b2cc3d198cb7e05ee656bb",
+      "bytes": 586
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.json",
+      "sha256": "ae7d06a37cc599eff1f1825e32f95984df4c30d22451fe8090556bec50405190",
+      "bytes": 177
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.json",
+      "sha256": "3b66eb42859f74fe19d2415597b35535d57d434540c101004c4d9db23b528220",
+      "bytes": 177
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.json",
+      "sha256": "c63d9cec216eac2ace98c910e6b8d9a2cd15d0f184c8c5fd76e957642c0f329a",
+      "bytes": 584
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.json",
+      "sha256": "694d157dae289635fe6f38eaba577cd6762ba1f6b4712c8daf95d17772d9f58b",
+      "bytes": 583
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.json",
+      "sha256": "e0a8928157dc9bb8293291ad63388a909c4581f503821b76da4532e5ec90e70f",
+      "bytes": 209
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/manifest.json",
+      "sha256": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d",
+      "bytes": 3320
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.json",
+      "sha256": "8e4761ce9f78e90c4a26cb3107a2d59945d6e6561d0413cda13081115d0f674f",
+      "bytes": 195
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.json",
+      "sha256": "b32f18580d9058acf3b9b74b27b9a4712bec41f9fd5b45bbe0e516da92e052ad",
+      "bytes": 591
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.json",
+      "sha256": "69b072f0e7db2d0cc8ecf9bbc902c356272d5ce10cad01c78002e42e58cf4e0f",
+      "bytes": 590
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.png",
+      "sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e",
+      "bytes": 77
+    }
+  ]
+}

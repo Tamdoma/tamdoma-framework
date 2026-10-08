@@ -1,0 +1,87 @@
+{
+  "kind": "rendered-review",
+  "worker": "test-rendered-satellite-batch",
+  "slot": "meta-batch-slot-1",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \".temp/unit-outcome-proof/handoffs/rendered-review.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "claude_version": "2.1.293",
+  "session_id": "88a4cc0c-c247-4afe-ae2a-57c905a43c12",
+  "started_at": "2026-10-08T02:53:20.261Z",
+  "finished_at": "2026-10-08T02:54:12.134Z",
+  "wall_seconds": 51.87,
+  "dispatch": {
+    "session_id": "88a4cc0c-c247-4afe-ae2a-57c905a43c12",
+    "skill": "meta-batch-slot-1",
+    "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
+    "tool_use_id": "toolu_01WsDY2fjg53byB3LL5Kp7Kf",
+    "agent_id": "af6a39a15af7f4e41",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/88a4cc0c-c247-4afe-ae2a-57c905a43c12/subagents/agent-af6a39a15af7f4e41.jsonl",
+    "dispatched_at": "2026-10-08T02:53:23.721Z",
+    "stopped_at": "2026-10-08T02:54:09.066Z"
+  },
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-08-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "f339cec4c3e2fd486137bfa7abd9a6ddc5afa8689fffe3112734ce2f2b2225a6",
+  "facts": {
+    "skill": "test-rendered-satellite-batch",
+    "outcome": "DONE",
+    "coverage": {
+      "kind": "complete"
+    },
+    "units": [
+      {
+        "unit_id": "u7-judge",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
+        ],
+        "findings": []
+      }
+    ],
+    "inventory": [
+      "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
+    ],
+    "local_plans": []
+  },
+  "facts_error": null,
+  "dispositions": [
+    {
+      "unit_id": "u7-judge",
+      "kind": "rendered-review",
+      "disposition": "complete",
+      "request_id": "sha256:77dc1362758534a46a74f8f4391b7e84cb0d494d1532d9136ca54d61c5500be2",
+      "attempt_id": "unit-outcome-rendered-review-r1-b1",
+      "artifact_revision": {
+        "/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json": "ac1d54f6faff8f2e9cbf7af4a40683d471c8ce8b83986c0154da1f37208800f7",
+        "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json": "ac1d54f6faff8f2e9cbf7af4a40683d471c8ce8b83986c0154da1f37208800f7"
+      },
+      "input_revision": "sha256:c4cebe75a3334ed752db15d2bf26a0216359f68222f1d6b2f15356366664efb0",
+      "evidence": {
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-08-unit-outcome-rendered-review-r1-b1.md",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
+        ],
+        "findings": []
+      },
+      "recorded_at": "2026-10-08T02:54:12.116Z"
+    }
+  ],
+  "eval_error": null,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "date": "2026-10-08",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review",
+  "source_revision": "5a8a37170634e577e9ebe32c500906849365ba0d"
+}

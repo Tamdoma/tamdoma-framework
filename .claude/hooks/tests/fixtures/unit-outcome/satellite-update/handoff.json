@@ -1,0 +1,40 @@
+{
+  "$schema": "handoff-v1",
+  "id": "unit-outcome-satellite-update-r1-b1",
+  "mode": "direct",
+  "skill": "write-satellite-batch",
+  "objective": "Write the unit body and evidence draft per its spec_path brief, then run assemble-page.ts for the page unit.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "seo/satellite-network/u7-update-net/_content-manifest.yaml",
+    "batch_assignments_path": "seo/satellite-network/u7-update-net/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/u7-update-net/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/u7-update-net/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-08-unit-outcome-satellite-update-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "u7-update/drain-service",
+        "unit_type": "service",
+        "group": "u7-update",
+        "path": "/seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md",
+        "output_path": "/seo/satellite-network/u7-update-net/u7-update/04-content/pages/drain-service.md",
+        "spec_path": "seo/satellite-network/u7-update-net/u7-update/04-content/briefs/drain-service.json",
+        "evidence_path": "seo/satellite-network/u7-update-net/u7-update/04-content/evidence/drain-service.json",
+        "review_only": true
+      }
+    ]
+  }
+}
