@@ -23,7 +23,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
+import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey, stampDispatchForked } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
@@ -124,7 +124,10 @@ async function main(): Promise<void> {
               session_id: receiptSession,
               reason: leaseResult.reason
             });
+            stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
           }
+        } else {
+          stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
         }
       } else {
         bind = bindDispatchAgent(windowKey, {
@@ -135,6 +138,13 @@ async function main(): Promise<void> {
           tool_use_id: toolUseId ?? undefined,
           expected_pin: getSkillEffortPin(skillName) ?? undefined
         });
+      }
+      if (bind !== null && bind.status === 'bound') {
+        stampDispatchForked(windowKey, true);
+      } else if (bind !== null) {
+        // Receipt is real but the bind was rejected: a worker was forked,
+        // so keep its real ids for a later stop.
+        stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
       }
       if (bind !== null && bind.status === 'bound') {
         // A rejected blueprint bind never completes the held stop: no claim,
@@ -174,6 +184,10 @@ async function main(): Promise<void> {
     }
 
     const dispatch = argsPath ? resolveDispatchByWindowKey(normalizeRepoRelative(argsPath)) : null;
+    if (dispatch !== null) {
+      // No forked receipt on this response: the harness forked no worker.
+      stampDispatchForked(dispatch.window_key, false);
+    }
     const transcriptPath = typeof hookData.raw.transcript_path === 'string' && hookData.raw.transcript_path !== ''
       ? hookData.raw.transcript_path
       : null;

@@ -5,23 +5,36 @@
  *
  *   stop-excluded-worker.ts <task-id> [--state <state.md>] [--still-ms <n>] [--force]
  *
- * The agent loop is: run once, issue TaskStop for the printed task id, wait
- * for the stop hook to complete the dispatch, run again to confirm and
- * record. Exit 0 after the termination record is written (or already
- * present); exit 1 with a STOP_EXCLUDED_* refusal; exit 2 on usage; exit 3
- * when the worker is still running (TaskStop instruction on stdout).
+ * The id resolves through the framework's recorded-task lookup, including
+ * real receipt ids stashed when a bind was refused or lost. The agent loop
+ * is: run once, issue TaskStop for the printed task id, wait for the stop
+ * hook to complete the dispatch, run again to confirm and record.
+ * Confirmation requires a completed dispatch, harness attestation that the
+ * worker ended (a taskstop/subagentstop hook capture, stop evidence on the
+ * record, or a DONE success log), and stillness across the dispatch's full
+ * declared output authority. --force bypasses the excluded-attribution and
+ * attestation gates, never the completed dispatch or the stillness gate.
+ *
+ * Exit 0 after the termination record is written (or already present);
+ * exit 1 with a STOP_EXCLUDED_* refusal; exit 2 on usage; exit 3 when the
+ * worker is still running (TaskStop instruction on stdout).
  */
 
 import * as fs from 'fs';
 import {
+  buildDeclaredOutputAuthority,
   getTerminationRecord,
   handoffWritePaths,
   recordTermination,
-  resolveDispatchByTaskId
+  resolveDispatchByTaskId,
+  type ConfirmedTermination,
+  type SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
-import { normalizeRepoRelative, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
+import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { readRetiredSet } from '../../skills/_shared/scripts/active-set';
+import type { ParsedHandoff } from '../../hooks/types';
 
 const USAGE = 'usage: stop-excluded-worker.ts <task-id> [--state <state.md>] [--still-ms <n>] [--force]';
 
@@ -63,9 +76,169 @@ export async function confirmStill(
   });
 }
 
-function refuse(code: string, detail: string): never {
-  process.stderr.write(code + ': ' + detail + '\n');
-  process.exit(1);
+export class StopRefusal extends Error {
+  readonly code: string;
+
+  constructor(code: string, detail: string) {
+    super(code + ': ' + detail);
+    this.name = 'StopRefusal';
+    this.code = code;
+  }
+}
+
+// Every file under the dispatch's declared output authority: the log, the
+// handoff's exact paths, and a recursive walk of each directory root. New,
+// changed, or vanished files all fail stillness.
+export function windowTargets(dispatch: SkillDispatch, handoff: ParsedHandoff | null): string[] {
+  const targets = new Set<string>();
+  const addRepoPath = (repoPath: string): void => {
+    try {
+      targets.add(resolveRepoPathField(repoPath));
+    } catch {
+      // Unresolvable declared path: nothing observable on disk.
+    }
+  };
+  if (typeof dispatch.log_path === 'string' && dispatch.log_path !== '') {
+    addRepoPath(dispatch.log_path);
+  }
+  if (handoff === null) {
+    return [...targets];
+  }
+  const authority = buildDeclaredOutputAuthority(dispatch.handoff_path, handoff);
+  for (const exact of authority.exact_paths) {
+    addRepoPath(exact);
+  }
+  for (const root of authority.directory_roots) {
+    let rootAbs: string;
+    try {
+      rootAbs = resolveRepoPathField(root);
+    } catch {
+      continue;
+    }
+    const stack: string[] = [rootAbs];
+    while (stack.length > 0) {
+      const dir = stack.pop() as string;
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        const abs = dir + '/' + entry.name;
+        if (entry.isDirectory() && !entry.isSymbolicLink()) {
+          stack.push(abs);
+        } else if (entry.isFile()) {
+          targets.add(abs);
+        }
+      }
+    }
+  }
+  return [...targets];
+}
+
+export interface TerminationAttestation {
+  kind: 'taskstop-capture' | 'subagentstop-capture' | 'stop-evidence' | 'done-log';
+  detail: string;
+}
+
+function captureAttestation(dispatch: SkillDispatch): TerminationAttestation | null {
+  const ids = [dispatch.task_id, dispatch.agent_id, dispatch.unbound_task_id, dispatch.unbound_agent_id]
+    .filter((id): id is string => typeof id === 'string' && id !== '');
+  for (const id of ids) {
+    const taskstopPath = resolveInRepo('.temp', 'hook-capture', 'taskstop-' + id + '.json');
+    if (fs.existsSync(taskstopPath)) {
+      let raw = '';
+      try {
+        raw = fs.readFileSync(taskstopPath, 'utf8');
+      } catch {
+        continue;
+      }
+      if (raw.includes(id) && /killed|stopped/i.test(raw)) {
+        return { kind: 'taskstop-capture', detail: taskstopPath };
+      }
+    }
+    if (fs.existsSync(resolveInRepo('.temp', 'hook-capture', 'subagentstop-' + id + '.json'))) {
+      return { kind: 'subagentstop-capture', detail: id };
+    }
+  }
+  return null;
+}
+
+function doneLogAttestation(dispatch: SkillDispatch): TerminationAttestation | null {
+  if (typeof dispatch.log_path !== 'string' || dispatch.log_path === '') {
+    return null;
+  }
+  let abs: string;
+  try {
+    abs = resolveRepoPathField(dispatch.log_path);
+  } catch {
+    return null;
+  }
+  if (!fs.existsSync(abs)) {
+    return null;
+  }
+  const frontmatter = extractFrontmatter(fs.readFileSync(abs, 'utf8'));
+  if (frontmatter === null || isFrontmatterError(frontmatter)) {
+    return null;
+  }
+  const result = String(frontmatter.result ?? '').toLowerCase();
+  const status = String(frontmatter.status ?? '').toLowerCase();
+  if (result === 'done' || status === 'success') {
+    return { kind: 'done-log', detail: dispatch.log_path };
+  }
+  return null;
+}
+
+// Harness attestation that the worker ended, strongest first: a hook capture
+// for the stop (live-trace runs), hook failure evidence naming the stop, or
+// a DONE success log (a terminal return means the process ended).
+export function findAttestation(dispatch: SkillDispatch): TerminationAttestation | null {
+  return captureAttestation(dispatch)
+    ?? (typeof dispatch.failure_evidence === 'string' && /taskstop|killed run/i.test(dispatch.failure_evidence)
+      ? { kind: 'stop-evidence', detail: dispatch.failure_evidence.slice(0, 120) }
+      : null)
+    ?? doneLogAttestation(dispatch);
+}
+
+export interface ConfirmOptions {
+  stillMs: number;
+  force: boolean;
+}
+
+// Confirm a completed dispatch's termination and record it. Throws
+// StopRefusal when unattested (unless forced) or still writing. Callers
+// check attribution and completion before calling.
+export async function confirmDispatchTermination(
+  dispatch: SkillDispatch,
+  opts: ConfirmOptions
+): Promise<ConfirmedTermination> {
+  const windowKey = dispatch.window_key;
+  const handoff = dispatch.handoff_path !== '' ? parseHandoffFile(dispatch.handoff_path)?.handoff ?? null : null;
+  if (!opts.force) {
+    const attestation = findAttestation(dispatch);
+    if (attestation === null) {
+      throw new StopRefusal(
+        'STOP_EXCLUDED_UNATTESTED',
+        'dispatch ' + windowKey + ' has no harness attestation that its worker ended (no taskstop/subagentstop capture, stop evidence, or DONE log)'
+      );
+    }
+  }
+  const still = await confirmStill(windowTargets(dispatch, handoff), opts.stillMs);
+  if (!still) {
+    throw new StopRefusal(
+      'STOP_EXCLUDED_STILL_WRITING',
+      'dispatch ' + windowKey + ' output changed during the still window; rerun after writes stop'
+    );
+  }
+  const record: ConfirmedTermination = {
+    dispatch_id: windowKey,
+    task_id: dispatch.task_id ?? dispatch.unbound_task_id ?? dispatch.agent_id ?? dispatch.unbound_agent_id ?? windowKey,
+    stopped_at: new Date().toISOString(),
+    confirmed: true
+  };
+  recordTermination(windowKey, record);
+  return record;
 }
 
 function parseArgs(argv: string[]): { taskId: string; statePath?: string; stillMs: number; force: boolean } {
@@ -103,6 +276,11 @@ function parseArgs(argv: string[]): { taskId: string; statePath?: string; stillM
   return { taskId, statePath, stillMs, force };
 }
 
+function bestTaskId(dispatch: SkillDispatch, requested: string): string {
+  return dispatch.task_id ?? dispatch.agent_id
+    ?? dispatch.unbound_task_id ?? dispatch.unbound_agent_id ?? requested;
+}
+
 async function main(): Promise<void> {
   let args: { taskId: string; statePath?: string; stillMs: number; force: boolean };
   try {
@@ -113,7 +291,8 @@ async function main(): Promise<void> {
   }
   const dispatch = resolveDispatchByTaskId(args.taskId);
   if (dispatch === null) {
-    refuse('STOP_EXCLUDED_UNKNOWN_TASK', 'no dispatch recorded for task id ' + args.taskId);
+    process.stderr.write('STOP_EXCLUDED_UNKNOWN_TASK: no dispatch recorded for task id ' + args.taskId + '\n');
+    process.exit(1);
   }
   const windowKey = dispatch.window_key;
   const existing = getTerminationRecord(windowKey);
@@ -126,40 +305,31 @@ async function main(): Promise<void> {
   if (handoff !== null) {
     const excluded = handoffWritePaths(handoff).some((written) => retired.has(normalizeRepoRelative(written)));
     if (!excluded && !args.force) {
-      refuse('STOP_EXCLUDED_NOT_EXCLUDED', 'dispatch ' + windowKey + ' writes no retired design; pass --force to stop it anyway');
+      process.stderr.write('STOP_EXCLUDED_NOT_EXCLUDED: dispatch ' + windowKey + ' writes no retired design; pass --force to stop it anyway\n');
+      process.exit(1);
     }
   } else {
     process.stderr.write('stop-excluded-worker: warning: handoff ' + dispatch.handoff_path + ' is missing or unparsable; proceeding unattributed\n');
   }
   if (dispatch.completed_at === undefined) {
+    const id = bestTaskId(dispatch, args.taskId);
     process.stdout.write(
       'stop-excluded-worker: dispatch ' + windowKey + ' (skill ' + dispatch.skill + ') is still running.\n' +
-      'Issue TaskStop for task ' + args.taskId + ', wait for the stop hook to complete the dispatch, then rerun this command to confirm and record termination.\n'
+      'Issue TaskStop for task ' + id + ', wait for the stop hook to complete the dispatch, then rerun this command to confirm and record termination.\n'
     );
     process.exit(3);
   }
-  const targets = [
-    ...(typeof dispatch.log_path === 'string' && dispatch.log_path !== '' ? [dispatch.log_path] : []),
-    ...handoffWritePaths(handoff)
-  ].map((target) => {
-    try {
-      return resolveRepoPathField(target);
-    } catch {
-      return null;
+  try {
+    const record = await confirmDispatchTermination(dispatch, { stillMs: args.stillMs, force: args.force });
+    process.stdout.write('stop-excluded-worker: termination confirmed for ' + record.task_id + ' at ' + record.stopped_at
+      + (args.force ? ' (forced: attestation bypassed)' : '') + '\n');
+  } catch (error) {
+    if (error instanceof StopRefusal) {
+      process.stderr.write(error.message + '\n');
+      process.exit(1);
     }
-  }).filter((target): target is string => target !== null);
-  const still = await confirmStill(targets, args.stillMs);
-  if (!still) {
-    refuse('STOP_EXCLUDED_STILL_WRITING', 'dispatch ' + windowKey + ' output changed during the still window; rerun after writes stop');
+    throw error;
   }
-  const record = {
-    dispatch_id: windowKey,
-    task_id: dispatch.task_id ?? args.taskId,
-    stopped_at: new Date().toISOString(),
-    confirmed: true as const
-  };
-  recordTermination(windowKey, record);
-  process.stdout.write('stop-excluded-worker: termination confirmed for ' + record.task_id + ' at ' + record.stopped_at + '\n');
 }
 
 if (import.meta.main) {

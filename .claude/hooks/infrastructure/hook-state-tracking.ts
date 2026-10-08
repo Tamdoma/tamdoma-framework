@@ -437,7 +437,8 @@ export function resolveDispatchByToolUse(toolUseId: string): SkillDispatch | nul
 export function resolveDispatchByTaskId(taskId: string, sessionId?: string | null): SkillDispatch | null {
   const dispatches: Record<string, SkillDispatch> = readHookState(true).skill_dispatches || {};
   for (const dispatch of Object.values(dispatches)) {
-    if (dispatch.task_id !== taskId && dispatch.agent_id !== taskId) {
+    if (dispatch.task_id !== taskId && dispatch.agent_id !== taskId
+      && dispatch.unbound_task_id !== taskId && dispatch.unbound_agent_id !== taskId) {
       continue;
     }
     // Never complete another session's dispatch; records without a session
@@ -447,6 +448,42 @@ export function resolveDispatchByTaskId(taskId: string, sessionId?: string | nul
     }
   }
   return null;
+}
+
+// Stamp the fork outcome from the Skill response. Skips unknown window
+// keys: a response for an unadmitted dispatch stamps nothing.
+export function stampDispatchForked(
+  windowKey: string,
+  forked: boolean,
+  unbound?: { agent_id: string; task_id?: string }
+): void {
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch) {
+      return;
+    }
+    // Monotonic: one call yields one response, so a recorded fork is never
+    // downgraded by a duplicate delivery.
+    if (dispatch.forked === true && forked === false) {
+      return;
+    }
+    dispatch.forked = forked;
+    if (unbound !== undefined) {
+      dispatch.unbound_agent_id = unbound.agent_id;
+      if (unbound.task_id !== undefined) {
+        dispatch.unbound_task_id = unbound.task_id;
+      }
+    }
+  });
+}
+
+// True when the harness response itself proves no worker was forked: no
+// receipt arrived and no identity was ever bound. Anything else (forked,
+// unknown, or carrying an id) keeps the termination barrier.
+export function isNeverForked(dispatch: SkillDispatch): boolean {
+  return dispatch.forked === false
+    && dispatch.task_id === undefined
+    && dispatch.agent_id === undefined;
 }
 
 // Design paths a handoff writes: batch work items carry output_path (create)
@@ -560,6 +597,9 @@ export function terminationBlocking(state: HookStateData, retiredPaths: Set<stri
     if (state.termination_records?.[key] !== undefined) {
       continue;
     }
+    if (isNeverForked(dispatch)) {
+      continue;
+    }
     if (!dispatchWritesRetired(dispatch, retiredPaths)) {
       continue;
     }
@@ -576,6 +616,9 @@ export function terminationBlockForPath(normalizedPath: string, retiredPaths: Se
   const dispatches = state.skill_dispatches ?? {};
   for (const [key, dispatch] of Object.entries(dispatches)) {
     if (state.termination_records?.[key] !== undefined) {
+      continue;
+    }
+    if (isNeverForked(dispatch)) {
       continue;
     }
     if (!dispatchWritesRetired(dispatch, retiredPaths)) {

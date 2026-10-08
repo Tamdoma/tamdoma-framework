@@ -162,6 +162,14 @@ export interface SkillDispatch {
   window_key: string;
   agent_id?: string;
   task_id?: string;
+  // Stamped by posttool from the Skill response receipt: true when the
+  // harness forked a worker, false when the response carried no receipt.
+  // Absent on records written before the stamp or when no response ran.
+  forked?: boolean;
+  // Receipt identity kept when the bind was refused or lost: real harness
+  // ids a later stop promotes to agent_id/task_id. Never invented.
+  unbound_agent_id?: string;
+  unbound_task_id?: string;
   expected_pin?: ExpectedPin;
   opened_at: number;
   claimed_at?: number;

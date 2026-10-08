@@ -97,6 +97,8 @@ export {
   resolveDispatchByAgent,
   resolveDispatchByToolUse,
   resolveDispatchByTaskId,
+  stampDispatchForked,
+  isNeverForked,
   handoffWritePaths,
   handoffUnitIds,
   buildSignalOrigin,
