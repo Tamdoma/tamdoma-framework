@@ -144,7 +144,18 @@ export function collectToolUses(entries: TranscriptEntry[]): ToolUse[] {
 }
 
 export function countWritesToPath(uses: ToolUse[], basename: string): number {
-  return uses.filter((use) => use.name === 'Write' && use.file_path !== null && use.file_path.endsWith('/' + basename)).length;
+  return uses.filter((use) => {
+    if (use.name === 'Write') {
+      return use.file_path !== null && use.file_path.endsWith('/' + basename);
+    }
+    // The child can also create the file via Bash (heredoc `cat > ...` or
+    // `> file` redirect); file_path is null there, so match the redirect
+    // target inside the serialized input.
+    if (use.name === 'Bash') {
+      return new RegExp('>\\s*[^ ]*' + basename.replace(/\./g, '\\.')).test(use.inputText);
+    }
+    return false;
+  }).length;
 }
 
 // Completed-unit count in the recorded content manifest: stem_totals must
