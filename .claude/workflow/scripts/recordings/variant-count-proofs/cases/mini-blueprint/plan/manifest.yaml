@@ -1,0 +1,35 @@
+blueprint: .claude/workspaces/website/blueprints/local-business-website.md
+output_dir: /.spec/workspaces/vcb/deliverables/design/mockups/vcb
+skill: design-create-mockup
+status: in_progress
+units:
+  - unit_id: variant-01
+    unit_type: variant
+    path: variant-01-counter-first.html
+    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md
+    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml
+    content_files: [.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-02
+    unit_type: variant
+    path: variant-02-find-us-first.html
+    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-02-brief.md
+    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml
+    content_files: [.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-03
+    unit_type: variant
+    path: variant-03-wholesale-aware.html
+    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-03-brief.md
+    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml
+    content_files: [.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending

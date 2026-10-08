@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sunrise Bakehouse</title>
+  <script>document.documentElement.classList.add('js');</script>
+  <script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[{"family":"system-ui","roles":["heading","body"],"faces":[{"weight_min":400,"weight_max":700,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font, no licence needed","access":{"status":"not-needed","evidence":"Resolved by the visitor's operating system","owner":"operator"},"chosen_by":"variant"},{"family":"ui-monospace","roles":["mono"],"faces":[{"weight_min":400,"weight_max":400,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font, no licence needed","access":{"status":"not-needed","evidence":"Resolved by the visitor's operating system","owner":"operator"},"chosen_by":"variant"}]}</script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        screens: { xs: '375px', md: '768px', lg: '1024px', xl: '1440px' },
+        extend: {
+          colors: {
+            primary: { 500: '#7c3aed', 600: '#6d28d9' },
+            neutral: { 50: '#fafafa', 900: '#171717' },
+            semantic: {
+              success: '#16a34a',
+              warning: '#d97706',
+              error: '#dc2626',
+              info: '#2563eb'
+            },
+            surface: { base: '#ffffff', card: '#f5f5f4', elevated: '#fafaf9' },
+            content: {
+              primary: '#171717',
+              secondary: '#44403c',
+              muted: '#78716c',
+              inverse: '#fafafa'
+            },
+            edge: { default: '#e7e5e4', subtle: '#f5f5f4' }
+          },
+          fontFamily: {
+            heading: ['system-ui'],
+            body: ['system-ui'],
+            mono: ['ui-monospace']
+          },
+          minHeight: { touch: '44px' },
+          minWidth: { touch: '44px' },
+          ringColor: { focus: '#7c3aed' }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-size: 17px; line-height: 1.65; }
+    .measure { max-width: 65ch; }
+    .display-numeral {
+      font-size: clamp(4.5rem, 14vw, 9rem);
+      line-height: 1;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid #7c3aed;
+      outline-offset: 3px;
+    }
+    .order-panel { box-shadow: 0 1px 2px rgba(23, 23, 23, 0.12); }
+    .order-panel:hover, .order-panel:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(23, 23, 23, 0.22);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .order-panel { transition: transform 150ms ease, box-shadow 150ms ease; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .order-panel:hover, .order-panel:focus-visible { transform: none; }
+    }
+    .js .nav-toggle { display: inline-flex; }
+    .nav-toggle { display: none; }
+    .js .site-nav { display: none; }
+    .js .site-nav.is-open { display: flex; }
+    @media (min-width: 768px) {
+      .js .nav-toggle { display: none; }
+      .js .site-nav { display: flex; }
+    }
+  </style>
+</head>
+<body class="bg-surface-base text-content-secondary font-body antialiased">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface-base focus:px-4 focus:py-3 focus:text-content-primary">Skip to content</a>
+
+  <header data-section="header" class="sticky top-0 z-40 border-b border-edge-default bg-surface-elevated">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
+      <a href="#hero" class="inline-flex min-h-touch items-center text-lg font-medium text-neutral-900">Sunrise Bakehouse</a>
+      <nav id="site-nav" aria-label="Main" class="site-nav order-3 w-full flex-col gap-1 md:order-none md:w-auto md:flex-row md:items-center md:gap-2 flex flex-wrap">
+        <a href="#visit" class="inline-flex min-h-touch items-center px-3 text-content-primary hover:underline">Visit</a>
+        <a href="#counter" class="inline-flex min-h-touch items-center px-3 text-content-primary hover:underline">Counter</a>
+        <a href="#wholesale" class="inline-flex min-h-touch items-center px-3 text-content-primary hover:underline">Wholesale</a>
+        <a href="#ovens" class="inline-flex min-h-touch items-center px-3 text-content-primary hover:underline">Ovens</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <button type="button" class="nav-toggle min-h-touch min-w-touch items-center justify-center border border-edge-default bg-surface-base px-3 text-content-primary md:hidden" aria-expanded="false" aria-controls="site-nav" id="nav-toggle">
+          <span class="sr-only">Menu</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+        </button>
+        <a href="#order" class="inline-flex min-h-touch items-center bg-primary-500 px-5 font-medium text-content-inverse hover:bg-primary-600">Order online</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section data-section="hero" id="hero" aria-label="Sunrise Bakehouse" class="border-b border-edge-default">
+      <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-2 md:items-center md:py-20">
+        <div>
+          <h1 class="text-4xl font-medium text-neutral-900 md:text-5xl">Sunrise Bakehouse</h1>
+          <p class="measure mt-5">Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.</p>
+        </div>
+        <a id="order" href="#order" class="order-panel flex min-h-[12rem] items-center justify-center border-2 border-primary-600 bg-primary-500 px-6 py-10 text-center text-3xl font-medium text-content-inverse">Order online</a>
+      </div>
+    </section>
+
+    <section data-section="visit" id="visit" aria-label="Visit" class="border-b border-edge-default bg-surface-elevated">
+      <div class="mx-auto max-w-6xl px-5 py-14 md:py-20">
+        <p class="measure text-xl text-neutral-900">Find us on Mill Street beside the library, open seven days until the bread sells out.</p>
+      </div>
+    </section>
+
+    <section data-section="counter" id="counter" aria-label="Counter" class="border-b border-edge-default">
+      <div class="mx-auto max-w-6xl px-5 py-14 md:py-20">
+        <p class="measure">The counter stocks day-of breads, a rotating cake, and a standing list of pantry goods.</p>
+      </div>
+    </section>
+
+    <section data-section="wholesale" id="wholesale" aria-label="Wholesale" class="border-b border-edge-default bg-surface-elevated">
+      <div class="mx-auto grid max-w-6xl items-center gap-6 px-5 py-14 md:grid-cols-[auto_1fr] md:gap-12 md:py-20">
+        <p class="display-numeral text-neutral-900" aria-hidden="true">2pm</p>
+        <p class="measure">Wholesale orders for offices and cafes close at two in the afternoon for next-day delivery.</p>
+      </div>
+    </section>
+
+    <section data-section="ovens" id="ovens" aria-label="Ovens">
+      <div class="mx-auto grid max-w-6xl items-center gap-6 px-5 py-14 md:grid-cols-[auto_1fr] md:gap-12 md:py-20">
+        <p class="display-numeral text-neutral-900" aria-hidden="true">5am</p>
+        <p class="measure">Our ovens run from five in the morning so the first batch lands before the doors open.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer data-section="footer" class="border-t border-edge-default bg-surface-elevated">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-8">
+      <p class="font-medium text-neutral-900">Sunrise Bakehouse</p>
+      <a href="#order" class="inline-flex min-h-touch items-center bg-primary-500 px-5 font-medium text-content-inverse hover:bg-primary-600">Order online</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('nav-toggle');
+      var nav = document.getElementById('site-nav');
+      toggle.addEventListener('click', function () {
+        var open = nav.classList.toggle('is-open');
+        toggle.setAttribute('aria-expanded', String(open));
+      });
+      nav.addEventListener('click', function (event) {
+        if (event.target.tagName === 'A') {
+          nav.classList.remove('is-open');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

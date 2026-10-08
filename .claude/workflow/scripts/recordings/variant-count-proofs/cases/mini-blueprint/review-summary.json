@@ -1,0 +1,53 @@
+{
+  "schema": "variant-review-summary-v1",
+  "accepted": true,
+  "variants": [
+    {
+      "id": "variant-01",
+      "file": "variant-01-counter-first.html",
+      "files": [
+        {
+          "path": "variant-01-counter-first.html",
+          "sha256": "c1145c26fdc9931b1774f9ea01c0795753d0663aaa195254c3f0c339911dce5d"
+        }
+      ],
+      "p1": "pass",
+      "p2": "distinct",
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json"
+    },
+    {
+      "id": "variant-02",
+      "file": "variant-02-find-us-first.html",
+      "files": [
+        {
+          "path": "variant-02-find-us-first.html",
+          "sha256": "f846f1f4ae0ab1eac9e770907310c5fa681b147336447b96b19cc1f1cc452070"
+        }
+      ],
+      "p1": "pass",
+      "p2": "distinct",
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-02.json"
+    },
+    {
+      "id": "variant-03",
+      "file": "variant-03-wholesale-aware.html",
+      "files": [
+        {
+          "path": "variant-03-wholesale-aware.html",
+          "sha256": "eb5440a160725751b3594b343f32c579666b683a91587d60cd5a3b6a5d0c710f"
+        }
+      ],
+      "p1": "pass",
+      "p2": "distinct",
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-03.json"
+    }
+  ],
+  "recheck": {
+    "repaired": null,
+    "p1": [],
+    "p2": []
+  }
+}

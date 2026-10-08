@@ -1,0 +1,44 @@
+{
+  "$schema": "handoff-v1",
+  "id": "mini-blueprint-mockups-r1-b1",
+  "mode": "blueprint",
+  "skill": "design-variant-batch",
+  "objective": "Build the mini-blueprint variant set.\n",
+  "blueprint": "website/local-business-website",
+  "phase": "mockups",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "log_path": "/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "variant-01",
+        "unit_type": "variant",
+        "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-counter-first.html",
+        "spec_path": ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md",
+        "tokens_path": ".spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml",
+        "content_files": [
+          ".spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md"
+        ],
+        "ia_path": null,
+        "asset_paths": [],
+        "reference_path": null,
+        "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-counter-first.html"
+      }
+    ]
+  }
+}

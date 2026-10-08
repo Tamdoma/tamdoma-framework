@@ -1,0 +1,33 @@
+meta:
+  project: "vcb"
+  business_type: "bakery"
+  created: "2026-10-08"
+  total_variants: 1
+  count_source: explicit
+  landing: false
+
+client_direction: "The bakehouse is warm and unfussy. Keep the order-online CTA visible."
+
+hard_requirements:
+  - id: "req-1"
+    text: "Keep the order-online CTA visible."
+
+industry_frame:
+  summary: "Bakery visitors want three answers fast: where the bakery is, when it is open, and how to order. Expect a menu grouped by category with short descriptions (prices where known), real product photos over stock imagery, a short personal or process story, and address, hours and phone easy to find (header or sticky footer). Online ordering for pickup or delivery is a common primary conversion, and wholesale or catering buyers look for lead times, order cutoffs and an inquiry route. Tone is warm, appetizing and unfussy. Trust signals are real photos, reviews or testimonials, and local credibility. Layout types that do not fit: dense agency or portfolio-style experimental layouts, cluttered or slow pages, and anything that hides hours, location or the order path."
+  sources:
+    - "https://www.godaddy.com/resources/skills/how-to-make-a-bakery-website.md"
+    - "https://www.restroworks.com/blog/how-to-make-a-bakery-website/"
+    - "https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries"
+    - "https://www.wix.com/blog/how-to-make-a-bakery-website"
+
+variants:
+  - id: variant-01
+    slug: "dark-editorial"
+    provenance: supplied
+    supplied_source:
+      path: ".spec/workspaces/vcb/context/design/vcb/supplied/brief.md"
+      sha256: "1a299ab81a721afe5e055eb2077def8536beee6d86c0bf5da5e757a7caa85a47"
+    brief_path: ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md"
+    path: "variant-01-dark-editorial.html"
+    section_ids: ["hero", "menu", "story", "contact"]
+    requirement_ids: ["req-1"]

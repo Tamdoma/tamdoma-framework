@@ -1,0 +1,221 @@
+{
+  "case": "mini-blueprint",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count",
+  "started_at": "2026-10-08T14:54:58.020Z",
+  "finished_at": "2026-10-08T15:09:22.636Z",
+  "wall_seconds": 864.616,
+  "model": "claude-sonnet-5-5",
+  "leaf_revision": "699530fcd766bb932b300ba07a59e19842763a99",
+  "consumer_revision": "699530fcd766bb932b300ba07a59e19842763a99",
+  "handoffs": {
+    "prepRel": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-prep.json",
+    "finalizeRel": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-finalize.json",
+    "coverageRel": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-coverage.json",
+    "reviewRel": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-review.json"
+  },
+  "plan": {
+    "assignments": "meta:\n  project: \"vcb\"\n  business_type: \"bakery\"\n  created: \"2026-10-08\"\n  total_variants: 3\n  count_source: default\n  landing: false\n\nclient_direction: \"The bakehouse is warm and unfussy. Keep the order-online CTA visible.\"\n\nhard_requirements:\n  - id: \"req-1\"\n    text: \"Keep the order-online CTA visible.\"\n\nindustry_frame:\n  summary: \"Bakery visitors arrive ready to buy and mostly on phones. They expect a clear path to order online or for pickup, a scannable view of what is baked, hours and location that are easy to find and kept current, a short top navigation without nested dropdowns, and real photos or reviews as trust signals. Each page should push one main action. Wholesale or custom orders get their own clear entry point. Layout types that do not fit: agency or portfolio-style experimental layouts, dark editorial showcase pages, and anything that hides hours or the order button. Sources are vendor and agency guides, so treat them as informed convention rather than measured research.\"\n  sources:\n    - \"https://website-studio.onrender.com/blog/local-website-builder-for-bakery-in-daly-city-california-usa\"\n    - \"https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries\"\n    - \"https://sendpulse.com/blog/bakery-websites\"\n    - \"https://webflow.com/blog/bakery-websites\"\n    - \"https://consultevo.com/hubspot-bakery-website-tips/\"\n\nvariants:\n  - id: variant-01\n    slug: \"counter-first\"\n    provenance: generated\n    brief_path: \".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md\"\n    path: \"variant-01-counter-first.html\"\n    section_ids: [\"header\", \"hero\", \"counter\", \"ovens\", \"wholesale\", \"visit\", \"footer\"]\n    requirement_ids: [\"req-1\"]\n  - id: variant-02\n    slug: \"find-us-first\"\n    provenance: generated\n    brief_path: \".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-02-brief.md\"\n    path: \"variant-02-find-us-first.html\"\n    section_ids: [\"header\", \"hero\", \"visit\", \"counter\", \"wholesale\", \"ovens\", \"footer\"]\n    requirement_ids: [\"req-1\"]\n  - id: variant-03\n    slug: \"wholesale-aware\"\n    provenance: generated\n    brief_path: \".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-03-brief.md\"\n    path: \"variant-03-wholesale-aware.html\"\n    section_ids: [\"header\", \"hero\", \"wholesale\", \"counter\", \"ovens\", \"visit\", \"footer\"]\n    requirement_ids: [\"req-1\"]\n",
+    "manifest": "blueprint: .claude/workspaces/website/blueprints/local-business-website.md\noutput_dir: /.spec/workspaces/vcb/deliverables/design/mockups/vcb\nskill: design-create-mockup\nstatus: in_progress\nunits:\n  - unit_id: variant-01\n    unit_type: variant\n    path: variant-01-counter-first.html\n    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md\n    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml\n    content_files: [.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md]\n    ia_path: null\n    asset_paths: []\n    reference_path: null\n    status: pending\n  - unit_id: variant-02\n    unit_type: variant\n    path: variant-02-find-us-first.html\n    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-02-brief.md\n    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml\n    content_files: [.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md]\n    ia_path: null\n    asset_paths: []\n    reference_path: null\n    status: pending\n  - unit_id: variant-03\n    unit_type: variant\n    path: variant-03-wholesale-aware.html\n    spec_path: .spec/workspaces/vcb/context/design/vcb/unit-specs/variant-03-brief.md\n    tokens_path: .spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml\n    content_files: [.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md]\n    ia_path: null\n    asset_paths: []\n    reference_path: null\n    status: pending\n",
+    "specs": {}
+  },
+  "batch_handoffs": [
+    "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b1.json",
+    "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b2.json",
+    "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b3.json"
+  ],
+  "artifacts": {
+    "variant-01-counter-first.html": {
+      "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-counter-first.html",
+      "sha256": "c1145c26fdc9931b1774f9ea01c0795753d0663aaa195254c3f0c339911dce5d"
+    },
+    "variant-02-find-us-first.html": {
+      "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-02-find-us-first.html",
+      "sha256": "f846f1f4ae0ab1eac9e770907310c5fa681b147336447b96b19cc1f1cc452070"
+    },
+    "variant-03-wholesale-aware.html": {
+      "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-03-wholesale-aware.html",
+      "sha256": "eb5440a160725751b3594b343f32c579666b683a91587d60cd5a3b6a5d0c710f"
+    }
+  },
+  "review_summary": "{\n  \"schema\": \"variant-review-summary-v1\",\n  \"accepted\": true,\n  \"variants\": [\n    {\n      \"id\": \"variant-01\",\n      \"file\": \"variant-01-counter-first.html\",\n      \"files\": [\n        {\n          \"path\": \"variant-01-counter-first.html\",\n          \"sha256\": \"c1145c26fdc9931b1774f9ea01c0795753d0663aaa195254c3f0c339911dce5d\"\n        }\n      ],\n      \"p1\": \"pass\",\n      \"p2\": \"distinct\",\n      \"repair\": \"none\",\n      \"evidence\": \".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json\"\n    },\n    {\n      \"id\": \"variant-02\",\n      \"file\": \"variant-02-find-us-first.html\",\n      \"files\": [\n        {\n          \"path\": \"variant-02-find-us-first.html\",\n          \"sha256\": \"f846f1f4ae0ab1eac9e770907310c5fa681b147336447b96b19cc1f1cc452070\"\n        }\n      ],\n      \"p1\": \"pass\",\n      \"p2\": \"distinct\",\n      \"repair\": \"none\",\n      \"evidence\": \".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-02.json\"\n    },\n    {\n      \"id\": \"variant-03\",\n      \"file\": \"variant-03-wholesale-aware.html\",\n      \"files\": [\n        {\n          \"path\": \"variant-03-wholesale-aware.html\",\n          \"sha256\": \"eb5440a160725751b3594b343f32c579666b683a91587d60cd5a3b6a5d0c710f\"\n        }\n      ],\n      \"p1\": \"pass\",\n      \"p2\": \"distinct\",\n      \"repair\": \"none\",\n      \"evidence\": \".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-03.json\"\n    }\n  ],\n  \"recheck\": {\n    \"repaired\": null,\n    \"p1\": [],\n    \"p2\": []\n  }\n}",
+  "coverage": "---\nskill: test-verify\nresult: DONE\ncoverage: complete\nunits:\n  - unit_id: verify/mockup-content-coverage\n    result: done\n    outputs:\n      - .spec/workspaces/vcb/deliverables/design/mockups/vcb/_coverage-report.json\n    findings: []\ninventory:\n  - .spec/workspaces/vcb/deliverables/design/mockups/vcb/_coverage-report.json\n---\n\n# Mockup Content Coverage (vcb)\n\n## Summary\nAll 5 non-skipped writer paragraphs in `homepage.md` appear in all 3 paired mockup HTML files. Matched 15 of 15, missing 0. No `mockup-skip` markers present. No unpaired mockup files.\n\n## Deliverables Reviewed\n- `.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md` (lines 3 to 7, 5 paragraphs)\n- `.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-01-counter-first.html`\n- `.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-02-find-us-first.html`\n- `.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-03-wholesale-aware.html`\n- Planned set: `manifest.yaml` declares `total_variants: 3`, all 3 checked.\n\n## Coverage Findings\nNone. Command: `bun run .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff .spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-coverage.json` printed `COVERAGE pass matched=15 missing=0 invented=17` (exit 0). The `invented` count is informational and does not affect the threshold. Sanctions step not run (no findings). No repairs epilogue: phase `mockups-content-verify` is not a repairs gate.\n\n## Final Verdict\nPASS. Citations: `_coverage-report.json` status pass, matched_count 15, missing_count 0, failed_files [].\n\n## Coverage Basis\ncoverage_basis: scope=census; surface=every non-skipped writer paragraph; renditions=every paired mockup HTML file\n",
+  "sessions": [
+    {
+      "session_id": "1c71b074-dd4a-4be8-9d5b-a76117299032",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-prep.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-create-mockup",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-prep.json",
+          "agent_id": "a2c5f7bb299f6221b"
+        }
+      ]
+    },
+    {
+      "session_id": "eab29047-46a3-4028-aa81-553354d66c3b",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md. Then invoke the Skill tool with skill \"design-variant-batch\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b1.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-variant-batch",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b1.json",
+          "agent_id": "ace24c93681c0bea3"
+        }
+      ]
+    },
+    {
+      "session_id": "4c0ea698-a2f3-4034-9bc8-96cc40bac748",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md. Then invoke the Skill tool with skill \"design-variant-batch\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b2.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-variant-batch",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b2.json",
+          "agent_id": "ae8cdaf2e7967c757"
+        }
+      ]
+    },
+    {
+      "session_id": "596bb123-c905-4cad-84e1-fca8d1941d58",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md. Then invoke the Skill tool with skill \"design-variant-batch\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b3.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-variant-batch",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-mockups-r1-b3.json",
+          "agent_id": "acc426228d0275db9"
+        }
+      ]
+    },
+    {
+      "session_id": "1fc3533d-d3f1-460b-afd4-6e6d90bf1588",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b2.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b3.md. Then invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-finalize.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "design-create-mockup",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-finalize.json",
+          "agent_id": "aa25c0fb6aad9a9a9"
+        }
+      ]
+    },
+    {
+      "session_id": "47309a4c-2acb-458a-b1f0-fc6f85a63ed8",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b2.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b3.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-finalize.md. Then invoke the Skill tool with skill \"test-verify\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-coverage.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "test-verify",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-coverage.json",
+          "agent_id": "a6a34bb9d24205942"
+        }
+      ]
+    },
+    {
+      "session_id": "3ab955fd-32ed-48ce-af37-c5426dca9880",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "medium",
+        "Read these execution logs first: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-prep.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b2.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b3.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/design/design-create-mockup/2026-10-08-mini-blueprint-finalize.md, /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count/.spec/workspaces/vcb/logs/testing/test-verify/2026-10-08-mini-blueprint-coverage.md. Then invoke the Skill tool with skill \"test-audit-design-impeccable\" and args \"/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-review.json\". Then stop.",
+        "--allowedTools",
+        "Skill"
+      ],
+      "dispatches": [
+        {
+          "skill": "test-audit-design-impeccable",
+          "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/mini-blueprint-review.json",
+          "agent_id": "a84deab7e22e28b15"
+        }
+      ]
+    }
+  ],
+  "child_models": [
+    "claude-sonnet-5-5"
+  ]
+}

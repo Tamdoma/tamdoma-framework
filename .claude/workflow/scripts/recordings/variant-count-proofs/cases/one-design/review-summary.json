@@ -1,0 +1,18 @@
+{
+  "schema": "variant-review-summary-v1",
+  "accepted": false,
+  "variants": [
+    {
+      "id": "variant-01",
+      "file": "variant-01-dark-editorial.html",
+      "files": [
+        { "path": "variant-01-dark-editorial.html", "sha256": "48031b17c98e4d1f6143f16f5eeb3a6480b369e40854de622cc6b29766842dd0" }
+      ],
+      "p1": "fail",
+      "p2": "not_applicable",
+      "repair": "pending",
+      "evidence": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json"
+    }
+  ],
+  "recheck": { "repaired": null, "p1": [], "p2": [] }
+}

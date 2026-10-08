@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sunrise Bakehouse</title>
+  <meta name="description" content="Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.">
+  <script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[{"family":"system-ui","roles":["heading","body"],"faces":[{"weight_min":400,"weight_max":800,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating-system font stack, no delivery or licence required","access":{"status":"not-needed","evidence":"system font resolved by the visitor's device","owner":"operator"},"chosen_by":"variant"},{"family":"ui-monospace","roles":["mono"],"faces":[{"weight_min":400,"weight_max":700,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating-system monospace stack, no delivery or licence required","access":{"status":"not-needed","evidence":"system font resolved by the visitor's device","owner":"operator"},"chosen_by":"variant"}]}</script>
+
+  <style>
+    :root {
+      --color-primary-500: #7c3aed;
+      --color-primary-600: #6d28d9;
+      --color-neutral-50: #fafafa;
+      --color-neutral-900: #171717;
+      --color-success: #16a34a;
+      --color-warning: #d97706;
+      --color-error: #dc2626;
+      --color-info: #2563eb;
+      --color-surface-base: #ffffff;
+      --color-surface-card: #f5f5f4;
+      --color-surface-elevated: #fafaf9;
+      --color-typography-primary: #171717;
+      --color-typography-secondary: #44403c;
+      --color-typography-muted: #78716c;
+      --color-typography-inverse: #fafafa;
+      --color-border-default: #e7e5e4;
+      --color-border-subtle: #f5f5f4;
+      --font-heading: system-ui, sans-serif;
+      --font-body: system-ui, sans-serif;
+      --font-mono: ui-monospace, monospace;
+      --a11y-touch-target: 44px;
+      --a11y-contrast: AA;
+      --rail: 48px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding-left: var(--rail);
+      background: var(--color-neutral-900);
+      color: var(--color-typography-inverse);
+      font-family: var(--font-body);
+      font-size: 1.125rem;
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--color-neutral-50); outline-offset: 3px; }
+    .skip {
+      position: absolute; left: -999px; top: 0; z-index: 30;
+      background: var(--color-neutral-50); color: var(--color-neutral-900);
+      padding: 12px 16px; min-height: var(--a11y-touch-target);
+    }
+    .skip:focus { left: calc(var(--rail) + 8px); }
+
+    /* Hard left rail */
+    .rail {
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 20;
+      width: var(--rail);
+      background: var(--color-neutral-900);
+      border-right: 4px solid var(--color-primary-500);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .rail span {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.5em; text-transform: uppercase;
+      color: var(--color-typography-inverse);
+      white-space: nowrap;
+    }
+
+    .label {
+      font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700;
+      letter-spacing: 0.32em; text-transform: uppercase;
+      color: var(--color-typography-inverse);
+      margin: 0 0 24px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .label::after { content: ""; flex: 0 0 56px; height: 4px; background: var(--color-primary-500); }
+
+    /* Header */
+    .site-header {
+      position: absolute; top: 0; left: var(--rail); right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px;
+    }
+    .brand {
+      font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700;
+      letter-spacing: 0.28em; text-transform: uppercase; text-decoration: none;
+      display: inline-flex; align-items: center; min-height: var(--a11y-touch-target);
+    }
+    .nav-toggle {
+      display: none;
+      min-width: var(--a11y-touch-target); min-height: var(--a11y-touch-target);
+      background: transparent; color: var(--color-typography-inverse);
+      border: 2px solid var(--color-typography-inverse); border-radius: 0;
+      font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; padding: 0 14px;
+    }
+    .nav-links { display: flex; gap: 8px; }
+    .nav-links a {
+      display: inline-flex; align-items: center; min-height: var(--a11y-touch-target);
+      padding: 0 14px; text-decoration: none;
+      font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700;
+      letter-spacing: 0.28em; text-transform: uppercase;
+      border-bottom: 2px solid transparent;
+    }
+    .nav-links a:hover { border-bottom-color: var(--color-primary-500); }
+
+    /* Layout */
+    .wrap { padding: 72px 20px; max-width: 1400px; }
+    section, footer { border-top: 1px solid var(--color-border-default); }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh; min-height: 100svh;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      border-top: 0;
+      padding: 96px 20px 48px;
+    }
+    .hero h1 {
+      margin: 0 0 40px;
+      font-family: var(--font-heading); font-weight: 800;
+      font-size: clamp(3.25rem, 17vw, 15rem);
+      line-height: 0.86; letter-spacing: -0.045em; text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .hero h1 span { display: block; }
+    .hero p.lede {
+      margin: 0; max-width: 34rem;
+      font-size: 1.25rem; line-height: 1.5;
+      border-left: 4px solid var(--color-primary-500); padding-left: 20px;
+    }
+
+    /* Menu / Story / Contact */
+    .statement {
+      margin: 0; max-width: 40rem;
+      font-family: var(--font-heading); font-weight: 700;
+      font-size: clamp(1.75rem, 5vw, 3.5rem); line-height: 1.12; letter-spacing: -0.02em;
+    }
+    .contact-grid { display: grid; gap: 48px; }
+    .contact-grid p { margin: 0; max-width: 32rem; font-size: 1.25rem; line-height: 1.5; }
+    .contact-grid .label { margin-bottom: 16px; }
+
+    .site-footer {
+      padding: 28px 20px;
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+    }
+    .site-footer p {
+      margin: 0; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700;
+      letter-spacing: 0.28em; text-transform: uppercase;
+    }
+    .site-footer a {
+      display: inline-flex; align-items: center; min-height: var(--a11y-touch-target);
+      font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700;
+      letter-spacing: 0.28em; text-transform: uppercase;
+      padding: 0 16px; background: var(--color-primary-600); color: var(--color-typography-inverse);
+      text-decoration: none;
+    }
+    .site-footer a:hover { background: var(--color-primary-500); }
+
+    /* Motion: transform only, so no content is ever hidden */
+    @keyframes rise { from { transform: translateY(24px); } to { transform: none; } }
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+      }
+      html.rise-js .rise { transform: translateY(24px); transition: transform 0.6s ease-out; }
+      html.rise-js .rise.in { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .rise { animation: none; transform: none; transition: none; }
+    }
+
+    /* 768px */
+    @media (min-width: 768px) {
+      :root { --rail: 64px; }
+      .site-header { padding: 16px 40px; }
+      .wrap { padding: 112px 40px; }
+      .hero { padding: 120px 40px 64px; }
+      .site-footer { padding: 28px 40px; }
+      .contact-grid { grid-template-columns: 1fr 1fr; gap: 64px; }
+    }
+    /* 1024px */
+    @media (min-width: 1024px) {
+      :root { --rail: 80px; }
+      .site-header { padding: 20px 64px; }
+      .wrap { padding: 144px 64px; }
+      .hero { padding: 120px 64px 80px; }
+      .site-footer { padding: 28px 64px; }
+      .rail span { font-size: 0.8125rem; }
+    }
+    /* 1440px */
+    @media (min-width: 1440px) {
+      .wrap, .hero { padding-left: 96px; padding-right: 96px; }
+      .site-header { padding-left: 96px; padding-right: 96px; }
+      .site-footer { padding-left: 96px; padding-right: 96px; }
+    }
+    /* Mobile nav (below 768px, JS on) */
+    @media (max-width: 767px) {
+      html.js .nav-toggle { display: inline-flex; align-items: center; }
+      html.js .nav-links {
+        display: none; position: absolute; top: 100%; left: 20px; right: 20px;
+        flex-direction: column; gap: 0;
+        background: var(--color-neutral-900); border: 2px solid var(--color-typography-inverse);
+      }
+      html.js .nav-links.open { display: flex; }
+      .nav-links a { border-bottom: 1px solid var(--color-border-default); }
+    }
+  </style>
+
+  <script src="https://cdn.tailwindcss.com" onerror="window.__twFailed = true"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                primary: { 500: 'var(--color-primary-500)', 600: 'var(--color-primary-600)' }
+              },
+              neutral: { 50: 'var(--color-neutral-50)', 900: 'var(--color-neutral-900)' },
+              success: 'var(--color-success)',
+              warning: 'var(--color-warning)',
+              error: 'var(--color-error)',
+              info: 'var(--color-info)',
+              surface: {
+                base: 'var(--color-surface-base)',
+                card: 'var(--color-surface-card)',
+                elevated: 'var(--color-surface-elevated)'
+              },
+              typography: {
+                primary: 'var(--color-typography-primary)',
+                secondary: 'var(--color-typography-secondary)',
+                muted: 'var(--color-typography-muted)',
+                inverse: 'var(--color-typography-inverse)'
+              },
+              border: {
+                default: 'var(--color-border-default)',
+                subtle: 'var(--color-border-subtle)'
+              }
+            },
+            fontFamily: {
+              heading: ['system-ui', 'sans-serif'],
+              body: ['system-ui', 'sans-serif'],
+              mono: ['ui-monospace', 'monospace']
+            },
+            minHeight: { touch: 'var(--a11y-touch-target)' },
+            minWidth: { touch: 'var(--a11y-touch-target)' },
+            accessibility: {
+              contrast: 'AA',
+              focus: 'visible ring',
+              touch_target_px: 44,
+              reduced_motion: 'respect prefers-reduced-motion'
+            }
+          }
+        }
+      };
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#hero">Skip to content</a>
+  <div class="rail" aria-hidden="true"><span>Sunrise Bakehouse</span></div>
+
+  <header class="site-header" data-section="header">
+    <a class="brand" href="#hero">Sunrise Bakehouse</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav aria-label="Primary">
+      <div class="nav-links" id="site-nav">
+        <a href="#menu">Menu</a>
+        <a href="#story">Story</a>
+        <a href="#contact">Contact</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" data-section="hero">
+      <h1><span>Sunrise</span><span>Bakehouse</span></h1>
+      <p class="lede">Sunrise Bakehouse bakes sourdough, croissants, and seasonal pastries each morning.</p>
+    </section>
+
+    <section id="menu" data-section="menu">
+      <div class="wrap rise">
+        <p class="label">02 / Menu</p>
+        <p class="statement">The counter stocks day-of breads, a rotating cake, and a standing list of pantry goods.</p>
+      </div>
+    </section>
+
+    <section id="story" data-section="story">
+      <div class="wrap rise">
+        <p class="label">03 / Story</p>
+        <p class="statement">Our ovens run from five in the morning so the first batch lands before the doors open.</p>
+      </div>
+    </section>
+
+    <section id="contact" data-section="contact">
+      <div class="wrap rise">
+        <p class="label">04 / Contact</p>
+        <div class="contact-grid">
+          <div>
+            <p class="label">Wholesale</p>
+            <p>Wholesale orders for offices and cafes close at two in the afternoon for next-day delivery.</p>
+          </div>
+          <div>
+            <p class="label">Visit</p>
+            <p>Find us on Mill Street beside the library, open seven days until the bread sells out.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" data-section="footer">
+    <p>Sunrise Bakehouse</p>
+    <a href="#hero">Back to top</a>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+
+      var toggle = document.querySelector('.nav-toggle');
+      var links = document.getElementById('site-nav');
+      function setOpen(open) {
+        links.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+      }
+      toggle.addEventListener('click', function () {
+        setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+      });
+      links.addEventListener('click', function (event) {
+        if (event.target.tagName === 'A') { setOpen(false); }
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') { setOpen(false); }
+      });
+
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var native = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
+      if (!reduce && !native && 'IntersectionObserver' in window) {
+        root.classList.add('rise-js');
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.rise').forEach(function (el) { observer.observe(el); });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+meta:
+  project: "vcb"
+  business_type: "bakery"
+  created: "2026-10-08"
+  total_variants: 3
+  count_source: default
+  landing: false
+
+client_direction: "The bakehouse is warm and unfussy. Keep the order-online CTA visible."
+
+hard_requirements:
+  - id: "req-1"
+    text: "Keep the order-online CTA visible."
+
+industry_frame:
+  summary: "Bakery visitors arrive ready to buy and mostly on phones. They expect a clear path to order online or for pickup, a scannable view of what is baked, hours and location that are easy to find and kept current, a short top navigation without nested dropdowns, and real photos or reviews as trust signals. Each page should push one main action. Wholesale or custom orders get their own clear entry point. Layout types that do not fit: agency or portfolio-style experimental layouts, dark editorial showcase pages, and anything that hides hours or the order button. Sources are vendor and agency guides, so treat them as informed convention rather than measured research."
+  sources:
+    - "https://website-studio.onrender.com/blog/local-website-builder-for-bakery-in-daly-city-california-usa"
+    - "https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries"
+    - "https://sendpulse.com/blog/bakery-websites"
+    - "https://webflow.com/blog/bakery-websites"
+    - "https://consultevo.com/hubspot-bakery-website-tips/"
+
+variants:
+  - id: variant-01
+    slug: "counter-first"
+    provenance: generated
+    brief_path: ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-01-brief.md"
+    path: "variant-01-counter-first.html"
+    section_ids: ["header", "hero", "counter", "ovens", "wholesale", "visit", "footer"]
+    requirement_ids: ["req-1"]
+  - id: variant-02
+    slug: "find-us-first"
+    provenance: generated
+    brief_path: ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-02-brief.md"
+    path: "variant-02-find-us-first.html"
+    section_ids: ["header", "hero", "visit", "counter", "wholesale", "ovens", "footer"]
+    requirement_ids: ["req-1"]
+  - id: variant-03
+    slug: "wholesale-aware"
+    provenance: generated
+    brief_path: ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-03-brief.md"
+    path: "variant-03-wholesale-aware.html"
+    section_ids: ["header", "hero", "wholesale", "counter", "ovens", "visit", "footer"]
+    requirement_ids: ["req-1"]

@@ -1,0 +1,22 @@
+{
+  "$schema": "handoff-v1",
+  "id": "one-design-coverage",
+  "mode": "blueprint",
+  "skill": "test-verify",
+  "blueprint": "local-business-website",
+  "phase": "mockups-content-verify",
+  "objective": "Verify mockup content coverage for one-design.",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/one-design-prep.json"
+  },
+  "verified_inputs": [
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "log_path": "/.spec/workspaces/vcb/logs/testing/test-verify/2026-10-08-one-design-coverage.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
