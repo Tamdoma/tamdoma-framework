@@ -84,6 +84,26 @@ function setDiff(left: Set<string>, right: Set<string>): string[] {
   return [...left].filter((name) => !right.has(name));
 }
 
+function directTokens(value: string): string[] {
+  const tokens: string[] = [];
+  for (const segment of value.split('&&').map((part) => part.trim()).filter((part) => part !== '')) {
+    const parts = segment.split(/\s+/);
+    if (parts[0] === 'bun' && parts[1] === 'run') {
+      for (const token of parts.slice(2)) {
+        if (token !== '' && !token.startsWith('--')) tokens.push(token);
+      }
+    }
+  }
+  return tokens;
+}
+
+const heavyLanes: string[] = [
+  'test:render-satellite',
+  'test:variant-review',
+  'test:cf-workers-deploy',
+  'test:audit-satellite-network'
+];
+
 describe('verify-aliases', () => {
 
 const current = manifestAt('worktree');
@@ -162,6 +182,64 @@ test('framework:verify stays wrapped by the root-state guard over fast plus core
     script(current, 'framework:verify'),
     'framework:verify body'
   ).toBe(`${guardCommand} bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core`);
+});
+
+test('framework:verify:core is five lanes with each script reached exactly once', () => {
+  const laneRoots = directTokens(script(current, 'framework:verify:core'));
+  expect([...new Set(laneRoots)].sort(), 'core direct members').toEqual([...heavyLanes, 'framework:verify:rest'].sort());
+
+  const counts = new Map<string, string[]>();
+  for (const root of laneRoots) {
+    for (const name of reachableScriptNames(current.scripts, root)) {
+      counts.set(name, [...(counts.get(name) ?? []), root]);
+    }
+  }
+  const duplicated = [...counts.entries()]
+    .filter(([, roots]) => roots.length > 1)
+    .map(([name, roots]) => `${name} via ${roots.join(', ')}`);
+  expect(duplicated, 'scripts reached from two lanes').toEqual([]);
+
+  const union = new Set([...counts.keys(), 'framework:verify:core']);
+  const coreClosure = reachableScriptNames(current.scripts, 'framework:verify:core');
+  expect([...union].sort(), 'lane union plus core').toEqual([...coreClosure].sort());
+});
+
+test('parallel no-exit-on-error run names every failing lane script and exits non-zero', () => {
+  const root = fixtureRoot('verify-aliases-parallel-', {
+    'par-verify': 'bun run --parallel --no-exit-on-error lane-a lane-b',
+    'lane-a': 'bun run --sequential --no-exit-on-error a-ok-before a-bad a-ok-after',
+    'lane-b': 'bun run --sequential --no-exit-on-error b-ok-before b-bad b-ok-after',
+    'a-ok-before': 'exit 0',
+    'a-bad': 'exit 1',
+    'a-ok-after': 'exit 0',
+    'b-ok-before': 'exit 0',
+    'b-bad': 'exit 1',
+    'b-ok-after': 'exit 0'
+  });
+
+  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'par-verify'], { cwd: root, encoding: 'utf8' });
+  const output = result.stdout + result.stderr;
+
+  expect(result.status, 'run with two failing lanes should exit non-zero').not.toBe(0);
+  expect(output, 'run output should name a-bad').toContain('a-bad');
+  expect(output, 'run output should name b-bad').toContain('b-bad');
+  expect(output, 'lane-a should run a-ok-after').toContain('a-ok-after');
+  expect(output, 'lane-b should run b-ok-after').toContain('b-ok-after');
+});
+
+test('emdash-kit install, unit and e2e stay in one lane in today order', () => {
+  const restDirect = directTokens(script(current, 'framework:verify:rest'));
+  const kitIndex = restDirect.indexOf('test:emdash-kit');
+  const e2eIndex = restDirect.indexOf('test:e2e:emdash-kit');
+  expect(kitIndex, 'test:emdash-kit in rest').not.toBe(-1);
+  expect(e2eIndex, 'test:e2e:emdash-kit in rest').not.toBe(-1);
+  expect(kitIndex < e2eIndex, 'install/unit before e2e').toBe(true);
+
+  const segments = script(current, 'test:emdash-kit').split('&&');
+  const installIndex = segments.findIndex((segment) => segment.includes('bun install'));
+  const unitIndex = segments.findIndex((segment) => segment.includes('bun test'));
+  expect(installIndex, 'install segment present').not.toBe(-1);
+  expect(unitIndex > installIndex, 'unit after install').toBe(true);
 });
 
 });
