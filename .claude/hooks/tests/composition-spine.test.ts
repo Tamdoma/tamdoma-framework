@@ -1055,6 +1055,51 @@ describe('stage 5: candidate-binding function check', () => {
       pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
   });
 
+  test('literal primitive types must match Props without coercion', () => {
+    const props: ComponentProps = loadComponentProps(
+      'interface Props { heading:string; count:number; enabled:boolean; }',
+    ) as ComponentProps;
+    const invalid: Binding = {
+      consumer_id: 'scalar', sources: [], component: 'Scalar',
+      props: { heading: { literal: 123 }, count: { literal: '42' }, enabled: { literal: 'false' } },
+      shown: ['heading', 'count', 'enabled'],
+    };
+    const findings: Finding[] = checkBinding(invalid, buildInventory([]), props, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    for (const prop of ['heading', 'count', 'enabled']) {
+      expect(hasFinding(findings, { rule: 'props-misfit', target: prop })).toBe(true);
+    }
+    expect(checkBinding({ ...invalid, props: {
+      heading: { literal: 'Ready' }, count: { literal: 0 }, enabled: { literal: false },
+    } }, buildInventory([]), props, pageArg('plumbing'),
+    { producer: BINDING_PRODUCER, siblings: [] })).toEqual([]);
+  });
+
+  test('CLI rejects a numeric literal in the real stats heading string prop', () => {
+    const composition: { contentArea: { sections: Record<string, unknown>[] } } = readJson(
+      path.join(STAGE2, 'output', 'templates', 'service.json'),
+    );
+    const stats: Binding = composition.contentArea.sections[1].binding as Binding;
+    stats.props = { ...stats.props, heading: { literal: 99 } };
+    stats.shown = [...(stats.shown as string[]), 'heading'];
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-scalar-type-'));
+    try {
+      const compositionPath: string = path.join(tmp, 'service.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR,
+        path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
+        path.join(FIXTURES, 'family'), IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('plumbing trust-stats props-misfit heading');
+      expect(result.stdout).toContain('drain-cleaning trust-stats props-misfit heading');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   test('loadComponentProps parses real stubs and fails closed on unparseable source', () => {
     const sectionsDir = path.join(FAMILY_DIR, 'component-library', 'sections');
     const stats = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionStats.astro'), 'utf8'));
