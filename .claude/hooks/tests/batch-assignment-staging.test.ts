@@ -57,3 +57,25 @@ test('candidate support keeps malformed names and inactive workspace writes bloc
   expect(decideSpecPath(directory + '_batch-assignments.other.yaml', 'website').allowed).toBe(false);
   expect(decideSpecPath(directory + '_batch-assignments.candidate.yaml', 'seo').allowed).toBe(false);
 });
+
+test('variant planner can write variant assignments and markdown briefs in unit-specs', () => {
+  const directory: string = '.spec/workspaces/website/context/design/acme-site/unit-specs/';
+  expect(validateSpecPath(join(project.root, directory + '_variant-assignments.yaml')).allowed).toBe(true);
+  expect(validateSpecPath(join(project.root, directory + 'variant-01-brief.md')).allowed).toBe(true);
+  expect(validateSpecPath(join(project.root, directory + 'variant-01.yaml')).allowed).toBe(true);
+  expect(preWriteValidation(directory + '_variant-assignments.yaml', 'meta: {}\n').allowed).toBe(true);
+  expect(preWriteValidation(directory + 'variant-01-brief.md', '# brief\n').allowed).toBe(true);
+});
+
+test('unit-specs still blocks non-spec extensions and malformed variant assignments names', () => {
+  const directory: string = '.spec/workspaces/website/context/design/acme-site/unit-specs/';
+  expect(decideSpecPath(directory + 'variant-01-brief.txt', 'website').allowed).toBe(false);
+  expect(decideSpecPath(directory + '_variant-assignments.other.yaml', 'website').allowed).toBe(false);
+  expect(decideSpecPath(directory + '_variant-assignments.candidate.yaml', 'website').allowed).toBe(false);
+});
+
+test('legacy root context permits variant assignments and markdown briefs', () => {
+  const directory: string = '.spec/design/context/acme-site/unit-specs/';
+  expect(decideSpecPath(directory + '_variant-assignments.yaml', null).allowed).toBe(true);
+  expect(decideSpecPath(directory + 'variant-01-brief.md', null).allowed).toBe(true);
+});
