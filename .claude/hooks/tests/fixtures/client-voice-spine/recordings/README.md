@@ -33,7 +33,7 @@ Run from a clean committed worktree, logged in to Claude:
 
     bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all
 
-Cases run one after another. Each builds a consumer from the committed HEAD under `.temp/client-voice/pitch-writing-brief/<case>-sonnet55-high`, then removes that directory and its `~/.claude.json` trust entries on success and on failure.
+Every case's consumer is built from the committed HEAD under `.temp/client-voice/pitch-writing-brief/<case>-sonnet55-high` before the first session, because a written recording dirties the tree. The spine test and spine fixtures are deleted from each consumer before launch, so the child cannot read the assertions. Cases then run one after another. The directories and their `~/.claude.json` trust entries are removed on success and on failure.
 
 ## Caveats
 
