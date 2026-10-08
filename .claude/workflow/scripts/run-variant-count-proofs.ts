@@ -656,6 +656,10 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
   if (fs.existsSync(reviewSummaryAbs)) {
     fs.copyFileSync(reviewSummaryAbs, path.join(caseDirAbs, 'review-summary.json'));
   }
+  for (const extra of ['findings.json', 'repairs.json']) {
+    const extraAbs = path.join(outAbs, '_variant-review', extra);
+    if (fs.existsSync(extraAbs)) fs.copyFileSync(extraAbs, path.join(caseDirAbs, extra));
+  }
   const coverageLogAbs = path.join(CONSUMER, WS_REL, 'logs', 'testing', 'test-verify', `${today()}-${prefix}-coverage.md`);
 
   // Snapshot all walk handoffs.

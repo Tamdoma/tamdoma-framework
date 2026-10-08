@@ -268,9 +268,12 @@ function assertWalkPlan(caseDir: string, caseName: string, expect: WalkExpect): 
 function assertReviewSummary(caseDir: string, caseName: string): void {
   const summaryPath = path.join(caseDir, 'review-summary.json');
   if (!fs.existsSync(summaryPath)) throw new Error(caseName + ': review summary.json not recorded');
-  const parsed = readJson<{ verdict?: string }>(summaryPath);
-  if (parsed.verdict !== 'pass') {
-    throw new Error(caseName + ': rendered review verdict=' + String(parsed.verdict) + ', expected pass');
+  const parsed = readJson<{ accepted?: boolean; variants?: { id?: string; p1?: string }[] }>(summaryPath);
+  if (parsed.accepted !== true) {
+    throw new Error(caseName + ': rendered review accepted=' + String(parsed.accepted) + ', expected true');
+  }
+  for (const v of parsed.variants ?? []) {
+    if (v.p1 === 'fail') throw new Error(caseName + ': rendered review P1 fail on ' + String(v.id));
   }
 }
 
@@ -312,7 +315,8 @@ function assertEvidence(caseDir: string, caseName: string): void {
     assertWalkPlan(caseDir, caseName, { countSource: 'default', supplied: false, variantCount: 3 });
   }
   assertReviewSummary(caseDir, caseName);
-  if (!String(evidence.coverage ?? '').includes('COVERAGE:')) {
+  const coverageText = String(evidence.coverage ?? '');
+  if (!coverageText.includes('result: DONE') || !coverageText.includes('coverage: complete')) {
     throw new Error(caseName + ': coverage report not recorded');
   }
   const models = evidence.child_models;
