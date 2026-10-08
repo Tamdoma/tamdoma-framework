@@ -119,6 +119,9 @@ export const serveDistDir = (distDir: string): Promise<{ url: string; close: () 
     return [direct, `${direct}.html`, path.join(direct, "index.html")];
   };
   const server = http.createServer((req, res) => {
+    // No keep-alive: a pooled socket reused as the server reaps it idle fails
+    // route.fetch with EPIPE or socket hang up when capture gaps stretch under load.
+    res.setHeader("Connection", "close");
     const pathname = decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname);
     const file = candidates(pathname).find((f) => f.startsWith(root + path.sep) && existsSync(f) && statSync(f).isFile());
     if (!file) {
@@ -638,11 +641,11 @@ const captureRoute = async (page: Page, url: string, route: string, interception
     };
     await Promise.race([navigate(), interception.failed]);
   } finally {
+    // The route stays installed: unrouting fallback-continues a handler still
+    // in flight, so its fulfill fails with "Route is already handled!".
+    // captureSite's context.close() ends those handlers instead.
     page.removeListener("requestfinished", onFinished);
     context.off("serviceworker", onServiceWorker);
-    await context.unroute("**/*", invoke).catch((err: unknown) => {
-      if (!(interception.closing && isContextDisposed(err))) interception.fail(err);
-    });
   }
 
   // Relative needles cover refs written relative to the route URL under both
