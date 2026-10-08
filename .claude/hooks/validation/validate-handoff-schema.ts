@@ -469,6 +469,27 @@ function validateManifestEntrySource(entry: Record<string, unknown>, context: st
   return null;
 }
 
+function validateManifestEntryBounds(entry: Record<string, unknown>, context: string): string | null {
+  if (entry.minimum !== undefined &&
+      (typeof entry.minimum !== 'number' || !Number.isFinite(entry.minimum) ||
+       (entry.type !== 'integer' && entry.type !== 'number'))) {
+    return `Malformed manifest entry at ${context}: 'minimum' must be a finite number on an integer/number entry`;
+  }
+  if (entry.default !== undefined &&
+      (entry.default === null || Array.isArray(entry.default) || typeof entry.default === 'object')) {
+    return `Malformed manifest entry at ${context}: 'default' must be a primitive value`;
+  }
+  if (entry.nonempty !== undefined &&
+      (entry.nonempty !== true || (entry.type !== 'path' && entry.type !== 'array'))) {
+    return `Malformed manifest entry at ${context}: 'nonempty: true' is only valid for type 'path' or 'array'`;
+  }
+  if (entry.max_items_from !== undefined &&
+      (entry.type !== 'array' || typeof entry.max_items_from !== 'string' || entry.max_items_from.trim() === '')) {
+    return `Malformed manifest entry at ${context}: 'max_items_from' must be a non-empty string on an array entry`;
+  }
+  return null;
+}
+
 function validateManifestEntry(entry: unknown, context: string): string | null {
   if (!entry || typeof entry !== 'object') {
     return `Malformed manifest entry at ${context}: expected object`;
@@ -477,7 +498,8 @@ function validateManifestEntry(entry: unknown, context: string): string | null {
   return validateManifestEntryIdentity(e, context) ??
     validateManifestEntryType(e, context) ??
     validateManifestEntryPathClass(e, context) ??
-    validateManifestEntrySource(e, context);
+    validateManifestEntrySource(e, context) ??
+    validateManifestEntryBounds(e, context);
 }
 
 /**
@@ -774,7 +796,8 @@ function activeVariantInputs(handoff: HandoffObject, manifest: InputManifest, wa
 function manifestInputsToValidate(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): ManifestEntry[] {
   const inputs = handoff.inputs || {};
   const providedOptionalTypedInputs = (manifest.optional || []).filter((input) =>
-    (input.type === 'integer' || input.type === 'boolean' || input.path_class !== undefined) &&
+    (input.type === 'integer' || input.type === 'boolean' || input.path_class !== undefined ||
+     input.minimum !== undefined || input.nonempty !== undefined || input.max_items_from !== undefined) &&
     inputs[input.key] !== undefined && inputs[input.key] !== null
   );
   return [
@@ -812,9 +835,13 @@ function validatePathInput(value: unknown, input: ManifestEntry, consideredOutpu
   }
 
   try {
-    return fs.existsSync(resolveRepoPathField(value))
-      ? []
-      : [`Input path "${input.key}" references non-existent file: ${value}${consideredOutputs.length > 0 ? `; earlier declared outputs considered: ${consideredOutputs.join(', ')}` : ''}`];
+    const resolved = resolveRepoPathField(value);
+    if (!fs.existsSync(resolved)) {
+      return [`Input path "${input.key}" references non-existent file: ${value}${consideredOutputs.length > 0 ? `; earlier declared outputs considered: ${consideredOutputs.join(', ')}` : ''}`];
+    }
+    return input.nonempty === true && fs.statSync(resolved).size === 0
+      ? [`Input path "${input.key}" references an empty file: ${value}`]
+      : [];
   } catch {
     return [`Input path "${input.key}" could not be resolved: ${value}`];
   }
@@ -839,18 +866,24 @@ function validateBooleanInput(value: unknown, input: ManifestEntry): string[] {
 
 function validateNumberInput(value: unknown, input: ManifestEntry): string[] {
   if (typeof value !== 'number') return [`Invalid type for input ${input.key}: expected number, got ${typeof value}`];
-  return Number.isFinite(value) ? [] : [`Invalid value for input ${input.key}: number must be finite`];
+  if (!Number.isFinite(value)) return [`Invalid value for input ${input.key}: number must be finite`];
+  return input.minimum !== undefined && value < input.minimum
+    ? [`Invalid value for input ${input.key}: number must be >= ${input.minimum}, got ${value}`]
+    : [];
 }
 
 function validateIntegerInput(value: unknown, input: ManifestEntry): string[] {
   if (typeof value !== 'number') return [`Invalid type for input ${input.key}: expected integer, got ${typeof value}`];
-  return Number.isFinite(value) && Number.isInteger(value)
-    ? []
-    : [`Invalid value for input ${input.key}: integer must be finite and whole`];
+  if (!Number.isFinite(value) || !Number.isInteger(value)) {
+    return [`Invalid value for input ${input.key}: integer must be finite and whole`];
+  }
+  return input.minimum !== undefined && value < input.minimum
+    ? [`Invalid value for input ${input.key}: integer must be >= ${input.minimum}, got ${value}`]
+    : [];
 }
 
-function validateArrayPathItem(value: unknown, key: string): string[] {
-  return validatePathInput(value, { key, type: 'path' });
+function validateArrayPathItem(value: unknown, key: string, nonempty: boolean): string[] {
+  return validatePathInput(value, { key, type: 'path', nonempty: nonempty ? true : undefined });
 }
 
 function validateArrayStringItem(value: unknown, key: string): string[] {
@@ -862,12 +895,45 @@ function validateArrayStringItem(value: unknown, key: string): string[] {
 function validateArrayInput(value: unknown, input: ManifestEntry): string[] {
   if (!Array.isArray(value)) return [`Invalid type for input ${input.key}: expected array, got ${typeof value}`];
   if (input.items_type === 'path') {
-    return value.flatMap((item, index) => validateArrayPathItem(item, `${input.key}[${index}]`));
+    return value.flatMap((item, index) => validateArrayPathItem(item, `${input.key}[${index}]`, input.nonempty === true));
   }
   if (input.items_type === 'string') {
     return value.flatMap((item, index) => validateArrayStringItem(item, `${input.key}[${index}]`));
   }
   return [];
+}
+
+/**
+ * Cross-input array bound: an entry with max_items_from must not carry more
+ * items than the resolved value of the named integer input. The bound key's
+ * declared `default` resolves the bound when the input itself is absent, so a
+ * supplied array is judged against the same count the producer will plan.
+ */
+function validateInputBounds(handoff: HandoffObject, manifest: InputManifest): string[] {
+  const inputs = handoff.inputs || {};
+  const entries = [...(manifest.required || []), ...(manifest.optional || []),
+    ...(manifest.variants || []).flatMap((variant) => variant.required || [])];
+  const byKey = new Map<string, ManifestEntry>();
+  for (const entry of entries) {
+    if (entry && typeof entry.key === 'string' && !byKey.has(entry.key)) {
+      byKey.set(entry.key, entry);
+    }
+  }
+  const errors: string[] = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry.max_items_from !== 'string') continue;
+    const value = inputs[entry.key];
+    if (!Array.isArray(value)) continue;
+    const boundEntry = byKey.get(entry.max_items_from);
+    const boundValue = inputs[entry.max_items_from] !== undefined
+      ? inputs[entry.max_items_from]
+      : boundEntry?.default;
+    if (typeof boundValue !== 'number' || !Number.isInteger(boundValue)) continue;
+    if (value.length > boundValue) {
+      errors.push(`Invalid value for input ${entry.key}: ${value.length} items exceeds ${entry.max_items_from} bound ${boundValue}`);
+    }
+  }
+  return errors;
 }
 
 function validateEnumInput(value: unknown, input: ManifestEntry): string[] {
@@ -929,8 +995,11 @@ function validateInputsAgainstManifest(
   absentByDecision: ReadonlySet<string> = new Set<string>()
 ): string[] {
   const inputs = handoff.inputs || {};
-  return manifestInputsToValidate(handoff, manifest, warningsOut)
-    .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs, provenance.deliverableDir, absentByDecision));
+  return [
+    ...manifestInputsToValidate(handoff, manifest, warningsOut)
+      .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs, provenance.deliverableDir, absentByDecision)),
+    ...validateInputBounds(handoff, manifest)
+  ];
 }
 
 // ============================================================================

@@ -12,6 +12,14 @@ export interface ManifestEntry {
   values?: string[];
   items_type?: string;
   source?: string;
+  /** integer/number lower bound */
+  minimum?: number;
+  /** path or array-of-path items must exist and be non-empty files */
+  nonempty?: boolean;
+  /** declared fallback used to resolve cross-input bounds; never written back */
+  default?: unknown;
+  /** array key: its length is bounded by the resolved integer input it names */
+  max_items_from?: string;
 }
 
 export interface ManifestVariant {
