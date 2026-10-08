@@ -41,7 +41,7 @@ import {
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { HookStateData } from '../infrastructure/hook-state';
-import { effortProblemId, residueDisposition } from '../infrastructure/residue-triage';
+import { effortProblemId, readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -161,9 +161,10 @@ export function writeFailure(dispatchId: string, skill: string, handoffPath: str
  * all be accepted-current, else the progression waits for triage.
  */
 export function reconcileBlocked(state: HookStateData, dispatchId: string, logPath: string | null): string | null {
+  const fresh = readResidueFreshness();
   const failure = state.effort_failures?.[dispatchId];
   if (failure !== undefined) {
-    const disposition = residueDisposition(state, effortProblemId(dispatchId, failure));
+    const disposition = residueDisposition(state, effortProblemId(dispatchId, failure), fresh);
     if (!(disposition.status === 'accepted' && disposition.current)) {
       return `effort ${dispatchId} blocked (disposition: ${disposition.status})`;
     }
@@ -175,7 +176,7 @@ export function reconcileBlocked(state: HookStateData, dispatchId: string, logPa
       .map((problem) => problem.problem_id)
       .sort();
     for (const problemId of ids) {
-      const disposition = residueDisposition(state, problemId);
+      const disposition = residueDisposition(state, problemId, fresh);
       if (!(disposition.status === 'accepted' && disposition.current)) {
         return `log ${logPath} problem ${problemId} blocked (disposition: ${disposition.status})`;
       }

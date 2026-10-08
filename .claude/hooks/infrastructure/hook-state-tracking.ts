@@ -1241,8 +1241,7 @@ export function getPendingVerificationGate(): FindingGate | null {
  */
 export function clearGateFindings(skill: string, gateId: string): number {
   return mutateHookStateStrict((state) => {
-    const gates = state.pending_verification_gates;
-    if (!gates) return 0;
+    const gates = state.pending_verification_gates ?? {};
     let cleared = 0;
     for (const key of Object.keys(gates)) {
       if (gates[key].skill === skill && gates[key].gateId === gateId) {
@@ -1253,22 +1252,20 @@ export function clearGateFindings(skill: string, gateId: string): number {
     if (Object.keys(gates).length === 0) {
       delete state.pending_verification_gates;
     }
-    if (cleared > 0) {
-      // A passing rerun genuinely resolves the complaints: drop their open
-      // problems and any moot acceptance beside them.
-      for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
-        if (problem.kind === 'checker' && problem.location.startsWith(`checker:${gateId}:`)
-          && (problem.skill === undefined || problem.skill === skill)) {
-          delete state.triage_problems![id];
-          if (state.residue_acceptances) delete state.residue_acceptances[id];
-        }
+    // A passing rerun genuinely resolves the complaints: drop their open
+    // problems and any moot acceptance beside them.
+    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (problem.kind === 'checker' && problem.location.startsWith(`checker:${gateId}:`)
+        && (problem.skill === undefined || problem.skill === skill)) {
+        delete state.triage_problems![id];
+        if (state.residue_acceptances) delete state.residue_acceptances[id];
       }
-      if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
-        delete state.triage_problems;
-      }
-      if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
-        delete state.residue_acceptances;
-      }
+    }
+    if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+      delete state.triage_problems;
+    }
+    if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+      delete state.residue_acceptances;
     }
     return cleared;
   });

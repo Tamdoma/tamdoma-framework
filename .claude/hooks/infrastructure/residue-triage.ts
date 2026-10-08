@@ -21,6 +21,7 @@ import type {
   TriageRecommendation
 } from './hook-state-core';
 import { resolveRepoPathField } from './paths';
+import { readEffectivePhaseSnapshot } from './phase-actor';
 
 export type {
   HardBreakBoundary,
@@ -42,6 +43,11 @@ export interface Disposition {
 
 export interface DispositionFreshness {
   phaseEnteredAt: number | null;
+}
+
+export function readResidueFreshness(): DispositionFreshness {
+  const phase = readEffectivePhaseSnapshot();
+  return { phaseEnteredAt: phase.kind === 'snapshot' ? phase.snapshot.phaseEnteredAt : null };
 }
 
 export interface LeftoverInput {

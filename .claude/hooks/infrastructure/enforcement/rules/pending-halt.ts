@@ -9,7 +9,7 @@
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getPendingHalt, readHookState } from '../../hook-state';
-import { haltProblemId, residueDisposition } from '../../residue-triage';
+import { haltProblemId, readResidueFreshness, residueDisposition } from '../../residue-triage';
 
 const rule: Rule = {
   id: 'pending-halt',
@@ -29,7 +29,7 @@ const rule: Rule = {
     // Halts consult the disposition like every admission reader; nothing
     // records halt acceptances, so a live halt keeps blocking until its
     // inputs are gathered.
-    const disposition = residueDisposition(readHookState(), haltProblemId(pendingHalt.skill));
+    const disposition = residueDisposition(readHookState(), haltProblemId(pendingHalt.skill), readResidueFreshness());
     if (disposition.status === 'accepted' && disposition.current) {
       return result;
     }

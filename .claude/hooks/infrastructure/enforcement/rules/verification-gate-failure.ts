@@ -9,7 +9,7 @@
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { listEffortFailures, listPendingVerificationGates, readHookState } from '../../hook-state';
-import { checkerProblemId, residueDisposition } from '../../residue-triage';
+import { checkerProblemId, readResidueFreshness, residueDisposition } from '../../residue-triage';
 import type { EffortFailure } from '../../hook-state';
 import { normalizeRepoRelative } from '../../paths';
 import { getSkillEffortPin } from '../../skill-registry';
@@ -23,24 +23,21 @@ const rule: Rule = {
 
   run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
-
+    const state = readHookState();
+    const fresh = readResidueFreshness();
+    const isGateRerun = (skill: string | undefined, phase: string): boolean => invocation.skillName !== null
+      && skill !== undefined
+      && invocation.skillName.toLowerCase() === skill.toLowerCase()
+      && (!invocation.handoff?.phase || !phase || invocation.handoff.phase === phase);
     const findings = Object.entries(listPendingVerificationGates());
     if (findings.length > 0) {
-      const state = readHookState();
       // Accepted-current findings admit; every other finding still blocks.
       const remaining = findings.filter(([, finding]) => {
-        const disposition = residueDisposition(state, checkerProblemId(finding.gateId, finding.finding_id, finding.phase));
+        const disposition = residueDisposition(state, checkerProblemId(finding.gateId, finding.finding_id, finding.phase), fresh);
         return !(disposition.status === 'accepted' && disposition.current);
       });
       // Allow same skill + same phase to re-run — this is the recovery path
       // Scoped to exact failed context to prevent unrelated invocations of the same skill from bypassing
-      const isGateRerun = (skill: string, phase: string): boolean => invocation.skillName !== null
-        && invocation.skillName.toLowerCase() === skill.toLowerCase()
-        && (() => {
-          const invocationPhase: unknown = invocation.handoff?.phase;
-          // Allow if phase matches, or if no phase info available (direct-mode retry)
-          return !invocationPhase || !phase || invocationPhase === phase;
-        })();
       const unmatched = remaining.filter(([, finding]) => !isGateRerun(finding.skill, finding.phase));
       if (unmatched.length > 0) {
         pushBlock(result, 'verification-gate',
@@ -58,6 +55,19 @@ const rule: Rule = {
           });
         return result;
       }
+    }
+
+    const pendingIds = new Set(findings.map(([, finding]) => checkerProblemId(finding.gateId, finding.finding_id, finding.phase)));
+    const unmatchedProblems = Object.values(state.triage_problems ?? {}).filter((problem) => {
+      if (problem.kind !== 'checker' || pendingIds.has(problem.problem_id)) return false;
+      const disposition = residueDisposition(state, problem.problem_id, fresh);
+      return !(disposition.status === 'accepted' && disposition.current) && !isGateRerun(problem.skill, problem.phase);
+    });
+    if (unmatchedProblems.length > 0) {
+      pushBlock(result, 'verification-gate',
+        unmatchedProblems.map((problem) => `Checker complaint ${problem.location} is unresolved for phase ${problem.phase}. Re-run its skill to resolve it.`).join('; '),
+        { problems: unmatchedProblems.map((problem) => problem.problem_id) });
+      return result;
     }
 
     // Only mismatch blocks later spawns; unverified holds only its own
