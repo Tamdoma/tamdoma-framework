@@ -45,9 +45,6 @@ If preflight halts with `THRESHOLDS_NOT_CALIBRATED`, update every pending thresh
 | `cross_site_content_overlap_threshold` | calibration required |
 | `url_slug_jaccard_threshold` | `0.6` |
 | `dom_structural_similarity_threshold` | `0.7` |
-| `banned_word_threshold_per_1k_words` | `0.5` |
-| `sentence_length_variance_min` | `0.35` |
-| `sentence_length_variance_max` | `0.85` |
 | `sitemap_lastmod_band_days_min` | `30` |
 | `sitemap_lastmod_band_days_max` | `90` |
 
@@ -79,7 +76,6 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `TOKENIZER_VERSION_MISMATCH` | incompatible tokenizer fixture |
 | `CLIENT_LINK_PAYLOAD_MISSING` | rendered client-link counts differ from the plan |
 | `DILUTOR_LIVENESS_FAILED` | dilutor liveness manifest failure |
-| `LLM_TIC_DETECTED` | banned LLM tic threshold breach |
 | `IMAGE_SLOT_MISSING` | image manifest slot missing from disk |
 | `IMAGE_EXIF_NOT_STRIPPED` | ExifTool metadata output contains EXIF/IPTC/XMP keys |
 | `GENERATOR_METADATA_FOUND` | generator meta or Astro marker found in HTML |
