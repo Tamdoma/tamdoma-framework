@@ -759,7 +759,10 @@ const gateHandoffPath = join(runRoot, ".spec", "site-nav-e2e", "gate-handoff.jso
 writeJson(gateHandoffPath, {
   $schema: "handoff-v1",
   id: "site-nav-e2e-gate",
-  outputs: { log_path: ".spec/site-nav-e2e/gate.log.json" },
+  outputs: {
+    report_dir: `seo/satellite-network/${NETWORK_ID}/08-review`,
+    log_path: ".spec/site-nav-e2e/gate.log.json",
+  },
 });
 const gate = await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "scripts", "verify-rendered-review.ts"));
 const envelope = await gate.verifyRenderedReview(NETWORK_ID, gateHandoffPath) as { repairs: unknown[]; review_results: unknown[] };

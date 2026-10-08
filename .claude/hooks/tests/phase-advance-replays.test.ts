@@ -819,6 +819,48 @@ test('r3: failed gate record refuses close; superseding gate with clean repairs.
   expect(readState().currentPhaseIndex).toBe(2);
 });
 
+test('r5: log-only gate runs bind <log_dir>/<id>; a bare log-dir receipt does not close', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+
+  // Two log-only gate handoffs for the same phase share one logs dir.
+  const g1 = completeDispatch('test-pa-worker', 'review', 'test-adv-par');
+  const g2 = completeDispatch('test-pa-worker', 'review', 'test-adv-par');
+  const logsDir = path.dirname(specRel(g1.handoff.outputs.log_path));
+  expect(path.dirname(specRel(g2.handoff.outputs.log_path))).toBe(logsDir);
+
+  // Stale repairs.json at the bare logs dir is no longer a candidate; the
+  // bound receipt at <log_dir>/<g2.id> closes.
+  writeRepairs(logsDir, g1.handoff.id, []);
+  writeRepairs(path.join(logsDir, g2.handoff.id), g2.handoff.id, []);
+  const close = advance(['--from', 'review', '--gate-handoff', specRef(g2.abs)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('review -> done');
+  expect(readState().currentPhaseIndex).toBe(2);
+});
+
+test('r6: bare log-dir receipt alone and a foreign-id subdir both refuse', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g = completeDispatch('test-pa-worker', 'review', 'test-adv-par');
+  const logsDir = path.dirname(specRel(g.handoff.outputs.log_path));
+
+  // Bound to g.id but sitting at the bare logs dir: the stale hole.
+  writeRepairs(logsDir, g.handoff.id, []);
+  const bare = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);
+  expect(bare.status).toBe(1);
+  expect(bare.stderr).toContain('refused:');
+  expect(bare.stderr).toContain('repairs.json');
+
+  // A repairs.json under <log_dir>/<other-id> for a different handoff does
+  // not satisfy g's close either.
+  writeRepairs(path.join(logsDir, 'h-not-g'), 'h-not-g', []);
+  const foreign = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);
+  expect(foreign.status).toBe(1);
+  expect(foreign.stderr).toContain('refused:');
+  expect(foreign.stderr).toContain('repairs.json');
+});
+
 test('r4: one record finishes while another is still open; close requires named manifest', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);

@@ -8,12 +8,15 @@
 //
 // Usage:
 //   gate-repairs.ts emit <findings.json> <repairs.json>
-// Exit 0 prints WRITTEN <path> <unit-count> or HALT_NOOP with no write;
-// exit 1 prints UNMAPPABLE_FINDING:<route>:<code>:<unit> or a gate-repairs:
-// error on stderr; exit 2 is usage.
+//   gate-repairs.ts run-dir <gate-handoff.json>
+//   gate-repairs.ts write-findings <gate-handoff.json> < findings.json
+// Exit 0 prints WRITTEN <path> <unit-count>, HALT_NOOP with no write, or the
+// resolved run directory; exit 1 prints UNMAPPABLE_FINDING:<route>:<code>:<unit>
+// or a gate-repairs: error on stderr; exit 2 is usage.
 import { execFileSync } from 'node:child_process';
-import { dirname } from 'node:path';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolveRepoPathField } from '../libraries/repo-paths/index';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
@@ -36,7 +39,17 @@ interface Envelope {
   output_dir: unknown;
   units_per_batch?: number;
   gate_handoff_id: string;
+  phase?: string;
+  scope?: string | null;
+  artifact_revision?: string | null;
   repairs: Finding[];
+}
+
+export interface GateHandoffLike {
+  id: string;
+  phase?: string;
+  outputs?: Record<string, unknown>;
+  inputs?: Record<string, unknown>;
 }
 
 export class UnmappableFinding extends Error {
@@ -53,6 +66,7 @@ export class UnmappableFinding extends Error {
 const isRecord = (v: unknown): v is Unit => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v !== '';
+const strField = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
 const fail = (msg: string): never => {
   throw new Error('gate-repairs: ' + msg);
@@ -104,6 +118,17 @@ export function mapFindings(route: string, findings: Unit): Envelope {
     fail('units_per_batch must be a number');
   }
   if (verdict === 'halt') fail('halt verdict produces no envelope: emit resolves it before mapping');
+  // Optional receipt fields pass through verbatim when present: phase must
+  // equal route, scope and artifact_revision are strings or null.
+  if (findings.phase !== undefined && findings.phase !== route) {
+    fail('phase mismatch: ' + JSON.stringify(findings.phase));
+  }
+  if (findings.scope !== undefined && findings.scope !== null && typeof findings.scope !== 'string') {
+    fail('scope must be a string or null');
+  }
+  if (findings.artifact_revision !== undefined && findings.artifact_revision !== null && typeof findings.artifact_revision !== 'string') {
+    fail('artifact_revision must be a string or null');
+  }
 
   const list = findingsOf(findings);
   if (verdict === 'fail' && list.length === 0) fail('fail verdict with zero findings');
@@ -123,9 +148,92 @@ export function mapFindings(route: string, findings: Unit): Envelope {
     output_dir: findings.output_dir,
     ...(findings.units_per_batch !== undefined ? { units_per_batch: findings.units_per_batch as number } : {}),
     gate_handoff_id: gateHandoffId,
+    ...(findings.phase !== undefined ? { phase: route } : {}),
+    ...(findings.scope !== undefined ? { scope: findings.scope as string | null } : {}),
+    ...(findings.artifact_revision !== undefined ? { artifact_revision: findings.artifact_revision as string | null } : {}),
     repairs,
   };
   return envelope;
+}
+
+const HANDOFF_ID_RE = /^[A-Za-z0-9._-]+$/;
+
+const gateHandoffIdOf = (handoff: GateHandoffLike): string =>
+  typeof handoff.id === 'string' && HANDOFF_ID_RE.test(handoff.id)
+    ? handoff.id
+    : fail('invalid gate handoff id: ' + JSON.stringify(handoff.id));
+
+// Ordered candidate dirs a gate run's repairs.json may live in, mirroring
+// advance-phase repairsFileCandidates with the log-dir candidate suffixed by
+// the handoff id. Readers scan this list in order; run-dir prints [0].
+export function gateReceiptDirs(
+  handoff: GateHandoffLike,
+  phaseOutputs?: Record<string, unknown> | null,
+): string[] {
+  const id = gateHandoffIdOf(handoff);
+  const candidates: string[] = [];
+  const pushDir = (dir: string | null): void => {
+    if (dir !== null && !candidates.includes(dir)) {
+      candidates.push(dir);
+    }
+  };
+  const outputs: Record<string, unknown> = handoff.outputs ?? {};
+  const reportDir = strField(outputs.report_dir);
+  pushDir(reportDir === null ? null : resolveRepoPathField(reportDir));
+  const runDirField = strField(outputs.run_dir);
+  pushDir(runDirField === null ? null : resolveRepoPathField(runDirField));
+  const upstream: Record<string, unknown> | null = phaseOutputs !== undefined
+    ? phaseOutputs
+    : ((): Record<string, unknown> | null => {
+        const phaseHandoffPath = handoff.inputs?.phase_handoff_path;
+        if (typeof phaseHandoffPath !== 'string') return null;
+        try {
+          const parsed: unknown = JSON.parse(readFileSync(resolveRepoPathField(phaseHandoffPath), 'utf8'));
+          const out: unknown = isRecord(parsed) ? parsed.outputs : null;
+          return isRecord(out) ? out : null;
+        } catch {
+          return null;
+        }
+      })();
+  const variantBase = upstream === null
+    ? null
+    : (strField(upstream.variants_dir) ?? strField(upstream.deliverable_dir));
+  pushDir(variantBase === null ? null : join(resolveRepoPathField(variantBase), '_variant-review'));
+  const deliverableField = strField(outputs.deliverable_dir);
+  const deliverableDir = deliverableField === null ? null : resolveRepoPathField(deliverableField);
+  pushDir(deliverableDir === null ? null : join(deliverableDir, '_variant-review'));
+  if (deliverableDir !== null && typeof handoff.phase === 'string' && existsSync(deliverableDir)) {
+    const minted = readdirSync(deliverableDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith(handoff.phase + '-'))
+      .map((entry) => entry.name)
+      .sort()
+      .reverse();
+    for (const dir of minted) {
+      pushDir(join(deliverableDir, dir));
+    }
+  }
+  pushDir(deliverableDir);
+  const logPath = strField(outputs.log_path);
+  pushDir(logPath === null ? null : join(dirname(resolveRepoPathField(logPath)), id));
+  return candidates;
+}
+
+// The one directory this gate run writes findings.json and repairs.json into:
+// run_dir, else report_dir, else <deliverable_dir>/_variant-review, else
+// dirname(log_path)/<id>. No filesystem I/O beyond path resolution.
+export function gateRunDir(handoff: GateHandoffLike): string {
+  const id = gateHandoffIdOf(handoff);
+  const outputs: Record<string, unknown> = handoff.outputs ?? {};
+  const runDirField = strField(outputs.run_dir);
+  if (runDirField !== null) return resolveRepoPathField(runDirField);
+  const reportDir = strField(outputs.report_dir);
+  if (reportDir !== null) return resolveRepoPathField(reportDir);
+  const deliverableField = strField(outputs.deliverable_dir);
+  if (deliverableField !== null) return join(resolveRepoPathField(deliverableField), '_variant-review');
+  const logPath = strField(outputs.log_path);
+  return logPath === null
+    ? fail('gate handoff declares no usable output directory')
+    : join(dirname(resolveRepoPathField(logPath)), id);
 }
 
 const emit = (args: string[]): void => {
@@ -159,12 +267,52 @@ const emit = (args: string[]): void => {
   process.stdout.write('WRITTEN ' + outPath + ' ' + envelope.repairs.length + '\n');
 };
 
+const readGateHandoff = (file: string): GateHandoffLike => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(resolveRepoPathField(file), 'utf8'));
+  } catch (err) {
+    fail('cannot parse gate handoff file: ' + file + ': ' + (err instanceof Error ? err.message : String(err)));
+  }
+  return isRecord(parsed)
+    ? (parsed as unknown as GateHandoffLike)
+    : fail('gate handoff file is not an object: ' + file);
+};
+
+const runDir = (args: string[]): void => {
+  if (args.length !== 1) {
+    process.stderr.write('usage: gate-repairs.ts run-dir <gate-handoff.json>\n');
+    process.exit(2);
+  }
+  process.stdout.write(gateRunDir(readGateHandoff(args[0])) + '\n');
+};
+
+const writeFindings = (args: string[]): void => {
+  if (args.length !== 1) {
+    process.stderr.write('usage: gate-repairs.ts write-findings <gate-handoff.json> < findings.json\n');
+    process.exit(2);
+  }
+  const directory: string = gateRunDir(readGateHandoff(args[0]));
+  const parsed: unknown = JSON.parse(readFileSync(0, 'utf8'));
+  const document: Unit = isRecord(parsed) ? parsed : fail('findings input is not an object');
+  if (checkDoc(document) === 'halt') {
+    process.stdout.write('HALT_NOOP\n');
+    return;
+  }
+  const findingsPath: string = join(directory, 'findings.json');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(findingsPath, JSON.stringify(document, null, 2) + '\n');
+  process.stdout.write('WRITTEN ' + findingsPath + '\n');
+};
+
 const main = (): void => {
   const [sub, ...rest] = process.argv.slice(2);
   try {
     if (sub === 'emit') emit(rest);
+    else if (sub === 'run-dir') runDir(rest);
+    else if (sub === 'write-findings') writeFindings(rest);
     else {
-      process.stderr.write('usage: gate-repairs.ts <emit> ...\n');
+      process.stderr.write('usage: gate-repairs.ts <emit|run-dir|write-findings> ...\n');
       process.exit(2);
     }
   } catch (err) {

@@ -10,8 +10,9 @@
  * - an unmappable finding kind exits 1 naming route, code and unit, no file
  * - repair refusals against the real CLIs: stale envelope vs a newer gate
  *   handoff (old round's own log complete and valid), missing gate log,
- *   halted gate log, missing gate_handoff_id (boundary rejection), plus
- *   the matching empty-repairs acceptance (exit 0, zero handoffs)
+ *   halted gate log, missing gate_handoff_id (boundary rejection), a receipt
+ *   staged outside its gate run dir, plus the matching empty-repairs
+ *   acceptance (exit 0, zero handoffs)
  * - envelope boundary via parseRepairsEnvelope: an extra top-level key is
  *   accepted by repair with raw byte-identical for a failed envelope and
  *   for repairs: [], and non-array repairs, missing gate_handoff_id and a
@@ -23,6 +24,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
+import { gateRunDir, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
@@ -90,6 +92,18 @@ function runRepair(envFile: string, handoffFile: string, dir: string): RunResult
     rel(path.join(fixtureRoot, 'objective.txt')),
     LOG_DIR, PHASE, SKILL,
     rel(handoffFile)]);
+}
+
+// Repair reads a receipt only from the directory bound to its gate handoff;
+// writeJson would leave it at the fixture root where repair must refuse it.
+function boundRepairs(handoffFile: string, doc: Record<string, unknown>): string {
+  envSeq += 1;
+  const handoff = JSON.parse(fs.readFileSync(handoffFile, 'utf8')) as GateHandoffLike;
+  const dir = gateRunDir(handoff);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'repairs-' + envSeq + '.json');
+  fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+  return file;
 }
 
 const ROUTES: { route: string; kinds: string[] }[] = [
@@ -194,7 +208,7 @@ test('repair refuses a stale envelope against a newer gate handoff even though t
   const oldHandoff = gateHandoff('gate-old', oldLog);
   const newHandoff = gateHandoff('gate-new', newLog);
   writeFixture('repair-out/u.md', '# stale1 on disk\n');
-  const env = writeJson('repairs-env', {
+  const env = boundRepairs(oldHandoff, {
     blueprint: 'bp',
     output_dir: rootRef('repair-out'),
     units_per_batch: 2,
@@ -215,7 +229,7 @@ test('repair refuses a stale envelope against a newer gate handoff even though t
 
 test('repair refuses when the gate log is missing', () => {
   const handoff = gateHandoff('gate-nolog', rootRef('logs/missing.md'));
-  const env = writeJson('repairs-env', {
+  const env = boundRepairs(handoff, {
     blueprint: 'bp',
     output_dir: rootRef('repair-out'),
     gate_handoff_id: 'gate-nolog',
@@ -231,7 +245,7 @@ test('repair refuses when the gate log is missing', () => {
 test('repair refuses when the gate log is halted', () => {
   const haltedLog = rootRef('logs/halted.md');
   const handoff = gateHandoff('gate-halted', haltedLog);
-  const env = writeJson('repairs-env', {
+  const env = boundRepairs(handoff, {
     blueprint: 'bp',
     output_dir: rootRef('repair-out'),
     gate_handoff_id: 'gate-halted',
@@ -246,7 +260,7 @@ test('repair refuses when the gate log is halted', () => {
 
 test('repair refuses an envelope without gate_handoff_id', () => {
   const handoff = gateHandoff('gate-any', rootRef('logs/complete-old.md'));
-  const env = writeJson('repairs-env', {
+  const env = boundRepairs(handoff, {
     blueprint: 'bp',
     output_dir: rootRef('repair-out'),
     repairs: [],
@@ -260,7 +274,7 @@ test('repair refuses an envelope without gate_handoff_id', () => {
 
 test('repair accepts a matching empty-repairs envelope and emits zero handoffs', () => {
   const handoff = gateHandoff('gate-ok', rootRef('logs/complete-old.md'));
-  const env = writeJson('repairs-env', {
+  const env = boundRepairs(handoff, {
     blueprint: 'bp',
     output_dir: rootRef('repair-out'),
     units_per_batch: 2,
@@ -271,6 +285,33 @@ test('repair accepts a matching empty-repairs envelope and emits zero handoffs',
   const r = runRepair(env, handoff, dir);
   expect(r.code === 0, 'expected exit 0, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'empty repairs must emit no handoffs, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('repair refuses a receipt outside its gate run dir even when the id matches', () => {
+  const logRef = rootRef('logs/complete-old.md');
+  const handoff = gateHandoff('gate-unbound', logRef);
+  const doc = {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    gate_handoff_id: 'gate-unbound',
+    repairs: [],
+  };
+  // A receipt staged at bare dirname(log_path) or under a foreign run's dir
+  // must not be accepted as this gate's own.
+  const cases = [
+    { file: writeFixture('logs/repairs-unbound.json', JSON.stringify(doc, null, 2) + '\n'), dir: 'handoffs-unbound-bare' },
+    { file: writeFixture('logs/gate-foreign/repairs.json', JSON.stringify(doc, null, 2) + '\n'), dir: 'handoffs-unbound-foreign' },
+  ];
+  for (const { file, dir } of cases) {
+    const out = path.join(fixtureRoot, dir);
+    const r = runRepair(file, handoff, out);
+    expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+    expect(
+      r.stderr.includes('GATE_RECEIPT_UNBOUND:' + path.dirname(file) + ':' + path.join(fixtureRoot, 'logs/gate-unbound')),
+      'stderr must name the receipt dir and the bound dir: ' + r.stderr,
+    ).toBe(true);
+    expect(emittedIn(out).length === 0, 'no handoff may exist, got: ' + emittedIn(out).join(', ')).toBe(true);
+  }
 });
 
 test('an extra top-level envelope key survives repair with raw byte-identical (failed envelope)', () => {
@@ -285,7 +326,7 @@ test('an extra top-level envelope key survives repair with raw byte-identical (f
     repairs: [{ unit_id: 'x1', path: 'x.md', spec_path: rootRef('specs/x.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
     review_results: { summary: 'kept', counts: { failed: 1 }, nested: ['a', 'b'] },
   };
-  const env = writeJson('repairs-env', envDoc);
+  const env = boundRepairs(handoff, envDoc);
   const dir = path.join(fixtureRoot, 'handoffs-xtra');
   const r = runRepair(env, handoff, dir);
   expect(r.code === 0, 'extra top-level key must be accepted, got ' + r.code + ': ' + r.stderr).toBe(true);
@@ -305,7 +346,7 @@ test('an extra top-level envelope key survives repair with raw byte-identical (e
     repairs: [],
     review_results: { summary: 'kept' },
   };
-  const env = writeJson('repairs-env', envDoc);
+  const env = boundRepairs(handoff, envDoc);
   const dir = path.join(fixtureRoot, 'handoffs-xtra-empty');
   const r = runRepair(env, handoff, dir);
   expect(r.code === 0, 'extra top-level key must be accepted, got ' + r.code + ': ' + r.stderr).toBe(true);
@@ -333,7 +374,7 @@ test('the envelope boundary rejects non-array repairs, missing gate_handoff_id a
   }
   // End-to-end: a non-array repairs used to be coerced to []; the CLI must refuse it.
   const handoff = gateHandoff('gate-coerce', rootRef('logs/complete-old.md'));
-  const env = writeJson('repairs-env', { ...base, gate_handoff_id: 'gate-coerce', repairs: { u1: { path: 'u.md' } } });
+  const env = boundRepairs(handoff, { ...base, gate_handoff_id: 'gate-coerce', repairs: { u1: { path: 'u.md' } } });
   const dir = path.join(fixtureRoot, 'handoffs-coerce');
   const r = runRepair(env, handoff, dir);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
@@ -350,7 +391,7 @@ for (const [format, content] of [
     const log = rootRef('logs/failed-' + format + '.md');
     const id = 'gate-failed-' + format;
     const handoff = gateHandoff(id, log);
-    const env = writeJson('repairs-env', {
+    const env = boundRepairs(handoff, {
       blueprint: 'bp', output_dir: rootRef('repair-out'), gate_handoff_id: id, repairs: []
     });
     const dir = path.join(fixtureRoot, 'handoffs-failed-' + format);
@@ -360,3 +401,165 @@ for (const [format, content] of [
     expect(emittedIn(dir)).toEqual([]);
   });
 }
+test('run-dir resolves each declared-output branch and falls back to <log_dir>/<id>', () => {
+  // run_dir wins over every other declared dir.
+  const runDirHandoff = writeJson('run-dir', {
+    id: 'gate-run-dir',
+    outputs: { run_dir: rootRef('runs/a'), report_dir: rootRef('reports/a'), log_path: rootRef('logs/run-dir.md') },
+  });
+  const runDir = run(['bun', gateRepairs, 'run-dir', rel(runDirHandoff)]);
+  expect(runDir.code === 0, 'run_dir branch exited ' + runDir.code + ': ' + runDir.stderr).toBe(true);
+  expect(runDir.stdout === path.join(fixtureRoot, 'runs/a') + '\n', 'run_dir stdout: ' + runDir.stdout).toBe(true);
+
+  // report_dir is next when run_dir is absent.
+  const reportHandoff = writeJson('run-dir', {
+    id: 'gate-report',
+    outputs: { report_dir: rootRef('reports/b'), log_path: rootRef('logs/report.md') },
+  });
+  const reportDir = run(['bun', gateRepairs, 'run-dir', rel(reportHandoff)]);
+  expect(reportDir.code === 0, 'report_dir branch exited ' + reportDir.code + ': ' + reportDir.stderr).toBe(true);
+  expect(reportDir.stdout === path.join(fixtureRoot, 'reports/b') + '\n', 'report_dir stdout: ' + reportDir.stdout).toBe(true);
+
+  // deliverable_dir yields <deliverable_dir>/_variant-review.
+  const deliverableHandoff = writeJson('run-dir', {
+    id: 'gate-deliv',
+    outputs: { deliverable_dir: rootRef('deliv/c'), log_path: rootRef('logs/deliv.md') },
+  });
+  const delivDir = run(['bun', gateRepairs, 'run-dir', rel(deliverableHandoff)]);
+  expect(delivDir.code === 0, 'deliverable_dir branch exited ' + delivDir.code + ': ' + delivDir.stderr).toBe(true);
+  expect(delivDir.stdout === path.join(fixtureRoot, 'deliv/c/_variant-review') + '\n', 'deliverable stdout: ' + delivDir.stdout).toBe(true);
+
+  // log_path alone falls back to dirname(log_path)/<id>.
+  const logHandoff = writeJson('run-dir', { id: 'gate-log-1', outputs: { log_path: rootRef('logs/shared/run-1.md') } });
+  const logDir = run(['bun', gateRepairs, 'run-dir', rel(logHandoff)]);
+  expect(logDir.code === 0, 'log_path branch exited ' + logDir.code + ': ' + logDir.stderr).toBe(true);
+  expect(logDir.stdout === path.join(fixtureRoot, 'logs/shared/gate-log-1') + '\n', 'log_path stdout: ' + logDir.stdout).toBe(true);
+});
+
+test('run-dir exits 1 on an invalid or missing handoff id and with no usable output, 2 on usage', () => {
+  const badId = writeJson('run-dir-bad', { id: 'bad:id', outputs: { log_path: rootRef('logs/x.md') } });
+  const bad = run(['bun', gateRepairs, 'run-dir', rel(badId)]);
+  expect(bad.code === 1, 'bad id must exit 1, got ' + bad.code).toBe(true);
+  expect(bad.stderr.includes('gate-repairs: invalid gate handoff id'), 'stderr must name invalid id: ' + bad.stderr).toBe(true);
+
+  const noId = writeJson('run-dir-bad', { outputs: { log_path: rootRef('logs/x.md') } });
+  const missing = run(['bun', gateRepairs, 'run-dir', rel(noId)]);
+  expect(missing.code === 1, 'missing id must exit 1, got ' + missing.code).toBe(true);
+  expect(missing.stderr.includes('gate-repairs: invalid gate handoff id'), 'stderr must name invalid id: ' + missing.stderr).toBe(true);
+
+  const bare = writeJson('run-dir-bad', { id: 'gate-bare' });
+  const noOutput = run(['bun', gateRepairs, 'run-dir', rel(bare)]);
+  expect(noOutput.code === 1, 'no declared dir and no log_path must exit 1, got ' + noOutput.code + ': ' + noOutput.stdout).toBe(true);
+
+  const usage = run(['bun', gateRepairs, 'run-dir']);
+  expect(usage.code === 2, 'missing args must exit 2, got ' + usage.code).toBe(true);
+  expect(usage.stderr.includes('usage: gate-repairs.ts run-dir'), 'usage line expected: ' + usage.stderr).toBe(true);
+});
+
+test('emit passes phase, scope and artifact_revision through to the envelope verbatim', () => {
+  const base = {
+    route: 'content-quality-check',
+    blueprint: 'bp-cq',
+    output_dir: rootRef('pass-through/out'),
+    phase: 'content-quality-check',
+    scope: 'prep',
+    artifact_revision: 'rev-001',
+  };
+  const failRun = runEmit({
+    ...base,
+    verdict: 'fail',
+    gate_handoff_id: 'gate-pt-fail',
+    findings: [{ unit_id: 'pt1', kind: 'violations', path: 'u.md', items: ['x'] }],
+  }, 'pt-fail');
+  expect(failRun.r.code === 0, 'emit fail exited ' + failRun.r.code + ': ' + failRun.r.stderr).toBe(true);
+  const failEnv = JSON.parse(fs.readFileSync(failRun.outAbs, 'utf8'));
+  expect(failEnv.phase === 'content-quality-check', 'phase passthrough: ' + JSON.stringify(failEnv)).toBe(true);
+  expect(failEnv.scope === 'prep', 'scope passthrough: ' + JSON.stringify(failEnv)).toBe(true);
+  expect(failEnv.artifact_revision === 'rev-001', 'artifact_revision passthrough: ' + JSON.stringify(failEnv)).toBe(true);
+
+  const passRun = runEmit({
+    ...base,
+    verdict: 'pass',
+    gate_handoff_id: 'gate-pt-pass',
+    scope: null,
+    artifact_revision: null,
+    findings: [],
+  }, 'pt-pass');
+  expect(passRun.r.code === 0, 'emit pass exited ' + passRun.r.code + ': ' + passRun.r.stderr).toBe(true);
+  expect(JSON.parse(fs.readFileSync(passRun.outAbs, 'utf8'))).toEqual({
+    blueprint: 'bp-cq',
+    output_dir: base.output_dir,
+    gate_handoff_id: 'gate-pt-pass',
+    phase: 'content-quality-check',
+    scope: null,
+    artifact_revision: null,
+    repairs: [],
+  });
+
+  // Absent keys stay absent: the envelope gains none of the three fields.
+  const bareRun = runEmit({
+    route: 'content-quality-check',
+    verdict: 'pass',
+    blueprint: 'bp-cq',
+    output_dir: base.output_dir,
+    gate_handoff_id: 'gate-pt-bare',
+    findings: [],
+  }, 'pt-bare');
+  expect(bareRun.r.code === 0, 'emit absent-fields exited ' + bareRun.r.code + ': ' + bareRun.r.stderr).toBe(true);
+  const bareEnv = JSON.parse(fs.readFileSync(bareRun.outAbs, 'utf8'));
+  expect('phase' in bareEnv, 'absent phase must stay absent: ' + JSON.stringify(bareEnv)).toBe(false);
+  expect('scope' in bareEnv, 'absent scope must stay absent: ' + JSON.stringify(bareEnv)).toBe(false);
+  expect('artifact_revision' in bareEnv, 'absent artifact_revision must stay absent: ' + JSON.stringify(bareEnv)).toBe(false);
+});
+
+test('emit refuses a phase that differs from route and a non-string scope', () => {
+  const base = {
+    route: 'content-quality-check',
+    verdict: 'pass',
+    blueprint: 'bp-cq',
+    output_dir: rootRef('pass-through/out'),
+    gate_handoff_id: 'gate-pt-mismatch',
+  };
+  const wrongPhase = runEmit({ ...base, phase: 'development-render-verify' }, 'pt-mismatch');
+  expect(wrongPhase.r.code === 1, 'phase mismatch must exit 1, got ' + wrongPhase.r.code).toBe(true);
+  expect(wrongPhase.r.stderr.includes('gate-repairs: phase mismatch'), 'stderr must name phase mismatch: ' + wrongPhase.r.stderr).toBe(true);
+  expect(fs.existsSync(wrongPhase.outAbs), 'no repairs file may be written on phase mismatch').toBe(false);
+
+  const badScope = runEmit({ ...base, gate_handoff_id: 'gate-pt-scope', scope: 7 }, 'pt-badscope');
+  expect(badScope.r.code === 1, 'non-string scope must exit 1, got ' + badScope.r.code).toBe(true);
+  expect(badScope.r.stderr.includes('scope'), 'stderr must name scope: ' + badScope.r.stderr).toBe(true);
+  expect(fs.existsSync(badScope.outAbs), 'no repairs file may be written on bad scope').toBe(false);
+});
+
+test('two gate runs sharing one logs dir keep both findings.json and repairs.json', () => {
+  const shared = 'two-run/shared';
+  const handoffA = writeJson('run-dir', { id: 'gate-run-a', outputs: { log_path: rootRef(shared + '/a.md') } });
+  const handoffB = writeJson('run-dir', { id: 'gate-run-b', outputs: { log_path: rootRef(shared + '/b.md') } });
+  const dirA = run(['bun', gateRepairs, 'run-dir', rel(handoffA)]);
+  const dirB = run(['bun', gateRepairs, 'run-dir', rel(handoffB)]);
+  expect(dirA.code === 0 && dirB.code === 0, 'run-dir must resolve both: ' + dirA.stderr + ' ' + dirB.stderr).toBe(true);
+  expect(dirA.stdout === path.join(fixtureRoot, shared, 'gate-run-a') + '\n', 'run A dir: ' + dirA.stdout).toBe(true);
+  expect(dirB.stdout === path.join(fixtureRoot, shared, 'gate-run-b') + '\n', 'run B dir: ' + dirB.stdout).toBe(true);
+
+  const doc = (id: string): Record<string, unknown> => ({
+    route: 'content-quality-check',
+    verdict: 'fail',
+    blueprint: 'bp',
+    output_dir: rootRef('two-run/out'),
+    gate_handoff_id: id,
+    findings: [{ unit_id: id + '-u', kind: 'violations', path: 'u.md', items: ['x'] }],
+  });
+  for (const id of ['gate-run-a', 'gate-run-b']) {
+    const runDirAbs = path.join(fixtureRoot, shared, id);
+    const findingsFile = writeFixture(shared + '/' + id + '/findings.json', JSON.stringify(doc(id), null, 2) + '\n');
+    const emitRun = run(['bun', gateRepairs, 'emit', rel(findingsFile), rel(path.join(runDirAbs, 'repairs.json'))]);
+    expect(emitRun.code === 0, 'emit ' + id + ' exited ' + emitRun.code + ': ' + emitRun.stderr).toBe(true);
+  }
+  for (const id of ['gate-run-a', 'gate-run-b']) {
+    const runDirAbs = path.join(fixtureRoot, shared, id);
+    expect(fs.existsSync(path.join(runDirAbs, 'findings.json')), 'findings.json kept for ' + id).toBe(true);
+    const env = JSON.parse(fs.readFileSync(path.join(runDirAbs, 'repairs.json'), 'utf8'));
+    expect(env.gate_handoff_id === id, 'envelope gate id for ' + id + ': ' + JSON.stringify(env)).toBe(true);
+    expect(env.repairs.length === 1, 'one repair for ' + id).toBe(true);
+  }
+});

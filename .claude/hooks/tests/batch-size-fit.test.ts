@@ -410,8 +410,8 @@ test('repair cuts batches at the size boundary in stable unit order', () => {
     writeCopyRef(copyRoot, dir + '/out/r' + i + '.md', '# old r' + i + '\n');
     entries.push(copyRepairEntry(copyRoot, dir, 'r' + i, 11 * 1024));
   }
-  const repairsArg = writeCopyRef(copyRoot, dir + '/repairs-size.yaml',
-    'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' + entries.join('\n') + '\n');
+  const repairsArg = writeCopyRef(copyRoot, dir + '/gate-fit-1/repairs-size.yaml',
+    'blueprint: test-blueprint\noutput_dir: ' + copyRel(copyRoot, path.join(copyTemp(copyRoot), dir, 'out')) + '\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' + entries.join('\n') + '\n');
 
   // Split premise: the 3-item candidate renders inside the page budget while
   // the 4-item candidate exceeds it, so the cut must land after r3.
@@ -441,8 +441,8 @@ test('repair refuses a singleton oversize unit naming its unit_id', () => {
   const gateArg = writeCopyGate(copyRoot, dir);
   writeCopyRef(copyRoot, dir + '/out/big1.md', '# old big1\n');
   writeCopyRef(copyRoot, dir + '/out/small.md', '# old small\n');
-  const repairsArg = writeCopyRef(copyRoot, dir + '/repairs-oversize.yaml',
-    'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' +
+  const repairsArg = writeCopyRef(copyRoot, dir + '/gate-fit-1/repairs-oversize.yaml',
+    'blueprint: test-blueprint\noutput_dir: ' + copyRel(copyRoot, path.join(copyTemp(copyRoot), dir, 'out')) + '\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' +
     copyRepairEntry(copyRoot, dir, 'big1', 56 * 1024) + '\n' + copyRepairEntry(copyRoot, dir, 'small', 400) + '\n');
 
   // Singleton premise: big1 alone renders over the page budget, so it must

@@ -1799,6 +1799,7 @@ export function reviewGateHandoff(networkId: string, controlRoot: string): strin
       network_root: networkArtifactRoot(networkId)
     },
     outputs: {
+      report_dir: join('seo', 'satellite-network', networkId, '08-review'),
       log_path: join('seo', 'satellite-network', networkId, '08-review', 'logs', 'gate.log.json')
     }
   });

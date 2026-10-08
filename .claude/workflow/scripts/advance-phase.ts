@@ -43,6 +43,7 @@ import type {
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
+import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
 const USAGE =
   'usage: advance-phase.ts --from <phase> [--manifest <path>] [--gate-handoff <path>]';
@@ -279,59 +280,6 @@ function checkManifestRule(
   return null;
 }
 
-// Candidate directories for the gate run's repairs.json, resolved from the
-// gate handoff's declared outputs per the per-gate directory rule:
-// outputs.report_dir, the phase handoff's deliverable dir's _variant-review,
-// the minted run dir (<deliverable_dir>/<phase>-<date>-<n>, newest first),
-// and dirname(outputs.log_path).
-function repairsFileCandidates(handoff: ParsedHandoff): string[] {
-  const candidates: string[] = [];
-  const pushDir = (dir: string | null): void => {
-    if (dir !== null && !candidates.includes(dir)) {
-      candidates.push(dir);
-    }
-  };
-  const outputs: Record<string, unknown> = (handoff.outputs ?? {}) as unknown as Record<string, unknown>;
-  pushDir(typeof outputs.report_dir === 'string' && outputs.report_dir !== ''
-    ? resolveRepoPathField(outputs.report_dir)
-    : null);
-  pushDir(typeof outputs.run_dir === 'string' && outputs.run_dir !== ''
-    ? resolveRepoPathField(outputs.run_dir)
-    : null);
-  const phaseHandoffPath = handoff.inputs?.phase_handoff_path;
-  const phaseOutputs: Record<string, unknown> | null = typeof phaseHandoffPath === 'string'
-    ? ((parseHandoffFile(phaseHandoffPath)?.handoff.outputs ?? null) as unknown as Record<string, unknown> | null)
-    : null;
-  const variantBase = phaseOutputs
-    ? (typeof phaseOutputs.variants_dir === 'string' && phaseOutputs.variants_dir !== ''
-        ? phaseOutputs.variants_dir
-        : typeof phaseOutputs.deliverable_dir === 'string' && phaseOutputs.deliverable_dir !== ''
-          ? phaseOutputs.deliverable_dir
-          : null)
-    : null;
-  pushDir(variantBase === null ? null : path.join(resolveRepoPathField(variantBase), '_variant-review'));
-  const deliverableDir = typeof outputs.deliverable_dir === 'string' && outputs.deliverable_dir !== ''
-    ? resolveRepoPathField(outputs.deliverable_dir)
-    : null;
-  pushDir(deliverableDir === null ? null : path.join(deliverableDir, '_variant-review'));
-  if (deliverableDir !== null && fs.existsSync(deliverableDir)) {
-    const runDirs = fs.readdirSync(deliverableDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && entry.name.startsWith(`${handoff.phase}-`))
-      .map((entry) => entry.name)
-      .sort()
-      .reverse();
-    for (const runDir of runDirs) {
-      pushDir(path.join(deliverableDir, runDir));
-    }
-  }
-  pushDir(deliverableDir);
-  const logPath = outputs.log_path;
-  pushDir(typeof logPath === 'string' && logPath !== ''
-    ? path.dirname(resolveRepoPathField(logPath))
-    : null);
-  return candidates;
-}
-
 // Gate rule (criterion 4): --gate-handoff must be the latest-opened admitted
 // record for this blueprint and phase, opened after phase_entered_at,
 // completed, without failure_evidence, and its repairs file must parse via
@@ -365,7 +313,11 @@ function checkGateRule(
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
   const tried: string[] = [];
-  for (const dir of repairsFileCandidates(latest.handoff)) {
+  const phaseHandoffPath = latest.handoff.inputs?.phase_handoff_path;
+  const phaseOutputs: Record<string, unknown> | null = typeof phaseHandoffPath === 'string'
+    ? ((parseHandoffFile(phaseHandoffPath)?.handoff.outputs ?? null) as unknown as Record<string, unknown> | null)
+    : null;
+  for (const dir of gateReceiptDirs(latest.handoff as unknown as GateHandoffLike, phaseOutputs)) {
     const candidate = path.join(dir, 'repairs.json');
     if (!fs.existsSync(candidate)) {
       continue;

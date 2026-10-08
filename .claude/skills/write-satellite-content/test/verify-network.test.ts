@@ -422,11 +422,11 @@ function writeGateHandoff(repo: RepoFixture, id = 'gate-1'): string {
 }
 
 function repairsPath(repo: RepoFixture): string {
-  return path.join(repo.control, 'verify', 'repairs.json');
+  return path.join(repo.control, 'verify', 'gate-1', 'repairs.json');
 }
 
 function findingsPath(repo: RepoFixture): string {
-  return path.join(repo.control, 'verify', 'findings.json');
+  return path.join(repo.control, 'verify', 'gate-1', 'findings.json');
 }
 
 interface RunResult {

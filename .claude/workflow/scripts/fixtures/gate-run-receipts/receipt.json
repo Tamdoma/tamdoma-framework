@@ -1,0 +1,125 @@
+{
+  "label": "live",
+  "source_revision": "efe5dad5e4f46eafe1f5cd146c7367ecca1b034a",
+  "date": "2026-10-08T00:14:26.808Z",
+  "model": "claude-sonnet-4-5",
+  "effort": "medium",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-4-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-verify\" and args \"/.spec/orchestrator/handoffs/gate-live-1.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "session_id": "7f72f25e-e5c9-4de1-a070-c7c429810e05",
+  "handoff": {
+    "$schema": "handoff-v1",
+    "id": "gate-live-1",
+    "mode": "blueprint",
+    "skill": "test-verify",
+    "blueprint": "gate-receipts-live",
+    "phase": "content-writing-verify",
+    "scope": "fixture",
+    "delta": {
+      "enabled": true,
+      "reason": "revision",
+      "base_handoff_id": "gate-live-1-base",
+      "revision_id": "r1",
+      "items_in_scope": [
+        "unit-page-1"
+      ],
+      "apply_to": "phase",
+      "selection_reason": "recorded run exercises the revision receipt field",
+      "generated_at": "2026-10-08T00:13:48.668Z"
+    },
+    "objective": "Verify the content-writing phase output against its wireframe contract.",
+    "inputs": {
+      "phase_handoff_path": "/.spec/orchestrator/handoffs/content-writing.json",
+      "previous_phase_handoff_path": "/.spec/orchestrator/handoffs/composition.json",
+      "proper_noun_evidence_path": "/.spec/testing/gate-live/proper-noun-evidence.json",
+      "business_data_path": "/.spec/shared/business/"
+    },
+    "verified_inputs": [
+      "phase_handoff_path",
+      "previous_phase_handoff_path",
+      "proper_noun_evidence_path",
+      "business_data_path"
+    ],
+    "outputs": {
+      "log_path": "/.spec/testing/logs/test-verify/2026-10-07-gate-live-1.md"
+    }
+  },
+  "phase_handoff": {
+    "$schema": "handoff-v1",
+    "id": "h-content-writing",
+    "mode": "blueprint",
+    "skill": "write-content",
+    "blueprint": "gate-receipts-live",
+    "phase": "content-writing",
+    "objective": "Write every page unit the manifest carries.",
+    "inputs": {
+      "manifest_path": "/.spec/testing/gate-live/manifest.yaml",
+      "wireframe_path": "/.spec/testing/gate-live/wireframe.md",
+      "business_data_path": "/.spec/shared/business/"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/testing/gate-live/deliverables/",
+      "log_path": "/.spec/testing/gate-runs/2026-10-07-content-writing.md"
+    },
+    "work": {
+      "items": [
+        {
+          "unit_id": "unit-page-1"
+        }
+      ]
+    }
+  },
+  "run_dir_rel": "/.spec/testing/logs/test-verify/gate-live-1",
+  "files": {
+    "findings": "{\n  \"gate_handoff_id\": \"gate-live-1\",\n  \"blueprint\": \"gate-receipts-live\",\n  \"route\": \"content-writing-verify\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r1\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"verdict\": \"fail\",\n  \"findings\": [\n    {\n      \"unit_id\": \"unit-page-1\",\n      \"kind\": \"missing_sections\",\n      \"items\": [\n        \"faq\"\n      ],\n      \"path\": \"page-1.md\",\n      \"spec_path\": \"/.spec/testing/gate-live/specs/page-1.md\"\n    }\n  ]\n}\n",
+    "repairs": "{\n  \"blueprint\": \"gate-receipts-live\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"gate_handoff_id\": \"gate-live-1\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r1\",\n  \"repairs\": [\n    {\n      \"unit_id\": \"unit-page-1\",\n      \"kind\": \"missing_sections\",\n      \"items\": [\n        \"faq\"\n      ],\n      \"path\": \"page-1.md\",\n      \"spec_path\": \"/.spec/testing/gate-live/specs/page-1.md\"\n    }\n  ]\n}\n",
+    "prior_findings": "{\n  \"gate_handoff_id\": \"prior-run-1\",\n  \"blueprint\": \"gate-receipts-live\",\n  \"route\": \"content-writing-verify\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r0\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"verdict\": \"pass\",\n  \"findings\": []\n}\n",
+    "prior_repairs": "{\n  \"blueprint\": \"gate-receipts-live\",\n  \"output_dir\": \"/.spec/testing/gate-live/deliverables\",\n  \"gate_handoff_id\": \"prior-run-1\",\n  \"phase\": \"content-writing-verify\",\n  \"scope\": \"fixture\",\n  \"artifact_revision\": \"r0\",\n  \"repairs\": []\n}\n",
+    "log": "---\nskill: test-verify\nresult: DONE\ncoverage: complete\nlocal_plans:\n  - verify/content-writing-coverage\n  - verify/proper-noun-consistency\n---\n\n# Test Verify: gate-live-1\n\n## Summary\n\nVerified the content-writing phase (revision r1, unit-page-1) against its wireframe and proper-noun evidence. The `faq` section required by the wireframe is missing from the written page. Proper-noun consistency passes because neither phase has a person, credential, or affiliation surface.\n\n## Deliverables Reviewed\n\n- /.spec/orchestrator/handoffs/content-writing.json\n- /.spec/orchestrator/handoffs/composition.json\n- /.spec/testing/gate-live/manifest.yaml\n- /.spec/testing/gate-live/wireframe.md\n- /.spec/testing/gate-live/specs/page-1.md\n- /.spec/testing/gate-live/deliverables/page-1.md\n- /.spec/testing/gate-live/proper-noun-evidence.json\n\n## Coverage Findings\n\n### verify/content-writing-coverage: FAIL\n\n- [/.spec/testing/gate-live/wireframe.md:5] requires section `faq`. [/.spec/testing/gate-live/deliverables/page-1.md] has only `## intro` (line 3). Section `faq` is missing. Unit `unit-page-1`, kind `missing_sections`. Sanctions check: not matched.\n- [/.spec/testing/gate-live/deliverables/page-1.md:5] section `intro` has real copy.\n- Title keyword check skipped for /page-1/. The unit spec carries no `inputs.seo.keywords.primary` and no seo-planning `meta-mapping.md` exists.\n\n### verify/proper-noun-consistency: PASS\n\n- [/.spec/testing/gate-live/proper-noun-evidence.json] has zero records.\n- The writing deliverable has no person, credential, or affiliation surface. The composition handoff declares no artifact with such a surface. Both phases are silent.\n\n## Final Verdict\n\nFAIL\n- [/.spec/testing/gate-live/deliverables/page-1.md] missing required section `faq` from [/.spec/testing/gate-live/wireframe.md:5]\n\n## Coverage Basis\n\ncoverage_basis: scope=census; surface=every required wireframe section for /page-1/ plus routes with a resolvable primary keyword (none), and every person/credential/affiliation surface on the writing and composition phases; renditions=written content deliverable, evidence records\n",
+    "phase_handoff": "{\n  \"$schema\": \"handoff-v1\",\n  \"id\": \"h-content-writing\",\n  \"mode\": \"blueprint\",\n  \"skill\": \"write-content\",\n  \"blueprint\": \"gate-receipts-live\",\n  \"phase\": \"content-writing\",\n  \"objective\": \"Write every page unit the manifest carries.\",\n  \"inputs\": {\n    \"manifest_path\": \"/.spec/testing/gate-live/manifest.yaml\",\n    \"wireframe_path\": \"/.spec/testing/gate-live/wireframe.md\",\n    \"business_data_path\": \"/.spec/shared/business/\"\n  },\n  \"outputs\": {\n    \"deliverable_dir\": \"/.spec/testing/gate-live/deliverables/\",\n    \"log_path\": \"/.spec/testing/gate-runs/2026-10-07-content-writing.md\"\n  },\n  \"work\": {\n    \"items\": [\n      {\n        \"unit_id\": \"unit-page-1\"\n      }\n    ]\n  }\n}\n"
+  },
+  "seeded_files": [
+    {
+      "path": "/.claude/workspaces/global/blueprints/gate-receipts-live.md",
+      "content": "---\nblueprint: gate-receipts-live\nworkspace_package: global\nworkspace_scope: global\nartifact_root: testing/\nplanning_root: /testing/plans/\nphases:\n  - name: content-writing\n    skill: write-content\n  - name: content-writing-verify\n    skill: test-verify\n    scope: fixture\n    route: writing\n    repairs_with: write-batch\n---\n\n# gate-receipts-live\n"
+    },
+    {
+      "path": "/.claude/workspaces/global/manifest.yaml",
+      "content": "name: global\nscope: global\ndefault_artifact_root: null\ndefault_planning_root: .spec/workspaces/global/\n"
+    },
+    {
+      "path": "/.spec/testing/gate-live/manifest.yaml",
+      "content": "blueprint: gate-receipts-live\noutput_dir: /.spec/testing/gate-live/deliverables\nunits:\n  - unit_id: unit-page-1\n    path: page-1.md\n    spec_path: /.spec/testing/gate-live/specs/page-1.md\n"
+    },
+    {
+      "path": "/.spec/testing/gate-live/specs/page-1.md",
+      "content": "# page-1 spec\n\nRoute: /page-1/\nSections: intro, faq\n"
+    },
+    {
+      "path": "/.spec/testing/gate-live/proper-noun-evidence.json",
+      "content": "{\n  \"records\": []\n}\n"
+    },
+    {
+      "path": "/.spec/testing/gate-live/wireframe.md",
+      "content": "# Wireframe /page-1/\n\nRequired sections:\n- intro\n- faq\n"
+    },
+    {
+      "path": "/.spec/testing/gate-live/deliverables/page-1.md",
+      "content": "# Page One\n\n## intro\n\nWritten body for the intro section.\n"
+    }
+  ],
+  "transcript_path": "session.jsonl",
+  "epilogue_sha256": "d1c34cc459ca0034f53b3d59ead647dca1c2d79a79dd8154163f9d292fd873a5",
+  "repair_worker": "write-batch"
+}
