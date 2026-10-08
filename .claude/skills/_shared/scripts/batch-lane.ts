@@ -411,6 +411,9 @@ const repair = (args: string[]): void => {
   // Boundary-validated entries: unit_id/path/kind non-empty, items an array.
   // Extra entry keys pass through; status is stripped.
   const entries: Unit[] = raw.repairs as Unit[];
+  for (const disposition of envelope.operator_dispositions) {
+    process.stdout.write('OPERATOR_DISPOSITION:' + disposition.unit_id + ':' + disposition.judgment + '\n');
+  }
   for (const entry of entries) {
     if (entry.producer === 'operator') {
       process.stdout.write('OPERATOR_DISPOSITION:' + jqRender(entry.unit_id) + ':' + jqRender(entry.judgment) + '\n');

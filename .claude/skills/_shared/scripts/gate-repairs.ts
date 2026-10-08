@@ -53,6 +53,7 @@ interface Envelope {
   scope?: string | null;
   artifact_revision?: string | null;
   repairs: Finding[];
+  operator_dispositions?: Finding[];
 }
 
 export interface GateHandoffLike {
@@ -144,6 +145,7 @@ export function mapFindings(route: string, findings: Unit): Envelope {
   if (verdict === 'fail' && list.length === 0) fail('fail verdict with zero findings');
 
   const repairs: Finding[] = [];
+  const operatorDispositions: Finding[] = [];
   for (const [idx, raw] of list.entries()) {
     const f = isRecord(raw) ? raw : {};
     const disposition: boolean = route === 'development-render-verify' && f.kind === 'rendered_review' && f.producer === 'operator';
@@ -151,7 +153,8 @@ export function mapFindings(route: string, findings: Unit): Envelope {
     if (!kinds.includes(f.kind as string)) {
       throw new UnmappableFinding(route, f.kind as string, f.unit_id as string);
     }
-    if (verdict === 'fail' || disposition) repairs.push({ ...f } as Finding);
+    if (disposition) operatorDispositions.push({ ...f } as Finding);
+    else if (verdict === 'fail') repairs.push({ ...f } as Finding);
   }
 
   const envelope: Envelope = {
@@ -163,6 +166,7 @@ export function mapFindings(route: string, findings: Unit): Envelope {
     ...(findings.scope !== undefined ? { scope: findings.scope as string | null } : {}),
     ...(findings.artifact_revision !== undefined ? { artifact_revision: findings.artifact_revision as string | null } : {}),
     repairs,
+    ...(operatorDispositions.length > 0 ? { operator_dispositions: operatorDispositions } : {}),
   };
   return envelope;
 }

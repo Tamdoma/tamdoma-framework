@@ -115,7 +115,7 @@ Write `<log_dir>/site-review/site-review.json`:
 Run the Step 3 sanctions resolver per finding against its cited artifact scope, then the Step 4 epilogue. Verdict rules differ from the script-check subroutines only here:
 
 - `fail` when an unsanctioned finding names a batch producer (`dev-assemble-batch`, `design-compose-batch`, `write-batch`).
-- `pass` otherwise, including when every finding carries `producer: operator` — operator findings stay listed in `findings.json`, `repairs.json`, and the log as the operator's disposition list, never a batch unit and never a HALT. This overrides the parent epilogue's empty-findings rule on pass: retain every operator finding with its items; emit preserves rendered-review operator entries even on pass so `batch-lane repair` can print their dispositions.
+- `pass` otherwise, including when every finding carries `producer: operator` — operator findings stay listed in `findings.json`, `repairs.json`, and the log as the operator's disposition list, never a batch unit and never a HALT. This overrides the parent epilogue's empty-findings rule on pass: retain every operator finding with its items; emit preserves rendered-review operator entries under the envelope's `operator_dispositions` field even on pass so `batch-lane repair` can print them. The `repairs` array contains only batch repair units, so operator dispositions do not block phase close.
 
 Repairs mapping (route `development-render-verify`):
 
