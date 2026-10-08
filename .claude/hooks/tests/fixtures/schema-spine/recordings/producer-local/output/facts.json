@@ -24,7 +24,7 @@
   },
   "routes": {
     "/": { "page-name": "Home", "current-url": "https://spine.example.com/" },
-    "/services/drain-cleaning/": { "service-name": "Drain Cleaning", "page-name": "Drain Cleaning", "service-description": "Scheduled drain cleaning that clears blockages and restores full pipe flow.", "current-url": "https://spine.example.com/services/drain-cleaning/" },
+    "/services/drain-cleaning/": { "service-name": "Drain Cleaning", "page-name": "Drain Cleaning", "service-description": "Scheduled drain cleaning that clears blockages and restores full pipe flow.", "15-20-word-declarative-description": "Scheduled drain cleaning that clears blockages, restores full pipe flow, and keeps Harrison homes running.", "current-url": "https://spine.example.com/services/drain-cleaning/" },
     "/contact/": { "page-name": "Contact", "current-url": "https://spine.example.com/contact/" },
     "/thank-you/": { "page-name": "Thank You", "current-url": "https://spine.example.com/thank-you/" }
   }

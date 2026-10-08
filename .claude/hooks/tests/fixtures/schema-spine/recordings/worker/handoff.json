@@ -71,7 +71,7 @@
                     "Friday"
                   ],
                   "opens": "08:00",
-                  "closes": "08:00"
+                  "closes": "18:00"
                 }
               ],
               "sameAs": [
@@ -114,7 +114,6 @@
             "instagram-url": "https://instagram.com/spineplumbingco",
             "opens": "08:00",
             "closes": "18:00",
-            "hh:mm": "08:00",
             "area-name": "Harrison",
             "page-name": "Home",
             "current-url": "https://spine.example.com/",
@@ -192,7 +191,6 @@
             "instagram-url": "https://instagram.com/spineplumbingco",
             "opens": "08:00",
             "closes": "18:00",
-            "hh:mm": "08:00",
             "area-name": "Harrison",
             "page-name": "Contact",
             "current-url": "https://spine.example.com/contact/",
@@ -275,7 +273,6 @@
             "instagram-url": "https://instagram.com/spineplumbingco",
             "opens": "08:00",
             "closes": "18:00",
-            "hh:mm": "08:00",
             "area-name": "Harrison",
             "service-name": "Drain Cleaning",
             "page-name": "Drain Cleaning",
@@ -356,7 +353,6 @@
             "instagram-url": "https://instagram.com/spineplumbingco",
             "opens": "08:00",
             "closes": "18:00",
-            "hh:mm": "08:00",
             "area-name": "Harrison",
             "page-name": "Thank You",
             "current-url": "https://spine.example.com/thank-you/",

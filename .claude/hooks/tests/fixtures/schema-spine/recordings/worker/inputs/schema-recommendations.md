@@ -2,7 +2,7 @@
 created: 2026-10-08
 skill: test-audit-technical-seo
 mode: planning
-version: 2.2.0
+version: 2.2.1
 project: spine-local
 business_type: SAB
 business_schema_type: Plumber
@@ -11,7 +11,7 @@ status: complete
 
 # Schema Recommendations: spine-local
 
-> Schema patterns defined in `subroutines/planning/schema-recommendation.md`. See that file for the authoritative templates.
+> Schema patterns defined in `subroutines/planning/schema-recommendation.md` (version 1.0.3). See that file for the authoritative templates.
 
 ## Overview
 
@@ -26,26 +26,28 @@ This document provides JSON-LD structured data recommendations for each template
 
 ## Self-Contained Schema Pattern
 
-Google processes structured data page-by-page. Cross-page `@id` references are dangling pointers that Google cannot resolve, so each page includes the organization entity alongside its page-specific schema. The `@id` stays `[site-url]#organization` on every page (`https://spine.example.com/#organization`). Only the property depth varies: full on HOME, compact elsewhere.
+Google processes structured data page-by-page. Cross-page `@id` references are dangling pointers that Google cannot resolve. Each page includes the organization entity alongside page-specific schemas. The `@id` stays `[site-url]#organization` on every page for entity identity. Only the property depth varies (full on HOME, compact elsewhere).
 
-URL tokens use two spellings only. `[site-url]` is the homepage base URL (the subroutine's `[Home_URL]`). `[page-url]` is the current page URL (the subroutine's `[Current_URL]`, `[Service_URL]`, and `[Location_URL]`).
+`[site-url]` is the homepage base URL with its trailing slash (`https://spine.example.com/`), so `[site-url]#organization` resolves to `https://spine.example.com/#organization`. `[page-url]` is the absolute URL of the current route.
 
 ---
 
-## Route Inventory
+## Route Bindings
 
 | Route | IA Template | Schema Template | Entities |
 |-------|-------------|-----------------|----------|
 | / | HOME | HOME | Plumber (full) + WebPage |
 | /services/drain-cleaning/ | SERVICE | SERVICE | Plumber (compact) + Service (areaServed City: Harrison) |
 | /contact/ | CONTACT | SECONDARY-CONTACT | Plumber (compact) + ContactPage |
-| /thank-you/ | SECONDARY | CUSTOM | Plumber (compact) + WebPage (page is noindex) |
+| /thank-you/ | SECONDARY | CUSTOM | Plumber (compact) + WebPage |
 
 ---
 
 ## Schema by Template Type
 
-### HOME Template (used by `/`)
+The four templates bound to routes are shown below. The machine plan also carries LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOUT so the template set stays complete. No IA route uses them, and LOCATION and SERVICE-LOCATION are PLB-only.
+
+### HOME Template
 
 **Schema Type:** Plumber (full) + WebPage in `@graph`
 
@@ -78,11 +80,14 @@ URL tokens use two spellings only. `[site-url]` is the homepage base URL (the su
         {
           "@type": "OpeningHoursSpecification",
           "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-          "opens": "[HH:MM]",
-          "closes": "[HH:MM]"
+          "opens": "[Opens]",
+          "closes": "[Closes]"
         }
       ],
-      "sameAs": ["[Facebook_URL]", "[Instagram_URL]"],
+      "sameAs": [
+        "[Facebook_URL]",
+        "[Instagram_URL]"
+      ],
       "priceRange": "[Price Range]",
       "logo": {
         "@type": "ImageObject",
@@ -101,9 +106,9 @@ URL tokens use two spellings only. `[site-url]` is the homepage base URL (the su
 
 ---
 
-### SERVICE Template (used by `/services/drain-cleaning/`)
+### SERVICE Template
 
-**Schema Type:** Plumber (compact) + Service in `@graph`. The `provider` reference resolves on-page.
+**Schema Type:** Plumber (compact) + Service in `@graph`
 
 ```json
 {
@@ -140,13 +145,11 @@ URL tokens use two spellings only. `[site-url]` is the homepage base URL (the su
 }
 ```
 
-**`areaServed` variations:** SERVICE and SERVICE-LOCATION use `City`. SERVICE-AREA uses `AdministrativeArea`. SERVICE-AREA-COMBO uses an array of `AdministrativeArea`.
-
 ---
 
-### SECONDARY-CONTACT Template (used by `/contact/`)
+### SECONDARY-CONTACT Template
 
-**Schema Type:** Plumber (compact) + ContactPage in `@graph`. The `mainEntity` reference resolves on-page.
+**Schema Type:** Plumber (compact) + ContactPage in `@graph`
 
 ```json
 {
@@ -183,9 +186,9 @@ URL tokens use two spellings only. `[site-url]` is the homepage base URL (the su
 
 ---
 
-### CUSTOM Template (used by `/thank-you/`)
+### CUSTOM Template
 
-**Schema Type:** Plumber (compact) + WebPage in `@graph`. The IA marks `/thank-you/` as a SECONDARY noindex confirmation page. It is neither About nor Contact, so it binds the generic WebPage pattern. The page still carries the self-contained graph so no `@id` dangles.
+**Schema Type:** Plumber (compact) + WebPage in `@graph`. Used for `/thank-you/`.
 
 ```json
 {
@@ -222,45 +225,48 @@ URL tokens use two spellings only. `[site-url]` is the homepage base URL (the su
 
 ---
 
-### Unused Templates
+## LocalBusiness Subtypes
 
-LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOUT have no route in this IA. LOCATION and SERVICE-LOCATION are PLB-only. They are declared in the machine plan for completeness, following the subroutine templates.
+`Plumber` is the most specific Schema.org subtype for this business (HomeAndConstructionBusiness > Plumber). See the **Canonical LocalBusiness Subtypes Reference** in `libraries/schema-structured-data-guide.md`.
+
+Full list: https://schema.org/LocalBusiness
 
 ---
 
 ## Implementation Notes
 
-1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`.
-2. **Machine plan:** The `## Machine Plan` block is the only machine-read region. Its `templates.<NAME>.graph` is the entity array downstream tooling emits for routes bound to that template.
-3. **Consistent @id:** The organization `@id` is `https://spine.example.com/#organization` on every page.
+1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`. Google processes pages independently and cannot resolve cross-page `@id` references.
+2. **Machine plan:** The `## Machine Plan` block is the only machine-read region. Its `templates.<NAME>.graph` is the authoritative entity array downstream tooling emits for routes bound to that template.
+3. **Consistent @id:** The organization `@id` is always `[site-url]#organization` on every page. Never change the `@id` per page.
 4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
-5. **Entity ordering:** The organization comes first in each `@graph`, then the referencing entity.
-6. **Compact vs Full:** Only the homepage carries the full organization (hours, sameAs, priceRange, logo, email, description).
-7. **BreadcrumbList:** Add as an extra `@graph` item if breadcrumbs are built. It is not part of the plan graphs because it has no `@id`.
-8. **Validation:** After substituting all placeholders, JSON-encode values, escape any `</script>` as `<\/script>`, and validate with `JSON.parse()` or Google's Rich Results Test.
+5. **Entity ordering:** The organization is defined first in each `@graph`, then the referencing entity.
+6. **Compact vs Full:** Only the homepage carries the full organization (openingHours, sameAs, priceRange, logo, email, description). Other pages use the compact version (name, url, telephone, address, geo).
+7. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test before deployment.
+8. **Unresolved business facts:** The IA does not supply phone, email, street address, region, ZIP, geo coordinates, hours, social profiles, price range, logo, business description, or service description. These tokens stay declared in the plan and must come from a confirmed facts source before render. None were invented.
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 4 routes across 4 bound templates
-- **Next Skill:** dev-build-astro
+- **Deliverable:** Schema recommendations for all template types, plus the machine plan binding all 4 IA routes
+- **Next Skill:** dev-assemble-batch (consumes `schema_recommendations_path`)
 - **Related:** See `meta-mapping.md` for title/description values
-- **Notes:** The IA supplies no phone, email, street address, coordinates, hours, logo, or social profiles. Those tokens stay unresolved in the plan and must come from a facts file before build. `/thank-you/` is noindex but still planned and checked.
+- **Notes:** Every route `tokens` map carries resolved `site-url` and `page-url` values. `/thank-you/` is noindex but stays bound to CUSTOM so the conformance check still verifies its graph.
 
 ---
 
 ## Machine Plan
+
+This artifact ends with exactly one marked machine plan block. The block between the marker and its closing fence is the only machine-read region of this document. Prose and the fenced examples above are human documentation only.
 
 <!-- schema-plan:v1 -->
 ```json
 {
   "plan_format": "schema-plan/v1",
   "scope": "local",
-  "producer_revision": "schema-recommendation@1.0.2",
+  "producer_revision": "schema-recommendation@1.0.3",
   "tokens": [
     "site-url",
-    "page-url",
     "business-name",
     "business-description",
     "phone",
@@ -271,11 +277,13 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
     "zip",
     "lat",
     "long",
-    "hh:mm",
+    "opens",
+    "closes",
     "facebook-url",
     "instagram-url",
     "price-range",
     "logo-url",
+    "page-url",
     "location",
     "service-name",
     "area-name",
@@ -294,20 +302,50 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "url": "[site-url]",
           "telephone": "[Phone]",
           "email": "[Email]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]", "addressCountry": "US"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"},
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]",
+            "addressCountry": "US"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          },
           "openingHoursSpecification": [
-            {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "[HH:MM]", "closes": "[HH:MM]"}
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday"
+              ],
+              "opens": "[Opens]",
+              "closes": "[Closes]"
+            }
           ],
-          "sameAs": ["[Facebook_URL]", "[Instagram_URL]"],
+          "sameAs": [
+            "[Facebook_URL]",
+            "[Instagram_URL]"
+          ],
           "priceRange": "[Price Range]",
-          "logo": {"@type": "ImageObject", "url": "[Logo_URL]"}
+          "logo": {
+            "@type": "ImageObject",
+            "url": "[Logo_URL]"
+          }
         },
         {
           "@type": "WebPage",
           "@id": "[site-url]#webpage",
           "url": "[site-url]",
-          "mainEntity": {"@id": "[site-url]#organization"}
+          "mainEntity": {
+            "@id": "[site-url]#organization"
+          }
         }
       ]
     },
@@ -318,14 +356,32 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "@id": "[page-url]#location",
           "name": "[Business Name] - [Location]",
           "url": "[page-url]",
-          "parentOrganization": {"@type": "Plumber", "@id": "[site-url]#organization", "name": "[Business Name]", "url": "[site-url]", "telephone": "[Phone]"},
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "parentOrganization": {
+            "@type": "Plumber",
+            "@id": "[site-url]#organization",
+            "name": "[Business Name]",
+            "url": "[site-url]",
+            "telephone": "[Phone]"
+          },
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
-          "mainEntity": {"@id": "[page-url]#location"}
+          "mainEntity": {
+            "@id": "[page-url]#location"
+          }
         }
       ]
     },
@@ -337,15 +393,30 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "Service",
           "@id": "[page-url]#service",
           "name": "[Service Name]",
-          "provider": {"@id": "[site-url]#organization"},
-          "areaServed": {"@type": "City", "name": "[Area Name]"},
+          "provider": {
+            "@id": "[site-url]#organization"
+          },
+          "areaServed": {
+            "@type": "City",
+            "name": "[Area Name]"
+          },
           "description": "[15-20 word declarative description]"
         }
       ]
@@ -358,15 +429,30 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "Service",
           "@id": "[page-url]#service",
           "name": "[Service Name]",
-          "provider": {"@id": "[site-url]#organization"},
-          "areaServed": {"@type": "City", "name": "[Area Name]"},
+          "provider": {
+            "@id": "[site-url]#organization"
+          },
+          "areaServed": {
+            "@type": "City",
+            "name": "[Area Name]"
+          },
           "description": "[15-20 word declarative description]"
         }
       ]
@@ -379,15 +465,30 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "Service",
           "@id": "[page-url]#service",
           "name": "[Service Name]",
-          "provider": {"@id": "[site-url]#organization"},
-          "areaServed": {"@type": "AdministrativeArea", "name": "[Area Name]"},
+          "provider": {
+            "@id": "[site-url]#organization"
+          },
+          "areaServed": {
+            "@type": "AdministrativeArea",
+            "name": "[Area Name]"
+          },
           "description": "[15-20 word declarative description]"
         }
       ]
@@ -400,17 +501,35 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "Service",
           "@id": "[page-url]#service",
           "name": "[Service Name]",
-          "provider": {"@id": "[site-url]#organization"},
+          "provider": {
+            "@id": "[site-url]#organization"
+          },
           "areaServed": [
-            {"@type": "AdministrativeArea", "name": "[County 1]"},
-            {"@type": "AdministrativeArea", "name": "[County 2]"}
+            {
+              "@type": "AdministrativeArea",
+              "name": "[County 1]"
+            },
+            {
+              "@type": "AdministrativeArea",
+              "name": "[County 2]"
+            }
           ],
           "description": "[15-20 word declarative description]"
         }
@@ -424,14 +543,26 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "mainEntity": {"@id": "[site-url]#organization"}
+          "mainEntity": {
+            "@id": "[site-url]#organization"
+          }
         }
       ]
     },
@@ -443,14 +574,26 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "AboutPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "mainEntity": {"@id": "[site-url]#organization"}
+          "mainEntity": {
+            "@id": "[site-url]#organization"
+          }
         }
       ]
     },
@@ -462,14 +605,26 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
           "name": "[Business Name]",
           "url": "[site-url]",
           "telephone": "[Phone]",
-          "address": {"@type": "PostalAddress", "streetAddress": "[Street]", "addressLocality": "[City]", "addressRegion": "[State]", "postalCode": "[ZIP]"},
-          "geo": {"@type": "GeoCoordinates", "latitude": "[LAT]", "longitude": "[LONG]"}
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[Street]",
+            "addressLocality": "[City]",
+            "addressRegion": "[State]",
+            "postalCode": "[ZIP]"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "[LAT]",
+            "longitude": "[LONG]"
+          }
         },
         {
           "@type": "ContactPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "mainEntity": {"@id": "[site-url]#organization"}
+          "mainEntity": {
+            "@id": "[site-url]#organization"
+          }
         }
       ]
     }
@@ -477,19 +632,37 @@ LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, and SECONDARY-ABOU
   "routes": {
     "/": {
       "template": "HOME",
-      "tokens": {"site-url": "https://spine.example.com/", "page-url": "https://spine.example.com/", "business-name": "Spine Plumbing Co"}
+      "tokens": {
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/",
+        "business-name": "Spine Plumbing Co"
+      }
     },
     "/services/drain-cleaning/": {
       "template": "SERVICE",
-      "tokens": {"site-url": "https://spine.example.com/", "page-url": "https://spine.example.com/services/drain-cleaning/", "business-name": "Spine Plumbing Co", "service-name": "Drain Cleaning", "area-name": "Harrison"}
+      "tokens": {
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/services/drain-cleaning/",
+        "business-name": "Spine Plumbing Co",
+        "service-name": "Drain Cleaning",
+        "area-name": "Harrison"
+      }
     },
     "/contact/": {
       "template": "SECONDARY-CONTACT",
-      "tokens": {"site-url": "https://spine.example.com/", "page-url": "https://spine.example.com/contact/", "business-name": "Spine Plumbing Co"}
+      "tokens": {
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/contact/",
+        "business-name": "Spine Plumbing Co"
+      }
     },
     "/thank-you/": {
       "template": "CUSTOM",
-      "tokens": {"site-url": "https://spine.example.com/", "page-url": "https://spine.example.com/thank-you/", "business-name": "Spine Plumbing Co"}
+      "tokens": {
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/thank-you/",
+        "business-name": "Spine Plumbing Co"
+      }
     }
   }
 }
