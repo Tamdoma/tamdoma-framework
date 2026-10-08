@@ -16,7 +16,8 @@
     ],
     "content_path": "/.spec/workspaces/vcb/deliverables/writing/pages/vcb/",
     "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
-    "design_system_path": "/.spec/workspaces/vcb/deliverables/design/systems/vcb/"
+    "design_system_path": "/.spec/workspaces/vcb/deliverables/design/systems/vcb/",
+    "brand_assets_path": "/.spec/workspaces/vcb/context/design/vcb/brand/"
   },
   "verified_inputs": [
     "master_handoff_path",

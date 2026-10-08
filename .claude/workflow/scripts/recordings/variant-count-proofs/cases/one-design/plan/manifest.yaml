@@ -11,6 +11,7 @@ units:
     content_files:
       - .spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md
     ia_path: null
-    asset_paths: []
+    asset_paths:
+      - .spec/workspaces/vcb/deliverables/design/mockups/vcb/assets/logo.svg
     reference_path: null
     status: pending

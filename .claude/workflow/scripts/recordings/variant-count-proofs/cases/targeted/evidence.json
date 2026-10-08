@@ -14,12 +14,12 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-variant-count",
-  "started_at": "2026-10-08T15:10:24.943Z",
-  "finished_at": "2026-10-08T15:11:10.258Z",
-  "wall_seconds": 45.315,
+  "started_at": "2026-10-08T16:07:16.879Z",
+  "finished_at": "2026-10-08T16:07:44.624Z",
+  "wall_seconds": 27.745,
   "model": "claude-sonnet-5-5",
-  "leaf_revision": "3808747a2ef259c2c695c0cf48e5e0a54e9ad6b3",
-  "consumer_revision": "3808747a2ef259c2c695c0cf48e5e0a54e9ad6b3",
+  "leaf_revision": "8073aa581fd8524b26adee1d57d353f77d0f9ccd",
+  "consumer_revision": "8073aa581fd8524b26adee1d57d353f77d0f9ccd",
   "handoff": {
     "$schema": "handoff-v1",
     "id": "vcb-targeted",
@@ -44,10 +44,10 @@
   "mockup_before_sha256": "40b5bedb69acaa5f6358f76fe30ead5e56d4cd8c7a7532f310f3281c9502fa57",
   "mockup_after_sha256": "0ebd47bac6a78aea9e94af1e519eacbf0708e7b18d41485880d78d8263ecb886",
   "mockup_after": "<!doctype html>\n<html><head><title>vcb mockup</title><style>body{font-family:system-ui}</style></head>\n<body><header data-section=\"hero\"><h1>Sunrise Bakehouse — Fresh Daily</h1></header>\n<section data-section=\"menu\"><p>Breads and pastries.</p></section></body></html>",
-  "state_md": "---\n_schema_version: \"1.0.0\"\n_created_with: \"vcb-proof\"\nworkflow_state: ready\nmode: blueprint\nblueprint: local-business-website\nphase: mockups-prep\ncurrent_phase_index: 12\nphase_entered_at: 0\nactive_agent: null\nblocked: false\nblocked_reason: null\nresume_state_path: null\npending_units: []\nfailed_units: []\nselected_extension_ids: []\nlast_updated: \"2026-10-08T15:10:24.943Z\"\nselected_artifact_path: \".spec/workspaces/vcb/deliverables/design/mockups/vcb/vcb-targeted.html\"\nselected_artifact_hash: \"0ebd47bac6a78aea9e94af1e519eacbf0708e7b18d41485880d78d8263ecb886\"\nselection_log:\n  - {\"words\":\"recorded selection for the targeted proof\",\"date\":\"2026-10-08T15:10:24.961Z\",\"source\":\"operator\"}\n  - {\"words\":\"post-edit refresh of the recorded selection\",\"date\":\"2026-10-08T15:11:10.254Z\",\"source\":\"operator\"}\n---\n\n# Workspace State\n",
+  "state_md": "---\n_schema_version: \"1.0.0\"\n_created_with: \"vcb-proof\"\nworkflow_state: ready\nmode: blueprint\nblueprint: local-business-website\nphase: mockups-prep\ncurrent_phase_index: 12\nphase_entered_at: 0\nactive_agent: null\nblocked: false\nblocked_reason: null\nresume_state_path: null\npending_units: []\nfailed_units: []\nselected_extension_ids: []\nlast_updated: \"2026-10-08T16:07:16.880Z\"\nselected_artifact_path: \".spec/workspaces/vcb/deliverables/design/mockups/vcb/vcb-targeted.html\"\nselected_artifact_hash: \"0ebd47bac6a78aea9e94af1e519eacbf0708e7b18d41485880d78d8263ecb886\"\nselection_log:\n  - {\"words\":\"recorded selection for the targeted proof\",\"date\":\"2026-10-08T16:07:16.898Z\",\"source\":\"operator\"}\n  - {\"words\":\"post-edit refresh of the recorded selection\",\"date\":\"2026-10-08T16:07:44.620Z\",\"source\":\"operator\"}\n---\n\n# Workspace State\n",
   "sessions": [
     {
-      "session_id": "a7d785c6-9614-4230-a74c-cb6fa9963821",
+      "session_id": "2ca9ffda-5e85-435b-af34-b35adf45eae1",
       "argv": [
         "claude",
         "-p",
@@ -65,7 +65,7 @@
         {
           "skill": "design-create-mockup",
           "handoff_path": "/.spec/workspaces/vcb/orchestrator/handoffs/vcb-targeted.json",
-          "agent_id": "a528268f534212c53"
+          "agent_id": "a397d492b1e16caef"
         }
       ]
     }

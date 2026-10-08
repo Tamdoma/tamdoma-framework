@@ -1,36 +1,49 @@
-# Variant 03: wholesale-aware
+# Variant 03: counter-and-trade
 
-Direction: a calm, type-led page that serves two audiences, walk-in customers and office or cafe buyers, without a busy layout.
+A page with two clear doors: the person buying bread today and the office or cafe buying for tomorrow. Compact, two-column where it helps, banded in warm neutrals.
 
 ## Structure
-Section order (page order): header, hero, wholesale, counter, ovens, visit, footer.
-Hero is a short type-only intro: the name and the first sentence. Wholesale comes right after because its 2pm cutoff is the one time-sensitive fact. A slim order bar pinned to the bottom edge on mobile carries "Order online" so the CTA stays visible while reading.
-Avoid: counter-first and find-us-first orders, split heroes, image mosaics.
+
+Section order (`section_ids`): `header`, `hero`, `counter`, `wholesale`, `first-batch`, `find-us`, `footer`.
+
+- `hero`: left column holds the bakery name as the H1 and the opening sentence. Right column holds a stacked "At the counter" and "For offices and cafes" pair of entry links that jump to the sections below, with the order-online button above them.
+- `counter`: day-of breads, rotating cake, pantry goods, laid out as three equal text columns on desktop.
+- `wholesale`: the two o'clock cutoff for next-day delivery, as a wide band with the time "2:00" set large in mono.
+- `first-batch`: the ovens-from-five sentence as a short story strip.
+- `find-us`: Mill Street beside the library, open seven days until the bread sells out, with the footer directly beneath.
+
+Layouts to avoid: centred hero over a photo, vertical timeline, address-first lead, long single-column scroll with equal-weight sections.
 
 ## Type
-Heading in the system stack at light weight, very large on desktop, one line of the name only. Body at 18px with generous 1.7 line height. Labels use small caps with modest letter spacing. No monospace.
+
+Heading: Bricolage Grotesque (Google Fonts), weights 600 and 800, tight tracking at large sizes. Body: the token body family (`system-ui`). Medium scale: hero H1 around 3.5rem, section headings 1.75rem, body 1rem at 1.6. The "2:00" cutoff uses the token mono family at 5rem. Small caps are not used.
 
 ## Colour
-Surface base with card bands for wholesale and visit. Primary 600 for the order bar fill and links, typography inverse on it. Border subtle hairlines divide sections. Semantic warning may mark the 2pm cutoff note as a small badge, with text not colour alone.
+
+Banded neutrals. `surface.base`, `surface.card` and `surface.elevated` alternate by section, with `border.default` at band edges. `wholesale` is the one inverted band, using `neutral.900` with `typography.inverse`. Brand primary (`primary.600`) is used for the order-online button and for the two hero entry links. Check AA for each band.
 
 ## Imagery
-No photography required. A single simple line mark or the bakery name acts as the visual anchor. If project media exists, one image appears in the counter section only.
+
+No project photos were supplied and no stock images are allowed. Use `assets/logo.svg` in the header and footer. Add a repeating inline SVG crumb or grain pattern in `border.subtle` as texture on the `counter` band only, drawn with token colours. No gradients.
 
 ## Motion
-What moves: the bottom order bar slides up when the hero leaves the viewport and slides away at the footer. Why: keeps the CTA visible without a permanent bar covering the hero. Driver: IntersectionObserver with a CSS class toggle. Distinct: the only variant with scroll-triggered behaviour. With JS off or reduced motion the bar is simply always shown, static, no slide.
+
+What moves: the three counter columns and the wholesale "2:00" figure ease up by 12px and fade in once as they enter the viewport. Why: it marks the move from the buyer's door to the trade door without hiding anything. Driver: IntersectionObserver, adding a class only after JS runs, one-shot per element. Distinct from the others: triggered one-time reveals, not continuous scroll or pointer-only. Content stays visible with JS off and under `prefers-reduced-motion: reduce`. Do not load an animation engine.
 
 ## Fonts
-No client fonts supplied. No licensed local files or hosted kits available. Use `system-ui` from the tokens, or a Google family declared in the font delivery note.
+
+Client fonts: none supplied (`client_fonts.fonts` is empty). Licensed local files: none. Hosted kits: none. Fonts available to this variant: `google` and `system` only. This variant picks Bricolage Grotesque for headings from Google Fonts. Declare every family in the `font-delivery` note.
 
 ## Avoids
-side-tab, gradient-text, ai-color-palette, overused-font, gray-on-color. Dark editorial treatments.
+
+`side-tab` stripes, `gradient-text`, `ai-color-palette` (do not tint every surface violet), `overused-font` (no Inter, Roboto, Poppins), `gray-on-color`. Observed repeats to avoid: floating glass cards, infinite carousels, oversized rounded corners on every block.
 
 ## Hard requirements
-- req-1: Keep the order-online CTA visible.
-Here the CTA is in the header and in the pinned order bar.
+
+- `req-1`: Keep the order-online CTA visible.
+
+For this variant: the "Order online" button is in the header and at the top of the hero's right column. On mobile it also appears as a floating pill fixed to the bottom right, kept clear of the page content and never covering the footer links. No order URL was supplied, so the button links to the in-page `#find-us` section until the client's ordering link exists. The label "Order online" and the two hero entry link labels are the only copy not taken from the content file.
 
 ## Industry frame
-Bakery visitors expect easy ordering and clear business information. This bakery also takes wholesale orders, so a section for office and cafe buyers fits. Layouts that do not fit: agency or portfolio-style experimental layouts.
 
-## Content
-Use the homepage copy verbatim from `.spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md`. The "Order online" label is the only copy not taken from the file.
+Bakery visitors want to know quickly whether they can visit, what is available, when to order and whether the place is real and active. Tone is warm and plain. This bakery also serves offices and cafes, so a trade path with a visible cutoff time sits alongside the retail path. One primary action, order online, with visit details and the cutoff supporting it. Agency or portfolio-style experimental layouts do not fit. Here the frame is applied by giving the retail and trade audiences separate, equally findable entries.

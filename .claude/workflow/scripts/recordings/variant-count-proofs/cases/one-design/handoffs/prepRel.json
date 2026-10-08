@@ -16,6 +16,7 @@
     "content_path": "/.spec/workspaces/vcb/deliverables/writing/pages/vcb/",
     "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
     "design_system_path": "/.spec/workspaces/vcb/deliverables/design/systems/vcb/",
+    "brand_assets_path": "/.spec/workspaces/vcb/context/design/vcb/brand/",
     "variant_count": 1,
     "supplied_briefs": [
       "/.spec/workspaces/vcb/context/design/vcb/supplied/brief.md"

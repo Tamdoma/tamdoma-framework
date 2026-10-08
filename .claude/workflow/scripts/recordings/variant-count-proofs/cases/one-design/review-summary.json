@@ -1,18 +1,29 @@
 {
   "schema": "variant-review-summary-v1",
-  "accepted": false,
+  "accepted": true,
   "variants": [
     {
       "id": "variant-01",
       "file": "variant-01-dark-editorial.html",
       "files": [
-        { "path": "variant-01-dark-editorial.html", "sha256": "48031b17c98e4d1f6143f16f5eeb3a6480b369e40854de622cc6b29766842dd0" }
+        {
+          "path": "variant-01-dark-editorial.html",
+          "sha256": "8117548211a873896b5f6929a38454dcf895925019d63e93bbf0468a673e5adc"
+        },
+        {
+          "path": "assets/logo.svg",
+          "sha256": "61ef7766dba2ae8d8519883973923e6bf852280171579098cd15c0fb8921111d"
+        }
       ],
-      "p1": "fail",
+      "p1": "pass",
       "p2": "not_applicable",
-      "repair": "pending",
-      "evidence": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json"
+      "repair": "none",
+      "evidence": ".spec/workspaces/vcb/deliverables/design/mockups/vcb/_variant-review/variant-01.json"
     }
   ],
-  "recheck": { "repaired": null, "p1": [], "p2": [] }
+  "recheck": {
+    "repaired": null,
+    "p1": [],
+    "p2": []
+  }
 }

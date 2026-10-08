@@ -13,12 +13,13 @@ hard_requirements:
     text: "Keep the order-online CTA visible."
 
 industry_frame:
-  summary: "Bakery visitors want three answers fast: where the bakery is, when it is open, and how to order. Expect a menu grouped by category with short descriptions (prices where known), real product photos over stock imagery, a short personal or process story, and address, hours and phone easy to find (header or sticky footer). Online ordering for pickup or delivery is a common primary conversion, and wholesale or catering buyers look for lead times, order cutoffs and an inquiry route. Tone is warm, appetizing and unfussy. Trust signals are real photos, reviews or testimonials, and local credibility. Layout types that do not fit: dense agency or portfolio-style experimental layouts, cluttered or slow pages, and anything that hides hours, location or the order path."
+  summary: "Bakery visitors expect a menu with categories, photos and prices, a clear way to order (online ordering or pre-order, local pickup counts as a conversion; custom cakes often need a request form), and hours, address, phone and map that are easy to find. Trust comes from reviews, a real story about the people and baking, and visible contact details, placed where visitors hesitate (near the order button and the hours block). The homepage should push one main action, usually order online, and keep it visible while scrolling. Typical order: hero with one button, featured products, ordering section, visit and contact details, story and social proof. Tone is warm and inviting. Layout types that do not fit: agency or portfolio-style experimental layouts that hide the menu, hours or order action behind novelty. Sources are vendor and agency guides, so treat specifics as common practice."
   sources:
-    - "https://www.godaddy.com/resources/skills/how-to-make-a-bakery-website.md"
-    - "https://www.restroworks.com/blog/how-to-make-a-bakery-website/"
     - "https://insidea.com/blog/marketing/bakery/website-design-ideas-for-bakeries"
-    - "https://www.wix.com/blog/how-to-make-a-bakery-website"
+    - "https://www.godaddy.com/resources/ae/skills/how-to-make-a-bakery-website.md"
+    - "https://peakbeak.com/websites-for-bakeries/"
+    - "https://consultevo.com/hubspot-bakery-website-tips/"
+    - "https://omma.build/solutions/bakery-website"
 
 variants:
   - id: variant-01

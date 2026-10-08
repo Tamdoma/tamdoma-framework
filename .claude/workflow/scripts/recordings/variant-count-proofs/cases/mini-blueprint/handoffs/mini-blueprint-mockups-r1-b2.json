@@ -10,7 +10,7 @@
     "batch_id": 2,
     "manifest_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/manifest.yaml",
     "batch_assignments_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/_batch-assignments.yaml",
-    "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/"
+    "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb//"
   },
   "verified_inputs": [
     "manifest_path",
@@ -18,7 +18,7 @@
     "output_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/",
+    "deliverable_dir": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb//",
     "log_path": "/.spec/workspaces/vcb/logs/design/design-variant-batch/2026-10-08-mini-blueprint-mockups-r1-b2.md"
   },
   "work": {
@@ -28,16 +28,18 @@
       {
         "unit_id": "variant-02",
         "unit_type": "variant",
-        "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-02-find-us-first.html",
+        "path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb//variant-02-find-us-first.html",
         "spec_path": ".spec/workspaces/vcb/context/design/vcb/unit-specs/variant-02-brief.md",
         "tokens_path": ".spec/workspaces/vcb/deliverables/design/systems/vcb/tokens.yaml",
         "content_files": [
           ".spec/workspaces/vcb/deliverables/writing/pages/vcb/homepage.md"
         ],
         "ia_path": null,
-        "asset_paths": [],
+        "asset_paths": [
+          ".spec/workspaces/vcb/deliverables/design/mockups/vcb/assets/logo.svg"
+        ],
         "reference_path": null,
-        "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb/variant-02-find-us-first.html"
+        "output_path": "/.spec/workspaces/vcb/deliverables/design/mockups/vcb//variant-02-find-us-first.html"
       }
     ]
   }
