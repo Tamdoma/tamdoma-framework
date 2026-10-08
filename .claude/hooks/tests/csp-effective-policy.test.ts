@@ -308,6 +308,38 @@ function writeDist(files: Record<string, string>): string {
 }
 
 describe('check-effective-policy CLI --built', () => {
+  test('a restrictive style-src-elem blocks a style element despite an allowing fallback', () => {
+    const dist: string = writeDist({
+      'index.html': '<style>body { color: red }</style>',
+      '_headers': "/*\n  Content-Security-Policy: style-src 'unsafe-inline'; style-src-elem 'none'\n",
+    });
+    try {
+      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+      expect(run.status).toBe(1);
+      const findings: ReturnType<typeof findingsOf> = findingsOf(run.stdout, run.stderr);
+      expect(findings).toHaveLength(1);
+      expect(findings[0].directive).toBe('style-src-elem');
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true });
+    }
+  });
+
+  test('style-src-elem allows a style element while style-src-attr blocks an attribute', () => {
+    const dist: string = writeDist({
+      'index.html': '<style>body { color: red }</style><p style="color: red">text</p>',
+      '_headers': "/*\n  Content-Security-Policy: style-src-elem 'unsafe-inline'; style-src-attr 'none'\n",
+    });
+    try {
+      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+      expect(run.status).toBe(1);
+      const findings: ReturnType<typeof findingsOf> = findingsOf(run.stdout, run.stderr);
+      expect(findings).toHaveLength(1);
+      expect(findings[0].directive).toBe('style-src-attr');
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true });
+    }
+  });
+
   test('exits 0 when the header policy covers the collected requests', () => {
     const dist = writeDist({
       'index.html': INDEX_HTML,
