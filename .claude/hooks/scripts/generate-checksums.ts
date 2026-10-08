@@ -11,7 +11,6 @@ const HOOKS_ROOT: string = path.join(__dirname, '..');
 const OUTPUT_FILE: string = path.join(HOOKS_ROOT, 'checksums.json');
 
 interface ChecksumData {
-  _generated: string;
   _version: string;
   files: Record<string, string>;
 }
@@ -50,9 +49,8 @@ function generateChecksum(filePath: string): string {
 function main(): void {
   console.log('Generating checksums for hook files...\n');
 
-  const files: string[] = getTsFiles(HOOKS_ROOT);
+  const files: string[] = getTsFiles(HOOKS_ROOT).sort();
   const checksums: ChecksumData = {
-    _generated: new Date().toISOString(),
     _version: '1.0.0',
     files: {}
   };
