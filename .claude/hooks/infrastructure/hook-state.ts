@@ -81,6 +81,7 @@ export {
   getCohortTracker,
   setPendingVerificationGate,
   getPendingVerificationGate,
+  listPendingVerificationGates,
   resolveVerificationGate,
   DECLARED_OUTPUT_WINDOW_TTL_MS,
   buildDeclaredOutputAuthority,

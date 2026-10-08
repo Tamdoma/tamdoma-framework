@@ -15,14 +15,14 @@ import {
   getSlotForPhaseIndex,
   readEffectivePhaseSnapshot
 } from './phase-actor';
-import { mutateHookStateStrict, readHookState } from './hook-state-core';
-import { appendRetiredSignal } from './hook-state-core';
+import { appendRetiredSignal, DEFAULT_FINDING_ID, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
   ConfirmedTermination,
   DeferredProgression,
   EffortFailure,
   ExpectedPin,
+  FindingGate,
   HookStateData,
   PendingInlineCompletion,
   PendingLogReadState,
@@ -31,6 +31,7 @@ import type {
   PendingVerificationGateState,
   RetiredSignal,
   SignalOrigin,
+
   SkillDispatch,
   SlotDispatch
 } from './hook-state-core';
@@ -406,6 +407,9 @@ export function recordDispatchFailure(windowKey: string, evidence: string, now: 
     const dispatch = state.skill_dispatches?.[windowKey];
     if (!dispatch) return;
     dispatch.failure_evidence = evidence;
+    const parsed = parseHandoffFile(dispatch.handoff_path);
+    const phase = typeof parsed?.handoff.phase === 'string' ? parsed.handoff.phase : 'unknown';
+    writeHardBreakFact(state, 'execution', { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey });
     pruneSkillDispatches(state, now);
   });
 }
@@ -729,6 +733,14 @@ export function setEffortFailure(dispatchId: string, failure: EffortFailure, opt
     }
     state.effort_failures = state.effort_failures || {};
     state.effort_failures[dispatchId] = opts?.origin ? { ...failure, origin: opts.origin } : failure;
+    if (failure.status === 'mismatch') {
+      writeHardBreakFact(state, 'effort', {
+        category: 'effort-veto',
+        detail: `${failure.skill} ${failure.phase} ${failure.record_id}`,
+        phase: failure.phase,
+        dispatch: dispatchId
+      });
+    }
   });
 }
 
@@ -1144,8 +1156,9 @@ export function getCohortTracker(): CohortTracker | null {
 // ============================================================================
 
 /**
- * Set a pending verification gate failure.
- * Blocks further spawns until the gate is resolved.
+ * Set a pending verification gate finding. One entry per finding; findings
+ * under one gate coexist. Without finding_id the call keeps the old
+ * singleton behavior against the default finding.
  */
 export function setPendingVerificationGate(gate: {
   skill: string;
@@ -1155,6 +1168,7 @@ export function setPendingVerificationGate(gate: {
   output: string;
   origin?: SignalOrigin | null;
   isRetired?: () => boolean;
+  finding_id?: string;
 }): void {
   mutateHookStateStrict((state) => {
     if (gate.isRetired?.() === true) {
@@ -1167,30 +1181,52 @@ export function setPendingVerificationGate(gate: {
       });
       return;
     }
-    const { isRetired: _retired, origin, ...stored } = gate;
-    void _retired;
-    state.pending_verification_gate = {
-      ...stored,
-      ...(origin ? { origin } : {}),
+    state.pending_verification_gates = state.pending_verification_gates || {};
+    const finding_id = gate.finding_id ?? DEFAULT_FINDING_ID;
+    state.pending_verification_gates[verificationGateKey(gate.gateId, finding_id)] = {
+      skill: gate.skill,
+      gateId: gate.gateId,
+      finding_id,
+      script: gate.script,
+      phase: gate.phase,
+      output: gate.output,
+      ...(gate.origin ? { origin: gate.origin } : {}),
       set_at: Date.now()
     };
   });
 }
 
 /**
- * Get current pending verification gate state.
+ * List every pending verification gate finding by key.
  */
-export function getPendingVerificationGate(): PendingVerificationGateState | null {
-  const state = readHookState();
-  return state.pending_verification_gate || null;
+export function listPendingVerificationGates(): Record<string, FindingGate> {
+  return { ...(readHookState().pending_verification_gates ?? {}) };
 }
 
 /**
- * Resolve (clear) the pending verification gate.
+ * Get the most recently set pending finding, or null. Singleton-compatible
+ * reader over the per-finding map.
  */
-export function resolveVerificationGate(): void {
+export function getPendingVerificationGate(): FindingGate | null {
+  const entries = Object.entries(readHookState().pending_verification_gates ?? {});
+  return entries.length === 0 ? null : entries[entries.length - 1][1];
+}
+
+/**
+ * Resolve one finding by key, or every finding when no key is given.
+ */
+export function resolveVerificationGate(findingKey?: string): void {
   mutateHookStateStrict((state) => {
-    delete state.pending_verification_gate;
+    if (findingKey === undefined) {
+      delete state.pending_verification_gates;
+      return;
+    }
+    if (state.pending_verification_gates) {
+      delete state.pending_verification_gates[findingKey];
+      if (Object.keys(state.pending_verification_gates).length === 0) {
+        delete state.pending_verification_gates;
+      }
+    }
   });
 }
 
