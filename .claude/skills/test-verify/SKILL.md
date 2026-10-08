@@ -196,12 +196,14 @@ node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-i
 
 ### Step 4: Write the Verification Log
 
-Write `handoff.outputs.log_path` with:
+Write `handoff.outputs.log_path` with frontmatter carrying the log-facts contract (`skill`, `result`, `coverage` per `.claude/skills/_shared/log-facts-contract.md`) and these sections:
 - Summary
 - Deliverables Reviewed
 - Coverage Findings
 - Final Verdict
 - Coverage Basis
+
+A completed verification run is `result: DONE` in the frontmatter whatever the verdict; the PASS/FAIL verdict lives in the Final Verdict section.
 
 The final verdict line in the log must be `PASS` or `FAIL` followed by the supporting citations. `FAIL` requires at least one unsanctioned finding; sanctioned findings alone do not fail.
 
