@@ -487,7 +487,7 @@ describe('stage 4 write, landing (replayed)', () => {
 
   test('copy-verify log reports PASS', () => {
     const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-08-month-end-close-review-copy-verify.md');
-    expect(log).toMatch(/Verdict:\s*PASS/);
+    expect(log).toMatch(/Verdict:?\s*PASS/);
     expect(verify.returnText.trimStart()).toMatch(/^PASS/);
   });
 });

@@ -1,24 +1,13 @@
 # Privacy Policy
 
-Last updated: 2026-10-08
-
 ## What we collect
 
-When you submit the form on this page, we collect:
-
-- Your name
-- Your restaurant's name
-- Your POS system
-- Your email
+When you submit the form on this page, we collect four things: your name, your restaurant's name, your POS system and your email address.
 
 ## Why we collect it
 
-Ledgerline uses these details to handle your request for the free month-end close review.
+We use this information to prepare your free month-end close review and to contact you about it.
 
-## Where it is stored
+## How the form data is handled
 
-The form on this page sends your details to the form service Ledgerline uses to receive and manage requests. Your details are stored there.
-
-## What we do not collect through the form
-
-The form does not ask for your books, bank details or payment details.
+The form sends your answers to the contact-management service Ledgerline uses to store form submissions and follow up with you. Your information is stored there.

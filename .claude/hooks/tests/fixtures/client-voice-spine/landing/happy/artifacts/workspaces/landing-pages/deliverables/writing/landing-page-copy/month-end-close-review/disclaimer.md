@@ -1,19 +1,13 @@
 # Disclaimer
 
-Last updated: 2026-10-08
+## What the free review covers
 
-## The free month-end close review
+The free month-end close review covers one past month of your restaurant's books. Ledgerline reconciles that month and sends back a one-page list of what was wrong and what it cost. The list describes that one month only.
 
-The review covers one past month of your restaurant's books. The one-page list shows what was wrong in that month and what it cost. It describes that month only.
+## What the review does not promise
 
-## No promised results
+The review does not predict your food cost, labor percentages or any other result for other months. It does not promise savings, profit or any change in how your restaurant performs.
 
-Ledgerline does not promise any savings, food cost percentage, labor percentage or other result from the review. What you do with the list is up to you.
+## Client quotes
 
-## Testimonials
-
-Testimonials on this page are the words of individual restaurant owners. Another restaurant may have a different experience.
-
-## Ledgerline's monthly service
-
-Statements about closing books by the 10th describe Ledgerline's monthly service. They do not describe the free review.
+The quotes on this page come from owners who use Ledgerline's monthly bookkeeping service. They describe that service. They are not results of the free review. Your experience may differ.

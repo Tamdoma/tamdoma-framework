@@ -1,8 +1,8 @@
 {
   "case": "stop",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case stop",
-  "source_revision": "272f60f5f6ae1a965d48456642d23e41fbe52972",
-  "recorded_at": "2026-10-08T12:38:26.034Z",
+  "source_revision": "836c4ba112c2c1c1573e9b8b14b7847c7412aeeb",
+  "recorded_at": "2026-10-08T13:12:17.477Z",
   "claude_version": "2.1.294 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
@@ -17,9 +17,9 @@
       "label": "copy-prep",
       "skill": "write-draft-landing-copy",
       "route": "prep",
-      "session_id": "c6b38c37-d4c9-44ec-b8d7-11ee4cfd6631",
-      "wall_ms": 33283,
-      "total_cost_usd": 0.2140925,
+      "session_id": "d2678607-4898-4044-bc1c-b0134b37a2f7",
+      "wall_ms": 41439,
+      "total_cost_usd": 0.21422870000000002,
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"

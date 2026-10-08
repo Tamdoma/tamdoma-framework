@@ -14,37 +14,33 @@ local_plans:
   - prep/trust-signal-planner
 ---
 
-# Execution log: month-end-close-review prep
+# Execution Log: month-end-close-review prep
 
-Handoff: `landing-happy-copy-prep-001` (route `prep`, scope `prep`).
+Handoff: `landing-happy-copy-prep-001` (route prep, schema `handoff-v1`, valid).
 
-## Startup checks
+## Voice source
 
-- Handoff read, `$schema` is `handoff-v1`, required fields present.
-- Voice source: `/.spec/shared/business/brand/approved-copy.md` exists (approved by Priya Raman, owner, 2026-09-22, all marketing copy; exact wording for the hero line and About paragraph). `voice.md` does not exist. Approved copy was read whole.
-- Input checks: offer, audience, pain and CTA are specific and single. `wireframe_path` points at the campaign brief, which has no section structure. The handoff lists it as verified, and the prep route produces the section sequence, so the run continued. The sequence in `section-sequence.md` is the page structure.
-- Proper-noun evidence: the allowlist is built from info.md, approved-copy.md and testimonials.md. No named proof was called for beyond it. No halt.
+`/.spec/shared/business/brand/approved-copy.md` exists. Approval: Priya Raman (owner), 2026-09-22, all marketing copy. Exact wording for two lines (homepage hero, About paragraph), tone example for everything else. `voice.md` does not exist. No neutral-draft approval was needed.
 
-## Executed plan (route `prep`, in order)
+## Input checks
 
-1. `prep/voc-research-synthesis` wrote `prep/voc-synthesis.md`.
-2. `prep/awareness-stage-classifier` wrote `prep/awareness-and-offer-mode.md`. Result: Pain Aware, Medium commitment, Long.
-3. `prep/section-sequence-planner` wrote `prep/section-sequence.md`. Eight sections plus a repeated form action.
-4. `prep/trust-signal-planner` read `section-sequence.md` and wrote `prep/trust-signal-plan.md`.
+- `wireframe_path` points to the campaign brief, as the handoff set and verified. The brief holds no section structure. The prep route produces the section order in `section-sequence.md`, so the check was met by treating the planned sequence as the page structure. Drafting should read that file, not the brief, for sections.
+- Offer, audience, pain and CTA are specific and single.
+- `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/voc/*` do not exist. CTA friction came from the handoff `cta_goal`. Testimonials were read from `/.spec/shared/business/customers/testimonials.md`.
 
-## Source gaps
+## Proper-noun evidence
 
-- `/.spec/shared/business/voc/testimonials.md` and `voc/research.md` do not exist. Testimonials were read from `/.spec/shared/business/customers/testimonials.md`. No research file exists, so VOC is partial (two quotes). Inferred items are marked in the synthesis.
-- `/.spec/shared/business/goals/conversion.md` does not exist. CTA friction came from `cta_goal` in the handoff.
-- Testimonials and business info are marked as fixtures ("Never publish"). Clearance is open question O3.
+Allowlist built in `voc-synthesis.md`: Ledgerline, Priya Raman, Toast, Square, Clover, and role-only testimonial attributions. No named proof is missing, so no halt.
 
-## Open questions for the business
+## Results
 
-1. O1: How books are shared, turnaround time, data protection.
-2. O2: What the one-page list contains, and whether a redacted sample exists.
-3. O3: Whether the testimonials are cleared for publication.
-4. O4: Whether the review links to an ongoing sign-up and whether the from-$450 price may appear.
+- Stage Pain Aware, commitment Medium, copy mode Long.
+- Eight sections: hero, problem, solution, benefits, mechanism, proof, CTA, FAQ. No pricing section.
+- VOC is thin (two quotes). The synthesis carries the warning `based on inferred VOC data`.
 
-## Not in scope for this route
+## Open items for drafting
 
-Section copy, legal pages and field mapping (Steps 4, 7 and 8) were not run. They belong to the execution route.
+- The approved hero line and both testimonials describe the ongoing bookkeeping service. Use them as what Ledgerline does, not as what the free review delivers.
+- No guarantee, no-obligation statement, or review turnaround time exists in the records. Do not write one.
+- Price ($450 per month per location) stays off the page.
+- Testimonials and business info carry fixture markers (invented, not for publication). Replace with real approved material before launch.

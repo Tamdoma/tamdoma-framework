@@ -1,117 +1,149 @@
-# Ledgerline: Free Month-End Close Review (landing page copy)
-
-Copy mode: Long. Awareness: Pain Aware. One offer, one audience, one action: the form.
+# Landing Page Copy: Ledgerline Free Month-End Close Review
 
 ## Hero Section
 
 **Page Title:** Free Month-End Close Review for Independent Restaurants | Ledgerline
 
-**Headline:** Your books, closed by the 10th. Every month.
+**Headline:** Find out what was wrong in your restaurant's books, and what it cost.
 
-**Subheadline:** Get a free month-end close review. Ledgerline reconciles one past month of your restaurant's books and sends back a one-page list of what was wrong and what it cost.
+**Subheadline:** Ledgerline reconciles one past month of your books and sends back a one-page list of what was wrong and what it cost. The review is free.
 
-**CTA Button:** Get my free review
+**CTA Button:** Get my free close review
 
-**Click Trigger:** Free. Four fields: name, restaurant, POS system, email.
+**Click Trigger:** Ledgerline is a bookkeeping service for restaurants only. About 140 independent restaurants in 22 states use it.
 
-**Trust line:** Restaurants only. About 140 independent restaurants in 22 states.
+---
 
-## Problem
+## Problem Section
 
-### You find out your real food cost in April.
+### You do the books on Sunday nights
 
-You do the books on Sunday nights. Or you pay a general bookkeeper who doesn't understand food and labor cost.
+You sit down on Sunday night and do the books. You still don't know your real food cost and labor percentages. You find out when the accountant calls in April.
 
-Either way, your real food cost and labor percentages reach you when the accountant calls in April. The months they describe are already closed.
+By then, the months those numbers describe are over.
 
-## Solution
+---
 
-### Start with one past month.
+## Solution Section
 
-Ledgerline reconciles one past month of your restaurant's books. You get back a one-page list of what was wrong and what it cost.
+### Ledgerline does bookkeeping for restaurants. Only restaurants.
+
+Ledgerline's monthly service comes down to one line:
+
+Your books, closed by the 10th. Every month.
+
+The free review is a separate offer. We reconcile one past month of your books and send back a one-page list of what was wrong and what it cost.
 
 > I ran the numbers for a restaurant group for nine years. The owners who made it weren't the best cooks. They were the ones who knew their food cost on Tuesday, not in April. Ledgerline exists so you can be one of them.
 >
-> Priya Raman, founder of Ledgerline and former restaurant controller
+> Priya Raman, founder of Ledgerline
+
+---
 
 ## Benefits Section
 
 ### Primary Benefit
-**Headline:** See what was wrong and what it cost
-**Supporting copy:** Ledgerline reconciles one past month and sends back one page. It lists what was wrong in the books and what it cost.
+**Headline:** See what was wrong in your books
+**Supporting copy:** Ledgerline reconciles one past month of your restaurant's books. You get back a list of what was wrong.
 
 ### Benefit 2
-**Headline:** Your numbers, checked by a bookkeeper who only does restaurants
-**Supporting copy:** Ledgerline works with restaurants only. Priya Raman founded it in 2019 after working as a restaurant controller.
+**Headline:** See what it cost
+**Supporting copy:** Next to each thing that was wrong, the list says what it cost.
 
 ### Benefit 3
-**Headline:** Know your prime cost before the month is over
-**Supporting copy:** "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX)
+**Headline:** One month, one page
+**Supporting copy:** The review covers one past month and comes back on one page. You see how Ledgerline works on your own numbers.
 
-## How the Review Works
+---
 
-1. Fill in the form: name, restaurant, POS system, email.
-2. Ledgerline reconciles one past month of your restaurant's books.
+## Mechanism Section
+
+### How the free review works
+
+1. Fill out the form. It asks for your name, your restaurant, your POS system and your email.
+2. Ledgerline reconciles one past month of your restaurant's books. We work with Toast, Square and Clover POS data.
 3. You get back a one-page list of what was wrong and what it cost.
 
-Ledgerline works with Toast, Square and Clover POS data.
+---
 
-## Proof
+## Social Proof Section
 
-### Built for independent restaurants
+### What Ledgerline clients say
 
-Ledgerline works with about 140 independent restaurants in 22 states. It works with restaurants only.
+Ledgerline has done bookkeeping for restaurants since 2019. These two owners are talking about the monthly service.
 
-> "I got my Sundays back." (owner, two-location cafe, Portland OR)
+> "First time in six years I knew my prime cost before the month was over."
+>
+> Owner, taqueria, Austin TX
 
-Priya Raman started Ledgerline in 2019. Before that she was a restaurant controller.
+> "I got my Sundays back."
+>
+> Owner, two-location cafe, Portland OR
 
-## CTA: Form
+---
 
-### Get your free month-end close review
+## Form Section
 
-Fill in four fields. Ledgerline reconciles one past month of your restaurant's books and sends back a one-page list of what was wrong and what it cost.
+### Form Headline
+Get your one-page list
 
-**Form fields:**
+### Form Intro
+Four fields. We reconcile one past month of your books and send back what was wrong and what it cost.
 
-| Label | Type | Required | Options |
-|-------|------|----------|---------|
-| Name | text | Yes | n/a |
-| Restaurant | text | Yes | n/a |
-| POS system | select | Yes | Toast, Square, Clover |
-| Email | email | Yes | n/a |
+### Form Fields
+1. Name
+2. Restaurant
+3. POS system
+4. Email
 
-**CTA Button:** Get my free review
+### Pull Quote Beside the Form
+> "I got my Sundays back."
+>
+> Owner, two-location cafe, Portland OR
 
-**Click Trigger:** The review is free. Your details are used as described in the [Privacy Policy](privacy-policy.md).
+### Submit Button
+**Button:** Get my free close review
+**Click Trigger:** The review is free. The form asks for your name, restaurant, POS system and email.
 
-## FAQ
+---
 
-### Is the review free?
-Yes. The month-end close review is free.
+## Objection Handling / FAQ
 
-### What do I get back?
-A one-page list of what was wrong in one past month of your books and what it cost.
+### What is the catch?
+The review is free. We reconcile one past month of your books and send back a one-page list of what was wrong and what it cost. Ledgerline's regular service is monthly bookkeeping for restaurants, and the review shows you how we work on your numbers.
 
-### Which POS systems does Ledgerline work with?
-Toast, Square and Clover.
+### Does it work with my POS system?
+Ledgerline works with Toast, Square and Clover data. The form asks which POS system you use.
 
-### Does Ledgerline work with restaurants like mine?
-Ledgerline works with restaurants only. Its clients are about 140 independent restaurants in 22 states.
+### Do you know restaurants?
+Ledgerline works with restaurants only. Priya Raman, a former restaurant controller, founded it in 2019.
 
-### Does the review close my books by the 10th?
-No. The review looks at one past month and sends back a list. "Your books, closed by the 10th. Every month." describes Ledgerline's monthly service.
+---
 
-## Final CTA
+## Final CTA Section
 
-### Find out what one past month of your books got wrong.
+### Headline
+One past month. One page. Free.
 
-Same form as above: name, restaurant, POS system, email.
+### CTA
+**Button:** Get my free close review
+**Click Trigger:** A free review of one past month of your restaurant's books.
 
-**CTA Button:** Get my free review
+---
 
-**Click Trigger:** Free. Four fields: name, restaurant, POS system, email.
+## VOC Sources Used
 
-## Footer links
+| Source | Key Phrases Extracted |
+|--------|----------------------|
+| `/.spec/shared/business/customers/testimonials.md` | "First time in six years I knew my prime cost before the month was over." "I got my Sundays back." |
+| `/.spec/shared/business/brand/approved-copy.md` | Hero line and About paragraph, both word for word |
+| `/.spec/shared/business/campaigns/brief.md` | Sunday-night books, real food cost and labor percentages, accountant calls in April |
 
-[Disclaimer](disclaimer.md) | [Privacy Policy](privacy-policy.md)
+## Notes for Designer/Developer
+
+- The VOC base is two quotes plus the campaign brief. Validate the Problem section wording with real customer language before launch.
+- Both quotes and the "Your books, closed by the 10th" line describe the monthly service. The proof section says so in its intro. Keep that intro next to the quotes.
+- The cafe quote appears twice on purpose: in proof and beside the form.
+- The POS system field must accept any POS name. No record says other systems are supported or unsupported.
+- No price, guarantee, turnaround time or no-obligation line appears because no record supports one.
+- The two quotes and business info are marked as invented fixtures in the records. Replace with client-approved quotes before the page goes live.

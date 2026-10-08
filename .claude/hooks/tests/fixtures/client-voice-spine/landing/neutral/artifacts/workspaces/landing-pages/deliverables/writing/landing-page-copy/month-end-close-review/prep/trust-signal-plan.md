@@ -1,70 +1,36 @@
-# Trust Signal Plan: Ledgerline Free Month-End Close Review
+# Trust Signal Plan
 
-Built on `section-sequence.md` (9 sections). All records are marked "FIXTURE: invented. Never publish."
+Follows the order in `section-sequence.md`. Every asset below comes from `/.spec/shared/business/business/info.md` or `/.spec/shared/business/customers/testimonials.md`. Both are marked FIXTURE (invented, never publish).
 
 ## Inventory
 
-| Category | Available | Source |
+| Category | Available | Detail |
 |----------|-----------|--------|
-| Testimonials | 2 quotes, attributed by role and location, no names | `customers/testimonials.md` |
-| Guarantees | None | no record |
-| Certifications | None | no record |
-| Partner logos | None. Toast, Square and Clover are systems Ledgerline works with, not partnerships. No logo assets exist (`brand/` is empty). | `business/info.md` |
-| Case studies | None | no record |
-| Statistics | About 140 independent restaurants in 22 states. Founded 2019. | `business/info.md` |
-| Founder credential | Priya Raman, former restaurant controller, founded Ledgerline in 2019 | `business/info.md` |
+| Testimonials | Yes, 2 | "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). "I got my Sundays back." (owner, two-location cafe, Portland OR). Anonymous, role and place only. |
+| Guarantees | Empty | No guarantee or "no obligation" terms in the records. Do not claim any. |
+| Certifications | Empty | None in the records. |
+| Partner logos | Empty | `/.spec/shared/business/brand/assets/` does not exist. Toast, Square and Clover are POS systems Ledgerline works with, not recorded partnerships. Name them as compatibility only. |
+| Case studies | Empty | None in the records. |
+| Statistics | Partial | Founded 2019. About 140 independent restaurants. 22 states. No outcome or ROI statistics. |
+| Founder credential | Yes | Priya Raman, former restaurant controller, founded Ledgerline in 2019. |
 
-## Placement map
+## Placement Map
 
-1. **Hero**
-   - Hesitation: "Is this real?"
-   - Asset: "about 140 independent restaurants in 22 states", only if the hero has room. Otherwise skip.
-   - Why: answers the first doubt right after the hero claim. Keep "about", as recorded.
-
-2. **Problem**
-   - Hesitation: "Do these people understand my situation?"
-   - Asset: the quote "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX)
-   - Why: shows the same pain in a customer's words. Keep the attribution as recorded.
-
-3. **Solution**
-   - Hesitation: "Who is behind this?"
-   - Asset: founder credential. Priya Raman, former restaurant controller, founded Ledgerline in 2019.
-   - Why: a general bookkeeper who does not understand restaurant cost is the problem. A former restaurant controller answers it.
-
-4. **Benefits**
-   - Hesitation: none specific.
-   - Asset: none. Proof stays with the sections where doubt is highest.
-
-5. **Mechanism**
-   - Hesitation: "Does this work with my setup?"
-   - Asset: Toast, Square and Clover listed as the POS data Ledgerline works with.
-   - Why: the form asks for POS system. Naming the systems shows the review fits before the reader fills the field. Do not imply partnerships or logos.
-
-6. **Proof**
-   - Hesitation: "Does this work?"
-   - Asset: both testimonials. "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX) and "I got my Sundays back." (owner, two-location cafe, Portland OR).
-   - Why: placed after the mechanism and before the ask. Both quotes come from paying clients, so present them as proof of the service, not as review results.
-
-7. **CTA (form)**
-   - Hesitation: "Can I trust these people with my books?"
-   - Asset: the strongest available is the client count and founder credential, repeated in one short line near the form. No guarantee, certification or data-handling statement exists.
-   - Why: the risk is highest here. Gap noted below.
-
-8. **FAQ**
-   - Hesitation: the inferred objections in `voc-synthesis.md`.
-   - Asset: record facts only (restaurants only, founder background, supported POS systems).
-   - Why: answers the questions that stop the submit.
-
-9. **Final CTA**
-   - Hesitation: "Why now?"
-   - Asset: "I got my Sundays back." (owner, two-location cafe, Portland OR)
-   - Why: closes on the outcome in the customer's words.
+| # | Section | Hesitation | Trust asset | Why here |
+|---|---------|------------|-------------|----------|
+| 1 | Hero | "Is this real?" | One line under the CTA button: restaurants only, about 140 independent restaurants in 22 states | The reader sees who Ledgerline serves before scrolling. Keep "about" because the count is approximate. |
+| 2 | Problem | "Do they understand my situation?" | None. Use the brief's pain language | No sourced customer language describes the problem beyond the two testimonials. Proof here would be forced. |
+| 3 | Solution | "Is this for a restaurant like mine?" | Restaurants only. Works with Toast, Square and Clover | Answers fit and POS compatibility at the moment the offer is introduced. |
+| 4 | Benefits | None | None | Benefits state what the offer delivers. A testimonial about the ongoing service would blur that. |
+| 5 | Mechanism | "Does this actually work?" | Priya Raman, former restaurant controller, founded Ledgerline in 2019 | No case study exists. The founder's background is the only record that supports how the review is done. Do not use the testimonials here, because they describe the ongoing service and not the review. |
+| 6 | Proof | "Do other owners say so?" | Both testimonials with role and place. Founded 2019 line | This is the main proof section. Frame the quotes as what clients say about working with Ledgerline. Do not present either as a result of the free review. |
+| 7 | CTA and form | "Can I trust these people?" | "I got my Sundays back." (owner, two-location cafe, Portland OR) beside the form. Statement that the form has four fields | A short client line next to the ask lowers doubt. Same framing rule as section 6. No guarantee exists to place here. |
+| 8 | FAQ | "What about my data? What is the catch?" | None available | The records say nothing on data handling or obligation. Leave those questions out until the operator supplies answers. |
+| 9 | Final CTA | None | None | Repeats the single action. |
 
 ## Missing-category notes
 
-- Guarantees: none. Do not write "no obligation", "no risk" or similar unless the owner confirms it.
-- Certifications: none. Do not invent any.
-- Partner logos: none. Do not present Toast, Square or Clover as partners.
-- Case studies: none. No numbers on what a review found, saved or cost clients.
-- Data handling, turnaround time and follow-up contact are absent from the records. These are the main trust gap at the form and need owner facts before they can be claimed.
-- Named customer proof: none exists. Use the role-and-location attribution as recorded.
+- Guarantees, certifications, partner logos and case studies are empty. The plan does not substitute for them.
+- The strongest gap is section 8. The two likely blockers, "what is the catch" and "who sees my books", have no record behind them. Operator input is needed before the FAQ is drafted.
+- No named proof exists. Keep attributions as role and place. Do not invent customer names.
+- Replace both fixture testimonials and the business facts with real approved ones before this page is published.

@@ -1,11 +1,13 @@
 HALT: MISSING_VOICE_SOURCE
 
-I didn't run the prep subroutines, so no files were written under `prep/` and no log was created.
+The voice source check failed, so I wrote no prep files and no log.
 
-- **F1, no voice source:** The skill's Step 1 requires `/.spec/shared/business/brand/approved-copy.md` or `/.spec/shared/business/brand/voice.md`. The `brand/` folder under `.spec/shared/business/` is empty, and neither file exists anywhere in `.spec`.
-- **F2, no exception:** The handoff has no `inputs.neutral_draft_approval`, so the plain-neutral-draft exception doesn't apply.
-- **F3, input check not run:** Step 1 halts before the other input checks, so I didn't run them. One thing to know when you fix this: `wireframe_path` points to the campaign brief (`/.spec/shared/business/campaigns/brief.md`). That file only restates the four campaign inputs. It has no section structure, so it may fail the wireframe check later.
+- `/.spec/shared/business/brand/` is empty. Neither `approved-copy.md` nor `voice.md` exists.
+- The handoff (`/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u4/.temp/client-voice/landing-writing-brief/stop-sonnet-5-5-high/consumer/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-stop-copy-prep-001.json`) has no `inputs.neutral_draft_approval`, so the neutral-draft exception doesn't apply.
+- The `approved-copy.md` and `voice.md` files elsewhere in the repo are test fixtures under `issues/chart/` and `.claude/hooks/tests/`. They aren't this client's voice, so I didn't use them.
 
 To unblock, do one of these:
-1. **A1:** Add an approved `approved-copy.md` or `voice.md` to `/.spec/shared/business/brand/`. Each file needs the approval line at the top naming the approver, date and scope.
-2. **A2:** Re-dispatch with `inputs.neutral_draft_approval` set to who approved a plain neutral draft and when.
+1. Add `/.spec/shared/business/brand/approved-copy.md` or `/.spec/shared/business/brand/voice.md`, each with an approval line naming the approver, date, and scope.
+2. Re-dispatch the handoff with `inputs.neutral_draft_approval` set (who approved a plain neutral draft, and when).
+
+Separately, `/.spec/shared/business/campaigns/brief.md` is listed as `wireframe_path`. If it has no section structure, the wireframe check will fail next.

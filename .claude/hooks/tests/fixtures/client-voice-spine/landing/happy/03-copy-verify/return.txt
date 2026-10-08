@@ -1,9 +1,6 @@
 PASS
-coverage_basis: scope=census; surface=every section in section-sequence.md plus every person/credential/affiliation surface in trust-signal-plan.md and landing-page.md; renditions=written content deliverable landing-page.md and evidence record info.md
-- [section-sequence.md:7-31 vs landing-page.md:5-113] All 8 required sections have real copy: Hero, Problem, Solution, Benefits, Mechanism, Proof, CTA form, FAQ. The Final CTA is there too.
-- [landing-page.md] No placeholder text found.
-- [landing-page.md] The title keyword check was skipped because no unit spec or meta-mapping.md gives a primary keyword.
-- [info.md:7-10] Priya Raman, her founder and former restaurant controller credential, founding in 2019, the 140 restaurants in 22 states, and Toast/Square/Clover all trace to the same evidence records in both the prep and writing phases.
-- [gate-repairs.ts:21] The phase `copy-verify` is not a repairs gate, so no findings.json or repairs.json was written.
-
-Log: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u3/.temp/client-voice/landing-writing-brief/happy-sonnet-5-5-high/consumer/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-08-month-end-close-review-copy-verify.md
+coverage_basis: scope=census; surface=all 8 sections in section-sequence.md plus every person/credential/affiliation surface in landing-page.md and the prep deliverables; renditions=written markdown deliverable and info.md evidence records
+- [landing-page.md:3-130] All 8 sections listed in section-sequence.md:5-12 have real copy: hero, problem, solution, benefits, mechanism, proof, form CTA, and FAQ with the final CTA. None is empty or placeholder text.
+- [landing-page.md:39,119; voc-synthesis.md:56-57; info.md:5,7] The writing and prep phases resolve to the same evidence keys: Ledgerline, and Priya Raman as founder in 2019 and former restaurant controller. The unnamed "restaurant group" at landing-page.md:37 is copied word for word from the approved About paragraph (approved-copy.md:11). It names no one, so it was not checked against the evidence.
+- The title keyword check was skipped because no unit spec gives a primary keyword and no meta-mapping.md exists.
+- No findings, so no sanctions checks ran. `copy-verify` is not a repairs gate, so only the log was written: `/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u4/.temp/client-voice/landing-writing-brief/happy-sonnet-5-5-high/consumer/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-08-month-end-close-review-copy-verify.md`

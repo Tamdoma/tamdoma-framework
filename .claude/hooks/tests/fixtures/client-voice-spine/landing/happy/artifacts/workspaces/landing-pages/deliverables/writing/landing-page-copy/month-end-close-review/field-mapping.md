@@ -1,12 +1,12 @@
 # Field Mapping
 
-Form: Free month-end close review. Submit action: form submit.
+Form fields to GHL contact fields. The form has four fields and all four are required.
 
 | Form Field | GHL Contact Field | Notes |
 |------------|-------------------|-------|
-| name | firstName, lastName | Required. Split on the first space. If there is no space, lastName stays empty. |
+| name | firstName, lastName | Required. Split on the first space. Text after the first space goes to lastName. A single word goes to firstName. |
 | restaurant | companyName | Required. |
-| pos_system | Custom field `pos_system` | Required. Select with fixed options: Toast, Square, Clover. Create the custom field in GHL before launch. |
+| POS system | Custom field `pos_system` | Required. Create the custom field in GHL. Accept any POS name. |
 | email | email | Required. |
 
-Fields the form does not collect: phone.
+The form does not collect a phone number, so no phone mapping exists.
