@@ -59,13 +59,12 @@ test('framework public wrapper invokes one guard over sequential fast and core',
   expect(value.includes('hooks:verify'), 'framework public wrapper should not invoke hooks verification directly').toBe(false);
 });
 
-test('framework core runs the sequential runner without chained wrappers', () => {
+test('framework core runs the parallel lanes without chained wrappers', () => {
   const value = script('framework:verify:core');
-  expect(value.startsWith('bun run --sequential --no-exit-on-error '), 'framework core sequential runner').toBe(true);
+  expect(value.startsWith('bun run --parallel --no-exit-on-error '), 'framework core parallel runner').toBe(true);
   expect(value.includes('bun run hooks:verify:core'), 'framework core should not invoke hooks core wrapper').toBe(false);
-  expect(value.includes('framework:verify'), 'framework core should not invoke framework verification').toBe(false);
-  expect(value.includes('framework:verify:fast'), 'framework core should not invoke framework fast').toBe(false);
-  expect(value.includes('--parallel'), 'framework core should not run parallel steps').toBe(false);
+  expect(hasMember(value, 'framework:verify'), 'framework core should not invoke framework verification').toBe(false);
+  expect(hasMember(value, 'framework:verify:fast'), 'framework core should not invoke framework fast').toBe(false);
   expect(value.includes('&&'), 'framework core should not chain commands').toBe(false);
   expect(invokesPublicHooksVerify(value), 'framework core should not call public hooks wrapper').toBe(false);
   expect(value.includes(guardCommand), 'framework core should not invoke the guard').toBe(false);
