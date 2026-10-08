@@ -47,3 +47,8 @@ issues/seeds/
 # Generated gate artifacts (regenerated on every gate run)
 .script-execution-report.json
 # <<< tamdoma-framework <<<
+
+# Committed proof fixtures mirror consumer trees verbatim; nested .spec/.temp
+# under them are evidence bytes, not runtime state.
+!.claude/hooks/tests/fixtures/unit-outcome/**/.spec
+!.claude/hooks/tests/fixtures/unit-outcome/**/.temp
