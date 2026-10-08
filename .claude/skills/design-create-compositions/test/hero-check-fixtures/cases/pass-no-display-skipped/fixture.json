@@ -1,0 +1,20 @@
+{
+  "name": "pass-no-display-skipped",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "heading": { "ref": "hero" }
+    },
+    "shown": ["heading"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair\n\nA burst pipe never waits for morning."
+    }
+  ],
+  "component": null,
+  "expectRules": []
+}

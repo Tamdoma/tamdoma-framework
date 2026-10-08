@@ -214,18 +214,32 @@ function normalizeComparisonText(value) {
   return value.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function heroHeadingCandidates(entry) {
+// Bound H1 carriers: with a binding, only shown slots count, and a bound
+// `eyebrow` prop carries the H1 on small-H1 heroes. Without a binding the
+// extractor convention (heading slots) is the only signal.
+function heroHeadingCandidates(entry, shown) {
+  const bound = (slot) => shown === null || shown.includes(slot);
   const candidates = [];
-  if (typeof entry.heading === 'string') {
-    candidates.push({ fieldPath: 'heading', value: entry.heading });
+  if (typeof entry.heading === 'string' && bound('heading')) {
+    candidates.push({ fieldPath: 'heading', value: entry.heading, exclude: null });
   }
-  if (typeof entry.headingLine1 === 'string') {
-    candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1 });
+  if (typeof entry.headingLine1 === 'string' && bound('headingLine1')) {
+    candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1, exclude: null });
     if (typeof entry.headingLine2 === 'string') {
-      candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}` });
+      candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}`, exclude: null });
     }
   }
+  if (shown !== null && typeof entry.eyebrow === 'string' && bound('eyebrow')) {
+    candidates.push({ fieldPath: 'eyebrow', value: entry.eyebrow, exclude: 'eyebrow' });
+  }
   return candidates;
+}
+
+function heroLabelValues(entry, exclude) {
+  return H1_LABEL_FIELDS
+    .filter((field) => field !== exclude)
+    .map((field) => ({ field, value: typeof entry[field] === 'string' ? normalizeComparisonText(entry[field]) : '' }))
+    .filter((label) => label.value.length > 0);
 }
 
 // Prefix-duplication predicate: label + separator boundary + NON-EMPTY remainder.
@@ -254,12 +268,10 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
     }
   }
   if (roles.includes('hero')) {
-    const labels = H1_LABEL_FIELDS
-      .map((field) => ({ field, value: typeof entry[field] === 'string' ? normalizeComparisonText(entry[field]) : '' }))
-      .filter((label) => label.value.length > 0);
-    for (const candidate of heroHeadingCandidates(entry)) {
+    const shown = Array.isArray(section.binding?.shown) ? section.binding.shown : null;
+    for (const candidate of heroHeadingCandidates(entry, shown)) {
       const normalizedCandidate = normalizeComparisonText(candidate.value);
-      for (const label of labels) {
+      for (const label of heroLabelValues(entry, candidate.exclude)) {
         if (hasLabelPrefixWithRemainder(normalizedCandidate, label.value)) {
           recordMessage(
             `${scope}: HERO_H1_EYEBROW_DUPLICATION:${page}/${sectionId}:${candidate.fieldPath} — H1 duplicates the "${label.field}" label as a prefix; the H1 must be the bare canonical title`,

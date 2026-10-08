@@ -1,0 +1,21 @@
+{
+  "name": "fail-h1-in-div",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "heading": { "ref": "hero" },
+      "subheadline": { "ref": "hero" }
+    },
+    "shown": ["heading", "subheadline"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair\n\nA burst pipe never waits for morning. Our licensed plumbers reach Fairbrook homes same-day."
+    }
+  ],
+  "component": "SectionHeroDivH1.astro",
+  "expectRules": ["hero-h1-not-h1"]
+}

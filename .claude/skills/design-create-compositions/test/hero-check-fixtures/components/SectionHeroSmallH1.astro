@@ -1,0 +1,11 @@
+---
+interface Props {
+  heading: string;
+  subheadline: string;
+}
+const { heading, subheadline } = Astro.props;
+---
+<hgroup>
+  <h1 class="hero-title-small">{heading}</h1>
+  <p class="hero-display">{subheadline}</p>
+</hgroup>

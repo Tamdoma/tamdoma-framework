@@ -1,0 +1,20 @@
+{
+  "name": "fail-h1-unbound",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "subheadline": { "ref": "hero" }
+    },
+    "shown": ["subheadline"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair\n\nA burst pipe never waits for morning. Our licensed plumbers reach Fairbrook homes same-day."
+    }
+  ],
+  "component": "SectionHeroSmallH1.astro",
+  "expectRules": ["hero-h1-unbound"]
+}
