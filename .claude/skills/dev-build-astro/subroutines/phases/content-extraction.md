@@ -45,7 +45,7 @@ outputs:
     description: "src/data/ directory populated with per-page JSON/TS content files, shared content files, type definitions, and registry"
   - key: coverage_report
     type: object
-    description: "Content coverage report with per-page percentages"
+    description: "Post-extraction function-check report with named findings per unit"
 ---
 
 # Subroutine: phases/content-extraction
@@ -227,16 +227,11 @@ When `writer_content_path` is provided:
    - NEVER create centralized bundles
    - Use `_registry.ts` for dynamic loading
 
-### Step 4: Verify Content Coverage
+### Step 4: Approve Saved Revision
 
-After creating data files:
-1. Count section blocks in source
-2. Count keys in generated data
-3. Calculate coverage percentage
+After creating data files and passing the post-extraction function check (`scripts/check-extracted-entries.js`), save the approved revision with `scripts/approved-page-data.js save --root <data-root>` (`src/data/`, or `src/offers/<slug>/data/` under a bound `offer_slug`). The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
 
-**Thresholds:**
-- Average < 90%: WARN but continue
-- Any page < 50%: HALT and report
+Re-extraction never overwrites the mirror silently: run `scripts/approved-page-data.js diff --root <data-root>` to show changed, new, and removed files as a unified drift report, resolve the drift, and rerun the post-extraction check. There is no identical-regeneration promise — byte-equality is reported, never gated.
 
 ### Step 5: Media Asset Integration
 
@@ -286,7 +281,7 @@ When `team_data_path` is provided:
 - [ ] No `services.ts` centralized bundle
 - [ ] Per-page data files exist for all routes
 - [ ] Content is verbatim from source (no paraphrasing)
-- [ ] Coverage >= 90% average
+- [ ] Post-extraction function check passes with zero findings; approved revision saved
 - [ ] Media manifest consumed (if provided): `galleryImages` populated in service data files
 - [ ] Media manifest security: no external URLs or path traversal in image paths
 - [ ] Team data consumed (if provided): providers mapped to location data files

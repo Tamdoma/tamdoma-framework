@@ -19,7 +19,7 @@ inputs:
       description: "Parsed _component-map.json"
     - key: data_files_path
       type: path
-      description: "Path to src/data/ (content extraction output)"
+      description: "Path to src/data/_approved/ (approved extraction output)"
     - key: design_system_path
       type: path
       description: "Path to design system tokens"
@@ -58,7 +58,7 @@ Invoke during sub-phase 5.3 of dev-build-astro. Runs after the barrier (both 5.1
 | `composition_maps_path` | string | Yes | Path to composition maps directory |
 | `pages` | array | Yes | Batch of pages to assemble (slug, url, pageType); the page at url `/` is the IA TYPE HOME root page |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
-| `data_files_path` | string | Yes | Path to `src/data/` (content extraction output) |
+| `data_files_path` | string | Yes | Path to `src/data/_approved/` (approved extraction output) |
 | `design_system_path` | string | Yes | Path to design system tokens |
 | `site_url` | string | No | Site origin, forwarded to `forms/formspark` (required there) |
 | `thank_you_path` | string | No | Per-form thank-you route, forwarded to `forms/formspark` |
@@ -109,9 +109,9 @@ request time; the env name is a declared string only.
 
 **Privacy split:** compare the offer's declared vendors and each vendor's
 purposes — the `vendors` list (each `name` + `purposes`) in the offer's
-extracted privacy data at `src/offers/<slug>/data/pages/privacy.json` —
+extracted privacy data at `src/offers/<slug>/data/_approved/pages/privacy.json` —
 against the `vendors` the shared `/privacy` page lists in
-`src/data/pages/privacy.json`. When both the vendor set and every vendor's
+`src/data/_approved/pages/privacy.json`. When both the vendor set and every vendor's
 purposes are equal, offer pages link the shared `/privacy` and the offer uses
 the shared consent config. When any vendor or any vendor's purposes differ,
 the offer gets `src/pages/<slug>/privacy.astro` rendered from the offer's own
@@ -184,7 +184,7 @@ For each CUSTOM page:
 
 1. **Read composition JSON** from `composition_maps_path/custom/[slug].json`
 2. **Import components** listed in the composition's `sections` array
-3. **Import page data** from `src/data/pages/[slug].json`
+3. **Import page data** from `src/data/_approved/pages/[slug].json`
 4. **Generate the Astro page file** at `src/pages/[url-path].astro`:
    - Import layout template
    - Import each component referenced in composition
@@ -198,7 +198,7 @@ For each CUSTOM page:
    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
 6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with the pass-through `site_url` and `thank_you_path` inputs instead of hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
-7. **Record the page binding** — append the page's `{route, data_file, template, sources}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), and `sources` lists the route file plus the data and template files (non-null only, sorted).
+7. **Record the page binding** — append the page's `{route, data_file, template, sources}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/_approved/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), and `sources` lists the route file plus the data and template files (non-null only, sorted).
 
 **Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. `key` is the section's resolved consumer ID: for a `content_source` with exactly one consumer it is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`); for an N:1 writer source shared by multiple CUSTOM consumers it is the derived `<content_source>--<slug>` from `kit/contracts.md` Section C (matched via the section's `props.eyebrow` first and `props.heading` second); an explicit `consumer` field overrides both, and multi-source and props-only sections are always keyed by it. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
 
@@ -233,7 +233,7 @@ For each template type:
 
 1. **Read template composition JSON** from `composition_maps_path/templates/[type].json` — its `pages[]` array is the resolved member list for this family
 2. **Create a dynamic route** at `src/pages/[collection]/[...slug].astro` whose `getStaticPaths` emits exactly the resolved members
-3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route
+3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route. Collections load from the approved mirror (`src/data/_approved/<family>/`), never the working tree
 4. **Render chrome zones** from template composition's `chrome` object
 5. **Render content area sections** from template composition's `contentArea.sections`:
    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
