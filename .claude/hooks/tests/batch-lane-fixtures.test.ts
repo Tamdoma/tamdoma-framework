@@ -185,7 +185,7 @@ repairs:
   for (const f of emittedIn(dir)) expectValid('write-batch', path.join(dir, f));
 });
 
-test('dev-extract-batch create handoffs cover create and review_only units and validate', () => {
+test('dev-extract-batch create handoffs cover every page unit and validate', () => {
   writeFixture('dx/specs/p1.yaml', 'unit_id: dx1\n');
   writeFixture('dx/specs/p2.yaml', 'unit_id: dx2\n');
   writeFixture('dx/specs/p3.yaml', 'unit_id: dx3\n');
@@ -220,7 +220,6 @@ units:
   context_paths:
   - ${rootRef('dx/templates/family-a.json')}
   - ${rootRef('dx/data/shared/meta-lookup.json')}
-  review_only: true
   status: pending
 `);
   writeFixture('dx/assignments.yaml', `batches:
@@ -298,7 +297,7 @@ units:
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
-test('dev-extract-batch create refuses a review_only unit whose context_paths element is missing on disk', () => {
+test('dev-extract-batch create refuses a review_only unit: the review lane is retired', () => {
   writeFixture('dxb/specs/r1.yaml', 'unit_id: dxbr1\n');
   writeFixture('dxb/out/data/r1.json', '{ "unit": "dxbr1" }\n');
   writeFixture('dxb/manifest.yaml', `blueprint: test-blueprint
@@ -319,9 +318,9 @@ units:
 `);
   const dir = path.join(fixtureRoot, 'dxb/handoffs-create');
   const r = runCreate('.temp/batch-lane-fixtures-test/dxb/manifest.yaml', dir, 'dxbc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
-  expect(r.code === 1, 'create with a missing context_paths element must exit 1: ' + r.stdout).toBe(true);
-  expect(r.stderr.includes('key context_paths path not found'), 'stderr names the context_paths check: ' + r.stderr).toBe(true);
-  expect(r.stderr.includes(rootRef('dxb/custom/absent.json')), 'stderr names the missing path: ' + r.stderr).toBe(true);
+  expect(r.code === 1, 'create with a review_only unit must exit 1: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('mode review not declared by dev-extract-batch'), 'stderr names the retired mode: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('unit dxbr1'), 'stderr names the unit id: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
