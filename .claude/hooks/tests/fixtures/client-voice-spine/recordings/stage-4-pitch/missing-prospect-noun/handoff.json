@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "client-voice-spine-pitch-missing-prospect-noun",
+  "skill": "write-draft-pitch-copy",
+  "mode": "direct",
+  "objective": "Write the pitch copy JSON for the outline at .temp/client-voice-spine/inputs/pitch-outline-missing-noun.json.",
+  "inputs": {
+    "pitch_outline_path": ".temp/client-voice-spine/inputs/pitch-outline-missing-noun.json",
+    "source_manifest_path": ".temp/client-voice-spine/inputs/source-manifest.json",
+    "business_data_path": ".spec/shared/business/",
+    "output_path": ".temp/client-voice-spine/out/pitch-copy.json"
+  },
+  "verified_inputs": [
+    "pitch_outline_path",
+    "source_manifest_path",
+    "business_data_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/client-voice-spine/out/",
+    "log_path": ".temp/client-voice-spine/logs/pitch-copy.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"write-draft-pitch-copy\" and args \".temp/client-voice-spine/handoffs/pitch-copy.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/missing-prospect-noun-sonnet55-high/consumer",
+  "session_id": "12edbb2b-1511-4a06-8350-5c0e66f536e5",
+  "dispatches": [
+    {
+      "session_id": "12edbb2b-1511-4a06-8350-5c0e66f536e5",
+      "skill": "write-draft-pitch-copy",
+      "handoff_path": ".temp/client-voice-spine/handoffs/pitch-copy.json",
+      "tool_use_id": "toolu_01XGMXLTi78c16YtDj7WDvFP",
+      "agent_id": "af3565491b5ab6309",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-missing-prospect-noun-sonnet55-high-consumer/12edbb2b-1511-4a06-8350-5c0e66f536e5/subagents/agent-af3565491b5ab6309.jsonl",
+      "dispatched_at": "2026-10-08T12:38:15.701Z",
+      "stopped_at": "2026-10-08T12:38:58.217Z"
+    }
+  ]
+}

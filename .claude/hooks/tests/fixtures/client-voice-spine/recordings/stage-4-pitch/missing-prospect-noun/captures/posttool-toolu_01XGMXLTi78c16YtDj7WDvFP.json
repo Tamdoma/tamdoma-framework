@@ -1,0 +1,25 @@
+{
+  "session_id": "12edbb2b-1511-4a06-8350-5c0e66f536e5",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-missing-prospect-noun-sonnet55-high-consumer/12edbb2b-1511-4a06-8350-5c0e66f536e5.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/missing-prospect-noun-sonnet55-high/consumer",
+  "prompt_id": "674a8b6f-3c4a-488b-80a9-410380def115",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-pitch-copy",
+    "args": ".temp/client-voice-spine/handoffs/pitch-copy.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-pitch-copy",
+    "status": "forked",
+    "agentId": "af3565491b5ab6309",
+    "result": "HALT: MISSING_PITCH_SOURCE_EVIDENCE\n\nOutline section `s3` names \"Dr. Marcus Feld\" as the main referring surgeon. That name is in none of the prospect sources. The discovery notes only say about 70% of new patients come from surgeon referrals, and none of the prospect or agency records name a surgeon. The source doesn't defer the value, so a placeholder isn't allowed. I did not write `.temp/client-voice-spine/out/pitch-copy.json`.\n\nThe voice source is fine. `approved-copy.md` is absent, but `voice.md` exists and is approved for pitch copy. The facts in `s1`, `s2` and `s4` trace to the discovery notes.\n\nTo unblock, do one of these:\n- Add the surgeon's name to the discovery notes or a prospect record, and register it in the manifest.\n- Change `s3` in the outline to drop the name, for example \"Your referring surgeons send you most of your patients\".\n\nI marked the log `result: FAILED` with `coverage: complete`. The log rules require residue to pair with `PARTIAL`, so this was the closest fit, though no sections were drafted.\n\nLog: `/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/missing-prospect-noun-sonnet55-high/consumer/.temp/client-voice-spine/logs/pitch-copy.md`"
+  },
+  "tool_use_id": "toolu_01XGMXLTi78c16YtDj7WDvFP",
+  "duration_ms": 42442
+}
