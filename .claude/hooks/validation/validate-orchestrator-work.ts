@@ -41,7 +41,7 @@ import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-reg
 import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
-import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow, handoffWritePaths, terminationBlockForPath } from '../infrastructure/hook-state';
 import { decideBusinessWrite, type BusinessPhasePermission } from './business-write-gate';
 import type { ParsedHandoff } from '../types';
 
@@ -325,34 +325,9 @@ function formatResumeDispatchBlock(predicate: string, message: string): string {
   return `[tamdoma][BLOCK][resume-dispatch] Workspace Resume State is not fresh enough for Agent dispatch predicate=${predicate} reason=${message}`;
 }
 
-// Design paths a handoff writes: batch work items carry output_path (create)
-// and path (repair). deliverable_dir is deliberately excluded: it names the
-// shared mockups dir, not one design.
-function collectHandoffWritePaths(handoff: ParsedHandoff): string[] {
-  const work = (handoff as unknown as { work?: unknown }).work;
-  if (work === null || typeof work !== 'object' || Array.isArray(work)) {
-    return [];
-  }
-  const items = (work as { items?: unknown }).items;
-  if (!Array.isArray(items)) {
-    return [];
-  }
-  const paths: string[] = [];
-  for (const item of items) {
-    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-      continue;
-    }
-    const record = item as Record<string, unknown>;
-    for (const key of ['output_path', 'path']) {
-      const value = record[key];
-      if (typeof value === 'string' && value !== '') {
-        paths.push(value);
-      }
-    }
-  }
-  return paths;
-}
-
+// Design paths a handoff writes live in hook-state (handoffWritePaths): batch
+// work items carry output_path (create) and path (repair); deliverable_dir
+// is deliberately excluded there.
 function formatRetiredDispatchBlock(handoffPath: string | null, retiredPath: string): string {
   emit('BLOCK', 'retired-dispatch', 'Dispatch writes a retired design; selection retired it', {
     handoff_path: handoffPath,
@@ -384,6 +359,17 @@ function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Wr
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
     if (typeof caller.agentId === 'string' && caller.agentId !== '' && matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
+      const retired = new Set(readRetiredSet({}).map((row) => normalizeRepoRelative(row.path)));
+      const terminationBlock = terminationBlockForPath(normalizeRepoRelative(filePath), retired);
+      if (terminationBlock !== null) {
+        const message = `[tamdoma][BLOCK][unconfirmed-termination] Cannot write: ${terminationBlock}; confirm termination first path=${filePath}`;
+        emit('BLOCK', 'unconfirmed-termination', 'Write collides with an unconfirmed excluded worker output', {
+          path: filePath,
+          refusal: terminationBlock,
+          caller: caller.agentId
+        });
+        return { allowed: false, type: 'unconfirmed-termination', message };
+      }
       return { allowed: true };
     }
     return {
@@ -455,7 +441,7 @@ function validateRetiredDispatch(handoffPath: string | null, handoff: ParsedHand
     return { allowed: true };
   }
   const retiredPaths = new Set(retired.map((row) => normalizeRepoRelative(row.path)));
-  const hit = collectHandoffWritePaths(handoff)
+  const hit = handoffWritePaths(handoff)
     .map((written) => ({ raw: written, normalized: normalizeRepoRelative(written) }))
     .find((written) => retiredPaths.has(written.normalized));
   if (!hit) {

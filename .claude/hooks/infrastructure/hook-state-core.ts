@@ -155,6 +155,13 @@ export interface PendingSkillStop {
   effort_level?: string;
 }
 
+export interface ConfirmedTermination {
+  dispatch_id: string;
+  task_id: string;
+  stopped_at: string;
+  confirmed: true;
+}
+
 export interface SlotDispatch {
   session_id: string;
   slot: string;
@@ -177,6 +184,7 @@ export interface HookStateData {
   skill_dispatches?: Record<string, SkillDispatch>;
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
+  termination_records?: Record<string, ConfirmedTermination>;
   pending_inline_completions?: Record<string, PendingInlineCompletion>;
   effort_failures?: Record<string, EffortFailure>;
   deferred_progressions?: Record<string, DeferredProgression>;

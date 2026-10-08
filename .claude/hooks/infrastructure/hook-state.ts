@@ -42,6 +42,7 @@
 export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
 export type {
   DeclaredOutputWindow,
+  ConfirmedTermination,
   DeferredProgression,
   EffortFailure,
   ExpectedPin,
@@ -93,6 +94,13 @@ export {
   resolveDispatchByAgent,
   resolveDispatchByToolUse,
   resolveDispatchByTaskId,
+  handoffWritePaths,
+  dispatchWritesRetired,
+  recordTermination,
+  getTerminationRecord,
+  terminationBlocking,
+  windowKeysCoveringPath,
+  terminationBlockForPath,
   pendingSkillStopKey,
   holdPendingStop,
   drainPendingStop,

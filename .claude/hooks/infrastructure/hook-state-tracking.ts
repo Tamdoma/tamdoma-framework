@@ -18,6 +18,7 @@ import {
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
+  ConfirmedTermination,
   DeferredProgression,
   EffortFailure,
   ExpectedPin,
@@ -30,6 +31,7 @@ import type {
   SkillDispatch,
   SlotDispatch
 } from './hook-state-core';
+import type { ParsedHandoff } from '../types';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
@@ -417,6 +419,114 @@ export function resolveDispatchByTaskId(taskId: string, sessionId?: string | nul
     if (!sessionId || dispatch.session_id === sessionId || dispatch.session_id === '') {
       return dispatch;
     }
+  }
+  return null;
+}
+
+// Design paths a handoff writes: batch work items carry output_path (create)
+// and path (repair). deliverable_dir is deliberately excluded: it names a
+// shared dir, not one design.
+export function handoffWritePaths(handoff: ParsedHandoff | null): string[] {
+  if (handoff === null) {
+    return [];
+  }
+  const work = (handoff as unknown as { work?: unknown }).work;
+  if (work === null || typeof work !== 'object' || Array.isArray(work)) {
+    return [];
+  }
+  const items = (work as { items?: unknown }).items;
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const paths: string[] = [];
+  for (const item of items) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      continue;
+    }
+    const record = item as Record<string, unknown>;
+    for (const key of ['output_path', 'path']) {
+      const value = record[key];
+      if (typeof value === 'string' && value !== '') {
+        paths.push(value);
+      }
+    }
+  }
+  return paths;
+}
+
+export function dispatchWritesRetired(dispatch: SkillDispatch, retiredPaths: Set<string>): boolean {
+  if (retiredPaths.size === 0 || dispatch.handoff_path === '') {
+    return false;
+  }
+  const handoff = parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
+  return handoffWritePaths(handoff).some((written) => retiredPaths.has(normalizeRepoRelative(written)));
+}
+
+export function recordTermination(windowKey: string, record: ConfirmedTermination): void {
+  mutateHookStateStrict((state) => {
+    state.termination_records = state.termination_records || {};
+    state.termination_records[windowKey] = record;
+  });
+}
+
+export function getTerminationRecord(windowKey: string): ConfirmedTermination | null {
+  return readHookState(true).termination_records?.[windowKey] ?? null;
+}
+
+// Every retired-attributed dispatch still lacking a termination record,
+// finished or not: completion is not confirmation, and a finished excluded
+// dispatch confirms trivially through the stop script's stillness check.
+export function terminationBlocking(state: HookStateData, retiredPaths: Set<string>): string[] {
+  if (retiredPaths.size === 0) {
+    return [];
+  }
+  const names: string[] = [];
+  for (const [key, dispatch] of Object.entries(state.skill_dispatches ?? {})) {
+    if (state.termination_records?.[key] !== undefined) {
+      continue;
+    }
+    if (!dispatchWritesRetired(dispatch, retiredPaths)) {
+      continue;
+    }
+    names.push(`unconfirmed-termination ${key} (task ${dispatch.task_id ?? dispatch.agent_id ?? 'unknown'})`);
+  }
+  return names;
+}
+
+export function windowKeysCoveringPath(normalizedPath: string, now: number = Date.now()): string[] {
+  const windows = readHookState(true).active_declared_output_windows || {};
+  const expiredKeys: string[] = [];
+  const keys: string[] = [];
+  for (const [key, window] of Object.entries(windows)) {
+    if (window.expires_at <= now) {
+      expiredKeys.push(key);
+      continue;
+    }
+    if (windowCoversPath(window, normalizedPath)) {
+      keys.push(key);
+    }
+  }
+  if (expiredKeys.length > 0) {
+    pruneExpiredDeclaredOutputWindows(expiredKeys, now);
+  }
+  return keys;
+}
+
+export function terminationBlockForPath(normalizedPath: string, retiredPaths: Set<string>): string | null {
+  if (retiredPaths.size === 0) {
+    return null;
+  }
+  const state = readHookState(true);
+  const dispatches = state.skill_dispatches ?? {};
+  for (const key of windowKeysCoveringPath(normalizedPath)) {
+    const dispatch = dispatches[key];
+    if (!dispatch || state.termination_records?.[key] !== undefined) {
+      continue;
+    }
+    if (!dispatchWritesRetired(dispatch, retiredPaths)) {
+      continue;
+    }
+    return `unconfirmed-termination ${key} (task ${dispatch.task_id ?? dispatch.agent_id ?? 'unknown'})`;
   }
   return null;
 }

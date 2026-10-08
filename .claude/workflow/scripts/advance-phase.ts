@@ -20,6 +20,7 @@ import {
   applyPendingCheckpointToStateContent,
   armManualCheckpointGate,
   deleteBlueprintPhaseRecords,
+  terminationBlocking,
   withProgression
 } from '../../hooks/infrastructure/hook-state';
 import type {
@@ -30,6 +31,7 @@ import type {
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
+import { readRetiredSet } from '../../skills/_shared/scripts/active-set';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -343,8 +345,10 @@ function checkGateRule(
 }
 
 // Pending-signal refusals for the closing categories (criterion 5), each named.
-function pendingRefusals(state: HookStateData, from: string): string[] {
+export function pendingRefusals(state: HookStateData, from: string): string[] {
   const names: string[] = [];
+  const retired = new Set(readRetiredSet({}).map((row) => normalizeRepoRelative(row.path)));
+  names.push(...terminationBlocking(state, retired));
   if (state.pending_halt) {
     names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason})`);
   }

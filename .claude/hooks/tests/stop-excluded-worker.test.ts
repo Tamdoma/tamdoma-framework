@@ -1,0 +1,230 @@
+import { test, expect, beforeEach, afterAll } from 'bun:test';
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+
+/**
+ * Stop-by-task-id coverage (excluded-worker-stop U2, criteria 2-3):
+ * unknown ids refuse, clean dispatches refuse, running excluded workers
+ * report awaiting-stop with a TaskStop instruction, and confirmation
+ * writes the termination record only after the output is still. Close
+ * and colliding writes stay refused until confirmation.
+ */
+
+const SOURCE_ROOT = process.cwd();
+const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'stop-excluded-worker-'));
+const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
+process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
+delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
+delete process.env.CLAUDE_CODE_MODEL;
+
+const STOP_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/stop-excluded-worker.ts');
+
+const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths');
+const { resetWorkspaceCache, setTestSpecRoot } = require('../infrastructure/paths');
+const { invalidateCache, readHookState } = require('../infrastructure/hook-state');
+const { pendingRefusals } = require('../../workflow/scripts/advance-phase');
+const { validateOrchestratorWork } = require('../validation/validate-orchestrator-work');
+const { recordTermination, terminationBlockForPath } = require('../infrastructure/hook-state');
+const { confirmStill } = require('../../workflow/scripts/stop-excluded-worker');
+
+const WS = 'website';
+const WS_STATE = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'orchestrator', 'state.md');
+const MOCKUPS_REL = '.spec/workspaces/' + WS + '/deliverables/design/mockups/fixture-site';
+const MOCKUPS_DIR = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'deliverables', 'design', 'mockups', 'fixture-site');
+const HANDOFFS_DIR = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'orchestrator', 'handoffs');
+const HOOK_STATE = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'orchestrator', '.hook-state.json');
+const LOG_REL = '.spec/workspaces/' + WS + '/logs/testing/test-stop/2026-10-08-run.md';
+const LOG_ABS = path.join(TEST_SPEC_ROOT, 'workspaces', WS, 'logs', 'testing', 'test-stop', '2026-10-08-run.md');
+
+const RETIRED_A = MOCKUPS_REL + '/variant-a.html';
+const SELECTED_B = MOCKUPS_REL + '/variant-b.html';
+
+function childEnv(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: TEMP_ROOT,
+    TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT
+  };
+}
+
+function runStop(args: string[], timeout = 30000) {
+  return spawnSync('bun', [STOP_CLI, ...args], {
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
+function writeHandoff(name: string, outputFile: string): string {
+  const rel = '.spec/workspaces/' + WS + '/orchestrator/handoffs/' + name;
+  fs.mkdirSync(HANDOFFS_DIR, { recursive: true });
+  fs.writeFileSync(path.join(HANDOFFS_DIR, name), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'stop-' + name,
+    mode: 'direct',
+    skill: 'test-stop',
+    inputs: {},
+    outputs: {
+      log_path: LOG_REL,
+      deliverable_dir: MOCKUPS_REL
+    },
+    work: { items: [{ unit_id: 'u-1', output_path: MOCKUPS_REL + '/' + outputFile }] },
+    user_confirmation: { proceed: true }
+  }, null, 2) + '\n');
+  return rel;
+}
+
+function seedAll(): { handoffA: string; handoffB: string } {
+  fs.mkdirSync(path.join(TEST_SPEC_ROOT, 'orchestrator'), { recursive: true });
+  fs.mkdirSync(path.dirname(WS_STATE), { recursive: true });
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), '---\nmode: direct\nstarted: null\n---\n# Project Configuration\n');
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
+  fs.writeFileSync(WS_STATE, [
+    '---',
+    'mode: blueprint',
+    'blueprint: local-business-website',
+    'phase: mockups',
+    'workflow_state: phase_active',
+    'selected_artifact_path: "' + SELECTED_B + '"',
+    'selected_artifact_hash: "abc"',
+    'selection_log: [{words: "take B", date: "2026-10-08T00:00:00.000Z", source: "planned"}]',
+    'retired_designs:',
+    '  - {"path": "' + RETIRED_A + '", "retired_at": "2026-10-08T00:00:00.000Z"}',
+    '---',
+    '# state',
+    ''
+  ].join('\n'));
+  fs.mkdirSync(MOCKUPS_DIR, { recursive: true });
+  fs.writeFileSync(path.join(MOCKUPS_DIR, 'variant-a.html'), '<html><body>a</body></html>');
+  fs.writeFileSync(path.join(MOCKUPS_DIR, 'variant-b.html'), '<html><body>b</body></html>');
+  fs.mkdirSync(path.dirname(LOG_ABS), { recursive: true });
+  fs.writeFileSync(LOG_ABS, 'tick 1\n');
+  const handoffA = writeHandoff('run-a.json', 'variant-a.html');
+  const handoffB = writeHandoff('run-b.json', 'variant-b.html');
+  return { handoffA, handoffB };
+}
+
+function seedDispatches(entries: Array<{ key: string; task: string; handoff: string; completed: boolean }>): void {
+  const now = Date.now();
+  const dispatches: Record<string, unknown> = {};
+  const windows: Record<string, unknown> = {};
+  for (const entry of entries) {
+    dispatches[entry.key] = {
+      session_id: 'sess-stop',
+      skill: 'test-stop',
+      handoff_path: entry.handoff,
+      log_path: LOG_REL,
+      window_key: entry.key,
+      agent_id: 'agent-' + entry.task,
+      task_id: entry.task,
+      opened_at: now - 60000,
+      ...(entry.completed ? { completed_at: now - 1000 } : {})
+    };
+    windows[entry.key] = {
+      handoff_path: entry.handoff,
+      exact_paths: [LOG_REL],
+      directory_roots: [MOCKUPS_REL],
+      opened_at: now - 60000,
+      expires_at: now + 3600000
+    };
+  }
+  fs.writeFileSync(HOOK_STATE, JSON.stringify({ skill_dispatches: dispatches, active_declared_output_windows: windows }, null, 2));
+  invalidateCache();
+}
+
+function refreshEnv(): void {
+  process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
+  setTestSpecRoot(TEST_SPEC_ROOT);
+  resetRepoRootCache();
+  resetWorkspaceCache();
+  invalidateCache();
+}
+
+beforeEach(() => {
+  refreshEnv();
+});
+
+afterAll(() => {
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+});
+
+test('unknown task id is refused naming the id', () => {
+  seedAll();
+  seedDispatches([]);
+  const r = runStop(['task-nope']);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain('STOP_EXCLUDED_UNKNOWN_TASK');
+  expect(r.stderr).toContain('task-nope');
+});
+
+test('running excluded worker reports awaiting-stop with a TaskStop instruction', () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, task: 'task-c1', handoff: handoffA, completed: false }]);
+  const r = runStop(['task-c1']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(3);
+  expect(r.stdout).toContain('TaskStop');
+  expect(r.stdout).toContain('task-c1');
+  expect(readHookState(true).termination_records ?? {}).toEqual({});
+});
+
+test('clean dispatch refuses without force and proceeds with it', () => {
+  const { handoffB } = seedAll();
+  seedDispatches([{ key: handoffB, task: 'task-b1', handoff: handoffB, completed: false }]);
+  const refused = runStop(['task-b1']);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('STOP_EXCLUDED_NOT_EXCLUDED');
+  const forced = runStop(['task-b1', '--force']);
+  expect(forced.status, 'stdout=' + forced.stdout + ' stderr=' + forced.stderr).toBe(3);
+  expect(forced.stdout).toContain('task-b1');
+});
+
+test('completed excluded worker with still output confirms and records', () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, task: 'task-c2', handoff: handoffA, completed: true }]);
+  const r = runStop(['task-c2', '--still-ms', '20']);
+  expect(r.status, 'stdout=' + r.stdout + ' stderr=' + r.stderr).toBe(0);
+  expect(r.stdout).toContain('confirmed');
+  const records = readHookState(true).termination_records as Record<string, Record<string, unknown>>;
+  expect(Object.keys(records)).toEqual([handoffA]);
+  expect(records[handoffA].dispatch_id).toBe(handoffA);
+  expect(records[handoffA].task_id).toBe('task-c2');
+  expect(records[handoffA].confirmed).toBe(true);
+  expect(typeof records[handoffA].stopped_at).toBe('string');
+});
+
+test('stillness check fails when output changes mid-poll', async () => {
+  let calls = 0;
+  const changing = () => ({ mtimeMs: 1000 + (++calls * 100), size: 8 });
+  expect(await confirmStill(['x'], 5, { stat: changing, sleep: () => Promise.resolve() })).toBe(false);
+  const still = () => ({ mtimeMs: 1000, size: 8 });
+  expect(await confirmStill(['x'], 5, { stat: still, sleep: () => Promise.resolve() })).toBe(true);
+  const missing = () => null;
+  expect(await confirmStill(['x'], 5, { stat: missing, sleep: () => Promise.resolve() })).toBe(true);
+});
+
+test('close stays refused until termination is confirmed', () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, task: 'task-c3', handoff: handoffA, completed: true }]);
+  const before = pendingRefusals(readHookState(true), 'mockups') as string[];
+  expect(before.some((entry) => entry.includes('unconfirmed-termination') && entry.includes('task-c3'))).toBe(true);
+  recordTermination(handoffA, { dispatch_id: handoffA, task_id: 'task-c3', stopped_at: new Date().toISOString(), confirmed: true });
+  const after = pendingRefusals(readHookState(true), 'mockups') as string[];
+  expect(after.some((entry) => entry.includes('unconfirmed-termination'))).toBe(false);
+});
+
+test('colliding forked write stays refused until confirmation', () => {
+  const { handoffA } = seedAll();
+  seedDispatches([{ key: handoffA, task: 'task-c4', handoff: handoffA, completed: true }]);
+  const target = RETIRED_A;
+  expect(terminationBlockForPath(target, new Set([RETIRED_A]))).toContain('task-c4');
+  const blocked = validateOrchestratorWork('Write', { file_path: target }, { agentId: 'agent-task-c4' });
+  expect(blocked.allowed).toBe(false);
+  expect(blocked.message).toContain('termination');
+  recordTermination(handoffA, { dispatch_id: handoffA, task_id: 'task-c4', stopped_at: new Date().toISOString(), confirmed: true });
+  const allowed = validateOrchestratorWork('Write', { file_path: target }, { agentId: 'agent-task-c4' });
+  expect(allowed.allowed).toBe(true);
+});
