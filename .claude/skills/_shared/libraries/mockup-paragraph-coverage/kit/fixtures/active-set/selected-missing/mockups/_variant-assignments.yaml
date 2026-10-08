@@ -1,0 +1,5 @@
+variants:
+  - id: variant-01
+    path: variant-01-alpha.html
+  - id: variant-02
+    path: variant-02-beta.html

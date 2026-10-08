@@ -1,5 +1,5 @@
 name: state-schema
-version: "1.1.1"
+version: "1.1.2"
 description: Validates state.md frontmatter
 
 required_fields:
@@ -46,6 +46,31 @@ fields:
       recorded_at:
         type: datetime
         format: "ISO8601"
+
+  # Mockup selection record (single writer: select-mockup.ts)
+  selected_artifact_path:
+    type: string
+    nullable: true
+    description: "Repo-relative path of the selected mockup artifact; null when no selection is recorded"
+
+  selected_artifact_hash:
+    type: string
+    nullable: true
+    description: "sha256 of the selected artifact bytes; null when no selection is recorded"
+
+  selection_log:
+    type: array
+    nullable: true
+    description: "Append-only mockup selection history; one writer (select-mockup.ts), one row per recorded selection"
+    item_fields:
+      words:
+        type: string
+      date:
+        type: datetime
+        format: "ISO8601"
+      source:
+        type: enum
+        values: ["planned", "operator", "imported"]
 
   workspace:
     type: string

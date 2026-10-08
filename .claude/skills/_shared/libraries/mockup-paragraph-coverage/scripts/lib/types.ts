@@ -85,6 +85,8 @@ export interface DesignMockupHandoff {
     chosen_variant_path?: string;
     composition_maps_path?: string;
     pages?: string[];
+    assignments_path?: string;
+    state_path?: string;
   };
   outputs: {
     deliverable_dir: string;

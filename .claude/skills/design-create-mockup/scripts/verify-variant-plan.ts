@@ -84,12 +84,15 @@ function verifyPlan(dir: string): number {
   const { assignments, manifest } = plan;
 
   const variants: unknown = child(assignments, 'variants');
-  if (!Array.isArray(variants) || variants.length !== 3) {
-    return halt('VARIANT_PLAN_COUNT', `variants: expected 3, got ${Array.isArray(variants) ? variants.length : 'none'}`);
+  if (!Array.isArray(variants) || variants.length < 1) {
+    return halt('VARIANT_PLAN_COUNT', `variants: expected at least 1, got ${Array.isArray(variants) ? variants.length : 'none'}`);
   }
   const units: unknown = child(manifest, 'units');
-  if (!Array.isArray(units) || units.length !== 3) {
-    return halt('VARIANT_PLAN_COUNT', `units: expected 3, got ${Array.isArray(units) ? units.length : 'none'}`);
+  if (!Array.isArray(units) || units.length < 1) {
+    return halt('VARIANT_PLAN_COUNT', `units: expected at least 1, got ${Array.isArray(units) ? units.length : 'none'}`);
+  }
+  if (variants.length !== units.length) {
+    return halt('VARIANT_PLAN_COUNT', `variants/units mismatch: ${variants.length} variants, ${units.length} units`);
   }
 
   for (const unit of units) {
@@ -228,7 +231,9 @@ const SELF_TEST_CASES: VariantPlanCase[] = [
   { name: 'with-direction', expectedStatus: 0 },
   { name: 'reskin-bound', expectedStatus: 0 },
   { name: 'shared-structure', expectedStatus: 0 },
-  { name: 'fail-count-2', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_COUNT' },
+  { name: 'pass-count-1', expectedStatus: 0 },
+  { name: 'pass-count-12', expectedStatus: 0 },
+  { name: 'fail-count-0', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_COUNT' },
   { name: 'fail-missing-brief', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_MISSING_BRIEF' },
   { name: 'fail-empty-brief', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_EMPTY_BRIEF' },
   { name: 'fail-unit-missing-key', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_UNIT_KEY' },

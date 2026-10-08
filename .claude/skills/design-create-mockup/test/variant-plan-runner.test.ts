@@ -24,22 +24,22 @@ describe('verify-variant-plan runner aggregation', () => {
     const lines = captureLines();
     const status = selfTest([
       { name: 'explore-freely', expectedStatus: 1 },
-      { name: 'fail-count-2', expectedStatus: 0 }
+      { name: 'fail-count-0', expectedStatus: 0 }
     ]);
     expect(status).toBe(1);
     expect(lines.some((line) => line.startsWith('FAIL explore-freely '))).toBe(true);
-    expect(lines.some((line) => line.startsWith('FAIL fail-count-2 '))).toBe(true);
+    expect(lines.some((line) => line.startsWith('FAIL fail-count-0 '))).toBe(true);
   });
 
   test('multi-dir run names two failing dirs and exits non-zero', () => {
     console.error = () => {};
     const lines = captureLines();
     const status = main([
-      '.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-count-2',
+      '.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-count-0',
       '.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-empty-brief'
     ]);
     expect(status).toBe(1);
-    expect(lines).toContain('FAIL .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-count-2');
+    expect(lines).toContain('FAIL .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-count-0');
     expect(lines).toContain('FAIL .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-empty-brief');
   });
 });

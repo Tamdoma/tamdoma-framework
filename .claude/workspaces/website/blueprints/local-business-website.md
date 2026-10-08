@@ -363,7 +363,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ┌─────────────────────────────────────────────────────────────────┐
 │                     PHASE 4b: MOCKUPS                            │
 │  • Skill: design-create-mockup                                  │
-│  • Creates 3 homepage variant mockups for client choice          │
+│  • Creates N homepage variant mockups for client choice          │
 │  • Client preview and annotation happen in lens-client-review    │
 │    via the partner mockup host (Lens); no separate deploy        │
 │  • Continues to audited client review                            │
@@ -775,7 +775,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - **Skill:** design-create-mockup (prep/finalize) + design-variant-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Generate 3 diverse homepage variant mockups for client choice
+- **Purpose:** Generate N diverse homepage variant mockups for client choice (the variant plan fixes N; default 3)
 
 **Sub-phases:** `mockups-prep` (route `variant-planner`, variant brief planner) → `mockups` (design-variant-batch, parallelizable, one worker per variant) → `mockups-finalize` (route `variant-finalize`, variant assembler).
 
@@ -787,7 +787,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/`
-  - `variant-01-[style].html` through `variant-03-[style].html`
+  - `variant-01-[style].html` through `variant-NN-[style].html`
   - `_variant-notes.md` (comparison table)
   - `_mockup-notes.md`
 
@@ -829,7 +829,21 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - Shareable client review link (reported to the operator)
 - `_lens-review/round-NNN/publish.json` round state
 
-**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
+**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant in plain words and (b) edits-done. The orchestrator records the pick with `select-mockup.ts` (see Selection machine), then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the recorded selection's `selected_artifact_path` on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
+
+**Selection machine:** A recorded pick lives on the workspace `orchestrator/state.md` frontmatter as `selected_artifact_path`, `selected_artifact_hash`, and `selection_log[]`. `.claude/workflow/scripts/select-mockup.ts` is the single writer of those keys — the Write/Edit guard refuses every other caller — and the mockup count is whatever the variant plan declared (default 3). The operator states the pick in plain words; the orchestrator runs:
+
+```bash
+bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<verbatim>" [--variants-dir <dir>]
+```
+
+`select` accepts a planned variant or an operator-made file already under the mockups dir (the log row records `source: planned|operator`). To pick a design that lives elsewhere, `import` stages the file plus its full local dependency closure — `src`/`href`/`poster`/`action`, `srcset` candidates, `url()` in HTML and copied CSS, static `import`/`src` in copied JS — into `imported/<slug>-<hash8>/` under the mockups dir, then records `source: 'imported'`. It refuses paths already under the variants dir, and one unresolved local reference aborts the import with the prior selection untouched:
+
+```bash
+bun .claude/workflow/scripts/select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]
+```
+
+Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no recorded selection means the full declared plan, a recorded selection means only the selected artifact. Before `mockups-refine` applies annotations it re-verifies the chosen artifact and its local assets against the accepted review (`check-refine-freshness.ts`); changed bytes refuse with `REVIEW_EVIDENCE_STALE` and require a fresh review — `final.html` (round N canon) is exempt. Blueprint re-entry clears all three selection fields.
 
 **Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
 
@@ -844,7 +858,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus page-scoped content write-back
 
 **Input:**
-- `chosen_variant_path`: the relayed client-chosen variant (round 1) or the prior `final.html` (round N)
+- `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
 - `annotations_path`: the pulled Lens annotation snapshot reported by `connectors/pull`
 - `content_path`, `design_system_path`, `output_path`: today's mockup content/design-system/output paths
 
@@ -1326,7 +1340,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 ### Phase 4b-r → Phase 4b-f (Mockups Refine)
 **Context to pass:**
-- `chosen_variant_path`: the relayed client-chosen variant (round 1) or the prior `final.html` (round N)
+- `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
 - `annotations_path`: the snapshot path reported by `connectors/pull`
 - `content_path`, `design_system_path`, `output_path`
 - Explicit `phase: mockups-refine` discriminator

@@ -653,6 +653,7 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
   try {
     const variantsSource = join(fixtureRoot, 'gallery/variants');
     for (const file of variantFiles) copyFileSync(join(variantsSource, file), join(publishTemp, file));
+    writeFileSync(join(publishTemp, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
     const presentationPath = join(presentationTemp, 'gallery-presentation.json');
     copyFileSync(join(fixtureRoot, 'gallery/presentation.json'), presentationPath);
     const generated = spawnSync(process.execPath, [
@@ -662,7 +663,7 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
       '--title',
       'Fixture Gallery',
       '--round',
-      '3',
+      '1',
       '--presentation',
       presentationPath
     ], { encoding: 'utf8' });
@@ -684,6 +685,7 @@ interface PublishFixture {
   dir: string;
   outDir: string;
   summaryPath: string;
+  selectionStatePath: string;
   variantFiles: string[];
 }
 
@@ -705,9 +707,15 @@ function createPublishFixture(): PublishFixture {
   }
   writeFileSync(join(dir, 'index.html'), generateGalleryHtml(variantFiles, 'Fixture Gallery', 1));
   writeFileSync(join(dir, 'variant-01-brief.md'), '# brief');
-  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants: []');
+  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
   writeFileSync(join(dir, '_variant-review', 'variant-01.json'), '{}');
-  return { dir, outDir: join(dir, 'out'), summaryPath: join(dir, '_variant-review', 'summary.json'), variantFiles };
+  return {
+    dir,
+    outDir: join(dir, 'out'),
+    summaryPath: join(dir, '_variant-review', 'summary.json'),
+    selectionStatePath: join(dir, 'workspace-state.md'),
+    variantFiles
+  };
 }
 
 function writeSummary(fixture: PublishFixture, accepted: boolean): void {
@@ -732,12 +740,98 @@ function runConnectorScript(script: string, args: string[]): { status: number | 
   return spawnSync(process.execPath, [join(skillRoot, 'scripts', script), ...args], { encoding: 'utf8' });
 }
 
-function stage(fixture: PublishFixture, round: number): { status: number | null; stdout: string; stderr: string } {
-  return runConnectorScript('stage-publish-set.ts', ['--variants-dir', fixture.dir, '--round', String(round), '--out', fixture.outDir]);
+function stage(fixture: PublishFixture, round: number, statePath?: string): { status: number | null; stdout: string; stderr: string } {
+  const args = ['--variants-dir', fixture.dir, '--round', String(round), '--out', fixture.outDir];
+  if (statePath !== undefined) args.push('--state', statePath);
+  return runConnectorScript('stage-publish-set.ts', args);
 }
 
-function evidence(fixture: PublishFixture, round: number): { status: number | null; stdout: string; stderr: string } {
-  return runConnectorScript('check-review-evidence.ts', ['--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)]);
+function writeSelectionState(fixture: PublishFixture, artifactPath: string | null): void {
+  const selectionLine = artifactPath === null
+    ? 'selected_artifact_path: null'
+    : 'selected_artifact_path: ' + JSON.stringify(artifactPath);
+  writeFileSync(fixture.selectionStatePath, ['---', selectionLine, 'selected_artifact_hash: null', 'selection_log: []', '---', ''].join('\n'));
+}
+
+// --- Selection-aware publish cases (connectors/publish Steps 2/2.5, selection-active-set) ---
+
+function recordSelectionPublishCases(record: RecordCase): void {
+  const selected = createPublishFixture();
+  try {
+    writeFileSync(join(selected.dir, 'operator-pick.html'),
+      '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head>' +
+      '<body><img src="assets/logo.svg"><p>operator pick</p></body></html>');
+    writeSelectionState(selected, 'operator-pick.html');
+    const generated = runConnectorScript('generate-gallery.ts', [
+      '--variants-dir', selected.dir,
+      '--title', 'Fixture Gallery',
+      '--round', '1',
+      '--state', selected.selectionStatePath
+    ]);
+    const indexHtml = readFileSync(join(selected.dir, 'index.html'), 'utf8');
+    record('selection-gallery-links-selected-only', [
+      ...failureIf(generated.status !== 0, 'gallery CLI exited ' + String(generated.status) + ': ' + generated.stderr),
+      ...failureIf(!indexHtml.includes('href="./operator-pick.html"'), 'selected gallery does not link operator-pick.html'),
+      ...failureIf(indexHtml.includes('href="./variant-01-alpha.html"'), 'selected gallery still links variant-01-alpha.html'),
+      ...failureIf(indexHtml.includes('href="./variant-02-beta.html"'), 'selected gallery still links variant-02-beta.html'),
+      ...failureIf((indexHtml.match(/data-variant-card/g) ?? []).length !== 1, 'selected gallery must render exactly one card')
+    ]);
+    const staged = stage(selected, 1, selected.selectionStatePath);
+    const stagedNames = existsSync(selected.outDir) ? readdirSync(selected.outDir, { recursive: true }).map(String) : [];
+    record('selection-staging-selected-only', [
+      ...failureIf(staged.status !== 0, 'staging exited ' + String(staged.status) + ': ' + staged.stderr),
+      ...failureIf(!stagedNames.includes('index.html'), 'staged set missing index.html'),
+      ...failureIf(!stagedNames.includes('operator-pick.html'), 'staged set missing the selected operator-pick.html'),
+      ...failureIf(!stagedNames.includes('assets/logo.svg'), 'staged set missing referenced asset assets/logo.svg'),
+      ...stagedNames.filter((name) => /^variant-.*.html$/i.test(name)).map((name) => 'staged set contains unselected variant ' + name)
+    ]);
+  } finally {
+    rmSync(selected.dir, { recursive: true, force: true });
+  }
+
+  const missingSelection = createPublishFixture();
+  try {
+    writeSelectionState(missingSelection, 'variant-99-gone.html');
+    const staged = stage(missingSelection, 1, missingSelection.selectionStatePath);
+    record('selection-staging-missing-artifact', [
+      ...failureIf(staged.status === 0 || staged.status === null, 'expected non-zero exit, got ' + String(staged.status)),
+      ...failureIf(!staged.stderr.includes('variant-99-gone.html'), 'stderr missing the selected filename: ' + staged.stderr)
+    ]);
+  } finally {
+    rmSync(missingSelection.dir, { recursive: true, force: true });
+  }
+
+  const nullSelection = createPublishFixture();
+  try {
+    writeFileSync(join(nullSelection.dir, 'operator-pick.html'),
+      '<!doctype html><html><body><p>operator pick</p></body></html>');
+    writeSelectionState(nullSelection, null);
+    const generated = runConnectorScript('generate-gallery.ts', [
+      '--variants-dir', nullSelection.dir,
+      '--title', 'Fixture Gallery',
+      '--round', '1',
+      '--state', nullSelection.selectionStatePath
+    ]);
+    const indexHtml = readFileSync(join(nullSelection.dir, 'index.html'), 'utf8');
+    const staged = stage(nullSelection, 1, nullSelection.selectionStatePath);
+    const stagedNames = existsSync(nullSelection.outDir) ? readdirSync(nullSelection.outDir, { recursive: true }).map(String) : [];
+    record('selection-null-state-keeps-declared-plan', [
+      ...failureIf(generated.status !== 0, 'gallery CLI exited ' + String(generated.status) + ': ' + generated.stderr),
+      ...failureIf(!indexHtml.includes('href="./variant-01-alpha.html"'), 'null-selection gallery does not link variant-01-alpha.html'),
+      ...failureIf(!indexHtml.includes('href="./variant-02-beta.html"'), 'null-selection gallery does not link variant-02-beta.html'),
+      ...failureIf(staged.status !== 0, 'staging exited ' + String(staged.status) + ': ' + staged.stderr),
+      ...nullSelection.variantFiles.filter((file) => !stagedNames.includes(file)).map((file) => 'null-selection staged set missing ' + file),
+      ...failureIf(stagedNames.includes('operator-pick.html'), 'null-selection staged set contains non-variant operator-pick.html')
+    ]);
+  } finally {
+    rmSync(nullSelection.dir, { recursive: true, force: true });
+  }
+}
+
+function evidence(fixture: PublishFixture, round: number, statePath?: string): { status: number | null; stdout: string; stderr: string } {
+  const args = ['--variants-dir', fixture.dir, '--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)];
+  if (statePath !== undefined) args.push('--state', statePath);
+  return runConnectorScript('check-review-evidence.ts', args);
 }
 
 function expectHaltProcess(result: { status: number | null; stderr: string }, code: string, contains: string[]): string[] {
@@ -821,9 +915,9 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
   try {
     for (const file of emptyGlob.variantFiles) rmSync(join(emptyGlob.dir, file));
     const staged = stage(emptyGlob, 1);
-    record('publish-staging-empty-glob', [
+    record('publish-staging-missing-planned-output', [
       ...failureIf(staged.status === 0 || staged.status === null, 'expected non-zero exit, got ' + String(staged.status)),
-      ...failureIf(!staged.stderr.includes('variant-*.html'), 'stderr missing variant-*.html: ' + staged.stderr)
+      ...failureIf(!staged.stderr.includes('variant-01-alpha.html'), 'stderr missing the missing planned artifact: ' + staged.stderr)
     ]);
   } finally {
     rmSync(emptyGlob.dir, { recursive: true, force: true });
@@ -873,6 +967,86 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
     record('publish-evidence-missing-summary-empty-set', expectHaltProcess(evidence(noVariantNoSummary, 1), 'REVIEW_EVIDENCE_MISSING', ['summary']));
   } finally {
     rmSync(noVariantNoSummary.dir, { recursive: true, force: true });
+  }
+}
+
+// --- Selection freshness cases (connectors/publish Step 2.6, round-1 selection record) ---
+
+// Summary over the staged bytes as they currently exist (post-tamper): keeps
+// the staged-vs-summary comparison satisfied so only the selection-hash check
+// can call the staged artifact stale.
+function writeSelectedSummary(fixture: PublishFixture): void {
+  const sharedAssets = ['assets/logo.svg', 'assets/style.css'].map((path) => ({ path, sha256: sha256Hex(join(fixture.outDir, path)) }));
+  writeFileSync(fixture.summaryPath, JSON.stringify({
+    schema: 'variant-review-summary-v1',
+    accepted: true,
+    variants: fixture.variantFiles.map((file, index) => ({
+      id: 'variant-0' + (index + 1),
+      file,
+      files: [{ path: file, sha256: sha256Hex(join(fixture.outDir, file)) }, ...sharedAssets],
+      p1: 'pass',
+      p2: 'distinct',
+      repair: 'none',
+      evidence: '_variant-review/variant-0' + (index + 1) + '.json'
+    })),
+    recheck: { repaired: null, p1: [], p2: [] }
+  }));
+}
+
+function writeHashedSelectionState(fixture: PublishFixture, selectedFile: string): string {
+  const statePath = join(fixture.dir, 'state.md');
+  const hash = sha256Hex(join(fixture.dir, selectedFile));
+  writeFileSync(statePath, [
+    '---',
+    'selected_artifact_path: ' + selectedFile,
+    'selected_artifact_hash: ' + hash,
+    'selection_log:',
+    '  - words: "fixture pick"',
+    '    date: "2026-10-07"',
+    '    source: "operator"',
+    '---',
+    ''
+  ].join('\n'));
+  return statePath;
+}
+
+function recordSelectionFreshnessCases(record: RecordCase): void {
+  const cleanSelected = createPublishFixture();
+  try {
+    writeSummary(cleanSelected, true);
+    const statePath = writeHashedSelectionState(cleanSelected, 'variant-01-alpha.html');
+    const staged = stage(cleanSelected, 1);
+    const checked = evidence(cleanSelected, 1, statePath);
+    record('publish-evidence-selection-clean', [
+      ...failureIf(staged.status !== 0, 'staging exited ' + String(staged.status) + ': ' + staged.stderr),
+      ...failureIf(checked.status !== 0, 'evidence check exited ' + String(checked.status) + ': ' + checked.stderr)
+    ]);
+  } finally {
+    rmSync(cleanSelected.dir, { recursive: true, force: true });
+  }
+
+  const tamperedArtifact = createPublishFixture();
+  try {
+    const statePath = writeHashedSelectionState(tamperedArtifact, 'variant-01-alpha.html');
+    stage(tamperedArtifact, 1);
+    writeFileSync(join(tamperedArtifact.outDir, 'variant-01-alpha.html'), '<!doctype html><html><body>edited after selection</body></html>');
+    // Re-reviewed summary hashes the tampered bytes, so only the recorded
+    // selected_artifact_hash can still call the staged artifact stale.
+    writeSelectedSummary(tamperedArtifact);
+    record('publish-evidence-selection-tampered-artifact', expectHaltProcess(evidence(tamperedArtifact, 1, statePath), 'REVIEW_EVIDENCE_STALE', ['variant-01-alpha.html']));
+  } finally {
+    rmSync(tamperedArtifact.dir, { recursive: true, force: true });
+  }
+
+  const tamperedAsset = createPublishFixture();
+  try {
+    writeSummary(tamperedAsset, true);
+    const statePath = writeHashedSelectionState(tamperedAsset, 'variant-01-alpha.html');
+    stage(tamperedAsset, 1);
+    writeFileSync(join(tamperedAsset.outDir, 'assets', 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg">tampered</svg>');
+    record('publish-evidence-selection-tampered-asset', expectHaltProcess(evidence(tamperedAsset, 1, statePath), 'REVIEW_EVIDENCE_STALE', ['assets/logo.svg']));
+  } finally {
+    rmSync(tamperedAsset.dir, { recursive: true, force: true });
   }
 }
 
@@ -996,6 +1170,8 @@ async function run(): Promise<void> {
     recordGalleryMaterializationCase(record, gallery.variantFiles);
   });
   await guard('staging-and-evidence-cases', () => recordStagingAndEvidenceCases(record));
+  await guard('selection-freshness-cases', () => recordSelectionFreshnessCases(record));
+  await guard('selection-publish-cases', () => recordSelectionPublishCases(record));
   await guard('review-state-case', () => recordReviewStateCase(record));
   await guard('halt-inventory-case', () => recordHaltInventoryCase(record));
   reportResults(results);

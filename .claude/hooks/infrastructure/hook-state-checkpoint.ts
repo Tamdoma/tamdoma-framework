@@ -772,7 +772,10 @@ export function enterBlueprintChecked(
     ['blocked', 'false'],
     ['last_updated', new Date(enteredAt).toISOString()],
     ['selected_extension_ids', '[]'],
-    ['extension_selection_log', '[]']
+    ['extension_selection_log', '[]'],
+    ['selected_artifact_path', 'null'],
+    ['selected_artifact_hash', 'null'],
+    ['selection_log', '[]']
   ];
 
   return {

@@ -7,6 +7,9 @@ workflow_state: ready
 resume_state_path: null
 selected_extension_ids: []
 extension_selection_log: []
+selected_artifact_path: null
+selected_artifact_hash: null
+selection_log: []
 phase: null
 active_agent: null
 blocked: false

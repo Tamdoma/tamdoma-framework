@@ -1064,6 +1064,153 @@ test('page-assembly bare producer glob is ambiguous when multiple variants exist
   expect(report.orchestrator_next_steps[0].field, 'Should ask for a confirmed chosen variant').toBe('chosen_variant_path');
 });
 
+function writeSelectionState(workspace: string, selectedArtifactPath: string | null): string {
+  const statePath = rootSpecPath('workspaces', workspace, 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  const selectionLine = selectedArtifactPath === null
+    ? 'selected_artifact_path: null'
+    : 'selected_artifact_path: ' + JSON.stringify(selectedArtifactPath);
+  fs.writeFileSync(statePath, [
+    '---',
+    'mode: blueprint',
+    'selected_extension_ids: []',
+    selectionLine,
+    '---',
+    ''
+  ].join('\n'), 'utf8');
+  return statePath;
+}
+
+function writeVariantPair(): void {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+}
+
+test('page-assembly selection record resolves chosen variant over stale glob candidates', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      scope: 'page-assembly',
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: { required: [] },
+      dependencyRegistry,
+      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    });
+    const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+    expect(report.status, 'Recorded selection should resolve the chosen variant despite multiple variants').toBe('RESOLVED');
+    expect(sources.length, 'Should derive one canonical source').toBe(1);
+    expect(sources[0].path, 'Should use the recorded selected artifact').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+    expect(report.draft_handoff.inputs?.chosen_variant_path, 'Selected artifact should become the chosen variant input').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+    expect(report.ambiguous_fields.length === 0, 'Recorded selection should not produce ambiguity').toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('page-assembly explicit overlay chosen variant beats the selection record', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      scope: 'page-assembly',
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: { required: [] },
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md' }
+      }
+    });
+    const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+    expect(report.status, 'Explicit overlay chosen variant should beat the recorded selection').toBe('RESOLVED');
+    expect(sources.length, 'Should derive one canonical source').toBe(1);
+    expect(sources[0].path, 'Should use the overlay chosen variant, not the recorded selection').toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+    expect(report.ambiguous_fields.length === 0, 'Explicit chosen variant should not produce ambiguity').toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('page-assembly null selection record keeps glob candidate behavior', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', null);
+
+  try {
+    const report = draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      scope: 'page-assembly',
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+
+    expect(report.status, 'Null selection should keep glob candidate ambiguity').toBe('AMBIGUOUS');
+    expect(report.ambiguous_fields[0].reason, 'Should explain multiple chosen variant candidates').toBe('chosen_variant_path_multiple_candidates');
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('page-assembly selection record naming a missing artifact reports it as the missing candidate', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-03-gone.html');
+
+  try {
+    const report = draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      scope: 'page-assembly',
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+
+    expect(report.status, 'Recorded selection naming a missing file should not fall back to the glob').toBe('MISSING');
+    assertField(report, 'fidelity_sources', 'missing_fields');
+    expect(report.missing_fields[0].reason, 'Should explain missing chosen variant').toBe('chosen_variant_path_missing');
+    expect(
+      report.verification_actions.some((action) => action.target === '.temp/handoff-resolver-tests/variant-03-gone.html'),
+      'Verification should target the recorded selected artifact'
+    ).toBe(true);
+    expect(
+      report.verification_actions.some((action) => action.target.includes('variant-01-clean.html')),
+      'Glob candidates must not be verified when a selection is recorded'
+    ).toBe(false);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
 test('page-assembly preserves existing fidelity sources without derivation', () => {
   const existingSources: TestPageAssemblyFidelitySource[] = [{
     path: '/.spec/custom/operator.html',

@@ -2110,6 +2110,37 @@ test('offer-walk: walking the same slug twice writes a second receipt and keeps 
   expect(fs.readFileSync(receipt1, 'utf8')).toBe(bytes1);
 });
 
+test('offer-walk: re-entry clears the mockup selection while the route fields survive', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(enter(['test-adv-offer', '--bind', 'offer_slug=offer-a']).status).toBe(0);
+
+  // Seed a recorded selection; select-mockup.ts is the field's single writer,
+  // and re-entry must clear whatever a prior walk recorded.
+  const content = fs.readFileSync(wsStatePath(), 'utf8');
+  const match = content.match(/^---\n([\s\S]*?)\n---([\s\S]*)$/);
+  if (!match) throw new Error('no frontmatter in ' + wsStatePath());
+  const seeded = loadYaml(match[1]) as Record<string, unknown>;
+  seeded.selected_artifact_path = 'variant-01-bold.html';
+  seeded.selected_artifact_hash = 'deadbeef';
+  seeded.selection_log = [{ words: 'client picked variant one', date: new Date().toISOString(), source: 'planned' }];
+  fs.writeFileSync(wsStatePath(), '---\n' + dumpYaml(seeded) + '---' + match[2]);
+  const before = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(before.selected_artifact_path).toBe('variant-01-bold.html');
+  expect(before.selection_log).toHaveLength(1);
+
+  const re = enter(['test-adv-offer', '--bind', 'offer_slug=offer-b']);
+  expect(re.status).toBe(0);
+  const after = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(after.selected_artifact_path).toBeNull();
+  expect(after.selected_artifact_hash).toBeNull();
+  expect(after.selection_log).toEqual([]);
+  expect(after.blueprint).toBe('test-adv-offer');
+  expect(after.phase).toBe('u1');
+  expect(after.current_phase_index).toBe(0);
+  expect(after.blueprint_bindings).toEqual({ offer_slug: 'offer-b' });
+});
+
 test('offer-walk: re-entry clears extension selection while offers re-resolve unchanged', () => {
   resetAll();
   writeRootWorkspaceSentinel();

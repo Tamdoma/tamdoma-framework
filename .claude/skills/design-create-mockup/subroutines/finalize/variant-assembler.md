@@ -78,18 +78,25 @@ Read `_variant-assignments.yaml` from `assignments_path`. Extract:
 - `research[]` -- findings and sources, for inclusion in `_mockup-notes.md` (present only when gap research ran)
 - All variant entries with `brief_path`, `section_ids[]`, and `requirement_ids[]`
 
-### Step 2: Verify Variant File Count
+### Step 2: Read the Active Set
 
-Glob `output_path/variant-*.html` at the top level only — do not recurse; the sibling `assets/` folder and any other subdirectory are ignored — and confirm:
-- File count matches `meta.total_variants`
-- Each expected variant number (01 through N) has a corresponding file
-- Filenames follow the `variant-NN-[slug].html` pattern
+Read the active set instead of taking a directory census:
 
-If any variant is missing, document the gap in the execution log.
+```bash
+bun .claude/skills/_shared/scripts/active-set.ts --variants-dir "<output_path>"
+```
+
+The reader is the source of truth for which artifacts exist to validate; a directory scan is not the set. With no recorded selection it returns the declared plan from `_variant-assignments.yaml` (one artifact per planned variant); with a recorded selection it returns only the selected artifact. Confirm:
+
+- Artifact count matches `meta.total_variants` when no selection is recorded; a recorded selection returns exactly one artifact
+- Each expected variant number (01 through N) has a corresponding artifact
+- Planned filenames follow the `variant-NN-[slug].html` pattern
+
+An artifact listed with `missing: true` is a validation failure naming that artifact, recorded in the execution log and carried into Step 6 — never skipped.
 
 ### Step 3: Read Variant Metadata (Header Only)
 
-Read the **first 20 lines** of each variant HTML file to extract metadata:
+Read the **first 20 lines** of each non-missing artifact in the active set to extract metadata:
 - Title tag (contains variant number and style name)
 
 This initial read is for notes assembly (Steps 4-5) only. **Do NOT read full HTML into context here** -- that would recreate the context pollution problem. Step 6 uses targeted Grep searches for validation instead.
@@ -124,7 +131,7 @@ Write `_mockup-notes.md` to `output_path` following the schema in `kit/contracts
 
 ### Step 6: Run Per-Variant Validation
 
-For each variant HTML file, use **targeted Grep searches** (not full-file reads) for the legacy checks in the **Per-Variant Validation Checklist** from `kit/contracts.md`. This avoids loading full HTML into agent context while still validating every checklist item. Then run the deterministic motion coverage CLI, which receives the file path and parses the full HTML outside agent context:
+For each artifact in the active set, use **targeted Grep searches** (not full-file reads) for the legacy checks in the **Per-Variant Validation Checklist** from `kit/contracts.md`. An artifact with `missing: true` fails validation by name; it is not skipped and no checklist row passes for it. This avoids loading full HTML into agent context while still validating every checklist item. Then run the deterministic motion coverage CLI, which receives the file path and parses the full HTML outside agent context:
 
 ```bash
 node .claude/skills/_shared/libraries/motion-vocabulary/scripts/run-mockup-coverage.js <variant-html-path>
@@ -205,7 +212,8 @@ Write execution log to `outputs.log_path` with:
 ## Validation
 
 - [ ] `_variant-assignments.yaml` read successfully
-- [ ] All expected variant HTML files present (count matches `meta.total_variants`)
+- [ ] Active set read via `active-set.ts` (no directory census); every artifact in the set validated
+- [ ] All expected variant HTML files present (count matches `meta.total_variants`, or one artifact under a recorded selection); a `missing: true` artifact fails validation by name
 - [ ] Filenames follow `variant-NN-[style-name].html` pattern
 - [ ] Step 3 reads only first 20 lines for metadata; Step 6 uses targeted Grep for legacy checks and passes each file path to the deterministic motion coverage CLI
 - [ ] `_variant-notes.md` written with all required columns per `contracts.md`

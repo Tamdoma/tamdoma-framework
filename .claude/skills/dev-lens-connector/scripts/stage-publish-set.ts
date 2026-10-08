@@ -9,15 +9,21 @@
  * never staged. The staged directory is the Step 3 <publish_dir>.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, extname, join, resolve, sep } from 'node:path';
-import { listVariantFiles } from './generate-gallery';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { readActiveSet } from '../../_shared/scripts/active-set';
+import { mockupDependencyFiles } from '../../_shared/scripts/mockup-dependencies';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
 
-export function intendedHtmlFiles(variantsDir: string, round: number): string[] {
+// Round 1 stages the recorded selection when the workspace carries one
+// (variantsDir-relative path of the selected artifact, which need not match
+// variant-* and may live in a nested snapshot dir); otherwise every declared
+// planned artifact, including missing outputs. Loop rounds stage final.html.
+export function intendedHtmlFiles(variantsDir: string, round: number, statePath?: string): string[] {
   if (round === 1) {
-    return listVariantFiles(variantsDir).filter((name) => name.startsWith('variant-'));
+    const { artifacts } = readActiveSet({ variantsDir, statePath });
+    return artifacts.map((artifact) => artifact.path);
   }
   return existsSync(join(variantsDir, 'final.html')) ? ['final.html'] : [];
 }
@@ -75,7 +81,7 @@ function parseArgs(argv: string[]): Record<string, string> {
   return args;
 }
 
-const USAGE = 'Usage: bun stage-publish-set.ts --variants-dir <dir> --round <n> --out <deliverable_dir>/_lens-publish/round-NNN/';
+const USAGE = 'Usage: bun stage-publish-set.ts --variants-dir <dir> --round <n> --out <deliverable_dir>/_lens-publish/round-NNN/ [--state <state.md>]';
 
 if (import.meta.main) {
   let args: Record<string, string>;
@@ -94,7 +100,7 @@ if (import.meta.main) {
     console.error(USAGE);
     process.exit(2);
   }
-  const htmlFiles = intendedHtmlFiles(variantsDir, round);
+  const htmlFiles = intendedHtmlFiles(variantsDir, round, args.state);
   if (htmlFiles.length === 0) {
     console.error(round === 1 ? `No variant-*.html files found in ${variantsDir}` : `final.html not found in ${variantsDir}`);
     process.exit(1);
@@ -106,11 +112,16 @@ if (import.meta.main) {
   const staged = new Set<string>(['index.html', ...htmlFiles]);
   const skipped: string[] = [];
   for (const file of ['index.html', ...htmlFiles]) {
-    const refs = localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), variantsDir, variantsDir);
+    const refs = file === 'index.html'
+      ? localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), variantsDir, variantsDir)
+      : { staged: mockupDependencyFiles(join(variantsDir, file), variantsDir).filter((path) => path !== join(variantsDir, file)).map((path) => relative(variantsDir, path)), skipped: [] };
     // The gallery's HTML refs are variant links already covered by intent;
     // only its non-HTML assets (e.g. a presentation logo) are staged.
     const stagedRefs = file === 'index.html' ? refs.staged.filter((rel) => !rel.toLowerCase().endsWith('.html')) : refs.staged;
-    for (const rel of stagedRefs) staged.add(rel);
+    for (const rel of stagedRefs) {
+      if (isNeverStaged(rel)) skipped.push(rel);
+      else staged.add(rel);
+    }
     skipped.push(...refs.skipped);
   }
   mkdirSync(dirname(out), { recursive: true });

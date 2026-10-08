@@ -1,5 +1,6 @@
 import { test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runCoverage } from './lib/coverage-core';
@@ -28,6 +29,9 @@ interface ExpectedFixture {
   expected_sentences?: ExpectedSentence[];
   expected_corpus_occurrences?: ExpectedCorpusOccurrence[];
   invented_count?: number;
+  checked_files?: string[];
+  halt_contains?: string;
+  selection?: { file: string };
   producer_inputs?: Record<string, unknown>;
 }
 
@@ -47,18 +51,53 @@ function fixtureDirectories(root: string): string[] {
   });
 }
 
-function writeHandoffs(path: string, expected: ExpectedFixture): { producerHandoffPath: string; testVerifyHandoffPath: string; producerLogPath: string; logPath: string } {
+function writeHandoffs(path: string, expected: ExpectedFixture): { producerHandoffPath: string; testVerifyHandoffPath: string; producerLogPath: string; logPath: string; seededAssignments: boolean } {
   const producerHandoffPath = join(path, '.tmp', 'producer-handoff.json');
   const testVerifyHandoffPath = join(path, '.tmp', 'test-verify-handoff.json');
   const producerLogPath = join(path, '.tmp', 'producer.log');
   const logPath = join(path, '.tmp', 'coverage-report.json');
   rmSync(join(path, '.tmp'), { force: true, recursive: true });
   mkdirSync(dirname(producerHandoffPath), { recursive: true });
+
+  const mockupsDir = join(path, 'mockups');
+  const assignmentsPath = join(mockupsDir, '_variant-assignments.yaml');
+  let seededAssignments = false;
+  if (expected.mode === 'variant-fan-out' && !existsSync(assignmentsPath)) {
+    const variants = readdirSync(mockupsDir)
+      .filter((file) => file.endsWith('.html'))
+      .sort()
+      .map((file) => '  - id: ' + (file.match(/^variant-\d+/)?.[0] ?? file.replace(/\.html$/, '')) + '\n    path: ' + file);
+    writeFileSync(assignmentsPath, 'variants:\n' + variants.join('\n') + '\n');
+    seededAssignments = true;
+  }
+
+  const extraInputs: Record<string, unknown> = {};
+  if (expected.selection !== undefined) {
+    const statePath = join(path, '.tmp', 'state.md');
+    const selectedAbs = join(mockupsDir, expected.selection.file);
+    const hash = existsSync(selectedAbs)
+      ? createHash('sha256').update(readFileSync(selectedAbs)).digest('hex')
+      : 'missing-hash';
+    writeFileSync(statePath, [
+      '---',
+      'selected_artifact_path: ' + expected.selection.file,
+      'selected_artifact_hash: ' + hash,
+      'selection_log:',
+      '  - words: "fixture pick"',
+      '    date: "2026-10-07"',
+      '    source: batch',
+      '---',
+      '',
+    ].join('\n'));
+    extraInputs.state_path = statePath;
+  }
+
   writeFileSync(producerHandoffPath, JSON.stringify({
     subroutines: expected.mode === 'per-page-mockup' ? ['prep/page-planner'] : ['prep/variant-planner'],
     inputs: {
       content_path: join(path, 'content'),
       output_path: join(path, 'mockups'),
+      ...extraInputs,
       ...(expected.producer_inputs ?? {}),
     },
     outputs: {
@@ -74,12 +113,12 @@ function writeHandoffs(path: string, expected: ExpectedFixture): { producerHando
       log_path: logPath,
     },
   }, null, 2));
-  return { producerHandoffPath, testVerifyHandoffPath, producerLogPath, logPath };
+  return { producerHandoffPath, testVerifyHandoffPath, producerLogPath, logPath, seededAssignments };
 }
 
 function assertFixture(path: string): void {
   const expected = readExpected(path);
-  const { testVerifyHandoffPath, producerLogPath, logPath } = writeHandoffs(path, expected);
+  const { testVerifyHandoffPath, producerLogPath, logPath, seededAssignments } = writeHandoffs(path, expected);
   const reportPath = join(path, 'mockups', '_coverage-report.json');
   try {
     const report = runCoverage(testVerifyHandoffPath);
@@ -102,6 +141,12 @@ function assertFixture(path: string): void {
     if (expected.invented_count !== undefined && actualInvented !== expected.invented_count) {
       failures.push(`invented count ${actualInvented} != expected ${expected.invented_count}`);
     }
+    if (expected.checked_files !== undefined) {
+      const actualChecked = report.checked_files.map((file) => file.replace(/\\/g, '/').split('/').pop()).sort();
+      if (JSON.stringify(actualChecked) !== JSON.stringify([...expected.checked_files].sort())) {
+        failures.push(`checked_files [${actualChecked.join(', ')}] != expected [${expected.checked_files.join(', ')}]`);
+      }
+    }
     if (!existsSync(reportPath)) failures.push(`missing report file ${reportPath}`);
     if (existsSync(producerLogPath)) failures.push(`producer log_path ${producerLogPath} must not be written`);
     if (existsSync(logPath)) failures.push(`log_path ${logPath} must not be written`);
@@ -111,6 +156,9 @@ function assertFixture(path: string): void {
       if (expected.status !== 'halt' || expected.halt_code !== error.code) {
         throw new Error(`halt ${error.code} (${error.message}) != expected ${expected.status}${expected.halt_code === undefined ? '' : `/${expected.halt_code}`}`);
       }
+      if (expected.halt_contains !== undefined && !error.message.includes(expected.halt_contains)) {
+        throw new Error(`halt message "${error.message}" missing "${expected.halt_contains}"`);
+      }
       if (existsSync(producerLogPath)) throw new Error(`producer log_path ${producerLogPath} must not be written`);
       if (existsSync(logPath)) throw new Error(`log_path ${logPath} must not be written`);
       return;
@@ -119,6 +167,7 @@ function assertFixture(path: string): void {
   } finally {
     rmSync(join(path, '.tmp'), { force: true, recursive: true });
     rmSync(reportPath, { force: true });
+    if (seededAssignments) rmSync(join(path, 'mockups', '_variant-assignments.yaml'), { force: true });
   }
 }
 
@@ -165,7 +214,7 @@ for (const path of fixtureDirectories(fixtureRoot)) {
 
 test('cli prints one-line coverage summary and writes report under deliverable dir', () => {
   const path = join(fixtureRoot, 'known-pass', 'basic');
-  const { testVerifyHandoffPath } = writeHandoffs(path, readExpected(path));
+  const { testVerifyHandoffPath, seededAssignments } = writeHandoffs(path, readExpected(path));
   const reportPath = join(path, 'mockups', '_coverage-report.json');
   try {
     const result = spawnSync('bun', [runnerPath, '--handoff', testVerifyHandoffPath], { encoding: 'utf8' });
@@ -179,5 +228,6 @@ test('cli prints one-line coverage summary and writes report under deliverable d
   } finally {
     rmSync(join(path, '.tmp'), { force: true, recursive: true });
     rmSync(reportPath, { force: true });
+    if (seededAssignments) rmSync(join(path, 'mockups', '_variant-assignments.yaml'), { force: true });
   }
 });

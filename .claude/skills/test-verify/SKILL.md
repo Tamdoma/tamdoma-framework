@@ -45,6 +45,12 @@ inputs:
     - key: wrangler_config_path
       type: path
       description: "Optional Wrangler static-assets config when deployment prep already exists."
+    - key: assignments_path
+      type: path
+      description: "Variant assignments file declaring the planned mockup set; defaults to the walk's _variant-assignments.yaml (mockup-content route)."
+    - key: state_path
+      type: path
+      description: "Workspace runtime state.md carrying the mockup selection record; defaults to the active workspace state (mockup-content route)."
 libraries:
   required:
     - path: ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md

@@ -50,7 +50,7 @@ bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir
 
 When the handoff carries `gallery_presentation`, serialize it to `<deliverable_dir>/_lens-review/gallery-presentation.json` before generator dispatch. This is a loose working input beside `session.json` and `review-link.latest.json`, overwritten on each publish, not a durable `round-NNN/` artifact. It must stay outside `<publish_dir>` so Step 3 cannot upload or prune it.
 
-The generator is fixture-tested and deterministic: it links every variant HTML file with relative hrefs sorted by filename, carries the resolved round number in the review hub, and emits zero artifact injection signatures (no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference). The Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Use `gallery_presentation.preview: "static"` when iframe previews cannot be served in the review environment. Never hand-edit the generated index.
+The generator is fixture-tested and deterministic: it links the declared active set with relative hrefs in plan order, carries the resolved round number in the review hub, and emits zero artifact injection signatures (no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference). The Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Use `gallery_presentation.preview: "static"` when iframe previews cannot be served in the review environment. Never hand-edit the generated index.
 
 ### Step 2.5: Stage The Publish Set
 
@@ -58,12 +58,12 @@ The generator is fixture-tested and deterministic: it links every variant HTML f
 bun .claude/skills/dev-lens-connector/scripts/stage-publish-set.ts --variants-dir "<variants_dir>" --round "<round>" --out "<deliverable_dir>/_lens-publish/round-NNN/"
 ```
 
-The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the audited `variant-*.html`; loop rounds: `final.html`), and only the local assets that HTML references. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
+The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the audited `variant-*.html`; loop rounds: `final.html`), and only the local assets that HTML references. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full declared plan otherwise, including missing planned outputs and excluding stray HTML. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
 
 ### Step 2.6: Check Review Evidence
 
 ```bash
-bun .claude/skills/dev-lens-connector/scripts/check-review-evidence.ts --publish-dir "<deliverable_dir>/_lens-publish/round-NNN/" --summary "<variants_dir>/_variant-review/summary.json" --round "<round>"
+bun .claude/skills/dev-lens-connector/scripts/check-review-evidence.ts --variants-dir "<variants_dir>" --publish-dir "<deliverable_dir>/_lens-publish/round-NNN/" --summary "<variants_dir>/_variant-review/summary.json" --round "<round>"
 ```
 
 Runs before anything uploads. Round 1 requires a present summary with `accepted: true` and every staged file's SHA-256 equal to the summary `files[]`; a missing summary ends `HALT: REVIEW_EVIDENCE_MISSING`, a mismatch or unaccepted summary ends `HALT: REVIEW_EVIDENCE_STALE`, and a staged set with no variant HTML fails. Loop rounds require a staged `final.html` and record `review: none (refine round)`. Keep the printed hash list for Step 6.

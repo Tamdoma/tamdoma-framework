@@ -68,6 +68,12 @@ inputs:
     - key: landing
       type: boolean
       description: "True for landing jobs; planner writes meta.landing and the landing data block."
+    - key: assignments_path
+      type: path
+      description: "Path to _variant-assignments.yaml declaring the planned active set; defaults to the walk's unit-specs location."
+    - key: state_path
+      type: path
+      description: "Workspace runtime state.md carrying the mockup selection record; defaults to the active workspace state."
   one_of:
     - mode: at_most_one
       keys: [reference_site_path, reference_url]
@@ -127,8 +133,8 @@ unique_inputs:
   - brief_path
   - section_ids
 parallel_notes: |
-  The planner writes 3 briefs; each brief drives one independent variant HTML file.
-  One worker per variant; all 3 variants build concurrently after tokens are loaded.
+  The planner writes N briefs (the operator's ask, default 3); each brief drives one independent variant HTML file.
+  One worker per variant; all N variants build concurrently after tokens are loaded.
 routes:
   default:
     - phases/whole-skill-page-mockups
@@ -174,7 +180,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `phases/whole-skill-mockup-refine` | Executes the full annotation-driven refine path when Direct Mode selects the refine flow. | Mockup refine when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. | yes | chosen_variant_path, annotations_path, content_path, output_path, design_system_path | `final.html`, `_applied-annotations.json`, execution log |
 | `phases/whole-skill-page-mockups` | Executes the full page mockup composition path when Direct Mode selects the page flow. | Page mockups composition when `chosen_variant_path` and `composition_maps_path` are both present. | yes | chosen_variant_path, composition_maps_path, component_library_path, content_path, output_path, design_system_path, pages | page HTML files, notes, execution log |
 | `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes | master_handoff_path, composition_maps_path | `_page-assignments.yaml`, execution log |
-| `prep/variant-planner` | Loads handoff, tokens, and client direction, then writes 3 variant briefs and assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
+| `prep/variant-planner` | Loads handoff, tokens, and client direction, then writes N variant briefs and assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing mockup artifact edits. | A bounded mockup HTML or notes change is requested without rerunning planners or assemblers. | yes | mockup_path | affected_files |
 | `validation/visual-validation` | Runs browser-based validation of mockup outputs. | Visual QA is requested for generated mockups. | yes | mockup_path | validation notes |
 
@@ -200,7 +206,7 @@ execution_log_entry:
 | rule | invariant | executable owner |
 |---|---|---|
 | Bold aesthetic direction | Commit to a clear conceptual direction and execute it with precision. | `libraries/aesthetic-doctrine.md`, `build/variant-builder` |
-| Brief ownership | Read `client_direction`, research the industry frame, and write 3 briefs that each own one variant's direction and section order. | `prep/variant-planner` |
+| Brief ownership | Read `client_direction`, research the industry frame, and write N briefs that each own one variant's direction and section order. | `prep/variant-planner` |
 | All-token injection | Inject all tokens from `tokens.yaml`, not only colors. | `build/variant-builder`, `build/page-builder` |
 | Content completeness | Use real content verbatim and pass paragraph census before completion. | `test-verify/verify/mockup-content-coverage` |
 | Photo path containment | Compute photo paths relative to output files and verify they resolve under `media_path`. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |

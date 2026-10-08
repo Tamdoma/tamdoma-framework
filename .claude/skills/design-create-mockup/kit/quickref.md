@@ -29,7 +29,7 @@ Generates 3 diverse homepage variant mockups for client choice.
 ## Output
 ```
 [output_path]/
-├── variant-01-[style].html ... variant-03-[style].html
+├── variant-01-[style].html ... variant-N-[style].html
 ├── _variant-notes.md        # Comparison table
 └── _mockup-notes.md         # Design source, trends, deployment
 ```
@@ -38,11 +38,11 @@ Generates 3 diverse homepage variant mockups for client choice.
 1. **Load Tokens** — Read ALL tokens from design_system_path, extract business_type
 2. **Industry Frame** — WebSearch what visitors of this industry expect; record frame + sources
 3. **Write Briefs** — One design brief per variant inside the industry frame
-4. **Build Variants** — 3 diverse homepage HTMLs, each built from its own brief
+4. **Build Variants** — N diverse homepage HTMLs, each built from its own brief
 5. **Document** — Variant notes + mockup notes
 
 ## Variant Briefs
-- The planner writes 3 briefs, one per variant, inside the researched industry frame
+- The planner writes N briefs (the operator's ask, default 3), one per variant, inside the researched industry frame
 - Each brief commits to a different section order, type, colour, imagery and motion
 - Every brief keeps the hard requirements and reads the softer client direction its own way
 
