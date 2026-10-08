@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Harbor &amp; Pine — Plan Pricing</title>
+<style>
+  body { margin: 0; font-family: Georgia, serif; color: #1a1a1a; background: #fff; line-height: 1.5; }
+  header { padding: 16px; border-bottom: 1px solid #ddd; }
+  nav a { margin-right: 12px; color: #1a5c2a; }
+  section { padding: 24px 16px; max-width: 640px; }
+  #hero { min-height: 60vh; background: #f4f8f2; }
+  #hero h1 { font-size: 2rem; margin: 0 0 12px; }
+  .tall { min-height: 900px; background: #fafafa; }
+  #pricing button { padding: 10px 18px; }
+  #pricing-wrap { display: none; margin-top: 12px; border: 1px solid #ddd; padding: 12px; }
+  #pricing-table { width: 100%; border-collapse: collapse; }
+  #pricing-table th, #pricing-table td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  footer { padding: 24px 16px; background: #1a1a1a; color: #fff; }
+</style></head>
+<body>
+  <header><nav><a href="#hero">Home</a><a href="#plans">Plans</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></nav></header>
+  <section data-section="hero" id="hero">
+    <h1>Simple pricing, no surprises</h1>
+    <p>One crew, one contract, and a written warranty. Pick the care plan that fits your yard; every plan includes the annual soil check.</p>
+  </section>
+  <section class="tall" data-section="plans" id="plans">
+    <h2>Care plans</h2>
+    <p><strong>Seasonal:</strong> four visits a year — spring wake-up, summer shaping, fall cleanup, winter protection.</p>
+    <p><strong>Monthly:</strong> eleven visits with edging, weeding, and mulch touch-ups included.</p>
+    <p><strong>Full care:</strong> weekly visits in season plus priority storm response and free replanting warranty.</p>
+    <p>All plans pause in December and January at no charge. Cancel any plan with one email; unused months are refunded.</p>
+  </section>
+  <section data-section="pricing" id="pricing">
+    <h2>Compare plans</h2>
+    <p>Tap below to open the full comparison table with per-visit pricing.</p>
+    <button id="pricing-btn" type="button">Show comparison table</button>
+    <div id="pricing-wrap">
+      <table id="pricing-table">
+        <tr><th>Plan</th><th>Visits</th><th>Per visit</th></tr>
+        <tr><td>Seasonal</td><td>4</td><td>$180</td></tr>
+        <tr><td>Monthly</td><td>11</td><td>$140</td></tr>
+        <tr><td>Full care</td><td>weekly</td><td>$95</td></tr>
+      </table>
+    </div>
+  </section>
+  <footer data-section="contact" id="contact">
+    <h2>Contact</h2>
+    <p>Harbor &amp; Pine Gardens · (555) 014-2200 · hello@harborandpine.example</p>
+  </footer>
+</body></html>

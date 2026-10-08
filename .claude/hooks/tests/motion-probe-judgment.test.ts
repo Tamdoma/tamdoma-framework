@@ -4,13 +4,19 @@
  * Replays the committed recordings of two real 'claude -p' judgment sessions:
  * .claude/hooks/tests/fixtures/motion-probe-judgment/recordings/{acceptable,
  * unacceptable}/. In each, a Sonnet 5.5 forked child ran the positional skill
- * proof-motion-judge on one motion-probe-v1 record and wrote verdict.json.
- * Asserts the verdict values, recording metadata (model, source revision,
- * argv = capture command), a non-empty assistant transcript, and the child
- * tier pin (claude-sonnet-5-5 / medium) via checkChildTier.
- * Pure replay: no network, no claude spawn.
+ * proof-motion-judge over one real fixture page: the child runs the product
+ * probe, binds the generated motion-probe-v1 record to the page bytes, and
+ * judges it under the shipped rendered-variant-review instructions, then
+ * wrote verdict.json. Asserts the verdict values, recording metadata (model,
+ * source revision, argv = capture command), a non-empty assistant transcript,
+ * the child tier pin (claude-sonnet-5-5 / medium) via checkChildTier, and
+ * page-to-probe-to-verdict provenance: the committed page bytes hash to the
+ * committed map's artifact sha, the child-generated probe record binds that
+ * same artifact, and the transcript shows the shipped review instructions
+ * read and the product probe run. Pure replay: no network, no claude spawn.
  */
 
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, test } from 'bun:test';
@@ -37,10 +43,10 @@ interface SessionJson {
   }[];
 }
 
-interface Case { name: 'acceptable' | 'unacceptable'; verdict: 'acceptable' | 'unacceptable' }
+interface Case { name: 'acceptable' | 'unacceptable'; verdict: 'acceptable' | 'unacceptable'; page: string; map: string }
 const CASES: Case[] = [
-  { name: 'acceptable', verdict: 'acceptable' },
-  { name: 'unacceptable', verdict: 'unacceptable' },
+  { name: 'acceptable', verdict: 'acceptable', page: 'acceptable.html', map: 'acceptable-map.json' },
+  { name: 'unacceptable', verdict: 'unacceptable', page: 'unacceptable.html', map: 'unacceptable-map.json' },
 ];
 
 function readJson<T>(abs: string): T {
@@ -70,7 +76,7 @@ describe('motion-probe-judgment recordings', () => {
       const session = readJson<SessionJson>(path.join(rec, 'session.json'));
 
       test('carries the expected artifacts and one ' + SKILL_NAME + ' dispatch', () => {
-        for (const name of ['meta.json', 'session.json', 'child-transcript.jsonl', 'handoff.json', 'verdict.json', 'README.md']) {
+        for (const name of ['meta.json', 'session.json', 'child-transcript.jsonl', 'handoff.json', 'verdict.json', 'probe-record.json', 'README.md']) {
           expect(fs.existsSync(path.join(rec, name)), name).toBe(true);
         }
         expect(session.dispatches.length).toBe(1);
@@ -115,14 +121,50 @@ describe('motion-probe-judgment recordings', () => {
         expect(tier.pass, tier.failure ?? '').toBe(true);
       });
 
-      test('prompt record names the judged record and verdict paths', () => {
+      test('prompt record names the judged page, map, record and verdict paths', () => {
         const handoff = readJson<{ skill?: unknown; args?: unknown; expected_verdict?: unknown }>(
           path.join(rec, 'handoff.json'),
         );
         expect(handoff.skill).toBe(SKILL_NAME);
         expect(handoff.expected_verdict).toBe(c.verdict);
+        expect(String(handoff.args)).toContain(c.page);
+        expect(String(handoff.args)).toContain(c.map);
         expect(String(handoff.args)).toContain('record.json');
         expect(String(handoff.args)).toContain('verdict.json');
+      });
+
+      test('committed map binds the committed page bytes', () => {
+        const pageBytes = fs.readFileSync(path.join(FIXTURE, 'pages', c.page));
+        const sha = createHash('sha256').update(pageBytes).digest('hex');
+        const map = readJson<{ schema?: unknown; artifact?: { path?: unknown; sha256?: unknown }; items?: unknown }>(
+          path.join(FIXTURE, 'maps', c.map),
+        );
+        expect(map.schema).toBe('motion-probe-map-v1');
+        expect(map.artifact?.path).toBe(c.page);
+        expect(map.artifact?.sha256).toBe(sha);
+      });
+
+      test('generated probe record binds the same artifact and covers the map', () => {
+        const map = readJson<{ artifact?: { path?: unknown; sha256?: unknown }; items?: Array<{ id?: unknown; unmapped?: unknown }> }>(
+          path.join(FIXTURE, 'maps', c.map),
+        );
+        const record = readJson<{ schema?: unknown; artifact?: { path?: unknown; sha256?: unknown }; items?: Array<{ id?: unknown; status?: unknown }> }>(
+          path.join(rec, 'probe-record.json'),
+        );
+        expect(record.schema).toBe('motion-probe-v1');
+        expect(record.artifact).toEqual(map.artifact);
+        for (const item of map.items ?? []) {
+          if (item.unmapped === true) continue;
+          const recorded = (record.items ?? []).find((r) => r.id === item.id);
+          expect(recorded, 'map item ' + item.id).toBeDefined();
+          expect(['visible', 'not_visible', 'unknown', 'control_no_effect']).toContain(recorded?.status);
+        }
+      });
+
+      test('transcript shows the shipped instructions read and the product probe run', () => {
+        const raw = fs.readFileSync(path.join(rec, 'child-transcript.jsonl'), 'utf8');
+        expect(raw).toContain('rendered-variant-review.md');
+        expect(raw).toContain('kit/scripts/lib/motion-probe.mjs');
       });
     });
   }
