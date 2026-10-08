@@ -5,6 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { itemVisibilityExpr } from '../../kit/scripts/lib/motion-probe.mjs';
 
+// bun test also matches *.spec.ts; the Playwright API cannot register
+// under Bun, so the suite below is skipped there (same boundary pattern
+// as dev-build-astro/test/emdash-kit/e2e.spec.ts).
+const underBun = (globalThis as { Bun?: unknown }).Bun !== undefined;
+
 // Item definitions come from the committed probe maps — the same inputs the
 // blepsis probe stage runs against, so the two never drift apart.
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +66,7 @@ async function reach(page: Page, item: MapItem): Promise<void> {
   }
 }
 
+if (!underBun) {
 test.describe.configure({ mode: 'serial' });
 
 test('reveal: data-animate below the fold becomes visible after scroll', async ({ page, browser }) => {
@@ -129,3 +135,4 @@ test.afterAll(() => {
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
   fs.writeFileSync(OUT_FILE, `${JSON.stringify(observed, null, 2)}\n`);
 });
+}
