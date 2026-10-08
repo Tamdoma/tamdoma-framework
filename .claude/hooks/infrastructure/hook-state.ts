@@ -83,6 +83,7 @@ export {
   openDeclaredOutputWindow,
   closeDeclaredOutputWindow,
   matchDeclaredOutputWindow,
+  matchDeclaredBusinessOutput,
   listDeclaredOutputWindowHandoffPaths,
   bindDispatchAgent,
   claimDispatch,

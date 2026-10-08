@@ -90,6 +90,7 @@ export interface DeclaredOutputWindow {
   handoff_path: string;
   exact_paths: string[];
   directory_roots: string[];
+  business_paths?: string[];
   opened_at: number;
   expires_at: number;
 }

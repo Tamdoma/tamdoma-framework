@@ -33,7 +33,7 @@ import type {
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
-type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots'>;
+type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths'>;
 
 export interface DispatchIdentity {
   session_id: string;
@@ -611,7 +611,10 @@ export function windowCoversPath(window: DeclaredOutputWindow, normalizedPath: s
     );
 }
 
-export function matchDeclaredOutputWindow(normalizedPath: string, now: number = Date.now()): boolean {
+function anyLiveDeclaredOutputWindow(
+  covers: (window: DeclaredOutputWindow) => boolean,
+  now: number
+): boolean {
   const windows = readHookState(true).active_declared_output_windows || {};
   const expiredKeys: string[] = [];
   let matched = false;
@@ -621,7 +624,7 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
       expiredKeys.push(key);
       continue;
     }
-    if (windowCoversPath(window, normalizedPath)) {
+    if (covers(window)) {
       matched = true;
     }
   }
@@ -630,6 +633,14 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
     pruneExpiredDeclaredOutputWindows(expiredKeys, now);
   }
   return matched;
+}
+
+export function matchDeclaredOutputWindow(normalizedPath: string, now: number = Date.now()): boolean {
+  return anyLiveDeclaredOutputWindow((window) => windowCoversPath(window, normalizedPath), now);
+}
+
+export function matchDeclaredBusinessOutput(normalizedPath: string, now: number = Date.now()): boolean {
+  return anyLiveDeclaredOutputWindow((window) => window.business_paths?.includes(normalizedPath) === true, now);
 }
 
 export function listDeclaredOutputWindowHandoffPaths(now: number = Date.now()): string[] {

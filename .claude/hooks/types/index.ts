@@ -239,6 +239,7 @@ export interface ParsedHandoff {
 export interface HandoffOutputs {
   log_path: string;
   deliverable_dir?: string;
+  business_paths?: string[];
 }
 
 // ============================================================================

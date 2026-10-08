@@ -9,6 +9,7 @@ interface DeclaredOutputAuthority {
   handoff_path: string;
   exact_paths: string[];
   directory_roots: string[];
+  business_paths: string[];
 }
 
 function normalizeDirectoryRoot(filePath: string): string {
@@ -29,7 +30,8 @@ export function buildDeclaredOutputAuthority(
   return {
     handoff_path: handoffPath,
     exact_paths: exactPaths,
-    directory_roots: directoryRoots
+    directory_roots: directoryRoots,
+    business_paths: (handoff.outputs.business_paths ?? []).map(normalizePath)
   };
 }
 

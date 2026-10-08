@@ -36,6 +36,9 @@ for (const subtree of [
 
 const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
 const { getCurrentPhaseActor } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { closeDeclaredOutputWindow, openDeclaredOutputWindow } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { classifyDeclaredBusinessPath } = require('../validation/business-write-gate') as typeof import('../validation/business-write-gate');
 
 const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
@@ -94,10 +97,10 @@ function hookEnv(): Record<string, string> {
   return { CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_SPEC_ROOT: SPEC_ROOT };
 }
 
-function runWrite(filePath: string, content: string) {
+function runWrite(filePath: string, content: string, agentId?: string) {
   return runCliHook(
     'index.ts',
-    { tool_name: 'Write', tool_input: { file_path: filePath, content }, cwd: tempRoot },
+    { tool_name: 'Write', tool_input: { file_path: filePath, content }, cwd: tempRoot, ...(agentId === undefined ? {} : { agent_id: agentId }) },
     { cwd: tempRoot, env: hookEnv() }
   );
 }
@@ -194,6 +197,134 @@ test('AC4 project-init populated, overwrite, Edit, and from-client deny', () => 
     'project-init',
     'from-client blank'
   );
+});
+
+const BUSINESS_SKILL = 'test-business-research';
+const BUSINESS_HANDOFF_PATH = '/.spec/orchestrator/handoffs/business-research.json';
+const BUSINESS_LOG_PATH = '/.spec/testing/logs/test-business-research/2026-10-08-research.md';
+const DECLARED_BUSINESS_PATH = '.spec/shared/business/voc/research.md';
+const DECLARED_PRODUCES = [
+  { key: 'voc_research', output_path_pattern: '/.spec/shared/business/voc/research.md' },
+  { key: 'local_facts', output_path_pattern: '/.spec/shared/business/facts/local.md' },
+];
+
+function writeTempFile(rel: string, content: string): void {
+  const abs = path.join(tempRoot, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+}
+
+writeTempFile(
+  '.claude/skills/' + BUSINESS_SKILL + '/SKILL.md',
+  '---\nname: ' + BUSINESS_SKILL + '\nargument-kind: handoff\noutput-type: log\nproduces:\n'
+    + DECLARED_PRODUCES.map((e) => '  - key: ' + e.key + '\n    output_path_pattern: "' + e.output_path_pattern + '"\n    format: markdown\n').join('')
+    + '---\n# Fixture\n'
+);
+
+function dispatchBusinessSkill(): void {
+  writeTempFile(BUSINESS_HANDOFF_PATH.slice(1), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'business-research',
+    mode: 'direct',
+    skill: BUSINESS_SKILL,
+    objective: 'Exercise the declared business output window',
+    inputs: {},
+    verified_inputs: [],
+    outputs: { log_path: BUSINESS_LOG_PATH, business_paths: ['/' + DECLARED_BUSINESS_PATH] },
+    user_confirmation: { proceed: true },
+  }, null, 2) + '\n');
+  const dispatch = runCliHook(
+    'pretool/pretool-skill.ts',
+    { tool_name: 'Skill', tool_input: { skill: BUSINESS_SKILL, args: BUSINESS_HANDOFF_PATH } },
+    { cwd: tempRoot, env: hookEnv() }
+  );
+  expect(dispatch.exitCode, 'business skill dispatch exit ' + dispatch.stderr.slice(0, 400)).toBe(0);
+}
+
+
+function withDeclaredWindow(body: () => void): void {
+  setPhase('local-business-website', 2, 'information-architecture');
+  dispatchBusinessSkill();
+  try {
+    body();
+  } finally {
+    closeDeclaredOutputWindow(normalizeRepoRelative(BUSINESS_HANDOFF_PATH));
+  }
+}
+
+test('declared business output: live window allows the exact declared Write with agent_id', () => {
+  withDeclaredWindow(() => {
+    expectAllow(runWrite('.spec/shared/business/voc/research.md', '# research', 'test-agent-1'), 'declared Write');
+  });
+}, { timeout: 60000 });
+
+test('declared business output: undeclared sibling path, missing agent_id and closed window still refuse', () => {
+  withDeclaredWindow(() => {
+    expectBusinessDeny(
+      runWrite('.spec/shared/business/brand/voice.md', '# hello', 'test-agent-1'),
+      'information-architecture',
+      'undeclared sibling'
+    );
+    expectBusinessDeny(runWrite('.spec/shared/business/voc/research.md', '# research'), 'information-architecture', 'no agent_id');
+  });
+  expectBusinessDeny(
+    runWrite('.spec/shared/business/voc/research.md', '# research', 'test-agent-1'),
+    'information-architecture',
+    'closed window'
+  );
+}, { timeout: 60000 });
+
+test('declared business output: a symlinked parent created after dispatch is refused', () => {
+  const linkTarget = path.join(tempRoot, 'symlink-target');
+  fs.mkdirSync(linkTarget, { recursive: true });
+  withDeclaredWindow(() => {
+    removeBusinessPath('voc');
+    fs.mkdirSync(path.dirname(businessAbs('voc')), { recursive: true });
+    fs.symlinkSync(linkTarget, businessAbs('voc'));
+    try {
+      expectBusinessDeny(runWrite('.spec/shared/business/voc/research.md', '# research', 'test-agent-1'), 'symlink-component', 'symlinked parent');
+    } finally {
+      fs.unlinkSync(businessAbs('voc'));
+    }
+  });
+});
+
+test('declared business output: from-client stays refused even when the window lists it', () => {
+  setPhase('local-business-website', 2, 'information-architecture');
+  const key = 'business-from-client';
+  openDeclaredOutputWindow(key, {
+    handoff_path: '/.spec/orchestrator/handoffs/from-client.json',
+    exact_paths: [],
+    directory_roots: [],
+    business_paths: ['.spec/shared/business/from-client/x.md'],
+  });
+  try {
+    expectBusinessDeny(runWrite('.spec/shared/business/from-client/x.md', '# x', 'test-agent-1'), 'does not allow writes to from-client', 'from-client listed');
+  } finally {
+    closeDeclaredOutputWindow(key);
+  }
+});
+
+test('classifyDeclaredBusinessPath classifies declared, undeclared and invalid paths', () => {
+  const produces = [
+    ...DECLARED_PRODUCES,
+    { key: 'from_client', output_path_pattern: '/.spec/shared/business/from-client/x.md' },
+  ];
+  const table: Array<[string, string]> = [
+    ['/.spec/shared/business/voc/research.md', 'declared'],
+    ['.spec/shared/business/voc/research.md', 'declared'],
+    ['/.spec/shared/business/brand/voice.md', 'undeclared'],
+    ['/.spec/shared/business', 'invalid'],
+    ['/.spec/shared/business/', 'invalid'],
+    ['/.spec/shared/business/voc/', 'invalid'],
+    ['/.spec/shared/business/from-client/x.md', 'invalid'],
+    ['/.spec/shared/business/voc/../brand/voice.md', 'invalid'],
+    ['/.spec/orchestrator/state.md', 'invalid'],
+  ];
+  for (const [rawPath, expected] of table) {
+    expect(classifyDeclaredBusinessPath(rawPath, produces), rawPath).toBe(expected);
+  }
+  expect(classifyDeclaredBusinessPath('/.spec/shared/business/voc/research.md', null), 'null produces').toBe('undeclared');
 });
 
 afterAll(() => {

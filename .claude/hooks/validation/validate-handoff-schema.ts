@@ -14,6 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { getSkillByName, getSkillEffortPin, getSkillInputs } from '../infrastructure/skill-registry';
+import { classifyDeclaredBusinessPath } from './business-write-gate';
 import {
   activeWorkspace,
   repoRelativePath,
@@ -1353,6 +1354,29 @@ function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
     errors.push('Missing outputs.deliverable_dir (required unless the skill output-type is log)');
   }
   validateBatchOutputs(h, errors);
+  validateBusinessPaths(h, errors);
+}
+
+function validateBusinessPaths(h: HandoffObject, errors: string[]): void {
+  const businessPaths: unknown = h.outputs?.business_paths;
+  if (businessPaths === undefined) {
+    return;
+  }
+  if (!Array.isArray(businessPaths)) {
+    errors.push('handoff-business-path-invalid: outputs.business_paths must be an array of file paths');
+    return;
+  }
+  const skill: string = h.skill ?? '';
+  const produces = getSkillByName(skill)?.produces ?? null;
+  businessPaths.forEach((entry: unknown, index: number): void => {
+    const label = `outputs.business_paths[${index}] ${String(entry)}`;
+    const classification = typeof entry === 'string' ? classifyDeclaredBusinessPath(entry, produces) : 'invalid';
+    if (classification === 'invalid') {
+      errors.push(`handoff-business-path-invalid: ${label} is not a file inside /.spec/shared/business/ (from-client, root, directory and symlink paths are refused)`);
+    } else if (classification === 'undeclared') {
+      errors.push(`handoff-business-path-undeclared: ${label} is not in ${skill} produces`);
+    }
+  });
 }
 
 function validateBlueprintModeContext(h: HandoffObject, errors: string[]): void {

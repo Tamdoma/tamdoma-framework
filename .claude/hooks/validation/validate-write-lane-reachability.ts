@@ -1,5 +1,6 @@
 import { getSkillRegistry } from '../infrastructure/skill-registry';
 import type { ProducesEntry, SkillOutputType } from '../types/contracts';
+import { classifyDeclaredBusinessPath, resolveBusinessRealPath } from './business-write-gate';
 import { decideSkillOutputPath } from './validate-orchestrator-work';
 import { decideSpecPath } from './validate-spec-path';
 
@@ -102,6 +103,11 @@ export function checkSkillWriteLanes(
 
 export function evaluateLiveWriteLaneProbe(probe: WriteLaneProbe): WriteLaneDecision {
   if (probe.kind === 'declared-output') {
+    if (resolveBusinessRealPath(probe.path).status !== 'outside-root') {
+      return classifyDeclaredBusinessPath(probe.path, probe.contract.produces) === 'declared'
+        ? { allowed: true }
+        : { allowed: false, reason: 'path-rejected' };
+    }
     if (!probe.path.startsWith('.spec/')) return { allowed: true };
     return decideSpecPath(probe.path, FIXTURE_WORKSPACE).allowed
       ? { allowed: true }
