@@ -103,6 +103,28 @@ function isAncestor(revision: string): boolean {
   return proc.exitCode === 0;
 }
 
+// Tree hash of <commit>:<path>, or null when the commit/path pair does not
+// resolve in this object store.
+function subtreeHash(commit: string, dir: string): string | null {
+  const proc = Bun.spawnSync(['git', '-C', defaultRoot(), 'ls-tree', commit, '--', dir], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (proc.exitCode !== 0) return null;
+  const line = proc.stdout.toString().trim();
+  const match = line.match(/^\d+\s+tree\s+([0-9a-f]{40})\t/);
+  return match ? match[1] : null;
+}
+
+const RECORDED_SKILL_DIR = '.claude/skills/' + SKILL_NAME;
+
+function sourceBindingValid(sourceRevision: string): boolean {
+  if (sourceRevision === liveHead() || isAncestor(sourceRevision)) return true;
+  const recordedTree = subtreeHash(sourceRevision, RECORDED_SKILL_DIR);
+  const headTree = subtreeHash('HEAD', RECORDED_SKILL_DIR);
+  return recordedTree !== null && recordedTree === headTree;
+}
+
 // Receipt paths are receipt-relative (committed fixture) or absolute (live run
 // dir); absolutes pass through unchanged.
 function resolveReceiptPath(receiptDir: string, recorded: string): string {
@@ -266,10 +288,14 @@ function checkOutputArtifacts(receipt: Receipt, receiptDir: string): CheckResult
 }
 
 export function checkShapeInlineTrace(receipt: Receipt, receiptDir: string): CheckResult {
-  // A committed receipt is committed under the revision it was recorded at,
-  // which is always an ancestor of HEAD — never HEAD itself. The pin exists so
-  // a stale receipt recorded on different source cannot masquerade as current.
-  if (receipt.source_revision !== liveHead() && !isAncestor(receipt.source_revision)) {
+  // A committed receipt binds to the skill source it recorded, not to commit
+  // identity: a merge rebase rewrites every commit SHA on the branch, so a
+  // literal revision/ancestor pin can never survive the required solo merge.
+  // `git ls-tree` at the recorded commit and at HEAD yields identical subtree
+  // hashes whenever the skill source under test is unchanged — which is the
+  // invariant that makes the recording valid evidence. A rebase that actually
+  // changes the skill source produces a different tree hash and still fails.
+  if (!sourceBindingValid(receipt.source_revision)) {
     return fail('revision-mismatch');
   }
 
