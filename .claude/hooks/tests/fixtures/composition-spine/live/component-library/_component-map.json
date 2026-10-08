@@ -1,0 +1,66 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-header-main": {
+      "astroComponent": "chrome/HeaderMain.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "chrome"
+    },
+    "comp-footer-main": {
+      "astroComponent": "chrome/FooterMain.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "chrome"
+    },
+    "comp-breadcrumb": {
+      "astroComponent": "chrome/Breadcrumb.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "chrome"
+    },
+    "comp-hero": {
+      "astroComponent": "sections/SectionHero.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "heroes-banners",
+      "image": true
+    },
+    "comp-section-content": {
+      "astroComponent": "sections/SectionContent.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "content-blocks"
+    },
+    "comp-section-service-intro": {
+      "astroComponent": "sections/SectionServiceIntro.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "content-blocks"
+    },
+    "comp-section-process-steps": {
+      "astroComponent": "sections/SectionProcessSteps.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "content-blocks"
+    },
+    "comp-section-benefits": {
+      "astroComponent": "sections/SectionBenefits.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "content-blocks"
+    },
+    "comp-section-faq": {
+      "astroComponent": "sections/SectionFaq.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "content-blocks"
+    },
+    "comp-block-cta": {
+      "astroComponent": "blocks/BlockCta.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "cta"
+    }
+  }
+}

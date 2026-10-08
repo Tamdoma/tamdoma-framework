@@ -1,0 +1,45 @@
+{
+  "$schema": "handoff-v1",
+  "id": "spine-writer-001",
+  "mode": "blueprint",
+  "skill": "write-content",
+  "route": "prep",
+  "phase": "content-writing-prep",
+  "scope": "prep",
+  "session_run": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "objective": "Run the prep route only: extract-unit-specs, then init-manifest. Publish _batch-assignments.yaml after batch-lane.ts fit passes.",
+  "blueprint": "local-business-website",
+  "inputs": {
+    "output_path": "/.temp/composition-spine-2240839/content/",
+    "ia_path": "/.temp/composition-spine-2240839/ia/ia.md",
+    "wireframes_path": "/.temp/composition-spine-2240839/wireframes",
+    "meta_mapping_path": "/.temp/composition-spine-2240839/meta-mapping.md",
+    "spec_output_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/",
+    "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/",
+    "batch_assignments_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/_batch-assignments.candidate.yaml",
+    "business_data_path": "/.spec/shared/business/",
+    "brand_voice_path": "/.spec/shared/business/brand/voice.md",
+    "business_type": "SAB",
+    "business_scope": "LOCAL",
+    "has_ecommerce": false,
+    "project": "spine"
+  },
+  "verified_inputs": [
+    "output_path",
+    "ia_path",
+    "wireframes_path",
+    "meta_mapping_path",
+    "spec_output_path",
+    "spec_path",
+    "batch_assignments_path",
+    "business_data_path",
+    "brand_voice_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/composition-spine-2240839/content/",
+    "log_path": "/.spec/workspaces/spine/logs/writing/write-content/2026-10-07-spine-writer.md"
+  }
+}

@@ -1,0 +1,6 @@
+units:
+  - unit_id: not-found
+    unit_type: functional-page
+    path: content/404.md
+    route: /404/
+    status: pending

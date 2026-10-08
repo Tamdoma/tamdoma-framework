@@ -19,7 +19,7 @@ batch:
   repairs:
     missing_slots: targeted/missing-slots
   reads:
-    create: [content_files, component_map_path, tokens_path, wireframe_path, mockup_path]
+    create: [content_files, members, component_map_path, tokens_path, wireframe_path, mockup_path]
     review: [path, content_files, component_map_path, tokens_path, wireframe_path]
     repair: [path, spec_path, content_files, component_map_path, tokens_path, wireframe_path]
 ---
@@ -50,7 +50,7 @@ Handoff path: $ARGUMENTS
 
 Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns:
 
-**Turn 1.** Read every path named by the `batch.reads` keys for each unit's mode in one message (one Read call per path, all in parallel). Mode per item: `repair` field present -> repair; `review_only: true` -> review; else create. Read string fields and every entry of list fields, skipping `null`. `path` is read only for review and repair units; for create units it is the future output, not an input.
+**Turn 1.** Read every path named by the `batch.reads` keys for each unit's mode in one message (one Read call per path, all in parallel). Mode per item: `repair` field present -> repair; `review_only: true` -> review; else create. Read string fields and every entry of list fields, skipping `null`. For `members` entries (objects, not paths) read each entry's `source_ref` — the member's writer content file. `path` is read only for review and repair units; for create units it is the future output, not an input.
 
 **Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
 

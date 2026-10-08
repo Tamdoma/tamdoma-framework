@@ -1,0 +1,6 @@
+units:
+  - unit_id: claimed-twice
+    unit_type: core-about
+    path: content/claimed-twice.md
+    route: /claimed-twice/
+    status: complete

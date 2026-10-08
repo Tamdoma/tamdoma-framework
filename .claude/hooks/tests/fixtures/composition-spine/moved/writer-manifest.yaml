@@ -1,0 +1,19 @@
+units:
+  - unit_id: plumbing-repair
+    unit_type: service-page
+    path: content/plumbing-repair.md
+    route: /plumbing-repair/
+    status: complete
+    page_type: service
+  - unit_id: drain-cleaning
+    unit_type: service-page
+    path: content/drain-cleaning.md
+    route: /drain-cleaning/
+    status: complete
+    page_type: service
+  - unit_id: water-heaters
+    unit_type: service-page
+    path: content/water-heaters.md
+    route: /water-heaters/
+    status: complete
+    page_type: service

@@ -1,0 +1,85 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pageCount": 5,
+  "bodyBackground": "bg-surface-base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "pages": [
+    "plumbing-repair",
+    "drain-cleaning",
+    "water-heaters",
+    "leak-detection",
+    "sewer-repair"
+  ],
+  "chrome": {
+    "header": "comp-header-main",
+    "footer": "comp-footer-main",
+    "sidebar": null,
+    "breadcrumbs": "comp-breadcrumb"
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "variant": "base",
+        "content_mapping": "hero",
+        "shape": "hero",
+        "rationale": "Wireframe hero: H1 service name, value line, and scheduling line. Base variant because no service photos are assigned in batch mode.",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 2,
+        "component": "comp-section-service-intro",
+        "variant": "base",
+        "content_mapping": "service-intro",
+        "shape": "body-prose",
+        "rationale": "Every member opens with a definition paragraph and 2-3 short prose paragraphs on scope. The dedicated service-intro section fits that shape.",
+        "background": "bg-surface-card",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 3,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "Every member has an H3 lead-in and a 4-step numbered list with bold step titles.",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 4,
+        "component": "comp-section-benefits",
+        "variant": "base",
+        "content_mapping": "benefits",
+        "shape": "list-items",
+        "rationale": "Every member has 4 benefit items, each an H3 title with a short paragraph.",
+        "background": "bg-surface-card",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 5,
+        "component": "comp-block-cta",
+        "variant": "base",
+        "content_mapping": "cta",
+        "shape": "cta",
+        "rationale": "Closing scheduling paragraph with related-service links ends every service page on the CTA.",
+        "background": "bg-surface-elevated",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      }
+    ]
+  }
+}

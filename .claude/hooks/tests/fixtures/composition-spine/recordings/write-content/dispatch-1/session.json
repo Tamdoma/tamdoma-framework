@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"write-batch\" and args \"/.spec/workspaces/spine/orchestrator/handoffs/spine-writing-r1-b1.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "7eb03871-4f40-449e-8628-f2b0af7c05d4",
+  "dispatch": {
+    "session_id": "7eb03871-4f40-449e-8628-f2b0af7c05d4",
+    "skill": "write-batch",
+    "handoff_path": "/.spec/workspaces/spine/orchestrator/handoffs/spine-writing-r1-b1.json",
+    "tool_use_id": "toolu_019vvyDMGWbpjnJTd6SXTBZD",
+    "agent_id": "a9f771e27f2036b2e",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/7eb03871-4f40-449e-8628-f2b0af7c05d4/subagents/agent-a9f771e27f2036b2e.jsonl",
+    "dispatched_at": "2026-10-07T16:25:19.026Z",
+    "stopped_at": "2026-10-07T16:28:51.684Z"
+  },
+  "tier_check": {
+    "pass": true,
+    "failure": null,
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  }
+}

@@ -5,7 +5,7 @@ version: "1.1.0"
 description: |
   Assemble pages from composition maps by reading composition JSON and generating
   Astro page files that import and render the specified components in order.
-  Branches on pageType for different assembly strategies.
+  Branches on the resolved membership class for different assembly strategies.
 inputs:
   required:
     - key: composition_maps_path
@@ -43,7 +43,7 @@ outputs:
 
 ## Purpose
 
-Assemble pages from composition maps by reading composition JSON and generating Astro page files that import and render the specified components in the specified order. Branches on pageType for different assembly strategies.
+Assemble pages from composition maps by reading composition JSON and generating Astro page files that import and render the specified components in the specified order. Branches on the resolved membership class for different assembly strategies.
 
 Parallelizable — one agent per page batch.
 
@@ -126,17 +126,17 @@ unchanged.
 
 > Complete this gate before creating any page files. The file strategy decision is irreversible once files are written.
 
-Choose each page's file — root, dedicated, or dynamic — from its `url` and `pageType`:
+Choose each page's file — root, dedicated, or dynamic — from its `url` and its resolved membership class. Membership comes from `family-membership.ts check` (`--compositions` = `composition_maps_path`, `--writer-manifest` = the writer `manifest.yaml`, `--secondary` = the planner `secondary_pages.pages` unit-ID list): `custom` set → CUSTOM, `families` entry → named template type, `secondary` set → SECONDARY. Writer `page_type`, IA `pageType`, folder names, and data files never decide membership.
 
 | Page | File Strategy | File Path Pattern |
 |------|---------------|-------------------|
 | `url` is `/` (IA TYPE `HOME`) | Dedicated file | `src/pages/index.astro` |
-| `pageType` is `CUSTOM` | Dedicated file per page | `src/pages/<url-path>.astro` |
-| `pageType` is a named template type (`SERVICE`, `LOCATION`, etc.) | Dynamic route | `src/pages/<collection>/[...slug].astro` with `getStaticPaths` |
-| `pageType` is `SECONDARY` | Dedicated file per page | `src/pages/<url-path>.astro` |
+| Resolved `custom` member | Dedicated file per page | `src/pages/<url-path>.astro` |
+| Resolved member of a named template family (`SERVICE`, `LOCATION`, etc.) | Dynamic route | `src/pages/<collection>/[...slug].astro` with `getStaticPaths` |
+| Resolved `secondary` member | Dedicated file per page | `src/pages/<url-path>.astro` |
 
 **Pre-assembly checklist:**
-- [ ] List every page with its url and pageType
+- [ ] List every page with its url and resolved membership class
 - [ ] Map each page to its target file path using the table above
 - [ ] Confirm: no CUSTOM page shares a dynamic route file with any other page
 
@@ -172,9 +172,9 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
    - **Extra section:** if a section exists in the composition but not in the mockup, keep it and log `[FIDELITY] Warning: section [id] in composition but not in mockup (kept)`
 4. The output of this gate is the resolved composition, which becomes the sole render-time authority for HOME, CUSTOM, and named-template pages.
 
-### Branch on pageType
+### Branch on Resolved Membership
 
-Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy — `url` `/` selects the root file, `pageType` the assembly branch — and preserves source markdown boundaries before rendering.
+Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy — `url` `/` selects the root file, the resolved membership class selects the assembly branch — and preserves source markdown boundaries before rendering.
 
 `src/utils/section-content.ts` is the mandated API for all section block access in generated pages and components: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads. `finalize/page-assembly-finalize` installs it from `kit/section-content.ts`; batch workers do not read kit files.
 
@@ -231,9 +231,9 @@ For each template type:
 
 **No residual-key fallback:** Render only sections declared in `contentArea.sections` (plus valid conditional handling). Any additional render-eligible data key not referenced by the resolved composition is an orphan-key violation and must be reported, not auto-rendered.
 
-1. **Read template composition JSON** from `composition_maps_path/templates/[type].json`
-2. **Create a dynamic route** at `src/pages/[collection]/[...slug].astro`
-3. **Use Content Collections** for the data layer (defined in 5.1a)
+1. **Read template composition JSON** from `composition_maps_path/templates/[type].json` — its `pages[]` array is the resolved member list for this family
+2. **Create a dynamic route** at `src/pages/[collection]/[...slug].astro` whose `getStaticPaths` emits exactly the resolved members
+3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route
 4. **Render chrome zones** from template composition's `chrome` object
 5. **Render content area sections** from template composition's `contentArea.sections`:
    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
@@ -305,8 +305,12 @@ import { getCollection } from 'astro:content';
 import ServiceLayout from '../layouts/ServiceLayout.astro';
 // ... component imports from template composition
 
+// Resolved member unit_ids from the template composition's pages[] —
+// folder and data-file scans never add routes.
+const MEMBERS = ['services-plumbing', 'services-electrical', 'services-hvac'];
+
 export async function getStaticPaths() {
-  const services = await getCollection('services');
+  const services = await getCollection('services', ({ slug }) => MEMBERS.includes(slug));
   return services.map(entry => ({
     params: { slug: entry.slug },
     props: { entry },

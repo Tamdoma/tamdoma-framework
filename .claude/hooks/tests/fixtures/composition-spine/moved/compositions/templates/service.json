@@ -1,0 +1,8 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pageCount": 2,
+  "pages": ["drain-cleaning", "water-heaters"],
+  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "contentArea": { "sections": [] }
+}

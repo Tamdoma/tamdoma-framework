@@ -1,0 +1,7 @@
+total_units: 2
+total_batches: 1
+units_per_batch: 8
+batches:
+  - batch_id: 1
+    unit_ids: [about, service]
+    unit_count: 2

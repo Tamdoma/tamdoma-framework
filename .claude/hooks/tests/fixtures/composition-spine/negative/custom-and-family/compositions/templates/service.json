@@ -1,0 +1,7 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pages": ["claimed-twice"],
+  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "contentArea": { "sections": [] }
+}

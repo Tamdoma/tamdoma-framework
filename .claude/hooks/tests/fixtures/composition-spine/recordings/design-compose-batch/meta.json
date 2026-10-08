@@ -1,0 +1,39 @@
+{
+  "case": "design-compose-batch",
+  "kind": "composer",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/record-composition-spine.ts"
+  ],
+  "claude_version": "2.1.292 (Claude Code)",
+  "source_revision": "d5cadd1fe4a48962ccc7b939b6225ed153722fc7",
+  "recorded_at_utc": "2026-10-07T16:39:12.375Z",
+  "launch": {
+    "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skip_permissions": false
+  },
+  "child": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "tier_checks": [
+    {
+      "pass": true,
+      "failure": null,
+      "model": "claude-opus-5-5",
+      "effort": "medium"
+    }
+  ],
+  "expected_evidence": {
+    "template_pages": [
+      "drain-cleaning",
+      "leak-detection",
+      "plumbing-repair",
+      "sewer-repair",
+      "water-heaters"
+    ],
+    "tier_check_pass": true
+  }
+}

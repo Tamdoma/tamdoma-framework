@@ -54,6 +54,35 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 
 ## Process
 
+### Gate 0: Family Assignment Check
+
+Run the shared family-membership resolver before any other gate:
+
+```
+bun .claude/skills/_shared/scripts/family-membership.ts check --compositions <output_path> --writer-manifest <writer manifest.yaml> --secondary <secondary unit ids file>
+```
+
+- `--compositions` is `output_path` (the dir carrying `custom/` and `templates/`)
+- `--writer-manifest` is `manifest.yaml` under `content_path`
+- `--secondary` is a file of one writer `unit_id` per line, built from `ia_pages` rows with `pageType: SECONDARY` (stage it under `output_path` if it does not already exist)
+
+Exit 0 prints `{families, custom, secondary}` on stdout. Exit 1 prints a JSON error list `{error, unit, producer, detail}[]` on stderr — any error is a **HALT** naming the error and routing to its producer:
+
+| Error | Producer |
+|-------|----------|
+| `FAMILY_MEMBER_NO_WRITER_PAGE` | composer |
+| `UNASSIGNED_PAGE` | planner |
+| `UNIT_NO_ARTIFACT_NO_ASSIGNMENT` | writer |
+| `UNIT_NO_ARTIFACT` | writer |
+| `PAGE_IN_TWO_FAMILIES` | composer |
+| `CUSTOM_AND_FAMILY` | composer |
+| `SECONDARY_AND_COMPOSITION` | planner |
+| `DUPLICATE_UNIT_ID` | writer |
+| `DUPLICATE_ROUTE` | writer |
+| `EMPTY_FAMILY` | composer |
+
+The resolver's census is the writer `units[]`. A missing composition never counts as SECONDARY — only the explicit `--secondary` list assigns a page as SECONDARY. Writer units marked `generated:` (404/thank-you/form-error) are excluded from the census and keep their finalize producer; a writer-authored page without `generated` and without a custom/family/secondary assignment fails `UNASSIGNED_PAGE`.
+
 ### Gate 1: Coverage Check
 
 Verify composition coverage against IA:
@@ -297,6 +326,10 @@ Validation report written to `_composition-notes.md` at the output path:
 - All hrefs valid: YES/NO
 - All dropdown/mega-menu groups non-empty: YES/NO
 
+## Family Assignment
+- Assignment check passed: YES/NO
+- Errors: [list if any]
+
 ## Canonical Source Coherence
 - dataSource sections checked: N
 - All canonical projections valid: YES/NO
@@ -324,6 +357,7 @@ Validation report written to `_composition-notes.md` at the output path:
 
 ## Validation
 
+- [ ] Family assignment check run with the resolver CLI; any error halted and routed to its producer
 - [ ] All CUSTOM pages have composition files
 - [ ] All template types have composition files
 - [ ] All component references are valid

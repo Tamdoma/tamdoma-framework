@@ -1,0 +1,55 @@
+{
+  "$schema": "composition-v1",
+  "page": "/about/",
+  "pageType": "CUSTOM",
+  "title": "About Spine Fixture Plumbing",
+  "bodyBackground": "bg-surface-base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "variant": "base",
+      "rationale": "Wireframe hero: H1 page name plus a positioning line. Base variant because no photo is assigned in batch mode.",
+      "content_source": "hero",
+      "shape": "hero",
+      "background": "bg-surface-base",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 2,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Story is company history and standards in prose with one H3 definition subsection, which fits the generic prose section.",
+      "content_source": "story",
+      "shape": "body-prose",
+      "background": "bg-surface-card",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Team is one H3 block per member with role and credentials. The map has no team card component, so the prose section renders the member blocks.",
+      "content_source": "team",
+      "shape": "body-prose",
+      "background": "bg-surface-base",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 4,
+      "component": "comp-block-cta",
+      "variant": "base",
+      "rationale": "Closing paragraph with a scheduling call to action ends the page on the CTA.",
+      "content_source": "cta",
+      "shape": "cta",
+      "background": "bg-surface-elevated",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

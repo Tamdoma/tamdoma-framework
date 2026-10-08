@@ -1,0 +1,18 @@
+{
+  "session_id": "5a1a1f86-3a44-414f-9e95-e496e51bc789",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/5a1a1f86-3a44-414f-9e95-e496e51bc789.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "c86064d0-17ab-4659-9137-028a4c11023f",
+  "permission_mode": "auto",
+  "agent_id": "adf560ec136ce4f59",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/5a1a1f86-3a44-414f-9e95-e496e51bc789/subagents/agent-adf560ec136ce4f59.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/spine/logs/design/design-compose-batch/2026-10-07-spine-compositions-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

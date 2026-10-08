@@ -48,7 +48,18 @@ IF components.length === 0:
 
 ### Step 2: Collect Pages to Assemble
 
-Read the composition maps directory or content manifest to get the list of pages that need assembly. Keep each page's existing `page_id` and `pageType`; page identity is owned here, not by the handoff resolver.
+Run the family-membership resolver before enumerating pages:
+
+```
+bun .claude/skills/_shared/scripts/family-membership.ts check \
+  --compositions <composition_maps_path> \
+  --writer-manifest <writer manifest.yaml> \
+  --secondary <unit-id list file>
+```
+
+Inputs: `--compositions` is `composition_maps_path`; `--writer-manifest` is the writer `manifest.yaml` whose `units[]` array is the census; `--secondary` lists unit IDs from the page-planner plan YAML `secondary_pages.pages`. Exit 0 prints `{families, custom, secondary}`; exit 1 prints named errors routed to their producers — HALT and report, never assemble on a partial assignment. This check reruns on the consumed revision before extraction dispatch so a stale or partial assignment never carries into assembly. Writer `page_type`, IA `pageType`, folder names, and data files never decide membership.
+
+Read the composition maps directory or content manifest to get the list of pages that need assembly, joined to the resolved sets by `unit_id`. Keep each page's existing `page_id` and `pageType` as pass-through attributes; page identity is owned here, not by the handoff resolver.
 
 ### Step 2.1: Attach Page-Assembly Fidelity Sources
 
@@ -167,6 +178,7 @@ Total batches: [N]
 - [ ] `_batch-assignments.candidate.yaml` staged beside and published to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
 - [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml`
+- [ ] `family-membership.ts check` ran before page enumeration (exit 0, or named errors reported to producers); rerun on the consumed revision before extraction dispatch
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row

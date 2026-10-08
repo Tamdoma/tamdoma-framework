@@ -1,0 +1,277 @@
+#!/usr/bin/env bun
+// Family-membership resolver: the one assignment rule every membership reader
+// shares. Approved template compositions' pages[] own family membership; custom
+// compositions (custom/<slug>.json claims unit <slug>) and the explicit
+// secondary list complete the assignment. Writer page_type, IA pageType, folder
+// names and data files never decide membership; the join key is the writer
+// census unit_id.
+//
+// Usage:
+//   family-membership.ts check --compositions <dir> --writer-manifest <file> --secondary <file>
+//
+// check resolves the writer census (manifest units[]) against the compositions
+// dir (custom/*.json + templates/*.json) and the secondary unit list. Every
+// non-generated census unit must land in exactly one of {custom, family,
+// secondary}; units with generated: set are excluded from assignment checks.
+// Prints {families, custom, secondary} as JSON on stdout and exits 0, or
+// prints the AssignmentError[] JSON array sorted by unit then error and
+// exits 1. A census unit with no written artifact (path missing relative to
+// the writer manifest's directory) fails UNIT_NO_ARTIFACT when assigned,
+// or UNIT_NO_ARTIFACT_NO_ASSIGNMENT when unassigned. An existing artifact
+// without an assignment fails UNASSIGNED_PAGE.
+// Exit 2 on usage errors.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import * as yaml from 'js-yaml';
+import { fileExists } from './batch-size-fit';
+
+export type Producer = 'composer' | 'planner' | 'writer';
+
+export interface CustomComposition {
+  slug: string;
+}
+
+export interface TemplateComposition {
+  templateType: string;
+  pages: string[];
+}
+
+export interface WriterUnit {
+  unit_id: string;
+  unit_type: string;
+  path: string | null;
+  route: string | null;
+  status: string | null;
+  page_type?: string;
+  generated?: string;
+}
+
+// dir is the manifest file's directory: unit.path resolves against it.
+export interface WriterManifest {
+  dir: string;
+  units: WriterUnit[];
+}
+
+export interface ResolveInput {
+  compositions: { custom: CustomComposition[]; templates: TemplateComposition[] };
+  writerManifest: WriterManifest;
+  secondaryUnitIds: string[];
+}
+
+export interface AssignmentError {
+  error: string;
+  unit: string;
+  producer: Producer;
+  detail: string;
+}
+
+export type ResolveResult =
+  | { ok: true; families: Record<string, string[]>; custom: string[]; secondary: string[] }
+  | { ok: false; errors: AssignmentError[] };
+
+const err = (error: string, unit: string, producer: Producer, detail: string): AssignmentError =>
+  ({ error, unit, producer, detail });
+
+export const resolveFamilies = (input: ResolveInput): ResolveResult => {
+  const units = input.writerManifest.units;
+  const errors: AssignmentError[] = [];
+
+  const idCount = new Map<string, number>();
+  for (const u of units) idCount.set(u.unit_id, (idCount.get(u.unit_id) ?? 0) + 1);
+  for (const [id, n] of idCount) {
+    if (n > 1) {
+      errors.push(err('DUPLICATE_UNIT_ID', id, 'writer', 'writer manifest carries unit_id ' + id + ' ' + n + ' times'));
+    }
+  }
+
+  const byRoute = new Map<string, string[]>();
+  for (const u of units) {
+    if (u.route === null) continue;
+    byRoute.set(u.route, [...(byRoute.get(u.route) ?? []), u.unit_id]);
+  }
+  for (const [route, ids] of byRoute) {
+    if (ids.length < 2) continue;
+    const sorted = [...ids].sort();
+    for (const id of sorted) {
+      errors.push(err('DUPLICATE_ROUTE', id, 'writer', 'route ' + route + ' is written by ' + sorted.join(' ')));
+    }
+  }
+
+  const customSlugs = new Set<string>(input.compositions.custom.map((c) => c.slug));
+  const census = new Set<string>(units.map((u) => u.unit_id));
+  const secondary = new Set<string>(input.secondaryUnitIds);
+
+  const templates = [...input.compositions.templates].sort((a, b) =>
+    a.templateType.localeCompare(b.templateType));
+  const familyOf = new Map<string, string[]>();
+  for (const t of templates) {
+    for (const p of t.pages) familyOf.set(p, [...(familyOf.get(p) ?? []), t.templateType]);
+    if (t.pages.length === 0) {
+      errors.push(err('EMPTY_FAMILY', t.templateType, 'composer', 'template composition ' + t.templateType + ' has an empty pages[]'));
+      continue;
+    }
+    for (const p of t.pages) {
+      if (!census.has(p)) {
+        errors.push(err('FAMILY_MEMBER_NO_WRITER_PAGE', p, 'composer',
+          'family ' + t.templateType + ' pages[] lists ' + p + ' but no writer census unit carries that unit_id'));
+      }
+    }
+  }
+
+  for (const u of units) {
+    if (u.generated !== undefined) continue;
+    const fams = (familyOf.get(u.unit_id) ?? []).sort();
+    const isCustom = customSlugs.has(u.unit_id);
+    const assigned: boolean = isCustom || fams.length > 0 || secondary.has(u.unit_id);
+    const artifact: boolean = u.path !== null && fileExists(join(input.writerManifest.dir, u.path));
+    if (assigned && !artifact) {
+      errors.push(err('UNIT_NO_ARTIFACT', u.unit_id, 'writer',
+        'assigned unit ' + u.unit_id + ' has no artifact at ' + (u.path ?? '<no path field>')));
+    }
+    if (secondary.has(u.unit_id) && (isCustom || fams.length > 0)) {
+      errors.push(err('SECONDARY_AND_COMPOSITION', u.unit_id, 'planner',
+        'explicit secondary assignment and composition both claim ' + u.unit_id));
+    }
+    if (isCustom && fams.length > 0) {
+      errors.push(err('CUSTOM_AND_FAMILY', u.unit_id, 'composer',
+        fams.length === 1
+          ? 'custom composition and family ' + fams[0] + ' both claim ' + u.unit_id
+          : 'custom composition and families ' + fams.join(' ') + ' both claim ' + u.unit_id));
+      continue;
+    }
+    if (fams.length > 1) {
+      errors.push(err('PAGE_IN_TWO_FAMILIES', u.unit_id, 'composer',
+        u.unit_id + ' appears in pages[] of families ' + fams.join(' ')));
+      continue;
+    }
+    if (isCustom || fams.length === 1 || secondary.has(u.unit_id)) continue;
+    if (artifact) {
+      errors.push(err('UNASSIGNED_PAGE', u.unit_id, 'planner',
+        'written page ' + u.unit_id + ' has no custom composition, family pages[] listing or secondary assignment'));
+    } else {
+      errors.push(err('UNIT_NO_ARTIFACT_NO_ASSIGNMENT', u.unit_id, 'writer',
+        'no artifact at ' + (u.path ?? '<no path field>') + ' and no composition or secondary assignment covers ' + u.unit_id));
+    }
+  }
+
+  if (errors.length > 0) {
+    errors.sort((a, b) => a.unit.localeCompare(b.unit) || a.error.localeCompare(b.error));
+    return { ok: false, errors };
+  }
+
+  // secondary emits only census units with no composition claim, so the three
+  // output sets partition every assigned unit into exactly one bucket.
+  const claimed = new Set<string>([...customSlugs, ...familyOf.keys()]);
+  return {
+    ok: true,
+    families: Object.fromEntries(templates.map((t) => [t.templateType, [...t.pages].sort()])),
+    custom: [...customSlugs].sort(),
+    secondary: [...secondary].filter((id) => census.has(id) && !claimed.has(id)).sort(),
+  };
+};
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const loadJsonDir = (dir: string): { file: string; data: Record<string, unknown> }[] => {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => ({ file: f, data: JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, unknown> }));
+};
+
+// custom/<slug>.json claims unit <slug>; the slug field wins when the file
+// carries one, else the filename basename. templates/<type>.json claims its
+// pages[] under family <type>; templateType (lowercased) wins over basename.
+export const loadCompositions = (dir: string): { custom: CustomComposition[]; templates: TemplateComposition[] } => ({
+  custom: loadJsonDir(join(dir, 'custom')).map(({ file, data }) => ({
+    slug: typeof data.slug === 'string' && data.slug !== '' ? data.slug : basename(file, '.json'),
+  })),
+  templates: loadJsonDir(join(dir, 'templates')).map(({ file, data }) => ({
+    templateType: (typeof data.templateType === 'string' && data.templateType !== ''
+      ? data.templateType
+      : basename(file, '.json')).toLowerCase(),
+    pages: Array.isArray(data.pages) ? data.pages.map((p) => String(p)) : [],
+  })),
+});
+
+export const loadWriterManifest = (file: string): WriterManifest => {
+  const data = yaml.load(readFileSync(file, 'utf8'));
+  const rec = isRecord(data) ? data : {};
+  const rawUnits = Array.isArray(rec.units) ? rec.units : [];
+  const units = rawUnits.map((entry): WriterUnit => {
+    const u = isRecord(entry) ? entry : {};
+    if (typeof u.unit_id !== 'string' || u.unit_id === '') {
+      throw new Error('family-membership: writer manifest unit missing unit_id: ' + JSON.stringify(entry));
+    }
+    return {
+      unit_id: u.unit_id,
+      unit_type: typeof u.unit_type === 'string' ? u.unit_type : '',
+      path: typeof u.path === 'string' && u.path !== '' ? u.path : null,
+      route: typeof u.route === 'string' && u.route !== '' ? u.route : null,
+      status: typeof u.status === 'string' ? u.status : null,
+      page_type: typeof u.page_type === 'string' ? u.page_type : undefined,
+      generated: u.generated === undefined || u.generated === null ? undefined : String(u.generated),
+    };
+  });
+  return { dir: dirname(resolve(file)), units };
+};
+
+export const loadSecondary = (file: string): string[] =>
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'));
+
+const usage = (): void => {
+  process.stderr.write('usage: family-membership.ts check --compositions <dir> --writer-manifest <file> --secondary <file>\n');
+  process.exit(2);
+};
+
+const required = (flags: Map<string, string>, key: string): string => {
+  const v = flags.get(key);
+  if (v === undefined) {
+    usage();
+    throw new Error('unreachable: usage() exits');
+  }
+  return v;
+};
+
+const check = (args: string[]): void => {
+  const flags = new Map<string, string>();
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === undefined || !a.startsWith('--') || i + 1 >= args.length || flags.has(a)) usage();
+    flags.set(a, args[i + 1] as string);
+    i++;
+  }
+  if (flags.size !== 3) usage();
+  const result = resolveFamilies({
+    compositions: loadCompositions(required(flags, '--compositions')),
+    writerManifest: loadWriterManifest(required(flags, '--writer-manifest')),
+    secondaryUnitIds: loadSecondary(required(flags, '--secondary')),
+  });
+  if (result.ok === false) {
+    process.stdout.write(JSON.stringify(result.errors, null, 2) + '\n');
+    process.exit(1);
+  }
+  process.stdout.write(JSON.stringify(
+    { families: result.families, custom: result.custom, secondary: result.secondary },
+    null,
+    2,
+  ) + '\n');
+};
+
+const main = (): void => {
+  const [sub, ...rest] = process.argv.slice(2);
+  try {
+    if (sub === 'check') check(rest);
+    else usage();
+  } catch (e) {
+    process.stderr.write((e instanceof Error ? e.message : String(e)) + '\n');
+    process.exit(1);
+  }
+};
+
+if (import.meta.main) main();

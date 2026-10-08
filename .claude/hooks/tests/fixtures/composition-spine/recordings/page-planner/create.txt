@@ -1,0 +1,1 @@
+/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/spine/orchestrator/handoffs/spine-compositions-r1-b1.json 2

@@ -186,7 +186,18 @@ function validateBackgroundParity(composition) {
   return null;
 }
 
+function validatePagesRequired(composition) {
+  if (composition.$schema !== 'template-composition-v1') return null;
+  if (Array.isArray(composition.pages) && composition.pages.length > 0) return null;
+  return `PAGES_REQUIRED: ${pageLabel(composition)}`;
+}
+
 function validateCompositionRules(fixture) {
+  for (const composition of Object.values(fixture.compositions)) {
+    const halt = validatePagesRequired(composition);
+    if (halt) return halt;
+  }
+
   for (const composition of Object.values(fixture.compositions)) {
     const halt = validateCtaTerminal(composition);
     if (halt) return halt;
@@ -268,6 +279,7 @@ for (const name of [
   'orphan-by-removed-assignment-negative',
   'props-only-empty-negative',
   'props-only-item-field-negative',
+  'pages-required-negative',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }
@@ -277,3 +289,5 @@ if (failures > 0) {
 }
 
 console.log('[PASS] composition rules fixtures verified');
+
+module.exports = { validateCompositionRules };

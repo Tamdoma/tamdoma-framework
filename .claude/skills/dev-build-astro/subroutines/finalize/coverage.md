@@ -56,7 +56,9 @@ When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and
 
 ### Step 4: Verify Content Coverage
 
-After all integrations complete, run the content coverage verification from `phases/content-extraction.md` Step 4 across ALL pages (not per-page):
+Coverage scope is the resolved member set from `family-membership.ts check` — every `custom`, `families`, and `secondary` unit the resolver returned. A data file for a unit outside the resolved set never counts as coverage: a stale file left behind by a member moved to another family does not cover that member.
+
+After all integrations complete, run the content coverage verification from `phases/content-extraction.md` Step 4 across the resolved member set (not per-page):
 
 1. Count section blocks across all source pages
 2. Count keys in all generated data files
@@ -65,7 +67,7 @@ After all integrations complete, run the content coverage verification from `pha
 
 ### Step 4.1: Per-Page-Type Hero Field Gate
 
-For each `pages[]` entry in the manifest with `status: complete`:
+For each `pages[]` entry in the manifest with `status: complete` that belongs to the resolved member set (Step 4):
 
 1. Resolve `page_type` against the "Per-Page-Type Required Hero Fields" table in `kit/contracts.md` §G. If `page_type` is not listed in the table, skip this page — no gate applies.
 2. Locate the page data file by trying these paths in order; `.json` only, first match wins:
@@ -95,6 +97,6 @@ After finalize completes, `src/data/` is fully populated:
 
 ## Validation Checklist
 
-- [ ] Content coverage verified across all pages
+- [ ] Content coverage verified across the resolved member set (`custom` + `families` + `secondary` from `family-membership.ts check`); stale files outside the set count for no one
 - [ ] Per-page-type hero field gate applied to every `status: complete` page (§G table; `HERO_REQUIRED_ABSENT` / `SECTION_FIELD_EMPTY` halts)
 - [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, brand delivery wrote only under `public/offers/<slug>/`, and `src/data/shared/` plus `public/images/` are byte-identical before and after the run

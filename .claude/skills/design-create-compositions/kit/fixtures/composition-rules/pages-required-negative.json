@@ -1,0 +1,42 @@
+{
+  "name": "pages-required-negative",
+  "expectedHalt": "PAGES_REQUIRED",
+  "compositions": {
+    "templates/service.json": {
+      "$schema": "template-composition-v1",
+      "templateType": "SERVICE",
+      "pageCount": 2,
+      "chrome": {
+        "header": "comp-header-main",
+        "footer": "comp-footer-main",
+        "sidebar": null,
+        "breadcrumbs": null
+      },
+      "contentArea": {
+        "sections": [
+          {
+            "order": 1,
+            "component": "comp-hero",
+            "variant": "image",
+            "shape": "hero",
+            "content_mapping": "hero",
+            "background": "bg-surface-base",
+            "conditional": false
+          },
+          {
+            "order": 2,
+            "component": "comp-section-cta",
+            "variant": "base",
+            "shape": "cta",
+            "content_mapping": "cta",
+            "background": "bg-surface-elevated",
+            "conditional": false
+          }
+        ]
+      }
+    }
+  },
+  "writtenSections": {
+    "plumbing": ["hero", "cta"]
+  }
+}

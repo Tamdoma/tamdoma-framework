@@ -96,7 +96,7 @@ Used for named template types — shared structure for all pages of that type.
   "bodyBackground": "bg-surface-base",
   "svgSymbols": [],
   "globalDecorations": [],
-  "pages": ["plumbing", "electrical", "hvac"],
+  "pages": ["plumbing-services", "electrical-services", "hvac-services"],
   "chrome": {
     "header": "comp-header-main",
     "footer": "comp-footer-main",
@@ -169,7 +169,7 @@ Used for named template types — shared structure for all pages of that type.
 - `$schema`: Must be `"template-composition-v1"`
 - `templateType`: Named template type (e.g., `"SERVICE"`, `"LOCATION"`)
 - `pageCount`: Number of pages using this template
-- `pages`: Array of page slugs that use this template composition
+- `pages`: Array of writer `units[].unit_id` values that use this template composition — the authoritative family membership joined on the writer manifest, copied from the planner's `members` list. Entries are writer unit IDs, not arbitrary slugs
 - `chrome`: Chrome zone component assignments
 - `contentArea`: Content area with ordered sections
 

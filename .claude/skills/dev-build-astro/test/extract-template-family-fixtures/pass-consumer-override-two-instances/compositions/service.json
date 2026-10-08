@@ -1,5 +1,6 @@
 {
   "$schema": "template-composition-v1",
+  "pages": ["plumbing"],
   "templateType": "service",
   "contentArea": {
     "sections": [

@@ -1,0 +1,6 @@
+{
+  "$schema": "composition-v1",
+  "slug": "claimed-twice",
+  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "contentArea": { "sections": [] }
+}

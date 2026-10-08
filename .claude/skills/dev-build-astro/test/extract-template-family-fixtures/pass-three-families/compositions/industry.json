@@ -1,6 +1,7 @@
 {
   "$schema": "template-composition-v1",
   "templateType": "industry",
+  "pages": ["restaurants"],
   "contentArea": {
     "sections": [
       { "order": 1, "component": "comp-hero-industry", "shape": "hero", "content_mapping": "hero", "props": { "eyebrow": "Acme Home Services" } },
