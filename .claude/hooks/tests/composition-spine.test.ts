@@ -548,6 +548,36 @@ describe('stage 5: candidate-binding function check', () => {
     expect(checkPage('plumbing')).toEqual([]);
   });
 
+  test('CLI derives shared-source consumers without shared_with metadata', () => {
+    const composition: { contentArea: { sections: Record<string, unknown>[] } } = readJson(
+      path.join(STAGE2, 'output', 'templates', 'service.json'),
+    );
+    const sibling: Record<string, unknown> = structuredClone(composition.contentArea.sections[0]);
+    const siblingBinding: Binding = sibling.binding as Binding;
+    sibling.order = 5;
+    sibling.consumer = 'duplicate-body';
+    siblingBinding.consumer_id = 'duplicate-body';
+    composition.contentArea.sections.push(sibling);
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-shared-source-'));
+    try {
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath,
+        WRITER_DIR,
+        path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
+        IA_PATH,
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(1);
+      expect(result.stdout).toContain('n1-unresolved');
+      expect(result.stdout).toContain('service-body');
+      expect(result.stdout).toContain('duplicate-body');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   test('negative: two bindings sharing a source without unique slices report n1-unresolved', () => {
     const sections = withSection(compositionSections(), 'service-body', (section) => {
       const binding = section.binding as Binding;
