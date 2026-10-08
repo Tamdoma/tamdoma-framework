@@ -40,6 +40,29 @@ export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
 type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths'>;
 
+function normalizeDirectoryRoot(filePath: string): string {
+  return normalizeRepoRelative(filePath).replace(/\/+$/, '');
+}
+
+export function buildDeclaredOutputAuthority(
+  handoffPath: string,
+  handoff: ParsedHandoff
+): DeclaredOutputAuthority {
+  const exactPaths = [handoff.outputs.log_path]
+    .filter((value): value is string => typeof value === 'string')
+    .map(normalizeRepoRelative);
+  const directoryRoots = typeof handoff.outputs.deliverable_dir === 'string'
+    ? [normalizeDirectoryRoot(handoff.outputs.deliverable_dir)]
+    : [];
+
+  return {
+    handoff_path: handoffPath,
+    exact_paths: exactPaths,
+    directory_roots: directoryRoots,
+    business_paths: (handoff.outputs.business_paths ?? []).map(normalizeRepoRelative)
+  };
+}
+
 export interface DispatchIdentity {
   session_id: string;
   tool_use_id?: string;
@@ -545,40 +568,23 @@ export function terminationBlocking(state: HookStateData, retiredPaths: Set<stri
   return names;
 }
 
-export function windowKeysCoveringPath(normalizedPath: string, now: number = Date.now()): string[] {
-  const windows = readHookState(true).active_declared_output_windows || {};
-  const expiredKeys: string[] = [];
-  const keys: string[] = [];
-  for (const [key, window] of Object.entries(windows)) {
-    if (window.expires_at <= now) {
-      expiredKeys.push(key);
-      continue;
-    }
-    if (windowCoversPath(window, normalizedPath)) {
-      keys.push(key);
-    }
-  }
-  if (expiredKeys.length > 0) {
-    pruneExpiredDeclaredOutputWindows(expiredKeys, now);
-  }
-  return keys;
-}
-
 export function terminationBlockForPath(normalizedPath: string, retiredPaths: Set<string>): string | null {
   if (retiredPaths.size === 0) {
     return null;
   }
   const state = readHookState(true);
   const dispatches = state.skill_dispatches ?? {};
-  for (const key of windowKeysCoveringPath(normalizedPath)) {
-    const dispatch = dispatches[key];
-    if (!dispatch || state.termination_records?.[key] !== undefined) {
+  for (const [key, dispatch] of Object.entries(dispatches)) {
+    if (state.termination_records?.[key] !== undefined) {
       continue;
     }
     if (!dispatchWritesRetired(dispatch, retiredPaths)) {
       continue;
     }
-    return `unconfirmed-termination ${key} (task ${dispatch.task_id ?? dispatch.agent_id ?? 'unknown'})`;
+    const handoff = parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
+    if (handoff !== null && windowCoversPath(buildDeclaredOutputAuthority(dispatch.handoff_path, handoff), normalizedPath)) {
+      return `unconfirmed-termination ${key} (task ${dispatch.task_id ?? dispatch.agent_id ?? 'unknown'})`;
+    }
   }
   return null;
 }
@@ -794,7 +800,7 @@ export function pruneExpiredDeclaredOutputWindows(observedKeys: string[], now: n
   });
 }
 
-export function windowCoversPath(window: DeclaredOutputWindow, normalizedPath: string): boolean {
+export function windowCoversPath(window: DeclaredOutputAuthority, normalizedPath: string): boolean {
   return window.exact_paths.includes(normalizedPath)
     || window.directory_roots.some(
       (root) => normalizedPath === root || normalizedPath.startsWith(`${root}/`)
