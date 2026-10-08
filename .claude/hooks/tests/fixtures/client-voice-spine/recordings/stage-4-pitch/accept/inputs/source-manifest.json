@@ -1,0 +1,90 @@
+{
+  "pitch_id": "northgate-hollow-brook",
+  "prospect": "Hollow Brook Physical Therapy",
+  "entries": [
+    {
+      "id": "discovery-notes",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/notes.md",
+      "owner": "prospect",
+      "kind": "discovery-notes"
+    },
+    {
+      "id": "record-brand-voice",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/brand/voice.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-business-competitors",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/business/competitors.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-business-info",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/business/info.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-customers-testimonials",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/customers/testimonials.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-goals-audience",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/goals/audience.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-locations-summit-geo-areas",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/locations/summit/geo-areas.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-locations-summit-info",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/locations/summit/info.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-services-categories",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/services/categories.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-services-pelvic-floor",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/services/pelvic-floor.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-services-post-surgical-rehab",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/services/post-surgical-rehab.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-services-sports-injury",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/services/sports-injury.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-services-vestibular-balance",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/services/vestibular-balance.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    },
+    {
+      "id": "record-team-overview",
+      "path": ".spec/workspaces/pitch/hollow-brook/prospect/business/team/overview.md",
+      "owner": "prospect",
+      "kind": "prospect-record"
+    }
+  ]
+}

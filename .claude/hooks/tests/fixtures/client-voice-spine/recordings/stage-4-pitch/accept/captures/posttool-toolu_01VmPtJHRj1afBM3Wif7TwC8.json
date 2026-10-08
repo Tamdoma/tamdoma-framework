@@ -1,0 +1,25 @@
+{
+  "session_id": "b279696b-a5eb-447d-b565-f8c781f00969",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-accept-sonnet55-high-consumer/b279696b-a5eb-447d-b565-f8c781f00969.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/accept-sonnet55-high/consumer",
+  "prompt_id": "5f456d81-f1a9-4274-ad80-9dab60b58c27",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-pitch-copy",
+    "args": ".temp/client-voice-spine/handoffs/pitch-copy.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-pitch-copy",
+    "status": "forked",
+    "agentId": "ae53765e4558dde76",
+    "result": "DONE\nLog: .temp/client-voice-spine/logs/pitch-copy.md"
+  },
+  "tool_use_id": "toolu_01VmPtJHRj1afBM3Wif7TwC8",
+  "duration_ms": 51717
+}

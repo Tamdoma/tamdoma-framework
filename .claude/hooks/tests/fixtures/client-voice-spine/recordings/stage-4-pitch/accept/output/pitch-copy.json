@@ -1,0 +1,54 @@
+{
+  "pitch_id": "northgate-hollow-brook",
+  "client_slug": "hollow-brook",
+  "genre": "audit",
+  "markdownFields": ["body", "points", "cta"],
+  "proper_noun_allowlist": [
+    { "name": "Northgate Studio", "owner": "agency", "source": ".spec/shared/business/business/info.md" },
+    { "name": "Ellis Grant", "owner": "agency", "source": ".spec/shared/business/business/info.md" },
+    { "name": "Montclair, NJ", "owner": "agency", "source": ".spec/shared/business/business/info.md" },
+    { "name": "Hollow Brook Physical Therapy", "owner": "prospect", "source": "record-business-info" },
+    { "name": "Hollow Brook", "owner": "prospect", "source": "discovery-notes" },
+    { "name": "Google", "owner": "prospect", "source": "discovery-notes" }
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "headline": "Referred patients check three clinics before they call one",
+      "clip_kind": "hook-intro",
+      "body": "About 70% of your new patients come from surgeon referrals. You told us they \"Google us and two other clinics, then call whoever looks most real.\" Your current site was built in 2015. It is not mobile friendly and has no service pages.",
+      "narration": "About 70 percent of your new patients come from surgeon referrals. A referred patient googles Hollow Brook and two other clinics, then calls whoever looks most real. Your site was built in 2015, and it is not mobile friendly."
+    },
+    {
+      "id": "s2",
+      "headline": "Your front desk answers the same question on almost every call",
+      "clip_kind": "talking-points-reveal",
+      "body": "Your front desk hears one question on almost every new-patient call.",
+      "points": [
+        "The question: do I get the same therapist?",
+        "The answer: yes, from evaluation to discharge, for the full hour.",
+        "The gap: your site has one page per therapist and no service pages, so it never says so."
+      ],
+      "narration": "Almost every new-patient call opens with the same question: do I get the same therapist? The answer is yes, but your site does not say so. Your front desk does."
+    },
+    {
+      "id": "s3",
+      "headline": "Who we are",
+      "clip_kind": "talking-points-reveal",
+      "body": "Ellis Grant founded Northgate Studio in 2017. We are a four-person web design and local SEO studio in Montclair, NJ.",
+      "points": [
+        "About 60 local service-business sites built.",
+        "Mostly healthcare and trades."
+      ],
+      "narration": "Ellis Grant founded Northgate Studio in 2017. We have built about sixty local service-business sites, mostly healthcare and trades."
+    },
+    {
+      "id": "s4",
+      "headline": "A rebuild inside the range we discussed",
+      "clip_kind": "cta-outro",
+      "body": "A rebuild that answers those questions fits inside the $12k to $18k range we discussed.",
+      "cta": "Reply and we will book the walkthrough.",
+      "narration": "A rebuild that answers those questions fits inside the 12 to 18 thousand dollar range we discussed. Reply and we will book the walkthrough."
+    }
+  ]
+}
