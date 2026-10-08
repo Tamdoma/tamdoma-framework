@@ -83,7 +83,7 @@ describe('directiveChain', () => {
     expect(directiveChain('font')).toEqual(['font-src', 'default-src']);
     expect(directiveChain('fetch')).toEqual(['connect-src', 'default-src']);
     expect(directiveChain('media')).toEqual(['media-src', 'default-src']);
-    expect(directiveChain('iframe')).toEqual(['frame-src', 'default-src']);
+    expect(directiveChain('iframe')).toEqual(['frame-src', 'child-src', 'default-src']);
     expect(directiveChain('object')).toEqual(['object-src', 'default-src']);
     expect(directiveChain('form')).toEqual(['form-action']);
   });

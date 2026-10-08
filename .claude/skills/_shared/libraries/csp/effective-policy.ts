@@ -53,7 +53,7 @@ const DIRECTIVE_CHAINS: Readonly<Record<EvaluationKind, readonly string[]>> = {
   font: ['font-src', 'default-src'],
   fetch: ['connect-src', 'default-src'],
   media: ['media-src', 'default-src'],
-  iframe: ['frame-src', 'default-src'],
+  iframe: ['frame-src', 'child-src', 'default-src'],
   object: ['object-src', 'default-src'],
   form: ['form-action'],
 };
