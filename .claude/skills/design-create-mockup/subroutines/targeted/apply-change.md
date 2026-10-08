@@ -44,4 +44,3 @@ After a successful edit the caller discharges these obligations before the chang
 - If the edited artifact is a recorded selection's artifact, refresh `selected_artifact_hash` by running `bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<verbatim edit note>"`.
 - Rerun `test-verify/verify/mockup-content-coverage` on touched artifacts.
 - Rerun the rendered-variant review unless the refine-round exemption applies (`check-refine-freshness.ts` reports `review: 'none (refine round)'` for `final.html`).
-
