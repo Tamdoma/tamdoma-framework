@@ -30,10 +30,11 @@ docs and hooks, not the live checkout's.
   source/date/command/revision_hint fields. body is the built index.html
   so the served policy is checked against the page's real requests;
   expected_csp pins the exact CSP on routes that have no collectible page
-  requests (/dyn). The committed content is hand-written, shaped on the
-  cf-worker door proof 2026-10-06 (/ 200 _headers CSP, /index.html 307
-  _headers CSP, /dyn 200 Worker CSP); scripts/live-worker-proof.ts
-  replaces it with the live Worker run capture.
+  requests (/dyn). The committed content is the live Worker run capture
+  of 2026-10-08 (tamdoma-csp-proof-20261008-497b, deleted in the same
+  run): / 200 _headers CSP, /index.html 307 _headers CSP, /dyn 200 with
+  the compiled policy set by the proof Worker. Re-run with
+  scripts/live-worker-proof.ts --deploy (grant G2, wrangler OAuth).
 
 ## Caveats
 
@@ -45,8 +46,9 @@ docs and hooks, not the live checkout's.
   scripts/capture.ts, which rewrites the recording in place.
 - stage-1/ is absent until the capture is run; csp-spine.test.ts skips the
   stage-1 suite while the directory is missing. It is never fabricated.
-- stage-8/capture.json is hand-written, not live evidence; its
-  provenance.source says so. The live run recaptures it in place.
+- stage-8/capture.json is live evidence from scripts/live-worker-proof.ts
+  --deploy 2026-10-08; its provenance.source names the worker and URL.
+  Never hand-patch it — re-run the script to recapture.
 
 ## Recapture
 

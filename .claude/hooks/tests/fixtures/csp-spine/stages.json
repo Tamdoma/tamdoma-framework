@@ -48,7 +48,7 @@
       "n": 8,
       "name": "served-policy check on served response headers",
       "mode": "recording",
-      "provenance": "recordings/stage-8/capture.json replayed through check-effective-policy.ts --served; hand-written door-proof shape until the live Worker run (plan D12) recaptures it"
+      "provenance": "recordings/stage-8/capture.json replayed through check-effective-policy.ts --served; live wrangler capture 2026-10-08 (tamdoma-csp-proof-20261008-497b, deleted in the same run), saved by scripts/live-worker-proof.ts --deploy"
     }
   ]
 }

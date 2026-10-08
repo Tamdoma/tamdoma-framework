@@ -1,16 +1,28 @@
 {
   "provenance": {
-    "source": "hand-written, shaped on cf-worker door proof 2026-10-06 (to be replaced by live Worker run capture)",
-    "date": "2026-10-08",
-    "command": "n/a — hand-written",
-    "revision_hint": "18abe39892abe7e52075325645d91e161c513591"
+    "source": "live wrangler deploy: tamdoma-csp-proof-20261008-497b on https://tamdoma-csp-proof-20261008-497b.withered-silence-050f.workers.dev (grant G2, deleted in the same run)",
+    "date": "2026-10-08T06:51:26.010Z",
+    "command": "bun .claude/hooks/tests/fixtures/csp-spine/scripts/live-worker-proof.ts --deploy",
+    "revision_hint": "4baa36229e242b52cec7d13bb8c0c386cc86cc77",
+    "wrangler": "wrangler@4.148.0"
   },
   "routes": [
     {
       "path": "/",
       "status": 200,
       "headers": {
-        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://c.bing.com https://region1.google-analytics.com https://unpkg.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "date": "Thu, 08 Oct 2026 06:51:19 GMT",
+        "content-type": "text/html",
+        "content-length": "718",
+        "cf-cache-status": "MISS",
+        "cache-control": "public, max-age=0, must-revalidate",
+        "etag": "\"50a93862c9d7dcb323a608ed3c856092\"",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://c.bing.com https://region1.google-analytics.com https://unpkg.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=pzKaVty5IZnweBjjV3NvJNFe3RFs3T4SaXXOY9bTJvk0kyhlPPMu8pX23R1pvKMhHtH1gckbhvaOoSk6VePNDgcVZYb%2F%2F3WCcI0i9Dusr0yLhYLHC2MwLt9SrfyVqsNYLVbpCV4X7enWn8YZ05Dfn%2FaA%2BdhcY0i0%2Bsz9RC41R17k6c6865ODUlQi68w8D2%2FrDqB0sg%3D%3D\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a47337687fb4f68e-OTP",
+        "alt-svc": "h3=\":443\"; ma=86400"
       },
       "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Home | CSP Spine Fixture</title><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap\" rel=\"stylesheet\"><link href=\"https://use.typekit.net/abc1def.css\" rel=\"stylesheet\"></head><body><main><h1>CSP spine fixture</h1><p>Minimal static site for the csp-spine test.</p><iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\" title=\"Fixture provider embed\" width=\"560\" height=\"315\" allowfullscreen></iframe></main></body></html>"
     },
@@ -18,17 +30,33 @@
       "path": "/index.html",
       "status": 307,
       "headers": {
+        "date": "Thu, 08 Oct 2026 06:51:20 GMT",
+        "content-length": "0",
+        "location": "/",
         "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://c.bing.com https://region1.google-analytics.com https://unpkg.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
-        "location": "/"
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=ZTeVlywsQKrRkTPE6CDSKUPDPMZ1YiibcDtvzzPslHW4fJSIXTDdEY%2BydDiBuVC7rRDhGVYvaNWyWenHBsXWjLNKRQ8VVLzxIvCapSceIXo65Oep3VtmBolL1pJdFcbOhAmxPpPRBFc9kMGkG3P%2FH3ruyB%2FZRJ6hUSErHepzVyViscNWmUxA1TA2HZIyhwrZ7JkFog%3D%3D\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a473376a99b797d4-OTP",
+        "alt-svc": "h3=\":443\"; ma=86400"
       }
     },
     {
       "path": "/dyn",
       "status": 200,
       "headers": {
-        "content-security-policy": "default-src 'none'"
+        "date": "Thu, 08 Oct 2026 06:51:20 GMT",
+        "content-type": "text/plain; charset=utf-8",
+        "content-length": "28",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://c.bing.com https://region1.google-analytics.com https://unpkg.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+        "x-proof-marker": "tamdoma-csp-u5-live",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=cmeXdmHClukX3hsQxttc91IQeOIzsbq%2B0mX2tDJZkz5gkN%2Bm49liYmel4k8NDHGpIBC7Zq%2BRVd5YxxFeR6pCOnvGg%2FxqNqAhcflvP9JrwTbqlgVKmMv4usY6vmcwbqu7t72NHC9GrJqVHM3Hc0P3rnUn2FII%2BXLQMVm1nAIMwy9go9vbjj6umIpa%2B2d7KRyjYJ5iFQ%3D%3D\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a473376b7ff5ca28-OTP",
+        "alt-svc": "h3=\":443\"; ma=86400"
       },
-      "expected_csp": "default-src 'none'"
+      "expected_csp": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://c.bing.com https://region1.google-analytics.com https://unpkg.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     }
   ]
 }
