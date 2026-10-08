@@ -47,8 +47,9 @@ for (const mixed of [false, true]) {
       const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root };
       const emit = spawnSync('bun', [join(repo, '.claude/skills/_shared/scripts/gate-repairs.ts'), 'emit', 'run/findings.json', 'run/repairs.json'], { cwd: root, env, encoding: 'utf8' });
       expect(emit.status, emit.stderr).toBe(0);
-      const envelope: { repairs: Finding[] } = JSON.parse(readFileSync(join(root, 'run/repairs.json'), 'utf8')) as { repairs: Finding[] };
-      expect(envelope.repairs).toEqual(findings);
+      const envelope: { repairs: Finding[]; operator_dispositions: Finding[] } = JSON.parse(readFileSync(join(root, 'run/repairs.json'), 'utf8')) as { repairs: Finding[]; operator_dispositions: Finding[] };
+      expect(envelope.repairs).toEqual(mixed ? [recorded.findings[0]] : []);
+      expect(envelope.operator_dispositions).toEqual([operator]);
       const repair = spawnSync('bun', [join(repo, '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair', 'run/repairs.json', 'handoffs', 'disposition', '1', 'objective.txt', '.spec/testing/logs/repair', 'development-render-verify', 'dev-assemble-batch', 'gate.json'], { cwd: root, env, encoding: 'utf8' });
       expect(repair.status, repair.stderr).toBe(0);
       expect(repair.stdout).toContain('OPERATOR_DISPOSITION:site-review:/404.html:status-page:status-page');
