@@ -13,8 +13,7 @@
  * and the scratch consumer plus its ~/.claude.json trust keys are removed.
  *
  * Usage: bun .claude/workflow/scripts/record-satellite-write-stage.ts
- * A failed run exits 1 and leaves .temp/client-voice/satellite-writing-brief/
- * for diagnosis.
+ * A failed run exits 1 after removing its scratch consumer and trust keys.
  */
 
 import * as fs from 'fs';
@@ -104,8 +103,7 @@ const BIND_SEAMS: BatchChunkSeams = {
 };
 
 function fail(message: string): never {
-  console.error('[record-satellite-write-stage] ' + message);
-  process.exit(1);
+  throw new Error('[record-satellite-write-stage] ' + message);
 }
 
 function log(message: string): void {
@@ -294,24 +292,24 @@ function writeRecording(input: {
 function removeTrustKeys(): void {
   const store: string = path.join(os.homedir(), '.claude.json');
   const data: { projects?: Record<string, unknown> } = readJson<{ projects?: Record<string, unknown> }>(store);
-  const kept: [string, unknown][] = Object.entries(data.projects ?? {}).filter(([key]) => !key.startsWith(SCRATCH_ROOT));
+  const kept: [string, unknown][] = Object.entries(data.projects ?? {}).filter(([key]) => key !== SCRATCH_ROOT && !key.startsWith(SCRATCH_ROOT + path.sep));
   writeText(store, JSON.stringify({ ...data, projects: Object.fromEntries(kept) }, null, 2) + '\n');
 }
 
 function cleanup(): void {
   fs.rmSync(SCRATCH_ROOT, { recursive: true, force: true });
-  removeTrustKeys();
-  const remainingKeys: number = Object.keys(readJson<{ projects?: Record<string, unknown> }>(path.join(os.homedir(), '.claude.json')).projects ?? {})
-    .filter((key) => key.includes(SCRATCH_REL)).length;
+  const store: string = path.join(os.homedir(), '.claude.json');
+  if (fs.existsSync(store)) removeTrustKeys();
+  const remainingKeys: number = fs.existsSync(store)
+    ? Object.keys(readJson<{ projects?: Record<string, unknown> }>(store).projects ?? {})
+      .filter((key) => key === SCRATCH_ROOT || key.startsWith(SCRATCH_ROOT + path.sep)).length
+    : 0;
   log('cleanup check: test ! -e ' + SCRATCH_REL + ' -> ' + (fs.existsSync(SCRATCH_ROOT) ? 'FAIL (exists)' : 'ok (absent)'));
   log('cleanup check: ~/.claude.json projects keys under ' + SCRATCH_REL + ' -> ' + remainingKeys);
   if (fs.existsSync(SCRATCH_ROOT) || remainingKeys !== 0) fail('cleanup incomplete');
 }
 
-async function record(): Promise<void> {
-  const startedAt: number = Date.now();
-  if (fs.existsSync(SCRATCH_ROOT)) fail(SCRATCH_REL + ' already exists; remove it and its ~/.claude.json project keys first');
-
+async function recordAttempt(startedAt: number): Promise<void> {
   const consumer: ReplayConsumer = await createReplayConsumer(EVIDENCE_DIR);
   applyConsumerEnv(consumer);
   clearSessionEnv(); // consumer.env carries the launcher's copies; delete after applyConsumerEnv
@@ -361,10 +359,28 @@ async function record(): Promise<void> {
 
   writeRecording({ consumer, paths, sessions, tierChecks, gateHandoffAbs: gate.handoffAbs, repairsAbs, startedAt });
   log('recording written to ' + path.relative(ROOT, RECORDING_ROOT));
+}
+
+async function record(): Promise<void> {
+  const startedAt: number = Date.now();
+  if (fs.existsSync(SCRATCH_ROOT)) fail(SCRATCH_REL + ' already exists; remove it and its ~/.claude.json project keys first');
+  try {
+    await recordAttempt(startedAt);
+  } catch (error) {
+    try {
+      cleanup();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Satellite recording and cleanup failed');
+    }
+    throw error;
+  }
   cleanup();
   log('wall time: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
 }
 
 if (import.meta.main) {
-  record().catch((error: Error) => fail(error.message + '\n' + (error.stack ?? '')));
+  record().catch((error: Error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

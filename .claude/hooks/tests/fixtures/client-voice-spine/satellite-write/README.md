@@ -39,7 +39,7 @@ test ! -e .temp/client-voice/satellite-writing-brief
 jq -r '.projects | keys[]' ~/.claude.json | grep -c '.temp/client-voice/satellite-writing-brief'   # 0
 ```
 
-A failed run exits 1 and leaves the scratch folder for diagnosis. Remove it and its `~/.claude.json` project keys by hand before rerunning.
+A failed attempt exits 1 with its error after removing its scratch folder and trust keys. If cleanup also fails, both errors are reported. A scratch folder present before invocation is refused and preserved.
 
 Re-record after any change to the writer prompt surface (batch SKILL, write-satellite-content docs, quickref, prep script) or to the seed.
 

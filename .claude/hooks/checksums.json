@@ -107,6 +107,7 @@
     "tests/check-shape-inline-trace.test.ts": "8e35205ba02fef85841e3ce36f1e8c49ec3adc7e8134d6ee30257cade3aefc85",
     "tests/check-slot-scratch-run.test.ts": "83120469f0b2dabb994d4efb13b29243baf68456bed2f01e8490fb42b75f7e7b",
     "tests/checksum-utils.test.ts": "4522de69c5439309d8744a89375b647bf8bec7a2dc08742ad4df7dbdb03c9e62",
+    "tests/record-satellite-write-stage.test.ts": "9ed64a4c60e7b41bbf5a8ce18440297691604048faedf0b5fd2c5be730d7cfb3",
     "tests/client-voice-spine.test.ts": "3bfe390f09bc25d1b055ed5a8fc4ce96ac151033790606386fdb3eb53066a156",
     "tests/composition-authority-spine.test.ts": "98bcf18076b324683474d2dea9b7827618caf0859e31092c9a946c27e8b8372a",
     "tests/composition-spine.test.ts": "73b5955b964c33ba2e68aefcb970058998a7128f7e0b0bc2e1f819a1610347fb",
