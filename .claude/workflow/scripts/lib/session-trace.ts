@@ -10,7 +10,9 @@ import * as path from 'path';
 
 const CAPTURE_REL = path.join('.temp', 'hook-capture');
 const SESSION_TIMEOUT_MS = 1_800_000;
-const STOP_WAIT_MS = 120_000;
+// Posttool/subagentstop captures land when the dispatched child settles, which
+// can take the session's full budget; the wait must outlive slow children.
+const STOP_WAIT_MS = 1_800_000;
 
 export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[] }
 
