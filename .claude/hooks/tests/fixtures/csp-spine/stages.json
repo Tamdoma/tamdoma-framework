@@ -1,0 +1,54 @@
+{
+  "pipeline": "csp-chain-spine (8 stages)",
+  "note": "Stages 1-6 are asserted surfaces of this test (csp-contribution-compiler); stages 7-8 are labelled stand-ins owned by csp-effective-policy-check, per the composition-spine convention. Provenance names the artifact or run each stage maps to.",
+  "stages": [
+    {
+      "n": 1,
+      "name": "analytics security hints emit typed contributions (arch-create-analytics-config)",
+      "mode": "recording",
+      "provenance": "recordings/stage-1/ — one real claude -p run (parent claude-sonnet-5-5, child pin from SKILL.md) over inputs/privacy-context.yaml; captured by scripts/capture.ts --stage 1"
+    },
+    {
+      "n": 2,
+      "name": "forms/fonts/embeds contribution collection",
+      "mode": "real",
+      "provenance": "this test: write-policy.ts over inputs/{forms.yaml,font-delivery.json,embeds.json,analytics-config-on.yaml}; analytics-off path is the absent inputs/analytics-config-off.yaml"
+    },
+    {
+      "n": 3,
+      "name": "compilation (compileCsp via write-policy.ts)",
+      "mode": "real",
+      "provenance": "same invocation as stage 2: csp-policy.json header + contributions_sha256 asserted against the compiled surface"
+    },
+    {
+      "n": 4,
+      "name": "fixture astro build materializes public/_headers into dist/_headers",
+      "mode": "real",
+      "provenance": "this test: write-policy.ts into site/ then bun run build in site/; dist/.build-origin.json csp block asserts header + contributions_sha256; staleness case recompiles a changed forms.yaml"
+    },
+    {
+      "n": 5,
+      "name": "deploy-config emission ships built headers (dev-cf-workers-deploy runPrep, dry_run)",
+      "mode": "real",
+      "provenance": "this test: runPrep with project_root = site/ and dist_root = site/dist, then a baseline-only dist (analytics off); public/_headers byte-equal to dist/_headers"
+    },
+    {
+      "n": 6,
+      "name": "worker-generated responses carry the compiled CSP (pattern-emdash-worker.ts)",
+      "mode": "real",
+      "provenance": "this test: kit worker loaded in process with a stub @emdash-cms/cloudflare package and src/emdash/csp-policy.json written by write-policy.ts; fetch(new Request('http://x/old')) asserts the header"
+    },
+    {
+      "n": 7,
+      "name": "effective-policy check on built output",
+      "mode": "stand-in",
+      "provenance": "csp-effective-policy-check leaf: test.todo labelled stand-in in csp-spine.test.ts"
+    },
+    {
+      "n": 8,
+      "name": "served-policy check on served response headers",
+      "mode": "stand-in",
+      "provenance": "csp-effective-policy-check leaf: test.todo labelled stand-in in csp-spine.test.ts"
+    }
+  ]
+}

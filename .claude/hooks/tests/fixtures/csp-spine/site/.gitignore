@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.build-published.json
+csp-policy.json
+public/_headers
+lens-review-worker.mjs
+review-csp-contract.ts
+wrangler.jsonc
+.env

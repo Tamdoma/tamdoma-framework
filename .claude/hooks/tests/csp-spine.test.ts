@@ -1,0 +1,615 @@
+/**
+ * csp-spine test (csp-contribution-compiler brief-5, plan D9-D12)
+ *
+ * End-to-end spine over the CSP contribution chain: analytics security hints
+ * -> collected contributions -> compileCsp -> pre-build _headers/csp-policy
+ * materialization -> deploy-config shipping -> worker-generated responses.
+ *
+ * - stage 1 replays the committed 'claude -p' recording of a real
+ *   arch-create-analytics-config run: exactly one dispatch, child tier pin,
+ *   and a security block of typed csp_contributions only (no Lens/preview
+ *   origins, no csp_hints, no headers key). Absent recording -> test.skip;
+ *   the capture driver lands the recording when A runs it.
+ * - stages 2+3 run the real write-policy.ts CLI over fixtures/csp-spine/inputs
+ *   (analytics on and analytics off) and assert the compiled policy surface.
+ * - stage 4 runs a real 'bun install --frozen-lockfile' (first time only) and
+ *   'bun run build' in the fixture site after writing public/_headers +
+ *   csp-policy.json via write-policy.ts; .build-origin.json must record the
+ *   compiled CSP header and contributions_sha256, and a changed contribution
+ *   must produce a different sha (staleness case).
+ * - stage 5 calls the real runPrep (deploy-core.ts) dry-run with the fixture
+ *   site as project_root and its dist as dist_root: public/_headers ships the
+ *   built _headers byte-equal. A second prep against a baseline-only dist
+ *   (analytics off) still ships headers — the deploy-core.ts:1883 regression.
+ * - stage 6 loads the real pattern-emdash-worker.ts in process against a stub
+ *   @emdash-cms/cloudflare package and asserts a redirect response carries the
+ *   compiled Content-Security-Policy.
+ * - stages 7-8 are labelled stand-ins owned by csp-effective-policy-check.
+ * - red case: a contribution dropped from the shipped headers must fail the
+ *   stage-5 byte-equality check; the test simulates the drift and expects the
+ *   drift check to flag it.
+ *
+ * No network in the test itself: astro build uses the fixture's installed
+ * deps, runPrep runs dry-run in-process. Scratch state lives under .temp/.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { load as loadYaml } from 'js-yaml';
+import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
+import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
+
+// ROOT is .claude (composition-spine convention); REPO is the worktree root.
+const ROOT = path.resolve(import.meta.dir, '..', '..');
+const REPO = path.resolve(ROOT, '..');
+const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'csp-spine');
+const SITE = path.join(FIXTURES, 'site');
+const INPUTS = path.join(FIXTURES, 'inputs');
+const STAGE1 = path.join(FIXTURES, 'recordings', 'stage-1');
+const WRITE_POLICY = path.join(
+  ROOT,
+  'skills',
+  '_shared',
+  'libraries',
+  'csp',
+  'scripts',
+  'write-policy.ts',
+);
+const EMDASH_WORKER_PATTERN = path.join(
+  ROOT,
+  'skills',
+  'dev-build-astro',
+  'kit',
+  'emdash',
+  'pattern-emdash-worker.ts',
+);
+const EMDASH_REDIRECTS = path.join(
+  ROOT,
+  'skills',
+  'dev-build-astro',
+  'kit',
+  'emdash',
+  'worker-redirects.ts',
+);
+
+// Generated artifacts inside the committed fixture site match biome's
+// .claude/**/*.ts include (e.g. .astro/content.d.ts, review-csp-contract.ts),
+// so every run leaves the site clean for `bun run lint`.
+const SITE_GENERATED = [
+  '.astro',
+  'dist',
+  'csp-policy.json',
+  'public/_headers',
+  'lens-review-worker.mjs',
+  'review-csp-contract.ts',
+  'wrangler.jsonc',
+];
+
+afterAll(() => {
+  for (const rel of SITE_GENERATED) {
+    fs.rmSync(path.join(SITE, rel), { recursive: true, force: true });
+  }
+  // public/ holds only the generated _headers; drop the empty dir too.
+  fs.rmdirSync(path.join(SITE, 'public'), { recursive: false });
+});
+
+interface SessionJson {
+  argv: string[];
+  cwd: string;
+  session_id: string;
+  dispatches: {
+    skill: string;
+    handoff_path: string;
+    tool_use_id: string;
+    agent_id: string;
+    child_transcript_path: string;
+    dispatched_at: string;
+    stopped_at: string;
+  }[];
+}
+
+function readJson(abs: string): any {
+  return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
+}
+
+function transcriptEntries(recDir: string): TranscriptEntry[] {
+  return fs.readFileSync(path.join(recDir, 'transcript-child.jsonl'), 'utf8')
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as TranscriptEntry);
+}
+
+function skillPin(skill: string): { model: string; effort: string } {
+  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+}
+
+// ---------------------------------------------------------------------------
+// write-policy driver: runs the real CLI over fixtures/csp-spine/inputs into
+// whichever project root is handed in; outputs land at <project>/public/_headers
+// and <project>/csp-policy.json.
+// ---------------------------------------------------------------------------
+
+interface PolicyRun {
+  status: number;
+  stderr: string;
+  headersText: string;
+  policy: CspPolicyFile;
+  policyBytes: string;
+}
+
+function scratchDir(prefix: string): string {
+  fs.mkdirSync(path.join(REPO, '.temp'), { recursive: true });
+  return fs.mkdtempSync(path.join(REPO, '.temp', prefix));
+}
+
+function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?: string }): PolicyRun {
+  const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
+  const embedDir = scratchDir('csp-spine-embeds-');
+  const embedArgs: string[] = [];
+  embedNotes.forEach((note, index) => {
+    const notePath = path.join(embedDir, 'embed-' + index + '.json');
+    fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
+    embedArgs.push('--embed', notePath);
+  });
+  const args = [
+    WRITE_POLICY,
+    '--project', projectDir,
+    ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
+    '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
+    '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
+    ...embedArgs,
+    '--out-headers', 'public/_headers',
+    '--out-policy', 'csp-policy.json',
+  ];
+  const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
+  const headersPath = path.join(projectDir, 'public', '_headers');
+  const policyPath = path.join(projectDir, 'csp-policy.json');
+  return {
+    status: run.status ?? -1,
+    stderr: run.stderr,
+    headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
+    policy: fs.existsSync(policyPath)
+      ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
+      : { contributions: [], contributions_sha256: '', header: '' },
+    policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
+  };
+}
+
+function cspLine(headersText: string): string {
+  const match = /Content-Security-Policy:\s*(.+)/.exec(headersText);
+  if (match === null) throw new Error('no CSP line in _headers:\n' + headersText);
+  return match[1].trim();
+}
+
+function writeBaselineOnlyDist(distDir: string): void {
+  fs.mkdirSync(distDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(distDir, '_headers'),
+    '/*\n  Content-Security-Policy: ' + BASELINE_HEADER + '\n',
+  );
+}
+
+const BASELINE_HEADER =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+
+const FORBIDDEN_ORIGINS = ['lens.tamdoma.ai', 'pages.dev', 'workers.dev'];
+
+function assertPolicySurface(policy: CspPolicyFile, headersText: string): void {
+  const csp = cspLine(headersText);
+  expect(policy.header).toBe(csp);
+  expect(policy.contributions_sha256).toMatch(/^[0-9a-f]{64}$/);
+  // forms.yaml: formspark action origin + botpoison unpkg grants
+  expect(csp).toContain('form-action https://submit-form.com');
+  expect(csp).toContain('https://unpkg.com');
+  expect(csp).toContain('script-src');
+  expect(csp).toContain('connect-src');
+  // font-delivery: googleapis stylesheet + pinned gstatic + provider-embed kit
+  expect(csp).toContain('https://fonts.googleapis.com');
+  expect(csp).toContain('https://fonts.gstatic.com');
+  expect(csp).toContain('https://use.typekit.net');
+  // embeds.json: youtube iframe
+  expect(csp).toContain('frame-src');
+  expect(csp).toContain('https://www.youtube.com');
+  // baseline directives always ship
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).toContain("base-uri 'self'");
+  // no Lens or preview/staging origin may reach a production policy
+  for (const origin of FORBIDDEN_ORIGINS) {
+    expect(csp).not.toContain(origin);
+    expect(JSON.stringify(policy)).not.toContain(origin);
+  }
+}
+
+function ensureFixtureSiteInstalled(): void {
+  const nodeModules = path.join(SITE, 'node_modules');
+  if (fs.existsSync(nodeModules)) return;
+  // existsSync misses a dangling symlink (mpa-navigation run.js :141-147).
+  try {
+    if (fs.lstatSync(nodeModules).isSymbolicLink()) {
+      fs.rmSync(nodeModules, { force: true });
+    }
+  } catch { /* absent entirely */ }
+  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: SITE, encoding: 'utf8' });
+  expect(install.status, install.stderr).toBe(0);
+}
+
+// Builds the fixture site (writes policy + headers first, then astro build).
+// Shared by stage 4 assertions and stage 5's dist_root.
+function ensureBuiltSite(): void {
+  const policyPath = path.join(SITE, 'csp-policy.json');
+  const headersPath = path.join(SITE, 'dist', '_headers');
+  const policy = fs.existsSync(policyPath)
+    ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
+    : null;
+  if (
+    fs.existsSync(headersPath)
+    && policy !== null
+    && fs.readFileSync(headersPath, 'utf8').includes(policy.header)
+  ) {
+    return;
+  }
+  const run = runWritePolicy(SITE, { analyticsOn: true });
+  expect(run.status, run.stderr).toBe(0);
+  ensureFixtureSiteInstalled();
+  fs.rmSync(path.join(SITE, '.astro'), { recursive: true, force: true });
+  const build = spawnSync('bun', ['run', 'build'], {
+    cwd: SITE,
+    env: { ...process.env, SITE: 'http://localhost' },
+    encoding: 'utf8',
+  });
+  expect(build.status, build.stderr + build.stdout).toBe(0);
+}
+
+// The stage-5 shipped-headers check: prep must land public/_headers holding
+// exactly the built dist_root _headers bytes.
+function expectShippedHeaders(projectRoot: string, distHeaders: string): void {
+  const shipped = fs.readFileSync(path.join(projectRoot, 'public', '_headers'), 'utf8');
+  expect(shipped).toBe(distHeaders);
+}
+
+interface PrepFixture {
+  root: string;
+  projectConfigPath: string;
+  prepHandoffPath: string;
+  logsDir: string;
+}
+
+function prepFixturePaths(name: string): PrepFixture {
+  const root = path.join('.temp', 'csp-spine-tests', name + '-' + process.pid + '-' + Date.now());
+  return {
+    root,
+    projectConfigPath: path.join(root, '.spec', 'workspaces', 'website', 'infrastructure', 'deploy.yaml'),
+    prepHandoffPath: path.join(root, 'prep-handoff.json'),
+    logsDir: path.join(root, 'logs'),
+  };
+}
+
+async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
+  const fixture = prepFixturePaths('prep');
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+  const handoff = {
+    $schema: 'handoff-v1',
+    objective: 'emit Workers deploy config',
+    inputs: {
+      deploy_action: 'prep',
+      project_root: path.relative(REPO, SITE),
+      project_config_path: fixture.projectConfigPath,
+      workspace: 'website',
+      account_label: 'primary',
+      repo_owner: 'tamdoma',
+      repo_name: 'csp-spine-fixture',
+      repo_id: '987654',
+      worker_name: 'csp-spine-fixture',
+      production_branch: 'main',
+      compatibility_date: '2026-06-11',
+      build_command: 'bun run build',
+      output_dir: './dist',
+      repo_subdirectory: '/',
+      workers_dev_url: 'https://csp-spine-fixture.tamdoma.workers.dev/',
+      zone_id: 'zone-1',
+      custom_domains: ['www.example.test', 'example.test'],
+      canonical_host: 'www.example.test',
+      dist_root: distRoot,
+      dry_run: true,
+    },
+    outputs: { log_path: path.join(fixture.logsDir, 'prep.log') },
+  };
+  fs.mkdirSync(path.dirname(fixture.prepHandoffPath), { recursive: true });
+  fs.writeFileSync(fixture.prepHandoffPath, JSON.stringify(handoff, null, 2) + '\n');
+  await runPrep(fixture.prepHandoffPath);
+  return fixture;
+}
+
+// ---------------------------------------------------------------------------
+// Stage table: every spine stage listed once; 1-6 owned here, 7-8 stand-ins.
+// ---------------------------------------------------------------------------
+describe('stage table', () => {
+  const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
+    pipeline: string;
+    stages: { n: number; name: string; mode: string; provenance: string }[];
+  };
+
+  test('lists all 8 stages exactly once', () => {
+    expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  test('owned stages are real or recorded, unowned stages are labelled stand-ins', () => {
+    for (const s of stages.stages) {
+      if (s.n >= 7) {
+        expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
+      } else {
+        expect(['recording', 'real']).toContain(s.mode);
+      }
+      expect(typeof s.name).toBe('string');
+      expect(s.name.length).toBeGreaterThan(0);
+      expect(typeof s.provenance).toBe('string');
+      expect(s.provenance.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 1 (replay): recorded arch-create-analytics-config run. Lands when A
+// runs fixtures/csp-spine/scripts/capture.ts --stage 1; absent -> skipped.
+// ---------------------------------------------------------------------------
+const stage1Present = fs.existsSync(STAGE1);
+const stage1Suite = stage1Present ? describe : describe.skip;
+
+// bun's describe.skip still runs the callback to register tests, so the
+// recording loads lazily inside each test body.
+stage1Suite('stage 1: arch-create-analytics-config recording', () => {
+  const load = (): SessionJson => readJson(path.join(STAGE1, 'session.json')) as SessionJson;
+
+  test('records exactly one arch-create-analytics-config dispatch', () => {
+    const session = load();
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe('arch-create-analytics-config');
+    expect(readJson(path.join(STAGE1, 'handoff.json')).$schema).toBe('handoff-v1');
+  });
+
+  test('child transcript matches the skill model/effort pin', () => {
+    const session = load();
+    const tier = checkChildTier(
+      session.dispatches[0],
+      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE1) },
+      skillPin('arch-create-analytics-config'),
+    );
+    expect(tier.pass).toBe(true);
+  });
+
+  test('recorded analytics-config carries only typed csp contributions', () => {
+    const raw = fs.readFileSync(path.join(STAGE1, 'output', 'analytics-config.yaml'), 'utf8');
+    const doc = loadYaml(raw) as { security?: Record<string, unknown> };
+    const security = doc.security;
+    expect(typeof security).toBe('object');
+    const contributions = security?.csp_contributions;
+    expect(Array.isArray(contributions)).toBe(true);
+    expect((contributions as unknown[]).length).toBeGreaterThan(0);
+    expect(typeof security?.csp_posture).toBe('object');
+    expect(security).not.toHaveProperty('headers');
+    for (const gone of ['lens.tamdoma.ai', 'pages.dev', 'workers.dev', 'csp_hints']) {
+      expect(raw).not.toContain(gone);
+    }
+  });
+});
+
+if (!stage1Present) {
+  test.skip('stage 1 replay: recording absent until scripts/capture.ts --stage 1 lands it', () => {});
+}
+
+// ---------------------------------------------------------------------------
+// Stages 2+3 (real): contribution collection + compilation via write-policy.
+// ---------------------------------------------------------------------------
+describe('stages 2-3: contributions compile to a production policy', () => {
+  test('analytics-on policy covers formspark, botpoison, fonts, embed, analytics and baseline', () => {
+    const dir = scratchDir('csp-spine-s2-');
+    try {
+      const run = runWritePolicy(dir, { analyticsOn: true });
+      expect(run.status, run.stderr).toBe(0);
+      assertPolicySurface(run.policy, run.headersText);
+      const csp = cspLine(run.headersText);
+      for (const origin of [
+        'https://www.googletagmanager.com',
+        'https://www.google-analytics.com',
+        'https://www.clarity.ms',
+        'https://c.bing.com',
+      ]) {
+        expect(csp).toContain(origin);
+      }
+      expect(run.headersText.startsWith('/*\n')).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('analytics-off policy ships the same non-analytics grants (no --analytics input by design)', () => {
+    expect(fs.existsSync(path.join(INPUTS, 'analytics-config-off.yaml'))).toBe(false);
+    const dir = scratchDir('csp-spine-s2-');
+    try {
+      const run = runWritePolicy(dir, { analyticsOn: false });
+      expect(run.status, run.stderr).toBe(0);
+      assertPolicySurface(run.policy, run.headersText);
+      const csp = cspLine(run.headersText);
+      expect(csp).not.toContain('googletagmanager');
+      expect(csp).not.toContain('google-analytics');
+      expect(csp).not.toContain('clarity.ms');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 4 (real build): policy written pre-build lands in dist/_headers and
+// the .build-origin.json csp block; a changed contribution changes the sha.
+// ---------------------------------------------------------------------------
+describe('stage 4: fixture astro build ships the written policy', () => {
+  test('dist/_headers is byte-equal to the written file and build identity records the csp block', { timeout: 240000 }, () => {
+    ensureBuiltSite();
+    const writtenHeaders = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
+    const builtHeaders = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
+    expect(builtHeaders).toBe(writtenHeaders);
+    const policy = JSON.parse(
+      fs.readFileSync(path.join(SITE, 'csp-policy.json'), 'utf8'),
+    ) as CspPolicyFile;
+    const origin = readJson(path.join(SITE, 'dist', '.build-origin.json')) as {
+      csp: { header: string | null; contributions_sha256: string | null };
+    };
+    expect(origin.csp.header).toBe(cspLine(builtHeaders));
+    expect(origin.csp.contributions_sha256).toBe(policy.contributions_sha256);
+  });
+
+  test('a changed contribution produces a different contributions_sha256 than the recorded build', () => {
+    const policy = JSON.parse(
+      fs.readFileSync(path.join(SITE, 'csp-policy.json'), 'utf8'),
+    ) as CspPolicyFile;
+    const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
+      '  - provider: formspark',
+      '    form_id: "SecondF0rm"',
+      '    name: "Second form"',
+      '    owner: "csp-spine-fixture"',
+      '    action: "https://submit-form.com/SecondF0rm"',
+      '    source: "/about"',
+      '    source_ref: "inputs/form-intake.txt"',
+      '',
+    ].join('\n');
+    const dir = scratchDir('csp-spine-s4-');
+    try {
+      const formsPath = path.join(dir, 'forms-two.yaml');
+      fs.writeFileSync(formsPath, secondForm);
+      const rerun = runWritePolicy(dir, { analyticsOn: true, forms: formsPath });
+      expect(rerun.status, rerun.stderr).toBe(0);
+      expect(rerun.policy.contributions_sha256).not.toBe(policy.contributions_sha256);
+      const origin = readJson(path.join(SITE, 'dist', '.build-origin.json')) as {
+        csp: { contributions_sha256: string | null };
+      };
+      expect(rerun.policy.contributions_sha256).not.toBe(origin.csp.contributions_sha256);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 5 (real, dry run): runPrep ships dist_root/_headers into
+// public/_headers byte-equal, analytics on and off (:1883 regression).
+// ---------------------------------------------------------------------------
+describe('stage 5: runPrep ships the built _headers byte-equal', () => {
+  test('prep with the analytics-on dist ships the CSP line byte-equal', { timeout: 240000 }, async () => {
+    ensureBuiltSite();
+    const distRoot = path.relative(REPO, path.join(SITE, 'dist'));
+    const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
+    const fixture = await runSpinePrep(distRoot);
+    try {
+      expectShippedHeaders(SITE, built);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test('prep with a baseline-only dist (analytics off) still ships headers', async () => {
+    const distDir = scratchDir('csp-spine-baseline-dist-');
+    writeBaselineOnlyDist(distDir);
+    const fixture = await runSpinePrep(path.relative(REPO, distDir));
+    try {
+      const shipped = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
+      expect(shipped).toContain('Content-Security-Policy: ' + BASELINE_HEADER);
+      expect(shipped).not.toContain('googletagmanager');
+      expect(fs.existsSync(path.join(INPUTS, 'analytics-config-off.yaml'))).toBe(false);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+      fs.rmSync(distDir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 6 (real, in-process): the kit emdash worker sets the compiled CSP on
+// the responses it generates.
+// ---------------------------------------------------------------------------
+describe('stage 6: emdash worker responses carry the compiled CSP', () => {
+  test('a redirect response carries Content-Security-Policy equal to the policy header', async () => {
+    const scratch = scratchDir('csp-spine-s6-');
+    try {
+      const srcDir = path.join(scratch, 'src');
+      const emdashDir = path.join(srcDir, 'emdash');
+      fs.mkdirSync(emdashDir, { recursive: true });
+      fs.copyFileSync(EMDASH_WORKER_PATTERN, path.join(srcDir, 'worker.ts'));
+      fs.copyFileSync(EMDASH_REDIRECTS, path.join(emdashDir, 'worker-redirects.ts'));
+      fs.writeFileSync(
+        path.join(emdashDir, 'worker-redirects.json'),
+        JSON.stringify({
+          version: 1,
+          rules: [{ source: '/old', destination: 'https://new.example.test', status: 301 }],
+        }) + '\n',
+      );
+      // Stub @emdash-cms/cloudflare/worker via a scratch node_modules package.
+      const stubPkg = path.join(scratch, 'node_modules', '@emdash-cms', 'cloudflare');
+      fs.mkdirSync(stubPkg, { recursive: true });
+      fs.writeFileSync(path.join(stubPkg, 'package.json'), JSON.stringify({
+        name: '@emdash-cms/cloudflare',
+        version: '0.0.0-fixture',
+        exports: { './worker': './worker.ts' },
+      }) + '\n');
+      fs.writeFileSync(path.join(stubPkg, 'worker.ts'), [
+        'export class PluginBridge {}',
+        'export function createScheduledHandler() {',
+        '  return async (_controller: unknown, _env: unknown, _ctx: unknown) => {};',
+        '}',
+        'export default {',
+        '  async fetch(_request: Request, _env: unknown, _ctx: unknown) {',
+        "    return new Response('emdash-stub', { status: 200 });",
+        '  },',
+        '};',
+        '',
+      ].join('\n'));
+      const policy = runWritePolicy(scratch, { analyticsOn: true });
+      expect(policy.status, policy.stderr).toBe(0);
+      fs.mkdirSync(emdashDir, { recursive: true });
+      fs.copyFileSync(
+        path.join(scratch, 'csp-policy.json'),
+        path.join(emdashDir, 'csp-policy.json'),
+      );
+      const worker = (await import(path.join(srcDir, 'worker.ts'))).default as {
+        fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response>;
+      };
+      const response = await worker.fetch(new Request('http://x/old'), {}, {});
+      expect(response.status).toBe(301);
+      expect(response.headers.get('location')).toBe('https://new.example.test/');
+      expect(response.headers.get('Content-Security-Policy')).toBe(policy.policy.header);
+      const passthrough = await worker.fetch(new Request('http://x/other'), {}, {});
+      expect(passthrough.status).toBe(200);
+      expect(passthrough.headers.get('Content-Security-Policy')).toBe(policy.policy.header);
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Red case: a contribution dropped from the shipped deploy headers must turn
+// stage 5's byte-equality check red. Simulated drift must be caught, not pass.
+// ---------------------------------------------------------------------------
+describe('red case: missing contribution in shipped headers flags drift', () => {
+  test('a _headers missing one compiled contribution fails the shipped-headers check', { timeout: 240000 }, () => {
+    ensureBuiltSite();
+    const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
+    const drifted = built.replace(' https://www.youtube.com', '');
+    expect(drifted).not.toBe(built);
+    expect(() => expectShippedHeaders(SITE, drifted)).toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stages 7-8 stand-ins: owned by the csp-effective-policy-check leaf.
+// ---------------------------------------------------------------------------
+test.todo('stage 7: csp-effective-policy-check — effective-policy check on built output');
+test.todo('stage 8: csp-effective-policy-check — served-policy check on served response headers');
