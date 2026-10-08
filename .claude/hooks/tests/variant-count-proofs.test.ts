@@ -13,7 +13,7 @@ import { tmpdir } from 'os';
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const CHECK_SCRIPT = join(ROOT, '.claude/workflow/scripts/check-variant-count-proofs.ts');
 const RECORDING_DIR = join(ROOT, '.claude/workflow/scripts/recordings/variant-count-proofs');
-const CASES = ['one-design', 'mini-blueprint', 'targeted'];
+const CASES = ['one-design', 'mini-blueprint', 'targeted', 'conflict'];
 
 function runCheck(args: string[]): { status: number; output: string } {
   const result = Bun.spawnSync(['bun', CHECK_SCRIPT, ...args], {
@@ -58,5 +58,28 @@ describe('variant-count-proofs check', () => {
     const { status, output } = runCheck(['--recording', copied]);
     expect(status).toBe(1);
     expect(output).toContain('FAIL one-design');
+  });
+
+  test('conflict recording with the report stripped fails', () => {
+    if (!existsSync(join(RECORDING_DIR, 'cases', 'conflict', 'evidence.json'))) {
+      console.log('variant-count-proofs: conflict recording not yet committed; skipping negative check');
+      return;
+    }
+    const scratch = mkdtempSync(join(tmpdir(), 'vcb-conflict-bad-'));
+    const copied = join(scratch, 'recordings');
+    cpSync(RECORDING_DIR, copied, { recursive: true });
+    const assignments = join(copied, 'cases', 'conflict', 'plan', '_variant-assignments.yaml');
+    const stripped = require('fs').readFileSync(assignments, 'utf8').split('\n')
+      .filter((line: string, i: number, lines: string[]) => {
+        const start = lines.findIndex((l: string) => /^conflicts:/.test(l));
+        if (start === -1 || i < start) return true;
+        const end = lines.findIndex((l: string, j: number) => j > start && /^[a-z_]+:/.test(l));
+        return end !== -1 && i >= end;
+      })
+      .join('\n');
+    require('fs').writeFileSync(assignments, stripped);
+    const { status, output } = runCheck(['--recording', copied]);
+    expect(status).toBe(1);
+    expect(output).toContain('FAIL conflict');
   });
 });

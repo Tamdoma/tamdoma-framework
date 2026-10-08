@@ -21,6 +21,9 @@
  *     no variant_count supplied the count_source is default.
  *   4 targeted apply-change runs with mockup_path and no reference inputs and
  *     edits the file; the runner then refreshes the recorded selection.
+ *   5 conflict: a supplied brief contradicting a hard requirement is recorded
+ *     in conflicts[] (variant, requirement, note) and the prep log names the
+ *     requirement, while the brief stays verbatim.
  *   5/6 recordings: every launch resolves a session_id, each Skill dispatch
  *     pairs pretool with posttool agentId, argv lacks
  *     --dangerously-skip-permissions, and replayed files are verbatim copies.
@@ -45,7 +48,7 @@ const CLAWBACK_DIR = path.join(CONSUMER, '.claude', 'hook-captures');
 const STAGING_REL = '.temp/variant-count-proofs';
 const RECORDING_REL = '.claude/workflow/scripts/recordings/variant-count-proofs';
 const TESTABLE_MODEL = 'claude-sonnet-5-5';
-const CASES = ['one-design', 'mini-blueprint', 'targeted'] as const;
+const CASES = ['one-design', 'mini-blueprint', 'targeted', 'conflict'] as const;
 
 const USAGE = [
   'usage: check-variant-count-proofs.ts --record',
@@ -85,7 +88,13 @@ interface VariantRow {
   suppliedSourceSha?: string;
 }
 
-function parseAssignments(text: string): { countSource?: string; variants: VariantRow[] } {
+interface ConflictRow {
+  variant?: string;
+  requirement?: string;
+  note?: string;
+}
+
+function parseAssignments(text: string): { countSource?: string; variants: VariantRow[]; conflicts: ConflictRow[] } {
   const lines = normalizeNewlines(text).split('\n');
   const metaIndex = lines.findIndex((l) => /^\s*meta:/.test(l));
   let countSource: string | undefined;
@@ -136,7 +145,26 @@ function parseAssignments(text: string): { countSource?: string; variants: Varia
       if (/^\s+- /.test(line)) inSupplied = false;
     }
   }
-  return { countSource, variants };
+  const conflicts: ConflictRow[] = [];
+  const conflictsIndex = lines.findIndex((l) => /^conflicts:/.test(l));
+  if (conflictsIndex !== -1) {
+    let currentConflict: ConflictRow | null = null;
+    for (const line of lines.slice(conflictsIndex + 1)) {
+      if (/^\S/.test(line)) break;
+      const rowMatch = /^\s*-\s*variant:\s*"?([^"\n]+)"?\s*$/.exec(line);
+      if (rowMatch) {
+        currentConflict = { variant: rowMatch[1].trim() };
+        conflicts.push(currentConflict);
+        continue;
+      }
+      if (currentConflict === null) continue;
+      const req = /^\s*requirement:\s*"?([^"\n]+)"?\s*$/.exec(line);
+      if (req) currentConflict.requirement = req[1].trim();
+      const note = /^\s*note:\s*"?([^"\n]+)"?\s*$/.exec(line);
+      if (note) currentConflict.note = note[1].trim();
+    }
+  }
+  return { countSource, variants, conflicts };
 }
 
 // ---------------------------------------------------------------------------
@@ -312,6 +340,43 @@ function assertEvidence(caseDir: string, caseName: string): void {
     }
     if (!String(evidence.state_md ?? '').includes('selected_artifact_hash')) {
       throw new Error('targeted: post-edit selection refresh not recorded in state.md');
+    }
+    return;
+  }
+  if (caseName === 'conflict') {
+    assertSessions(evidence, caseName, 1);
+    const handoff = evidence.handoff as Json | undefined;
+    if (handoff === undefined || handoff.mode !== 'blueprint') throw new Error('conflict: handoff not recorded or not blueprint mode');
+    const inputs = handoff.inputs as Json;
+    if (inputs.variant_count !== 1) throw new Error('conflict: handoff variant_count=' + String(inputs.variant_count) + ', expected 1');
+    if (!Array.isArray(inputs.supplied_briefs) || inputs.supplied_briefs.length !== 1) {
+      throw new Error('conflict: handoff must carry exactly one supplied brief');
+    }
+    const planDir = path.join(caseDir, 'plan');
+    const assignments = parseAssignments(fs.readFileSync(path.join(planDir, '_variant-assignments.yaml'), 'utf8'));
+    if (assignments.countSource !== 'explicit') throw new Error('conflict: count_source=' + assignments.countSource + ', expected explicit');
+    if (assignments.variants.length !== 1) throw new Error('conflict: ' + assignments.variants.length + ' variants, expected 1');
+    const row = assignments.variants[0];
+    if (row.provenance !== 'supplied') throw new Error('conflict: ' + row.id + ' provenance=' + row.provenance);
+    const suppliedBytes = fs.readFileSync(path.join(planDir, 'supplied-brief.md'));
+    const digest = createHash('sha256').update(suppliedBytes).digest('hex');
+    if (row.suppliedSourceSha !== digest) throw new Error('conflict: supplied_source sha256 does not match the recorded brief file');
+    const specAbs = path.join(planDir, path.basename(String(row.briefPath)));
+    if (!fs.existsSync(specAbs)) throw new Error('conflict: ' + specAbs + ' not recorded');
+    if (!fs.readFileSync(specAbs).includes(suppliedBytes)) {
+      throw new Error('conflict: ' + path.basename(specAbs) + ' lacks the supplied brief verbatim');
+    }
+    if (assignments.conflicts.length === 0) throw new Error('conflict: no conflicts[] row recorded in assignments');
+    const conflict = assignments.conflicts[0];
+    if (conflict.variant !== row.id) throw new Error('conflict: conflicts[].variant=' + String(conflict.variant) + ', expected ' + row.id);
+    if (typeof conflict.requirement !== 'string' || conflict.requirement === '') throw new Error('conflict: conflicts[] row names no requirement');
+    if (typeof conflict.note !== 'string' || conflict.note === '') throw new Error('conflict: conflicts[] row has no note');
+    const prepLog = fs.readFileSync(path.join(caseDir, 'prep-log.md'), 'utf8');
+    if (!prepLog.toLowerCase().includes('conflict')) throw new Error('conflict: prep log reports no conflict');
+    if (!prepLog.includes(conflict.requirement)) throw new Error('conflict: prep log does not name ' + conflict.requirement);
+    const models = evidence.child_models;
+    if (!Array.isArray(models) || models.length === 0 || models.some((m) => m !== TESTABLE_MODEL)) {
+      throw new Error(caseName + ': child model drift: ' + JSON.stringify(models));
     }
     return;
   }

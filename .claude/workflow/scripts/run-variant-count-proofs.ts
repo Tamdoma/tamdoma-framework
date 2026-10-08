@@ -31,7 +31,7 @@
  * fails fast with launch_error instead of burning capture timeouts.
  *
  * Usage:
- *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|all [--evidence-dir <abs>] [--keep-consumer]
+ *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|conflict|all [--evidence-dir <abs>] [--keep-consumer]
  *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --help
  */
 
@@ -51,12 +51,12 @@ const EVIDENCE_DEFAULT = path.join(LEAF_ROOT, '.temp', 'variant-count-proofs', '
 const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 const BLUEPRINT = 'local-business-website';
-const CASE_NAMES = ['one-design', 'mini-blueprint', 'targeted'] as const;
+const CASE_NAMES = ['one-design', 'mini-blueprint', 'targeted', 'conflict'] as const;
 const today = (): string => new Date().toISOString().slice(0, 10);
 type CaseName = (typeof CASE_NAMES)[number];
 
 const USAGE = [
-  'usage: run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|all [--evidence-dir <abs>] [--keep-consumer]',
+  'usage: run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|conflict|all [--evidence-dir <abs>] [--keep-consumer]',
   '       run-variant-count-proofs.ts --help',
 ].join('\n');
 
@@ -140,6 +140,7 @@ const SPEC_REL = `${WS_REL}/context/design/${PROJECT}/unit-specs`;
 const CONTENT_REL = `${WS_REL}/deliverables/writing/pages/${PROJECT}`;
 const TOKENS_REL = `${WS_REL}/deliverables/design/systems/${PROJECT}`;
 const SUPPLIED_REL = `${WS_REL}/context/design/${PROJECT}/supplied/brief.md`;
+const CONFLICT_REL = `${WS_REL}/context/design/${PROJECT}/supplied/conflict-brief.md`;
 const BRAND_REL = `${WS_REL}/context/design/${PROJECT}/brand`;
 const MOCKUP_FILE = 'vcb-targeted.html';
 const MOCKUP_REL = `${OUT_REL}/${MOCKUP_FILE}`;
@@ -149,6 +150,16 @@ const SUPPLIED_BRIEF_TEXT = [
   'Operator-supplied brief, verbatim text: dark editorial homepage for the demo bakery.',
   'Lead with a full-viewport typographic hero, then menu, then story, then contact.',
   'Monospace accents, wide letter-spaced labels, and a hard left rail are required.',
+  'Avoid gradients entirely.',
+].join('\n');
+
+// Contradicts the hard requirement extracted from client_direction (req-1
+// keeps the order-online CTA visible): the planner must record the conflict
+// in conflicts[] and the prep log while keeping the brief verbatim.
+const CONFLICT_BRIEF_TEXT = [
+  'Operator-supplied brief, verbatim text: dark editorial homepage for the demo bakery.',
+  'Lead with a full-viewport typographic hero, then menu, then story, then contact.',
+  'Strictly no call-to-action elements anywhere: no order buttons, no order links, no conversion prompts of any kind.',
   'Avoid gradients entirely.',
 ].join('\n');
 
@@ -267,7 +278,7 @@ interface WalkHandoffs {
   reviewRel: string;
 }
 
-function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean; directRoutes?: boolean }): WalkHandoffs {
+function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean; directRoutes?: boolean; suppliedPath?: string }): WalkHandoffs {
   // directRoutes: blueprint-mode handoffs against an unavailable effective
   // phase map carry handoff.route explicitly (mini-blueprint design); a live
   // blueprint walk leaves route resolution to the phase entry.
@@ -293,7 +304,7 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
       design_system_path: `/${TOKENS_REL}/`,
       brand_assets_path: `/${BRAND_REL}/`,
       ...(opts.count !== undefined ? { variant_count: opts.count } : {}),
-      ...(opts.supplied === true ? { supplied_briefs: [`/${SUPPLIED_REL}`] } : {}),
+      ...(opts.supplied === true ? { supplied_briefs: [`/${opts.suppliedPath ?? SUPPLIED_REL}`] } : {}),
     },
     verified_inputs: ['master_handoff_path', 'content_path', 'output_path', 'design_system_path'],
     outputs: { deliverable_dir: `/${OUT_REL}/`, log_path: `/${WS_REL}/logs/design/design-create-mockup/${today()}-${prefix}-prep.md` },
@@ -709,6 +720,46 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
 }
 
 // ---------------------------------------------------------------------------
+// case: conflict (prep-only: a supplied brief contradicting a hard
+// requirement must be reported in conflicts[] and the prep log while the
+// plan still writes)
+// ---------------------------------------------------------------------------
+
+async function runConflictCase(caseDirAbs: string): Promise<Record<string, unknown>> {
+  seedWorkspace(true);
+  writeText(path.join(CONSUMER, CONFLICT_REL), CONFLICT_BRIEF_TEXT);
+  const handoffs = walkHandoffs('conflict', { count: 1, supplied: true, suppliedPath: CONFLICT_REL });
+  const prep = await dispatchSkill('design-create-mockup', handoffs.prepRel, 'conflict-prep');
+  const t = await archiveTranscript(prep.record, path.join(caseDirAbs, 'transcripts'), 'prep-child');
+  const models = t !== undefined ? childTranscriptModels(path.join(caseDirAbs, t)) : [];
+
+  const assignmentsAbs = path.join(CONSUMER, SPEC_REL, '_variant-assignments.yaml');
+  if (!fs.existsSync(assignmentsAbs)) throw new Error('conflict: planner wrote no _variant-assignments.yaml at ' + assignmentsAbs);
+  const planDir = path.join(caseDirAbs, 'plan');
+  copyTree(path.join(CONSUMER, SPEC_REL), planDir);
+  fs.copyFileSync(path.join(CONSUMER, CONFLICT_REL), path.join(planDir, 'supplied-brief.md'));
+
+  const prepHandoff = JSON.parse(fs.readFileSync(path.join(CONSUMER, handoffs.prepRel.slice(1)), 'utf8')) as { outputs?: { log_path?: unknown } };
+  const logRel = typeof prepHandoff.outputs?.log_path === 'string' ? (prepHandoff.outputs.log_path as string) : null;
+  const logAbs = logRel === null ? null : path.join(CONSUMER, logRel.replace(/^\/+/, ''));
+  if (logAbs === null || !fs.existsSync(logAbs)) throw new Error('conflict: prep log not written');
+  fs.copyFileSync(logAbs, path.join(caseDirAbs, 'prep-log.md'));
+  const handoffAbs = path.join(CONSUMER, handoffs.prepRel.slice(1));
+  fs.copyFileSync(handoffAbs, path.join(caseDirAbs, 'handoffs', 'prep.json'));
+
+  return {
+    handoff: JSON.parse(fs.readFileSync(handoffAbs, 'utf8')),
+    plan: {
+      assignments: fs.readFileSync(assignmentsAbs, 'utf8'),
+      supplied: CONFLICT_BRIEF_TEXT,
+    },
+    prep_log: fs.readFileSync(logAbs, 'utf8'),
+    sessions: [prep.evidence],
+    child_models: models,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // case: targeted
 // ---------------------------------------------------------------------------
 
@@ -819,7 +870,9 @@ async function main(): Promise<void> {
     try {
       caseEvidence = name === 'targeted'
         ? await runTargetedCase(caseDir)
-        : await runWalkCase(name, caseDir);
+        : name === 'conflict'
+          ? await runConflictCase(caseDir)
+          : await runWalkCase(name as 'one-design' | 'mini-blueprint', caseDir);
     } catch (error) {
       launchError = (error as Error).message;
     }
