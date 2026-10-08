@@ -37,7 +37,7 @@ function runCompletion(label: string, mode: 'direct' | 'blueprint', route: strin
   const logPath: string = '.spec/testing/logs/dev-build-astro/' + label + '.md';
   const handoffPath: string = '.spec/orchestrator/handoffs/' + label + '.json';
   fs.mkdirSync(path.dirname(path.join(project.root, logPath)), { recursive: true });
-  fs.writeFileSync(path.join(project.root, logPath), '---\nskill: dev-build-astro\nstatus: success\n---\nCoverage: complete\n');
+  fs.writeFileSync(path.join(project.root, logPath), '---\nskill: dev-build-astro\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\n');
   fs.writeFileSync(path.join(projectPath, '.build-published.json'), JSON.stringify({ built_root: builtRoot, built_at: new Date().toISOString() }));
   const dispatch: SkillDispatch = {
     session_id: 'gate-live-list', tool_use_id: label, skill: SKILL,

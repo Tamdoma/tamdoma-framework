@@ -77,7 +77,7 @@ const openedAt = Date.now();
 const logRel = '.spec/testing/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-live-build.md';
 const handoffRel = '.spec/orchestrator/handoffs/live-build.json';
 fs.mkdirSync(path.join(tempRoot, path.dirname(logRel)), { recursive: true });
-fs.writeFileSync(path.join(tempRoot, logRel), '---\nskill: dev-build-astro\nstatus: success\n---\nCoverage: complete\n');
+fs.writeFileSync(path.join(tempRoot, logRel), '---\nskill: dev-build-astro\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\n');
 const dispatch = completeDispatchNow.seedDispatch(openedAt, handoffRel, logRel);
 
 // Real build through the real publisher.
