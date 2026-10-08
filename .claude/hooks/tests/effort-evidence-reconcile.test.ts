@@ -29,11 +29,13 @@ const EVIDENCE_PATH = path.join(TEMP_ROOT, '.spec', 'orchestrator', 'effort-evid
 const {
   mutateHookStateStrict,
   putDeferredProgression,
+  openPendingInlineCompletion,
   readHookState,
   setEffortFailure
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { appendEvidence, buildForkEvidence } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
 const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+const { buildTriageProblems, recordAnswer, saveTriageProblems } = require('../infrastructure/residue-triage') as typeof import('../infrastructure/residue-triage');
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import type { ParsedHandoff } from '../types';
 
@@ -207,6 +209,33 @@ function runReconcile(): SpawnSyncReturns<string> {
     }
   });
 }
+
+test('B-F4: a checker-blocked inline completion remains pending until acceptance', () => {
+  const label: string = 'checker-inline';
+  seedDispatch(label, { claimed_at: Date.now(), completed_at: Date.now() });
+  writeHandoff(label);
+  writeLog(label);
+  const start: string = 'tu-' + label;
+  const transcript: string = writeForkTranscript(label, AGENT, SESSION, [
+    { type: 'user', sessionId: SESSION, isSidechain: false, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: start, content: 'ok' }] } },
+    { type: 'assistant', sessionId: SESSION, isSidechain: false, effort: EXPECTED.effort, version: '2.1.280', message: { role: 'assistant', model: EXPECTED.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'next', name: 'Skill', input: {} }] } }
+  ]);
+  const dispatchId: string = SESSION + ':' + start;
+  openPendingInlineCompletion(dispatchId, { session_id: SESSION, skill: SKILL, start_tool_use_id: start, transcript_path: transcript, expected: EXPECTED, ctx: { skillName: SKILL, argsPath: handoffRel(label) } });
+  const problems: ReturnType<typeof buildTriageProblems> = buildTriageProblems({
+    leftovers: [], gateFindings: [{ gateId: 'g', finding_id: 'f', skill: SKILL, location: 'checker:g:f', obligation: 'direct-mode', effect: 'e', evidence: 'out', uncertainty: '', evidence_revision: 'f' }], unrunChecks: [], hardBreaks: []
+  }, { phase: 'direct-mode' });
+  saveTriageProblems(problems);
+  const blocked: SpawnSyncReturns<string> = runReconcile();
+  expect(blocked.status, blocked.stderr).toBe(0);
+  expect(reconcileSummary(blocked.stdout).results[dispatchId]).toContain('blocked:checker');
+  expect(readHookState(true).pending_inline_completions?.[dispatchId]).toBeDefined();
+  recordAnswer(problems[0].problem_id, 'good enough', 'good enough', 'ivan', { phase: 'direct-mode', enteredAt: null });
+  const accepted: SpawnSyncReturns<string> = runReconcile();
+  expect(accepted.status, accepted.stderr).toBe(0);
+  expect(reconcileSummary(accepted.stdout).results[dispatchId]).toBe('no-model-request');
+  expect(readHookState(true).pending_inline_completions?.[dispatchId]).toBeUndefined();
+});
 
 for (const delivery of ['persisted', 'complete'] as const) {
   test(`lagging fork with ${delivery} delivery reconciles without losing its delivery verdict`, () => {
