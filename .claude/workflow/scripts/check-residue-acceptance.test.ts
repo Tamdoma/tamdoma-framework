@@ -204,3 +204,25 @@ test('B-F5: a fix answer revokes the earlier CLI acceptance', () => {
   expect(residueDisposition(state, id).status).toBe('fix');
   expect(state.residue_acceptances?.[id]).toBeUndefined();
 });
+
+test('B-F3: re-entry blocks admission after the CLI removes an accepted finding', () => {
+  const problems: ReturnType<typeof buildTriageProblems> = buildTriageProblems({
+    leftovers: [],
+    gateFindings: [{ gateId: 'g1', finding_id: 'f1', skill: 'w', location: 'checker:g1:f1', obligation: 'build', effect: 'e', evidence: 'out', uncertainty: '', evidence_revision: 'f1' }],
+    unrunChecks: [], hardBreaks: []
+  }, { phase: 'build' });
+  seedState({
+    triage_problems: { [problems[0].problem_id]: problems[0] },
+    pending_verification_gates: { 'g1::f1': { skill: 'w', gateId: 'g1', finding_id: 'f1', script: 's.sh', phase: 'build', output: 'out', set_at: 1 } }
+  });
+  const report: string = writeFile('report.json', JSON.stringify(problems));
+  const answers: string = writeFile('answers.txt', `${problems[0].problem_id}: good enough\n`);
+  expect(runCli(['--report', report, '--answers', answers, '--entered-at', '100']).status).toBe(0);
+  fs.writeFileSync(path.join(SPEC_ROOT, 'orchestrator', 'state.md'), '---\nmode: blueprint\nphase: build\nphase_entered_at: 200\n---\n');
+  const rulePath: string = path.join(SOURCE_ROOT, '.claude/hooks/infrastructure/enforcement/rules/verification-gate-failure.ts');
+  const code: string = `const rule = require(${JSON.stringify(rulePath)}).default; console.log(JSON.stringify(rule.run({skillName:'other-skill',handoff:{phase:'build'}},{phase:'pre'}).blocks));`;
+  const run: ReturnType<typeof spawnSync> = spawnSync('bun', ['-e', code], { env: childEnv(), cwd: TEMP_ROOT, encoding: 'utf8', timeout: 60000 });
+  expect(run.status).toBe(0);
+  expect(JSON.parse(String(run.stdout))).toHaveLength(1);
+  fs.unlinkSync(path.join(SPEC_ROOT, 'orchestrator', 'state.md'));
+});
