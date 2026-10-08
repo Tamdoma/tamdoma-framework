@@ -4,8 +4,10 @@
 // never deleted, only superseded — voiding (artifact/input/request drift) is
 // computed live, so a stale "complete" stops counting without losing evidence.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve as resolvePath } from 'node:path';
+import { getSystemErrorName } from 'node:util';
+import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
 import { load as loadYaml } from 'js-yaml';
 import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsUnit } from '../../../hooks/infrastructure/log-facts';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
@@ -57,6 +59,11 @@ export interface OutcomeStore {
   schema_version: 1;
   requests: Record<string, RequestRecord>;
 }
+
+type OutcomeLockApi = Library<{
+  flock: { args: [FFIType.i32, FFIType.i32]; returns: FFIType.i32 };
+  __errno_location: { args: []; returns: FFIType.ptr };
+}>;
 
 type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
@@ -521,10 +528,25 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
   const manifestRecord = isRecord(manifest) ? manifest : {};
   const requestId = requestIdFor(manifestRecord);
 
-  const store = readStoreFile(manifestDir);
-  const outcomes = evaluateUnits(handoff, manifestRecord, manifestDir, requestId, logPath);
-  recordOutcomes(store, manifestDir, manifestRecord, requestId, handoff, outcomes);
-  return outcomes;
+  const lockPath: string = outcomesPath(manifestDir) + '.lock';
+  const native: OutcomeLockApi = dlopen('libc.so.6', {
+    flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+    __errno_location: { args: [], returns: FFIType.ptr },
+  });
+  const descriptor: number = openSync(lockPath, 'a', 0o600);
+  try {
+    if (native.symbols.flock(descriptor, 2) !== 0) {
+      const errorCode: number = read.i32(native.symbols.__errno_location() as Pointer);
+      throw new Error('unit-outcomes: flock failed for ' + lockPath + ': ' + getSystemErrorName(-errorCode));
+    }
+    const store: OutcomeStore = readStoreFile(manifestDir);
+    const outcomes: UnitOutcome[] = evaluateUnits(handoff, manifestRecord, manifestDir, requestId, logPath);
+    recordOutcomes(store, manifestDir, manifestRecord, requestId, handoff, outcomes);
+    return outcomes;
+  } finally {
+    closeSync(descriptor);
+    native.close();
+  }
 }
 
 // Revisions still describe the bytes on disk: every recorded artifact path
