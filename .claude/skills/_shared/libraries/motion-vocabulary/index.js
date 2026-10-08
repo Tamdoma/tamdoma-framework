@@ -104,7 +104,7 @@ function extractMarkupSourceRecords(record) {
 
   for (const match of record.content.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
     const tagStart = record.content.lastIndexOf('<', match.index);
-    const tagPrefix = record.content.slice(tagStart, match.index + match[0].length);
+    const tagPrefix = record.content.slice(tagStart).match(/^<(?:[^>"']|"[^"]*"|'[^']*')*>/)[0];
     const tagName = tagPrefix.match(/^<([A-Za-z][\w-]*)/)?.[1]?.toLowerCase() ?? '*';
     const id = tagPrefix.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1];
     const classes = tagPrefix.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1].trim().split(/\s+/).filter(Boolean) ?? [];
