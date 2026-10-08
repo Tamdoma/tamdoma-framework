@@ -1,0 +1,6 @@
+---
+const { items = [] } = Astro.props;
+---
+<section class="grid gap-4 py-8">
+  <ul>{items.map((item: { title: string; href: string }) => <li><a href={item.href}>{item.title}</a></li>)}</ul>
+</section>

@@ -1,0 +1,13 @@
+---
+interface Props {
+  heading: string;
+  subheadline: string;
+}
+
+const { heading, subheadline } = Astro.props;
+---
+
+<header data-section="hero" id="home-hero" class="flex items-center py-8">
+  <h1 class="text-4xl font-bold">{heading /* plain-text */}</h1>
+  <p class="text-lg">{subheadline /* plain-text */}</p>
+</header>

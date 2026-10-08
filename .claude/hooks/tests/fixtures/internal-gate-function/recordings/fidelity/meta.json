@@ -1,0 +1,32 @@
+{
+  "recording_kind": "fidelity",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/run-internal-gate-function-proof.ts",
+    "--record"
+  ],
+  "claude_version": "2.1.292 (Claude Code)",
+  "captured_at": "2026-10-07T20:31:00.722Z",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "source_revision": "d31f95d95ec3294413ce3724f40c46695428afe3",
+  "gate_text_sha256": "5585ba468e0ab0663597c87273512729bf9e798785164f875908792f4adf8cb9",
+  "gate_file": ".claude/skills/dev-build-astro/subroutines/phases/fidelity-gate.md",
+  "expected_verdict": "non-blocking",
+  "replay": {
+    "argv": [
+      "bun",
+      ".claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js",
+      "project",
+      "--mockup-path",
+      "project/mockup.html",
+      "--component-library-path",
+      "project/_component-library.html",
+      "--strict"
+    ],
+    "expect_exit": 0,
+    "expect_marker": "[FINDING]"
+  },
+  "agent_id": "ac54fe432d9da18d8",
+  "session_id": "7e65f035-8083-4a71-9572-8da4b82e432a"
+}

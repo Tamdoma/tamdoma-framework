@@ -1,0 +1,12 @@
+{
+  "kind": "fidelity",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "id mismatch",
+    "home-hero"
+  ],
+  "mockup": "<!doctype html><html><body>\n<header data-section=\"hero\" id=\"home-hero\" class=\"flex items-center py-8\">\n  <h1 class=\"text-4xl font-bold\">Acme Roofing</h1>\n</header>\n</body></html>\n",
+  "components": {
+    "Hero.astro": "---\nconst { heading } = Astro.props;\n---\n<header data-section=\"hero\" id=\"hero-section\" class=\"flex items-center py-8\">\n  <h1 class=\"text-4xl font-bold\">{heading}</h1>\n</header>\n"
+  }
+}

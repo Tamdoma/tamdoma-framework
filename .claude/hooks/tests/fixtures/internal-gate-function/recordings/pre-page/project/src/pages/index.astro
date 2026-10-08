@@ -1,0 +1,11 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../components/Hero.astro";
+import Services from "../components/Services.astro";
+import data from "../data/pages/home.json";
+const sections = data.sections;
+---
+<BaseLayout title={data.meta.title}>
+  <Hero {...sections.hero} />
+  <Services {...sections.services} />
+</BaseLayout>

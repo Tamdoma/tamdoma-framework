@@ -117,6 +117,9 @@
     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "2f7fce6dfd3f73f4a08bbcd9f2fc6e4f9f22d49b6efd91a0613453c7bfe0c623",
     "tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts": "455dcbeda5644a53d9ecca361c9178d6e954c200dba24112cfa8b1f27683b54d",
     "tests/fixtures/context-acceptance/scratch-hook.ts": "9a0e63292d7195b10a68f5f8b1346b72618bd0e353382662f424cbe409b81465",
+    "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/inner-content-styles.ts": "ecf4792cbc827d09ad8964134c4fbeae5356317c66afa88a4d399aefb1167de9",
+    "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/markdown.ts": "60a503e109ed3dcf9757c024841d4f86b99f43339ef28058ff67b3e1d1974e4b",
+    "tests/fixtures/internal-gate-function/recordings/pre-page/project/src/scripts/page-url.ts": "0af10893287cd24de45aa41dddf92c722a93467a03758d1b19bc665167fd84f1",
     "tests/fixtures/size-fit/size-fit-copy.ts": "7c2b02667d5ea7699b4b0e9c85ac8ab2f09837568333778cb429cb3aed70ca3e",
     "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
     "tests/fork-scratch.test.ts": "710d2daa0f29b571fe358a8dd38f8c5b633bb49442bac1a68f6440cbf6e9af45",
@@ -138,6 +141,7 @@
     "tests/hook-runtime-overhead.test.ts": "a4261a6a9ed45723594fa94f55857f177862b0b215289f62d88ea009f94b3509",
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
     "tests/hooks-verify-chain.test.ts": "1dcc8d2a3a7f30380546263e693899691ee4c355dd956dc2f9c06e96f446dce3",
+    "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/manual-gate-entry.test.ts": "06b5268728ade1e962bb3804622792538c8b0e05d13a0d977a8c5c02dc1c07d9",
     "tests/media-manifest-relocation.test.ts": "d8078d90a0a2380da2a9309f8ddcd25ba861e0c4af3a434b1f02fef428e4f1a3",
@@ -280,6 +284,7 @@
     "validation/validate-yaml-frontmatter.ts": "36097c3b6317680f5ed302be72ff15ba65a2cbc6ad28f6c3881f694a82fce185",
     "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
     "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17",
-    "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd"
+    "index.ts": "126c55d13ac28f5d6e1dfbcf1eab458e186f4ca97ce77049c42ec7d076da47fd",
+    "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde"
   }
 }

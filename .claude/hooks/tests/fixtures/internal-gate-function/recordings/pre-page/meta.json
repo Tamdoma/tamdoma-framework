@@ -1,0 +1,30 @@
+{
+  "recording_kind": "pre-page",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/run-internal-gate-function-proof.ts",
+    "--record"
+  ],
+  "claude_version": "2.1.292 (Claude Code)",
+  "captured_at": "2026-10-07T20:32:31.021Z",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "source_revision": "d31f95d95ec3294413ce3724f40c46695428afe3",
+  "gate_text_sha256": "17694dee23cbab945f73a2177b0069a2aa1bc6f1110ddba9288fd47997ff3a1a",
+  "gate_file": ".claude/skills/dev-build-astro/subroutines/phases/pre-page-gate.md",
+  "expected_verdict": "non-blocking",
+  "replay": {
+    "argv": [
+      "bun",
+      ".claude/skills/dev-build-astro/scripts/verify-composition-coverage.js",
+      "--project-path",
+      "project",
+      "--composition-maps-path",
+      "project/composition-maps"
+    ],
+    "expect_exit": 0,
+    "expect_marker": "missing required"
+  },
+  "agent_id": "a68480a66305f803e",
+  "session_id": "a0030dfe-46cc-4744-9c80-d47e12365655"
+}

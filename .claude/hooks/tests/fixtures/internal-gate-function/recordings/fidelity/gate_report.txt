@@ -1,0 +1,29 @@
+# internal-gate-function fidelity gate report
+
+verifier_argv: bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js website/internal-gate-function-proof/fidelity --mockup-path .temp/internal-gate-function-proof/inputs/fidelity/mockup.html --component-library-path .temp/internal-gate-function-proof/inputs/fidelity/_component-library.html --strict
+verifier_exit: 0
+verifier_ok: true
+
+## verifier output
+
+========================================
+Mockup Fidelity Verification Report
+========================================
+Project: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/website/internal-gate-function-proof/fidelity
+Mockup:  /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/internal-gate-function-proof/inputs/fidelity/mockup.html
+Library: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/internal-gate-function-proof/inputs/fidelity/_component-library.html
+Mode:    strict
+Mockup sections: 2
+Component sections: 2
+Library comp-* sections: 3
+Component map: 3 entries
+  Status: matched=3, inline=0, needs-creation=0
+  Source: variant=2, content=1, ia=0
+  Categories: content-blocks=2, heroes-banners=1
+
+[FINDING]
+- class order differs for "services": mockup class="gap-4 py-8 grid" vs component class="grid gap-4 py-8" (/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/website/internal-gate-function-proof/fidelity/src/components/Services.astro)
+- Library comp-* "comp-rich-text" has no matching data-section component
+
+[PASS] Mockup fidelity checks passed
+
