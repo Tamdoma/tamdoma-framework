@@ -100,8 +100,12 @@ function parseAssignments(text: string): { countSource?: string; variants: Varia
   const variants: VariantRow[] = [];
   let current: VariantRow | null = null;
   let inSupplied = false;
-  for (const line of lines) {
-    const idMatch = /^\s*-\s*variant_id:\s*"?([^"\n]+)"?\s*$/.exec(line);
+  // Variant rows live under the top-level variants: block; hard_requirements
+  // above use - id: too, so only scan below it.
+  const variantsIndex = lines.findIndex((l) => /^variants:/.test(l));
+  const scan = variantsIndex === -1 ? [] : lines.slice(variantsIndex + 1);
+  for (const line of scan) {
+    const idMatch = /^\s*-\s*id:\s*"?([^"\n]+)"?\s*$/.exec(line);
     if (idMatch) {
       current = { id: idMatch[1] };
       variants.push(current);
