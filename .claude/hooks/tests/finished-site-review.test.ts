@@ -319,7 +319,15 @@ function runEmit(tmp: string, recDir: string): any {
 
 function stageGateHandoff(tmp: string, recDir: string, findings: FindingsDoc): string {
   fs.mkdirSync(path.join(tmp, 'gate'), { recursive: true });
-  fs.copyFileSync(path.join(recDir, 'log.md'), path.join(tmp, 'gate', 'gate.log.md'));
+  // The committed recording predates the log-facts contract: its gate log
+  // carries verdict but no result/coverage facts, so batch-lane repair
+  // rejects it as unresolved. The recorded run executed its route fully
+  // (findings are a DONE execution outcome, not a FAILED run), so the
+  // staged copy gains DONE/complete facts for the current contract while
+  // the committed recording stays verbatim.
+  const staged = fs.readFileSync(path.join(recDir, 'log.md'), 'utf8')
+    .replace('---\n', '---\nresult: DONE\ncoverage: complete\n');
+  fs.writeFileSync(path.join(tmp, 'gate', 'gate.log.md'), staged);
   fs.writeFileSync(path.join(tmp, 'gate', 'gate-handoff.json'), JSON.stringify({
     $schema: 'handoff-v1',
     id: findings.gate_handoff_id,
