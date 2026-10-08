@@ -97,15 +97,22 @@ function releaseConsumerLease(): void {
 
 // The Skill-tool worker model comes from the skill's frontmatter model: pin.
 // Rewrite it inside the disposable consumer copy; the leaf checkout is
-// untouched.
+// untouched. Effort follows the pool group for that model: batch handoffs
+// carrying work.parallel_max are refused when the skill pin matches no
+// batch-slot-pool group, so a model-only pin breaks batch dispatch.
 function pinWorkerModel(skill: string): void {
   const skillFile = path.join(CONSUMER, '.claude', 'skills', skill, 'SKILL.md');
-  const text = fs.readFileSync(skillFile, 'utf8');
-  const match = /^model: (.+)$/m.exec(text);
-  if (match === null) throw new Error('run-variant-count-proofs: no model: line in ' + skillFile);
-  if (match[1] !== PROOF_PIN.model) {
-    fs.writeFileSync(skillFile, text.replace(/^model: .+$/m, 'model: ' + PROOF_PIN.model));
+  let text = fs.readFileSync(skillFile, 'utf8');
+  if (/^model: (.+)$/m.exec(text) === null) throw new Error('run-variant-count-proofs: no model: line in ' + skillFile);
+  text = text.replace(/^model: .+$/m, 'model: ' + PROOF_PIN.model);
+  const pool = JSON.parse(fs.readFileSync(path.join(CONSUMER, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8')) as { groups?: { model?: unknown; effort?: unknown }[] };
+  const group = (pool.groups ?? []).find((g) => g.model === PROOF_PIN.model);
+  if (group === undefined || typeof group.effort !== 'string') {
+    throw new Error('run-variant-count-proofs: batch-slot-pool has no group for ' + PROOF_PIN.model);
   }
+  if (/^effort: (.+)$/m.exec(text) === null) throw new Error('run-variant-count-proofs: no effort: line in ' + skillFile);
+  text = text.replace(/^effort: .+$/m, 'effort: ' + group.effort);
+  fs.writeFileSync(skillFile, text);
 }
 
 function childTranscriptModels(transcriptAbs: string): string[] {
