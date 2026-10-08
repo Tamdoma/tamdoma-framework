@@ -856,18 +856,20 @@ function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolution
   return false;
 }
 
-function suppliedChosenVariant(context: DraftResolutionContext): { value: unknown; source: ResolverSource } | undefined {
+function suppliedChosenVariant(context: DraftResolutionContext, requiredKeys: ReadonlySet<string>): { value: unknown; source: ResolverSource } | undefined {
   const candidates: Array<{ value: unknown; source: ResolverSource }> = [
     { value: context.existing.inputs?.[CHOSEN_VARIANT_KEY], source: 'existing_handoff' },
     { value: overlayInputValue(context.overlay, CHOSEN_VARIANT_KEY), source: 'user_overlay' },
-    { value: context.blueprintBindings[CHOSEN_VARIANT_KEY], source: 'blueprint_binding' },
+    ...(requiredKeys.has(CHOSEN_VARIANT_KEY)
+      ? [{ value: context.blueprintBindings[CHOSEN_VARIANT_KEY], source: 'blueprint_binding' as ResolverSource }]
+      : []),
     { value: context.draftHandoff.inputs?.[CHOSEN_VARIANT_KEY], source: context.phaseInputKeys.has(CHOSEN_VARIANT_KEY) ? 'blueprint_phase' : 'existing_handoff' }
   ];
   return candidates.find((candidate) => hasValue(candidate.value));
 }
 
-function refuseConflictingChosenVariant(context: DraftResolutionContext, verificationRequired: boolean): boolean {
-  const supplied = suppliedChosenVariant(context);
+function refuseConflictingChosenVariant(context: DraftResolutionContext, requiredKeys: ReadonlySet<string>): boolean {
+  const supplied = suppliedChosenVariant(context, requiredKeys);
   if (!supplied || typeof supplied.value !== 'string' || supplied.value.trim() === '') {
     return false;
   }
@@ -881,7 +883,8 @@ function refuseConflictingChosenVariant(context: DraftResolutionContext, verific
   if (context.draftHandoff.inputs) {
     delete context.draftHandoff.inputs[CHOSEN_VARIANT_KEY];
   }
-  context.ambiguousFields.push(makeField(CHOSEN_VARIANT_KEY, 'AMBIGUOUS', supplied.source, verificationRequired, {
+  const entry = context.manifestEntriesByKey.get(CHOSEN_VARIANT_KEY);
+  context.ambiguousFields.push(makeField(CHOSEN_VARIANT_KEY, 'AMBIGUOUS', supplied.source, entry !== undefined && requiresVerification(entry), {
     reason: 'chosen_variant_path_conflicts_with_selection',
     candidates: [recordedPath, supplied.value]
   }));
@@ -897,9 +900,6 @@ function refuseConflictingChosenVariant(context: DraftResolutionContext, verific
 function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionContext): boolean {
   const verificationRequired = requiresVerification(entry);
   if (resolveExcludedOrSkipped(entry, context)) {
-    return true;
-  }
-  if (entry.key === CHOSEN_VARIANT_KEY && refuseConflictingChosenVariant(context, verificationRequired)) {
     return true;
   }
   const bound = context.boundProject;
@@ -1089,6 +1089,10 @@ export function draft(input: ResolverInput): ResolverReport {
     handledInputKeys: context.handledInputKeys,
     fileExists: context.fileExists
   });
+
+  if (refuseConflictingChosenVariant(context, new Set(requiredEntries.map((entry) => entry.key)))) {
+    context.handledInputKeys.add(CHOSEN_VARIANT_KEY);
+  }
 
   resolveRequiredEntries(requiredEntries, context);
 

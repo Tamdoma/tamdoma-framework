@@ -1213,6 +1213,10 @@ const refineManifest: InputManifest = {
   required: [{ key: 'chosen_variant_path', type: 'path', description: 'Chosen mockup variant' }]
 };
 
+const refineOptionalManifest: InputManifest = {
+  optional: [{ key: 'chosen_variant_path', type: 'path', description: 'Chosen mockup variant' }]
+};
+
 test('mockups-refine overlay chosen variant differing from the selection record is refused as a conflict', () => {
   writeVariantPair();
   writeActiveWorkspaceState(STATE_PATH, 'website');
@@ -1362,6 +1366,93 @@ test('mockups-refine existing handoff chosen variant differing from the selectio
       report.draft_handoff.inputs?.chosen_variant_path,
       'Conflicting existing-handoff input merged into the draft must be deleted'
     ).toBe(undefined);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('mockups-refine optional-manifest overlay chosen variant differing from the selection record is refused as a conflict', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'design-create-mockup',
+      mode: 'blueprint',
+      phase: 'mockups-refine',
+      blueprintPhases: [refinePhase],
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: refineOptionalManifest,
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+      }
+    });
+    const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
+
+    expect(report.status, 'A differing overlay chosen variant must be refused even when the key is optional').toBe('AMBIGUOUS');
+    expect(conflict?.reason, 'Should report the selection conflict').toBe('chosen_variant_path_conflicts_with_selection');
+    expect(conflict?.source, 'Should attribute the conflict to the user overlay').toBe('user_overlay');
+    expect(conflict?.candidates, 'Should name the recorded and supplied paths').toEqual([
+      '.temp/handoff-resolver-tests/variant-02-bold.html',
+      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+    ]);
+    expect(
+      report.draft_handoff.inputs?.chosen_variant_path,
+      'Draft handoff must not adopt the differing supplied path'
+    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+    expect(
+      report.orchestrator_next_steps.some((step) => step.field === 'chosen_variant_path'),
+      'Should ask the operator to resolve the conflict'
+    ).toBe(true);
+  } finally {
+    restoreWorkspace();
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('mockups-refine manifest-absent overlay chosen variant differing from the selection record is refused as a conflict', () => {
+  writeVariantPair();
+  writeActiveWorkspaceState(STATE_PATH, 'website');
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+
+  try {
+    const report = draft({
+      skillName: 'design-create-mockup',
+      mode: 'blueprint',
+      phase: 'mockups-refine',
+      blueprintPhases: [refinePhase],
+      workspace: 'website',
+      project: 'acme-site',
+      manifest: { required: [], optional: [] },
+      dependencyRegistry,
+      userOverlay: {
+        inputs: {
+          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+        },
+        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+      }
+    });
+    const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
+
+    expect(report.status, 'A differing overlay chosen variant must be refused even when the key is absent from the manifest').toBe('AMBIGUOUS');
+    expect(conflict?.reason, 'Should report the selection conflict').toBe('chosen_variant_path_conflicts_with_selection');
+    expect(conflict?.candidates, 'Should name the recorded and supplied paths').toEqual([
+      '.temp/handoff-resolver-tests/variant-02-bold.html',
+      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+    ]);
+    expect(
+      report.draft_handoff.inputs?.chosen_variant_path,
+      'Draft handoff must not adopt the differing supplied path'
+    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
   } finally {
     restoreWorkspace();
     fs.rmSync(statePath, { force: true });
