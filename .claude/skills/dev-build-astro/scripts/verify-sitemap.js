@@ -136,14 +136,16 @@ function expectedPages(distPath, records, policy) {
     const rel = filePath === null
       ? null
       : path.relative(distPath, filePath).split(path.sep).join('/');
-    const pathname = normalizePathname(rel === null ? record.route : fileRoute(rel));
-    if (pathname === '/404') continue;
+    const route = normalizePathname(rel === null ? record.route : fileRoute(rel));
+    if (route === '/404') continue;
+    const pageUrl = fileUrl(rel === null ? record.route : rel, policy);
+    const pathname = normalizePathname(new URL(pageUrl).pathname);
     if (record.robots_content.toLowerCase().includes('noindex')) {
       noindex.add(pathname);
       continue;
     }
     routes.add(pathname);
-    if (rel !== null) urls.add(fileUrl(rel, policy));
+    if (rel !== null) urls.add(pageUrl);
   }
   return { routes, noindex, urls };
 }
