@@ -308,6 +308,23 @@ function writeDist(files: Record<string, string>): string {
 }
 
 describe('check-effective-policy CLI --built', () => {
+  test('child-src blocks the fixture YouTube iframe despite an allowing default-src', () => {
+    const dist: string = writeDist({
+      'index.html': '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
+      '_headers': "/*\n  Content-Security-Policy: default-src https://www.youtube.com; child-src 'none'\n",
+    });
+    try {
+      const run: ReturnType<typeof runCli> = runCli(['--built', '--dist-root', dist, '--base-url', BASE_URL]);
+      expect(run.status).toBe(1);
+      const findings: ReturnType<typeof findingsOf> = findingsOf(run.stdout, run.stderr);
+      expect(findings).toHaveLength(1);
+      expect(findings[0].directive).toBe('child-src');
+      expect(findings[0].request_url).toBe('https://www.youtube.com/embed/dQw4w9WgXcQ');
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true });
+    }
+  });
+
   test('a restrictive style-src-elem blocks a style element despite an allowing fallback', () => {
     const dist: string = writeDist({
       'index.html': '<style>body { color: red }</style>',
