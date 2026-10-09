@@ -12,7 +12,7 @@ The engine-free method for the seven-stage (7R) marketing reasoning that the blu
 
 ## Boundary
 
-**What this is.** One closed-source reference for the R1 Reach → R7 Reality method: per-stage how-to knowledge, named artifact schemas, scope variants, the cross-doctrine web-copy obligation at content depth, and the four synthesis laws that govern how the stage outputs fan into a single report.
+**What this is.** One closed-source reference for the R1 Reach → R7 Reality method: per-stage how-to knowledge, named artifact schemas, scope variants, and the four synthesis laws that govern how the stage outputs fan into a single report.
 
 **What this is not.**
 
@@ -30,8 +30,8 @@ Per-stage source-fidelity trail. Each row records where the method came from, th
 |---|---|---|---|---|---|---|---|
 | R1 Reach | `test-audit-technical-seo` (reach-audit-guide, severity-classification, 7 dimension guides) | `reach-audit.md` (Channel Map / Keyword Universe / Segments / Technical Baseline) + technical-SEO audit (Executive Summary + finding-IDs + severity) | Two labeled layers: reach doctrine; 7-dimension technical audit | Evidence cited; estimates labeled; rank by severity × effort; deterministic before judgment | Single-language sites mark International SEO `n/a`; live-site vs codebase methods | Feeds the R1 row of the fan-in table; SEO/technical is one slice | Spider/crawl runners, batch orchestration, handoff/log contracts, `Implementation Skill:` pointers |
 | R2 Relevance | `arch-create-ia` (message-architecture-guide, IA libraries, detection subroutines) | `relevance-architecture.md` (Positioning + Message Map) + IA site-tree (TYPE · pageType · URL · keyword) | Positioning with mandatory trade-off; VOC-traced message map; scope/model detection → site-tree + pageTypes | "Deliberately NOT" line mandatory; pains cite VOC; one keyword per page | LOCAL (PLB/SAB) · NATIONAL (B2B/B2C/B2B2C/D2C) · ECOMMERCE; `has_ecommerce` addon | Feeds the R2 row; whitespace + JTBD message-match | Kit/template routing, subroutine dispatch, handoff/log contracts, JS uniqueness snippet |
-| R3 Relatability | `write-content` (brand-voice-guide) | `relatability-content.md` (Narrative / Tone of Voice / Content Pillars) | Three-beat narrative; 3–5 voice attributes with do/don't; 3–5 content pillars | Customer vocabulary (recognition over translation); one idea per section; show with evidence | Scope selects the artifact (relatability vs resonance) | Carries the web-copy obligation (shared with R4); feeds R3 row | Scope-switch JSON, batch writer, manifest init, validator runners |
-| R4 Resonance | `write-content` (brand-voice-guide) + `design-create-design-system` (identity-system-guide) | `manifesto.md` (150–400-word manifesto + 3–6 beliefs) + `identity-worldview.md` (Worldview Seed + Identity) | Belief-first manifesto; worldview seed (Enemy/Belief/Shift/Role/one-line); identity with every token tied to a belief | Every identity choice traces to a belief or is cut; distinctiveness test | Beliefs seed the worldview; worldview seed feeds R5 and R7 | Carries the web-copy obligation; feeds R4 row; worldview seed is a cross-stage input | Token/Tailwind/font emission machinery, handoff/log contracts |
+| R3 Relatability | `write-content` (brand-voice-guide) | `relatability-content.md` (Narrative / Tone of Voice / Content Pillars) | Three-beat narrative; 3–5 voice attributes with do/don't; 3–5 content pillars | Customer vocabulary (recognition over translation); one idea per section; show with evidence | Scope selects the artifact (relatability vs resonance) | Feeds R3 row | Scope-switch JSON, batch writer, manifest init, validator runners |
+| R4 Resonance | `write-content` (brand-voice-guide) + `design-create-design-system` (identity-system-guide) | `manifesto.md` (150–400-word manifesto + 3–6 beliefs) + `identity-worldview.md` (Worldview Seed + Identity) | Belief-first manifesto; worldview seed (Enemy/Belief/Shift/Role/one-line); identity with every token tied to a belief | Every identity choice traces to a belief or is cut; distinctiveness test | Beliefs seed the worldview; worldview seed feeds R5 and R7 | Feeds R4 row; worldview seed is a cross-stage input | Token/Tailwind/font emission machinery, handoff/log contracts |
 | R5 Relationship | `write-nurturing-flows` (nurturing-flows-guide) + `arch-crm-model` (crm-model-guide) | Nurturing flows (per-stage schema) + Consistency Playbook + `crm-model.md` | One flow per lifecycle stage; always-on consistency layer; CRM model with entry/exit signals | Cadence tied to a stage goal not a sending habit; trace to VOC behavior | Lifecycle stages awareness→advocacy; scope selects CRM vs reliance | Flows express the worldview (from R4); feeds R5 row | Scope dispatch, handoff/log contracts, return-format contract |
 | R6 Reliance | `arch-crm-model` (crm-model-guide) | `reliance-system.md` (Habit Loops / Ecosystem Plan / Default Positioning) | Habit loops cue→routine→reward; ecosystem plan; default positioning argument + proof | Default positioning needs proof not assertion; loops trace to VOC behavior | Scope selects reliance artifact | Default positioning is the reliance claim R7 makes real; feeds R6 row | Scope dispatch, handoff/log contracts |
 | R7 Reality | `write-pr-backlink-plan` (pr-category-guide) + `test-audit-backlink-portfolio` (backlink-audit-guide) | `reality-plan.md` (Category Definition / Thought Leadership / PR Plan) + `backlink-portfolio-audit.md` (Snapshot / Quality Breakdown / Gap vs Claim / Findings) | Coin/own a category; POV from worldview seed; audit portfolio against the plan's claim | Claim must be earnable, tied to default-positioning proof; angles from worldview not features | Audit runs against whatever the reality-plan claims | Builds on R4 worldview seed + R6 ecosystem/default-positioning; feeds R7 row | Ahrefs pull/connector/credential/quota machinery, signal-reference kit, subroutine table, `.spec` paths |
@@ -228,8 +228,6 @@ Written in customer language (from VOC), one idea per beat.
 - One idea per section; vary rhythm; no walls of text.
 - Show with evidence, not adjectives. No placeholder/filler text.
 ```
-
-The web-copy obligation that governs how this voice becomes page copy is captured under `## Cross-Stage Obligations` — it applies to R3 and R4 equally.
 
 **Scope variants.** The relatability artifact is produced when the relationship-relatability scope is active (resonance produces the R4 artifacts instead).
 
@@ -443,80 +441,6 @@ Each row is `finding (from VOC) → what to DO → channel`. This prescriptive b
 ## Cross-Stage Obligations
 
 These obligations span stages and must hold wherever they apply.
-
-**Web-copy obligation (R3 + R4, governs page copy everywhere).** When the brand voice (R3) and resonance (R4) become page copy, the copy must satisfy the conversion/SEO blueprint, reconciled against the humanizer canon. This is a content-depth obligation, not a name-only checklist.
-
-The twelve conversion/SEO principles (canonical names, from the conversion blueprint):
-
-```
- 1. Context Injection & Simulated Specificity (The Anti-Average Protocol)
- 2. Vector Space & Semantic Clustering
- 3. Subject-Predicate-Object (SPO) Integrity
- 4. The "Trojan Horse" Strategy (Semantic Sandwich)
- 5. Entity Anchoring (The "Re-Anchoring" Rhythm)
- 6. Russian Doll Logic (Chained Reasoning)
- 7. Information Gain & Proposition Density
- 8. Definition Nugget (For AI Overviews)
- 9. The Double Duty Rule (Conversion + SEO Fusion)
-10. Conversion Pattern Integration
-11. Technical Hygiene & LLM Readiness
-12. Paragraph Structure & Readability (The Chunking Protocol)
-```
-
-Per-principle operating rules:
-
-1. **Context Injection & Simulated Specificity** — never leave a paragraph purely abstract; anchor it in real data (preferred) or, failing that, a specific hypothetical scenario with concrete nouns.
-2. **Vector Space & Semantic Clustering** — cluster subject (brand/service) and object (benefit/outcome) within 5–7 words; per five standard semantic neighbors, spike one "bursty" rare-but-relevant entity.
-3. **SPO Integrity** — write technical claims in strict active subject-predicate-object syntax so the triple is unbreakable.
-4. **Trojan Horse Strategy** — hide SPO logic inside an emotional sentence (`emotional hook + SPO logic + user benefit`); bridge unknown jargon on first mention.
-5. **Entity Anchoring** — use a synonym ladder (hard anchor → category synonym → pronoun); after 3+ pronoun sentences, reset to a hard anchor.
-6. **Russian Doll Logic** — 2–3 two-sentence chains per page, where sentence B opens on the key noun sentence A ended on.
-7. **Information Gain & Proposition Density** — remove glue words; every 2–3 emotional fragments are followed by one vector-dense sentence; prefer specific nouns.
-8. **Definition Nugget** — for primary search terms, a 40–60-word factual definition immediately after the H2; one per page; the H2+nugget section stays under 300 words.
-9. **The Double Duty Rule** — every paragraph carries at least one sentence serving both the reader's emotion and the algorithm's vector map (`emotional hook + industry vector + SPO logic`); tables, lists, and definition nuggets are exempt from the emotional requirement.
-10. **Conversion Pattern Integration** — the "Finally…", "Even if…", and "Without…" hook patterns must name specific professionals/treatments/pain points, not generic friction.
-11. **Technical Hygiene & LLM Readiness** — functional alt text only (max 5–8 words, no stuffing); data as Markdown tables with a bold caption, processes as ordered lists; unbroken heading hierarchy (never H2→H4).
-12. **Paragraph Structure & Readability** — the chunking protocol; see the priority rule below.
-
-**Per-principle evidence requirement.** Every page output carries a `## SEO Principles Applied` evidence table — twelve rows, one per principle, each with an actual quoted example from the written content (not a generic placeholder). Missing principles = failed content.
-
-**Paragraph-structure priority (verbatim).**
-
-```
-Critical: Paragraph structure rules take PRECEDENCE over density optimization. A perfectly
-optimized sentence inside an unreadable paragraph fails both SEO (bounce rate) and conversion
-(no one reads it).
-```
-
-Hard limits: ~45 words per paragraph max; 3 sentences per paragraph max; at most one long (21+ word) sentence per paragraph; never two or more long sentences in one paragraph (automatic fail). Definition nuggets may run 40–60 words as a single paragraph. Never delete content to meet a limit — split into more paragraphs, then apply the principle across both.
-
-**Humanizer ↔ SEO reconciliation.** The conversion blueprint is reconciled against the humanizer canon (`.claude/skills/_shared/libraries/humanizer-contract/`, cross-referenced, not copied). The cumulative-signals caveat is stored verbatim:
-
-```
-No single rule in this contract is dispositive on its own. Em dashes alone are not proof of AI.
-Banned vocabulary alone is not proof. The contract works on cumulative signals, which is why
-thresholds are density-based rather than binary. The kit must store this caveat verbatim so future
-maintainers do not turn a probabilistic checklist into a brittle banlist.
-```
-
-The default resolution rule is the meta-rule and is stored verbatim:
-
-```
-SEO wins where a keyword-required anchor phrase contains a humanizer-flagged token. Humanizer wins
-everywhere else. This default applies across every carve-out below unless a carve-out states a
-narrower rule.
-```
-
-Six carve-outs apply the meta-rule to specific conflicts:
-
-1. **Rule-of-three vs semantic clustering** — keep the semantic cluster, but do not force a repeated three-item cadence; use the number of entities the page needs, vary sentence shape, and break the cluster across sentences when density sounds patterned.
-2. **Significance inflation vs entity anchoring** — anchor entities with concrete facts, use cases, locations, products, or audience needs instead of importance language; SEO wins only when a required entity phrase must appear, humanizer wins against inflated claims around it.
-3. **Signposting vs conversion-funnel CTAs** — keep the CTA path but make the transition specific to the reader's next decision; avoid stock signposts ("in conclusion", "next, let's explore").
-4. **Copula avoidance vs SPO integrity** — preserve clear subject-predicate-object meaning first; where "is/are" structures accumulate, revise the verb or order without breaking the relationship.
-5. **Hyphenated word-pair overuse vs keyword-anchor compounds** — SEO wins where an exact keyword-required anchor phrase contains a humanizer-flagged token; humanizer wins everywhere else (drop ornamental hyphen pairs, use plain modifiers, or rewrite around the required phrase).
-6. **Em-dash density vs authorial emphasis** — keep emphasis only when it changes meaning or momentum; replace clustered em-dashes with sentence breaks, colons, parentheses, or simpler clauses.
-
-Composition order: apply both contracts before brand voice. Pass-1 hard-fail humanizer rules cannot be overridden by SEO or brand voice; density-capped rules are cumulative-signal constraints that brand voice can shape but not exempt.
 
 **Worldview-seed propagation (R4 → R5, R7).** The R4 worldview seed is a generative input downstream: R5 nurturing flows must sound like it, and R7's POV and PR angles are derived from it. R6's default-positioning proof is the reliance claim that R7 makes real.
 

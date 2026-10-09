@@ -11,7 +11,6 @@
 - .claude/skills/_shared/libraries/7r-methodology.md
 - .claude/skills/_shared/libraries/7r-journey-canon.md
 - .claude/skills/_shared/libraries/r1-r7-execution-method.md
-- .claude/skills/_shared/libraries/seo-conversion-manual.md
 
 ## Findings
 

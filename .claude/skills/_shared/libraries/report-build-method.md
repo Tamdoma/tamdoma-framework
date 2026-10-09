@@ -8,7 +8,7 @@ timestamp: 2026-06-18
 
 # Report Build Method (the Journey Strategy report — method only)
 
-How the 14 journey deliverables + pricing become the final Journey Strategy report, as **method, not machinery**. The section order, headlines, the "Tamdoma Journey Strategy" branding, trust-signal placement, the data-driven CTA table, the `.foryou` plain-language footer, charts, and form & craft all live in `report-structure.md` (loaded); copy discipline lives in `conversion-copy.md`; the rank-targeted rules in `seo-conversion-manual.md`; readability hard limits in `usability-readability.md`. This file carries only what those do not: the input→section synthesis map, the services-catalog doctrine, and the report-language rule. It introduces no HTML-assembly, token-binding, extraction, or QA mechanics.
+How the 14 journey deliverables + pricing become the final Journey Strategy report, as **method, not machinery**. The section order, headlines, the "Tamdoma Journey Strategy" branding, trust-signal placement, the data-driven CTA table, the `.foryou` plain-language footer, charts, and form & craft all live in `report-structure.md` (loaded); copy discipline lives in `conversion-copy.md`; scannability and usability lenses in `usability-readability.md`. This file carries only what those do not: the input→section synthesis map, the services-catalog doctrine, and the report-language rule. It introduces no HTML-assembly, token-binding, extraction, or QA mechanics.
 
 ## Inputs → sections (synthesis map)
 

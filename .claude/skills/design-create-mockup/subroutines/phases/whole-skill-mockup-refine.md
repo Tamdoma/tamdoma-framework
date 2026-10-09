@@ -178,8 +178,17 @@ When a design edit changes a font family, face, source, or loading tag, update t
 For each `content` annotation:
 
 1. Resolve the paired writer deliverable from the writer manifest per-unit `path` under `content_path`. Never hardcode the content file path.
-2. Derive ONE accepted replacement string for the edit.
-3. Write that same string into the HTML working copy and into the writer deliverable's content region — before the `<!-- METADATA -->` delimiter — in the same step.
+2. Derive ONE accepted replacement string for the edit:
+   - **Approved literal.** When the comment gives the exact new wording, that wording is a client-approved replacement. Lens snapshots carry no author identity, so every annotation in the round counts as the client's. The accepted string is that literal, byte for byte. Never paraphrase it.
+   - **Derived edit.** When the comment asks for a change without giving the exact wording, derive the string under the writer brief (`.claude/skills/write-content/libraries/writer-brief.md`). A derived edit gets no approved marker.
+3. Write that same string into the HTML working copy and into the writer deliverable's content region — before the `<!-- METADATA -->` delimiter — in the same step. In the writer deliverable, wrap an approved literal in the approved marker, each marker on its own line. The date is the `YYYY-MM-DD` part of the snapshot `pulledAtIso`. The HTML working copy gets the literal without the marker.
+
+   ```
+   <!-- approved: client, <annotation id>, <YYYY-MM-DD> -->
+   <approved literal>
+   <!-- /approved -->
+   ```
+
 4. Preserve the writer file's frontmatter, `<!-- section: {id} -->` markers, heading hierarchy, and section order.
 
 **PROHIBITED**: any pass that rewrites either surface afterward without re-syncing both from the shared string.
@@ -215,6 +224,8 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
   "touched_files": ["final.html", "[writer deliverable relative path when content was applied]"]
 }
 ```
+
+An `applied_content` entry whose string is an approved literal (Step 7) also records `"approved": true`. Derived content edits and the other dispositions omit the key.
 
 Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
 
