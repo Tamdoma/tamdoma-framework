@@ -50,8 +50,8 @@ export interface ListeningReviewDecl {
   audio_track: string;
   video_revision: string;
   caption_revision: string;
-  speech_or_meaningful_sound: unknown;
-  captions_cover_whole_track: unknown;
+  speech_or_meaningful_sound: boolean | 'unknown';
+  captions_cover_whole_track: boolean | 'unknown';
   date: string;
 }
 
@@ -282,6 +282,27 @@ const captionRevisionOf = (captions: MapCaption[]): string =>
 
 const normLang = (s: string): string => s.trim().toLowerCase();
 
+const parseListeningReview = (raw: unknown): ListeningReviewDecl | undefined => {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const review = raw as Record<string, unknown>;
+  if (typeof review.reviewer !== 'string' || review.reviewer.trim() === ''
+    || typeof review.audio_track !== 'string'
+    || typeof review.video_revision !== 'string'
+    || typeof review.caption_revision !== 'string'
+    || typeof review.date !== 'string' || review.date.trim() === ''
+    || (typeof review.speech_or_meaningful_sound !== 'boolean' && review.speech_or_meaningful_sound !== 'unknown')
+    || (typeof review.captions_cover_whole_track !== 'boolean' && review.captions_cover_whole_track !== 'unknown')) return undefined;
+  return {
+    reviewer: review.reviewer,
+    audio_track: review.audio_track,
+    video_revision: review.video_revision,
+    caption_revision: review.caption_revision,
+    speech_or_meaningful_sound: review.speech_or_meaningful_sound,
+    captions_cover_whole_track: review.captions_cover_whole_track,
+    date: review.date
+  };
+};
+
 const asUseDecl = (raw: unknown): VideoUseDecl => {
   const u = raw as VideoUseDecl;
   return {
@@ -297,7 +318,7 @@ const asUseDecl = (raw: unknown): VideoUseDecl => {
       : [],
     text_alternative: typeof u.text_alternative === 'string' ? u.text_alternative : '',
     poster: typeof u.poster === 'string' && u.poster !== '' ? u.poster : undefined,
-    listening_review: u.listening_review
+    listening_review: parseListeningReview(u.listening_review)
   };
 };
 
@@ -677,7 +698,10 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
     const reviewBinds =
       review !== undefined &&
       review.video_revision === outputHash &&
-      review.caption_revision === captionRevision;
+      review.caption_revision === captionRevision &&
+      review.audio_track === '0:a:0' &&
+      (review.speech_or_meaningful_sound === false
+        || (review.speech_or_meaningful_sound === true && review.captions_cover_whole_track === true));
     if (needsReview && !reviewBinds) {
       fs.rmSync(outAbs, { force: true });
       for (const c of captions) fs.rmSync(path.join(root, c.path), { force: true });
