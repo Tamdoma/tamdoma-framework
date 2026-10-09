@@ -184,10 +184,11 @@ For each `comp-section-service-area-grid` content-area section, emit a `propsSou
 
 #### Step 4.6: Composition Structure Rules
 
-Two page-level rules apply to every composition, custom and template; the finalize validator's Composition Structure gate enforces both:
+One page-level rule applies to every composition, custom and template; the finalize validator's Composition Structure gate enforces it:
 
-1. **Every composition ends on its CTA.** The highest-`order` content-area section must be a non-conditional section with declared role `cta` (via `shape` or a `content_atoms[]` entry).
-2. **One geo surface per page.** At most one section may carry declared role `service-area-grid` or a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
+1. **One geo surface per page.** At most one section may carry declared role `service-area-grid` or a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
+
+Shown actions follow the action-function rule (kit/contracts.md Candidate Binding) wherever the approved evidence puts them; never invent a closing CTA.
 
 #### Step 5: Write Template Composition JSON
 
@@ -273,6 +274,6 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest
 - [ ] Sections already mapped to specific components (hero, faq, cta) do not get redundant `content_atoms`
 - [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
-- [ ] The highest-`order` content-area section is a non-conditional CTA
+- [ ] Shown actions follow the action-function rule with no invented closing CTA
 - [ ] At most one geo surface per page
 
