@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Background video fixture</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #fff; }
+  .spacer { height: 1600px; background: #f0f0f0; }
+  video { display: block; width: 320px; }
+  section { padding: 2rem; }
+</style></head><body>
+  <section data-section="hero"><h1>Background video fixture</h1><p>Static content above the fold.</p></section>
+  <div class="spacer"></div>
+  <video id="bg-video" data-video-role="background" data-use-id="hero-loop"
+         muted playsinline loop preload="none"
+         poster="assets/poster.png"
+         data-src="assets/background.mp4"></video>
+  <button type="button" data-video-toggle="hero-loop" aria-pressed="false" aria-label="Pause background video"
+          data-label-pause="Pause background video" data-label-play="Play background video">
+    <span data-video-toggle-label>Pause background video</span>
+  </button>
+  <section data-section="contact"><p>Contact: fixture@example.test</p></section>
+<script>
+  (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!('IntersectionObserver' in window)) return;
+    document.querySelectorAll('video[data-video-role="background"][data-src]').forEach(function (video) {
+      var toggle = document.querySelector('[data-video-toggle="' + video.getAttribute('data-use-id') + '"]');
+      var userPaused = false;
+      var systemPause = false;
+      var bind = function () {
+        if (!video.getAttribute('src')) { video.src = video.getAttribute('data-src'); }
+      };
+      var offerManual = function () { video.setAttribute('controls', ''); };
+      var render = function () {
+        if (!toggle) return;
+        toggle.setAttribute('aria-pressed', String(video.paused));
+        var labelEl = toggle.querySelector('[data-video-toggle-label]');
+        if (labelEl && toggle.hasAttribute('data-label-pause')) {
+          labelEl.textContent = video.paused ? toggle.getAttribute('data-label-play') : toggle.getAttribute('data-label-pause');
+          toggle.setAttribute('aria-label', labelEl.textContent);
+        }
+      };
+      var play = function () {
+        if (userPaused) return;
+        bind();
+        video.play().catch(offerManual);
+      };
+      video.addEventListener('pause', function () {
+        if (systemPause) { systemPause = false; } else { userPaused = true; }
+        render();
+      });
+      video.addEventListener('play', function () { userPaused = false; render(); });
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          if (video.paused) { userPaused = false; play(); } else { userPaused = true; video.pause(); }
+        });
+        render();
+      }
+      if (reduce.matches) return;
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            if (reduce.matches) return;
+            play();
+          } else if (!video.paused) {
+            systemPause = true;
+            video.pause();
+          }
+        });
+      });
+      observer.observe(video);
+    });
+  })();
+</script>
+</body></html>

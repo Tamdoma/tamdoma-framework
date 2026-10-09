@@ -41,6 +41,7 @@ import {
 import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
 import { disallowedFiles } from './lib/disallowed-assets.mjs';
 import { assertMapBinding, runMotionProbe } from './lib/motion-probe.mjs';
+import { runPlaybackProbe } from './lib/playback-probe.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..', '..');
@@ -216,6 +217,22 @@ async function run(variantsDir, planPath, outDir, statePath) {
       } else {
         result.motion_probe = null;
       }
+      // Playback stage: playback-probe-map-<stem>.json drives the video
+      // playback probe (separate map schema and record). The serving
+      // server's request log is passed so reduced_motion request counts are
+      // real traffic. Same fail-closed rule as the motion stage.
+      const playbackMapPath = join(outDir, 'playback-probe-map-' + stem + '.json');
+      if (existsSync(playbackMapPath)) {
+        const map = JSON.parse(readFileSync(playbackMapPath, 'utf8'));
+        assertMapBinding(map, artifact.path, join(variantsDir, artifact.path));
+        const playback = await runPlaybackProbe(
+          browser, variantUrl(started.port, artifact.path), map, started.requests);
+        const playbackName = stem + '-playback.json';
+        writeFileSync(join(outDir, playbackName), JSON.stringify(playback, null, 2) + '\n');
+        result.playback_probe = playbackName;
+      } else {
+        result.playback_probe = null;
+      }
       writeFileSync(join(outDir, stem + '.json'), JSON.stringify(result, null, 2) + '\n');
     }
     process.stdout.write('reviewed ' + artifacts.length + ' variant(s) -> ' + outDir + '\n');
@@ -387,6 +404,87 @@ const SELF_TEST_CASES = [
       }
       return errs;
     },
+  },
+  // Playback-probe cases: same seed mechanism as the motion probe, but the
+  // map file is playback-probe-map-<stem>.json and the record is
+  // variant-NN-playback.json. Media fixtures are committed binaries.
+  {
+    name: 'playback-content',
+    seed(outDir) {
+      copyFileSync(
+        join(FIXTURES_DIR, 'playback-content', 'playback-probe-map-variant-01.json'),
+        join(outDir, 'playback-probe-map-variant-01.json'));
+    },
+    check(json, outDir) {
+      const errs = [];
+      if (json.playback_probe !== 'variant-01-playback.json') errs.push('playback_probe=' + json.playback_probe);
+      const probePath = join(outDir, 'variant-01-playback.json');
+      if (json.playback_probe !== null && !existsSync(probePath)) { errs.push('playback record missing'); return errs; }
+      if (errs.length > 0) return errs;
+      const probe = JSON.parse(readFileSync(probePath, 'utf8'));
+      if (probe.schema !== 'playback-probe-v1') errs.push('probe schema=' + probe.schema);
+      const item = probe.items.find((i) => i.id === 'demo-content');
+      if (!item) errs.push('demo-content item missing');
+      else {
+        if (item.status !== 'measured') errs.push('status=' + item.status);
+        if (item.no_autoplay !== true) errs.push('no_autoplay=' + item.no_autoplay);
+        if (item.controls_present !== true) errs.push('controls_present=' + item.controls_present);
+        if (item.plays !== true) errs.push('plays=' + item.plays);
+        if (item.paused_after_start !== true) errs.push('paused_after_start=' + item.paused_after_start);
+        if (item.muted_false !== true) errs.push('muted_false=' + item.muted_false);
+        if (item.seeked !== true) errs.push('seeked=' + item.seeked);
+        if (!(item.caption_cues?.cue_count > 0)) errs.push('cue_count=' + JSON.stringify(item.caption_cues));
+        if (item.caption_cues?.active_cue_seen !== true) errs.push('active_cue_seen=' + item.caption_cues?.active_cue_seen);
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'playback-background-reduced-motion',
+    seed(outDir) {
+      copyFileSync(
+        join(FIXTURES_DIR, 'playback-background-reduced-motion', 'playback-probe-map-variant-01.json'),
+        join(outDir, 'playback-probe-map-variant-01.json'));
+    },
+    check(json, outDir) {
+      const errs = [];
+      if (json.playback_probe !== 'variant-01-playback.json') errs.push('playback_probe=' + json.playback_probe);
+      const probe = JSON.parse(readFileSync(join(outDir, 'variant-01-playback.json'), 'utf8'));
+      const item = probe.items.find((i) => i.id === 'hero-loop');
+      if (!item) errs.push('hero-loop item missing');
+      else {
+        if (item.autoplayed_on_screen !== true) errs.push('autoplayed_on_screen=' + item.autoplayed_on_screen);
+        if (item.paused_persists !== true) errs.push('paused_persists=' + item.paused_persists);
+        if (item.reduced_motion?.video_requests !== 0) errs.push('rm video_requests=' + item.reduced_motion?.video_requests);
+        if (item.reduced_motion?.poster_visible !== true) errs.push('rm poster_visible=' + item.reduced_motion?.poster_visible);
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'playback-corrupt',
+    seed(outDir) {
+      copyFileSync(
+        join(FIXTURES_DIR, 'playback-corrupt', 'playback-probe-map-variant-01.json'),
+        join(outDir, 'playback-probe-map-variant-01.json'));
+    },
+    check(json, outDir) {
+      const errs = [];
+      const probe = JSON.parse(readFileSync(join(outDir, 'variant-01-playback.json'), 'utf8'));
+      const item = probe.items.find((i) => i.id === 'corrupt-loop');
+      if (!item) errs.push('corrupt-loop item missing');
+      else {
+        if (item.decode_failure !== true) errs.push('decode_failure=' + item.decode_failure);
+        if (item.autoplay_denied !== false) errs.push('autoplay_denied=' + item.autoplay_denied);
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'playback-no-map',
+    dir: join(FIXTURES_DIR, 'pass'),
+    check: (j) => (j.playback_probe === null
+      ? [] : ['playback_probe=' + j.playback_probe]),
   },
   {
     name: 'missing-output',

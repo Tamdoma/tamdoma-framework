@@ -1,0 +1,47 @@
+{
+  "revision": "1cf3abc255ad56f7",
+  "recipe_version": "1",
+  "entries": [
+    {
+      "source_path": ".spec/shared/business/media/photos/home/bathroom-renovation.jpg",
+      "source_hash": "fbeff96ba4301a15a2bf7e7f75878ac022fb746185ea74e3bc0fdfdf957ce6a0",
+      "output_path": ".spec/shared/business/media/web/photos/home/bathroom-renovation-8f9a74e1.webp",
+      "output_hash": "66c6422c46d76c9d690332490748e8f87f66311f160ee4ac8b10ab56daccb005",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 4454,
+      "kind": "photo"
+    },
+    {
+      "source_path": ".spec/shared/business/media/photos/home/team-at-work.jpg",
+      "source_hash": "de0709c40956b2fc619fb4297bc4aa3c0bf15f0a81d75c84c85c85febd317cf3",
+      "output_path": ".spec/shared/business/media/web/photos/home/team-at-work-ad96558a.webp",
+      "output_hash": "02a6a5bb08479e349ca4f00c96bc51bb0fdb82b9051532bce78c3b4cc30838f7",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 4440,
+      "kind": "photo"
+    },
+    {
+      "source_path": ".spec/shared/business/media/photos/home/van-exterior.jpg",
+      "source_hash": "2a110b612cf6789bf0c297a2f6f637c8a17df918fed5c6e71cda3fd65ebd283b",
+      "output_path": ".spec/shared/business/media/web/photos/home/van-exterior-4b69f879.webp",
+      "output_hash": "2d5273743674a3bedd830c4249ba36dd74680f15ecf29fe29f799ab5d9af9c5d",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 4454,
+      "kind": "photo"
+    },
+    {
+      "source_path": ".spec/shared/business/media/photos/logos/logo.png",
+      "source_hash": "b513718939e540a13fe3f18cf620a5040579f93b6367ea58852d57acce1ee8f1",
+      "output_path": ".spec/shared/business/media/web/photos/logos/logo-54d079bb.png",
+      "output_hash": "b513718939e540a13fe3f18cf620a5040579f93b6367ea58852d57acce1ee8f1",
+      "width": 100,
+      "height": 100,
+      "bytes": 478,
+      "kind": "logo"
+    }
+  ],
+  "excluded": []
+}

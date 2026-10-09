@@ -1,0 +1,29 @@
+{
+  "name": "videos-duplicate-slot-negative",
+  "expectedHalt": "VIDEOS_DUPLICATE_SLOT",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "variant": "base",
+        "shape": "hero",
+        "content_source": "hero",
+        "videos": [
+          {
+            "slot": "hero-loop",
+            "use_id": "homepage-hero-loop"
+          },
+          {
+            "slot": "hero-loop",
+            "use_id": "gallery-clip"
+          }
+        ]
+      }
+    ]
+  }
+}

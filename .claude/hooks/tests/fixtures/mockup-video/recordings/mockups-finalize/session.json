@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-finalize.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "60e39846-da30-4692-a814-5d044560d6e5",
+  "dispatch": {
+    "session_id": "60e39846-da30-4692-a814-5d044560d6e5",
+    "skill": "design-create-mockup",
+    "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-finalize.json",
+    "tool_use_id": "toolu_01RzFacviUF42nCan5syaxi9",
+    "agent_id": "a2732260887f91e12",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/60e39846-da30-4692-a814-5d044560d6e5/subagents/agent-a2732260887f91e12.jsonl",
+    "dispatched_at": "2026-10-09T20:02:29.876Z",
+    "stopped_at": "2026-10-09T20:05:04.828Z"
+  },
+  "tier_check": {
+    "pass": true,
+    "failure": null,
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  }
+}

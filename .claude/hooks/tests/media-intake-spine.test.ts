@@ -16,9 +16,10 @@
  *   | 6. Site publisher: assignment manifest and pool to `public/`, then a fixture Astro build that consumes the URLs | site-media-publisher | real |
  *
  * Stages 1-2 run real here (photo-intake-optimizer, video-intake-optimizer);
- * stage 3 replays assignment recordings and runs assign/check real, and
- * stage 4 replays mockup recordings with real staging and the adapter.
- * Stages 5-6 remain labelled hand-written stand-ins.
+ * stage 3 replays assignment recordings and runs assign/check real, stage 4
+ * replays mockup recordings with real staging and the adapter, and stage 5
+ * replays the video builder recordings with real staging and the adapter.
+ * Stage 6 remains a labelled hand-written stand-in.
  */
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -44,9 +45,10 @@ import {
   runVideoIntake,
   type ProbeInfo,
   type QualityJudgment,
-  type VideoMap
+  type VideoMap,
+  type VideoRole
 } from '../../skills/_shared/scripts/video-intake-optimizer';
-import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry } from '../../skills/_shared/scripts/mockup-bundle';
+import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry, type VideoGroup } from '../../skills/_shared/scripts/mockup-bundle';
 import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
@@ -70,6 +72,10 @@ const MOCKUP_FIXTURE = path.resolve(import.meta.dir, 'fixtures', 'mockup-bundle'
 const MOCKUP_RECORDINGS = path.join(MOCKUP_FIXTURE, 'recordings');
 const MOCKUP_EVIDENCE = path.join(MOCKUP_FIXTURE, 'evidence', 'mockup-bundle');
 const MOCKUP_DELIVERY = path.join(MOCKUP_FIXTURE, 'delivery');
+const VIDEO_FIXTURE = path.resolve(import.meta.dir, 'fixtures', 'mockup-video');
+const VIDEO_RECORDINGS = path.join(VIDEO_FIXTURE, 'recordings');
+const VIDEO_EVIDENCE = path.join(VIDEO_FIXTURE, 'evidence', 'mockup-video');
+const VIDEO_DELIVERY = path.join(VIDEO_FIXTURE, 'delivery');
 const RECORDED_PROVENANCE = 'provenance.recorded.json';
 const CLAUDE_DIR = path.resolve(import.meta.dir, '..', '..');
 
@@ -80,7 +86,6 @@ const writeSourceFile = (specRoot: string, rel: string, bytes: Buffer): void => 
 };
 
 const STANDINS: { file: string; owner: string }[] = [
-  { file: 'stage-5-video-group.standin.json', owner: 'mockup-video-delivery' },
   { file: 'stage-6-site-publisher.standin.json', owner: 'site-media-publisher' }
 ];
 
@@ -656,6 +661,12 @@ describe('media intake spine', () => {
     all_tier_pass: boolean;
   }
 
+  interface VideoWalkJson {
+    stages: { name: string; session_id: string; skill: string }[];
+    video_uses: { use_id: string; role: VideoRole }[];
+    all_tier_pass: boolean;
+  }
+
   const STAGE4_SESSIONS: { dir: string; skill: string; binaryScan: boolean }[] = [
     { dir: 'mockups-prep', skill: 'design-create-mockup', binaryScan: false },
     { dir: 'mockups-b1', skill: 'design-variant-batch', binaryScan: true },
@@ -663,11 +674,11 @@ describe('media intake spine', () => {
     { dir: 'mockups-finalize', skill: 'design-create-mockup', binaryScan: false }
   ];
 
-  const readMockupSession = (dir: string): MockupSession =>
-    JSON.parse(fs.readFileSync(path.join(MOCKUP_RECORDINGS, dir, 'session.json'), 'utf8')) as MockupSession;
+  const readMockupSession = (recordingsDir: string, dir: string): MockupSession =>
+    JSON.parse(fs.readFileSync(path.join(recordingsDir, dir, 'session.json'), 'utf8')) as MockupSession;
 
-  const readMockupTranscript = (dir: string): TranscriptEntry[] =>
-    fs.readFileSync(path.join(MOCKUP_RECORDINGS, dir, 'transcript.jsonl'), 'utf8')
+  const readMockupTranscript = (recordingsDir: string, dir: string): TranscriptEntry[] =>
+    fs.readFileSync(path.join(recordingsDir, dir, 'transcript.jsonl'), 'utf8')
       .split('\n')
       .filter((line) => line.trim() !== '')
       .map((line) => JSON.parse(line) as TranscriptEntry);
@@ -702,7 +713,9 @@ describe('media intake spine', () => {
 
   // Every local asset reference in a page: src/href/poster/action attrs,
   // srcset candidates, url(...) — remote, data, tel/mailto and pure-fragment
-  // refs excluded, query/hash stripped.
+  // refs excluded, query/hash stripped. Route-style refs (a trailing '/')
+  // are internal navigation the recorded variant may legitimately carry — the
+  // mockup bundle ships no sibling routes, so they are not asset refs.
   const pageAssetRefs = (html: string): string[] => {
     const refs = new Set<string>();
     for (const m of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
@@ -713,7 +726,7 @@ describe('media intake spine', () => {
     return [...refs]
       .filter((ref) => !/^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref))
       .map((ref) => ref.split(/[?#]/)[0])
-      .filter((ref) => ref !== '');
+      .filter((ref) => ref !== '' && !ref.endsWith('/'));
   };
 
   // Connected check (F1): every local reference resolves inside the bundle,
@@ -773,9 +786,9 @@ describe('media intake spine', () => {
       .concat(['.svg'])
   );
 
-  const binaryWriteHits = (dir: string): string[] => {
+  const binaryWriteHits = (recordingsDir: string, dir: string): string[] => {
     const hits: string[] = [];
-    for (const entry of readMockupTranscript(dir)) {
+    for (const entry of readMockupTranscript(recordingsDir, dir)) {
       if (entry.type !== 'assistant') continue;
       const content = (entry.message as { content?: unknown } | undefined)?.content;
       if (!Array.isArray(content)) continue;
@@ -793,14 +806,14 @@ describe('media intake spine', () => {
   };
 
   describe('stage 4: mockup bundle', () => {
-    const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(s.dir)]));
+    const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(MOCKUP_RECORDINGS, s.dir)]));
     const walk = JSON.parse(fs.readFileSync(path.join(MOCKUP_EVIDENCE, 'walk.json'), 'utf8')) as WalkJson;
 
     test('each recorded session parses, dispatched the stage skill, and passes its tier pin', () => {
       for (const { dir, skill } of STAGE4_SESSIONS) {
         const session = sessions.get(dir)!;
         expect(session.dispatch.skill, dir + ' dispatch skill').toBe(skill);
-        const entries = readMockupTranscript(dir);
+        const entries = readMockupTranscript(MOCKUP_RECORDINGS, dir);
         const assistants = entries.filter((entry) => entry.type === 'assistant');
         expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
         // Declared pin (F2): the skill's SKILL.md frontmatter model/effort is
@@ -829,7 +842,7 @@ describe('media intake spine', () => {
     test('no Write/Edit in a design-variant-batch transcript targets a binary extension', () => {
       for (const { dir, binaryScan } of STAGE4_SESSIONS) {
         if (!binaryScan) continue;
-        expect(binaryWriteHits(dir), dir + ' binary write calls').toEqual([]);
+        expect(binaryWriteHits(MOCKUP_RECORDINGS, dir), dir + ' binary write calls').toEqual([]);
       }
     });
 
@@ -939,5 +952,150 @@ describe('media intake spine', () => {
         }
       }
     });
+  });
+
+  // Stage 5 (video group): the four recorded sessions replay as evidence —
+  // dispatch skill, declared-skill tier pin, no binary Write/Edit in a
+  // design-variant-batch lane — and the recorded delivery replays through the
+  // real chain: the committed media tree (sources, video-uses, managed pools
+  // with photo-map and video-map) feeds stageMockupBundle as-is, provenance
+  // carries the typed video_groups, the adapter verifies every group member's
+  // bytes, and the recorded pages' video references resolve to staged paths.
+  describe('stage 5: video group', () => {
+    const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(VIDEO_RECORDINGS, s.dir)]));
+    const walk = JSON.parse(fs.readFileSync(path.join(VIDEO_EVIDENCE, 'walk.json'), 'utf8')) as VideoWalkJson;
+    const seededUses = JSON.parse(fs.readFileSync(path.join(VIDEO_DELIVERY, 'media', 'video-uses.json'), 'utf8')) as {
+      uses: { use_id: string; role: VideoRole; text_alternative: string }[];
+    };
+    const recorded = JSON.parse(fs.readFileSync(path.join(VIDEO_DELIVERY, 'assets', RECORDED_PROVENANCE), 'utf8')) as {
+      files: BundleFileEntry[];
+      video_groups: VideoGroup[];
+    };
+
+    test('each recorded session parses, dispatched the stage skill, and passes its tier pin', () => {
+      for (const { dir, skill } of STAGE4_SESSIONS) {
+        expect(fs.existsSync(path.join(VIDEO_RECORDINGS, dir, 'session.json')), dir + ' session.json committed').toBe(true);
+        const session = sessions.get(dir)!;
+        expect(session.dispatch.skill, dir + ' dispatch skill').toBe(skill);
+        const entries = readMockupTranscript(VIDEO_RECORDINGS, dir);
+        const assistants = entries.filter((entry) => entry.type === 'assistant');
+        expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
+        // Declared pin: the skill's SKILL.md frontmatter model/effort is the
+        // required tier; the stored tier_check row stays capture evidence.
+        const pin = skillPin(session.dispatch.skill);
+        expect(pin.model, dir + ' declared model').not.toBe('');
+        expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
+        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
+        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
+        const tier = checkChildTier(
+          session.dispatch,
+          { path: session.dispatch.child_transcript_path, entries },
+          pin
+        );
+        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
+      }
+      expect(walk.all_tier_pass).toBe(true);
+      expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
+      for (const stage of walk.stages) {
+        const session = sessions.get(stage.name)!;
+        expect(stage.session_id).toBe(session.session_id);
+        expect(stage.skill).toBe(session.dispatch.skill);
+      }
+      expect(walk.video_uses).toEqual([
+        { use_id: 'bg-loop', role: 'background' },
+        { use_id: 'intro-clip', role: 'content' },
+        { use_id: 'silent-tour', role: 'content' }
+      ]);
+    });
+
+    test('no Write/Edit in a design-variant-batch transcript targets a binary extension', () => {
+      for (const { dir, binaryScan } of STAGE4_SESSIONS) {
+        if (!binaryScan) continue;
+        expect(binaryWriteHits(VIDEO_RECORDINGS, dir), dir + ' binary write calls').toEqual([]);
+      }
+    });
+
+    test('connected replay: the recorded media tree reproduces the recorded video groups and pages resolve video refs', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage5-'));
+      // The recorded media tree becomes the spec root's shared media verbatim:
+      // its committed maps are already current, so staging runs no optimizer.
+      copyDirContents(path.join(VIDEO_DELIVERY, 'media'), path.join(specRoot, path.posix.dirname(VIDEO_USES_REL)));
+      const bundleDir = path.join(specRoot, 'mockups', 'recorded-delivery');
+      for (const name of fs.readdirSync(path.join(VIDEO_DELIVERY, 'assets'))) {
+        if (name === RECORDED_PROVENANCE) continue;
+        copyInto(path.join(VIDEO_DELIVERY, 'assets', name), path.join(bundleDir, 'assets', name));
+      }
+      await stageMockupBundle(specRoot, bundleDir);
+      const provenance = JSON.parse(fs.readFileSync(path.join(bundleDir, 'assets', 'provenance.json'), 'utf8')) as {
+        files: BundleFileEntry[];
+        video_groups: VideoGroup[];
+      };
+
+      // The real staging reproduces the committed provenance and carries the
+      // seeded uses as typed groups (background + content).
+      const byPath = new Map(provenance.files.map((file) => [file.delivered_path, file]));
+      expect(byPath).toEqual(new Map(recorded.files.map((file) => [file.delivered_path, file])));
+      const groupsByUse = new Map(provenance.video_groups.map((group) => [group.use_id, group]));
+      expect([...groupsByUse.keys()].sort()).toEqual(seededUses.uses.map((use) => use.use_id).sort());
+      expect(groupsByUse.get('bg-loop')!.role).toBe('background');
+      expect(groupsByUse.get('intro-clip')!.role).toBe('content');
+      expect(groupsByUse.get('intro-clip')!.captions.length).toBeGreaterThan(0);
+      const silentTour = groupsByUse.get('silent-tour')!;
+      expect(silentTour.role).toBe('content');
+      expect(silentTour.text_alternative).toBe(seededUses.uses.find((use) => use.use_id === 'silent-tour')!.text_alternative);
+
+      // The adapter verifies every member byte and returns the groups; no
+      // video-group member is filed under an image kind (no video use is
+      // declared through the images[] path).
+      const resolved = resolveReviewedBundle(bundleDir);
+      const verified = new Map(resolved.files.map((f) => [f.delivered_path, f.bytes]));
+      for (const group of resolved.video_groups) {
+        for (const member of [group.video, group.poster, ...group.captions]) {
+          const fileEntry = provenance.files.find((file) => file.delivered_path === member.delivered_path)!;
+          expect(['video', 'video-poster', 'video-caption']).toContain(fileEntry.kind);
+          expect(member.hash, member.delivered_path + ' bound hash').toBe(fileEntry.derivative_hash);
+          expect(verified.get(member.delivered_path)).toBeDefined();
+        }
+        for (const caption of group.captions) {
+          expect(caption.srclang, group.use_id + ' caption srclang').not.toBe('');
+          expect(caption.label, group.use_id + ' caption label').not.toBe('');
+        }
+        if (group.text_alternative !== undefined) {
+          expect(group.text_alternative, group.use_id + ' text_alternative').not.toBe('');
+        }
+      }
+
+      // Each recorded page's local refs resolve inside the bundle; every
+      // assets/… ref (src, deferred data-src via the same src= match,
+      // poster, source/track src) names a staged delivered_path, and role
+      // markup binds each seeded use.
+      const deliveredPaths = new Set(verified.keys());
+      for (const page of fs.readdirSync(path.join(VIDEO_DELIVERY, 'pages')).filter((n) => n.endsWith('.html'))) {
+        const html = fs.readFileSync(path.join(VIDEO_DELIVERY, 'pages', page), 'utf8');
+        const dest = path.join(bundleDir, page);
+        fs.writeFileSync(dest, html);
+        expect(pageAssetRefs(html).length, page + ' carries local refs').toBeGreaterThan(0);
+        expect(pageRefViolations(html, bundleDir, bundleDir, deliveredPaths), page + ' violations').toEqual([]);
+        for (const use of seededUses.uses) {
+          const openTag = html.match(new RegExp('<video[^>]*data-use-id="' + use.use_id + '"[^>]*>'));
+          expect(openTag, page + ' video element for use ' + use.use_id).not.toBeNull();
+          expect(openTag![0], page + ' role attr for ' + use.use_id).toContain('data-video-role="' + use.role + '"');
+          if (use.role === 'content') {
+            const group = groupsByUse.get(use.use_id)!;
+            for (const caption of group.captions) {
+              const track = html.match(new RegExp('<track[^>]*src="' + caption.delivered_path.replace(/[.]/g, '\\.') + '"[^>]*>'));
+              expect(track, page + ' caption track for ' + caption.delivered_path).not.toBeNull();
+              expect(track![0], page + ' track kind').toContain('kind="captions"');
+              expect(track![0], page + ' track srclang').toContain('srclang="' + caption.srclang + '"');
+              expect(track![0], page + ' track label').toContain('label="' + caption.label + '"');
+            }
+            if (group.text_alternative !== undefined) {
+              expect(openTag![0], page + ' alternative link for ' + use.use_id).toContain('aria-describedby=');
+              expect(html, page + ' rendered alternative for ' + use.use_id).toContain(group.text_alternative);
+            }
+          }
+        }
+      }
+    }, { timeout: 120000 });
   });
 });

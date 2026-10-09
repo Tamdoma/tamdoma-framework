@@ -42,6 +42,12 @@ Used for CUSTOM pages — each page gets a bespoke composition.
           "media_path": "/.spec/shared/business/media/photos/[path]"
         }
       ],
+      "videos": [
+        {
+          "slot": "hero-loop",
+          "use_id": "homepage-hero-loop"
+        }
+      ],
       "background": "undefined | \"\" | \"<declared-name>\" | { \"component_owned\": { \"component\": \"<comp-*>\", \"variant\": \"<variant>\" } }",
       "decorations": ["accent-line-left", "gradient-overlay", ...],
       "wrapper": "grid-3col | carousel | null"
@@ -78,6 +84,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `image`: Image assignment object (only for `variant: image`)
 - `props`: Free-form JSON object of component-facing prop decisions. Each key is a component prop name; each value is the approved literal value. Present when `mockup_path` provided visual decisions. Stores explicit approved decisions - omission means "no prop decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`), not section IDs. On `comp-section-service-area-grid`, literal `eyebrow`, `headline`, `subhead`, and `cta` keys are forbidden — framing props bind through `propsSource` with no literal escape; other `props` keys remain legal.
 - `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
+- `videos`: Array of slot-addressable video placements for sections carrying video. Each entry uses `{ slot, use_id }` where `use_id` names a declared use in the project's `video-uses.json`/`video-map.json`. `use_id` is an identifier, not a path — no Gate-3 path-safety scan applies to it. Video uses never appear in `images[]`.
 - `background`: `undefined | "" | "<declared-name>" | { "component_owned": { "component": "<comp-*>", "variant": "<variant>" } }`. Omitted or empty string inherits the page surface. A string must name a background the design system declares; the build emits `bg-surface-<name>` (legacy `bg-surface-base|card|elevated` values resolve by name match to declared backgrounds `base|card|elevated`; an unmatched string is a validation error). `component_owned` records the painting component and variant; the build adds no background. Do not use raw palette, image, or gradient classes as the contrast carrier; an image/gradient decoration needs a deterministic scrim beneath text.
 - `decorations`: Array of decoration identifiers
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
@@ -356,3 +363,4 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — a scalar `content_mapping`/`content_source` value or any entry in its ordered list (conditional sections count). A declared writer source with no matching marker is the reverse failure.
 21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.
+22. **Videos structure:** When present, `videos` must be an array of objects each with `slot` (string) and `use_id` (string). No duplicate slots within a section. `use_id` names a use declared in the project's `video-uses.json`/`video-map.json`; it is an identifier, not a path, so the Gate-3 path-safety scan does not apply to it. Video uses never appear in `images[]`.

@@ -42,6 +42,7 @@ Each variant HTML file must:
 - Include `data-section` attributes on every `<header>`, `<section>`, and `<footer>`
 - Use only relative, protocol-relative, or scheme-qualified references — never root-absolute (Lens-safe)
 - Reference shared binaries from the sibling `assets/` folder; allowed extensions are exactly the keys of `LENS_MOCKUP_CONTENT_TYPES` in `integrations/lens/mockup-types.ts` (Lens revision recorded there), each under 25 MiB (26,214,400 bytes)
+- Admitted staged video members are `.mp4`/`.webm`/`.vtt` under `assets/videos/` bound by `provenance.json` `video_groups[]` — same 25 MiB per-file bound, never via `images[]`; markup follows `kit/video-playback.md`
 - Carry no custom cursor, scroll lock, or preloader overlay
 - Keep all motion CSS and JS inline; a capability check picks the native path with a JS path otherwise
 - Leave all content visible with JS off and under `prefers-reduced-motion: reduce` — nothing hidden unless JS ran
@@ -74,6 +75,7 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 - [ ] Lens-safe references: relative, protocol-relative, or scheme-qualified only; no root-absolute refs; no custom cursor, scroll lock, or preloader
 - [ ] `assets/` files use only extensions from `LENS_MOCKUP_CONTENT_TYPES` (`integrations/lens/mockup-types.ts`) and stay under 25 MiB (26,214,400 bytes); the builder staged no binaries
 - [ ] Content-first asset use (when the brief stages assets): sections reference their staged `asset_paths`, `prominence: "primary"` assets have dominant placement, portrait assets in portrait containers, proof screenshots shown as authentic images
+- [ ] Video playback (when `provenance.json` carries `video_groups[]`): each `<video>` carries `data-video-role` + `data-use-id`; `background` emits no eager `src` and carries `muted playsinline loop` plus `poster`; `content`/`uncertain` carries `controls preload="metadata"`, one `<track kind="captions">` per caption, no `autoplay`; every `src`/`data-src`/`poster`/`<track src>` resolves from the HTML file's directory to a `video_groups[]` `delivered_path` under `assets/videos/`; no video via `<img>`/`images[]` (see `kit/video-playback.md`)
 - [ ] Font delivery note in `<head>`; every `font-family` used is declared; variant-chosen fonts only from `google`, `system`, or licensed local/hosted-kit sources the brief lists as available; needed-but-unavailable fonts recorded `access.status: missing` with owner
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from `content` (no paraphrasing)
@@ -113,6 +115,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 - [ ] Real content from writer deliverables (verbatim, not paraphrased)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` uses a relative path that resolves from the HTML file's directory to a staged file inside the delivery folder (`assets/…`), matching a `delivered_path` in `assets/provenance.json` when the target is a photo; no external stock/placeholder URLs (`unsplash.com`, `pexels.com`, `placeholder.com`, etc.)
+- [ ] Video playback (when `media_context` present): same `kit/video-playback.md` rules as the Per-Variant checklist — role attributes, no eager `src` on `background`, `controls` + caption `<track>` on `content`/`uncertain`, every video reference resolving to a `video_groups[]` `delivered_path` inside the delivery folder, no video via `<img>`/`images[]`
 - [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Page Assignments Schema

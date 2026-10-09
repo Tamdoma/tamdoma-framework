@@ -17,7 +17,19 @@ import {
   MANAGED_PHOTOS_REL,
   type PhotoMap
 } from '../../skills/_shared/scripts/photo-intake-optimizer';
-import { resolveReviewedBundle, stageMockupBundle } from '../../skills/_shared/scripts/mockup-bundle';
+import {
+  MANAGED_VIDEOS_REL,
+  SOURCE_VIDEOS_REL,
+  VIDEO_MAP_REL,
+  VIDEO_USES_REL,
+  RECIPE_VERSION as VIDEO_RECIPE_VERSION,
+  type VideoMap
+} from '../../skills/_shared/scripts/video-intake-optimizer';
+import {
+  resolveReviewedBundle,
+  stageMockupBundle,
+  type VideoGroup
+} from '../../skills/_shared/scripts/mockup-bundle';
 
 const BUNDLE_SCRIPT = path.resolve(import.meta.dir, '../../skills/_shared/scripts/mockup-bundle.ts');
 const PROVENANCE_REL = path.join('assets', 'provenance.json');
@@ -25,7 +37,7 @@ const PROVENANCE_REL = path.join('assets', 'provenance.json');
 const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 const readMap = (root: string): PhotoMap =>
   JSON.parse(fs.readFileSync(path.join(root, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
-const readProvenance = (out: string): { files: { delivered_path: string; source_path: string; derivative_hash: string; kind: string }[] } =>
+const readProvenance = (out: string): { files: { delivered_path: string; source_path: string; derivative_hash: string; kind: string }[]; video_groups: VideoGroup[] } =>
   JSON.parse(fs.readFileSync(path.join(out, PROVENANCE_REL), 'utf8'));
 const thrown = (fn: () => unknown): Error => {
   try {
@@ -361,5 +373,193 @@ describe('mockup bundle', () => {
     // asserting against media_path, only the removed resolve-under rule).
     expect(files.some((f) => fs.readFileSync(f).toString('utf8').includes('media_path'))).toBe(true);
   });
+});
+
+const writeRepoFile = (root: string, rel: string, bytes: Buffer | string): void => {
+  const abs = path.join(root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, bytes);
+};
+
+// Hand-written video-map + managed-tree bytes (plain Buffers; no ffmpeg
+// encode needed). Two uses: 'bg-loop' background in the root subfolder,
+// 'tour' content under clips/ with a companion .vtt and text_alternative.
+// video-uses.json mirrors the map so the currency check reads it as fresh.
+const seedVideoSpec = (): { root: string; map: VideoMap; vtt: Buffer } => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-bundle-video-'));
+  const vtt = Buffer.from('WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello\n');
+  const bgSource = Buffer.from('bg source video bytes');
+  const ctSource = Buffer.from('ct source video bytes');
+  const bgOut = Buffer.from('bg managed mp4 bytes');
+  const bgPoster = Buffer.from('bg managed poster bytes');
+  const ctOut = Buffer.from('ct managed mp4 bytes');
+  const ctPoster = Buffer.from('ct managed poster bytes');
+  writeRepoFile(root, `${SOURCE_VIDEOS_REL}/bg-loop.mp4`, bgSource);
+  writeRepoFile(root, `${SOURCE_VIDEOS_REL}/clips/tour.mp4`, ctSource);
+  writeRepoFile(root, `${SOURCE_VIDEOS_REL}/clips/tour-en.vtt`, vtt);
+  writeRepoFile(root, `${MANAGED_VIDEOS_REL}/bg-loop-aaaa0000.mp4`, bgOut);
+  writeRepoFile(root, `${MANAGED_VIDEOS_REL}/bg-loop-aaaa0000.webp`, bgPoster);
+  writeRepoFile(root, `${MANAGED_VIDEOS_REL}/clips/tour-bbbb1111.mp4`, ctOut);
+  writeRepoFile(root, `${MANAGED_VIDEOS_REL}/clips/tour-bbbb1111.webp`, ctPoster);
+  writeRepoFile(root, `${MANAGED_VIDEOS_REL}/clips/tour-bbbb1111-en.vtt`, vtt);
+  writeRepoFile(root, VIDEO_USES_REL, JSON.stringify({
+    uses: [
+      { use_id: 'bg-loop', source_path: `${SOURCE_VIDEOS_REL}/bg-loop.mp4`, role: 'background', captions: [], text_alternative: '' },
+      {
+        use_id: 'tour',
+        source_path: `${SOURCE_VIDEOS_REL}/clips/tour.mp4`,
+        role: 'content',
+        captions: [{ path: `${SOURCE_VIDEOS_REL}/clips/tour-en.vtt`, language: 'en', label: 'English' }],
+        text_alternative: 'A narrated walkthrough of the workshop.'
+      }
+    ]
+  }));
+  const map: VideoMap = {
+    revision: 'fixture-revision-0000',
+    recipe_version: VIDEO_RECIPE_VERSION,
+    uses: [
+      {
+        use_id: 'bg-loop', role: 'background',
+        source_path: `${SOURCE_VIDEOS_REL}/bg-loop.mp4`, source_hash: sha256Hex(bgSource),
+        audio_tracks: 0,
+        output_path: `${MANAGED_VIDEOS_REL}/bg-loop-aaaa0000.mp4`, output_hash: sha256Hex(bgOut), bytes: bgOut.length,
+        poster: `${MANAGED_VIDEOS_REL}/bg-loop-aaaa0000.webp`,
+        captions: [],
+        text_alternative: '',
+        quality_judgment: { verdict: 'acceptable', reasons: [] }
+      },
+      {
+        use_id: 'tour', role: 'content',
+        source_path: `${SOURCE_VIDEOS_REL}/clips/tour.mp4`, source_hash: sha256Hex(ctSource),
+        audio_tracks: 0,
+        output_path: `${MANAGED_VIDEOS_REL}/clips/tour-bbbb1111.mp4`, output_hash: sha256Hex(ctOut), bytes: ctOut.length,
+        poster: `${MANAGED_VIDEOS_REL}/clips/tour-bbbb1111.webp`,
+        captions: [{ path: `${MANAGED_VIDEOS_REL}/clips/tour-bbbb1111-en.vtt`, hash: sha256Hex(vtt), language: 'en', label: 'English' }],
+        text_alternative: 'A narrated walkthrough of the workshop.',
+        quality_judgment: { verdict: 'acceptable', reasons: [] }
+      }
+    ],
+    holds: []
+  };
+  writeRepoFile(root, VIDEO_MAP_REL, JSON.stringify(map, null, 2) + '\n');
+  return { root, map, vtt };
+};
+
+describe('mockup bundle video groups', () => {
+  test('video AC1-AC3: every map use stages under assets/videos with provenance video_groups and file kinds', async () => {
+    const { root, map, vtt } = seedVideoSpec();
+    const out = path.join(root, 'bundle');
+    await stageMockupBundle(root, out);
+    const prov = readProvenance(out);
+    expect(prov.video_groups).toHaveLength(2);
+    const groups = new Map(prov.video_groups.map((g) => [g.use_id, g]));
+
+    const bg = groups.get('bg-loop')!;
+    expect(bg.role).toBe('background');
+    expect(bg.video.delivered_path).toBe('assets/videos/bg-loop-aaaa0000.mp4');
+    expect(bg.video.source_path).toBe(`${SOURCE_VIDEOS_REL}/bg-loop.mp4`);
+    expect(bg.poster.delivered_path).toBe('assets/videos/bg-loop-aaaa0000.webp');
+    expect(bg.captions).toEqual([]);
+    expect(bg.text_alternative).toBeUndefined();
+
+    const tour = groups.get('tour')!;
+    expect(tour.role).toBe('content');
+    // Managed-tree subfolder shape preserved below assets/videos/.
+    expect(tour.video.delivered_path).toBe('assets/videos/clips/tour-bbbb1111.mp4');
+    expect(tour.video.source_path).toBe(`${SOURCE_VIDEOS_REL}/clips/tour.mp4`);
+    expect(tour.poster.delivered_path).toBe('assets/videos/clips/tour-bbbb1111.webp');
+    expect(tour.captions).toHaveLength(1);
+    expect(tour.captions[0].delivered_path).toBe('assets/videos/clips/tour-bbbb1111-en.vtt');
+    expect(tour.captions[0].srclang).toBe('en');
+    expect(tour.captions[0].label).toBe('English');
+    expect(tour.text_alternative).toBe('A narrated walkthrough of the workshop.');
+
+    const files = new Map(prov.files.map((f) => [f.delivered_path, f]));
+    const members: [string, string, string][] = [
+      [bg.video.delivered_path, 'video', bg.video.hash],
+      [bg.poster.delivered_path, 'video-poster', bg.poster.hash],
+      [tour.video.delivered_path, 'video', tour.video.hash],
+      [tour.poster.delivered_path, 'video-poster', tour.poster.hash],
+      [tour.captions[0].delivered_path, 'video-caption', tour.captions[0].hash]
+    ];
+    for (const [delivered, kind, groupHash] of members) {
+      const entry = files.get(delivered);
+      expect(entry, delivered + ' covered by files[]').toBeDefined();
+      expect(entry!.kind).toBe(kind);
+      // Member hash is the staged-bytes sha256, equal to derivative_hash.
+      expect(entry!.derivative_hash).toBe(groupHash);
+      expect(sha256Hex(fs.readFileSync(path.join(out, delivered)))).toBe(groupHash);
+    }
+    // Staged bytes equal the managed-pool bytes they were copied from.
+    expect(fs.readFileSync(path.join(out, tour.captions[0].delivered_path))).toEqual(vtt);
+    // Use source hashes recorded from live source bytes.
+    expect(map.uses[0].source_hash).toBe(sha256Hex(fs.readFileSync(path.join(root, map.uses[0].source_path))));
+  }, { timeout: 120000 });
+
+  test('video AC4: the adapter returns video_groups byte-verified; one flipped member byte raises MOCKUP_BUNDLE_DERIVATIVE_MISSING', async () => {
+    const { root } = seedVideoSpec();
+    const out = path.join(root, 'bundle');
+    await stageMockupBundle(root, out);
+    const resolved = resolveReviewedBundle(out);
+    expect(resolved.video_groups).toHaveLength(2);
+    const tour = resolved.video_groups.find((g) => g.use_id === 'tour')!;
+    const videoFile = resolved.files.find((f) => f.delivered_path === tour.video.delivered_path)!;
+    expect(sha256Hex(videoFile.bytes)).toBe(tour.video.hash);
+    const captionFile = resolved.files.find((f) => f.delivered_path === tour.captions[0].delivered_path)!;
+    expect(sha256Hex(captionFile.bytes)).toBe(tour.captions[0].hash);
+
+    const victim = tour.video.delivered_path;
+    const abs = path.join(out, victim);
+    const bytes = fs.readFileSync(abs);
+    bytes[0] = bytes[0] ^ 0xff;
+    fs.writeFileSync(abs, bytes);
+    const err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain(victim);
+  }, { timeout: 120000 });
+
+  test('video AC5/AC7: a stale map triggers the optimizer rerun; held uses stage nothing and optimizer failure propagates', async () => {
+    const { root, map } = seedVideoSpec();
+    // Stale trigger: mutate one output_hash.
+    const stale = JSON.parse(JSON.stringify(map)) as VideoMap;
+    stale.uses[0] = { ...stale.uses[0], output_hash: '0'.repeat(64) };
+    writeRepoFile(root, VIDEO_MAP_REL, JSON.stringify(stale));
+
+    // The fixture MP4s are not real video: the rerun cannot declare either
+    // use, so both land in holds[] and the republished map is current.
+    // Staging then succeeds with zero groups and zero staged video bytes.
+    const out = path.join(root, 'bundle');
+    await stageMockupBundle(root, out);
+    const prov = readProvenance(out);
+    expect(prov.video_groups).toEqual([]);
+    expect(prov.files).toEqual([]);
+    expect(fs.existsSync(path.join(out, 'assets', 'videos'))).toBe(false);
+    const rewritten = JSON.parse(fs.readFileSync(path.join(root, VIDEO_MAP_REL), 'utf8')) as VideoMap;
+    expect(rewritten.revision).not.toBe(map.revision); // proves the rerun happened
+    expect(rewritten.uses).toEqual([]);
+    expect(rewritten.holds.map((h) => h.use_id).sort()).toEqual(['bg-loop', 'tour']);
+
+    // An optimizer rerun that fails propagates: block the publish path
+    // (.video-map.json.new as a directory) so the optimizer exits non-zero.
+    const failed = seedVideoSpec();
+    const staleAgain = JSON.parse(JSON.stringify(failed.map)) as VideoMap;
+    staleAgain.uses[0] = { ...staleAgain.uses[0], output_hash: '0'.repeat(64) };
+    writeRepoFile(failed.root, VIDEO_MAP_REL, JSON.stringify(staleAgain));
+    fs.mkdirSync(path.join(failed.root, '.spec/shared/business/media/web/.video-map.json.new'));
+    await expect(stageMockupBundle(failed.root, path.join(failed.root, 'out'))).rejects.toThrow(/video intake optimizer failed/);
+  }, { timeout: 120000 });
+
+  test('video AC6: absent video-map.json stages video_groups: [] and never runs the video optimizer', async () => {
+    const { root } = await seedSpec();
+    expect(fs.existsSync(path.join(root, VIDEO_MAP_REL))).toBe(false);
+    const out = path.join(root, 'bundle');
+    await stageMockupBundle(root, out);
+    const prov = readProvenance(out);
+    expect(prov.video_groups).toEqual([]);
+    // No optimizer side effects: map and managed tree stay absent.
+    expect(fs.existsSync(path.join(root, VIDEO_MAP_REL))).toBe(false);
+    expect(fs.existsSync(path.join(root, MANAGED_VIDEOS_REL))).toBe(false);
+    expect(resolveReviewedBundle(out).video_groups).toEqual([]);
+  }, { timeout: 120000 });
 });
 

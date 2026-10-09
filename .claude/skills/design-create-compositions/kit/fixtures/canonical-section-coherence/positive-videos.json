@@ -1,0 +1,44 @@
+{
+  "name": "positive-videos",
+  "expectedHalt": null,
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "variant": "base",
+        "shape": "hero",
+        "content_source": "hero",
+        "videos": [
+          {
+            "slot": "hero-loop",
+            "use_id": "homepage-hero-loop"
+          }
+        ],
+        "images": [
+          {
+            "slot": "card-1",
+            "media_path": "/.spec/shared/business/media/photos/card-01.webp"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-specialty-body",
+        "variant": "base",
+        "shape": "body-prose",
+        "content_source": "specialty-body",
+        "videos": [
+          {
+            "slot": "body-demo",
+            "use_id": "service-walkthrough"
+          }
+        ]
+      }
+    ]
+  }
+}
