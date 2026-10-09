@@ -6,7 +6,7 @@ const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'walk-r
 process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
 process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
 
-const { buildWalkReceipt, walkReceiptPath } = require('../infrastructure/walk-receipt');
+const { buildWalkReceipt, latestCompletedPhaseDispatch, walkReceiptPath } = require('../infrastructure/walk-receipt');
 
 function writeHandoff(file: string, handoff: Record<string, unknown>): string {
   const abs = path.join(TEMP_ROOT, '.spec', 'handoffs', file);
@@ -98,6 +98,25 @@ test('finished is true only when phase is completed', () => {
   expect(done.phase).toBe('completed');
   const open = buildWalkReceipt(state, snapshot({ phase: 'units' }));
   expect(open.finished).toBe(false);
+});
+
+test('latestCompletedPhaseDispatch returns the latest completed record for the phase', () => {
+  const h1 = blueprintHandoffPath('latest-1.json', 'dev-worker', 'bp-a', 'units');
+  const h2 = blueprintHandoffPath('latest-2.json', 'dev-worker', 'bp-a', 'units');
+  const other = blueprintHandoffPath('latest-3.json', 'dev-worker', 'bp-a', 'review');
+  const state = {
+    skill_dispatches: {
+      'k-old': record({ handoff_path: h1, opened_at: 100, completed_at: 200 }),
+      'k-new': record({ handoff_path: h2, opened_at: 300, completed_at: 400 }),
+      'k-open': record({ handoff_path: h1, opened_at: 500, completed_at: undefined }),
+      'k-other': record({ handoff_path: other, opened_at: 600, completed_at: 700 })
+    }
+  };
+  const latest = latestCompletedPhaseDispatch(state, 'bp-a', 'units');
+  expect(latest?.windowKey).toBe('k-new');
+  expect(latest?.handoff.phase).toBe('units');
+  expect(latestCompletedPhaseDispatch(state, 'bp-a', 'missing')).toBeNull();
+  expect(latestCompletedPhaseDispatch({ skill_dispatches: {} }, 'bp-a', 'units')).toBeNull();
 });
 
 afterAll(() => {

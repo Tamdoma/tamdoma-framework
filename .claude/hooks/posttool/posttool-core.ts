@@ -198,7 +198,7 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     return { disposition: 'skip', blueprintPhases, phaseResolution };
   }
 
-  const verificationResult = runDeliverableVerification(params.logPath, params.handoff);
+  const verificationResult = runDeliverableVerification(params.logPath, params.handoff, skillName);
   if (!verificationResult.passed) {
     return { disposition: 'blocked', blueprintPhases, phaseResolution };
   }

@@ -42,6 +42,28 @@ export function blueprintHandoffForRecord(record: SkillDispatch): ParsedHandoff 
   return parsed && parsed.handoff.mode === 'blueprint' ? parsed.handoff : null;
 }
 
+/** Latest completed dispatch for a blueprint phase, or null when none exists. */
+export function latestCompletedPhaseDispatch(
+  state: HookStateData,
+  blueprint: string,
+  phase: string
+): { windowKey: string; handoff: ParsedHandoff } | null {
+  let latest: { windowKey: string; handoff: ParsedHandoff; openedAt: number } | null = null;
+  for (const [key, record] of Object.entries(state.skill_dispatches ?? {})) {
+    if (record.completed_at === undefined) {
+      continue;
+    }
+    const handoff = blueprintHandoffForRecord(record);
+    if (handoff === null || handoff.blueprint !== blueprint || handoff.phase !== phase) {
+      continue;
+    }
+    if (latest === null || record.opened_at > latest.openedAt) {
+      latest = { windowKey: key, handoff, openedAt: record.opened_at };
+    }
+  }
+  return latest === null ? null : { windowKey: latest.windowKey, handoff: latest.handoff };
+}
+
 /**
  * The leaving walk's receipt: bindings, phase and workflow state come from
  * the pre-entry snapshot; dispatches list every blueprint-mode record still
