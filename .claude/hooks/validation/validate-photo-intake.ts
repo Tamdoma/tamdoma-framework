@@ -33,6 +33,7 @@ export type PhotoIntakeGateResult = { approved: true } | { approved: false; mess
 type OptimizerApi = {
   RECIPE_VERSION: string;
   SOURCE_PHOTOS_REL: string;
+  MANAGED_PHOTOS_REL: string;
   PHOTO_MAP_REL: string;
   classifySourceExt(ext: string): 'eligible' | 'unsupported' | 'ignored';
   isLogoPath(sourceRel: string): boolean;
@@ -185,6 +186,15 @@ export function evaluatePhotoIntakeGate(state: HookStateData): PhotoIntakeGateRe
         message: `photo intake result stale: output hash mismatch for ${entry.output_path}; rerun the photo intake optimizer`
       };
     }
+  }
+  const outputs: Set<string> = new Set(map.entries.map((entry) => entry.output_path));
+  const unlistedOutput: string | undefined = walkSourceFiles(path.join(root, api.MANAGED_PHOTOS_REL), root)
+    .find((rel) => !outputs.has(rel));
+  if (unlistedOutput !== undefined) {
+    return {
+      approved: false,
+      message: `photo intake result stale: output membership changed, unlisted file ${unlistedOutput}; rerun the photo intake optimizer`
+    };
   }
   for (const excl of map.excluded) {
     if (!fs.existsSync(path.join(root, excl.source_path))) {
