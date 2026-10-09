@@ -139,6 +139,33 @@ test('dependency closure includes a copied module static src assignment', (): vo
 });
 
 
+test('video src, poster, source and track refs under assets/videos land in selectedArtifactDeps', (): void => {
+  withFixture((root: string): void => {
+    const variants: string = join(root, 'mockups');
+    write(join(variants, 'variant.html'), [
+      '<html><body>',
+      '<video src="assets/videos/hero.mp4" poster="assets/videos/hero.webp?v=2#p"></video>',
+      '<video><source src="assets/videos/hero.webm"><track kind="captions" src="assets/videos/hero-en.vtt" srclang="en"></video>',
+      '</body></html>'
+    ].join('\n'));
+    write(join(variants, 'assets/videos/hero.mp4'), 'mp4-bytes');
+    write(join(variants, 'assets/videos/hero.webm'), 'webm-bytes');
+    write(join(variants, 'assets/videos/hero.webp'), 'webp-bytes');
+    write(join(variants, 'assets/videos/hero-en.vtt'), 'WEBVTT\n');
+    const deps: Array<{ path: string; sha256: string }> = selectedArtifactDeps(variants, 'variant.html');
+    // Query/fragment suffixes resolve; all four video members are admitted
+    // as plain files with no images[] machinery.
+    expect(deps.map((file): string => file.path).sort()).toEqual([
+      'assets/videos/hero-en.vtt',
+      'assets/videos/hero.mp4',
+      'assets/videos/hero.webm',
+      'assets/videos/hero.webp'
+    ]);
+    expect(deps.find((file): boolean => file.path === 'assets/videos/hero.mp4')!.sha256)
+      .toBe(createHash('sha256').update('mp4-bytes').digest('hex'));
+  });
+});
+
 test('dependency snapshot preserves a supported entry symlink path', (): void => {
   withFixture((root: string): void => {
     const source: string = join(root, 'outside');
