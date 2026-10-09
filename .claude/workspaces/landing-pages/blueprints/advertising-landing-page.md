@@ -457,7 +457,8 @@ Every skill phase receives deterministic deliverable verification before the orc
 2. The operator adds brand assets and any swipe-file references or screenshots.
 3. Orchestrator verifies required files exist and checks `ad-pixel-config.md` includes platform names, pixel or conversion IDs, and expected conversion events.
 4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer.
-5. User confirms inputs are complete and ready for copy prep.
+5. Orchestrator declares each planned video use in `/.spec/shared/business/media/video-uses.json` from the brief (a `role` of `uncertain` is allowed), then runs the video intake optimizer (`bun .claude/skills/_shared/scripts/video-intake-optimizer.ts --spec-root <project>`) after the photo optimizer so declared videos become managed H.264 MP4 derivatives plus `video-map.json`; checkpoint approval refuses without a current complete result. Holds (unencodable sources, image-based subtitles, oversized outputs, missing listening reviews) go through residue triage with their named remedies and wait for the operator's per-problem answer. Listening reviews are recorded into `video-uses.json` before rerunning the optimizer.
+6. User confirms inputs are complete and ready for copy prep.
 
 ### Phase 1r: Info Gathering Research
 - **YAML:** `info-gathering-research`

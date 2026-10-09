@@ -30,6 +30,7 @@ import type { CheckpointGateState, HookStateData, SkillDispatch } from './hook-s
 import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
 import { evaluatePhotoIntakeGate, PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from '../validation/validate-photo-intake';
+import { evaluateVideoIntakeGate } from '../validation/validate-video-intake';
 
 export type PhaseAdvanceResult =
   | { status: 'advanced'; from: string; to: string }
@@ -308,6 +309,13 @@ function approveCheckpoint(): CheckpointResolutionResult {
       if (!intake.approved) {
         return {
           result: { resolution: { status: 'invalid-gate', message: intake.message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+          write: null
+        };
+      }
+      const videoIntake = evaluateVideoIntakeGate(state);
+      if (!videoIntake.approved) {
+        return {
+          result: { resolution: { status: 'invalid-gate', message: videoIntake.message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
           write: null
         };
       }
