@@ -1,0 +1,106 @@
+unit_id: "summit"
+unit_type: "location-page"
+content_origin: authored
+output_relpath: "location-pages/summit.md"
+route: "/locations/summit/"
+
+inputs:
+  seo:
+    title: "Physical Therapist in Summit, NJ"
+    description: "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
+    keywords:
+      - "physical therapist summit nj"
+      - "physical therapy near summit station"
+
+  business:
+    name: "Hollow Brook Physical Therapy"
+    type: "PLB"
+    usps:
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
+      - "You see the same therapist from evaluation to discharge."
+      - "Most commercial plans are accepted, and self-pay is $145 per visit."
+
+  team:
+    people:
+      - display_name: "Dana Kessler"
+        aliases: []
+        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
+        affiliations: []
+        role: "Owner. Orthopaedics and sports."
+      - display_name: "Maya Ortiz"
+        aliases: []
+        credentials: ["PT", "DPT"]
+        affiliations: []
+        role: "Pelvic floor and vestibular."
+      - display_name: "Sam Whitfield"
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: "Front desk and insurance."
+
+  voice:
+    sources: []
+    neutral_draft_approval: "operator, 2026-10-09, approved a plain neutral draft for the website fixture run"
+
+  sections:
+    - "hero"
+    - "location-details"
+    - "areas-served"
+    - "cta"
+
+  section_contracts:
+    hero: "H1 from unit spec title; hook line; one value paragraph; primary CTA link."
+    location-details: "address, parking, transit and hours."
+    areas-served: "one short paragraph naming nearby towns patients come from."
+    cta: "one closing paragraph with a contact call to action."
+
+  audience: "Adults 35-75 in Summit and nearby towns. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling."
+
+  next_step:
+    action: "Call or email the clinic to book a one-on-one visit."
+    to_route: "/contact/"
+
+  location_details:
+    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
+    phone: "(908) 555-0142"
+    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+    parking: "Free lot behind the building, entrance on Maple Street."
+    neighborhoods:
+      - "New Providence"
+      - "Chatham"
+      - "Berkeley Heights"
+      - "Madison"
+    area_notes:
+      New Providence: "many post-surgical patients come from here"
+      Chatham: "runners and youth athletes"
+      Berkeley Heights: "older adults, balance program"
+      Madison: "pelvic floor referrals"
+    landmarks:
+      - "Summit train station, two blocks from the clinic"
+    services:
+      - "Post-surgical rehabilitation"
+      - "Sports injury rehabilitation"
+      - "Pelvic floor therapy"
+      - "Vestibular and balance therapy"
+
+  internal_links:
+    - to_route: "/services/sports-injury/"
+      anchor_text: "Sports Injury Rehabilitation"
+    - to_route: "/contact/"
+      anchor_text: "Contact the clinic"
+
+  primary_location: "Summit"
+  content_research: null
+  target_word_count: null
+
+source:
+  path: "/.temp/website-inputs/ia/ia.md"
+  section: "Page Inventory: Summit | /locations/summit/ | LOCATION"
+  notes: null
+
+batch:
+  batch_id: 1
+  sequence: 2
+
+status: pending
+reason: null
