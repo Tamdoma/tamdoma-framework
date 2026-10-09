@@ -193,7 +193,7 @@ function extractBodyLines(source: string): BodyLine[] {
   const bodyLines: BodyLine[] = [];
   for (let index = firstContentIndex; index < rawLines.length; index += 1) {
     if (rawLines[index].includes('<!-- METADATA -->')) break;
-    bodyLines.push({ text: rawLines[index], line: index + 1 });
+    bodyLines.push({ text: isCommentLine(rawLines[index].trim()) ? rawLines[index] : rawLines[index].replace(INLINE_APPROVED_MARKER, ''), line: index + 1 });
   }
   return bodyLines;
 }
@@ -208,6 +208,8 @@ function frontmatterEndIndex(lines: string[]): number {
 function isHeading(line: string): boolean {
   return /^#{1,6}\s+/.test(line);
 }
+
+const INLINE_APPROVED_MARKER = /<!-- (?:approved: [^\n]*?|\/approved) -->/g;
 
 function isCommentLine(line: string): boolean {
   return /^<!--.*-->$/.test(line);
