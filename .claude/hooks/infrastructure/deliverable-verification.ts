@@ -228,12 +228,15 @@ export function runDeliverableVerification(
           checks.push({ name: 'log_exists', passed: true, detail: `Log exists (${stat.size} bytes)` });
         } else {
           checks.push({ name: 'log_exists', passed: false, detail: 'Log file is empty' });
+          failed.push({ path: logPath, source: 'log file is empty' });
         }
       } else {
         checks.push({ name: 'log_exists', passed: false, detail: `Log not found: ${logPath}` });
+        failed.push({ path: logPath, source: 'log file not found' });
       }
     } catch (e) {
       checks.push({ name: 'log_exists', passed: false, detail: `Log check error: ${(e as Error).message}` });
+      failed.push({ path: logPath, source: `log check error: ${(e as Error).message}` });
     }
   }
 
@@ -247,12 +250,15 @@ export function runDeliverableVerification(
           checks.push({ name: 'deliverable_dir', passed: true, detail: `Directory has ${files.length} file(s)` });
         } else {
           checks.push({ name: 'deliverable_dir', passed: false, detail: 'Deliverable directory is empty' });
+          failed.push({ path: handoff.deliverable_dir, source: 'deliverable directory is empty' });
         }
       } else {
         checks.push({ name: 'deliverable_dir', passed: false, detail: `Directory not found: ${handoff.deliverable_dir}` });
+        failed.push({ path: handoff.deliverable_dir, source: 'deliverable directory not found' });
       }
     } catch (e) {
       checks.push({ name: 'deliverable_dir', passed: false, detail: `Directory check error: ${(e as Error).message}` });
+      failed.push({ path: handoff.deliverable_dir, source: `directory check error: ${(e as Error).message}` });
     }
   }
 
@@ -338,12 +344,16 @@ export function runDeliverableVerification(
           ? `No placeholder text in ${resolved}`
           : `Placeholder text found in ${resolved}: ${placeholderPattern}`
       });
+      if (placeholderPattern !== null) {
+        failed.push({ path: key, source: `placeholder text ${placeholderPattern}` });
+      }
     } catch (error) {
       checks.push({
         name: 'placeholder',
         passed: false,
         detail: `Placeholder scan error for ${resolved}: ${(error as Error).message}`
       });
+      failed.push({ path: key, source: `placeholder scan error: ${(error as Error).message}` });
     }
   }
 
@@ -399,8 +409,8 @@ export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
         skill: input.skill,
         location: `${CHECKER_LOCATION_PREFIX}${findingId}`,
         obligation: item.path,
-        effect: `declared ${item.source} not found: ${item.path}`,
-        evidence: `verification of ${input.logPath ?? 'log'}: ${item.source} ${item.path} missing`,
+        effect: `verification failed (${item.source}): ${item.path}`,
+        evidence: `verification of ${input.logPath ?? 'log'} failed (${item.source}): ${item.path}`,
         uncertainty: '',
         evidence_revision: findingId
       };
