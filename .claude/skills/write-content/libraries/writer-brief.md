@@ -50,7 +50,7 @@ Component capacity, when the spec gives it, is information about the layout. It 
 Approved text has two sources:
 
 - Lines in `brand/approved-copy.md` marked exact wording.
-- Page passages wrapped in the approved marker. The opening comment sits on its own line before the passage and the closing comment on its own line after it:
+- Page passages wrapped in the approved marker. When the approved text is a whole block, the opening comment sits on its own line before it and the closing comment on its own line after it:
 
 ```
 <!-- approved: <who>, <source>, <YYYY-MM-DD> -->
@@ -58,4 +58,10 @@ Approved text has two sources:
 <!-- /approved -->
 ```
 
-No writer, unit, targeted subroutine or repair changes an approved passage.
+When the approved text is part of a block, the comments sit inline, directly against it with no added spaces, and the rest of the block stays outside them on the same line:
+
+```
+Text before. <!-- approved: <who>, <source>, <YYYY-MM-DD> -->approved text<!-- /approved -->. Text after.
+```
+
+No writer, unit, targeted subroutine or repair changes approved text inside either form.
