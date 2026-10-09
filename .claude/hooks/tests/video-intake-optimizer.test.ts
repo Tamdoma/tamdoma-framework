@@ -20,6 +20,7 @@ import {
   SOURCE_VIDEOS_REL,
   VIDEO_MAP_REL,
   VIDEO_USES_REL,
+  VIDEO_JUDGMENTS_REL,
   classifyProbe,
   runVideoIntake,
   type ProbeInfo,
@@ -658,6 +659,31 @@ describe('video intake CLI and binary resolution', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
       fs.rmSync(judgments, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
+  test('F7: the CLI consumes a bound verdict from the conventional judgments directory', () => {
+    const specRoot: string = makeSpecRoot();
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.VIDEO_INTAKE_JUDGMENTS;
+    try {
+      const source: Buffer = genSilentH264(24);
+      writeSource(specRoot, 'default.mp4', source);
+      writeUses(specRoot, [{ use_id: 'default', source_path: SOURCE_VIDEOS_REL + '/default.mp4', role: 'background', captions: [], text_alternative: 'Default' }]);
+      const first = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8', env });
+      expect(first.status, first.stderr).toBe(0);
+      const candidate = readMap(specRoot).holds[0].candidate!;
+      const judgments: string = path.join(specRoot, VIDEO_JUDGMENTS_REL);
+      fs.mkdirSync(judgments, { recursive: true });
+      fs.writeFileSync(path.join(judgments, 'default.json'), JSON.stringify({ verdict: 'acceptable', reasons: ['rendered comparison'], recording: 'default-review', compared: { source: { sha256: sha256Hex(source) }, output: { sha256: candidate.output_hash } } }));
+      const rerun = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8', env });
+      expect(rerun.status, rerun.stderr).toBe(0);
+      const map: VideoMap = readMap(specRoot);
+      expect(map.holds).toHaveLength(0);
+      expect(map.uses).toHaveLength(1);
+      expect(map.uses[0].quality_judgment.recording).toBe('default-review');
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
     }
   }, { timeout: 300000 });
 
