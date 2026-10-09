@@ -150,3 +150,9 @@ test('conflict missing outside_url fails CONFLICT_FIELD_MISSING', () => {
   const { outside_url: _dropped, ...partial } = CONFLICT;
   expectFailure(writeFile('conflict-missing', { ...VALID, conflicts: [partial] }), 'CONFLICT_FIELD_MISSING');
 });
+
+test('a thin space in an excerpt fails INVISIBLE_CHARACTER naming the line and code point', () => {
+  const file = writeFile('thin-space', withEntries([{ ...ENTRY, excerpt: 'Built c. 1760.' }]));
+  expectFailure(file, 'INVISIBLE_CHARACTER');
+  expect(check(file).stderr).toContain('U+2009');
+});

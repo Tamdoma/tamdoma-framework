@@ -60,7 +60,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/write-research-voc/scripts/
 | 0 | `usable`, then `NO_AREA_FACTS <place>` lines | valid file; one line per scope place with no entry |
 | 1 | `check-local-facts: <CODE>: <detail>` | invalid file; fix the draft and rerun |
 
-Codes: `FILE_MISSING`, `NO_FRONTMATTER`, `FRONTMATTER_INVALID`, `FIELD_MISSING`, `PLACE_UNKNOWN`, `UNKNOWN_TYPE`, `DUPLICATE_ID`, `URL_NOT_HTTPS`, `ENTRY_FIELD_MISSING`, `CONFLICT_FIELD_MISSING`, `NO_PLACES`.
+Codes: `FILE_MISSING`, `NO_FRONTMATTER`, `FRONTMATTER_INVALID`, `FIELD_MISSING`, `PLACE_UNKNOWN`, `UNKNOWN_TYPE`, `DUPLICATE_ID`, `URL_NOT_HTTPS`, `ENTRY_FIELD_MISSING`, `CONFLICT_FIELD_MISSING`, `NO_PLACES`, `INVISIBLE_CHARACTER` (a no-break, thin or zero-width space: write a plain space).
 
 Reply lines: `NO_AREA_FACTS <place>`, `OWNER_CONFLICT <place> <subject>`, or `AREA_FACTS_FAILED <reason>` when the facts pass fails (both saved files stay untouched).
 

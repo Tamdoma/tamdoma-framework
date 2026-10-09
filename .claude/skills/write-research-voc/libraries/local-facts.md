@@ -37,7 +37,7 @@ The facts decision is separate from the VOC decision. A VOC `reuse` skips only t
 - When two outside sources disagree, the better public source (official, primary or dated) wins. Log both in `sources_tried`.
 - Gather a few solid entries per place. There is no retrieval or clock cap.
 - For outside reads, follow the orchestrator Browser Access rules (`.claude/workflow/orchestrator.md` Browser Access) and `_shared/subroutines/connectors/browser-automation.md` for pages that need a browser. Close every browser page this run opened.
-- Save only facts an outside page states. `excerpt` is copied word for word. Never infer or invent a fact, URL or date.
+- Save only facts an outside page states. `excerpt` is copied word for word, with every no-break, thin or zero-width space written as a plain space. Never infer or invent a fact, URL or date.
 
 ### 4. Check and save
 

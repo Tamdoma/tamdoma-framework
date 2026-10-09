@@ -29,7 +29,8 @@ export type LocalFactsCode =
   | 'URL_NOT_HTTPS'
   | 'ENTRY_FIELD_MISSING'
   | 'CONFLICT_FIELD_MISSING'
-  | 'NO_PLACES';
+  | 'NO_PLACES'
+  | 'INVISIBLE_CHARACTER';
 
 export class LocalFactsError extends Error {
   constructor(readonly code: LocalFactsCode, readonly detail: string) {
@@ -39,6 +40,8 @@ export class LocalFactsError extends Error {
 
 const AREA_FACT_TYPES: readonly AreaFactType[] = ['history', 'landmark', 'neighbourhood', 'community', 'geography', 'market'];
 const RESULTS = ['found', 'none', 'blocked'] as const;
+// The save retypes the checked draft in one Write, which silently turns these into plain spaces or drops them.
+const INVISIBLE = /[\u00A0\u1680\u2000-\u200F\u2028\u2029\u202F\u205F\u2060\u3000\uFEFF]/;
 
 type Yaml = ReturnType<typeof load>;
 type YamlRecord = Record<string, Yaml>;
@@ -159,6 +162,13 @@ function loadYaml(text: string): Yaml {
 }
 
 export function parseLocalFacts(text: string): LocalFacts {
+  const lines: string[] = text.split('\n');
+  const invisibleAt: number = lines.findIndex((line) => INVISIBLE.test(line));
+  if (invisibleAt !== -1) {
+    const codePoint = (lines[invisibleAt].match(INVISIBLE) as RegExpMatchArray)[0].codePointAt(0) as number;
+    throw new LocalFactsError('INVISIBLE_CHARACTER',
+      `line ${invisibleAt + 1} has U+${codePoint.toString(16).toUpperCase().padStart(4, '0')}; write a plain space or remove it`);
+  }
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
   if (match === null) throw new LocalFactsError('NO_FRONTMATTER', 'file does not start with a --- frontmatter block');
   const frontmatter = recordAt(loadYaml(match[1]), 'NO_FRONTMATTER', 'frontmatter');
