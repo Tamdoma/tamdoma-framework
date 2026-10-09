@@ -9,16 +9,16 @@ route: "/contact/"
 ---
 
 <!-- section: hero -->
-# Hollow Brook Physical Therapy
+# Contact Hollow Brook Physical Therapy
 
-Call or email to book a one-on-one visit in Summit, NJ.
+Call or email to book your visit.
 
-Every visit is a full hour with a licensed physical therapist.
+Book a one-on-one visit in Summit, NJ. Sam Whitfield at the front desk handles insurance questions.
 
 [Call (908) 555-0142](tel:+19085550142)
 
 <!-- section: contact-methods -->
-## Get in Touch
+## How to Reach Us
 
 ### Phone
 [(908) 555-0142](tel:+19085550142)
@@ -26,29 +26,30 @@ Every visit is a full hour with a licensed physical therapist.
 ### Email
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-Sam Whitfield runs our front desk and insurance. We accept most commercial insurance plans, and self-pay is $145 per visit. Not sure what you need? See [Sports injury rehabilitation](/services/sports-injury/).
+### Insurance and cost
+We accept most commercial plans. Self-pay is $145 per visit. Ask Sam Whitfield about your plan when you call or write.
 
 <!-- section: visit-info -->
-## Visit Us
+## Visiting the Clinic
 
 ### Address
-41 Maple Street, Suite 2, Summit, NJ 07901. Read more about [Our Summit clinic](/locations/summit/).
+41 Maple Street, Suite 2, Summit, NJ 07901. [Our Summit clinic](/locations/summit/) is two blocks from the Summit train station.
 
 ### Parking
-Free lot behind the building, entrance on Maple Street.
+There is a free lot behind the building. The entrance is on Maple Street.
 
 ### Hours
+- Monday to Thursday: 7:00 am to 7:00 pm
+- Friday: 7:00 am to 3:00 pm
+- Saturday: 8:00 am to 12:00 pm
 
-| Day | Hours |
-|-----|-------|
-| Monday to Thursday | 7:00 am to 7:00 pm |
-| Friday | 7:00 am to 3:00 pm |
-| Saturday | 8:00 am to 12:00 pm |
+### Your visit
+Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info.
-- Decisions: H1 is inputs.business.name per the Render-Ready Field Contract (core-contact). The what-happens-next line states only that Sam Whitfield runs the front desk and insurance, as the spec directs. No booking steps or reply times are stated. Hours are converted to 12-hour times.
-- Open: the records do not describe booking steps or reply times.
+- Decisions: H1 is "Contact" plus the business name, the conventional standard-page title and the spec title. The hero button uses the spec's call link.
+- Open: the records do not say who answers the phone or how fast email is answered. No form is described, so none is mentioned.

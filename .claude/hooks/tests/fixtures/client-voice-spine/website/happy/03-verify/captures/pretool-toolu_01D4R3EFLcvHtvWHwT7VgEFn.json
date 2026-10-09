@@ -1,0 +1,17 @@
+{
+  "session_id": "840562e6-aab0-4618-a231-f758380ade74",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief--temp-client-voice-website-writing-brief-happy-sonnet-5-5-high-consumer/840562e6-aab0-4618-a231-f758380ade74.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "e3cc8ef1-c563-42fb-a7d9-cb770fc70341",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-happy-verify-001.json"
+  },
+  "tool_use_id": "toolu_01D4R3EFLcvHtvWHwT7VgEFn"
+}

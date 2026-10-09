@@ -1,20 +1,9 @@
 PASS
-coverage_basis: scope=census; surface=every required wireframe section on all 4 batch pages, every person/credential/affiliation surface on all 4 pages against /.spec/shared/business/, title keyword check skipped for all 4 routes (no primary keyword source); renditions=written markdown deliverables, unit specs, evidence records
-- [core-pages/homepage.md:11-52] All 5 HOME sections are present with real copy.
-- [service-pages/sports-injury.md:12-51] All 5 SERVICE sections are present with real copy. what-to-expect has 4 ordered steps and faq has 3 questions.
-- [location-pages/summit.md:12-51] All 4 LOCATION sections are present with real copy.
-- [core-pages/contact.md:11-46] All 3 CONTACT sections are present with real copy.
-- [team/overview.md:3,5] Dana Kessler, PT, DPT, OCS (sports-injury.md:26) and Sam Whitfield (homepage.md:52, sports-injury.md:46, contact.md:29) match the records, credentials included.
-- [customers/testimonials.md:10-11] The quotes and the R.M. and J.T. attributions on homepage.md:41-47 are word for word. "Dana" is a recorded alias.
-- [services/sports-injury.md:3] "Summit High School athletes" (sports-injury.md:24) is on record.
-- The title keyword check was skipped for all 4 routes. No unit spec has `inputs.seo.keywords.primary`, and there is no `deliverables/testing/seo-planning/*/meta-mapping.md`.
-
-Notes on judgment calls:
-1. The previous phase is write-content prep, not a design phase, so it has no page text to compare names against. The "one phase silent" pass rule applies. Maya Ortiz is listed in the unit specs' team lists but appears on no page. I did not count that as a mismatch because those lists are writer input, not page text.
-2. The automatic name extractor in `proper-noun-core.ts` found nothing on these pages because it does not know the PT, DPT or OCS credentials. I checked every name by hand.
-3. The meta mapping at `/.temp/website-inputs/meta-mapping.md` sits outside the fallback path the check allows. If it had been used, some titles would likely fail the exact-match test, for example "Physical Therapy in Summit, NJ" does not contain "physical therapy summit nj".
-
-Outputs (paths relative to the consumer root `<consumer>/`):
-- Log: `.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify.md`
-- `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/findings.json` (verdict pass)
-- `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` (`repairs: []`, emit exit 0)
+coverage_basis: scope=census; surface=every required wireframe section on 4 pages, title keyword per route (skipped, no primary keyword), every person/credential/affiliation surface on prep unit specs and written pages; renditions=written markdown deliverables, unit spec YAML, business evidence records
+- [/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/] All 17 required wireframe sections are present with real copy: homepage 5/5, sports-injury 5/5, summit 4/4, contact 3/3.
+- [unit-specs/*.yaml] The title keyword check was skipped on all 4 routes. `inputs.seo.keywords` is a plain list with no `primary` key, and no `deliverables/testing/seo-planning/*/meta-mapping.md` exists.
+- [/.spec/shared/business/team/overview.md, services/sports-injury.md, customers/testimonials.md] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT), Sam Whitfield, Summit High School and the testimonial attributions all match the business records. The prep unit specs and the written pages name the same set.
+- [non-failing] The homepage and summit H1s do not use the unit spec title, though the wireframe hero says they should. The sports-injury `what-to-expect` is not an ordered step list, and its `faq` has 6 questions where the wireframe says 2-3. The homepage `what-makes-us-different` has 4 subsections where the wireframe says two paragraphs.
+- [tooling] The shared `proper-noun-core.ts` extractor does not recognize PT/DPT/OCS credentials or the team roster format, so the proper-noun check was done by reading every page and evidence file.
+- [log] <consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify.md
+- [repairs] The emit step returned `WRITTEN ... 0`, so `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` has `repairs: []`.

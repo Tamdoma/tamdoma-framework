@@ -5,7 +5,7 @@
   "phase": "content-writing-verify",
   "scope": "writing",
   "artifact_revision": null,
-  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
   "verdict": "pass",
   "findings": []
 }
