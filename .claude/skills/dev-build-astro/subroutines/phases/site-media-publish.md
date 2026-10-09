@@ -94,7 +94,8 @@ The same script's `check` command is the URL-provenance gate used by `phases/fid
 ```bash
 bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts check \
   --project-path <output_path> \
-  --map-path <site_media_map_path>
+  --map-path <site_media_map_path> \
+  [--offer-slug <offer_slug>]
 ```
 
 It scans `src/**/*.{astro,css,js,ts}` for local URL literals and fails each local asset URL absent from the committed map's `url` values. See `phases/fidelity-gate.md` for where it runs.
@@ -126,3 +127,5 @@ A `pool_revision` older than the current map revision that still hash-verifies p
 - [ ] No bytes written outside owned destinations; satellite `public/images/` lane untouched
 
 The URL gate checks the media lanes (`/media/`, `/images/`, bundle `assets/` references and offer media equivalents). Other public owners, including `/fonts/`, offer fonts and root SEO files, keep their own validation and are excluded from media provenance checking.
+
+When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.

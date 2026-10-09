@@ -472,7 +472,9 @@ const serializeMap = (map: SiteMediaMap): string => JSON.stringify(map, null, 2)
 const mapPathOf = (input: PublisherInput): string =>
   input.mapPath !== undefined
     ? path.resolve(input.mapPath)
-    : path.join(path.resolve(input.projectPath), 'public', MAP_FILENAME);
+    : input.offerSlug !== undefined
+      ? path.join(path.resolve(input.projectPath), 'public', 'offers', input.offerSlug, MAP_FILENAME)
+      : path.join(path.resolve(input.projectPath), 'public', MAP_FILENAME);
 
 // ---------------------------------------------------------------------------
 // publish

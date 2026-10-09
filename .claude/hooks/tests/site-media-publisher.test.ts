@@ -315,7 +315,7 @@ test('offer slug scopes every destination and url under /offers/<slug>/media/', 
   try {
     const res = run(['map', ...cliArgs(f.proj, f.spec, ['--bundle-root', f.bundle, '--compositions', f.comps, '--offer-slug', 'promo'])]);
     expect(res.code).toBe(0);
-    const map = readMap(f.proj);
+    const map: SiteMediaMap = JSON.parse(fs.readFileSync(path.join(f.proj, 'public/offers/promo/site-media-map.json'), 'utf8')) as SiteMediaMap;
     for (const entry of Object.values(map.entries)) {
       expect(entry.url.startsWith('/offers/promo/media/')).toBe(true);
     }

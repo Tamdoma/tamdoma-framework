@@ -262,3 +262,5 @@ Under `src/data/shared/` when unbound, under `src/offers/<slug>/data/` when `off
 - [ ] Contact chrome populated from `/.spec/shared/business/` with absent fields omitted
 - [ ] All writes happened in this single-writer pre-pass; no page worker rewrites shared artifacts
 - [ ] When `offer_slug` is bound, all outputs are under `src/offers/<slug>/data/` and `src/data/shared/` is byte-identical before and after the run
+
+When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.

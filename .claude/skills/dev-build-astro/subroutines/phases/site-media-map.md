@@ -68,7 +68,8 @@ bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts map \
   --spec-root <repo root> \
   [--bundle-root <bundle_path>] \
   [--compositions <composition_maps_path>] \
-  [--offer-slug <offer_slug>]
+  [--offer-slug <offer_slug>] \
+  [--map-path <site_media_map_path>]
 ```
 
 - `--spec-root` is the repository root; the script resolves the pool (`photo-map.json`, `video-map.json`, managed derivatives) under it and never opens the raw-upload source directories.
@@ -114,3 +115,5 @@ Emit `BREADCRUMB: site-media-map written to <path>. Entries: [n], files: [n].` a
 - [ ] Every `entries[].url` is a `/media/` planned destination (or `/offers/<slug>/media/` when `offer_slug` is bound); no `/images/` values
 - [ ] `favicon_url` populated when the brand lane contains a `favicon*` asset, else null
 - [ ] Re-run with identical inputs produces byte-identical map JSON
+
+When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.

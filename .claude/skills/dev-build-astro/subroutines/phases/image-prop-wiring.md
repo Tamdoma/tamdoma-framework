@@ -212,3 +212,5 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 - [ ] Satellite paths are staged by the local narrow primitive only.
 - [ ] `.render-coverage-report.json` includes `renderCoverage.imagePropWiring`.
 - [ ] When `assignment-manifest.json` exists, manifest-declared slots recheck clean: no `IMAGE_SLOT_UNASSIGNED`, no `IMAGE_SLOT_SHARED_IDENTITY`.
+
+When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.
