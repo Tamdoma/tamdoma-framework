@@ -1,9 +1,26 @@
 {
   "blueprint": "local-business-website",
-  "output_dir": "/.spec/workspaces/isa/deliverables/design/compositions/",
+  "output_dir": "/.spec/workspaces/isa/deliverables/design/compositions",
   "units_per_batch": 8,
   "gate_handoff_id": "isa-audit",
   "repairs": [
+    {
+      "unit_id": "about",
+      "kind": "missing_slots",
+      "items": [
+        "page about section hero slot image: suggestion_only"
+      ],
+      "unit_type": "custom",
+      "path": "custom/about.json",
+      "content_files": [
+        "/.spec/workspaces/isa/deliverables/content/pages/about.md"
+      ],
+      "component_map_path": "/.spec/workspaces/isa/deliverables/design/component-library/_component-map.json",
+      "tokens_path": "/.spec/workspaces/isa/deliverables/design/design-system/tokens.yaml",
+      "wireframe_path": "/.spec/workspaces/isa/deliverables/architecture/wireframes/custom.md",
+      "assignment_manifest_path": "/.spec/workspaces/isa/deliverables/design/compositions/assignment-manifest.json",
+      "spec_path": "/.spec/workspaces/isa/context/writing/isa/unit-specs/about.yaml"
+    },
     {
       "unit_id": "home",
       "kind": "missing_slots",

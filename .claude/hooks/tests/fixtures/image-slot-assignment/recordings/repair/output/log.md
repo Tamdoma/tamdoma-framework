@@ -17,6 +17,4 @@ local_plans:
 
 # isa-repair-b1
 
-Repaired one missing_slots item on the service template composition. The hero section (identity `hero` via `consumer`) gained `images: [{ slot: "image", media_path: ".spec/shared/business/media/photos/team-c.jpg" }]`, copied verbatim from the assignment manifest entry for page `plumbing`, section `hero`, slot `image`. No suggestion text was used. No other fields changed.
-
-Note: the manifest `source_identity` has no leading slash. It was copied verbatim per the repair contract.
+Repaired `service` template composition. The section with consumer `hero` (order 1) gained `images: [{ slot: "image", media_path: ".spec/shared/business/media/photos/team-c.jpg" }]`, taken verbatim from the assignment manifest entry `page=plumbing, section=hero, slot=image` (`assigned.source_identity`). No suggestion text was used. No other fields changed.
