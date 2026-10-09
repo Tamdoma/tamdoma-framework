@@ -279,9 +279,11 @@ describe('photo intake optimizer', () => {
     expect(map.entries).toHaveLength(1);
     const entry = map.entries[0];
     expect(entry.kind).toBe('logo');
-    expect(entry.output_path).toBe(`${MANAGED_PHOTOS_REL}/logos/brand.png`);
+    expect(entry.output_path.startsWith(`${MANAGED_PHOTOS_REL}/logos/brand-`)).toBe(true);
+    expect(entry.output_path.endsWith('.png')).toBe(true);
     expect(sha256Hex(fs.readFileSync(path.join(specRoot, entry.output_path)))).toBe(sha256Hex(brand));
     expect(entry.output_hash).toBe(sha256Hex(brand));
+    expect(entry.source_hash).toBe(sha256Hex(brand));
   }, { timeout: 120000 });
 
   test('B-F2: supplied README mapping stays readable and resolves to the derivative', async () => {
@@ -434,29 +436,34 @@ describe('photo intake publication boundaries (B-F1)', () => {
     const mapJson = fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8');
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
     const oldHash = (JSON.parse(mapJson) as PhotoMap).entries[0].output_hash;
-    const destAbs = path.join(specRoot, MANAGED_PHOTOS_REL, 'logos/brand.png');
+    const destAbs = path.join(specRoot, (JSON.parse(mapJson) as PhotoMap).entries[0].output_path);
     writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 0, 0, 255, 1));
     expect(runKillerAt(specRoot, "fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\\n', 'utf8');")).toBe(77);
     expect(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')).toBe(mapJson);
     expect(sha256Hex(fs.readFileSync(destAbs))).toBe(oldHash);
     await assertRerunCompletes(specRoot, oldRevision);
-    expect(sha256Hex(fs.readFileSync(destAbs))).toBe(readMap(specRoot).entries[0].output_hash);
+    const newEntry = readMap(specRoot).entries[0];
+    expect(newEntry.output_path).not.toBe((JSON.parse(mapJson) as PhotoMap).entries[0].output_path);
+    expect(sha256Hex(fs.readFileSync(path.join(specRoot, newEntry.output_path)))).toBe(newEntry.output_hash);
   }, { timeout: 120000 });
 
-  test('K6: kill after the switch leaves new map with old logo bytes; rerun completes placement', async () => {
+  test('K6: kill after the switch leaves the complete new revision including new logo bytes', async () => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 255, 0, 0, 1));
     await runPhotoIntake(specRoot);
     const mapJson = fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8');
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
-    const oldHash = (JSON.parse(mapJson) as PhotoMap).entries[0].output_hash;
-    const destAbs = path.join(specRoot, MANAGED_PHOTOS_REL, 'logos/brand.png');
+    const oldEntry = (JSON.parse(mapJson) as PhotoMap).entries[0];
     writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 0, 0, 255, 1));
     expect(runKillerAt(specRoot, 'fs.renameSync(newMapPath, mapPath);')).toBe(77);
+    // Complete new revision readable before any recovery: new map plus every
+    // listed output with matching bytes, including the new logo.
+    assertLiveCurrent(specRoot);
     expect(readMap(specRoot).revision).not.toBe(oldRevision);
-    expect(sha256Hex(fs.readFileSync(destAbs))).toBe(oldHash);
+    // Retired old logo still present: the F4 unlisted-file trigger that holds
+    // approval until a rerun restores the exact set.
+    expect(fs.existsSync(path.join(specRoot, oldEntry.output_path))).toBe(true);
     await assertRerunCompletes(specRoot, oldRevision);
-    expect(sha256Hex(fs.readFileSync(destAbs))).not.toBe(oldHash);
   }, { timeout: 120000 });
 
   test('K3: kill after the switch leaves the complete new revision; rerun restores the exact set', async () => {
