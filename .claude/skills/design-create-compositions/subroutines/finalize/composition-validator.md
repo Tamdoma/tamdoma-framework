@@ -136,6 +136,7 @@ For each composition file:
 9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
 10. When `mediaSource` is present: verify it is `{ kind: "manifest", manifest_path: "/.spec/..." }`; `manifest_path` must pass Gate 3's manifest-specific `/.spec/` path-safety rule
 11. When `background` or `bodyBackground` carries a string value: verify it resolves to a background name declared in the design system at `design_system_path` — a legacy `bg-surface-<name>` value matches declared name `<name>`. `bodyBackground` accepts only a declared name. An unmatched string -> `HALT: BACKGROUND_UNDECLARED: [page, section_id or body]`. Omitted/empty `background` and `{ "component_owned": ... }` values need no name check.
+12. When `videos` is present: verify it is an array of objects each with `slot` (string) and `use_id` (string); verify no duplicate `slot` values within a section; verify each `use_id` names a use declared in the project's `video-uses.json`/`video-map.json`. `use_id` is an identifier, not a path — Gate 3 does not apply to it. A video declared through `images[]` -> `HALT` listing the entry.
 
 ### Gate 4.5: Template Atom Validation
 

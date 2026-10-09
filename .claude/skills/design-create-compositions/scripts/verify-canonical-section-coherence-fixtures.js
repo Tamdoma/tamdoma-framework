@@ -104,7 +104,31 @@ function validateFraming(fixture, section) {
   return null;
 }
 
+function validateVideosStructure(fixture) {
+  for (const section of fixture.composition.sections) {
+    if (section.videos === undefined) continue;
+    if (!Array.isArray(section.videos)) {
+      return `VIDEOS_STRUCTURE: ${section.component}, videos must be an array`;
+    }
+    const malformed = section.videos.find(
+      (entry) => typeof entry.slot !== 'string' || typeof entry.use_id !== 'string',
+    );
+    if (malformed) {
+      return `VIDEOS_STRUCTURE: ${section.component}, videos entries must be {slot, use_id} strings`;
+    }
+    const slots = section.videos.map((entry) => entry.slot);
+    const duplicate = slots.find((slot, index) => slots.indexOf(slot) !== index);
+    if (duplicate) {
+      return `VIDEOS_DUPLICATE_SLOT: ${section.component}, ${duplicate}`;
+    }
+  }
+  return null;
+}
+
 function validateCanonicalCoherence(fixture) {
+  const videosHalt = validateVideosStructure(fixture);
+  if (videosHalt) return videosHalt;
+
   const pathSafetyHalt = validatePathSafety(fixture);
   if (pathSafetyHalt) return pathSafetyHalt;
 
@@ -187,6 +211,7 @@ for (const name of [
   'positive-local-business',
   'positive-framing-no-eyebrow',
   'positive-related-page-routes',
+  'positive-videos',
   'related-page-routes-default-variant-negative',
   'links-empty-negative',
   'media-empty-negative',
@@ -197,6 +222,7 @@ for (const name of [
   'unsafe-manifest-external-url-negative',
   'unsafe-manifest-public-path-negative',
   'variant-unknown-negative',
+  'videos-duplicate-slot-negative',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }
