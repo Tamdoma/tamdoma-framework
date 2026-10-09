@@ -17,7 +17,10 @@
  *            the refine approved block, then a write-batch slot dispatch
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair>
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair>[+<case>...]
+ *
+ * Cases joined with + run in order in one consumer: later cases continue from
+ * the earlier cases' live state instead of reseeding from their recordings.
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
  * Cleanup removes the consumer and its ~/.claude.json trust entries on success
@@ -416,12 +419,12 @@ function refineHandoff(consumer: string): JsonObject {
   };
 }
 
-interface RoundBlock { entries: { disposition: string }[] }
+interface AppliedAnnotations { rounds: { entries: { disposition: string }[] }[] }
 
 // The blueprint's writer sync: one direct apply-change per refined writer page.
 function refineSyncHandoff(consumer: string): JsonObject {
   const applied = abs(MOCKUPS_REL) + '/_applied-annotations.json';
-  const rounds = JSON.parse(fs.readFileSync(path.join(consumer, applied.slice(1)), 'utf8')) as RoundBlock[];
+  const { rounds } = JSON.parse(fs.readFileSync(path.join(consumer, applied.slice(1)), 'utf8')) as AppliedAnnotations;
   if (!rounds.at(-1)?.entries.some((e) => e.disposition === 'applied_content')) fail('refine recorded no applied_content entry in ' + applied);
   return {
     $schema: 'handoff-v1',
@@ -697,10 +700,10 @@ function recordScripts(consumer: string, caseDir: string, scripts: ScriptStep[])
   );
 }
 
-function writeMeta(caseDir: string, caseName: CaseName, run: CaseRun, caseWallMs: number): void {
+function writeMeta(caseDir: string, caseName: CaseName, captureCases: string, run: CaseRun, caseWallMs: number): void {
   writeJson(path.join(caseDir, 'meta.json'), {
     case: caseName,
-    capture_command: 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ' + caseName,
+    capture_command: 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ' + captureCases,
     source_revision: run.consumer.revision,
     recorded_at: new Date().toISOString(),
     claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim(),
@@ -763,47 +766,54 @@ function writeRecording(dir: string, run: CaseRun): void {
   recordScripts(run.consumer.root, dir, run.scripts);
 }
 
-async function capture(caseName: CaseName, evidenceDir: string): Promise<void> {
-  const started = Date.now();
+async function runCase(run: CaseRun, caseName: CaseName): Promise<void> {
+  if (caseName === 'happy') await runHappy(run);
+  else if (caseName === 'stop' || caseName === 'neutral') await runPrepOnly(run, caseName);
+  else if (caseName === 'refine') await runRefine(run);
+  else await runRepair(run);
+}
+
+async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void> {
   const consumer = await createReplayConsumer(evidenceDir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
-  seedConsumer(consumer.root, caseName);
+  seedConsumer(consumer.root, caseNames[0]);
 
-  const caseDir = path.join(FIXTURE_ROOT, caseName);
-  const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [] };
-  try {
-    if (caseName === 'happy') await runHappy(run);
-    else if (caseName === 'stop' || caseName === 'neutral') await runPrepOnly(run, caseName);
-    else if (caseName === 'refine') await runRefine(run);
-    else await runRepair(run);
-  } catch (error) {
-    // Cleanup deletes the consumer: keep the partial run outside the
-    // recordings and outside the absence-checked folder for the mismatch report.
-    writeRecording(path.join(FAILURE_ROOT, caseName), run);
-    log('failure evidence kept at ' + path.relative(ROOT, path.join(FAILURE_ROOT, caseName)));
-    throw error;
+  for (const caseName of caseNames) {
+    const started = Date.now();
+    const caseDir = path.join(FIXTURE_ROOT, caseName);
+    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [] };
+    try {
+      await runCase(run, caseName);
+    } catch (error) {
+      // Cleanup deletes the consumer: keep the partial run outside the
+      // recordings and outside the absence-checked folder for the mismatch report.
+      writeRecording(path.join(FAILURE_ROOT, caseName), run);
+      log('failure evidence kept at ' + path.relative(ROOT, path.join(FAILURE_ROOT, caseName)));
+      throw error;
+    }
+
+    fs.rmSync(caseDir, { recursive: true, force: true });
+    writeRecording(caseDir, run);
+    const caseWallMs = Date.now() - started;
+    writeMeta(caseDir, caseName, caseNames.join('+'), run, caseWallMs);
+    for (const o of run.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
+    log('recorded ' + path.relative(ROOT, caseDir) + ' case_wall_ms=' + caseWallMs);
   }
-
-  fs.rmSync(caseDir, { recursive: true, force: true });
-  writeRecording(caseDir, run);
-  const caseWallMs = Date.now() - started;
-  writeMeta(caseDir, caseName, run, caseWallMs);
-  for (const o of run.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
-  log('recorded ' + path.relative(ROOT, caseDir) + ' case_wall_ms=' + caseWallMs);
 }
 
 async function main(): Promise<number> {
   const caseArg = argValue(process.argv.slice(2), '--case');
-  if (caseArg === null || !(CASES as readonly string[]).includes(caseArg)) {
+  const parts: string[] = caseArg === null ? [] : caseArg.split('+');
+  if (parts.length === 0 || !parts.every((p) => (CASES as readonly string[]).includes(p))) {
     console.error('usage: capture-website.ts --case <' + CASES.join('|') + '>');
     return 2;
   }
-  const caseName = caseArg as CaseName;
-  const evidenceDir = path.join(EVIDENCE_ROOT, caseName + '-' + CASE_PIN[caseName]);
+  const caseNames = parts as CaseName[];
+  const evidenceDir = path.join(EVIDENCE_ROOT, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
-    await capture(caseName, evidenceDir);
+    await capture(caseNames, evidenceDir);
   } catch (error) {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;
