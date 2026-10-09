@@ -1,8 +1,13 @@
 {
   "name": "provenance-ok",
   "ia": null,
-  "flags": { "forms-config": "forms.yaml", "intake-root": "intake" },
+  "flags": {
+    "forms-config": "forms.yaml",
+    "intake-root": "intake"
+  },
   "expectFindings": [],
-  "expectUnverified": [],
+  "expectUnverified": [
+    "UNVERIFIED page1 form delivery-unverified https://submit-form.test/abc123"
+  ],
   "expectExit": 0
 }
