@@ -1,6 +1,8 @@
 ---
-// FIXTURE render scaffold (plan D12): emits one mapped /media/ url literal and
-// renders the data values the publish rewrite resolves.
+// FIXTURE render scaffold (plan D12): emits one mapped /media/ url literal,
+// renders the data values the publish rewrite resolves, and binds the
+// intro-clip video group whose members publish under /media/videos/.
+import '../styles/site.css';
 import home from '../data/pages/home.json';
 import chrome from '../data/shared/site-chrome.json';
 const featured = '/media/photos/home/van-exterior-4b69f879.webp';
@@ -11,5 +13,11 @@ const featured = '/media/photos/home/van-exterior-4b69f879.webp';
     <img src={chrome.logo} alt={chrome.siteName} />
     <img src={home.heroImage} alt={home.heroAlt} />
     <img src={featured} alt="Van exterior" />
+    <section class="hero-texture" aria-label="Texture band"></section>
+    <video controls preload="metadata" poster={home.tourPoster} src={home.tourVideo}>
+      {home.tourCaptions.map((track) => (
+        <track kind="captions" src={track.src} srclang={track.srclang} label={track.label} />
+      ))}
+    </video>
   </body>
 </html>

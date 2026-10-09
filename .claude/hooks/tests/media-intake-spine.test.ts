@@ -35,6 +35,7 @@ import {
   PHOTO_MAP_REL,
   RECIPE_VERSION,
   SOURCE_PHOTOS_REL,
+  outputRelPath,
   runPhotoIntake,
   type PhotoMap
 } from '../../skills/_shared/scripts/photo-intake-optimizer';
@@ -1089,22 +1090,26 @@ describe('media intake spine', () => {
     }, { timeout: 120000 });
   });
 
-  // Stage 6 (site publisher, D12): the recorded delivery staged by the
-  // stage-4 helper is the reviewed bundle; the publisher's map, publish and
-  // check run real over a tmp copy of the fixture Astro site (never the
-  // repo's own tree), and a real astro build renders the mapped /media/ urls.
+  // Stage 6 (site publisher, D12 + BF5): the mockup-video recorded delivery
+  // staged real is the reviewed bundle; the publisher's map, publish, check
+  // and --offer-slug lane run real over a tmp copy of the fixture Astro site
+  // (never the repo's own tree), and a real astro build proves the mapped
+  // urls in dist: a CSS-only photo, a video group's member bytes, an offer
+  // page, and the absence of an unreferenced pool photo (B-F3 closure).
   describe('stage 6: site media publish', () => {
     const runPublisher = (
       command: 'map' | 'publish' | 'check',
       site: string,
       specRoot: string,
       bundleDir: string,
+      offerSlug?: string,
     ): { code: number; stdout: string; stderr: string } => {
       const proc = Bun.spawnSync(
         ['bun', SMP_SCRIPT, command,
           '--project-path', site,
           '--spec-root', specRoot,
-          '--bundle-root', bundleDir],
+          '--bundle-root', bundleDir,
+          ...(offerSlug !== undefined ? ['--offer-slug', offerSlug] : [])],
         { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
       );
       return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
@@ -1118,21 +1123,118 @@ describe('media intake spine', () => {
     };
 
     const HERO_IDENTITY = 'assets/photos/home/team-at-work-ad96558a.webp';
+    const OFFER_HERO_IDENTITY = 'assets/photos/home/bathroom-renovation-8f9a74e1.webp';
     const LOGO_IDENTITY = 'assets/logo.svg';
     const LITERAL_URL = '/media/photos/home/van-exterior-4b69f879.webp';
+    // CSS-bound pool photo: its derivative name is pinned inside the fixture
+    // src/styles/site.css literal, so the tag below must stay in lockstep
+    // with outputRelPath(CSS_ONLY_SOURCE_REL, vanBytes).
+    const CSS_ONLY_SOURCE_REL = SOURCE_PHOTOS_REL + '/home/hero-texture.jpg';
+    const CSS_ONLY_IDENTITY = 'assets/photos/home/hero-texture-58cbc651.webp';
+    const CSS_ONLY_URL = '/' + CSS_ONLY_IDENTITY.replace('assets/', 'media/');
+    // Staged by the map but named by no page, CSS or video group: B-F3
+    // reference closure must keep it out of public/ and dist/.
+    const UNREFERENCED_IDENTITY = 'assets/photos/home/dispatch-desk-645b92f8.webp';
+    const VIDEO_MEMBER_PATHS = [
+      'assets/videos/tour/intro-clip-f91f0815.mp4',
+      'assets/videos/tour/intro-clip-f91f0815.webp',
+      'assets/videos/tour/intro-clip-f91f0815-en.vtt',
+    ];
 
-    test('map, publish and check run real; astro build renders the mapped urls', async () => {
+    // Seed the spec root with the recorded video-delivery media tree (its
+    // committed photo-map and video-map are already current, so staging runs
+    // no optimizer), plus two extra pool entries appended to the seeded map:
+    // a CSS-bound photo and an unreferenced one. The staged bundle then
+    // carries every delivery asset, the delivery pages, and a bundle css file
+    // whose url() names the CSS-bound derivative.
+    const stage6Bundle = async (specRoot: string): Promise<string> => {
+      copyDirContents(path.join(VIDEO_DELIVERY, 'media'), path.join(specRoot, path.posix.dirname(VIDEO_USES_REL)));
+      const mapPath = path.join(specRoot, PHOTO_MAP_REL);
+      const photoMap = JSON.parse(fs.readFileSync(mapPath, 'utf8')) as PhotoMap;
+      const vanBytes = fs.readFileSync(path.join(specRoot, SOURCE_PHOTOS_REL, 'home', 'van-exterior.jpg'));
+      const addPoolPhoto = async (stem: string, outBytes: Buffer, width: number, height: number): Promise<string> => {
+        const srcRel = SOURCE_PHOTOS_REL + '/' + stem + '.jpg';
+        const srcAbs = path.join(specRoot, srcRel);
+        fs.mkdirSync(path.dirname(srcAbs), { recursive: true });
+        fs.writeFileSync(srcAbs, vanBytes);
+        const outRel = path.posix.join(
+          MANAGED_PHOTOS_REL,
+          path.posix.dirname(stem),
+          path.posix.basename(outputRelPath(srcRel, vanBytes)),
+        );
+        const outAbs = path.join(specRoot, outRel);
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        fs.writeFileSync(outAbs, outBytes);
+        photoMap.entries.push({
+          source_path: srcRel,
+          source_hash: createHash('sha256').update(vanBytes).digest('hex'),
+          output_path: outRel,
+          output_hash: createHash('sha256').update(outBytes).digest('hex'),
+          width,
+          height,
+          bytes: outBytes.length,
+          kind: 'photo',
+        });
+        return 'assets/photos/' + path.posix.relative(MANAGED_PHOTOS_REL, outRel);
+      };
+      // Distinct derived bytes so the CSS-bound file never dedups onto the
+      // page-referenced van derivative (resolveDestinations keys hash+ext).
+      const cssWebp = await sharp(vanBytes).resize({ width: 1600 }).webp({ quality: 80 }).toBuffer();
+      const cssMeta = await sharp(cssWebp).metadata();
+      const cssOnly = await addPoolPhoto('home/hero-texture', cssWebp, cssMeta.width ?? 0, cssMeta.height ?? 0);
+      expect(cssOnly, 'CSS-only name must match the fixture site.css literal').toBe(CSS_ONLY_IDENTITY);
+      const unreferenced = await addPoolPhoto('home/dispatch-desk', cssWebp, cssMeta.width ?? 0, cssMeta.height ?? 0);
+      expect(unreferenced).toBe(UNREFERENCED_IDENTITY);
+      fs.writeFileSync(mapPath, JSON.stringify(photoMap, null, 2) + '\n');
+
+      const bundleDir = path.join(specRoot, 'mockups', 'recorded-delivery');
+      for (const name of fs.readdirSync(path.join(VIDEO_DELIVERY, 'assets'))) {
+        if (name === RECORDED_PROVENANCE) continue;
+        copyInto(path.join(VIDEO_DELIVERY, 'assets', name), path.join(bundleDir, 'assets', name));
+      }
+      // Bundle css reference surface: staging binds it into provenance as a
+      // plain asset, and bundleReferences' relative-token scan keeps the
+      // CSS-bound derivative in closure even though no page names it.
+      const bundleCss = '.hero-texture { background-image: url("../photos/' + path.posix.relative('assets/photos', CSS_ONLY_IDENTITY) + '"); }\n';
+      fs.mkdirSync(path.join(bundleDir, 'assets', 'css'), { recursive: true });
+      fs.writeFileSync(path.join(bundleDir, 'assets', 'css', 'site.css'), bundleCss);
+      await stageMockupBundle(specRoot, bundleDir);
+      for (const page of fs.readdirSync(path.join(VIDEO_DELIVERY, 'pages')).filter((n) => n.endsWith('.html'))) {
+        copyInto(path.join(VIDEO_DELIVERY, 'pages', page), path.join(bundleDir, page));
+      }
+      return bundleDir;
+    };
+
+    test('map, publish, check and the offer lane run real; astro build proves dist bytes', async () => {
       const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-'));
       const site = copyStage6Site();
       try {
-        const { bundleDir } = await stageRecordedDelivery(specRoot);
+        const bundleDir = await stage6Bundle(specRoot);
+        const bundleBytes = (rel: string): Buffer => fs.readFileSync(path.join(bundleDir, rel));
+        const introGroupDir = 'media/videos/intro-clip-' + createHash('sha256').update(bundleBytes(VIDEO_MEMBER_PATHS[0])).digest('hex').slice(0, 8) + '/';
 
         const mapRun = runPublisher('map', site, specRoot, bundleDir);
         expect(mapRun.code, 'map failed: ' + mapRun.stderr).toBe(0);
         const map = JSON.parse(fs.readFileSync(path.join(site, 'public', 'site-media-map.json'), 'utf8')) as SiteMediaMap;
         expect(map.entries[HERO_IDENTITY]!.url).toBe('/media/photos/home/team-at-work-ad96558a.webp');
         expect(map.entries[LOGO_IDENTITY]!.url).toBe('/media/brand/logo.svg');
+        expect(map.entries[CSS_ONLY_IDENTITY]!.url, 'bundle css reference keeps the css-only photo in the map').toBe(CSS_ONLY_URL);
+        expect(map.entries[UNREFERENCED_IDENTITY], 'unreferenced pool photo stays out of the map').toBeUndefined();
         expect(map.files.some((file) => '/' + file.url_path === LITERAL_URL), 'map covers the page literal').toBe(true);
+        expect(map.files.some((file) => '/' + file.url_path === CSS_ONLY_URL), 'map covers the css literal').toBe(true);
+        // Member urls come from the map itself: posters dedupe onto
+        // byte-identical siblings (intro-clip's poster shares bg-loop's
+        // bytes), so only the mp4 and vtt keep the use-id dir shape.
+        const memberUrls = new Map(VIDEO_MEMBER_PATHS.map((m) => [m, map.entries[m]!.url]));
+        const introGroup = map.video_groups['intro-clip']!;
+        expect(introGroup.video).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[0]));
+        expect(introGroup.poster).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[1]));
+        expect(introGroup.captions).toEqual([{ url: memberUrls.get(VIDEO_MEMBER_PATHS[2]), srclang: 'en', label: 'English' }]);
+        for (const member of [VIDEO_MEMBER_PATHS[0], VIDEO_MEMBER_PATHS[2]]) {
+          expect(memberUrls.get(member), member + ' under the use-id dir').toBe('/' + introGroupDir + path.posix.basename(member));
+        }
+        expect(memberUrls.get(VIDEO_MEMBER_PATHS[1]), 'poster url stays in the media tree').toMatch(/^\/media\/videos\//);
+        expect(map.video_groups['silent-tour']!.text_alternative).not.toBeUndefined();
 
         const pubRun = runPublisher('publish', site, specRoot, bundleDir);
         expect(pubRun.code, 'publish failed: ' + pubRun.stderr).toBe(0);
@@ -1142,26 +1244,83 @@ describe('media intake spine', () => {
         }
         expect(published.copied).toContain('media/photos/home/team-at-work-ad96558a.webp');
         expect(published.copied).toContain('media/brand/logo.svg');
+        expect(published.copied).toContain(CSS_ONLY_URL.slice(1));
+        for (const url of memberUrls.values()) expect(published.copied).toContain(url.slice(1));
         expect(published.rewritten).toEqual([
           { file: 'pages/home.json', from: HERO_IDENTITY, to: '/media/photos/home/team-at-work-ad96558a.webp' },
+          { file: 'pages/home.json', from: VIDEO_MEMBER_PATHS[0], to: memberUrls.get(VIDEO_MEMBER_PATHS[0])! },
+          { file: 'pages/home.json', from: VIDEO_MEMBER_PATHS[1], to: memberUrls.get(VIDEO_MEMBER_PATHS[1])! },
+          { file: 'pages/home.json', from: VIDEO_MEMBER_PATHS[2], to: memberUrls.get(VIDEO_MEMBER_PATHS[2])! },
           { file: 'shared/site-chrome.json', from: '/images/logo.svg', to: '/media/brand/logo.svg' },
         ]);
-        const home = JSON.parse(fs.readFileSync(path.join(site, 'src', 'data', 'pages', 'home.json'), 'utf8')) as { heroImage: string };
+        const home = JSON.parse(fs.readFileSync(path.join(site, 'src', 'data', 'pages', 'home.json'), 'utf8')) as { heroImage: string; tourVideo: string };
         expect(home.heroImage).toBe('/media/photos/home/team-at-work-ad96558a.webp');
+        expect(home.tourVideo).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[0]));
 
         const checkRun = runPublisher('check', site, specRoot, bundleDir);
         expect(checkRun.code, 'check failed: ' + checkRun.stderr).toBe(0);
         expect(JSON.parse(checkRun.stdout)).toEqual([]);
+
+        // Offer lane: same bundle, scoped destinations and rewrites.
+        const offerMapRun = runPublisher('map', site, specRoot, bundleDir, 'promo');
+        expect(offerMapRun.code, 'offer map failed: ' + offerMapRun.stderr).toBe(0);
+        const offerMap = JSON.parse(fs.readFileSync(path.join(site, 'public', 'offers', 'promo', 'site-media-map.json'), 'utf8')) as SiteMediaMap;
+        expect(offerMap.entries[OFFER_HERO_IDENTITY]!.url).toBe('/offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
+        expect(offerMap.entries[LOGO_IDENTITY]!.url).toBe('/offers/promo/media/brand/logo.svg');
+        expect(offerMap.files.every((file) => file.url_path.startsWith('offers/promo/media/'))).toBe(true);
+        const offerPubRun = runPublisher('publish', site, specRoot, bundleDir, 'promo');
+        expect(offerPubRun.code, 'offer publish failed: ' + offerPubRun.stderr).toBe(0);
+        const offerPublished = JSON.parse(offerPubRun.stdout) as PublishResult;
+        for (const file of offerMap.files) {
+          expect(fs.existsSync(path.join(site, 'public', file.url_path)), file.url_path + ' published').toBe(true);
+        }
+        expect(offerPublished.copied).toContain('offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
+        expect(offerPublished.rewritten).toEqual([
+          { file: 'pages/landing.json', from: OFFER_HERO_IDENTITY, to: '/offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp' },
+        ]);
+        const landing = JSON.parse(fs.readFileSync(path.join(site, 'src', 'offers', 'promo', 'data', 'pages', 'landing.json'), 'utf8')) as { heroImage: string };
+        expect(landing.heroImage).toBe('/offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
+        const offerCheck = runPublisher('check', site, specRoot, bundleDir, 'promo');
+        expect(offerCheck.code, 'offer check failed: ' + offerCheck.stderr).toBe(0);
+        expect(JSON.parse(offerCheck.stdout)).toEqual([]);
 
         const build = Bun.spawnSync(
           [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
           { cwd: site, stdout: 'pipe', stderr: 'pipe' },
         );
         expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
-        const html = fs.readFileSync(path.join(site, 'dist', 'index.html'), 'utf8');
-        expect(html).toContain('/media/brand/logo.svg');
-        expect(html).toContain('/media/photos/home/team-at-work-ad96558a.webp');
-        expect(html).toContain(LITERAL_URL);
+
+        // dist assertions read bytes, not just rendered html.
+        const distHtml = fs.readFileSync(path.join(site, 'dist', 'index.html'), 'utf8');
+        expect(distHtml).toContain('/media/brand/logo.svg');
+        expect(distHtml).toContain('/media/photos/home/team-at-work-ad96558a.webp');
+        expect(distHtml).toContain(LITERAL_URL);
+        const videoTag = distHtml.match(/<video[^>]*>/)![0];
+        expect(videoTag).toContain('poster="' + memberUrls.get(VIDEO_MEMBER_PATHS[1]) + '"');
+        expect(videoTag).toContain('src="' + memberUrls.get(VIDEO_MEMBER_PATHS[0]) + '"');
+        expect(distHtml).toContain('<track kind="captions" src="' + memberUrls.get(VIDEO_MEMBER_PATHS[2]) + '"');
+        for (const member of VIDEO_MEMBER_PATHS) {
+          const distFile = path.join(site, 'dist', memberUrls.get(member)!.slice(1));
+          expect(fs.existsSync(distFile), member + ' in dist').toBe(true);
+          expect(fs.readFileSync(distFile)).toEqual(bundleBytes(member));
+        }
+        const cssBundles = fs.readdirSync(path.join(site, 'dist', '_astro')).filter((name) => name.endsWith('.css'));
+        expect(cssBundles.length, 'a built css bundle exists').toBeGreaterThan(0);
+        const builtCss = cssBundles.map((name) => fs.readFileSync(path.join(site, 'dist', '_astro', name), 'utf8')).join('\n');
+        expect(builtCss).toContain(CSS_ONLY_URL);
+        expect(fs.existsSync(path.join(site, 'dist', CSS_ONLY_URL.slice(1)))).toBe(true);
+        expect(fs.readFileSync(path.join(site, 'dist', CSS_ONLY_URL.slice(1)))).toEqual(bundleBytes(CSS_ONLY_IDENTITY));
+        // B-F3: staged but unreferenced — absent from the map, public/ and dist/.
+        expect(fs.existsSync(path.join(site, 'public', UNREFERENCED_IDENTITY.replace('assets/', 'media/'))), 'unreferenced photo not published').toBe(false);
+        expect(fs.existsSync(path.join(site, 'dist', UNREFERENCED_IDENTITY.replace('assets/', 'media/'))), 'unreferenced photo absent from dist').toBe(false);
+        expect(distHtml).not.toContain('dispatch-desk');
+
+        const offerHtml = fs.readFileSync(path.join(site, 'dist', 'offers', 'promo', 'index.html'), 'utf8');
+        expect(offerHtml).toContain('/offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
+        expect(offerHtml).toContain('/offers/promo/media/brand/logo.svg');
+        const offerDistFile = path.join(site, 'dist', 'offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
+        expect(fs.existsSync(offerDistFile), 'offer hero in dist').toBe(true);
+        expect(fs.readFileSync(offerDistFile)).toEqual(bundleBytes(OFFER_HERO_IDENTITY));
       } finally {
         fs.rmSync(specRoot, { recursive: true, force: true });
         fs.rmSync(site, { recursive: true, force: true });
@@ -1174,7 +1333,7 @@ describe('media intake spine', () => {
       const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-red-'));
       const site = copyStage6Site();
       try {
-        const { bundleDir } = await stageRecordedDelivery(specRoot);
+        const bundleDir = await stage6Bundle(specRoot);
         expect(runPublisher('map', site, specRoot, bundleDir).code).toBe(0);
         const astroPage = path.join(site, 'src', 'pages', 'index.astro');
         const original = fs.readFileSync(astroPage, 'utf8');

@@ -1,0 +1,16 @@
+---
+// FIXTURE: offer page. Its media urls resolve from the offer data rewrite
+// (landing.json identities -> /offers/promo/media/…) plus the offer-scoped
+// component below; no offer-media literal lives in this file, so the shared
+// check lane never sees an offer url.
+import landing from '../../../offers/promo/data/pages/landing.json';
+import OfferHero from '../../../offers/promo/components/OfferHero.astro';
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>{landing.title}</title></head>
+  <body>
+    <OfferHero />
+    <h1>{landing.title}</h1>
+    <img src={landing.heroImage} alt={landing.heroAlt} />
+  </body>
+</html>
