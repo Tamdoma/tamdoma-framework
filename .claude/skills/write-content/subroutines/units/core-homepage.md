@@ -143,7 +143,7 @@ Trust signals, differentiators, years in business.
 
 ### Step 5: Write Service Area
 
-Service area overview with links to location pages.
+Service area overview with links to location pages. When the spec carries `inputs.area_facts`, local area content comes only from those rows: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
 
 ### Step 5b: Output Metadata Delimiter
 

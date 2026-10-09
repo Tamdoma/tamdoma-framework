@@ -69,3 +69,14 @@ describe('write-research-voc SKILL.md routes', () => {
     });
   }
 });
+
+describe('location-page writer reads assigned area facts', () => {
+  const text: string = fs.readFileSync(path.join(repoRoot(), '.claude/skills/write-content/subroutines/units/location-page.md'), 'utf8');
+
+  test('drops the old area lists and reads inputs.area_facts', () => {
+    expect(text).not.toContain('Emphasizes geographical entity vectors');
+    expect(text).not.toContain('location_details.neighborhoods');
+    expect(text).not.toContain('location_details.landmarks');
+    expect(text).toContain('inputs.area_facts');
+  });
+});
