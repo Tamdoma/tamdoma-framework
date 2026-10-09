@@ -95,6 +95,7 @@
 | write-draft-pitch-copy | no_libraries | 0 | 0 | - |
 | write-network-link-plan | no_libraries | 0 | 0 | - |
 | write-research-voc | conditional | 1 | 2 | always: ../_shared/libraries/r0-intel-method/voc-mining.md<br>discovery/gather-quotes: []<br>finalize/save-research: [] |
+| write-review-copy | no_libraries | 0 | 0 | - |
 | write-satellite-batch | no_libraries | 0 | 0 | - |
 | write-satellite-content | no_libraries | 0 | 0 | - |
 | write-satellite-publish-cadence | no_libraries | 0 | 0 | - |
