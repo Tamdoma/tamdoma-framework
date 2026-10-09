@@ -36,7 +36,6 @@ const CRITICAL_HOOKS: string[] = [
   'validation/validate-phase-sequence.ts',
   'validation/validate-tool-budget.ts',
   'validation/validate-body-blocks.ts',
-  'validation/validate-paragraph-rhythm.ts',
   'validation/validate-section-contract.ts',
   'pretool/pretool-read.ts',
   'pretool/pretool-bash-lease.ts',
