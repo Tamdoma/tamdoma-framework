@@ -11,7 +11,9 @@ import {
 import type { HookStateData, ProgressionOutcome } from '../infrastructure/hook-state';
 import { leaseNow, withLeaseOwner } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
-import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
+import { recordDeliverableOutcome, runDeliverableVerification } from '../infrastructure/deliverable-verification';
+import type { DeliverableVerificationResult } from '../infrastructure/deliverable-verification';
+import { normalizeRepoRelative } from '../infrastructure/paths';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -30,6 +32,7 @@ export interface VerificationEvalResult {
   disposition: VerificationDisposition;
   blueprintPhases?: ParsedPhase[];
   phaseResolution?: EffectivePhasesResult;
+  verification?: DeliverableVerificationResult;
 }
 
 export interface ProgressionLeaseScope {
@@ -56,6 +59,9 @@ export interface ProgressionContext {
   opened_at: number | null;
   expectedWorkerCount?: number;
   verificationDisposition: VerificationDisposition;
+  // Set when the block came from a failed deliverable verification: a
+  // checkpoint phase arms its gate instead of silently skipping it.
+  verificationFailed?: boolean;
 }
 
 export interface VerificationEvalParams {
@@ -199,8 +205,16 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
   }
 
   const verificationResult = runDeliverableVerification(params.logPath, params.handoff, skillName);
+  recordDeliverableOutcome({
+    phase: typeof params.handoff?.phase === 'string' ? params.handoff.phase : 'direct-mode',
+    dispatchKey: params.handoffPath === null || params.handoffPath === undefined ? null : normalizeRepoRelative(params.handoffPath),
+    skill: skillName,
+    logPath: params.logPath,
+    failed: verificationResult.failed,
+    unknown: verificationResult.unknown
+  });
   if (!verificationResult.passed) {
-    return { disposition: 'blocked', blueprintPhases, phaseResolution };
+    return { disposition: 'blocked', blueprintPhases, phaseResolution, verification: verificationResult };
   }
 
   const isSharedOutput = params.handoff !== null && params.handoff !== undefined
@@ -353,6 +367,10 @@ function checkedProgression(
     };
   }
 
+  if (ctx.verificationFailed === true && !progression.matchedPhase.checkpoint) {
+    return { result: { status: 'noop' }, write: null };
+  }
+
   if (progression.matchedPhase.checkpoint) {
     const gate = {
       blueprint: progression.blueprintName,
@@ -503,7 +521,8 @@ function processBlueprintProgression(ctx: ProgressionContext, leaseScope?: Progr
 }
 
 export function processProgression(ctx: ProgressionContext, leaseScope?: ProgressionLeaseScope): void {
-  if (ctx.verificationDisposition === 'blocked') {
+  if (ctx.verificationDisposition === 'blocked'
+    && !(ctx.verificationFailed === true && ctx.mode === 'blueprint')) {
     return;
   }
   if (ctx.mode === 'blueprint') {
