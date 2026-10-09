@@ -249,7 +249,11 @@ describe('residue gate runner', () => {
 
     expect(marker('other-phase')).toBeNull();
     expect(getPendingVerificationGate()).toBeNull();
-    expect(readTriageProblems().length).toBe(0);
+    // The skipped gate records nothing; the run's failing deliverable check
+    // (missing .spec/testing/deliv) saves its own record per the brief.
+    const problems = readTriageProblems();
+    expect(problems.length).toBe(1);
+    expect(problems[0].obligation).toBe('.spec/testing/deliv');
     expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toBeUndefined();
   });
 

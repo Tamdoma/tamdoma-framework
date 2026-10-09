@@ -277,7 +277,7 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
    - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
 
    The user's response is detected by the UserPromptSubmit hook:
-   - `A` or `Approve` -> Gate cleared, next phase proceeds
+   - `A` or `Approve` -> Gate cleared, next phase proceeds, unless deliverable verification failures are still open for the phase: then the hook refuses with a plain reply naming the phase and failed checks, and the phase stays put until the failure clears on rechecked evidence or scoped acceptance
    - `B` or `Review` -> Gate stays active (status: reviewing)
    - `C` or `Changes` -> Gate stays active (status: changes_requested)
    - `D` or `Stop` -> Gate stays active (status: stopped)
