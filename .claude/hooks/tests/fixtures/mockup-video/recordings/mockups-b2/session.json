@@ -13,16 +13,16 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "session_id": "4a340944-40cb-4c8e-a5b9-c0dd0a4db3a5",
+  "session_id": "a50bdc7f-ac00-4463-858b-97b8462398ff",
   "dispatch": {
-    "session_id": "4a340944-40cb-4c8e-a5b9-c0dd0a4db3a5",
+    "session_id": "a50bdc7f-ac00-4463-858b-97b8462398ff",
     "skill": "design-variant-batch",
     "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-mockups-r1-b2.json",
-    "tool_use_id": "toolu_01WKUHkgcq44Wwh5YiFf4R4D",
-    "agent_id": "aa32272249eec464d",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/4a340944-40cb-4c8e-a5b9-c0dd0a4db3a5/subagents/agent-aa32272249eec464d.jsonl",
-    "dispatched_at": "2026-10-09T17:02:05.690Z",
-    "stopped_at": "2026-10-09T17:04:44.837Z"
+    "tool_use_id": "toolu_01PkzpDJpL5qxZQ9HRBm1AYx",
+    "agent_id": "a41ececb012e28463",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/a50bdc7f-ac00-4463-858b-97b8462398ff/subagents/agent-a41ececb012e28463.jsonl",
+    "dispatched_at": "2026-10-09T19:58:57.137Z",
+    "stopped_at": "2026-10-09T20:02:24.570Z"
   },
   "tier_check": {
     "pass": true,

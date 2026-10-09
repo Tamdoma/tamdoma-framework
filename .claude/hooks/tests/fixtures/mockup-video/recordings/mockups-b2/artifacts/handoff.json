@@ -28,7 +28,7 @@
       {
         "unit_id": "variant-02",
         "unit_type": "variant",
-        "path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-harbor-logbook.html",
+        "path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-harbor-signal.html",
         "spec_path": ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md",
         "tokens_path": ".spec/workspaces/mockup/deliverables/design/systems/mockup/tokens.yaml",
         "content_files": [
@@ -51,7 +51,7 @@
           ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/videos/tour/silent-tour-b0417c1c.webp"
         ],
         "reference_path": null,
-        "output_path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-harbor-logbook.html"
+        "output_path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-harbor-signal.html"
       }
     ]
   }

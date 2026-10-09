@@ -1,5 +1,5 @@
 {
-  "revision": "6c9578d956cd52dc",
+  "revision": "3978112a2d5a2da7",
   "recipe_version": "1",
   "uses": [
     {
@@ -19,7 +19,7 @@
         "reasons": [
           "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
         ],
-        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u13/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
       }
     },
     {
@@ -46,7 +46,7 @@
         "reasons": [
           "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
         ],
-        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u13/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
       },
       "listening_review": {
         "reviewer": "record-mockup-video",
@@ -75,7 +75,7 @@
         "reasons": [
           "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
         ],
-        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u13/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
       }
     }
   ],
