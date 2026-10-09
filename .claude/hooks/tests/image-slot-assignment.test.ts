@@ -442,7 +442,7 @@ test('CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stde
   try {
     expect(run(['assign', '--compositions', f.compositions]).code).toBe(2);
     expect(run(['check']).code).toBe(2);
-    const r = run(['check', '--compositions', f.compositions, '--pool-map', path.join(f.root, 'nope.json')]);
+    const r = run(['check', '--compositions', f.compositions, '--data', path.join(f.root, 'nope.json')]);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('nope.json');
   } finally {
@@ -509,6 +509,22 @@ test('wired template data joins the assignment by writer entity identity', () =>
     }
     const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data });
     expect(gaps.filter((g) => g.page === 'alpha' || g.page === 'beta')).toEqual([]);
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('a missing photo map is an empty pool for assignment and slot checking', () => {
+  const f = makeFixture([]);
+  try {
+    rmSync(f.poolMap);
+    const assigned = run(['assign', '--compositions', f.compositions, '--pool-map', f.poolMap]);
+    expect(assigned.code).toBe(0);
+    const checked = run(['check', '--compositions', f.compositions, '--pool-map', f.poolMap]);
+    expect(checked.code).toBe(1);
+    const gaps = JSON.parse(checked.stdout) as SlotGap[];
+    expect(gapOf(gaps, 'home', 'feature', 'image')?.code).toBe('empty_pool');
+    expect(gapOf(gaps, 'alpha', 'hero', 'image')?.code).toBe('empty_pool');
   } finally {
     cleanup(f);
   }
