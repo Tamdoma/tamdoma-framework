@@ -1,7 +1,9 @@
 /**
- * Shared replay helpers for the committed client-voice landing recordings
- * (fixtures/client-voice-spine/landing/<case>/, written by
- * scripts/capture-landing.ts).
+ * Shared replay helpers for the committed client-voice recordings:
+ * landing (fixtures/client-voice-spine/landing/<case>/, written by
+ * scripts/capture-landing.ts) and website
+ * (fixtures/client-voice-spine/website/<case>/, written by
+ * scripts/capture-website.ts).
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -9,6 +11,7 @@ import { checkChildTier } from '../../../../workflow/scripts/lib/session-trace';
 import type { SessionRecord, TierCheck, TranscriptEntry } from '../../../../workflow/scripts/lib/session-trace';
 
 export const landingRoot: string = path.join(import.meta.dir, 'landing');
+export const websiteRoot: string = path.join(import.meta.dir, 'website');
 export const WORKSPACE_REL = 'artifacts/workspaces/landing-pages';
 export const PROJECT_REL = `${WORKSPACE_REL}/deliverables/writing/landing-page-copy/month-end-close-review`;
 
@@ -29,12 +32,15 @@ export const caseDir = (caseName: string): string => path.join(landingRoot, case
 
 export const readText = (...parts: string[]): string => fs.readFileSync(path.join(...parts), 'utf8');
 
-export function recordedSession(caseName: string, dirName: string): RecordedSession {
-  const dir: string = path.join(caseDir(caseName), dirName);
-  const meta = JSON.parse(readText(caseDir(caseName), 'meta.json')) as Meta;
+export const websiteCaseDir = (caseName: string): string => path.join(websiteRoot, caseName);
+
+/** One recorded session under a case folder holding meta.json and NN-label/ session folders. */
+export function sessionAt(recordingDir: string, dirName: string): RecordedSession {
+  const dir: string = path.join(recordingDir, dirName);
+  const meta = JSON.parse(readText(recordingDir, 'meta.json')) as Meta;
   const label: string = dirName.replace(/^\d+-/, '');
   const expected = meta.sessions.find((s) => s.label === label);
-  if (!expected) throw new Error(`meta.json of ${caseName} has no session ${label}`);
+  if (!expected) throw new Error(`meta.json of ${recordingDir} has no session ${label}`);
   return {
     dir,
     session: JSON.parse(readText(dir, 'session.json')) as SessionRecord,
@@ -42,6 +48,12 @@ export function recordedSession(caseName: string, dirName: string): RecordedSess
     expectedChild: expected.expected_child,
   };
 }
+
+export const recordedSession = (caseName: string, dirName: string): RecordedSession => sessionAt(caseDir(caseName), dirName);
+
+/** Every NN-label session folder of a recording, in order. */
+export const sessionDirs = (recordingDir: string): string[] =>
+  fs.readdirSync(recordingDir).filter((name) => /^\d{2}-/.test(name)).sort();
 
 export function childEntries(rec: RecordedSession): TranscriptEntry[] {
   return readText(rec.dir, 'transcript-child.jsonl')
