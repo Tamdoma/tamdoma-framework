@@ -21,7 +21,9 @@ export const GITIGNORE_MARKERS: { begin: string; end: string } = { begin: "# >>>
 
 const SEED_PATHS: ReadonlySet<string> = new Set<string>([".mcp.json", "README.md"]);
 const BLOCK_PATHS: ReadonlySet<string> = new Set<string>(["CLAUDE.md", ".gitignore"]);
-const DEP_GROUPS: readonly string[] = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "trustedDependencies"];
+const DEP_GROUPS: readonly string[] = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+// Name lists, not name-to-spec maps: merged as HEAD names plus incoming-only names.
+const NAME_LISTS: readonly string[] = ["trustedDependencies"];
 const MERGED_MAPS: readonly string[] = ["scripts"].concat(DEP_GROUPS);
 const CONSUMER_FIELDS: ReadonlySet<string> = new Set<string>(["name", "version", "description", "private"]);
 const RUNTIME_FIELDS: readonly string[] = ["type", "engines"];
@@ -455,6 +457,14 @@ const planPackage = (
       continue;
     }
     merged[k] = incPkg[k];
+  }
+  const nameList = (v: unknown): readonly string[] => (Array.isArray(v) ? v.filter((n: unknown): n is string => typeof n === "string") : []);
+  for (const k of NAME_LISTS) {
+    if (!hasOwn(headPkg, k) && !hasOwn(incPkg, k)) {
+      continue;
+    }
+    const headNames: readonly string[] = nameList(headPkg[k]);
+    merged[k] = headNames.concat(nameList(incPkg[k]).filter((n: string): boolean => !headNames.includes(n)));
   }
 
   // Rebuild each merged map: HEAD order kept, new names appended in
