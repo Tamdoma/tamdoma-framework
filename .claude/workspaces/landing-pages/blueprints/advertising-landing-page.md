@@ -19,6 +19,10 @@ phases:
     skill: manual
     checkpoint: true
     actor: user
+  - name: info-gathering-research
+    skill: write-research-voc
+    checkpoint: true
+    route: default
   - name: copy-prep
     skill: write-draft-landing-copy
     checkpoint: false
@@ -220,7 +224,7 @@ End-to-end workflow for building an ad-driven landing page package: one conversi
 ## Metadata
 - **Name:** advertising-landing-page
 - **Version:** 2.0.0
-- **Complexity:** 29 executable phases across 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
+- **Complexity:** 30 executable phases across 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
 - **Characteristics:** one scroll conversion page, static delivery, form-provider integration, client-voice copy system, A/B-ready route variants, post-deploy analytics activation
 
 ## Workflow Diagram
@@ -234,6 +238,9 @@ Phase 0  Project Init
         |
         v
 Phase 1  Info Gathering [checkpoint]
+        |
+        v
+Phase 1r Info Gathering Research [checkpoint]
         |
         v
 COPY GROUP
@@ -346,6 +353,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 |---|---|---|---|---|---|
 | 0 | `project-init` | manual | system | No | No |
 | 1 | `info-gathering` | manual | user | Yes | No |
+| 1r | `info-gathering-research` | write-research-voc | skill | Yes | No |
 | 2 | `copy-prep` | write-draft-landing-copy | prep | No | No |
 | 3 | `copy-execution` | write-draft-landing-copy | execution | No | No |
 | 4 | `copy-verify` | test-verify | verification | No | No |
@@ -407,9 +415,10 @@ Every skill phase receives deterministic deliverable verification before the orc
 |   `-- assets/
 |-- legal/
 |   `-- privacy-context.yaml
+|-- customers/
+|   `-- testimonials.md
 |-- voc/
-|   |-- testimonials.md
-|   `-- research.md
+|   `-- research.md        # Written by info-gathering-research, not by the owner
 |-- integrations/
 |   |-- form-access-key.txt
 |   `-- ad-pixel-config.md
@@ -428,7 +437,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 - **Skill:** Manual
 - **Type:** user
 - **Checkpoint:** Yes
-- **Purpose:** Collect campaign inputs, conversion goals, ad-pixel requirements, swipe references, and brand assets before copy prep begins.
+- **Purpose:** Collect campaign inputs, conversion goals, ad-pixel requirements, swipe references, and brand assets before copy prep begins. The operator supplies them, or the agent fills them when the operator asks during info-gathering.
 
 **Required Files:**
 - `/.spec/shared/business/campaigns/brief.md`
@@ -440,16 +449,38 @@ Every skill phase receives deterministic deliverable verification before the orc
 
 **Recommended Files:**
 - `/.spec/shared/business/brand/voice.md`
-- `/.spec/shared/business/voc/testimonials.md`
-- `/.spec/shared/business/voc/research.md`
+- `/.spec/shared/business/customers/testimonials.md`
 - `/.spec/shared/business/competitors/swipe-file/`
 
 **Actions:**
-1. User populates campaign, audience, conversion, and integration files.
-2. User adds brand assets and any swipe-file references or screenshots.
+1. The operator populates campaign, audience, conversion, and integration files, or asks the agent in the main session to fill them.
+2. The operator adds brand assets and any swipe-file references or screenshots.
 3. Orchestrator verifies required files exist and checks `ad-pixel-config.md` includes platform names, pixel or conversion IDs, and expected conversion events.
 4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer.
 5. User confirms inputs are complete and ready for copy prep.
+
+### Phase 1r: Info Gathering Research
+- **YAML:** `info-gathering-research`
+- **Skill:** write-research-voc
+- **Route:** `default`
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Gather verbatim customer quotes for the offer, audience and market before any copy is written
+
+**Input:**
+- `business_data_path`: `/.spec/shared/business/`
+- Optional `refresh: true` when the operator asks for a refresh
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: run folder for the draft research file
+- `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`
+
+**Output:**
+- `/.spec/shared/business/voc/research.md`: sourced quotes with a scope snapshot (format in the voc-mining library)
+
+**Reuse and refresh:** The skill compares the saved file's scope (offer, audience, market) with the current business folder. The same scope reuses the file and writes nothing. A changed scope, or a refresh the operator asked for, rebuilds it.
+
+**Empty result:** When no customer words are found, the file is saved with empty `entries` and every source tried with its reason. Writing then stops for the operator: `copy-prep` (write-draft-landing-copy) halts `NO_CUSTOMER_WORDS` unless its handoff carries `no_customer_words_approval`. The phase checkpoint shows the operator the saved quotes or the empty result before copy prep starts.
 
 ### Copy Group (Phases 2a-2b)
 
@@ -467,8 +498,8 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.spec/shared/business/goals/audience.md`
 - `/.spec/shared/business/goals/conversion.md`
 - `/.spec/shared/business/brand/voice.md` (optional)
-- `/.spec/shared/business/voc/testimonials.md` (optional)
-- `/.spec/shared/business/voc/research.md` (optional)
+- `/.spec/shared/business/voc/research.md` (required, from `info-gathering-research`)
+- `/.spec/shared/business/customers/testimonials.md` (optional)
 - `/.spec/shared/business/competitors/swipe-file/` (optional)
 
 **Output:**
@@ -488,7 +519,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 2. Classify audience awareness stage and offer commitment level, then recommend short or long copy mode with reasoning.
 3. Map trust elements to the sections where hesitation is most likely.
 4. Produce the landing-page section sequence that replaces wireframing for this blueprint.
-5. If VOC is absent, record the absence explicitly, warn that copy confidence is lower, and continue without inventing pseudo-VOC.
+5. If `voc/research.md` is missing or empty, halt `NO_CUSTOMER_WORDS` unless the handoff carries `no_customer_words_approval`. Never invent pseudo-VOC.
 6. Record the recommended copy mode, section order, and trust-signal plan for automatic continuation into copy execution.
 
 #### Phase 2b: Copy Execution
@@ -1009,7 +1040,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | Phase | Skill | Type | Output |
 |---|---|---|---|
 | 0 | (manual) | system | `/.spec/shared/business/` structure |
-| 1 | (manual) | user | user-populated campaign and integration inputs |
+| 1 | (manual) | user | operator-supplied or agent-filled campaign and integration inputs |
+| 1r | write-research-voc | artifact | `/.spec/shared/business/voc/research.md` |
 | 2a | write-draft-landing-copy (`prep`) | artifact | copy prep packet |
 | 2b | write-draft-landing-copy (`execution`) | artifact | landing copy package |
 | 3a | design-create-design-system | artifact | `/.spec/workspaces/[workspace]/deliverables/design/systems/` |
@@ -1049,12 +1081,17 @@ These three phases are a continuous post-build handoff. Preflight records the of
 
 **Failure action:** block
 
-### Handoff 2: Phase 1 -> Phase 2a
-**Context to pass:**
+### Handoff 2: Phase 1 -> Phase 1r -> Phase 2a
+**Context to pass to Phase 1r:**
+- `business_data_path`: `/.spec/shared/business/`
+- `outputs.deliverable_dir` for the draft and `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`
+
+**Context to pass to Phase 2a:**
 - Campaign brief
 - Audience and conversion goals
 - Brand assets and voice guidance
-- VOC files, if provided
+- `voc_research_path`: `/.spec/shared/business/voc/research.md`, and `no_customer_words_approval` when the operator gave one
+- Testimonials at `customers/testimonials.md`, if provided
 - `ad-pixel-config.md` as a pass-through dependency for later analytics planning
 - Swipe-file references, if provided
 
@@ -1075,7 +1112,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 **Validation criteria:**
 - All Phase 2a prep outputs exist
 - Copy mode recommendation is explicit
-- VOC absence is documented when applicable
+- Missing or empty customer words carry the operator's `no_customer_words_approval`
 
 **Failure action:** retry
 
@@ -1336,7 +1373,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `landing-project-info-handoff` | project-init | info-gathering | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-info-copy-prep-handoff` | info-gathering | copy-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-info-research-handoff` | info-gathering | info-gathering-research | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-002A | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-research-copy-prep-handoff` | info-gathering-research | copy-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-002 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-copy-prep-execution-handoff` | copy-prep | copy-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-copy-execution-verify-handoff` | copy-execution | copy-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-copy-verify-design-system-handoff` | copy-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-005 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1401,12 +1439,13 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ## User Checkpoints
 
 1. **After Phase 1:** Confirm campaign inputs, ad pixels, and form access are complete.
-2. **After Phase 3b-r:** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot.
-3. **After Phase 3b-f:** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations).
-4. **After Phase 5:** Review validation results and confirm deployment readiness.
-5. **After Phase 6-prep:** Push the prepared repository and confirm it is ready for Workers bring-up.
-6. **After Phase 6a:** Confirm the shared container before-export is saved as `gtm-export-before.json`.
-7. **After Phase 6b:** Confirm the Merge import preview shows no Deleted rows, the preview screenshot and after-export are saved, and the container is published.
+2. **After Phase 1r:** Review the saved customer quotes, or the empty result and its sources, before copy prep.
+3. **After Phase 3b-r:** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot.
+4. **After Phase 3b-f:** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations).
+5. **After Phase 5:** Review validation results and confirm deployment readiness.
+6. **After Phase 6-prep:** Push the prepared repository and confirm it is ready for Workers bring-up.
+7. **After Phase 6a:** Confirm the shared container before-export is saved as `gtm-export-before.json`.
+8. **After Phase 6b:** Confirm the Merge import preview shows no Deleted rows, the preview screenshot and after-export are saved, and the container is published.
 
 ## Constraints
 
@@ -1464,6 +1503,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 | Skill | Status | Notes |
 |---|---|---|
+| `write-research-voc` | Exists | customer quotes in `info-gathering-research` |
 | `write-draft-landing-copy` | Exists | repeated across `copy-prep` and `copy-execution` |
 | `design-create-design-system` | Exists | design-system generation |
 | `design-create-mockup` | Exists | mockup generation; repeated across `mockups-prep`, `mockups-finalize`, and `mockups-refine` |

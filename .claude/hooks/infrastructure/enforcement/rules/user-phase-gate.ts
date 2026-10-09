@@ -3,8 +3,9 @@
  * Priority: 14 (after pending-halt at 13)
  *
  * Blocks Agent and Skill spawns during phases where the actor is "user".
- * This prevents the AI from doing work that the human should perform
- * (e.g., populating /.spec/shared/business/ during info-gathering phases).
+ * In a user phase the operator supplies the inputs (e.g., the
+ * /.spec/shared/business/ files during info-gathering), or asks the agent in
+ * the main session to fill them. Skills and tasks still do not run here.
  *
  * Actor resolution:
  * - Explicit `actor: user` in blueprint phase -> blocked
@@ -46,7 +47,7 @@ const rule: Rule = {
 
     // Block Agent/Skill spawns during user phases
     pushBlock(result, 'user-phase-gate',
-      `Phase "${phaseInfo.phase}" requires user action. Present the requirements to the user and wait for them to confirm completion. Do not spawn tasks or skills during this phase.`,
+      `Phase "${phaseInfo.phase}" is a user phase. Present the requirements to the operator, who supplies the inputs or asks you to fill them here in the main session, and wait for them to confirm completion. Do not spawn tasks or skills during this phase.`,
       {
         phase: phaseInfo.phase,
         phaseIndex: phaseInfo.phaseIndex,

@@ -8,6 +8,7 @@ import { test, expect } from 'bun:test';
 const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
   'landing-pages/advertising-landing-page': [
     'info-gathering',
+    'info-gathering-research',
     'lens-client-review',
     'mockups-refine',
     'pre-deploy-validation',
