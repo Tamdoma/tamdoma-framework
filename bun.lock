@@ -19,6 +19,7 @@
         "postcss-selector-parser": "^7.0.0",
         "postcss-value-parser": "^4.2.0",
         "sentence-splitter": "^4.4.1",
+        "sharp": "^0.35.4",
       },
       "devDependencies": {
         "@astrojs/sitemap": "^3.7.4",

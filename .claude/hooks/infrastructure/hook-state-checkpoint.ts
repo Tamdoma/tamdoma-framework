@@ -29,6 +29,7 @@ import { preserveAttemptRecord } from './hook-state-tracking';
 import type { CheckpointGateState, HookStateData, SkillDispatch } from './hook-state-core';
 import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
+import { evaluatePhotoIntakeGate, PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from '../validation/validate-photo-intake';
 
 export type PhaseAdvanceResult =
   | { status: 'advanced'; from: string; to: string }
@@ -302,6 +303,15 @@ function approveCheckpoint(): CheckpointResolutionResult {
     }
 
     const advancement = advanceFromChecked(liveGate.phase, phaseResolution.phases, snapshot, content);
+    if (PHOTO_INTAKE_BLUEPRINTS.has(path.posix.basename(phaseResolution.blueprint)) && gatedPhase?.name === PHOTO_INTAKE_PHASE) {
+      const intake = evaluatePhotoIntakeGate(state);
+      if (!intake.approved) {
+        return {
+          result: { resolution: { status: 'invalid-gate', message: intake.message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+          write: null
+        };
+      }
+    }
     if (advancement.status !== 'advanced' || !advancement.write) {
       const message = advancement.status === 'missing-entry-time'
         ? advancement.message

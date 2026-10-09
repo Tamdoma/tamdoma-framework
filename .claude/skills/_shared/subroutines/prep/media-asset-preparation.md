@@ -11,7 +11,7 @@ inputs:
   required:
     - key: source_photos_path
       type: path
-      description: "Path to user photos source (e.g., /.spec/shared/business/media/photos/)"
+      description: "Path to managed photo derivatives (e.g., /.spec/shared/business/media/web/photos/)"
     - key: target_base_path
       type: path
       description: "Project root where public/ lives (e.g., '.' or 'site/')"
@@ -37,7 +37,7 @@ Copy user-provided photos and brand assets from the spec media folder into the p
 ## When to Use
 
 - During orchestrator prep before `dev-build-astro` handoff
-- When `/.spec/shared/business/media/photos/` contains service/location photos that need placement
+- When `/.spec/shared/business/media/web/photos/` contains service/location photos that need placement
 - Before media manifest generation — the manifest references `public/` paths that must exist
 - Phase 4D's asset existence check (F4) will catch if this subroutine was skipped
 
@@ -45,7 +45,7 @@ Copy user-provided photos and brand assets from the spec media folder into the p
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `source_photos_path` | string | Yes | Path to user photos source (e.g., `/.spec/shared/business/media/photos/`) |
+| `source_photos_path` | string | Yes | Path to managed photo derivatives (e.g., `/.spec/shared/business/media/web/photos/`). Must be the optimizer's managed tree, never the intake originals. |
 | `source_brand_path` | string | No | Path to brand assets source (e.g., `/.spec/shared/business/media/brand/`) |
 | `target_base_path` | string | Yes | Project root where `public/` lives (e.g., `.` or `site/`) |
 | `offer_slug` | string | No | Bound offer slug (join mode). When present, copied assets land under `public/offers/<slug>/`. |
@@ -65,6 +65,8 @@ When `offer_slug` is bound, the offer public root is `<target_base_path>/public/
 When `offer_slug` is absent, every path resolves exactly as written.
 
 ### Step 1: Inventory Source
+
+Read `/.spec/shared/business/media/web/photo-map.json` for the source-to-derivative record when an original filename must be traced to its derivative.
 
 1. Read directory tree at `source_photos_path`
 2. Discover all top-level subdirectories dynamically — do NOT require a predefined set of category names. Any subdirectory found in the source is a valid category to mirror. Common examples:

@@ -107,14 +107,14 @@ Skip any categories already provided via explicit handoff inputs.
 
 ### Step 0.7: Load Photo Inventory -- *Required so image-variant components use real project photos instead of placeholders*
 
-When `media_path` is provided (non-null), build a photo inventory:
-1. Glob `media_path` for image files (`*.jpg`, `*.jpeg`, `*.png`, `*.webp`, `*.avif`)
-2. Read README.md from `media_path` for best-for mappings (if exists)
+When `media_path` is provided (non-null), build a photo inventory from the managed tree (`/.spec/shared/business/media/web/photos/`):
+1. Glob `media_path` for image files (derivatives are `*.webp`; `logos/` holds byte-identical originals)
+2. Read README.md from the source intake dir (`/.spec/shared/business/media/photos/README.md`) for best-for mappings (if exists); the managed tree carries derivatives only, never the README. Resolve each named original filename by matching its source basename in `/.spec/shared/business/media/web/photo-map.json` entries, then use that entry's `output_path`
 3. For unmapped component sections, invoke `discovery/semantic-search`:
    Run a scoped keyword query like `"<section-topic> photos"` against `media_path`
 4. Map photos to component sections. Sections with mapped photos will use their image variant (`comp-section-{root}-image` or `comp-{root}-image`); unmapped sections use their base variant design.
 
-**Image path format:** All `<img>` `src` attributes must use repo-relative paths starting from the project root (e.g., `/.spec/shared/business/media/photos/...`), not absolute filesystem paths. These paths require HTTP serving from the project root for browser preview -- the orchestrator offers a preview server at the checkpoint.
+**Image path format:** All `<img>` `src` attributes must use repo-relative paths starting from the project root (e.g., `/.spec/shared/business/media/web/photos/...`), not absolute filesystem paths. These paths require HTTP serving from the project root for browser preview -- the orchestrator offers a preview server at the checkpoint.
 
 When `media_path` is null or missing, skip this step entirely.
 

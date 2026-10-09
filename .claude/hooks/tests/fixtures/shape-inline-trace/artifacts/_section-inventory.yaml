@@ -1,7 +1,7 @@
 version: 1
+total_shapes: 5
+total_unique: 5
 sampled_from: _sample-list.yaml
-total_shapes: 10
-total_unique: 10  # 5 extracted from sampled pages + 5 injected by the e-commerce coverage contract
 shapes:
   - type: hero
     frequency: 1
@@ -12,7 +12,6 @@ shapes:
     source: variant
     best_sample:
       from_page: homepage
-      heading: null
       word_count: 0
   - type: story
     frequency: 1
@@ -23,11 +22,9 @@ shapes:
     source: content
     best_sample:
       from_page: about
-      heading: null
       word_count: 0
   - type: service-detail
     frequency: 2
-    frequency_basis: "stem_totals.SERVICE (1 sampled page represents 2 completed units)"
     page_types: [SERVICE]
     section_ids: [service-detail]
     variant_match: null
@@ -35,11 +32,9 @@ shapes:
     source: content
     best_sample:
       from_page: service-a
-      heading: null
       word_count: 0
   - type: location-detail
     frequency: 2
-    frequency_basis: "stem_totals.LOCATION (1 sampled page represents 2 completed units)"
     page_types: [LOCATION]
     section_ids: [location-detail]
     variant_match: null
@@ -47,7 +42,6 @@ shapes:
     source: content
     best_sample:
       from_page: location-a
-      heading: null
       word_count: 0
   - type: pdp-layout
     frequency: 1
@@ -56,41 +50,39 @@ shapes:
     variant_match: null
     status: unmatched
     source: content
+    notes: "product-detail section named pdp-layout per e-commerce shape preference"
     best_sample:
       from_page: product-a
-      heading: null
       word_count: 0
+variant_only_sections:
+  - type: cards
+    variant_match: comp-section-cards
+    status: matched
+    source: variant
+    notes: "present in chosen variant homepage; no content shape on sampled pages"
+ecommerce_injected:
   - type: product-specs
     status: needs-creation
     source: content
     variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 2"
   - type: subscribe-save
     status: needs-creation
     source: content
     variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 3"
   - type: cross-sell
     status: needs-creation
     source: content
     variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 4"
   - type: trust-signal-bar
     status: needs-creation
     source: content
     variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 13"
   - type: service-cross-link
     status: needs-creation
     source: content
     variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 14"
-variant_only_sections:
-  - section_id: cards
-    variant_match: comp-section-cards
-    note: "Present in the chosen variant; no sampled content page carries a cards section."

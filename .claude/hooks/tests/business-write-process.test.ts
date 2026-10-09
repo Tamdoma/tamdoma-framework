@@ -331,3 +331,68 @@ afterAll(() => {
   resetWorkspaceCache();
   project.cleanup();
 });
+
+const PHOTO_SKILL = 'test-photo-intake';
+const PHOTO_HANDOFF_PATH = '/.spec/orchestrator/handoffs/photo-intake.json';
+const PHOTO_LOG_PATH = '/.spec/testing/logs/test-photo-intake/2026-10-08-intake.md';
+const PHOTO_TREE_ROOT = '.spec/shared/business/media/web/photos';
+const PHOTO_MAP = '.spec/shared/business/media/web/photo-map.json';
+
+writeTempFile(
+  '.claude/skills/' + PHOTO_SKILL + '/SKILL.md',
+  '---\nname: ' + PHOTO_SKILL + '\nargument-kind: handoff\noutput-type: log\nproduces:\n'
+    + '  - key: photo_map\n    output_path_pattern: "/' + PHOTO_MAP + '"\n    format: json\n'
+    + '  - key: photo_tree\n    output_path_pattern: "/' + PHOTO_TREE_ROOT + '"\n    format: directory\n'
+    + '---\n# Fixture\n'
+);
+
+function dispatchPhotoSkill(): void {
+  writeTempFile(PHOTO_HANDOFF_PATH.slice(1), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'photo-intake',
+    mode: 'direct',
+    skill: PHOTO_SKILL,
+    objective: 'Exercise the photo intake narrow write entry',
+    inputs: {},
+    verified_inputs: [],
+    outputs: { log_path: PHOTO_LOG_PATH, business_paths: ['/' + PHOTO_MAP, '/' + PHOTO_TREE_ROOT] },
+    user_confirmation: { proceed: true },
+  }, null, 2) + '\n');
+  const dispatch = runCliHook(
+    'pretool/pretool-skill.ts',
+    { tool_name: 'Skill', tool_input: { skill: PHOTO_SKILL, args: PHOTO_HANDOFF_PATH } },
+    { cwd: tempRoot, env: hookEnv() }
+  );
+  expect(dispatch.exitCode, 'photo skill dispatch exit ' + dispatch.stderr.slice(0, 400)).toBe(0);
+}
+
+function withPhotoWindow(body: () => void): void {
+  setPhase('local-business-website', 2, 'information-architecture');
+  dispatchPhotoSkill();
+  setPhase('local-business-website', 1, 'info-gathering');
+  try {
+    body();
+  } finally {
+    closeDeclaredOutputWindow(normalizeRepoRelative(PHOTO_HANDOFF_PATH));
+  }
+}
+
+test('photo intake: optimizer window allows tree and map writes during info-gathering', () => {
+  withPhotoWindow(() => {
+    expectAllow(runWrite('.spec/shared/business/media/web/photos/team/a.webp', 'bytes', 'photo-agent-1'), 'optimizer tree Write');
+    expectAllow(runWrite('.spec/shared/business/media/web/photo-map.json', '{}', 'photo-agent-1'), 'optimizer map Write');
+  });
+}, { timeout: 60000 });
+
+test('photo intake: optimizer window refuses optimizer writes outside tree and map', () => {
+  withPhotoWindow(() => {
+    expectBusinessDeny(runWrite('.spec/shared/business/brand/voice.md', '# hello', 'photo-agent-1'), 'photo-intake-optimizer', 'optimizer sibling');
+    expectBusinessDeny(runWrite('.spec/shared/business/media/photos/a.jpg', 'bytes', 'photo-agent-1'), 'photo-intake-optimizer', 'optimizer original');
+  });
+}, { timeout: 60000 });
+
+test('photo intake: unattributed writes unchanged during optimizer window', () => {
+  withPhotoWindow(() => {
+    expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'unattributed Write');
+  });
+}, { timeout: 60000 });
