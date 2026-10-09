@@ -243,6 +243,13 @@ const parseSpecRoot = (argv: string[]): string => {
 };
 
 if (import.meta.main) {
-  const summary = await runPhotoIntake(parseSpecRoot(process.argv.slice(2)));
-  console.log(JSON.stringify({ revision: summary.map.revision, converted: summary.converted, copied: summary.copied, excluded: summary.excluded }));
+  runPhotoIntake(parseSpecRoot(process.argv.slice(2))).then(
+    (summary) => {
+      console.log(JSON.stringify({ revision: summary.map.revision, converted: summary.converted, copied: summary.copied, excluded: summary.excluded }));
+    },
+    (err: unknown) => {
+      console.error(`photo-intake-optimizer failed: ${(err as Error).message}`);
+      process.exitCode = 1;
+    }
+  );
 }
