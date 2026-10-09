@@ -459,6 +459,26 @@ function writeLogFor(argsPath: string): void {
   writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, key + '.md'), '---\nskill: ' + LIVE_SKILL + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
 }
 
+// Log with per-unit facts: the dispatched units prove their outcomes through
+// the real evaluator (Taken Q1-1a: close reads dispositions, not files).
+function writeFactsLogFor(argsPath: string, units: Array<{ unit_id: string; result: 'done' | 'failed' | 'not_run' }>): void {
+  const key = argsPath.replace('/.spec/orchestrator/handoffs/', '').replace(/\.json$/, '');
+  const residue = units.some((u) => u.result !== 'done');
+  const fm = [
+    'skill: ' + LIVE_SKILL,
+    'result: ' + (residue ? 'PARTIAL' : 'DONE'),
+    ...(residue ? ['coverage:', '  residue:', '    - unfinished units remain'] : ['coverage: complete']),
+    'units:',
+    ...units.flatMap((u) => [
+      '  - unit_id: ' + u.unit_id,
+      '    result: ' + u.result,
+      '    outputs: []',
+      '    findings: []'
+    ])
+  ].join('\n');
+  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, key + '.md'), '---\n' + fm + '\n---\n\n# log\n');
+}
+
 function writeManifest(name: string, units: Array<{ unit_id: string; path: string }>): string {
   const dir = path.join(TEST_SPEC_ROOT, 'testing', 'manifests');
   writeFile(path.join(dir, name), JSON.stringify({ units }, null, 2));
@@ -728,7 +748,8 @@ test('r5-c6b: release races advance-phase and checkpoint approval', async () => 
   const manifest = writeManifest('m-race.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
   const argsUnits = blueprintHandoff('h-race-units.json', 'test-lease-par', 'units', { manifestPath: manifest, units: ['u1'] });
   admitOrThrow(SESSION_B, argsUnits);
-  writeLogFor(argsUnits);
+  // Taken Q1-1a: u1 proves done so the raced close can pass on coverage.
+  writeFactsLogFor(argsUnits, [{ unit_id: 'u1', result: 'done' }]);
   expect(runHook(POSTTOOL, receipt(SESSION_B, argsUnits, 'agent-units')).status).toBe(0);
   expect(runHook(STOP_HOOK, stop(SESSION_B, 'agent-units')).status, 'units dispatch completes').toBe(0);
   const [relA, adv] = await Promise.all([
