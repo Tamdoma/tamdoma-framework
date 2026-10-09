@@ -11,10 +11,11 @@
     {
       "unit_id": "homepage",
       "kind": "violations",
-      "path": "core-pages/homepage.md",
       "items": [
         "FIXTURE: the hero line \"One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.\" drops the state; rewrite it to say Summit, NJ."
-      ]
+      ],
+      "path": "core-pages/homepage.md",
+      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
     }
   ]
 }
