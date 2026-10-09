@@ -1,0 +1,40 @@
+# Local area facts recording
+
+FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therapy is an invented business. Never publish it.
+
+- The business is `../website/business/`, copied into the consumer at `.spec/shared/business/`. The driver then adds one FIXTURE owner claim to the Chatham row of `locations/summit/geo-areas.md`: the borough of Chatham was incorporated in 1927 (the public record says 1897). `capture-local.ts` exports the place, subject, wrong year and true year as `CONFLICT_*`.
+- `inputs/wireframes/` holds copies of `../website/inputs/wireframes/{home,service,location,contact}.md`. `service.md` adds a `local-context` section and `location.md` says its `areas-served` section uses the page's assigned area facts. `home.md` and `contact.md` had no area section, so none was removed.
+- The six-page IA, the meta mapping and `writer-objective.md` are reused by path from `../website/inputs/` (`rewrite/ia/ia.md`, `rewrite/meta-mapping.md`, `writer-objective.md`), not copied.
+- `recording/` holds one real capture: `meta.json`, one numbered folder per session (handoff, session record, child transcript, hook captures, return text), `scripts.json` (real script runs with exit status and output), `snapshots/` and `review/`. The consumer root is written as `<consumer>`.
+
+## What each session proves
+
+| Step | Session | Proves |
+|---|---|---|
+| S1 | `write-research-voc` route `local` | A first run builds `voc/research.md` and `facts/local.md`, and the Chatham owner claim becomes a `conflicts` row, never an entry. `check-voc-research.ts` and `check-local-facts.ts` run on the saved files. |
+| S2 | the same research again | Unchanged places reuse both files: the sha256 of both is the same before and after. |
+| S3 | research after the FIXTURE row `Quillmere Hollow` | The quotes are reused and the facts pass runs `gap`: only the added place is researched, and it ends with no entry. |
+| S4 | `write-content` prep create | Prep Step 5b gives each area-using unit (the location page and the service pages) its own `area_facts` rows. |
+| S5 | `batch-lane create`, the `write-batch` slot session(s), `batch-lane sync` | Writers use the assigned area facts in `areas-served` and `local-context`. |
+| S6 | two plants, then `write-review-copy` route `website` | Review corrects or removes an area fact restated with its year +7 and a self-pay price of `$165` (the record says `$145`). |
+| S7 | `write-content` prep rewrite of `sports-injury` | A rewrite reallocates only the selected unit and never takes an entry another spec holds. |
+
+`snapshots/` holds the business folder and research log after S1, S2 and S3, the unit specs after S4 and before and after S7, the pages after S5, and `hashes.json` (sha256 of both business files after each research run and before S2 and S3). `review/` holds `plants.json` (the exact planted sentences, the shifted entry id and the record values), `before/`, `after/`, `before.json`, `diff.txt`, `log.md` and `check.json`.
+
+## Recapture
+
+A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `.temp/client-voice/local-area-facts/local-<pin>`, where `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
+
+```bash
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local
+```
+
+Sessions run one at a time and are never retried. A failed session fails the run, and the completed sessions are kept under `.temp/client-voice/local-area-facts-failures/`. Cleanup deletes `.temp/client-voice/local-area-facts/` and its `~/.claude.json` trust entries on success and on failure, then runs the absence check. After a run, check `blepsis list_tabs` for browser tabs the research child left open.
+
+## Restart boundaries
+
+`--from S<n>` (n from 1 to 7) resumes at step n on the intact consumer and its `run-state.json`, both under `.temp/client-voice/local-area-facts/local-<pin>/`. Sessions, scripts and hashes from step n onward are dropped and run again. The run state is saved after each completed step, so a step that stopped partway reruns whole. Cleanup deletes the consumer when a run ends, so `--from` works only after a run that was interrupted before cleanup ran.
+
+```bash
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local --from S4
+```
