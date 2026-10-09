@@ -113,7 +113,8 @@ function loadSpec(specDir: string, unitId: string): Spec {
 // Research row ids in one spec-dir file. Files that are not unit specs (link map, batch files) hold none.
 function heldIds(value: Yaml, requested: ReadonlySet<string>): string[] {
   if (!isRecord(value) || !isText(value.unit_id) || requested.has(value.unit_id) || !isRecord(value.inputs)) return [];
-  const rows = value.inputs.area_facts;
+  const specInputs: YamlRecord = value.inputs;
+  const rows = specInputs.area_facts;
   return Array.isArray(rows) ? rows.flatMap((row) => (isRecord(row) && row.origin === 'research' && isText(row.id) ? [row.id] : [])) : [];
 }
 
