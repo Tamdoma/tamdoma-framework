@@ -1001,7 +1001,8 @@ describe('media intake spine', () => {
       }
       expect(walk.video_uses).toEqual([
         { use_id: 'bg-loop', role: 'background' },
-        { use_id: 'intro-clip', role: 'content' }
+        { use_id: 'intro-clip', role: 'content' },
+        { use_id: 'silent-tour', role: 'content' }
       ]);
     });
 
@@ -1037,6 +1038,9 @@ describe('media intake spine', () => {
       expect(groupsByUse.get('bg-loop')!.role).toBe('background');
       expect(groupsByUse.get('intro-clip')!.role).toBe('content');
       expect(groupsByUse.get('intro-clip')!.captions.length).toBeGreaterThan(0);
+      const silentTour = groupsByUse.get('silent-tour')!;
+      expect(silentTour.role).toBe('content');
+      expect(silentTour.text_alternative).toBe(seededUses.uses.find((use) => use.use_id === 'silent-tour')!.text_alternative);
 
       // The adapter verifies every member byte and returns the groups; no
       // video-group member is filed under an image kind (no video use is
@@ -1047,6 +1051,7 @@ describe('media intake spine', () => {
         for (const member of [group.video, group.poster, ...group.captions]) {
           const fileEntry = provenance.files.find((file) => file.delivered_path === member.delivered_path)!;
           expect(['video', 'video-poster', 'video-caption']).toContain(fileEntry.kind);
+          expect(member.hash, member.delivered_path + ' bound hash').toBe(fileEntry.derivative_hash);
           expect(verified.get(member.delivered_path)).toBeDefined();
         }
         for (const caption of group.captions) {
@@ -1081,6 +1086,10 @@ describe('media intake spine', () => {
               expect(track![0], page + ' track kind').toContain('kind="captions"');
               expect(track![0], page + ' track srclang').toContain('srclang="' + caption.srclang + '"');
               expect(track![0], page + ' track label').toContain('label="' + caption.label + '"');
+            }
+            if (group.text_alternative !== undefined) {
+              expect(openTag![0], page + ' alternative link for ' + use.use_id).toContain('aria-describedby=');
+              expect(html, page + ' rendered alternative for ' + use.use_id).toContain(group.text_alternative);
             }
           }
         }
