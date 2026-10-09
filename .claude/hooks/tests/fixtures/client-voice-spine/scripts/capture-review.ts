@@ -388,6 +388,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
   for (const [rel, text] of Object.entries(plants.extra_files)) writeText(path.join(root, rel), text);
   if (laneName === 'satellite') rebindSatellite(consumer, changed.map((rel) => path.basename(rel, '.body.md')));
 
+  fs.mkdirSync(path.dirname(beforeRecord), { recursive: true });
   runBun(consumer, 'check-review-edit record ' + laneName, [CHECK_REVIEW_EDIT, 'record', laneName, checkTarget, beforeRecord]);
   record(root, beforeRecord, path.join(laneDir, 'before.json'));
   record(root, copyRoot, path.join(laneDir, 'before'));
