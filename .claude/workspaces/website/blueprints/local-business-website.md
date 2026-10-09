@@ -53,7 +53,6 @@ phases:
     checkpoint: false
     inputs:
       writer_brief_path: /.claude/skills/write-content/libraries/writer-brief.md
-      voc_research_path: /.spec/shared/business/voc/research.md
     route: website
   - name: content-writing-verify
     skill: test-verify

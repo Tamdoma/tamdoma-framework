@@ -39,7 +39,6 @@ phases:
     inputs:
       writer_brief_path: /.claude/skills/write-draft-landing-copy/SKILL.md
       writer_brief_section: Writer brief
-      voc_research_path: /.spec/shared/business/voc/research.md
     route: landing
   - name: copy-verify
     skill: test-verify
