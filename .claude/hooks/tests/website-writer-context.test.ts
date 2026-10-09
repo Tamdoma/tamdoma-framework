@@ -216,6 +216,7 @@ describe('approved marker leaves extraction unchanged', () => {
   const pages: Record<string, string> = {
     plain: page(hook),
     marked: page(['<!-- approved: client, ann-1, 2026-10-09 -->', hook, '<!-- /approved -->'].join('\n')),
+    inline: page(hook.replace('with the camera footage to show you why', '<!-- approved: client, ann-2, 2026-10-09 -->with the camera footage to show you why<!-- /approved -->')),
   };
 
   const extractFamily = (variant: string, markdown: string): string => {
@@ -267,5 +268,14 @@ describe('approved marker leaves extraction unchanged', () => {
 
   test('candidate-binding.js inventory is identical', () => {
     expect(inventory(pages.marked)).toEqual(inventory(pages.plain));
+  });
+
+  test('an inline approved span leaves extract-template-family.ts output identical', () => {
+    expect(pages.inline).toContain('<!-- /approved -->.');
+    expect(extractFamily('inline', pages.inline)).toBe(extractFamily('plain', pages.plain));
+  });
+
+  test('an inline approved span leaves the candidate-binding.js inventory identical', () => {
+    expect(inventory(pages.inline)).toEqual(inventory(pages.plain));
   });
 });

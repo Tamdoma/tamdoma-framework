@@ -172,7 +172,16 @@ describe('refine: client-approved wording reaches the writer page through the wr
     expect(applied).toContain(extendingAnnotation().target.exact);
     const absent: string = (extending.edit_evidence?.absent ?? [])[0];
     expect(absent).toContain(extendingAnnotation().target.exact);
-    expect(page()).toContain(absent.replace(extendingAnnotation().target.exact, applied));
+  });
+
+  test('the approved marker wraps only the hb-a2 literal, inline, and the paragraph keeps its other text', () => {
+    const extending: AppliedEntry = entryFor(extendingAnnotation().id);
+    const applied: string = literalOf(extendingAnnotation());
+    const open: string = '<!-- approved: client, ' + extendingAnnotation().id + ', ' + round().snapshot_pulled_at.slice(0, 10) + ' -->';
+    const line: string = page().split('\n').find((l) => l.includes(open)) ?? '';
+    expect(line).toContain(open + applied + '<!-- /approved -->');
+    const absent: string = (extending.edit_evidence?.absent ?? [])[0];
+    expect(line.replace(open, '').replace('<!-- /approved -->', '')).toContain(absent.replace(extendingAnnotation().target.exact, applied));
   });
 
   test('refine coverage runs after the writer sync and passes on final.html', () => {
