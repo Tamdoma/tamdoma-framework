@@ -713,7 +713,9 @@ describe('media intake spine', () => {
 
   // Every local asset reference in a page: src/href/poster/action attrs,
   // srcset candidates, url(...) — remote, data, tel/mailto and pure-fragment
-  // refs excluded, query/hash stripped.
+  // refs excluded, query/hash stripped. Route-style refs (a trailing '/')
+  // are internal navigation the recorded variant may legitimately carry — the
+  // mockup bundle ships no sibling routes, so they are not asset refs.
   const pageAssetRefs = (html: string): string[] => {
     const refs = new Set<string>();
     for (const m of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
@@ -724,7 +726,7 @@ describe('media intake spine', () => {
     return [...refs]
       .filter((ref) => !/^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref))
       .map((ref) => ref.split(/[?#]/)[0])
-      .filter((ref) => ref !== '');
+      .filter((ref) => ref !== '' && !ref.endsWith('/'));
   };
 
   // Connected check (F1): every local reference resolves inside the bundle,

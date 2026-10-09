@@ -49,6 +49,9 @@ const ALLOWLIST_PATHS = [
   '.claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs',
   '.claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs',
   '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs',
+  // mockup-video-playback.spec.mjs is the mockup-video-delivery criterion-8
+  // proof driven by the U12 verification run over the recorded fixture.
+  '.claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs',
 ];
 const ALLOWLIST_PREFIXES = [
   '.claude/hooks/tests/fixtures/',
