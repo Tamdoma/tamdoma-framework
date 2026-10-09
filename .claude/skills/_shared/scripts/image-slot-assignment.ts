@@ -384,13 +384,12 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
         for (const decl of decls) {
           const manifestEntry = byKey.get(page + '|' + sectionId + '|' + decl.slot);
           if (manifestEntry !== undefined) {
-            fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
+            if (doc.templateType !== null || manifestEntry.assigned.pool_revision !== 'reviewed') {
+              fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
+            }
             continue;
           }
-          if (decl.fill !== null && doc.templateType === null) {
-            fills.push({ page, section: sectionId, slot: decl.slot, identity: decl.fill });
-            continue;
-          }
+          if (decl.fill !== null && doc.templateType === null) continue;
           const code: SlotGapCode =
             poolEligible === 0 ? 'empty_pool'
             : decl.hasSuggestion ? 'suggestion_only'
@@ -478,6 +477,13 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
   walk(dataDir);
 
   const manifest = loadManifest(compositionsDir);
+  const { custom } = loadDocs(compositionsDir);
+  const reviewedCustomKeys = new Set<string>(custom.flatMap(({ slug, doc }) => {
+    const route = slug === 'home' || slug === 'homepage' || slug === 'index' ? '/' : '/' + slug + '/';
+    return doc.sections.flatMap((section, index) => compositionDecls(section).decls
+      .filter((decl) => decl.fill !== null)
+      .map((decl) => route + '|' + sectionIdOf(section, index) + '|' + decl.slot));
+  }));
   const gaps: SlotGap[] = [];
   for (const d of declaredSections.values()) {
     gaps.push({ page: d.route, section: d.section, slot: 'image', code: 'empty_plural' });
@@ -486,7 +492,7 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
   for (const w of wiredSlots) {
     if (w.src === '') {
       gaps.push({ page: w.route, section: w.section, slot: w.slot, code: 'missing' });
-    } else {
+    } else if (!reviewedCustomKeys.has(w.route + '|' + w.section + '|' + w.slot)) {
       fills.push({ page: w.route, section: w.section, slot: w.slot, identity: w.src });
     }
   }
