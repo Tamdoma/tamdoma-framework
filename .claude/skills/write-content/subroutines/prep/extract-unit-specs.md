@@ -38,6 +38,12 @@ inputs:
     - key: entity_vectors
       type: array
       description: "Pre-extracted geographical/topical vectors"
+    - key: rewrite_unit_ids
+      type: array
+      description: "Unit ids to re-spec in rewrite mode; every other spec, the link map and the batch candidate stay untouched"
+outputs_written:
+  - path: "[spec_output_path]/_batch-assignments.candidate.yaml"
+    description: "Staged batch candidate, published as _batch-assignments.yaml by prep/init-manifest after fit"
 outputs:
   - key: unit_spec_files
     type: path
@@ -77,6 +83,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 - `content_research_path`: Path to `_content-research.yaml` (consensus topics, recommended structure per page type)
 - `word_count_targets`: Pre-computed targets from competitor analysis
 - `entity_vectors`: Pre-extracted geographical/topical vectors
+- `rewrite_unit_ids`: Unit ids to re-spec in rewrite mode (see Rewrite Mode)
 
 ## Token Efficiency Principle
 
@@ -93,6 +100,15 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 **Result:** Unit spec ~2-3KB contains everything. Units never read the large files.
 
 ## Process
+
+### Rewrite Mode
+
+When the handoff carries `rewrite_unit_ids`:
+
+1. Before any write, every id must name an existing `[spec_output_path]/[unit_id].yaml` and an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing.
+2. Steps 0-3 and 5 run for the selected units only. Specs of other units are not written.
+3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim.
+4. Each re-specced unit gets the new `prep_run`. Untouched specs keep their earlier `prep_run`.
 
 ### Step 0: Resolve Voice Sources (BLOCKING)
 
@@ -286,6 +302,8 @@ For each `legal-page` unit, also read `<business_data_path>/legal/privacy-contex
 
 For each page in inventory, generate a **complete** spec using lookups from Steps 0-2.8:
 
+Set top-level `prep_run` on every generated unit spec, in every mode, to the prep handoff's `id`.
+
 Set top-level `content_origin` on every generated unit spec:
 
 - `authored` for generated writer units produced from IA, SEO, business, brand, product, customer, or research inputs.
@@ -297,6 +315,7 @@ Legacy specs without `content_origin` are accepted by validators as `unknown` an
 unit_id: "[slug]"
 unit_type: "service-page"     # or location-page, core-homepage, etc.
 content_origin: authored       # authored or preserved
+prep_run: "[prep handoff id]"
 output_relpath: "service-pages/[slug].md"
 route: "/services/[slug]/"
 
@@ -383,6 +402,7 @@ For national pages (solution, industry, resource, case-study, pricing), use `inp
 unit_id: "[slug]"
 unit_type: "solution-page"     # or industry-page, resource-page, case-study-page, core-pricing
 content_origin: authored       # authored or preserved
+prep_run: "[prep handoff id]"
 output_relpath: "solution-pages/[slug].md"
 route: "/solutions/[slug]/"
 
@@ -495,6 +515,7 @@ For ecommerce pages (product, category, buying-guide, comparison, commerce-funct
 unit_id: "[slug]"
 unit_type: "product-page"      # or category-page, buying-guide, comparison-page, commerce-functional
 content_origin: authored       # authored or preserved
+prep_run: "[prep handoff id]"
 output_relpath: "product-pages/[slug].md"
 route: "/products/[slug]/"
 
@@ -679,6 +700,7 @@ UNIT SPECS GENERATED
 ====================
 Total: [N] units
 Path: [spec_output_path]
+Prep run: [prep handoff id]
 Scope: [LOCAL|NATIONAL|ECOMMERCE]
 
 By type (only list types with count > 0):
@@ -699,10 +721,12 @@ By type (only list types with count > 0):
 - comparison-page: [n]        # Ecommerce
 - commerce-functional: [n]    # Ecommerce
 
-Files:
+Files written:
 - homepage.yaml
 - about.yaml
 - [slug].yaml
+- internal-links.yaml          # not in rewrite mode
+- _batch-assignments.candidate.yaml   # not in rewrite mode
 - ...
 
 DATA GAPS

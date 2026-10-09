@@ -288,6 +288,11 @@ function unresolvedTemplateKeys(outputPath: string): string[] {
   return Array.from(keys);
 }
 
+// A trailing-slash directory input substituted before `/name` yields `dir//name`.
+function collapseSlashes(outputPath: string): string {
+  return outputPath.replace(/\/{2,}/g, '/');
+}
+
 function validateSubroutineOutputParity(h: HandoffObject, entries: string[], errors: string[]): void {
   if (entries.length === 0 || !h.skill || !getSkillByName(h.skill)) {
     return;
@@ -319,7 +324,7 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
         continue;
       }
 
-      const substitutedPath = substituteTemplateSegments(declared.path, h.inputs);
+      const substitutedPath = collapseSlashes(substituteTemplateSegments(declared.path, h.inputs));
       const unresolvedKeys = unresolvedTemplateKeys(substitutedPath);
       if (unresolvedKeys.length > 0) {
         hasUnresolvedPlaceholder = true;
@@ -387,7 +392,7 @@ function resolvedDeclaredOutputs(h: HandoffObject, entry: string, producerIndex:
   if (result.status !== 'present') return [];
   return result.entries.flatMap((declared) => {
     if (typeof declared.path !== 'string' || declared.path.trim() === '') return [];
-    const substitutedPath = substituteTemplateSegments(declared.path, h.inputs);
+    const substitutedPath = collapseSlashes(substituteTemplateSegments(declared.path, h.inputs));
     if (unresolvedTemplateKeys(substitutedPath).length > 0) return [];
     return [{
       subroutine: entry,
@@ -423,7 +428,7 @@ function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InP
     if (typeof value !== 'string') return;
     const matched = candidates.some((candidate) =>
       candidate.shape === 'file' &&
-      outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, value) &&
+      outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, collapseSlashes(value)) &&
       !requiredInputs.slice(0, candidate.producerIndex + 1).some((entriesAtIndex) =>
         entriesAtIndex.some((required) => required.key === input.key)
       )

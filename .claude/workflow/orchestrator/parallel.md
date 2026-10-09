@@ -96,6 +96,18 @@ The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.cla
 - `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>` — rewrites each unit's `status:` from the unit-outcome evaluator (`complete` only with a complete, current outcome), pending otherwise; never `in_progress`. Takes exactly one argument. Evaluator disposition is coverage, never file presence alone: the worker log carries outcome and the gate verdict carries acceptance.
 - `bun .claude/skills/_shared/scripts/batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]` — check only, writes nothing. With `--batch-type`, `fit`/`create` scope to the assignment rows carrying that `batch_type` (a mixed-type file dispatches one subset per worker); partition validation still covers the whole file. Prints `batch=<id> pages=<n> size=<n>` per batch; refuses oversize batches with one stderr line (`reason=<word> skill=<worker> batch=<batch_id>|shared [unit=<unit_id>] size=<n> pages_needed=<n> max_pages=10`) and exit 1. Reason words: `context-over-limit` (multi-unit batch render needs >10 pages), `line-over-page` (one source line >27,871 chars), `unit-over-limit` (a single unit can never fit — goes to the operator), `handoff-over-limit` (shared handoff/context overhead alone over 280,000 — `batch=shared`). `create` and `repair` refuse oversize batches before publishing any handoff of that run; `repair` chunks each group by largest fitting prefix bounded by both size and `units_per_batch`.
 
+### Selected-page rewrite
+
+Rewrites chosen pages of a finished site and carries the change through to page JSON. Extraction stays the only JSON writer.
+
+1. Run write-content prep with `rewrite_unit_ids`. Only the selected specs are re-specced, and the manifest gets the top-level `rewrite` mark.
+2. `bun .claude/skills/_shared/scripts/batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]` (create's arguments plus `--units`) on the writer manifest, dispatch the write-batch handoffs through the slots, then `batch-lane.ts sync`.
+3. `batch-lane.ts rewrite` on the extraction manifest, with `--units` set to the extraction rows whose `spec_path` is a changed writer page, dispatch dev-extract-batch, then `batch-lane.ts sync`.
+4. Rerun `data-extraction-finalize`.
+5. `.claude/skills/dev-build-astro/scripts/approved-page-data.js save --root <data-root>`, then build.
+
+Plain `create` is not used on the extraction lane after finalize, because finalize rewrites page JSON and voids those extraction records, so `create` would re-extract untouched pages. `create` still skips units with complete, current outcome records.
+
 ### Round Dispatch Protocol
 
 1. Prep phase completes; `_batch-assignments.yaml` holds the contiguous batches.

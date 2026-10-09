@@ -51,6 +51,9 @@ inputs:
     - key: neutral_draft_approval
       type: string
       description: "Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it"
+    - key: rewrite_unit_ids
+      type: array
+      description: "Unit ids for a prep rewrite: re-spec only these units and mark the manifest, leaving other specs, units[] and batch assignments untouched"
   variants:
     - when:
         subroutines: ["units/service-page"]
