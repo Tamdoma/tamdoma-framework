@@ -479,7 +479,7 @@ describe('stage 3: prep', () => {
     const REC: string = websiteCaseDir('rewrite');
     const REC_WS: string = path.join(REC, 'artifacts', 'workspaces', 'website');
     const REC_SITE: string = path.join(REC, 'artifacts', 'site');
-    const UNIT = 'sports-injury';
+    const ROUTE = '/services/sports-injury/';
     const TOKEN = 'Maple Street Run Lab';
     const SAVED_SOURCE: string = path.join(websiteRoot, 'inputs', 'rewrite', 'saved-source');
     const SITE_REL = 'website/hollow-brook-site';
@@ -503,15 +503,16 @@ describe('stage 3: prep', () => {
       fs.readdirSync(rec(REC_WS, WEB_HANDOFF_DIR))
         .filter((name) => /^website-writing-r2-b\d+\.json$/.test(name))
         .map((name) => readJson<RewriteHandoff>(path.join(REC_WS, WEB_HANDOFF_DIR, name)));
-    const recordedItem = (): RewriteItem => {
-      const item = recordedHandoffs().flatMap((h) => h.work.items).find((i) => i.unit_id === UNIT);
-      if (item === undefined) throw new Error('recorded rewrite handoffs carry no ' + UNIT + ' item');
-      return item;
-    };
+    // The recording's prep picked the unit id, the IA fixes the route.
     const unit = (): WebUnit => {
-      const found = loadYamlFile<WebManifest>(rec(REC_WS, WEB_CONTENT_DIR, 'manifest.yaml')).units.find((u) => u.unit_id === UNIT);
-      if (found === undefined) throw new Error('recorded manifest has no ' + UNIT);
-      return found;
+      const found: WebUnit[] = loadYamlFile<WebManifest>(rec(REC_WS, WEB_CONTENT_DIR, 'manifest.yaml')).units.filter((u) => u.route === ROUTE);
+      if (found.length !== 1) throw new Error('expected 1 recorded manifest row at route ' + ROUTE + ', got ' + found.length);
+      return found[0];
+    };
+    const recordedItem = (): RewriteItem => {
+      const item = recordedHandoffs().flatMap((h) => h.work.items).find((i) => i.unit_id === unit().unit_id);
+      if (item === undefined) throw new Error('recorded rewrite handoffs carry no ' + unit().unit_id + ' item');
+      return item;
     };
     const extractUnit = (): ExtractUnit => {
       const page = '/' + WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/' + unit().path;
@@ -552,7 +553,7 @@ describe('stage 3: prep', () => {
         'content-writing',
         'write-batch',
         '--units',
-        UNIT,
+        unit().unit_id,
       ]);
     });
 
@@ -574,7 +575,7 @@ describe('stage 3: prep', () => {
 
     test('link 2: the worker log lists the unit with its spec, reads and sibling heroes', () => {
       const item: RewriteItem = recordedItem();
-      const handoff = recordedHandoffs().find((h) => h.work.items.some((i) => i.unit_id === UNIT)) as RewriteHandoff;
+      const handoff = recordedHandoffs().find((h) => h.work.items.some((i) => i.unit_id === unit().unit_id)) as RewriteHandoff;
       const log: string = fs.readFileSync(recAbs(handoff.outputs.log_path), 'utf8');
       const start: number = log.indexOf('\n## Rewritten units\n');
       expect(start, 'log has a ## Rewritten units section').toBeGreaterThan(-1);
@@ -582,7 +583,7 @@ describe('stage 3: prep', () => {
       const next: number = rest.slice(1).search(/^## /m);
       const listed: string = rest.slice(0, next === -1 ? undefined : next + 1).replace(/\s+/g, ' ');
       expect(item.sibling_heroes.length).toBeGreaterThan(0);
-      for (const text of [UNIT, item.spec_path, ...item.source_paths, ...item.sibling_heroes.flatMap((h) => [h.unit_id, h.text])]) {
+      for (const text of [unit().unit_id, item.spec_path, ...item.source_paths, ...item.sibling_heroes.flatMap((h) => [h.unit_id, h.text])]) {
         expect(listed).toContain(text.replace(/\s+/g, ' ').trim());
       }
     });

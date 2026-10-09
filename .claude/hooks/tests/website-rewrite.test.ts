@@ -32,9 +32,9 @@ const CONTENT_REL = WS_REL + '/deliverables/writing/pages/hollow-brook';
 const SPEC_DIR_REL = WS_REL + '/context/writing/hollow-brook/unit-specs';
 const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/hollow-brook/_content-batch-assignments.yaml';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
-const REWRITE_IDS: readonly string[] = ['sports-injury', 'summit'];
+const SPORTS_INJURY_ROUTE = '/services/sports-injury/';
 const REWRITE_PREP_RUN = 'website-rewrite-prep-002';
-const TOKENS: Record<string, string> = { 'sports-injury': 'Maple Street Run Lab', summit: 'Saturday Walk-in Screening' };
+const TOKENS: Record<string, string> = { [SPORTS_INJURY_ROUTE]: 'Maple Street Run Lab', '/locations/summit/': 'Saturday Walk-in Screening' };
 
 interface SiblingHero { unit_id: string; route: string; text: string }
 interface Item { unit_id: string; path: string; spec_path: string; source_paths?: string[]; sibling_heroes?: SiblingHero[] }
@@ -88,6 +88,13 @@ const withoutSiblings = ({ sibling_heroes: _dropped, ...rest }: Item): Omit<Item
 const hashes = (name: string): Hashes => readJson<Hashes>(recorded('hashes-' + name + '.json'));
 const writerUnits = (): WriterUnit[] => loadYamlFile<{ units: WriterUnit[] }>(recordedRel(CONTENT_REL + '/manifest.yaml')).units;
 const extractUnits = (): ExtractUnit[] => loadYamlFile<{ units: ExtractUnit[] }>(recordedRel(SITE_REL + '/manifest.yaml')).units;
+// The writer unit id at a route: the recording's prep picked the ids, the IA fixes the routes.
+const idAt = (route: string): string => {
+  const ids: string[] = writerUnits().filter((u) => u.route === route).map((u) => u.unit_id);
+  if (ids.length !== 1) throw new Error('expected 1 recorded writer row at route ' + route + ', got ' + JSON.stringify(ids));
+  return ids[0];
+};
+const rewriteIds = (): string[] => Object.keys(TOKENS).map(idAt);
 const pageRel = (unit: WriterUnit): string => CONTENT_REL + '/' + unit.path;
 const specRel = (unit: WriterUnit): string => unit.spec_path.slice(1);
 const dataRel = (unit: ExtractUnit): string => SITE_REL + '/' + unit.path;
@@ -194,7 +201,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     fs.writeFileSync(path.join(root(), '.spec', 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
     resetWorkspaceCache();
     created = batchLane(['create', ...writerArgs('/.temp/replay/create', '3', '/.temp/website-inputs/writer-objective.md')]);
-    rewritten = rewrite(REWRITE_IDS.join(','));
+    rewritten = rewrite(rewriteIds().join(','));
   });
 
   afterAll(() => {
@@ -203,8 +210,8 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
   });
 
   test('c1: the rewrite items are exactly the 2 units and the 4 other pages are unchanged', () => {
-    expect(byUnit(handoffItems(/^website-writing-r2-b\d+\.json$/)).map((item) => item.unit_id)).toEqual([...REWRITE_IDS]);
-    const others: WriterUnit[] = writerUnits().filter((unit) => !REWRITE_IDS.includes(unit.unit_id));
+    expect(byUnit(handoffItems(/^website-writing-r2-b\d+\.json$/)).map((item) => item.unit_id)).toEqual(rewriteIds().sort((a, b) => a.localeCompare(b)));
+    const others: WriterUnit[] = writerUnits().filter((unit) => !rewriteIds().includes(unit.unit_id));
     expect(others.length).toBe(4);
     for (const unit of others) expectSameHash(pageRel(unit));
   });
@@ -219,12 +226,12 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
   });
 
   test('c1: batch-lane rewrite refuses a dangling and a duplicate unit id', () => {
-    const dangling: RunResult = rewrite('sports-injury,no-such-unit');
+    const dangling: RunResult = rewrite(idAt(SPORTS_INJURY_ROUTE) + ',no-such-unit');
     expect(dangling.code).not.toBe(0);
     expect(dangling.stderr).toContain('unmatched rewrite unit_ids: no-such-unit');
-    const duplicate: RunResult = rewrite('sports-injury,sports-injury');
+    const duplicate: RunResult = rewrite(idAt(SPORTS_INJURY_ROUTE) + ',' + idAt(SPORTS_INJURY_ROUTE));
     expect(duplicate.code).not.toBe(0);
-    expect(duplicate.stderr).toContain('duplicate rewrite unit_ids: sports-injury');
+    expect(duplicate.stderr).toContain('duplicate rewrite unit_ids: ' + idAt(SPORTS_INJURY_ROUTE));
   });
 
   test('c2: create after the rewrite printed no handoff, and a real create emits nothing', () => {
@@ -239,13 +246,13 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
 
 describe('rewrite recording: specs, worker log and outputs', () => {
   test('c3: the 2 rewritten specs carry the rewrite prep_run', () => {
-    for (const unit of writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id))) {
+    for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
       expect(loadYamlFile<{ prep_run: string }>(recordedRel(specRel(unit))).prep_run, unit.unit_id).toBe(REWRITE_PREP_RUN);
     }
   });
 
   test('c3: the 4 sibling specs, internal-links.yaml and the assignments are byte-identical to the create snapshot', () => {
-    const others: WriterUnit[] = writerUnits().filter((unit) => !REWRITE_IDS.includes(unit.unit_id));
+    const others: WriterUnit[] = writerUnits().filter((unit) => !rewriteIds().includes(unit.unit_id));
     for (const unit of others) expectSameHash(specRel(unit));
     expectSameHash(SPEC_DIR_REL + '/internal-links.yaml');
     expectSameHash(SPEC_DIR_REL + '/_batch-assignments.yaml');
@@ -256,9 +263,9 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     const create: Item[] = handoffItems(/^website-writing-r1-b\d+\.json$/);
     const rewriteItems: Item[] = byUnit(handoffItems(/^website-writing-r2-b\d+\.json$/));
     for (const item of rewriteItems) expect(item.sibling_heroes, item.unit_id).toBeArray();
-    expect(rewriteItems.map(withoutSiblings)).toEqual(byUnit(create.filter((item) => REWRITE_IDS.includes(item.unit_id))));
-    const services: string[] = writerUnits().filter((u) => u.route.startsWith('/services/') && u.unit_id !== 'sports-injury').map((u) => u.unit_id).sort();
-    const sportsInjury = rewriteItems.find((item) => item.unit_id === 'sports-injury');
+    expect(rewriteItems.map(withoutSiblings)).toEqual(byUnit(create.filter((item) => rewriteIds().includes(item.unit_id))));
+    const services: string[] = writerUnits().filter((u) => u.route.startsWith('/services/') && u.route !== SPORTS_INJURY_ROUTE).map((u) => u.unit_id).sort();
+    const sportsInjury = rewriteItems.find((item) => item.unit_id === idAt(SPORTS_INJURY_ROUTE));
     expect((sportsInjury?.sibling_heroes ?? []).map((hero) => hero.unit_id).sort()).toEqual(services);
   });
 
@@ -283,8 +290,8 @@ describe('rewrite recording: specs, worker log and outputs', () => {
   });
 
   test('c5: each saved token appears in its spec, page, extracted JSON and rendered HTML', () => {
-    for (const unit of writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id))) {
-      const token: string = TOKENS[unit.unit_id];
+    for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
+      const token: string = TOKENS[unit.route];
       const extract: ExtractUnit = extractFor(unit);
       for (const rel of [specRel(unit), pageRel(unit), dataRel(extract), htmlRel(extract)]) {
         expect(fs.readFileSync(recordedRel(rel), 'utf8'), rel).toContain(token);
@@ -293,7 +300,7 @@ describe('rewrite recording: specs, worker log and outputs', () => {
   });
 
   test('c5: the 2 rewritten JSON files differ from the create snapshot and the 4 untouched JSON and HTML files are identical', () => {
-    const rewrittenPages: string[] = writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id)).map((u) => '/' + pageRel(u));
+    const rewrittenPages: string[] = writerUnits().filter((u) => rewriteIds().includes(u.unit_id)).map((u) => '/' + pageRel(u));
     const rewritten: ExtractUnit[] = extractUnits().filter((u) => rewrittenPages.includes(u.spec_path));
     const untouched: ExtractUnit[] = extractUnits().filter((u) => !rewrittenPages.includes(u.spec_path));
     expect(rewritten.length).toBe(2);
@@ -309,7 +316,7 @@ describe('rewrite recording: specs, worker log and outputs', () => {
   });
 
   test('c6: the rewrite extraction sync --units on finalized JSON leaves all 6 extraction rows complete', () => {
-    const rewrittenPages: string[] = writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id)).map((u) => '/' + pageRel(u));
+    const rewrittenPages: string[] = writerUnits().filter((u) => rewriteIds().includes(u.unit_id)).map((u) => '/' + pageRel(u));
     const selected: string[] = extractUnits().filter((u) => rewrittenPages.includes(u.spec_path)).map((u) => u.unit_id);
     const steps: ScriptStep[] = readJson<ScriptStep[]>(recorded('scripts.json'));
     const sync = steps.find((step) => step.label === 'batch-lane sync extract rewrite');
@@ -324,7 +331,7 @@ describe('rewrite recording: specs, worker log and outputs', () => {
   });
 
   test('c6: the 4 untouched JSON files carry the finalize images write-back in both snapshots', () => {
-    const rewrittenPages: string[] = writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id)).map((u) => '/' + pageRel(u));
+    const rewrittenPages: string[] = writerUnits().filter((u) => rewriteIds().includes(u.unit_id)).map((u) => '/' + pageRel(u));
     const untouched: ExtractUnit[] = extractUnits().filter((u) => !rewrittenPages.includes(u.spec_path));
     expect(untouched.length).toBe(4);
     for (const unit of untouched) {

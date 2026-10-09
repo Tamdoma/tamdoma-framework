@@ -114,7 +114,7 @@ const EXTRACT_MANIFEST_REL = SITE_REL + '/manifest.yaml';
 const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
 const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
-const REWRITE_UNIT_IDS: readonly string[] = ['sports-injury', 'summit'];
+const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locations/summit/'];
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -383,7 +383,7 @@ function prepHandoff(caseName: CaseName): JsonObject {
 }
 
 // Rewrite-mode prep: re-spec the selected units against the published assignments.
-function rewritePrepHandoff(): JsonObject {
+function rewritePrepHandoff(rewriteIds: readonly string[]): JsonObject {
   const create = prepHandoff('rewrite') as { inputs: JsonObject; outputs: JsonObject };
   return {
     ...create,
@@ -394,7 +394,7 @@ function rewritePrepHandoff(): JsonObject {
     inputs: {
       ...create.inputs,
       batch_assignments_path: abs(SPEC_DIR_REL) + '/_batch-assignments.yaml',
-      rewrite_unit_ids: [...REWRITE_UNIT_IDS],
+      rewrite_unit_ids: [...rewriteIds],
     },
     outputs: {
       ...create.outputs,
@@ -759,13 +759,23 @@ function saveAndRender(run: CaseRun, label: string): void {
   run.scripts.push(runBun(run.consumer, label + ' render', ['node_modules/astro/bin/astro.mjs', 'build', '--root', SITE_REL]));
 }
 
-// Extraction rows whose spec_path is a rewritten writer page.
-function extractRewriteIds(consumer: string): string[] {
+// The writer unit ids at REWRITE_ROUTES: prep picks the ids, the IA fixes the routes.
+function rewriteUnitIds(consumer: string): string[] {
   const writer = yaml.load(fs.readFileSync(path.join(consumer, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: ManifestUnit[] };
-  const pages = writer.units.filter((u) => REWRITE_UNIT_IDS.includes(u.unit_id)).map((u) => abs(CONTENT_REL) + '/' + u.path);
+  return REWRITE_ROUTES.map((route) => {
+    const ids: string[] = writer.units.filter((u) => u.route === route).map((u) => u.unit_id);
+    if (ids.length !== 1) fail('expected 1 writer manifest row at route ' + route + ', got ' + JSON.stringify(ids));
+    return ids[0];
+  });
+}
+
+// Extraction rows whose spec_path is a rewritten writer page.
+function extractRewriteIds(consumer: string, rewriteIds: readonly string[]): string[] {
+  const writer = yaml.load(fs.readFileSync(path.join(consumer, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: ManifestUnit[] };
+  const pages = writer.units.filter((u) => rewriteIds.includes(u.unit_id)).map((u) => abs(CONTENT_REL) + '/' + u.path);
   const extract = yaml.load(fs.readFileSync(path.join(consumer, EXTRACT_MANIFEST_REL), 'utf8')) as { units: Array<{ unit_id: string; spec_path: string }> };
   const ids = extract.units.filter((u) => pages.includes(u.spec_path)).map((u) => u.unit_id);
-  if (ids.length !== REWRITE_UNIT_IDS.length) fail('expected ' + REWRITE_UNIT_IDS.length + ' extraction rows on ' + JSON.stringify(pages) + ', got ' + JSON.stringify(ids));
+  if (ids.length !== rewriteIds.length) fail('expected ' + rewriteIds.length + ' extraction rows on ' + JSON.stringify(pages) + ', got ' + JSON.stringify(ids));
   return ids;
 }
 
@@ -800,6 +810,7 @@ async function runRewrite(run: CaseRun): Promise<void> {
   for (const rel of [CONTENT_REL + '/manifest.yaml', SPEC_DIR_REL + '/_batch-assignments.yaml']) {
     if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
   }
+  const rewriteIds: string[] = rewriteUnitIds(root);
 
   const create = runBun(run.consumer, 'batch-lane create', [BATCH_LANE, 'create', ...writerArgs('1', INPUTS_REL + '/writer-objective.md')]);
   run.scripts.push(create);
@@ -817,20 +828,20 @@ async function runRewrite(run: CaseRun): Promise<void> {
   fs.cpSync(path.join(INPUTS, 'rewrite', 'saved-source'), path.join(root, BUSINESS_REL), { recursive: true });
 
   const rewritePrepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-002.json';
-  run.outcomes.push(await runSession(run.consumer, { label: 'rewrite-prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: rewritePrepRel, handoff: rewritePrepHandoff() }));
+  run.outcomes.push(await runSession(run.consumer, { label: 'rewrite-prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: rewritePrepRel, handoff: rewritePrepHandoff(rewriteIds) }));
 
   const rewrite = runBun(run.consumer, 'batch-lane rewrite', [
-    BATCH_LANE, 'rewrite', ...writerArgs('2', REWRITE_INPUTS_REL + '/objective.md'), '--units', REWRITE_UNIT_IDS.join(','),
+    BATCH_LANE, 'rewrite', ...writerArgs('2', REWRITE_INPUTS_REL + '/objective.md'), '--units', rewriteIds.join(','),
   ]);
   run.scripts.push(rewrite);
   await runSlots(run, 'rewrite', handoffFilesFrom(rewrite, root), 'write-batch', 'content-writing');
-  run.scripts.push(runBun(run.consumer, 'batch-lane sync rewrite', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml', '--units', REWRITE_UNIT_IDS.join(',')]));
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync rewrite', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml', '--units', rewriteIds.join(',')]));
 
   const recreate = runBun(run.consumer, 'batch-lane create after rewrite', [BATCH_LANE, 'create', ...writerArgs('3', INPUTS_REL + '/writer-objective.md')]);
   run.scripts.push(recreate);
   if (recreate.stdout.trim() !== '') fail('batch-lane create after the rewrite printed handoffs: ' + recreate.stdout);
 
-  const extractIds: string[] = extractRewriteIds(root);
+  const extractIds: string[] = extractRewriteIds(root, rewriteIds);
   const extractRewrite = runBun(run.consumer, 'batch-lane rewrite extract', [
     BATCH_LANE, 'rewrite', ...extractArgs('2'), '--units', extractIds.join(','),
   ]);
