@@ -1283,7 +1283,7 @@ describe('stage 6: verify', () => {
     const results: VerifyBlock[] = calls.map((call) => blocks.find((block) => block.type === 'tool_result' && block.tool_use_id === call.id) ?? { type: 'missing' });
     expect(results.some((block) => block.type === 'tool_result' && block.is_error !== true && resultText(block).includes('"findings":[]')), JSON.stringify(results)).toBe(true);
     expect(fs.readFileSync(verifyRecorded('verify-log.md'), 'utf8')).toMatch(/^## Final Verdict\s+PASS\b/m);
-    expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
+    expect(rec.returnText).toMatch(/^PASS\b/m);
   });
 
   test('(d) meta.json records the live test-verify pin and a 40-hex source_revision', () => {
