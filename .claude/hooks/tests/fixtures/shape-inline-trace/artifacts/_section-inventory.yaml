@@ -1,27 +1,7 @@
 version: 1
+total_shapes: 5
+total_unique: 5
 sampled_from: _sample-list.yaml
-frequency_basis: "sampled shape count scaled by stem_totals over all completed units"
-total_shapes: 12
-total_unique: 10
-variant_sections:
-  - section_id: hero
-    source: variant
-    position: 1
-    html_pattern: "section > h1 + p"
-    background: ""
-    decorations: []
-    wrapper: null
-    code_selectors: [".hero"]
-    motion_attributes: []
-  - section_id: cards
-    source: variant
-    position: 2
-    html_pattern: "section > div.cards > article"
-    background: ""
-    decorations: []
-    wrapper: grid
-    code_selectors: [".cards"]
-    motion_attributes: []
 shapes:
   - type: hero
     frequency: 1
@@ -32,7 +12,6 @@ shapes:
     source: variant
     best_sample:
       from_page: homepage
-      heading: null
       word_count: 0
   - type: story
     frequency: 1
@@ -43,7 +22,6 @@ shapes:
     source: content
     best_sample:
       from_page: about
-      heading: null
       word_count: 0
   - type: service-detail
     frequency: 2
@@ -54,7 +32,6 @@ shapes:
     source: content
     best_sample:
       from_page: service-a
-      heading: null
       word_count: 0
   - type: location-detail
     frequency: 2
@@ -65,7 +42,6 @@ shapes:
     source: content
     best_sample:
       from_page: location-a
-      heading: null
       word_count: 0
   - type: pdp-layout
     frequency: 1
@@ -74,46 +50,39 @@ shapes:
     variant_match: null
     status: unmatched
     source: content
+    notes: "product-detail section named pdp-layout per e-commerce shape preference"
     best_sample:
       from_page: product-a
-      heading: null
       word_count: 0
+variant_only_sections:
+  - type: cards
+    variant_match: comp-section-cards
+    status: matched
+    source: variant
+    notes: "present in chosen variant homepage; no content shape on sampled pages"
+ecommerce_injected:
   - type: product-specs
-    frequency: 1
-    page_types: [PRODUCT]
-    variant_match: null
     status: needs-creation
     source: content
+    variant_match: null
     notes: "required by ecommerce coverage contract row 2"
   - type: subscribe-save
-    frequency: 1
-    page_types: [PRODUCT]
-    variant_match: null
     status: needs-creation
     source: content
+    variant_match: null
     notes: "required by ecommerce coverage contract row 3"
   - type: cross-sell
-    frequency: 1
-    page_types: [PRODUCT]
-    variant_match: null
     status: needs-creation
     source: content
+    variant_match: null
     notes: "required by ecommerce coverage contract row 4"
   - type: trust-signal-bar
-    frequency: 1
-    page_types: [PRODUCT]
-    variant_match: null
     status: needs-creation
     source: content
+    variant_match: null
     notes: "required by ecommerce coverage contract row 13"
   - type: service-cross-link
-    frequency: 1
-    page_types: [PRODUCT]
-    variant_match: null
     status: needs-creation
     source: content
+    variant_match: null
     notes: "required by ecommerce coverage contract row 14"
-content_only_sections: [story, service-detail, location-detail, pdp-layout, product-specs, subscribe-save, cross-sell, trust-signal-bar, service-cross-link]
-unmatched_variant_sections:
-  - section_id: cards
-    note: "No content page carries a cards section. Kept on the homepage composition because the variant places it there."
