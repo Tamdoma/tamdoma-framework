@@ -113,8 +113,7 @@ const declareUses = (extra: object[] = []): void =>
     uses: [{
       use_id: 'hero', source_path: HERO_SRC, role: 'content',
       captions: [{ path: HERO_CAP_SRC, language: 'en', label: 'English' }],
-      text_alternative: 'a hero clip',
-      listening_review: { reviewer: 'op', audio_track: '0:a:0', video_revision: sha256Of(HERO_OUT), caption_revision: sha256Of(HERO_CAP), speech_or_meaningful_sound: true, captions_cover_whole_track: true, date: '2025-01-01' }
+      text_alternative: 'a hero clip'
     }, ...extra]
   });
 
@@ -143,6 +142,9 @@ function seedBaseline(): void {
   seed(HERO_POSTER, Buffer.from('poster-bytes'));
   seed(HERO_CAP, VTT);
   declareUses();
+  const declarations = JSON.parse(fs.readFileSync(path.join(tempRoot, VIDEO_USES_REL), 'utf8')) as { uses: { listening_review?: object }[] };
+  declarations.uses[0].listening_review = { reviewer: 'op', audio_track: '0:a:0', video_revision: sha256Of(HERO_OUT), caption_revision: sha256Of(HERO_CAP), speech_or_meaningful_sound: true, captions_cover_whole_track: true, date: '2025-01-01' };
+  writeJson(VIDEO_USES_REL, declarations);
   seedPhotoMap();
   writeVideoMap([heroEntry()], []);
 }

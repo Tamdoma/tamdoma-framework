@@ -337,7 +337,7 @@ const asUseDecl = (raw: unknown): VideoUseDecl => {
 /** Parse video-uses.json at the boundary (D2). Missing file = zero declared
  * uses (each source then holds as undeclared). Invalid JSON = zero uses;
  * never a silent empty-intake success when sources exist. */
-const readUses = (usesPath: string): VideoUseDecl[] => {
+export const readUses = (usesPath: string): VideoUseDecl[] => {
   if (!fs.existsSync(usesPath)) return [];
   let parsed: VideoUsesFile;
   try {

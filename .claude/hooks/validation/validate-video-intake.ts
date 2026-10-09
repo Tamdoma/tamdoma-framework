@@ -19,6 +19,8 @@ import {
   type LeftoverInput
 } from '../infrastructure/residue-triage';
 import { repoRoot } from '../infrastructure/paths';
+import type { VideoUseDecl, ListeningReviewDecl } from '../../skills/_shared/scripts/video-intake-optimizer';
+import { PHOTO_MAP_REL, resolveMappedOutput, type PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
 import { PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from './validate-photo-intake';
 
 export const VIDEO_INTAKE_PHASE = PHOTO_INTAKE_PHASE;
@@ -33,6 +35,7 @@ type OptimizerApi = {
   SOURCE_VIDEOS_REL: string;
   MANAGED_VIDEOS_REL: string;
   VIDEO_MAP_REL: string;
+  readUses: (usesPath: string) => VideoUseDecl[];
 };
 
 // Untyped lazy require: video-intake-optimizer sits under
@@ -50,10 +53,15 @@ function optimizer(): OptimizerApi {
 interface MapCaption {
   path: string;
   hash: string;
+  language: string;
+  label: string;
 }
 
 interface MapUse {
   use_id: string;
+  role: string;
+  text_alternative: string;
+  listening_review?: ListeningReviewDecl;
   source_path: string;
   source_hash: string;
   output_path: string;
@@ -78,11 +86,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isMapCaption = (value: unknown): value is MapCaption =>
-  isRecord(value) && typeof value.path === 'string' && typeof value.hash === 'string';
+  isRecord(value) && typeof value.path === 'string' && typeof value.hash === 'string'
+    && typeof value.language === 'string' && typeof value.label === 'string';
 
 const isMapUse = (value: unknown): value is MapUse => {
   if (!isRecord(value)) return false;
   return typeof value.use_id === 'string' && typeof value.source_path === 'string'
+    && typeof value.role === 'string' && typeof value.text_alternative === 'string'
     && typeof value.source_hash === 'string' && typeof value.output_path === 'string'
     && typeof value.output_hash === 'string' && typeof value.poster === 'string'
     && Array.isArray(value.captions) && value.captions.every(isMapCaption);
@@ -98,37 +108,6 @@ const parseMap = (raw: unknown): ParsedMap | null => {
   if (!Array.isArray(raw.uses) || !raw.uses.every(isMapUse)) return null;
   if (!Array.isArray(raw.holds) || !raw.holds.every(isMapHold)) return null;
   return { recipe_version: raw.recipe_version, uses: raw.uses, holds: raw.holds };
-};
-
-interface DeclaredUse {
-  use_id: string;
-  source_path: string;
-  caption_paths: string[];
-}
-
-/** video-uses.json at the boundary: the gate reads only declared use ids,
- * source paths and caption paths. Missing or invalid JSON means no declared
- * uses, matching the optimizer's own read. */
-const readDeclaredUses = (usesPath: string): Map<string, DeclaredUse> => {
-  const declared = new Map<string, DeclaredUse>();
-  if (!fs.existsSync(usesPath)) return declared;
-  try {
-    const parsed = JSON.parse(fs.readFileSync(usesPath, 'utf8')) as unknown;
-    const rawUses = isRecord(parsed) && Array.isArray(parsed.uses) ? parsed.uses : [];
-    for (const raw of rawUses) {
-      if (!isRecord(raw) || typeof raw.use_id !== 'string' || raw.use_id === '') continue;
-      declared.set(raw.use_id, {
-        use_id: raw.use_id,
-        source_path: typeof raw.source_path === 'string' ? raw.source_path : '',
-        caption_paths: Array.isArray(raw.captions)
-          ? raw.captions.filter((c): c is { path: string } => isRecord(c) && typeof c.path === 'string').map((c) => c.path)
-          : []
-      });
-    }
-  } catch {
-    return declared;
-  }
-  return declared;
 };
 
 const sha256File = (absolute: string): string | null => {
@@ -161,12 +140,12 @@ const walkFiles = (dir: string, root: string): string[] => {
 
 /** A hold names a declared use_id or, for undeclared sources, the source
  * path itself; the source path anchors the evidence revision. */
-const holdSourcePath = (hold: MapHold, declared: Map<string, DeclaredUse>): string => {
+const holdSourcePath = (hold: MapHold, declared: Map<string, VideoUseDecl>): string => {
   const decl = declared.get(hold.use_id);
   return decl !== undefined && decl.source_path !== '' ? decl.source_path : hold.use_id;
 };
 
-const leftoversFor = (map: ParsedMap, root: string, declared: Map<string, DeclaredUse>): LeftoverInput[] =>
+const leftoversFor = (map: ParsedMap, root: string, declared: Map<string, VideoUseDecl>): LeftoverInput[] =>
   map.holds.map((hold) => ({
     location: hold.use_id,
     obligation: VIDEO_INTAKE_OBLIGATION,
@@ -211,7 +190,7 @@ export function evaluateVideoIntakeGate(state: HookStateData): VideoIntakeGateRe
       message: `video intake result stale: recipe version ${map.recipe_version} does not match current ${api.RECIPE_VERSION}; rerun the video intake optimizer`
     };
   }
-  const declared = readDeclaredUses(path.join(root, api.VIDEO_USES_REL));
+  const declared: Map<string, VideoUseDecl> = new Map(api.readUses(path.join(root, api.VIDEO_USES_REL)).map((use: VideoUseDecl): [string, VideoUseDecl] => [use.use_id, use]));
   for (const entry of map.uses) {
     const sourceSha = sha256File(path.join(root, entry.source_path));
     if (sourceSha === null) {
@@ -263,10 +242,31 @@ export function evaluateVideoIntakeGate(state: HookStateData): VideoIntakeGateRe
       };
     }
   }
+  for (const entry of map.uses) {
+    const use: VideoUseDecl | undefined = declared.get(entry.use_id);
+    if (use === undefined || use.source_path !== entry.source_path || use.role !== entry.role
+      || use.text_alternative !== entry.text_alternative
+      || JSON.stringify(use.listening_review) !== JSON.stringify(entry.listening_review)) {
+      return { approved: false, message: `video intake result stale: declaration changed for ${entry.use_id}; rerun the video intake optimizer` };
+    }
+    if (use.captions.length !== entry.captions.length || use.captions.some((caption) => {
+      const mapped: MapCaption | undefined = entry.captions.find((candidate) => candidate.language === caption.language && candidate.label === caption.label);
+      return mapped === undefined || (caption.path !== '' && sha256File(path.join(root, caption.path)) !== mapped.hash);
+    })) {
+      return { approved: false, message: `video intake result stale: source captions changed for ${entry.use_id}; rerun the video intake optimizer` };
+    }
+    const photoMapPath: string = path.join(root, PHOTO_MAP_REL);
+    const poster: string | null = use.poster === undefined
+      ? (entry.poster.startsWith(api.MANAGED_VIDEOS_REL + '/') ? entry.poster : null)
+      : (fs.existsSync(photoMapPath) ? resolveMappedOutput(JSON.parse(fs.readFileSync(photoMapPath, 'utf8')) as PhotoMap, path.posix.basename(use.poster)) : null);
+    if (poster !== entry.poster) {
+      return { approved: false, message: `video intake result stale: poster declaration changed for ${entry.use_id}; rerun the video intake optimizer` };
+    }
+  }
   const known = new Set([
     ...map.uses.map((e) => e.source_path),
     ...map.holds.map((h) => holdSourcePath(h, declared)),
-    ...[...declared.values()].flatMap((d) => d.caption_paths)
+    ...[...declared.values()].flatMap((d) => d.captions.map((caption) => caption.path))
   ]);
   for (const rel of walkFiles(path.join(root, api.SOURCE_VIDEOS_REL), root)) {
     if (!known.has(rel)) {
