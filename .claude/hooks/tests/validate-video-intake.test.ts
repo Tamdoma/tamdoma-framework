@@ -113,7 +113,8 @@ const declareUses = (extra: object[] = []): void =>
     uses: [{
       use_id: 'hero', source_path: HERO_SRC, role: 'content',
       captions: [{ path: HERO_CAP_SRC, language: 'en', label: 'English' }],
-      text_alternative: 'a hero clip'
+      text_alternative: 'a hero clip',
+      listening_review: { reviewer: 'op', audio_track: '0:a:0', video_revision: sha256Of(HERO_OUT), caption_revision: sha256Of(HERO_CAP), speech_or_meaningful_sound: true, captions_cover_whole_track: true, date: '2025-01-01' }
     }, ...extra]
   });
 
@@ -212,6 +213,37 @@ test('AC1: stale results refuse, naming each cause', () => {
     const result = approve('local-business-website');
     expect(result.status, `${label} refuses`).toBe('invalid-gate');
     expect(result.message ?? '', `${label} names cause`).toMatch(pattern);
+  }
+});
+
+test('B-F2: original captions and existing use declaration edits invalidate approval', () => {
+  const edits: [string, () => void][] = [
+    ['source caption', (): void => seed(HERO_CAP_SRC, 'WEBVTT\n\n00:00.000 --> 00:00.500\nCorrected\n')],
+    ['role', (): void => {
+      const file = JSON.parse(fs.readFileSync(path.join(tempRoot, VIDEO_USES_REL), 'utf8')) as { uses: { role: string }[] };
+      file.uses[0].role = 'background';
+      writeJson(VIDEO_USES_REL, file);
+    }],
+    ['replacement source', (): void => {
+      seed(SRC + '/replacement.mp4', 'replacement');
+      const file = JSON.parse(fs.readFileSync(path.join(tempRoot, VIDEO_USES_REL), 'utf8')) as { uses: { source_path: string }[] };
+      file.uses[0].source_path = SRC + '/replacement.mp4';
+      writeJson(VIDEO_USES_REL, file);
+    }],
+    ['removed use', (): void => writeJson(VIDEO_USES_REL, { uses: [] })],
+    ['removed review', (): void => {
+      const file = JSON.parse(fs.readFileSync(path.join(tempRoot, VIDEO_USES_REL), 'utf8')) as { uses: { listening_review?: object }[] };
+      delete file.uses[0].listening_review;
+      writeJson(VIDEO_USES_REL, file);
+    }]
+  ];
+  for (const [label, edit] of edits) {
+    clearFiles();
+    loadModules();
+    activateWorkspace('website', 'local-business-website');
+    seedBaseline();
+    edit();
+    expect(approve('local-business-website').status, label).toBe('invalid-gate');
   }
 });
 
