@@ -1,0 +1,527 @@
+/**
+ * Video intake optimizer tests (U1: C1-C9 mechanics).
+ *
+ * Fixtures are generated in-test with the project-local ffmpeg-static binary
+ * (lavfi testsrc2/sine, hevc for the 4K source, qtrle argb for alpha, amerge
+ * for 6-channel audio, mov_text subtitles). Output assertions go through an
+ * independent ffprobe-static call, not the optimizer's own parse. Each test
+ * uses its own mkdtemp spec root, so no repo-root cache state is involved.
+ */
+import { describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import sharp from 'sharp';
+import {
+  MANAGED_VIDEOS_REL,
+  SOURCE_VIDEOS_REL,
+  VIDEO_MAP_REL,
+  VIDEO_USES_REL,
+  classifyProbe,
+  runVideoIntake,
+  type ProbeInfo,
+  type ProbeStream,
+  type QualityJudgment,
+  type VideoMap
+} from '../../skills/_shared/scripts/video-intake-optimizer';
+import { MANAGED_PHOTOS_REL, PHOTO_MAP_REL, runPhotoIntake } from '../../skills/_shared/scripts/photo-intake-optimizer';
+
+const require_ = createRequire(import.meta.url);
+const FFMPEG = require_('ffmpeg-static') as string;
+const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
+const OPTIMIZER_SRC = path.resolve(import.meta.dir, '../../skills/_shared/scripts/video-intake-optimizer.ts');
+const NODE_MODULES = path.resolve(import.meta.dir, '../../../node_modules');
+
+const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
+
+const makeSpecRoot = (): string => fs.mkdtempSync(path.join(os.tmpdir(), 'video-intake-'));
+
+const writeSource = (specRoot: string, rel: string, bytes: Buffer): string => {
+  const abs = path.join(specRoot, SOURCE_VIDEOS_REL, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, bytes);
+  return abs;
+};
+
+const writeUses = (specRoot: string, uses: unknown[]): void => {
+  const abs = path.join(specRoot, VIDEO_USES_REL);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({ uses }, null, 2));
+};
+
+const readMap = (specRoot: string): VideoMap =>
+  JSON.parse(fs.readFileSync(path.join(specRoot, VIDEO_MAP_REL), 'utf8')) as VideoMap;
+
+const walkFiles = (dir: string): string[] => {
+  const out: string[] = [];
+  if (!fs.existsSync(dir)) return out;
+  const walk = (d: string): void => {
+    for (const name of fs.readdirSync(d)) {
+      const abs = path.join(d, name);
+      if (fs.statSync(abs).isDirectory()) walk(abs);
+      else out.push(path.relative(dir, abs).split(path.sep).join('/'));
+    }
+  };
+  walk(dir);
+  return out.sort();
+};
+
+const ffprobe = (abs: string): ProbeInfo =>
+  JSON.parse(
+    spawnSync(FFPROBE, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', abs], { encoding: 'utf8' }).stdout
+  ) as ProbeInfo;
+
+const streamsOf = (probe: ProbeInfo): ProbeStream[] => probe.streams ?? [];
+
+const ffmpeg = (args: string[]): void => {
+  const proc = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { encoding: 'utf8' });
+  if (proc.status !== 0) throw new Error('fixture ffmpeg failed: ' + proc.stderr.slice(0, 400));
+};
+
+const lavfi = (src: string): string[] => ['-f', 'lavfi', '-i', src];
+
+const tmpOut = (ext: string): string =>
+  path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'viogen-')), 'out' + ext);
+
+const genH264Aac = (fps: number, duration = 1): Buffer => {
+  const tmp = tmpOut('.mp4');
+  ffmpeg([
+    ...lavfi('testsrc2=size=320x240:rate=' + fps + ':duration=' + duration),
+    ...lavfi('sine=frequency=440:duration=' + duration),
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const genSilentH264 = (fps: number, duration = 1): Buffer => {
+  const tmp = tmpOut('.mp4');
+  ffmpeg([
+    ...lavfi('testsrc2=size=320x240:rate=' + fps + ':duration=' + duration),
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const genHevc4k = (): Buffer => {
+  const tmp = tmpOut('.mp4');
+  ffmpeg([
+    ...lavfi('testsrc2=size=3840x2160:rate=60:duration=0.5'),
+    ...lavfi('sine=frequency=440:duration=0.5'),
+    '-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const genHdr = (): Buffer => {
+  const tmp = tmpOut('.mp4');
+  ffmpeg([
+    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5'),
+    '-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le',
+    '-color_trc', 'smpte2084', '-color_primaries', 'bt2020', '-colorspace', 'bt2020nc', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const gen10Bit = (): Buffer => {
+  const tmp = tmpOut('.mp4');
+  ffmpeg([
+    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5'),
+    '-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const genAlpha = (): Buffer => {
+  const tmp = tmpOut('.mov');
+  ffmpeg([
+    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5,format=yuva420p'),
+    '-c:v', 'qtrle', '-pix_fmt', 'argb', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const gen6ch = (): Buffer => {
+  const tmp = tmpOut('.mp4');
+  ffmpeg([
+    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5'),
+    ...lavfi('sine=frequency=440:duration=0.5'),
+    ...lavfi('sine=frequency=450:duration=0.5'),
+    ...lavfi('sine=frequency=460:duration=0.5'),
+    ...lavfi('sine=frequency=470:duration=0.5'),
+    ...lavfi('sine=frequency=480:duration=0.5'),
+    ...lavfi('sine=frequency=490:duration=0.5'),
+    '-filter_complex', '[1:a][2:a][3:a][4:a][5:a][6:a]amerge=inputs=6,channelmap=channel_layout=5.1[a]',
+    '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-c:a', 'aac', '-shortest', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+  return bytes;
+};
+
+const genSubtitled = (srtBytes: Buffer): Buffer => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-sub-'));
+  const srt = path.join(dir, 'cap.srt');
+  const tmp = path.join(dir, 'out.mp4');
+  fs.writeFileSync(srt, srtBytes);
+  ffmpeg([
+    ...lavfi('testsrc2=size=160x120:rate=30:duration=1'),
+    '-i', srt, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:s', 'mov_text',
+    '-metadata:s:s:0', 'language=eng', tmp
+  ]);
+  const bytes = fs.readFileSync(tmp);
+  fs.rmSync(dir, { recursive: true, force: true });
+  return bytes;
+};
+
+const okJudge = (): QualityJudgment => ({ verdict: 'acceptable', reasons: ['fixture pass'], recording: 'test-recording' });
+
+const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
+const REVIEW_REMEDY = 'record a listening review naming reviewer, audio track, video revision and caption revision';
+
+const reviewFor = (videoRev: string, capRev: string): Record<string, unknown> => ({
+  reviewer: 'op', audio_track: '0:a:0', video_revision: videoRev, caption_revision: capRev,
+  speech_or_meaningful_sound: true, captions_cover_whole_track: true, date: '2026-10-09'
+});
+
+/** First pass holds for the missing review; the hold reason carries the
+ * produced revisions used to write a bound review for pass two. */
+const reviewBoundMap = async (specRoot: string, use: Record<string, unknown>): Promise<VideoMap> => {
+  writeUses(specRoot, [use]);
+  const first = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+  expect(first.uses).toHaveLength(0);
+  const hold = first.holds.find((h) => h.remedy === REVIEW_REMEDY);
+  expect(hold).toBeDefined();
+  const m = REVIEW_RE.exec(hold!.reason);
+  expect(m).not.toBeNull();
+  writeUses(specRoot, [{ ...use, listening_review: reviewFor(m![1], m![2]) }]);
+  return (await runVideoIntake(specRoot, { judge: okJudge })).map;
+};
+
+const fpsOf = (stream: ProbeStream): number => {
+  const [n, d] = (stream.r_frame_rate ?? '0/1').split('/');
+  return Number(n) / Number(d);
+};
+
+describe('video intake optimizer', () => {
+  test('C1: 4K60 HEVC+AAC content becomes faststart 1920-wide H.264 with copied aac; 50fps background goes silent at 30fps', async () => {
+    const specRoot = makeSpecRoot();
+    const hevcBytes = genHevc4k();
+    const bgBytes = genH264Aac(50);
+    writeSource(specRoot, 'hero-4k.mp4', hevcBytes);
+    writeSource(specRoot, 'bg/loop.mp4', bgBytes);
+    const bgSrc = SOURCE_VIDEOS_REL + '/bg/loop.mp4';
+
+    writeUses(specRoot, [
+      { use_id: 'hero', source_path: SOURCE_VIDEOS_REL + '/hero-4k.mp4', role: 'content', captions: [], text_alternative: 'Hero reel' },
+      { use_id: 'loop', source_path: bgSrc, role: 'background', captions: [], text_alternative: 'Ambient loop' }
+    ]);
+    const first = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    const m = REVIEW_RE.exec(first.holds.find((h) => h.use_id === 'hero')!.reason)!;
+    writeUses(specRoot, [
+      { use_id: 'hero', source_path: SOURCE_VIDEOS_REL + '/hero-4k.mp4', role: 'content', captions: [], text_alternative: 'Hero reel', listening_review: reviewFor(m[1], m[2]) },
+      { use_id: 'loop', source_path: bgSrc, role: 'background', captions: [], text_alternative: 'Ambient loop' }
+    ]);
+    const map = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(map.recipe_version).toBe('1');
+    expect(map.uses).toHaveLength(2);
+
+    const hero = map.uses.find((u) => u.use_id === 'hero')!;
+    const heroAbs = path.join(specRoot, hero.output_path);
+    const heroProbe = ffprobe(heroAbs);
+    const heroVideo = streamsOf(heroProbe).find((s) => s.codec_type === 'video')!;
+    const heroAudio = streamsOf(heroProbe).find((s) => s.codec_type === 'audio');
+    expect(heroVideo.codec_name).toBe('h264');
+    expect(heroVideo.pix_fmt).toBe('yuv420p');
+    expect(heroVideo.width).toBe(1920);
+    expect(fpsOf(heroVideo)).toBeLessThanOrEqual(60);
+    expect(heroAudio?.codec_name).toBe('aac');
+    const raw = fs.readFileSync(heroAbs);
+    expect(raw.indexOf('moov')).toBeLessThan(raw.indexOf('mdat'));
+    for (const field of ['use_id', 'role', 'source_path', 'source_hash', 'audio_tracks', 'output_path', 'output_hash', 'bytes', 'poster', 'captions', 'text_alternative', 'quality_judgment'] as const) {
+      expect(hero[field] !== undefined, field).toBe(true);
+    }
+    expect(hero.source_hash).toBe(sha256Hex(hevcBytes));
+    expect(hero.output_hash).toBe(sha256Hex(raw));
+    expect(hero.bytes).toBe(raw.length);
+    expect(hero.audio_tracks).toBe(1);
+    expect(hero.listening_review!.video_revision).toBe(hero.output_hash);
+
+    const loop = map.uses.find((u) => u.use_id === 'loop')!;
+    const loopProbe = ffprobe(path.join(specRoot, loop.output_path));
+    const loopVideo = streamsOf(loopProbe).find((s) => s.codec_type === 'video')!;
+    expect(fpsOf(loopVideo)).toBeLessThanOrEqual(30);
+    expect(streamsOf(loopProbe).some((s) => s.codec_type === 'audio')).toBe(false);
+    expect(loop.output_path.startsWith(MANAGED_VIDEOS_REL + '/bg/')).toBe(true);
+    expect(fs.readFileSync(path.join(specRoot, SOURCE_VIDEOS_REL, 'hero-4k.mp4')).equals(hevcBytes)).toBe(true);
+  }, { timeout: 300000 });
+
+  test('C2: uncertain role keeps the audio track under the content recipe', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'talk.mp4', genH264Aac(25));
+    const map = await reviewBoundMap(specRoot, {
+      use_id: 'talk', source_path: SOURCE_VIDEOS_REL + '/talk.mp4', role: 'uncertain', captions: [], text_alternative: 'Talk'
+    });
+    expect(map.uses).toHaveLength(1);
+    const entry = map.uses[0];
+    const probe = ffprobe(path.join(specRoot, entry.output_path));
+    const video = streamsOf(probe).find((s) => s.codec_type === 'video')!;
+    expect(streamsOf(probe).some((s) => s.codec_type === 'audio' && s.codec_name === 'aac')).toBe(true);
+    expect(fpsOf(video)).toBeLessThanOrEqual(60);
+    expect(entry.listening_review?.video_revision).toBe(entry.output_hash);
+  }, { timeout: 300000 });
+
+  test('C3: a use with no poster gets a photo-recipe WebP; a declared poster resolves through photo-map.json', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'silent.mp4', genSilentH264(24));
+    writeSource(specRoot, 'with-poster.mp4', genSilentH264(24));
+
+    const photoAbs = path.join(specRoot, '.spec/shared/business/media/photos/posters/hero.png');
+    fs.mkdirSync(path.dirname(photoAbs), { recursive: true });
+    fs.writeFileSync(photoAbs, await sharp({ create: { width: 60, height: 40, channels: 3, background: { r: 1, g: 2, b: 3 } } }).png().toBuffer());
+    await runPhotoIntake(specRoot);
+
+    writeUses(specRoot, [
+      { use_id: 'silent', source_path: SOURCE_VIDEOS_REL + '/silent.mp4', role: 'content', captions: [], text_alternative: 'Silent' },
+      { use_id: 'withposter', source_path: SOURCE_VIDEOS_REL + '/with-poster.mp4', role: 'background', captions: [], text_alternative: 'Has poster', poster: 'hero.png' }
+    ]);
+    const map = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    const silent = map.uses.find((u) => u.use_id === 'silent')!;
+    const meta = await sharp(path.join(specRoot, silent.poster)).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.width).toBeLessThanOrEqual(1920);
+    expect(silent.poster.startsWith(MANAGED_VIDEOS_REL + '/')).toBe(true);
+    const declared = map.uses.find((u) => u.use_id === 'withposter')!;
+    expect(declared.poster.startsWith(MANAGED_PHOTOS_REL + '/')).toBe(true);
+    const photoMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as { entries: { output_path: string }[] };
+    expect(photoMap.entries[0].output_path).toBe(declared.poster);
+  }, { timeout: 300000 });
+
+  test('C4: embedded mov_text converts to a matching companion .vtt; image subtitles hold via classifyProbe', async () => {
+    const specRoot = makeSpecRoot();
+    const srt = Buffer.from('1\n00:00:00,000 --> 00:00:00,400\nhello world\n\n2\n00:00:00,500 --> 00:00:00,900\nsecond cue\n');
+    writeSource(specRoot, 'subbed.mp4', genSubtitled(srt));
+    writeUses(specRoot, [{
+      use_id: 'subbed', source_path: SOURCE_VIDEOS_REL + '/subbed.mp4', role: 'content',
+      captions: [{ path: '', language: 'eng', label: 'English' }], text_alternative: 'Subtitled'
+    }]);
+    const map = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    const entry = map.uses.find((u) => u.use_id === 'subbed');
+    expect(entry).toBeDefined();
+    expect(entry!.captions).toHaveLength(1);
+    const cap = entry!.captions[0];
+    expect(cap.language).toBe('eng');
+    expect(cap.label).toBe('English');
+    const vttText = fs.readFileSync(path.join(specRoot, cap.path), 'utf8');
+    const cueLines = vttText.split('\n').filter((l) => l.includes('-->'));
+    expect(cueLines).toHaveLength(2);
+    const ends = cueLines.map((l) => {
+      const t = l.split('-->')[1].trim().split(/\s+/)[0];
+      const parts = t.split(':');
+      const secs = Number(parts[parts.length - 1]);
+      const mins = Number(parts[parts.length - 2]);
+      const hrs = parts.length === 3 ? Number(parts[0]) : 0;
+      return hrs * 3600 + mins * 60 + secs;
+    });
+    expect(ends).toEqual([0.4, 0.9]);
+    expect(cap.hash).toBe(sha256Hex(Buffer.from(vttText, 'utf8')));
+    // Image subtitle codec: classifyProbe stub (lavfi cannot author PGS).
+    const stub: ProbeInfo = { streams: [
+      { codec_type: 'video', codec_name: 'h264', pix_fmt: 'yuv420p', width: 320, r_frame_rate: '30/1' },
+      { codec_type: 'subtitle', codec_name: 'hdmv_pgs_subtitle' }
+    ] };
+    const cls = classifyProbe(stub);
+    expect(cls.hold).not.toBeNull();
+    expect(cls.hold!.remedy).toContain('companion WebVTT');
+  }, { timeout: 300000 });
+
+  test('C5: HDR, high bit depth, alpha and 6-channel audio hold with remedies and no output; oversized output holds without re-encoding', async () => {
+    const specRoot = makeSpecRoot();
+    const cases: [string, string, Buffer, RegExp][] = [
+      ['hdr', 'hdr.mp4', genHdr(), /HDR/],
+      ['deep10', 'deep10.mp4', gen10Bit(), /bit depth/],
+      ['alpha', 'alpha.mov', genAlpha(), /alpha/i],
+      ['sixch', 'sixch.mp4', gen6ch(), /audio|layout|channel/i]
+    ];
+    for (const [id, rel, bytes] of cases) writeSource(specRoot, id + '-' + rel, bytes);
+    writeSource(specRoot, 'small.mp4', genSilentH264(24));
+    writeUses(specRoot, [
+      ...cases.map(([id, rel]) => ({ use_id: id, source_path: SOURCE_VIDEOS_REL + '/' + id + '-' + rel, role: 'content', captions: [], text_alternative: id })),
+      { use_id: 'big', source_path: SOURCE_VIDEOS_REL + '/small.mp4', role: 'background', captions: [], text_alternative: 'big' }
+    ]);
+    const map = (await runVideoIntake(specRoot, { judge: okJudge, maxFileBytes: 1 })).map;
+    expect(map.uses).toHaveLength(0);
+    for (const [id, , , pattern] of cases) {
+      const h = map.holds.find((x) => x.use_id === id);
+      expect(h, id).toBeDefined();
+      expect(h!.reason).toMatch(pattern);
+      expect(h!.remedy.length).toBeGreaterThan(0);
+    }
+    const big = map.holds.find((x) => x.use_id === 'big')!;
+    expect(big.reason).toContain('bytes');
+    expect(big.remedy).toContain('never re-encoded');
+    expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([]);
+  }, { timeout: 300000 });
+
+  test('C6: bound review is copied; stale or missing review holds with the named remedy', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'reviewed.mp4', genH264Aac(25));
+    const src = SOURCE_VIDEOS_REL + '/reviewed.mp4';
+    const use = { use_id: 'rev', source_path: src, role: 'content', captions: [], text_alternative: 'Reviewed' };
+
+    writeUses(specRoot, [use]);
+    const missing = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(missing.uses).toHaveLength(0);
+    const missingHold = missing.holds.find((h) => h.use_id === 'rev')!;
+    expect(missingHold.remedy).toBe(REVIEW_REMEDY);
+    const m = REVIEW_RE.exec(missingHold.reason)!;
+
+    writeUses(specRoot, [{ ...use, listening_review: { ...reviewFor('deadbeef'.repeat(8), m[2]) } }]);
+    const stale = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(stale.uses).toHaveLength(0);
+    expect(stale.holds.find((h) => h.use_id === 'rev')!.remedy).toBe(REVIEW_REMEDY);
+
+    writeUses(specRoot, [{ ...use, listening_review: reviewFor(m[1], m[2]) }]);
+    const bound = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(bound.uses).toHaveLength(1);
+    expect(bound.uses[0].listening_review?.video_revision).toBe(bound.uses[0].output_hash);
+    expect(bound.uses[0].listening_review?.caption_revision).toBe('none');
+  }, { timeout: 300000 });
+
+  test('C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'cap.mp4', genSilentH264(25));
+    const src = SOURCE_VIDEOS_REL + '/cap.mp4';
+    const goodVtt = Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.400\nhello\n');
+    writeSource(specRoot, 'cap.en.vtt', goodVtt);
+    writeSource(specRoot, 'cap.bad.vtt', Buffer.from('WEBVTT\n\n00:00.000 --> 00:09.999\ntoo late\n'));
+
+    writeUses(specRoot, [{ use_id: 'cap', source_path: src, role: 'content', captions: [], text_alternative: 'Cap' }]);
+    const map1 = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(map1.uses).toHaveLength(1);
+    const out1 = map1.uses[0].output_path;
+    const hash1 = map1.uses[0].output_hash;
+    expect(fs.existsSync(path.join(specRoot, out1))).toBe(true);
+
+    // Cue past duration: refused as a hold, the revision's file is retired.
+    writeUses(specRoot, [{ use_id: 'cap', source_path: src, role: 'content', captions: [{ path: SOURCE_VIDEOS_REL + '/cap.bad.vtt', language: 'en', label: 'English' }], text_alternative: 'Cap' }]);
+    const badMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(badMap.uses).toHaveLength(0);
+    expect(badMap.holds.find((h) => h.use_id === 'cap')!.reason).toMatch(/past the .* video duration/);
+    expect(fs.existsSync(path.join(specRoot, out1))).toBe(false);
+
+    writeUses(specRoot, [{ use_id: 'cap', source_path: src, role: 'content', captions: [{ path: SOURCE_VIDEOS_REL + '/cap.en.vtt', language: 'en', label: 'English' }], text_alternative: 'Cap' }]);
+    const map3 = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(map3.revision).not.toBe(map1.revision);
+    expect(map3.uses).toHaveLength(1);
+    const entry = map3.uses[0];
+    expect(entry.output_path).toBe(out1);
+    expect(entry.output_hash).toBe(hash1);
+    expect(entry.captions).toHaveLength(1);
+    expect(entry.captions[0].hash).toBe(sha256Hex(goodVtt));
+    expect(fs.existsSync(path.join(specRoot, entry.captions[0].path))).toBe(true);
+    expect(entry.captions[0].path.endsWith('-en.vtt')).toBe(true);
+  }, { timeout: 300000 });
+
+  test('C9: judge verdict, reasons and recording are recorded per entry; non-acceptable holds the use', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'a.mp4', genSilentH264(24));
+    writeSource(specRoot, 'b.mp4', genSilentH264(24));
+    writeUses(specRoot, [
+      { use_id: 'a', source_path: SOURCE_VIDEOS_REL + '/a.mp4', role: 'background', captions: [], text_alternative: 'A' },
+      { use_id: 'b', source_path: SOURCE_VIDEOS_REL + '/b.mp4', role: 'background', captions: [], text_alternative: 'B' }
+    ]);
+    const judge = (outputPath: string): QualityJudgment =>
+      path.basename(outputPath).startsWith('a-')
+        ? { verdict: 'acceptable', reasons: ['matches'], recording: 'rec/a' }
+        : { verdict: 'unacceptable', reasons: ['washed out'], recording: 'rec/b' };
+    const map = (await runVideoIntake(specRoot, { judge })).map;
+    const a = map.uses.find((u) => u.use_id === 'a');
+    expect(a).toBeDefined();
+    expect(a!.quality_judgment).toEqual({ verdict: 'acceptable', reasons: ['matches'], recording: 'rec/a' });
+    const bHold = map.holds.find((h) => h.use_id === 'b');
+    expect(bHold).toBeDefined();
+    expect(bHold!.reason).toContain('unacceptable');
+    expect(map.uses).toHaveLength(1);
+  }, { timeout: 300000 });
+
+  test('undeclared sources hold; caption files referenced by uses do not', async () => {
+    const specRoot = makeSpecRoot();
+    const bytes = genSilentH264(24);
+    writeSource(specRoot, 'declared.mp4', bytes);
+    writeSource(specRoot, 'stray.mp4', bytes);
+    writeSource(specRoot, 'used.vtt', Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.400\nx\n'));
+    writeUses(specRoot, [{
+      use_id: 'ok', source_path: SOURCE_VIDEOS_REL + '/declared.mp4', role: 'background',
+      captions: [{ path: SOURCE_VIDEOS_REL + '/used.vtt', language: 'en', label: 'EN' }], text_alternative: 'ok'
+    }]);
+    const map = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    const stray = map.holds.find((h) => h.use_id === SOURCE_VIDEOS_REL + '/stray.mp4');
+    expect(stray).toBeDefined();
+    expect(stray!.reason).toBe('undeclared source');
+    expect(stray!.remedy).toBe('add a video-uses.json entry or remove the file');
+    expect(map.holds.some((h) => h.use_id.endsWith('used.vtt'))).toBe(false);
+    expect(map.uses).toHaveLength(1);
+  }, { timeout: 300000 });
+});
+
+describe('video intake CLI and binary resolution', () => {
+  test('C8: missing ffmpeg-static/ffprobe-static fails the run naming the dependency; no PATH spawn happens', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'x.mp4', genSilentH264(24));
+    writeUses(specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
+    for (const pkg of ['ffmpeg-static', 'ffprobe-static']) {
+      const pkgDir = path.join(NODE_MODULES, pkg);
+      const hidden = pkgDir + '.hidden-' + process.pid;
+      fs.renameSync(pkgDir, hidden);
+      try {
+        const proc = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8' });
+        expect(proc.status).not.toBe(0);
+        expect(proc.stderr + proc.stdout).toContain(pkg);
+      } finally {
+        fs.renameSync(hidden, pkgDir);
+      }
+    }
+  }, { timeout: 120000 });
+
+  test('C9 CLI: --judgments dir supplies verdicts; absent judgment holds the use', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'cli.mp4', genSilentH264(24));
+    writeUses(specRoot, [{ use_id: 'cliuse', source_path: SOURCE_VIDEOS_REL + '/cli.mp4', role: 'background', captions: [], text_alternative: 'cli' }]);
+
+    const env = { ...process.env };
+    delete env.VIDEO_INTAKE_JUDGMENTS;
+    let proc = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8', env });
+    expect(proc.status).toBe(0);
+    let out = JSON.parse(proc.stdout) as { held: number; holds: { use_id: string }[] };
+    expect(out.held).toBe(1);
+    expect(out.holds[0].use_id).toBe('cliuse');
+    expect(readMap(specRoot).uses).toHaveLength(0);
+
+    const jdir = fs.mkdtempSync(path.join(os.tmpdir(), 'judgments-'));
+    fs.writeFileSync(path.join(jdir, 'cliuse.json'), JSON.stringify({ verdict: 'acceptable', reasons: ['looks right'], recording: 'cli-rec' }));
+    proc = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot, '--judgments', jdir], { encoding: 'utf8', env });
+    expect(proc.status).toBe(0);
+    const out2 = JSON.parse(proc.stdout) as { held: number };
+    expect(out2.held).toBe(0);
+    const map = readMap(specRoot);
+    expect(map.uses).toHaveLength(1);
+    expect(map.uses[0].quality_judgment.verdict).toBe('acceptable');
+    expect(map.uses[0].quality_judgment.recording).toBe('cli-rec');
+    fs.rmSync(jdir, { recursive: true, force: true });
+  }, { timeout: 300000 });
+});
