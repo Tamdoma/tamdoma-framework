@@ -595,12 +595,15 @@ describe('residue gate runner', () => {
   test('evidence gate on dist binds the build', () => {
     const seed = seedProject('evdist');
     const relRoot = 'site-evdist/dist';
-    fs.writeFileSync(path.join(seed.projectPath, '.build-published.json'), JSON.stringify({
-      site: 'https://example.com', base: '/', built_root: relRoot, build_id: 'build-9',
-      built_at: new Date().toISOString(), routes: ['/']
-    }));
     writeGates([{ id: 'ev-dist', type: 'evidence', blocking: true, evidence: { path: '${dist_root}/index.html', mustContain: ['no-such-token'] } }]);
     const dispatch = seedDispatch('ev-dist');
+    // Deterministic build time: sampling built_at before opened_at straddles
+    // a millisecond boundary ~1 run in 6, and builtAt < openedAt refuses
+    // the binding. The build lands during the dispatch, never before it.
+    fs.writeFileSync(path.join(seed.projectPath, '.build-published.json'), JSON.stringify({
+      site: 'https://example.com', base: '/', built_root: relRoot, build_id: 'build-9',
+      built_at: new Date(dispatch.opened_at + 1).toISOString(), routes: ['/']
+    }));
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
 
