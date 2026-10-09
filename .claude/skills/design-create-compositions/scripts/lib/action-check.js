@@ -9,7 +9,7 @@
  *   findings:   [{ page, consumerId, target, rule, producer }] where rule is
  *               action-missing | form-provenance.
  *   unverified: [{ page, consumerId, action }] — wired forms whose delivery
- *               is unproven (no forms.yaml input). Records, never findings.
+ *               is unproven (no delivery probe runs here). Records, never findings.
  *
  * Rule split with checkBinding (each defect fires exactly one rule):
  * form presence, blank action/submit labels and fake hrefs stay with
@@ -112,6 +112,8 @@ function checkActionSection(args) {
         target: 'action=' + text + ' (untraceable declaration)',
         rule: 'form-provenance', producer: producerName,
       });
+    } else {
+      unverified.push({ page: pageSlug, consumerId, action: text });
     }
   }
 
