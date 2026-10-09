@@ -1018,13 +1018,19 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     const expectedEmail = typeof businessContact.email === 'string' && businessContact.email.trim().length > 0
       ? normEmail(businessContact.email) : null;
     const contactSeen = new Set();
-    for (const [prop, value] of Object.entries(propValues)) {
+    const contactValues = [
+      ...Object.entries(propValues),
+      ...inventory.units
+        .filter((unit) => unit.kind === 'link' && claimed.has(unit.id))
+        .map((unit) => [unit.id, unit.href]),
+    ];
+    for (const [prop, value] of contactValues) {
       if (typeof value !== 'string' || valueBlank(value)) continue;
       const trimmed = value.trim();
-      const isPhoneProp = PHONE_PROP.test(prop);
-      const isEmailProp = !isPhoneProp && EMAIL_PROP.test(prop);
-      const isTelHref = !isPhoneProp && !isEmailProp && /^(tel|sms|fax):/i.test(trimmed);
-      const isMailHref = !isPhoneProp && !isEmailProp && /^mailto:/i.test(trimmed);
+      const isTelHref = /^(tel|sms|fax):/i.test(trimmed);
+      const isMailHref = /^mailto:/i.test(trimmed);
+      const isPhoneProp = !isTelHref && !isMailHref && PHONE_PROP.test(prop);
+      const isEmailProp = !isTelHref && !isMailHref && !isPhoneProp && EMAIL_PROP.test(prop);
       if (!isPhoneProp && !isEmailProp && !isTelHref && !isMailHref) continue;
       const wantPhone = isPhoneProp || isTelHref;
       const expected = wantPhone ? expectedPhone : expectedEmail;
