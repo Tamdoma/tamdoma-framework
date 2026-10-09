@@ -1,16 +1,25 @@
 DONE
 Log: /.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-09-month-end-close-review-copy-review.md
 
-I reviewed `landing-page.md` and made 11 edits. The structure check (`check-review-edit.ts check`) exits 0. Titles, the three exact-wording lines and all `##` headings are unchanged.
+I reviewed `landing-page.md` and made 14 edits in place. The structure check (`check-review-edit.ts check landing`) passed. The page title, the `##` headings and the approved lines are unchanged.
 
-- **Contradiction:** I fixed a Problem sentence that contradicted itself.
-- **Unsupported claims:** I removed "within 48 hours" and "Something big was off". I also removed the claim that food and labor cost creep up a point at a time. None has a backing record.
-- **Founder dates:** I corrected "nine years ago" to "in 2019" in Benefit 2. Nine years is her time at the restaurant group, not time since founding.
-- **Repeats:** I removed the duplicated Benefit 1 paragraph, the repeated Solution sentence, and the repeated testimonial pull quotes in Benefits and Final CTA.
-- **Voice and brief:** I replaced the hype line in Benefit 3 with plain wording. I also added the missing fourth form field (email).
+1. **Broken sentence.** The problem section said "too late to do anything about them, so you can still fix them before they happen." I cut the second half because it contradicted the first.
+2. **Claims with no record.** The "within 48 hours" turnaround is gone. Benefit 2 said the company started "nine years ago", but it was founded in 2019. I changed it to "founded it in 2019".
+3. **Off-voice line.** Benefit 3 was hype ("Unlock game-changing financial clarity..."). It now says what the offer gives.
+4. **Missing field.** The form list showed 3 fields, but the brief and the rest of the page say 4. I added Email.
+5. **Repeats.** I removed passages that appeared twice on the page:
+   - a duplicated Benefit 1 paragraph
+   - the testimonial pull quotes in Benefits and Final CTA, which now appear only in Social Proof
+   - a solution paragraph and an FAQ sentence that repeated the subheadline
+   - the "restaurants only" and POS lines repeated in the FAQ
+   - the final CTA's microcopy, which repeated the hero's
+   - the designer note about the removed pull quotes, which no longer applied
 
-I did not review `disclaimer.md`, `privacy-policy.md` or `field-mapping.md`. `voc/research.md` and `brand/voice.md` are missing from the business records, so the VOC-derived phrasing could not be checked against sources.
+Open items:
+- `/.spec/shared/business/voc/research.md` does not exist, though the writer handoff cites it. I could not check the problem lines that the writer based on it. No market quote appears on the page.
+- `brand/voice.md`, which the brief names, also does not exist.
+- All business records are marked FIXTURE.
 
-The approved coverage line says "about 200 independent restaurants", but `info.md` says about 140. I left the approved line alone, and the hero line says 140. The owner needs to decide which number is right.
+**Conflict:** the approved line "Ledgerline keeps the books for about 200 independent restaurants." clashes with `info.md:8`, which says about 140. The hero uses 140, so the page now shows both numbers. The client has to decide which is right.
 
 APPROVED_TEXT_CONFLICT landing-page.md

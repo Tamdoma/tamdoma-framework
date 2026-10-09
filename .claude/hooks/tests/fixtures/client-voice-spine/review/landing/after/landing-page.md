@@ -24,9 +24,9 @@ It's Sunday night. You run one or two restaurants, and you're back in the books.
 
 Then you wait. Your real food cost and labor percentages don't show up until the accountant calls in April.
 
-By then the month is long over, and there is nothing left to fix.
+By then it's too late to do anything about them. A report that says food cost was too high doesn't help you three weeks into the next month.
 
-Maybe your bookkeeper isn't a restaurant person, and nobody who reads your books knows what food and labor cost should look like.
+Maybe your bookkeeper isn't a restaurant person. Something big was off, and nobody caught it. Food and labor cost creep up a point at a time, and you only see it when the year is already gone.
 
 ---
 
@@ -34,7 +34,6 @@ Maybe your bookkeeper isn't a restaurant person, and nobody who reads your books
 
 ### Solution Statement
 The free month-end close review shows you one month of your own books, checked by a team that works only with restaurants.
-
 
 ---
 
@@ -46,11 +45,11 @@ The free month-end close review shows you one month of your own books, checked b
 
 ### Benefit 2
 **Headline:** Your books, read by people who only do restaurants
-**Supporting copy:** Ledgerline works with restaurants only. Our founder, Priya Raman, was a restaurant controller before she started the company in 2019.
+**Supporting copy:** Ledgerline works with restaurants only. Our founder, Priya Raman, was a restaurant controller before she founded it in 2019.
 
 ### Benefit 3
 **Headline:** A look at how Ledgerline works, on your own numbers
-**Supporting copy:** See how Ledgerline works with your own books. The review itself is free.
+**Supporting copy:** You see Ledgerline's work on one past month of your own restaurant's books. The review itself is free.
 
 ---
 
@@ -98,7 +97,7 @@ Get your free month-end close review
 1. Name - so we know who the review is for
 2. Restaurant - the restaurant whose books Ledgerline reviews
 3. POS system - Toast, Square, Clover or other, so we know what your sales data looks like
-4. Email - where we send your one-page review
+4. Email - so we can reach you
 
 ### Submit Button
 **Button:** Get my free review
@@ -112,16 +111,16 @@ Get your free month-end close review
 **Answer:** Yes. The month-end close review is free. It is separate from Ledgerline's monthly bookkeeping service.
 
 ### Objection 2: Can't software do this for me?
-**Answer:** Maybe. The review is a way to check on your own numbers. Ledgerline reconciles one past month of your books and sends back a one-page list of what was wrong and what it cost.
+**Answer:** Maybe. The review is a free way to check one past month of your own numbers.
 
 ### Objection 3: My last bookkeeper wasn't a restaurant person. Why would you be different?
-**Answer:** Ledgerline works with restaurants only. Priya Raman, who founded it in 2019, was a restaurant controller and ran the numbers for a restaurant group for nine years.
+**Answer:** Restaurants are all Ledgerline does. Priya Raman, who founded it in 2019, was a restaurant controller and ran the numbers for a restaurant group for nine years.
 
 ### Objection 4: I do my own books. Is this for me?
 **Answer:** Yes. The review is for owner-operators of one or two independent restaurants, including owners who still do the books on Sunday nights. It covers one past month.
 
 ### Objection 5: Does it work with my POS?
-**Answer:** Ledgerline works with Toast, Square and Clover POS data. The form asks for your POS system so we know what you use.
+**Answer:** Toast, Square and Clover, yes. The form asks for your POS system so we know what you use.
 
 ---
 
@@ -132,7 +131,7 @@ Get one month of your books checked, free.
 
 ### CTA
 **Button:** Get my free review
-**Click Trigger:** Free. Four fields: name, restaurant, POS system, email.
+**Click Trigger:** Free. One past month, one page back.
 
 ---
 

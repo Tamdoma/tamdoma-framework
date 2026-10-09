@@ -21,7 +21,13 @@ Rehab for running injuries, ankle sprains, hamstring strains, and tennis or golf
 <!-- section: service-intro -->
 ## What Is Sports Injury Rehabilitation?
 
-Sports injury rehabilitation is physical therapy for the injuries that keep you from running, playing or training.
+Sports injury rehabilitation is physical therapy for the injuries that keep you from running, playing or training. We treat:
+
+- Running injuries
+- Tennis elbow
+- Golf elbow
+- Ankle sprains
+- Hamstring strains
 
 We see Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, leads our orthopaedics and sports care. She is a board-certified orthopaedic clinical specialist and has served Summit since 2014.
 
@@ -29,13 +35,13 @@ We see Summit High School athletes and adult recreational runners. Dana Kessler,
 ## What to Expect
 
 **1. Evaluation**
-Your therapist evaluates you first. We tell you what is going on and what it will take.
+Your first visit is an evaluation. We tell you what is going on and what it will take.
 
 **2. Treatment, one-on-one**
-Each visit is a full hour with your therapist. No aides run your exercises and no one is double-booked.
+No aides run your exercises and no one is double-booked.
 
 **3. Return-to-sport testing**
-Before discharge, we test your return to sport. Your therapist is the same one who evaluated you.
+Before discharge, we test your return to sport.
 
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
@@ -44,7 +50,7 @@ Before discharge, we test your return to sport. Your therapist is the same one w
 Running injuries, tennis elbow, golf elbow, ankle sprains and hamstring strains.
 
 **Will I see the same therapist every visit?**
-Yes. You have the same therapist from your evaluation to your discharge, for the full hour.
+Yes. You have the same therapist from your evaluation to your discharge.
 
 **Do you work with young athletes?**
 Yes. We see Summit High School athletes, and adult recreational runners too.

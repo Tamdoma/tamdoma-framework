@@ -1,10 +1,10 @@
 {
   "lane": "pitch",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record",
-  "source_revision": "b1d3fa308a68e3f949b44644f88ce0d6b4111ccc",
-  "recorded_at": "2026-10-09T13:31:31.510Z",
+  "source_revision": "008953085d53debe2384bf161e596edf7c974058",
+  "recorded_at": "2026-10-09T13:57:29.089Z",
   "pin": {
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-5",
     "effort": "medium"
   },
   "parent": {
@@ -17,27 +17,41 @@
       "label": "review",
       "skill": "write-review-copy",
       "handoff_rel": ".spec/workspaces/pitch/orchestrator/handoffs/review-pitch-001.json",
-      "session_id": "9cdc14c9-c13c-4e46-be66-4ac3cc688fad",
-      "wall_ms": 60358,
-      "total_cost_usd": 0.3205548,
+      "session_id": "859aed30-95f2-4898-853d-cbae6cb78d00",
+      "wall_ms": 71703,
+      "total_cost_usd": 0.5327531999999999,
       "model_usage": {
         "claude-sonnet-5-5": {
-          "inputTokens": 18,
-          "outputTokens": 5928,
-          "cacheReadInputTokens": 301404,
-          "cacheCreationInputTokens": 67542,
+          "inputTokens": 4,
+          "outputTokens": 725,
+          "cacheReadInputTokens": 42506,
+          "cacheCreationInputTokens": 21644,
           "webSearchRequests": 0,
-          "costUSD": 0.3205548,
+          "costUSD": 0.10233519999999999,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1263,
+          "thinkingTokens": 54,
           "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 7033,
+          "cacheReadInputTokens": 340680,
+          "cacheCreationInputTokens": 44310,
+          "webSearchRequests": 0,
+          "costUSD": 0.430418,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1191,
+          "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
       "expected_child": {
-        "model": "claude-sonnet-5-5",
+        "model": "claude-opus-5-5",
         "effort": "medium"
       }
     }

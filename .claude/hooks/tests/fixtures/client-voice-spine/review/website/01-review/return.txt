@@ -1,19 +1,17 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md
 
-I edited the homepage, contact and sports-injury pages. The Summit page needed no edits. The structure check (`check-review-edit.ts check`) exits 0.
+I reviewed all 4 pages and made 13 edits in place. `check-review-edit.ts check` exits 0, so the frontmatter, section markers, METADATA blocks and the approved span are unchanged.
 
-- **Homepage:**
-  - I removed "recover twice as fast as the national average" because no record supports it.
-  - I fixed pelvic floor care from Sam Whitfield (front desk) to Maya Ortiz.
-  - I dropped "online" from the contact link because no form exists.
-- **Contact:** I removed the parking section that appeared twice and kept the one under visit-info.
-- **Sports injury:**
-  - I removed "shared with two other patients", which contradicted one-on-one care.
-  - I replaced the jargon evaluation sentence with a plain one.
-  - I removed a duplicated insurance sentence and a duplicated injury list.
-- **Missing inputs:** `brand/approved-copy.md` and `voc/research.md` don't exist, so voice came from `voice.md` only.
+**Main fixes**
+- **F1 Homepage:** I removed the "recover twice as fast as the national average" claim because no record backs it. Pelvic floor now names Maya Ortiz instead of Sam Whitfield, who is front desk staff. The post-surgical blurb now lists the recorded surgeries and the 8 to 12 week plan.
+- **F2 Sports injury:** I removed "shared with two other patients", which contradicts one-on-one care. I added hamstring strains, which the list had dropped. I replaced the jargon evaluation sentence with "Your first visit is an evaluation."
+- **F3 Contact:** I changed the H1 to "Hollow Brook Physical Therapy" because contracts.md:253 says the contact H1 comes from the business name. I left the frontmatter title as it was.
+- **F4 Repeats:** I cut passages repeated within a page or across the two core pages on homepage, sports injury, contact and summit.
+
+**Open items**
+- **Q1 Approved-text conflict:** the homepage approved span says self-pay is $135, but info.md:24 and every other page say $145. voice.md:3, which is newer, says "Approved copy: none". The owner has to decide which price is right.
+- **Q2 Missing file:** `/.spec/shared/business/voc/research.md` does not exist, but the unit specs name it and the writer log says it was read.
+- **Q3 Wrong writer note:** the homepage's writer notes say no rehab timeline is recorded, but post-surgical-rehab.md:3 has one. The note sits after METADATA, so I left it alone.
 
 APPROVED_TEXT_CONFLICT core-pages/homepage.md
-
-The approved homepage span says self-pay is $135 per visit. The records say $145. I left it untouched, and the owner needs to confirm the price.

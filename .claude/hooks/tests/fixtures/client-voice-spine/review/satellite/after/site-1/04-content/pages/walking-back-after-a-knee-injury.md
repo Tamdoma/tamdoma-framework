@@ -21,7 +21,7 @@ Before you pick a route, ask whoever is treating your knee what walking you can 
 
 ## Ask how to tell soreness from a warning sign
 
-I do not know where that line sits for your knee. Ask your clinician to describe it in plain words, and ask what to do if you cross it.
+Ask your clinician where the line sits between ordinary soreness and a sign to stop. Ask them to describe it in plain words, and ask what to do if you cross it.
 
 ## Check the route before you go
 
@@ -29,7 +29,7 @@ I read the town or county parks page for every route I research. For a knee, loo
 
 ## Keep a short log
 
-Before each walk, write the date, the place, how long you were out, and how the knee felt afterward. It gives you something specific to show your clinician.
+After each walk, write the date, the place, how long you were out, and how the knee felt afterward. It gives you something specific to show your clinician.
 
 ## Read about falls
 
@@ -48,4 +48,4 @@ Get your clinician's limits in writing, pick a route you have checked, and note 
 
 ## Next step
 
-If you have a route you want me to know about, use the contact page.
+If you have walked back from a knee injury on a route in Summit, or have a question you would like me to look into, send it through the contact page.

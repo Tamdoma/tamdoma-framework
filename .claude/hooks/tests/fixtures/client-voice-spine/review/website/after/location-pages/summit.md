@@ -30,7 +30,7 @@ Hollow Brook Physical Therapy is at 41 Maple Street in Summit. Every visit is on
 - Saturday: 8:00 am to 12:00 pm
 
 ### Getting here
-We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.
+The entrance is on Maple Street.
 
 ### Phone and email
 [(908) 555-0142](tel:+19085550142) or [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)

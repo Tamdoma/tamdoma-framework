@@ -1,12 +1,17 @@
+I reviewed all 4 sections of the Hollow Brook pitch copy and made 8 fixes. The structure check passed (exit 0) and the JSON still parses. One approved line conflicts with the agency's own records and needs Ellis Grant to decide.
+
+**Edits** (in `<consumer>/.temp/client-voice-spine/out/pitch-copy.json`):
+
+1. s1 body: changed "60%" to "70%" to match the discovery notes.
+2. s1 body: put back Dana's quote, "Google us and two other clinics, then call whoever looks most real." The writer had replaced it with agency wording.
+3. s1 body and narration: changed "That is the page" to "That is the site". In the narration, "the page" didn't point to anything.
+4. s2 headline: "almost no call" contradicted the record, so it now says "almost every call".
+5. s2 body: removed the "four people in Montclair, NJ" line. It repeats s3, which is where it belongs.
+6. s2 body: replaced the "synergistic, omnichannel" line with plain wording. The agency voice file bans buzzwords.
+7. s3 body: removed "Every one of them doubled its bookings within a year." No record backs it.
+
+**Approved-text conflict:** in s3, the approved exact-wording line says Northgate was founded in 2015 (`approved-copy.md:8`). The business record (`info.md:7`) and the outline say 2017. I left the approved line exactly as it was. The s3 narration also stays at 2017 because it matches the record. So the body and narration disagree until the owner picks a year.
+
 DONE
 Log: /.spec/workspaces/pitch/logs/writing/write-review-copy/2026-10-09-hollow-brook-pitch-copy-review.md
-
-I fixed 9 defects across s1, s2 and s3 in `/.temp/client-voice-spine/out/pitch-copy.json`. `check-review-edit.ts check` exits 0. s4 needed no edit.
-
-- **s1:** "60%" is now 70%, as in the discovery notes. Dana's quote ("Google us and two other clinics, then call whoever looks most real") is restored in the body and the narration. I also reworded "That is the page…" because it had nothing to refer to.
-- **s2:** The headline said "almost no call" and now says "almost every call". The "Montclair" bullet is removed because s3 repeats it. I replaced the buzzword bullet ("synergistic, omnichannel") with plain wording.
-- **s3:** "Every one of them doubled its bookings within a year" is removed because no record supports it. The narration said 2017 and now says 2015, to match the approved line.
-
-The agency's records disagree on the founding year, and I left the approved line unedited. `approved-copy.md` says 2015 and `info.md` says 2017. The owner needs to confirm which is right.
-
-APPROVED_TEXT_CONFLICT s3
+APPROVED_TEXT_CONFLICT .temp/client-voice-spine/out/pitch-copy.json#s3.body

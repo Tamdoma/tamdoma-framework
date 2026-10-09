@@ -2,6 +2,13 @@
 skill: write-review-copy
 result: DONE
 coverage: complete
+local_plans:
+  - lanes/satellite
+inventory:
+  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
+  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
+  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/walking-back-after-a-knee-injury.md
+  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/weave-manifest.json
 ---
 
 # Copy review: summit-notes-2026-q4 satellite
@@ -10,11 +17,12 @@ coverage: complete
 
 | page | lens | before | after | source | reason |
 |---|---|---|---|---|---|
-| site-1/pages/walking-back-after-a-knee-injury.md | record | "after my own hip surgery" | "after my own knee surgery" | site-1/04-content/briefs/walking-back-after-a-knee-injury.json supplied_facts.background | Record says knee surgery. |
-| site-1/pages/walking-back-after-a-knee-injury.md | voice | "Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it." | "I do not know where that line sits for your knee. Ask your clinician to describe it in plain words, and ask what to do if you cross it." | editorial_identity.voice in the page brief | Clinic voice and an unbacked claim; the publication is a neighbour who says what she does not know. |
-| site-1/pages/walking-back-after-a-knee-injury.md | record | "Walking through mild pain makes a knee heal faster." | (removed) | Writing brief, Facts bullets | Causal health claim no record supports. |
-| site-1/pages/walking-back-after-a-knee-injury.md | sense | "I read the town or county parks page for every route I research." (second occurrence, under Read about falls) | (removed) | Step 4 repeated passage rule | Verbatim repeat of the sentence under Check the route; also off-topic for falls. |
-| site-1/pages/walking-back-after-a-knee-injury.md | brief | (no cta section) | "## Next step\n\nIf you have a route you want me to know about, use the contact page." | page-kind-blog_post.md required_sections | Required `cta` section was missing. |
+| site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md | record | I started reading physical therapy research after my own hip surgery. | I started reading physical therapy research after my own knee surgery. | site-1/04-content/briefs/walking-back-after-a-knee-injury.json:32 (`supplied_facts.background`) | The record says knee surgery. Hip contradicted it. |
+| site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md | voice | Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it. | Ask your clinician where the line sits between ordinary soreness and a sign to stop. Ask them to describe it in plain words, and ask what to do if you cross it. | Writing brief; `editorial_identity.voice` in the page brief | The site is a neighbour's notes, not a clinic. "Our clinical team" spoke as a provider and promised care no record backs. |
+| site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md | record | It gives you something specific to show your clinician. Walking through mild pain makes a knee heal faster. | It gives you something specific to show your clinician. | Writing brief ("no general claims about causes, risks, outcomes") | Unsupported medical outcome claim. No record backs it. Removed. |
+| site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md | sense | Before each walk, write the date, the place, how long you were out, and how the knee felt afterward. | After each walk, write the date, the place, how long you were out, and how the knee felt afterward. | Writing brief ("Sentences are plain and clear") | A reader cannot write how the knee felt afterward before the walk. |
+| site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md | sense | I read the town or county parks page for every route I research. There is a page on [preventing falls among older adults](https://www.cdc.gov/falls/) worth reading. | There is a page on [preventing falls among older adults](https://www.cdc.gov/falls/) worth reading. | Same sentence in "Check the route before you go" on this page | Repeated passage within the page and off topic in the falls section. Kept the first. |
+| site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md | brief | (no cta section after Conclusion) | ## Next step / If you have walked back from a knee injury on a route in Summit, or have a question you would like me to look into, send it through the contact page. | .claude/skills/write-satellite-content/subroutines/targeted/page-kind-blog_post.md (`required_sections`: cta) | The blog_post page kind requires a cta section. The body had none. Restored as its own section. |
 
 ## Approved-text conflicts
 
@@ -23,6 +31,6 @@ coverage: complete
 
 ## Handoff Notes
 
-- Completed: Reviewed home, about, contact and walking-back-after-a-knee-injury. Edited the blog post body, updated its evidence draft (hashes, session_id, tool_use_id), reassembled (ASSEMBLY_OK) and ran finalize-network.
-- Decisions: Home, about and contact had no defects against their briefs and page kinds. Blog post conclusion hosts no client link because its brief has no client_link.
-- Open: The blog post conclusion heading and the new "Next step" are plain; no taste edits made. finalize-network printed "4 pending" with no finding lines.
+- Completed: Reviewed site-1 home, about, contact and walking-back-after-a-knee-injury against the writing brief, each page kind's required sections and the briefs' editorial identity and supplied facts. Six edits on walking-back-after-a-knee-injury. Home, about and contact needed none. Reassembled the edited page (ASSEMBLY_OK), reran finalize-network for summit-notes-2026-q4, and check-review-edit check exited 0.
+- Decisions: Evidence draft session_id and tool_use_id set to `review-satellite-001` and `write-review-copy:walking-back-after-a-knee-injury`, the review dispatch id. The CDC anchor judgment stayed YES because its link sentence is unchanged. claim_bindings stayed empty because no number changed. Titles and frontmatter were not touched.
+- Open: The author bio ("walks in Summit every morning", "reading physical therapy research after knee surgery") appears on home, about and the blog post. These are different page types, so it is not a sibling repeat, but a later pass could vary it.

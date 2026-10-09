@@ -13,7 +13,7 @@ route: "/"
 
 The same therapist, the whole hour.
 
-One-on-one physical therapy in Summit, NJ. You work with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+One-on-one physical therapy in Summit, NJ.
 
 [Book a visit](/contact/)
 
@@ -36,7 +36,7 @@ Dana Kessler, PT, DPT, OCS, is a board-certified orthopaedic clinical specialist
 ## What We Treat
 
 ### Post-surgical rehabilitation
-Rehab after surgery, with a therapist who stays with you the whole way.
+Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. A typical plan is 2 visits a week for 8 to 12 weeks.
 
 ### [Sports injury rehabilitation](/services/sports-injury/)
 Running injuries, ankle sprains, hamstring strains, and tennis or golf elbow. We test your return to sport before discharge.
@@ -67,7 +67,7 @@ P.L., Berkeley Heights
 <!-- section: cta -->
 ## Ready to Book?
 
-Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/).
+Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/) online.
 
 <!-- METADATA -->
 

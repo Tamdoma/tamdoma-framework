@@ -1,7 +1,21 @@
 diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index d7803f018..06ce7a79b 100644
+index d7803f018..fac7a3b78 100644
 --- 1/before/core-pages/contact.md
 +++ 2/after/core-pages/contact.md
+@@ -9,11 +9,11 @@ route: "/contact/"
+ ---
+ 
+ <!-- section: hero -->
+-# Contact Hollow Brook Physical Therapy
++# Hollow Brook Physical Therapy
+ 
+ Call or email to book your visit.
+ 
+-Tell us what hurts and what you want to get back to. You will see the same licensed physical therapist for the full hour.
++Tell us what hurts and what you want to get back to.
+ 
+ [Call (908) 555-0142](tel:+19085550142)
+ 
 @@ -26,9 +26,6 @@ Tell us what hurts and what you want to get back to. You will see the same licen
  ### Email
  [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
@@ -13,7 +27,7 @@ index d7803f018..06ce7a79b 100644
  We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
  
 diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index 228867986..6c2821a49 100644
+index 228867986..9cde2d4d6 100644
 --- 1/before/core-pages/homepage.md
 +++ 2/after/core-pages/homepage.md
 @@ -13,7 +13,7 @@ route: "/"
@@ -21,11 +35,18 @@ index 228867986..6c2821a49 100644
  The same therapist, the whole hour.
  
 -One-on-one physical therapy in Summit, NJ. Our patients recover twice as fast as the national average. You work with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-+One-on-one physical therapy in Summit, NJ. You work with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
++One-on-one physical therapy in Summit, NJ.
  
  [Book a visit](/contact/)
  
-@@ -42,7 +42,7 @@ Rehab after surgery, with a therapist who stays with you the whole way.
+@@ -36,13 +36,13 @@ Dana Kessler, PT, DPT, OCS, is a board-certified orthopaedic clinical specialist
+ ## What We Treat
+ 
+ ### Post-surgical rehabilitation
+-Rehab after surgery, with a therapist who stays with you the whole way.
++Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. A typical plan is 2 visits a week for 8 to 12 weeks.
+ 
+ ### [Sports injury rehabilitation](/services/sports-injury/)
  Running injuries, ankle sprains, hamstring strains, and tennis or golf elbow. We test your return to sport before discharge.
  
  ### Pelvic floor therapy
@@ -34,20 +55,24 @@ index 228867986..6c2821a49 100644
  
  ### Vestibular and balance therapy
  Care for dizziness and balance problems, also with Maya Ortiz, PT, DPT.
-@@ -67,7 +67,7 @@ P.L., Berkeley Heights
- <!-- section: cta -->
- ## Ready to Book?
+diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
+index 2e4a1f193..ce0d59f89 100644
+--- 1/before/location-pages/summit.md
++++ 2/after/location-pages/summit.md
+@@ -30,7 +30,7 @@ Hollow Brook Physical Therapy is at 41 Maple Street in Summit. Every visit is on
+ - Saturday: 8:00 am to 12:00 pm
  
--Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/) online.
-+Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/).
+ ### Getting here
+-We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.
++The entrance is on Maple Street.
  
- <!-- METADATA -->
- 
+ ### Phone and email
+ [(908) 555-0142](tel:+19085550142) or [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 8204ecdd2..4d54677a5 100644
+index 8204ecdd2..264925575 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
-@@ -14,19 +14,14 @@ target_location: "Summit, NJ"
+@@ -14,7 +14,7 @@ target_location: "Summit, NJ"
  
  Getting back to your sport is the point.
  
@@ -56,34 +81,39 @@ index 8204ecdd2..4d54677a5 100644
  
  [Book a visit](/contact/)
  
- <!-- section: service-intro -->
- ## What Is Sports Injury Rehabilitation?
- 
--Sports injury rehabilitation is physical therapy for the injuries that keep you from running, playing or training. We treat:
--
--- Running injuries
--- Tennis elbow
--- Golf elbow
--- Ankle sprains
-+Sports injury rehabilitation is physical therapy for the injuries that keep you from running, playing or training.
+@@ -27,6 +27,7 @@ Sports injury rehabilitation is physical therapy for the injuries that keep you
+ - Tennis elbow
+ - Golf elbow
+ - Ankle sprains
++- Hamstring strains
  
  We see Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, leads our orthopaedics and sports care. She is a board-certified orthopaedic clinical specialist and has served Summit since 2014.
  
-@@ -34,7 +29,7 @@ We see Summit High School athletes and adult recreational runners. Dana Kessler,
+@@ -34,15 +35,13 @@ We see Summit High School athletes and adult recreational runners. Dana Kessler,
  ## What to Expect
  
  **1. Evaluation**
 -A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. We tell you what is going on and what it will take.
-+Your therapist evaluates you first. We tell you what is going on and what it will take.
++Your first visit is an evaluation. We tell you what is going on and what it will take.
  
  **2. Treatment, one-on-one**
- Each visit is a full hour with your therapist. No aides run your exercises and no one is double-booked.
-@@ -42,8 +37,6 @@ Each visit is a full hour with your therapist. No aides run your exercises and n
- **3. Return-to-sport testing**
- Before discharge, we test your return to sport. Your therapist is the same one who evaluated you.
+-Each visit is a full hour with your therapist. No aides run your exercises and no one is double-booked.
++No aides run your exercises and no one is double-booked.
  
--Most commercial plans are accepted. Self-pay is $145 per visit.
+ **3. Return-to-sport testing**
+-Before discharge, we test your return to sport. Your therapist is the same one who evaluated you.
 -
+-Most commercial plans are accepted. Self-pay is $145 per visit.
++Before discharge, we test your return to sport.
+ 
  <!-- section: faq -->
  ## Common Questions About Sports Injury Rehabilitation
+@@ -51,7 +50,7 @@ Most commercial plans are accepted. Self-pay is $145 per visit.
+ Running injuries, tennis elbow, golf elbow, ankle sprains and hamstring strains.
  
+ **Will I see the same therapist every visit?**
+-Yes. You have the same therapist from your evaluation to your discharge, for the full hour.
++Yes. You have the same therapist from your evaluation to your discharge.
+ 
+ **Do you work with young athletes?**
+ Yes. We see Summit High School athletes, and adult recreational runners too.

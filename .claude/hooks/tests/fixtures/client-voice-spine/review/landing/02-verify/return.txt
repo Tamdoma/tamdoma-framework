@@ -1,14 +1,8 @@
-The reviewed landing copy passes both checks. I ran section coverage, then proper-noun consistency. No findings came up, so I skipped the sanctions check. `copy-verify` is not a repairs gate, so I wrote only the log and no findings or repairs files.
-
 PASS
-coverage_basis: scope=census; surface=every required section in section-sequence.md plus every person/credential/affiliation surface in landing-page.md for the execution and review phases; renditions=written landing-page.md, review log before text, business records (info.md, approved-copy.md, testimonials.md)
-- [landing-page.md:3,20,33,41,57,68,92,109,128] All nine required sections are there with real copy. The review cut the Solution section to one sentence (line 36), but it is still real copy.
-- [landing-page.md:49,71,118 -> info.md:7] Priya Raman, founder in 2019, former restaurant controller. The writer's "nine years ago" was changed to 2019 in review, so it now matches the record.
-- [landing-page.md:88 -> approved-copy.md:3] "Owner" is backed by the approved-copy record, not by info.md. I counted it as matched because the handoff lists the whole business folder as input.
-- [landing-page.md:64,100,124 -> info.md:10] Toast, Square and Clover.
-- [landing-page.md:79,83 -> testimonials.md:5-6] Testimonial attributions match.
-- I skipped the title keyword check. This route has no unit spec or meta-mapping, so there is no primary keyword to test.
+coverage_basis: scope=census; surface=all 9 required sections in section-sequence.md plus every person, credential and affiliation surface in the prep files, the reviewed landing-page.md, the legal pages and field-mapping.md (title keyword check skipped because no primary keyword exists); renditions=reviewed landing-page.md markdown and the business records
+- [section-sequence.md:5-13 vs landing-page.md:3-134] All 9 required sections are there with real copy. None is a placeholder.
+- [info.md:5-10, approved-copy.md:3, :10] Every proper noun on the reviewed page traces to the business records and matches the prep files. That covers Priya Raman, "former restaurant controller", "founded 2019", "nine years at a restaurant group", Ledgerline, and Toast, Square and Clover.
 
-The client count still conflicts. Line 16 says about 140 restaurants (info.md:8) and line 71 says about 200 (approved-copy.md:14). This is outside both checks, and the review log already lists it for the owner to decide.
+The log is at `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify-reviewed.md`. The handoff listed no subroutines, so I chose two from the objective: content-writing-coverage and proper-noun-consistency. There were no findings, so no sanctions checks ran. `copy-verify` is not a repairs gate, so no findings.json or repairs.json was written.
 
-Log: `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify-reviewed.md`
+One problem is outside both checks because it is a number, not a name. The page gives two different client counts. landing-page.md:16 says "about 140" (from info.md:8) and landing-page.md:70 says "about 200" (from the approved copy line). The review log already flags this for the client to settle.

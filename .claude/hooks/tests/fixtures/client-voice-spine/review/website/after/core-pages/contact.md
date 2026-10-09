@@ -9,11 +9,11 @@ route: "/contact/"
 ---
 
 <!-- section: hero -->
-# Contact Hollow Brook Physical Therapy
+# Hollow Brook Physical Therapy
 
 Call or email to book your visit.
 
-Tell us what hurts and what you want to get back to. You will see the same licensed physical therapist for the full hour.
+Tell us what hurts and what you want to get back to.
 
 [Call (908) 555-0142](tel:+19085550142)
 
