@@ -1,0 +1,9 @@
+{
+  "expect": "review-not-dispatched",
+  "note": "content-review events belong to a session that did not run write-review-copy",
+  "mutate": {
+    "kind": "receipt-set",
+    "dot": "sessions.5.dispatches.0.skill",
+    "value": "meta-batch-slot-1"
+  }
+}

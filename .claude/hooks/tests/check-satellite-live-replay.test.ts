@@ -201,7 +201,7 @@ function buildEvidence(): Evidence {
   const reviewHandoff = path.join(networkRoot, '08-review', 'handoffs', 'review-r1-b1.json');
   writeJson(reviewHandoff, { skill: 'test-rendered-satellite-batch', work: { items: SITES.map((s) => ({ unit_id: s.id })) } });
 
-  // sessions: research + 2 content slots + repair + review; transcripts per dispatch
+  // sessions: research + 2 content slots + repair + review + content review; transcripts per dispatch
   const transcripts: string[] = [];
   const dispatch = (sessionId: string, agentId: string, skill: string, handoffPath: string, toolUseId: string) => {
     const t = path.join(dir, 'transcripts', toolUseId + '.jsonl');
@@ -225,6 +225,7 @@ function buildEvidence(): Evidence {
     { argv, cwd: consumer, session_id: 'sess-cw-2', dispatches: [dispatch('sess-cw-2', 'a-cw-2', 'meta-batch-slot-2', contentHandoffs[1], 'tu-cw-2')] },
     { argv, cwd: consumer, session_id: 'sess-repair', dispatches: [dispatch('sess-repair', 'a-repair', 'meta-batch-slot-1', repairHandoff, 'tu-cw-repair')] },
     { argv, cwd: consumer, session_id: 'sess-review', dispatches: [dispatch('sess-review', 'a-review', 'meta-batch-slot-1', reviewHandoff, 'tu-rv-1')] },
+    { argv, cwd: consumer, session_id: 'sess-content-review', dispatches: [dispatch('sess-content-review', 'a-content-review', 'write-review-copy', path.join(controlRoot, 'h-content-review.json'), 'tu-content-review-1')] },
   ];
 
   // phase events: completed sequence equals the 12-phase executed prefix;
