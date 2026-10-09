@@ -485,8 +485,13 @@ const REWRITE_IMAGE_BASENAME = /^\/images\//;
 const rewriteDataFiles = (
   projectPath: string,
   map: SiteMediaMap,
+  offerSlug?: string,
 ): { file: string; from: string; to: string }[] => {
-  const dataDir = path.join(projectPath, 'src', 'data');
+  // Offer-scoped publishes only rewrite the offer's own data root; shared
+  // src/data stays read-only like every other offer lane.
+  const dataDir = offerSlug !== undefined
+    ? path.join(projectPath, 'src', 'offers', offerSlug, 'data')
+    : path.join(projectPath, 'src', 'data');
   const rewritten: { file: string; from: string; to: string }[] = [];
   const identityToUrl = new Map<string, string>();
   for (const [identity, entry] of Object.entries(map.entries)) identityToUrl.set(identity, entry.url);
@@ -575,7 +580,7 @@ export function publishMedia(input: PublisherInput): PublishResult {
 
   fs.mkdirSync(path.dirname(mapFile), { recursive: true });
   fs.writeFileSync(mapFile, serializeMap(plan.map), 'utf8');
-  const rewritten = rewriteDataFiles(projectPath, plan.map);
+  const rewritten = rewriteDataFiles(projectPath, plan.map, input.offerSlug);
   return { copied: copied.sort(), removed: removed.sort(), map_path: mapFile, rewritten, warnings: plan.warnings };
 }
 

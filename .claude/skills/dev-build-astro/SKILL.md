@@ -281,6 +281,7 @@ routes:
     - phases/tailwind-setup
     - phases/font-setup
     - phases/content-collections
+    - phases/site-media-map
     - prep/offer-reservation
     - prep/shared-data-prepass
     - prep/compute-content-batch-assignments
