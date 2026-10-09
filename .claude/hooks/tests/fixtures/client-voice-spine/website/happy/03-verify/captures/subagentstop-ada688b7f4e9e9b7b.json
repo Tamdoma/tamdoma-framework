@@ -1,0 +1,18 @@
+{
+  "session_id": "20328c17-7ff5-4619-ab40-fe330c3b6dcf",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief-u5--temp-client-voice-website-writing-brief-happy-sonnet-5-5-high-consumer/20328c17-7ff5-4619-ab40-fe330c3b6dcf.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9a03e4af-e30b-4e9d-9911-6121f3d9283e",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ada688b7f4e9e9b7b",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief-u5--temp-client-voice-website-writing-brief-happy-sonnet-5-5-high-consumer/20328c17-7ff5-4619-ab40-fe330c3b6dcf/subagents/agent-ada688b7f4e9e9b7b.jsonl",
+  "last_assistant_message": "PASS\ncoverage_basis: scope=census; surface=every required wireframe section on all 4 batch pages, every person/credential/affiliation surface on all 4 pages against /.spec/shared/business/, title keyword check skipped for all 4 routes (no primary keyword source); renditions=written markdown deliverables, unit specs, evidence records\n- [core-pages/homepage.md:11-52] All 5 HOME sections are present with real copy.\n- [service-pages/sports-injury.md:12-51] All 5 SERVICE sections are present with real copy. what-to-expect has 4 ordered steps and faq has 3 questions.\n- [location-pages/summit.md:12-51] All 4 LOCATION sections are present with real copy.\n- [core-pages/contact.md:11-46] All 3 CONTACT sections are present with real copy.\n- [team/overview.md:3,5] Dana Kessler, PT, DPT, OCS (sports-injury.md:26) and Sam Whitfield (homepage.md:52, sports-injury.md:46, contact.md:29) match the records, credentials included.\n- [customers/testimonials.md:10-11] The quotes and the R.M. and J.T. attributions on homepage.md:41-47 are word for word. \"Dana\" is a recorded alias.\n- [services/sports-injury.md:3] \"Summit High School athletes\" (sports-injury.md:24) is on record.\n- The title keyword check was skipped for all 4 routes. No unit spec has `inputs.seo.keywords.primary`, and there is no `deliverables/testing/seo-planning/*/meta-mapping.md`.\n\nNotes on judgment calls:\n1. The previous phase is write-content prep, not a design phase, so it has no page text to compare names against. The \"one phase silent\" pass rule applies. Maya Ortiz is listed in the unit specs' team lists but appears on no page. I did not count that as a mismatch because those lists are writer input, not page text.\n2. The automatic name extractor in `proper-noun-core.ts` found nothing on these pages because it does not know the PT, DPT or OCS credentials. I checked every name by hand.\n3. The meta mapping at `/.temp/website-inputs/meta-mapping.md` sits outside the fallback path the check allows. If it had been used, some titles would likely fail the exact-match test, for example \"Physical Therapy in Summit, NJ\" does not contain \"physical therapy summit nj\".\n\nOutputs (paths relative to the consumer root `<consumer>/`):\n- Log: `.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify.md`\n- `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/findings.json` (verdict pass)\n- `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` (`repairs: []`, emit exit 0)",
+  "background_tasks": [],
+  "session_crons": []
+}

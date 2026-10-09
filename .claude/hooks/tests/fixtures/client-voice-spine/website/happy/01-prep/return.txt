@@ -1,0 +1,15 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-happy-prep.md
+
+Prep ran in full for 4 units in 1 batch: homepage, sports-injury, summit and contact. `batch-lane.ts fit` passed (`batch=1 pages=3 size=69229`, exit 0). I then published the candidate as `_batch-assignments.yaml`. No pages were written, since this was the prep route only.
+
+- **Voice:** there is no `approved-copy.md`, so every spec's voice source is `/.spec/shared/business/brand/voice.md`.
+- **Pre-existing candidate:** `_batch-assignments.candidate.yaml` was an empty stub (`batches: []`) before prep. I overwrote it.
+- **Gap, contact page:** the records say nothing about what happens after a call or email. The spec note limits that line to Sam Whitfield running the front desk and insurance.
+- **Gap, sports-injury page:** the records give no visit count, plan length or evaluation steps. The spec note tells the writer to state none.
+- **Extra spec fields:** I added fields beyond the contract so writers don't need business-folder reads. They are phone, email, parking, transit, service details, testimonials and the wireframe section contracts, and the log lists each one.
+- **Homepage sections:** the homepage spec lists the HOME wireframe sections instead of `null`.
+- **Internal links:** the IA has no internal-links map, so I derived the links from the page inventory.
+- **Service pages:** only Sports Injury Rehabilitation has a page, so the other three services appear as unlinked names.
+
+Files are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` (4 unit specs, `internal-links.yaml`, `_batch-assignments.yaml`). The manifest is at `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
