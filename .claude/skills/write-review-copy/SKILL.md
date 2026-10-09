@@ -126,7 +126,7 @@ A batch is sibling pages of one `page_type`, up to 8 pages. A type with more tha
 
 ### Step 5: Write the log
 
-Write `outputs.log_path` with frontmatter facts per `/.claude/skills/_shared/log-facts-contract.md` and the sections in Output.
+Write `outputs.log_path` with frontmatter facts per `/.claude/skills/_shared/log-facts-contract.md` and the sections in Output. An `## Edits` row's `before` and `after` quote the passage text, never a description of the change.
 
 ### Step 6: Check the structure
 
