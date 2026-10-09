@@ -173,7 +173,6 @@ if (collectCase('docs: related-page-routes documented', () =>
 
 for (const code of [
   'CANONICAL_FRAMING_LITERAL',
-  'CTA_TERMINAL_MISSING',
   'GEO_SURFACE_MULTIPLE',
   'ORPHAN_SECTION',
 ]) {

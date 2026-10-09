@@ -278,8 +278,9 @@ The validator does not mutate composition files. It only inspects the compositio
 
 Run this gate on every composition file, custom and template:
 
-1. **CTA-terminal:** The highest-`order` content-area section must be a non-conditional CTA — declared role `cta` via `shape` or a `content_atoms[]` entry with `role: "cta"`. Otherwise -> `HALT: CTA_TERMINAL_MISSING: [page]`.
-2. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`. Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
+1. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`. Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
+
+Action position and presence follow the approved evidence — the composer never invents a closing CTA (see kit/contracts.md Candidate Binding, action-function rule).
 
 ### Gate 11: Orphan Section Coverage
 
@@ -309,6 +310,23 @@ Rules:
 3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `unbound-unit`, `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, or when a ref (or ref-list element) points at a source outside `binding.sources`. `props-unavailable` fires when the component map names an `astroComponent` that is missing, unparseable, or declares an `interface Props` yielding no props — a declared Props contract never silently disables. Findings route to `design-create-compositions`.
 
 Any finding -> **HALT** listing every finding line. Findings are never HALT-skipped silently.
+
+### Gate 13: Action Function
+
+Run the same binding CLI with the action-function flags over every composition file and every member page:
+
+```
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages> [--phone V] [--email V] [--forms-config P] [--intake-root R]
+```
+
+Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target` (blank or placeholder link/form-action target), `contact-mismatch` (phone/email props and `tel:`/`mailto:` hrefs disagreeing with the business source), `action-missing` (a `cta`-role section showing no action prop, target suffixed `condition-resolved` when a conditional section's sources are present), `form-provenance` (a wired form action matching zero or 2+ `forms.yaml` entries, or an entry whose `source_ref` does not resolve under `--intake-root`), and fragment `unresolved-ref` (a `#frag` or `/route/#frag` target whose anchor is missing on a known page).
+
+- `--phone`/`--email` carry the business-source contact values the agent reads from the business profile lane (`/.spec/shared/business/` per `_shared/business-data-discovery.md`, e.g. `business/info.md` `phone`/`email` fields). Absent flags skip contact checks.
+- `--forms-config` points at `forms.yaml` (the forms provenance ledger per `_shared/schemas/forms-config.md`) and requires `--intake-root`, the root `source_ref` entries resolve under. Without `--forms-config` a wired form prints `UNVERIFIED <page> <consumerId> delivery-unverified <action>` — a record, not a finding; delivery unproven is never an unwired form.
+- No provider call is made in this gate; the form-integration structure, provenance, consented-delivery and browser stages apply at their own boundaries.
+- Conditional actions are checked where their condition applies: a conditional section absent on a page is skipped (Gate 12 rule 2); a required action missing after its condition resolves fails.
+
+Any finding -> **HALT** listing every finding line. `UNVERIFIED` lines never halt.
 
 ## Output
 
@@ -361,7 +379,6 @@ Validation report written to `_composition-notes.md` at the output path:
 
 ## Composition Structure
 - Compositions checked: N
-- All compositions end on a non-conditional CTA: YES/NO
 - All pages declare at most one geo surface: YES/NO
 - Violations: [list if any]
 
@@ -374,6 +391,12 @@ Validation report written to `_composition-notes.md` at the output path:
 - Pages checked: N (every `pages[]` member and every custom page)
 - All candidate bindings pass: YES/NO
 - Findings: [one line each — page, consumerId, rule, target, producer]
+
+## Action Function
+- Pages checked: N (same pages as Gate 12)
+- All action checks pass: YES/NO
+- Findings: [one line each — page, consumerId, rule, target, producer]
+- Delivery unverified: [UNVERIFIED lines, or none]
 
 ## Consistency Warnings
 - [list of non-blocking warnings]
@@ -392,8 +415,9 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Canonical Source Coherence validated for all `dataSource` sections
 - [ ] Canonical Section Coherence validated for local-business canonical sections
 - [ ] `propsSource` bindings validated and resolved against `canonical_section_props`
-- [ ] Composition Structure validated (CTA-terminal and one geo surface per page)
+- [ ] Composition Structure validated (one geo surface per page)
 - [ ] Orphan Section Coverage validated against written section markers
 - [ ] Candidate Bindings check ran over every composition file and every member page, all findings halted
+- [ ] Action Function check ran with the flagged CLI over every composition file and every member page; findings halted, delivery-unverified lines recorded
 - [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
 - [ ] Validation report written to `_composition-notes.md`
