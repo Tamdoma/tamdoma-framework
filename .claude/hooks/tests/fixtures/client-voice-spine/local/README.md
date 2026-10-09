@@ -21,19 +21,31 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 
 `snapshots/` holds the business folder and research log after S1, S2 and S3, the unit specs after S4 and before and after S7, the pages after S5, and `hashes.json` (sha256 of both business files after each research run and before S2 and S3). `review/` holds `plants.json` (the exact planted sentences, the shifted entry id and the record values), `before/`, `after/`, `before.json`, `diff.txt`, `log.md` and `check.json`.
 
+## SAB variant
+
+`capture-local.ts --case sab` records the SAB case into `sab-recording/`. The business is `../website/business/` without `locations/`, with `sab-inputs/business/business/info.md` copied over it. That file says the business is a home-visit SAB and lists its service areas, Union County and Morris County. `sab-inputs/` also holds a three-page SAB IA (the sports-injury service page and one SERVICE-AREA page per county), its meta mapping and the SERVICE and SERVICE-AREA wireframes. Both pages have an area section.
+
+| Step | Session | Proves |
+|---|---|---|
+| S1 | `write-research-voc` route `local` | Facts are built for each service area, with `location: null`. |
+| S2 | `write-content` prep create on the SAB IA | Each SERVICE-AREA page requests only its own county and gets that county's facts. The service page requests both counties. No entry is assigned twice. |
+
+`sab-recording/` has the same layout as `recording/`, with `snapshots/s1/` (business folder and research log) and `snapshots/s2/unit-specs/`.
+
 ## Recapture
 
-A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `.temp/client-voice/local-area-facts/local-<pin>`, where `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
+A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `.temp/client-voice/local-area-facts/<case>-<pin>`, where `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
 
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case sab
 ```
 
 Sessions run one at a time and are never retried. A failed session fails the run, and the completed sessions are kept under `.temp/client-voice/local-area-facts-failures/`. Cleanup deletes `.temp/client-voice/local-area-facts/` and its `~/.claude.json` trust entries on success and on failure, then runs the absence check. After a run, check `blepsis list_tabs` for browser tabs the research child left open.
 
 ## Restart boundaries
 
-`--from S<n>` (n from 1 to 7) resumes at step n on the intact consumer and its `run-state.json`, both under `.temp/client-voice/local-area-facts/local-<pin>/`. Sessions, scripts and hashes from step n onward are dropped and run again. The run state is saved after each completed step, so a step that stopped partway reruns whole. Cleanup deletes the consumer when a run ends, so `--from` works only after a run that was interrupted before cleanup ran.
+`--from S<n>` (n from 1 to 7, or 1 to 2 for `sab`) resumes at step n on the intact consumer and its `run-state.json`, both under `.temp/client-voice/local-area-facts/<case>-<pin>/`. Sessions, scripts and hashes from step n onward are dropped and run again. The run state is saved after each completed step, so a step that stopped partway reruns whole. Cleanup deletes the consumer when a run ends, so `--from` works only after a run that was interrupted before cleanup ran.
 
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local --from S4

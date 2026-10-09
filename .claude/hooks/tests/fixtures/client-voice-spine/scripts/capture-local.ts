@@ -17,6 +17,12 @@
  *   S6    two plants on the written pages, then write-review-copy route website
  *   S7    write-content prep rewrite of sports-injury
  *
+ * Case sab records the SAB variant into local/sab-recording/:
+ *
+ *   seed  website/business/ without locations/, with local/sab-inputs/business/ over it
+ *   S1    write-research-voc route local (facts build on the service_areas counties)
+ *   S2    write-content prep create on the SAB IA with local/sab-inputs/
+ *
  * Usage: see USAGE below. The worktree must be clean and committed for a fresh
  * run: the consumer archives HEAD. Cleanup deletes .temp/client-voice/local-area-facts/
  * and its ~/.claude.json trust entries on success and on failure.
@@ -76,6 +82,8 @@ const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice
 const WEBSITE: string = path.join(SPINE, 'website');
 const LOCAL: string = path.join(SPINE, 'local');
 const RECORDING: string = path.join(LOCAL, 'recording');
+const SAB_INPUTS: string = path.join(LOCAL, 'sab-inputs');
+const SAB_RECORDING: string = path.join(LOCAL, 'sab-recording');
 const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'local-area-facts');
 const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'local-area-facts-failures');
 
@@ -88,6 +96,7 @@ const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review
 const FACTS_REL = BUSINESS_REL + '/facts/local.md';
 const GEO_AREAS_REL = BUSINESS_REL + '/locations/summit/geo-areas.md';
 const LOCAL_INPUTS_REL = '.temp/local-inputs';
+const SAB_INPUTS_REL = '.temp/sab-inputs';
 const BEFORE_RECORD_REL = '.temp/review-website.before.json';
 const REWRITE_PAGE = 'sports-injury';
 
@@ -126,16 +135,17 @@ const AREA_SECTION: Readonly<Record<string, string>> = { 'location-page': 'areas
 const YEAR = /\b(1[5-9]\d\d|20\d\d)\b/;
 
 const USAGE: string = [
-  'usage: capture-local.ts --case local [--from S<n>]',
+  'usage: capture-local.ts --case local|sab [--from S<n>]',
   '       capture-local.ts --help',
   '',
   'cases:',
   '  local  seed (FIXTURE owner claim), S1 research build (route local), S2 research reuse,',
   '         S3 research gap after a FIXTURE place row, S4 prep create, S5 write-batch,',
   '         S6 review with two plants, S7 prep rewrite of sports-injury',
+  '  sab    seed (SAB variant), S1 research build (route local), S2 prep create on the SAB IA',
   '',
-  '--from S<n>  resume at step n (1-7) on the intact consumer and run state under',
-  '             .temp/client-voice/local-area-facts/local-<pin>/',
+  '--from S<n>  resume at step n (1-7 for local, 1-2 for sab) on the intact consumer and run state under',
+  '             .temp/client-voice/local-area-facts/<case>-<pin>/',
 ].join('\n');
 
 /** A script run kept in scripts.json, with its exit status and both streams. */
@@ -146,6 +156,7 @@ interface RecordedStep extends ScriptStep {
 
 interface RunState {
   consumer: ReplayConsumer;
+  recording: string;
   completed: number;
   outcomes: SessionOutcome[];
   scripts: RecordedStep[];
@@ -197,12 +208,13 @@ function businessHashes(consumer: string): Record<string, string> {
   );
 }
 
-/** Copies a consumer file or folder into the recording, consumer root replaced. */
-function snapshot(consumer: string, rel: string, dest: string): void {
+/** Copies a consumer file or folder into the run's recording, consumer root replaced. */
+function snapshot(state: RunState, rel: string, dest: string): void {
+  const consumer = state.consumer.root;
   const src = path.join(consumer, rel);
   if (!fs.existsSync(src)) fail('missing ' + rel);
-  fs.rmSync(path.join(RECORDING, dest), { recursive: true, force: true });
-  record(consumer, src, path.join(RECORDING, dest));
+  fs.rmSync(path.join(state.recording, dest), { recursive: true, force: true });
+  record(consumer, src, path.join(state.recording, dest));
 }
 
 function stepOf(label: string): number {
@@ -215,20 +227,36 @@ function stepOf(label: string): number {
 // Seed
 // ---------------------------------------------------------------------------
 
-function seed(consumer: ReplayConsumer): RecordedStep[] {
-  const root = consumer.root;
+function seedBusiness(root: string): void {
   for (const rel of LOCAL_TEST_RELS) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
   mergeAvailableModels(root);
   fs.cpSync(path.join(WEBSITE, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
+  writeSpecRoots(root, TARGET);
+}
+
+function seed(consumer: ReplayConsumer): RecordedStep[] {
+  const root = consumer.root;
+  seedBusiness(root);
   fs.cpSync(path.join(WEBSITE, 'inputs'), path.join(root, INPUTS_REL), { recursive: true });
   fs.cpSync(path.join(LOCAL, 'inputs'), path.join(root, LOCAL_INPUTS_REL), { recursive: true });
-  writeSpecRoots(root, TARGET);
 
   const geo = path.join(root, GEO_AREAS_REL);
   const text = fs.readFileSync(geo, 'utf8');
   if (!text.includes(CONFLICT_ROW)) fail(GEO_AREAS_REL + ' has no row ' + CONFLICT_ROW);
   fs.writeFileSync(geo, text.replace(CONFLICT_ROW, CONFLICT_ROW_SEEDED));
   return [editStep('s0 fixture owner claim', GEO_AREAS_REL, CONFLICT_ROW, CONFLICT_ROW_SEEDED)];
+}
+
+// The SAB variant: no locations/ folder, and an info.md whose service_areas record names the counties.
+function seedSab(consumer: ReplayConsumer): RecordedStep[] {
+  const root = consumer.root;
+  seedBusiness(root);
+  fs.rmSync(path.join(root, BUSINESS_REL, 'locations'), { recursive: true });
+  fs.cpSync(path.join(SAB_INPUTS, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
+  for (const name of ['ia.md', 'meta-mapping.md', 'wireframes']) {
+    fs.cpSync(path.join(SAB_INPUTS, name), path.join(root, SAB_INPUTS_REL, name), { recursive: true });
+  }
+  return [];
 }
 
 // ---------------------------------------------------------------------------
@@ -270,6 +298,22 @@ function localPrepHandoff(): JsonObject {
   };
 }
 
+function sabPrepHandoff(): JsonObject {
+  const base = prepHandoff('rewrite') as { inputs: JsonObject; outputs: JsonObject };
+  return {
+    ...base,
+    id: 'sab-prep-001',
+    inputs: {
+      ...base.inputs,
+      ia_path: abs(SAB_INPUTS_REL) + '/ia.md',
+      meta_mapping_path: abs(SAB_INPUTS_REL) + '/meta-mapping.md',
+      wireframes_path: abs(SAB_INPUTS_REL) + '/wireframes',
+      business_type: 'SAB',
+    },
+    outputs: { ...base.outputs, log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-sab-prep.md' },
+  };
+}
+
 function localRewritePrepHandoff(rewriteUnitIds: readonly string[]): JsonObject {
   const create = localPrepHandoff() as { inputs: JsonObject; outputs: JsonObject };
   return {
@@ -302,8 +346,8 @@ async function research(state: RunState, step: number, expected: string): Promis
   state.hashes['s' + step + '-after'] = businessHashes(root);
   state.scripts.push(runStep(consumer, 's' + step + ' check-voc-research', [CHECK_VOC, abs(RESEARCH_REL)]));
   state.scripts.push(runStep(consumer, 's' + step + ' check-local-facts', [CHECK_FACTS, abs(FACTS_REL)]));
-  snapshot(root, BUSINESS_REL, 'snapshots/s' + step + '/business');
-  snapshot(root, researchLogRel(step), 'snapshots/s' + step + '/log.md');
+  snapshot(state, BUSINESS_REL, 'snapshots/s' + step + '/business');
+  snapshot(state, researchLogRel(step), 'snapshots/s' + step + '/log.md');
 }
 
 async function researchBuild(state: RunState): Promise<void> {
@@ -329,28 +373,37 @@ async function researchGap(state: RunState): Promise<void> {
 // S4-S5 prep and writing
 // ---------------------------------------------------------------------------
 
-async function prepCreate(state: RunState): Promise<void> {
+// One prep create session, then its unit specs into snapshots/s<step>/unit-specs.
+async function prep(state: RunState, step: number, handoff: JsonObject): Promise<void> {
   const root = state.consumer.root;
-  const geo = path.join(root, GEO_AREAS_REL);
-  fs.writeFileSync(geo, fs.readFileSync(geo, 'utf8').replace(/\n*$/, '\n') + LATE_ROW + '\n');
-  state.scripts.push(editStep('s4 fixture place row', GEO_AREAS_REL, '', LATE_ROW));
   fs.mkdirSync(path.join(root, CONTENT_REL), { recursive: true });
   // Route-required forward input: extract-unit-specs overwrites the stub.
   writeText(path.join(root, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
   state.outcomes.push(
     await runSession(state.consumer, TARGET, {
-      label: 's4-prep',
+      label: 's' + step + '-prep',
       skill: 'write-content',
       pinSkill: 'write-content',
       phase: 'content-writing-prep',
-      handoffRel: HANDOFF_DIR_REL + '/local-prep-001.json',
-      handoff: localPrepHandoff(),
+      handoffRel: HANDOFF_DIR_REL + '/' + (handoff as { id: string }).id + '.json',
+      handoff,
     }),
   );
   for (const rel of [CONTENT_REL + '/manifest.yaml', SPEC_DIR_REL + '/_batch-assignments.yaml']) {
-    if (!fs.existsSync(path.join(root, rel))) fail('s4 prep did not publish ' + rel);
+    if (!fs.existsSync(path.join(root, rel))) fail('s' + step + ' prep did not publish ' + rel);
   }
-  snapshot(root, SPEC_DIR_REL, 'snapshots/s4/unit-specs');
+  snapshot(state, SPEC_DIR_REL, 'snapshots/s' + step + '/unit-specs');
+}
+
+async function prepCreate(state: RunState): Promise<void> {
+  const geo = path.join(state.consumer.root, GEO_AREAS_REL);
+  fs.writeFileSync(geo, fs.readFileSync(geo, 'utf8').replace(/\n*$/, '\n') + LATE_ROW + '\n');
+  state.scripts.push(editStep('s4 fixture place row', GEO_AREAS_REL, '', LATE_ROW));
+  await prep(state, 4, localPrepHandoff());
+}
+
+async function sabPrep(state: RunState): Promise<void> {
+  await prep(state, 2, sabPrepHandoff());
 }
 
 async function writePages(state: RunState): Promise<void> {
@@ -369,9 +422,9 @@ async function writePages(state: RunState): Promise<void> {
   ]);
   state.scripts.push(create);
   // runSlots pushes onto the shared outcomes array.
-  await runSlots({ consumer, caseDir: RECORDING, outcomes: state.outcomes, scripts: [], snapshots: {} }, 's5-write', handoffFilesFrom(create, consumer.root), 'write-batch', 'content-writing');
+  await runSlots({ consumer, caseDir: state.recording, outcomes: state.outcomes, scripts: [], snapshots: {} }, 's5-write', handoffFilesFrom(create, consumer.root), 'write-batch', 'content-writing');
   state.scripts.push(mustRun(consumer, 's5 batch-lane sync', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
-  snapshot(consumer.root, CONTENT_REL, 'snapshots/s5/pages');
+  snapshot(state, CONTENT_REL, 'snapshots/s5/pages');
 }
 
 // ---------------------------------------------------------------------------
@@ -454,7 +507,7 @@ function pricePlant(specs: UnitSpec[]): Plant {
 async function review(state: RunState): Promise<void> {
   const consumer = state.consumer;
   const root = consumer.root;
-  const reviewDir = path.join(RECORDING, 'review');
+  const reviewDir = path.join(state.recording, 'review');
   const copyRoot = path.join(root, CONTENT_REL);
   const beforeRecord = path.join(root, BEFORE_RECORD_REL);
   fs.rmSync(reviewDir, { recursive: true, force: true });
@@ -509,7 +562,7 @@ async function prepRewrite(state: RunState): Promise<void> {
     .filter((name) => name === REWRITE_PAGE + '.yaml' || name.endsWith('-' + REWRITE_PAGE + '.yaml'))
     .map((name) => name.slice(0, -'.yaml'.length));
   if (rewriteUnitIds.length !== 1) fail('s7 expected 1 ' + REWRITE_PAGE + ' spec in ' + SPEC_DIR_REL + ', got ' + JSON.stringify(specNames));
-  snapshot(root, SPEC_DIR_REL, 'snapshots/s7/unit-specs-before');
+  snapshot(state, SPEC_DIR_REL, 'snapshots/s7/unit-specs-before');
   state.outcomes.push(
     await runSession(state.consumer, TARGET, {
       label: 's7-prep-rewrite',
@@ -520,10 +573,21 @@ async function prepRewrite(state: RunState): Promise<void> {
       handoff: localRewritePrepHandoff(rewriteUnitIds),
     }),
   );
-  snapshot(root, SPEC_DIR_REL, 'snapshots/s7/unit-specs-after');
+  snapshot(state, SPEC_DIR_REL, 'snapshots/s7/unit-specs-after');
 }
 
-const STEPS: ReadonlyArray<(state: RunState) => Promise<void>> = [researchBuild, researchReuse, researchGap, prepCreate, writePages, review, prepRewrite];
+type CaseName = 'local' | 'sab';
+
+interface CaptureCase {
+  recording: string;
+  seed: (consumer: ReplayConsumer) => RecordedStep[];
+  steps: ReadonlyArray<(state: RunState) => Promise<void>>;
+}
+
+const CASES: Readonly<Record<CaseName, CaptureCase>> = {
+  local: { recording: RECORDING, seed, steps: [researchBuild, researchReuse, researchGap, prepCreate, writePages, review, prepRewrite] },
+  sab: { recording: SAB_RECORDING, seed: seedSab, steps: [researchBuild, sabPrep] },
+};
 
 // ---------------------------------------------------------------------------
 // Run state, recording and main
@@ -531,11 +595,11 @@ const STEPS: ReadonlyArray<(state: RunState) => Promise<void>> = [researchBuild,
 
 const statePath = (evidenceDir: string): string => path.join(evidenceDir, 'run-state.json');
 
-async function freshState(evidenceDir: string): Promise<RunState> {
+async function freshState(evidenceDir: string, captureCase: CaptureCase): Promise<RunState> {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
   const consumer = await createReplayConsumer(evidenceDir);
-  fs.rmSync(RECORDING, { recursive: true, force: true });
-  return { consumer, completed: 0, outcomes: [], scripts: seed(consumer), hashes: {} };
+  fs.rmSync(captureCase.recording, { recursive: true, force: true });
+  return { consumer, recording: captureCase.recording, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
 }
 
 // --from S<n>: the consumer and run state of an interrupted run, cut back to the steps before n.
@@ -548,6 +612,7 @@ function resumedState(evidenceDir: string, from: number): RunState {
   const keep = (label: string): boolean => stepOf(label) < from;
   return {
     consumer: saved.consumer,
+    recording: saved.recording,
     completed: from - 1,
     outcomes: saved.outcomes.filter((o) => keep(o.label)),
     scripts: saved.scripts.filter((s) => keep(s.label)),
@@ -555,7 +620,7 @@ function resumedState(evidenceDir: string, from: number): RunState {
   };
 }
 
-function writeRecording(dir: string, state: RunState, command: string): void {
+function writeRecording(dir: string, state: RunState, command: string, caseName: CaseName): void {
   const root = state.consumer.root;
   fs.mkdirSync(dir, { recursive: true });
   for (const name of fs.readdirSync(dir).filter((n) => /^\d\d-/.test(n))) fs.rmSync(path.join(dir, name), { recursive: true });
@@ -566,7 +631,7 @@ function writeRecording(dir: string, state: RunState, command: string): void {
   );
   writeJson(path.join(dir, 'snapshots', 'hashes.json'), state.hashes);
   writeJson(path.join(dir, 'meta.json'), {
-    case: 'local',
+    case: caseName,
     capture_command: command,
     source_revision: state.consumer.revision,
     recorded_at: new Date().toISOString(),
@@ -585,11 +650,12 @@ function writeRecording(dir: string, state: RunState, command: string): void {
   });
 }
 
-async function capture(evidenceDir: string, from: number, command: string): Promise<void> {
-  const state = from === 1 ? await freshState(evidenceDir) : resumedState(evidenceDir, from);
+async function capture(evidenceDir: string, from: number, command: string, caseName: CaseName): Promise<void> {
+  const captureCase = CASES[caseName];
+  const state = from === 1 ? await freshState(evidenceDir, captureCase) : resumedState(evidenceDir, from);
   applySessionEnv(state.consumer);
   try {
-    for (const [index, step] of STEPS.entries()) {
+    for (const [index, step] of captureCase.steps.entries()) {
       if (index + 1 < from) continue;
       log('S' + (index + 1) + ' start');
       await step(state);
@@ -598,13 +664,13 @@ async function capture(evidenceDir: string, from: number, command: string): Prom
     }
   } catch (error) {
     // Cleanup deletes the consumer: keep the completed sessions outside the evidence root.
-    writeRecording(FAILURE_ROOT, state, command);
+    writeRecording(FAILURE_ROOT, state, command, caseName);
     log('failure evidence kept at ' + path.relative(ROOT, FAILURE_ROOT));
     throw error;
   }
-  writeRecording(RECORDING, state, command);
+  writeRecording(state.recording, state, command, caseName);
   for (const o of state.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
-  log('recorded ' + path.relative(ROOT, RECORDING));
+  log('recorded ' + path.relative(ROOT, state.recording));
 }
 
 async function main(): Promise<number> {
@@ -613,17 +679,19 @@ async function main(): Promise<number> {
     console.log(USAGE);
     return 0;
   }
+  const caseArg: string | null = argValue(args, '--case');
+  const caseName: CaseName | null = caseArg === 'local' || caseArg === 'sab' ? caseArg : null;
   const fromArg: string | null = argValue(args, '--from');
-  const from: number = fromArg === null ? 1 : Number(/^S([1-7])$/.exec(fromArg)?.[1] ?? Number.NaN);
-  if (argValue(args, '--case') !== 'local' || Number.isNaN(from)) {
+  const from: number = fromArg === null ? 1 : Number(/^S(\d)$/.exec(fromArg)?.[1] ?? Number.NaN);
+  if (caseName === null || !(from >= 1 && from <= CASES[caseName].steps.length)) {
     console.error(USAGE);
     return 2;
   }
-  const evidenceDir: string = path.join(EVIDENCE_ROOT, 'local-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
+  const evidenceDir: string = path.join(EVIDENCE_ROOT, caseName + '-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
   const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts ' + args.join(' ');
   let status = 0;
   try {
-    await capture(evidenceDir, from, command);
+    await capture(evidenceDir, from, command, caseName);
   } catch (error) {
     console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
     status = 1;
