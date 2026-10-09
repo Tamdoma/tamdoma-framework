@@ -393,6 +393,16 @@ describe('replay: unacceptable findings -> emit -> per-producer repair', () => {
         ...(envelope.operator_dispositions ?? []),
       ]);
 
+      // design-compose-batch repair units carry assignment_manifest_path on
+      // every unit (batch.reads.repair requires the key). The recorded
+      // findings predate the key, so the replay materializes one manifest
+      // file and stamps its path on compose entries before staging.
+      const manifestRel = lanePrefix + 'design/compositions/assignment-manifest.json';
+      fs.writeFileSync(path.join(tmp, manifestRel.slice(1)), '{"revision":"replay","pool_revision":"reviewed","slots":[]}\n');
+      for (const entry of envelope.repairs) {
+        if (entry.producer === 'design-compose-batch') entry.assignment_manifest_path = manifestRel;
+      }
+
       // The parallel.md producer-filtered recipe: one derived envelope per
       // distinct batch-skill producer, output_dir rebound to that producer's
       // producer_output_dir, operator_dispositions removed so batch runs do

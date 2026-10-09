@@ -152,6 +152,7 @@ const repairCases: RepairCase[] = [
       tokens_path: compositionMap,
       wireframe_path: compositionMap,
       mockup_path: compositionMap,
+      assignment_manifest_path: compositionMap,
       output_path: '/.temp/apply-change-routes/out/',
       repair: { kind: 'missing_slots', items: ['x'] },
     },
