@@ -548,3 +548,19 @@ test('check fails SITE_MEDIA_URL_UNPROVEN:<file>:<url> for an unmapped local url
     cleanup(f.root);
   }
 });
+
+test('check permits font and SEO roots while rejecting unmapped media', () => {
+  const f = baseFixture();
+  try {
+    expect(run(['map', ...cliArgs(f.proj, f.spec)]).code).toBe(0);
+    writeFile(f.proj, 'src/styles/app.css', "@font-face { src: url('/fonts/heading.woff2'); }");
+    writeFile(f.proj, 'src/layouts/BaseLayout.astro', '---\nconst ogImage = "/og-image.jpg";\n---\n<link rel="preload" href="/fonts/heading.woff2" />');
+    expect(run(['check', '--project-path', f.proj]).code).toBe(0);
+    writeFile(f.proj, 'src/components/Hero.astro', '<img src="/media/photos/bogus.webp" />');
+    const rejected: RunResult = run(['check', '--project-path', f.proj]);
+    expect(rejected.code).toBe(1);
+    expect(JSON.parse(rejected.stdout)).toEqual([{ file: 'src/components/Hero.astro', url: '/media/photos/bogus.webp' }]);
+  } finally {
+    cleanup(f.root);
+  }
+});
