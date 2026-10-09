@@ -70,25 +70,10 @@ This document provides optimized title tags and meta descriptions for all pages 
 
 ## Title Tag Guidelines Applied
 
-All titles follow these principles:
+The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
 
-1. **Length:** 50-60 characters (optimal for SERP display)
-2. **Primary keyword:** Near the beginning
-3. **Brand:** Included at end with separator (` - ` or ` | `)
-4. **Uniqueness:** Each page has distinct title
-
-**Format by Template:**
-
-| Template | Format |
-|----------|--------|
-| HOME | `[Primary Keyword] - [Business Name]` |
-| LOCATION | `[Business Type] in [City] - [Business Name]` |
-| SERVICE | `[Service Name] - [Location] - [Business Name]` |
-| SERVICE-LOCATION | `[Service] in [City] - [Business Name]` |
-| SERVICE-AREA | `[Service] [County] - [Business Name]` |
-| SERVICE-AREA-COMBO | `[Service] [County] ([Base Location]) - [Business Name]` |
-| CUSTOM | `[Hub Title] - [Business Name]` |
-| SECONDARY | `[Page Title] - [Business Name]` |
+- **Brand:** Included at end with separator (` - ` or ` | `)
+- **Uniqueness:** Each page has distinct title
 
 ---
 
