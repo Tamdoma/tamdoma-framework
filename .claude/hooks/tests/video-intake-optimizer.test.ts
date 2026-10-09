@@ -402,6 +402,37 @@ describe('video intake optimizer', () => {
     expect(bound.uses[0].listening_review?.caption_revision).toBe('none');
   }, { timeout: 300000 });
 
+  test('B-F1: incomplete, unknown or unnamed listening assessments remain held', async () => {
+    const specRoot: string = makeSpecRoot();
+    try {
+      writeSource(specRoot, 'speech.mp4', genH264Aac(25));
+      writeSource(specRoot, 'partial.vtt', Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.200\nPartial speech\n'));
+      const use = { use_id: 'speech', source_path: SOURCE_VIDEOS_REL + '/speech.mp4', role: 'content', captions: [{ path: SOURCE_VIDEOS_REL + '/partial.vtt', language: 'en', label: 'English' }], text_alternative: 'Speech' };
+      writeUses(specRoot, [use]);
+      const first: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+      const revisions: RegExpExecArray = REVIEW_RE.exec(first.holds[0].reason)!;
+      const review: Record<string, unknown> = reviewFor(revisions[1], revisions[2]);
+      const invalidReviews: Record<string, unknown>[] = [
+        { ...review, captions_cover_whole_track: false },
+        { ...review, speech_or_meaningful_sound: 'unknown' },
+        { ...review, captions_cover_whole_track: 'unknown' },
+        { ...review, reviewer: '' },
+        { ...review, audio_track: '0:a:9' },
+        { video_revision: revisions[1], caption_revision: revisions[2] }
+      ];
+      for (const listening_review of invalidReviews) {
+        writeUses(specRoot, [{ ...use, listening_review }]);
+        const result: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+        expect(result.uses).toHaveLength(0);
+        expect(result.holds[0].remedy).toBe(REVIEW_REMEDY);
+      }
+      writeUses(specRoot, [{ ...use, listening_review: { ...review, speech_or_meaningful_sound: false, captions_cover_whole_track: false } }]);
+      expect((await runVideoIntake(specRoot, { judge: okJudge })).produced).toBe(1);
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
   test('C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file', async () => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'cap.mp4', genSilentH264(25));
