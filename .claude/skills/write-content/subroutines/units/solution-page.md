@@ -178,7 +178,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 
 # [Solution]
 
-[Solution-first hook - mention solution name + category in first sentence]
+[Solution-first hook]
 
 [Value proposition - what problem it solves, for whom]
 

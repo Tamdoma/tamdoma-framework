@@ -214,7 +214,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 | Top Strength | [#1 advantage] | [#1 advantage] |
 | Top Weakness | [#1 drawback] | [#1 drawback] |
 
-[1-2 sentence caveat: "But if [scenario], [other product] is the better choice."]
+[caveat: "But if [scenario], [other product] is the better choice."]
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
@@ -246,7 +246,7 @@ For each product in `inputs.products`:
 
 ## [Product Name]: In-Depth Look
 
-[2-3 sentence overview of this product -- what it is and who it targets]
+[overview of this product -- what it is and who it targets]
 
 **What It Does Well:**
 - [Pro 1 with supporting detail]
@@ -274,7 +274,7 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 
 ## [Topic]: [Product A] vs [Product B]
 
-[Direct comparison on this specific dimension -- 3-5 sentences]
+[Direct comparison on this specific dimension]
 
 [Verdict for this dimension: which product wins and why]
 ```

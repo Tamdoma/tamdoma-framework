@@ -175,7 +175,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 
 # [Industry]
 
-[Industry-first hook - name the industry and its core challenge in first sentence]
+[Industry-first hook]
 
 [Value proposition: how [Brand] solves this for [industry] teams]
 
@@ -228,9 +228,9 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 
 ## [Customer Name] Achieves [Key Result] with [Brand]
 
-[Challenge: what the customer faced - 2-3 sentences]
+[Challenge: what the customer faced]
 
-[Solution: how they implemented [Brand] - 2-3 sentences]
+[Solution: how they implemented [Brand]]
 
 [Result: measurable metric + qualitative outcome]
 

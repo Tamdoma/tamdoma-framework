@@ -184,7 +184,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 
 # How [Customer Name] [Achieved Headline Result] with [Brand]
 
-[Impact summary: 1-2 sentences with key metric and industry context]
+[Impact summary with key metric and industry context]
 
 [Quick stats bar: 2-3 headline metrics]
 ```

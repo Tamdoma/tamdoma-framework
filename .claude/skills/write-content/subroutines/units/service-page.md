@@ -175,7 +175,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 
 # [Service]
 
-[Emotional hook with location context - mention service + location in first sentence]
+[Emotional hook with location context]
 
 [Value proposition]
 

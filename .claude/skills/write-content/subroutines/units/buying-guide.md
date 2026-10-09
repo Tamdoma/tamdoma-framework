@@ -211,13 +211,13 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 ## What Matters Most When Choosing [Product Type]
 
 ### [Criterion 1: e.g. Durability]
-[Why this matters for [target audience] — 2-3 sentences]
+[Why this matters for [target audience]]
 
 ### [Criterion 2: e.g. Price/Value]
-[Why this matters — 2-3 sentences]
+[Why this matters]
 
 ### [Criterion 3: e.g. Comfort]
-[Why this matters — 2-3 sentences]
+[Why this matters]
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
@@ -230,15 +230,15 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 ## Our Top Picks
 
 ### 1. [Product Name] — Best Overall
-[Why it is the top pick — 2-3 sentences]
+[Why it is the top pick]
 [Link to product page]
 
 ### 2. [Product Name] — Best for [Use Case]
-[Why it excels at this use case — 2-3 sentences]
+[Why it excels at this use case]
 [Link to product page]
 
 ### 3. [Product Name] — Best Value
-[Why it is the best value — 2-3 sentences]
+[Why it is the best value]
 [Link to product page]
 ```
 
@@ -260,7 +260,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 - [Con 1]
 - [Con 2]
 
-**Our Take:** [Summary assessment — 2-3 sentences]
+**Our Take:** [Summary assessment]
 [Link to product page]
 
 ### [Product Name 2]

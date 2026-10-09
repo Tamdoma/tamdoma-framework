@@ -155,7 +155,7 @@ Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whol
 
 # [Location]
 
-[Location-first hook - city name in first sentence]
+[Location-first hook]
 
 [Services available statement]
 
