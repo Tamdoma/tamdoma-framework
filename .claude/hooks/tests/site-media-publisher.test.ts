@@ -564,3 +564,21 @@ test('check permits font and SEO roots while rejecting unmapped media', () => {
     cleanup(f.root);
   }
 });
+
+test('two offer maps remain isolated with the default map path', () => {
+  const f = baseFixture();
+  try {
+    const common: string[] = cliArgs(f.proj, f.spec, ['--bundle-root', f.bundle]);
+    const first: RunResult = run(['map', ...common, '--offer-slug', 'offer-a']);
+    expect(first.code).toBe(0);
+    expect(JSON.parse(first.stdout).map_path).toBe(path.join(f.proj, 'public/offers/offer-a/site-media-map.json'));
+    const before: string = fs.readFileSync(path.join(f.proj, 'public/offers/offer-a/site-media-map.json'), 'utf8');
+    expect(run(['map', ...common, '--offer-slug', 'offer-b']).code).toBe(0);
+    expect(fs.readFileSync(path.join(f.proj, 'public/offers/offer-a/site-media-map.json'), 'utf8')).toBe(before);
+    expect(fs.existsSync(path.join(f.proj, 'public/site-media-map.json'))).toBe(false);
+    expect(run(['publish', ...common, '--offer-slug', 'offer-a']).code).toBe(0);
+    expect(run(['publish', ...common, '--offer-slug', 'offer-b']).code).toBe(0);
+  } finally {
+    cleanup(f.root);
+  }
+});
