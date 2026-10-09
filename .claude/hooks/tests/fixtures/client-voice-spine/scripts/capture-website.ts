@@ -16,9 +16,14 @@
  *            then the blueprint's refine coverage run on final.html
  *   repair   gate-repairs emit + batch-lane repair from a FIXTURE finding inside
  *            the refine approved block, then a write-batch slot dispatch
+ *   rewrite  create run of the writer and extraction lanes (prep, write-batch,
+ *            dev-extract-batch, approved save, render), then the saved-source
+ *            edits and a selected-page rewrite of sports-injury and summit through
+ *            both lanes, with sha256 snapshots before and after. Runs alone,
+ *            under its own evidence root.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair>[+<case>...]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair|rewrite>[+<case>...]
  *
  * Cases joined with + run in order in one consumer: later cases continue from
  * the earlier cases' live state instead of reseeding from their recordings.
@@ -31,6 +36,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import * as yaml from 'js-yaml';
 import {
   checkChildTier,
@@ -44,12 +50,13 @@ import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmat
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-brief');
+const REWRITE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'selected-page-rewrite');
 const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-failures');
 const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/website');
 const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
 const TOKENS_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spine/live/design-system/tokens.yaml');
 
-const CASES = ['happy', 'stop', 'neutral', 'refine', 'repair'] as const;
+const CASES = ['happy', 'stop', 'neutral', 'refine', 'repair', 'rewrite'] as const;
 type CaseName = (typeof CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
@@ -59,6 +66,7 @@ const CASE_PIN: Record<CaseName, string> = {
   neutral: 'sonnet-5-5-high',
   refine: 'opus-5-5-medium',
   repair: 'sonnet-5-5-high',
+  rewrite: 'sonnet-5-5-high',
 };
 
 const PARENT = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
@@ -75,6 +83,7 @@ const REPLAY_TEST_RELS: readonly string[] = [
   '.claude/hooks/tests/client-voice-spine.test.ts',
   '.claude/hooks/tests/website-writer-voice.test.ts',
   '.claude/hooks/tests/website-writer-context.test.ts',
+  '.claude/hooks/tests/website-rewrite.test.ts',
   '.claude/hooks/tests/fixtures/client-voice-spine',
 ];
 
@@ -99,6 +108,12 @@ const NEUTRAL_APPROVAL = 'operator, 2026-10-09, approved a plain neutral draft f
 const VARIANT_FILE = 'variant-01-plain.html';
 const REFINE_ROUND = 'round-001';
 const REPAIR_GATE_ID = 'website-repair-gate-001';
+const SITE_REL = 'website/' + PROJECT + '-site';
+const EXTRACT_MANIFEST_REL = SITE_REL + '/manifest.yaml';
+const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
+const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
+const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
+const REWRITE_UNIT_IDS: readonly string[] = ['sports-injury', 'summit'];
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -135,6 +150,7 @@ interface CaseRun {
   caseDir: string;
   outcomes: SessionOutcome[];
   scripts: ScriptStep[];
+  snapshots: Record<string, Record<string, string>>;
 }
 
 class CaptureError extends Error {
@@ -267,6 +283,7 @@ function seedConsumer(consumer: string, caseName: CaseName): void {
   if (caseName === 'refine' || caseName === 'repair') restoreWorkspace(consumer, 'happy');
   if (caseName === 'refine') seedRefineInputs(consumer);
   if (caseName === 'repair') restoreWorkspace(consumer, 'refine');
+  if (caseName === 'rewrite') seedRewriteInputs(consumer);
   writeWorkspaceState(consumer, 'content-writing-prep');
 }
 
@@ -286,6 +303,15 @@ function seedRefineInputs(consumer: string): void {
   writeText(path.join(mockups, '_variant-review', 'summary.json'), fs.readFileSync(path.join(refine, 'summary.json'), 'utf8'));
   writeText(path.join(mockups, '_lens-review', REFINE_ROUND, 'annotations.json'), fs.readFileSync(path.join(refine, 'annotations.json'), 'utf8'));
   writeText(path.join(consumer, DESIGN_SYSTEM_REL, 'tokens.yaml'), fs.readFileSync(TOKENS_SOURCE, 'utf8'));
+}
+
+// The create prep publishes the batch candidate; the spec folder must exist.
+// The saved-source edits reach the consumer only at the rewrite step.
+function seedRewriteInputs(consumer: string): void {
+  fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
+  fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
+  fs.cpSync(path.join(INPUTS, 'rewrite', 'site'), path.join(consumer, SITE_REL), { recursive: true });
+  writeText(path.join(consumer, EXTRACT_ASSIGNMENTS_REL), fs.readFileSync(path.join(INPUTS, 'rewrite', 'extraction', '_content-batch-assignments.yaml'), 'utf8'));
 }
 
 function seedHookState(consumer: string): void {
@@ -317,12 +343,13 @@ function validateHandoff(consumer: ReplayConsumer, skill: string, handoffRel: st
 // ---------------------------------------------------------------------------
 
 function prepHandoff(caseName: CaseName): JsonObject {
-  const withVoicePath = caseName === 'happy';
+  const withVoicePath = caseName === 'happy' || caseName === 'rewrite';
+  const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : INPUTS_REL;
   const inputs: JsonObject = {
     output_path: abs(CONTENT_REL) + '/',
-    ia_path: abs(INPUTS_REL) + '/ia/ia.md',
+    ia_path: abs(iaRoot) + '/ia/ia.md',
     wireframes_path: abs(INPUTS_REL) + '/wireframes',
-    meta_mapping_path: abs(INPUTS_REL) + '/meta-mapping.md',
+    meta_mapping_path: abs(iaRoot) + '/meta-mapping.md',
     spec_output_path: abs(SPEC_DIR_REL) + '/',
     spec_path: abs(SPEC_DIR_REL) + '/',
     batch_assignments_path: abs(SPEC_DIR_REL) + '/_batch-assignments.candidate.yaml',
@@ -350,6 +377,27 @@ function prepHandoff(caseName: CaseName): JsonObject {
     outputs: {
       deliverable_dir: abs(CONTENT_REL) + '/',
       log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-' + caseName + '-prep.md',
+    },
+  };
+}
+
+// Rewrite-mode prep: re-spec the selected units against the published assignments.
+function rewritePrepHandoff(): JsonObject {
+  const create = prepHandoff('rewrite') as { inputs: JsonObject; outputs: JsonObject };
+  return {
+    ...create,
+    id: 'website-rewrite-prep-002',
+    objective:
+      'Run the prep route in rewrite mode for the units in rewrite_unit_ids only: extract-unit-specs, then init-manifest. ' +
+      fs.readFileSync(path.join(INPUTS, 'rewrite', 'objective.md'), 'utf8').trim(),
+    inputs: {
+      ...create.inputs,
+      batch_assignments_path: abs(SPEC_DIR_REL) + '/_batch-assignments.yaml',
+      rewrite_unit_ids: [...REWRITE_UNIT_IDS],
+    },
+    outputs: {
+      ...create.outputs,
+      log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-rewrite-prep-rewrite.md',
     },
   };
 }
@@ -543,19 +591,19 @@ function handoffFilesFrom(step: ScriptStep, root: string): string[] {
   return files;
 }
 
-// The write-batch pin is sonnet/high, whose pool group starts at slot 6.
+// The write-batch and dev-extract-batch pins are sonnet/high, whose pool group starts at slot 6.
 function slotSkill(index: number): string {
   return 'meta-batch-slot-' + String(6 + index);
 }
 
-async function runSlots(run: CaseRun, label: string, handoffRels: string[]): Promise<void> {
+async function runSlots(run: CaseRun, label: string, handoffRels: string[], pinSkill: string, phase: string): Promise<void> {
   for (const [index, handoffRel] of handoffRels.entries()) {
     run.outcomes.push(
       await runSession(run.consumer, {
         label: label + '-' + String(index + 1),
         skill: slotSkill(index),
-        pinSkill: 'write-batch',
-        phase: 'content-writing',
+        pinSkill,
+        phase,
         handoffRel,
         handoff: null,
       }),
@@ -585,7 +633,7 @@ async function runHappy(run: CaseRun): Promise<void> {
   ]);
   run.scripts.push(create);
   const batchRels = handoffFilesFrom(create, root);
-  await runSlots(run, 'write', batchRels);
+  await runSlots(run, 'write', batchRels, 'write-batch', 'content-writing');
   run.scripts.push(runBun(run.consumer, 'batch-lane sync', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
 
   const verifyRel = HANDOFF_DIR_REL + '/website-happy-verify-001.json';
@@ -651,7 +699,119 @@ async function runRepair(run: CaseRun): Promise<void> {
     abs(gateHandoffRel),
   ]);
   run.scripts.push(repair);
-  await runSlots(run, 'repair', handoffFilesFrom(repair, root));
+  await runSlots(run, 'repair', handoffFilesFrom(repair, root), 'write-batch', 'content-writing');
+}
+
+// Consumer-relative path -> sha256 of every spec (with internal-links.yaml and
+// the writer assignments), writer page, extraction assignments, extracted JSON
+// and rendered HTML.
+function snapshot(consumer: string): Record<string, string> {
+  const sets: Array<[string, RegExp]> = [
+    [SPEC_DIR_REL, /./],
+    [CONTENT_REL, /\.md$/],
+    [EXTRACT_ASSIGNMENTS_REL, /./],
+    [SITE_REL + '/src/data', /\.json$/],
+    [SITE_REL + '/dist', /\.html$/],
+  ];
+  const rels = sets.flatMap(([rel, keep]): string[] => {
+    const full = path.join(consumer, rel);
+    if (fs.statSync(full).isFile()) return [rel];
+    return (fs.readdirSync(full, { recursive: true }) as string[])
+      .map((name) => rel + '/' + name)
+      .filter((file) => keep.test(file) && fs.statSync(path.join(consumer, file)).isFile());
+  });
+  return Object.fromEntries(
+    rels.sort().map((rel): [string, string] => [rel, createHash('sha256').update(fs.readFileSync(path.join(consumer, rel))).digest('hex')]),
+  );
+}
+
+function extractArgs(round: string): string[] {
+  return [
+    abs(EXTRACT_MANIFEST_REL),
+    abs(EXTRACT_ASSIGNMENTS_REL),
+    abs(HANDOFF_DIR_REL),
+    'website-extract',
+    round,
+    abs(REWRITE_INPUTS_REL) + '/extract-objective.md',
+    abs(EXTRACT_LOG_DIR_REL),
+    'development-data-extraction',
+    'dev-extract-batch',
+  ];
+}
+
+function writerArgs(round: string, objectiveRel: string): string[] {
+  return [
+    abs(CONTENT_REL) + '/manifest.yaml',
+    abs(SPEC_DIR_REL) + '/_batch-assignments.yaml',
+    abs(HANDOFF_DIR_REL),
+    'website-writing',
+    round,
+    abs(objectiveRel),
+    abs(WRITE_BATCH_LOG_DIR_REL),
+    'content-writing',
+    'write-batch',
+  ];
+}
+
+function saveAndRender(run: CaseRun, label: string): void {
+  run.scripts.push(runBun(run.consumer, label + ' approved-page-data save', ['.claude/skills/dev-build-astro/scripts/approved-page-data.js', 'save', '--root', SITE_REL + '/src/data']));
+  run.scripts.push(runBun(run.consumer, label + ' render', ['node_modules/astro/bin/astro.mjs', 'build', '--root', SITE_REL]));
+}
+
+// Extraction rows whose spec_path is a rewritten writer page.
+function extractRewriteIds(consumer: string): string[] {
+  const writer = yaml.load(fs.readFileSync(path.join(consumer, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: ManifestUnit[] };
+  const pages = writer.units.filter((u) => REWRITE_UNIT_IDS.includes(u.unit_id)).map((u) => abs(CONTENT_REL) + '/' + u.path);
+  const extract = yaml.load(fs.readFileSync(path.join(consumer, EXTRACT_MANIFEST_REL), 'utf8')) as { units: Array<{ unit_id: string; spec_path: string }> };
+  const ids = extract.units.filter((u) => pages.includes(u.spec_path)).map((u) => u.unit_id);
+  if (ids.length !== REWRITE_UNIT_IDS.length) fail('expected ' + REWRITE_UNIT_IDS.length + ' extraction rows on ' + JSON.stringify(pages) + ', got ' + JSON.stringify(ids));
+  return ids;
+}
+
+async function runRewrite(run: CaseRun): Promise<void> {
+  const root = run.consumer.root;
+  const prepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-001.json';
+  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff('rewrite') }));
+  for (const rel of [CONTENT_REL + '/manifest.yaml', SPEC_DIR_REL + '/_batch-assignments.yaml']) {
+    if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
+  }
+
+  const create = runBun(run.consumer, 'batch-lane create', [BATCH_LANE, 'create', ...writerArgs('1', INPUTS_REL + '/writer-objective.md')]);
+  run.scripts.push(create);
+  await runSlots(run, 'write', handoffFilesFrom(create, root), 'write-batch', 'content-writing');
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
+
+  const extract = runBun(run.consumer, 'batch-lane create extract', [BATCH_LANE, 'create', ...extractArgs('1')]);
+  run.scripts.push(extract);
+  await runSlots(run, 'extract', handoffFilesFrom(extract, root), 'dev-extract-batch', 'development-data-extraction');
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync extract', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL)]));
+  saveAndRender(run, 'create');
+  run.snapshots['before'] = snapshot(root);
+
+  fs.cpSync(path.join(INPUTS, 'rewrite', 'saved-source'), path.join(root, BUSINESS_REL), { recursive: true });
+
+  const rewritePrepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-002.json';
+  run.outcomes.push(await runSession(run.consumer, { label: 'rewrite-prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: rewritePrepRel, handoff: rewritePrepHandoff() }));
+
+  const rewrite = runBun(run.consumer, 'batch-lane rewrite', [
+    BATCH_LANE, 'rewrite', ...writerArgs('2', REWRITE_INPUTS_REL + '/objective.md'), '--units', REWRITE_UNIT_IDS.join(','),
+  ]);
+  run.scripts.push(rewrite);
+  await runSlots(run, 'rewrite', handoffFilesFrom(rewrite, root), 'write-batch', 'content-writing');
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync rewrite', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
+
+  const recreate = runBun(run.consumer, 'batch-lane create after rewrite', [BATCH_LANE, 'create', ...writerArgs('3', INPUTS_REL + '/writer-objective.md')]);
+  run.scripts.push(recreate);
+  if (recreate.stdout.trim() !== '') fail('batch-lane create after the rewrite printed handoffs: ' + recreate.stdout);
+
+  const extractRewrite = runBun(run.consumer, 'batch-lane rewrite extract', [
+    BATCH_LANE, 'rewrite', ...extractArgs('2'), '--units', extractRewriteIds(root).join(','),
+  ]);
+  run.scripts.push(extractRewrite);
+  await runSlots(run, 'extract-rewrite', handoffFilesFrom(extractRewrite, root), 'dev-extract-batch', 'development-data-extraction');
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync extract rewrite', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL)]));
+  saveAndRender(run, 'rewrite');
+  run.snapshots['after'] = snapshot(root);
 }
 
 // ---------------------------------------------------------------------------
@@ -693,6 +853,15 @@ function recordArtifacts(consumer: string, caseDir: string): void {
   const src = path.join(consumer, WS_REL);
   for (const part of ['deliverables', 'context', 'logs', 'orchestrator/handoffs']) {
     if (fs.existsSync(path.join(src, part))) record(consumer, path.join(src, part), path.join(caseDir, 'artifacts', 'workspaces', WORKSPACE, part));
+  }
+}
+
+// The extraction site sits outside .spec: its manifest, outcomes, data and
+// rendered HTML go under artifacts/site.
+function recordSite(consumer: string, caseDir: string): void {
+  for (const part of ['manifest.yaml', 'unit-outcomes.json', 'src/data', 'dist']) {
+    const src = path.join(consumer, SITE_REL, part);
+    if (fs.existsSync(src)) record(consumer, src, path.join(caseDir, 'artifacts', 'site', part));
   }
 }
 
@@ -742,20 +911,21 @@ function removeTrustEntries(prefix: string): void {
   fs.writeFileSync(store, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
 
-function cleanup(evidenceDir: string): boolean {
+function cleanup(evidenceRoot: string, evidenceDir: string): boolean {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
-  if (fs.existsSync(EVIDENCE_ROOT) && fs.readdirSync(EVIDENCE_ROOT).length === 0) fs.rmSync(EVIDENCE_ROOT, { recursive: true });
-  removeTrustEntries(EVIDENCE_ROOT);
+  if (fs.existsSync(evidenceRoot) && fs.readdirSync(evidenceRoot).length === 0) fs.rmSync(evidenceRoot, { recursive: true });
+  removeTrustEntries(evidenceRoot);
   const keys = spawnSync('jq', ['-r', '.projects | keys[]', path.join(os.homedir(), '.claude.json')], { encoding: 'utf8' });
   if (keys.status !== 0) {
     console.error('[capture-website] absence check: jq failed: ' + keys.stderr);
     return false;
   }
-  const trusted = keys.stdout.split('\n').filter((key) => key.startsWith(EVIDENCE_ROOT));
+  const trusted = keys.stdout.split('\n').filter((key) => key.startsWith(evidenceRoot));
   const evidenceGone = spawnSync('test', ['!', '-e', evidenceDir]).status === 0;
-  const rootGone = spawnSync('test', ['!', '-e', EVIDENCE_ROOT]).status === 0;
+  const rootGone = spawnSync('test', ['!', '-e', evidenceRoot]).status === 0;
   log('absence check: case dir absent=' + evidenceGone + ' evidence root absent=' + rootGone + ' trust entries under root=' + trusted.length);
-  return evidenceGone && trusted.length === 0;
+  // The rewrite grant names its evidence root itself as the absence target.
+  return evidenceGone && trusted.length === 0 && (rootGone || evidenceRoot !== REWRITE_ROOT);
 }
 
 // ---------------------------------------------------------------------------
@@ -766,13 +936,16 @@ function writeRecording(dir: string, run: CaseRun): void {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [index, outcome] of run.outcomes.entries()) recordSession(run.consumer.root, dir, index, outcome);
   recordArtifacts(run.consumer.root, dir);
+  recordSite(run.consumer.root, dir);
   recordScripts(run.consumer.root, dir, run.scripts);
+  for (const [name, hashes] of Object.entries(run.snapshots)) writeJson(path.join(dir, 'hashes-' + name + '.json'), hashes);
 }
 
 async function runCase(run: CaseRun, caseName: CaseName): Promise<void> {
   if (caseName === 'happy') await runHappy(run);
   else if (caseName === 'stop' || caseName === 'neutral') await runPrepOnly(run, caseName);
   else if (caseName === 'refine') await runRefine(run);
+  else if (caseName === 'rewrite') await runRewrite(run);
   else await runRepair(run);
 }
 
@@ -785,7 +958,7 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
   for (const caseName of caseNames) {
     const started = Date.now();
     const caseDir = path.join(FIXTURE_ROOT, caseName);
-    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [] };
+    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {} };
     try {
       await runCase(run, caseName);
     } catch (error) {
@@ -813,7 +986,12 @@ async function main(): Promise<number> {
     return 2;
   }
   const caseNames = parts as CaseName[];
-  const evidenceDir = path.join(EVIDENCE_ROOT, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
+  if (caseNames.includes('rewrite') && caseNames.length > 1) {
+    console.error('capture-website.ts: --case rewrite runs alone');
+    return 2;
+  }
+  const evidenceRoot = caseNames[0] === 'rewrite' ? REWRITE_ROOT : EVIDENCE_ROOT;
+  const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
     await capture(caseNames, evidenceDir);
@@ -821,7 +999,7 @@ async function main(): Promise<number> {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;
   } finally {
-    if (!cleanup(evidenceDir)) status = 1;
+    if (!cleanup(evidenceRoot, evidenceDir)) status = 1;
   }
   return status;
 }

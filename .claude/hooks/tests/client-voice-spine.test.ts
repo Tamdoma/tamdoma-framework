@@ -355,7 +355,7 @@ describe('stage 2: research', () => {
 });
 
 describe('stage 3: prep', () => {
-  test.todo('stage 3 prep: blocked until voc-research-step, local-area-facts, selected-page-rewrite merge');
+  test.todo('stage 3 prep: blocked until voc-research-step, local-area-facts merge');
 
   describe('website lane (replayed happy prep)', () => {
     const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
@@ -469,6 +469,140 @@ describe('stage 3: prep', () => {
         closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
       }
     }, { timeout: 60000 });
+  });
+
+  // Replays sports-injury from the rewrite recording under
+  // fixtures/client-voice-spine/website/rewrite/ (capture-website.ts --case
+  // rewrite): saved source to spec and real batch-lane rewrite, worker log,
+  // extracted JSON, real render of the approved JSON.
+  describe('rewrite subset (replayed sports-injury rewrite)', () => {
+    const REC: string = websiteCaseDir('rewrite');
+    const REC_WS: string = path.join(REC, 'artifacts', 'workspaces', 'website');
+    const REC_SITE: string = path.join(REC, 'artifacts', 'site');
+    const UNIT = 'sports-injury';
+    const TOKEN = 'Maple Street Run Lab';
+    const SAVED_SOURCE: string = path.join(websiteRoot, 'inputs', 'rewrite', 'saved-source');
+    const SITE_REL = 'website/hollow-brook-site';
+    interface RewriteItem { unit_id: string; spec_path: string; source_paths: string[]; sibling_heroes: { unit_id: string; text: string }[] }
+    interface RewriteHandoff { work: { items: RewriteItem[] }; outputs: { log_path: string } }
+    interface ExtractUnit { unit_id: string; path: string; spec_path: string }
+    let project: TempProjectRoot;
+    let rewritten: RunResult;
+
+    const rec = (...rel: string[]): string => {
+      const file: string = path.join(...rel);
+      expect(fs.existsSync(file), 'missing rewrite recording file: ' + path.relative(repoRoot, file)).toBe(true);
+      return file;
+    };
+    // A repo-rooted path inside the recording.
+    const recAbs = (repoRooted: string): string =>
+      repoRooted.startsWith('/' + WEB_WS_REL + '/')
+        ? rec(REC_WS, repoRooted.slice(WEB_WS_REL.length + 2))
+        : rec(REC_SITE, repoRooted.slice(SITE_REL.length + 2));
+    const recordedHandoffs = (): RewriteHandoff[] =>
+      fs.readdirSync(rec(REC_WS, WEB_HANDOFF_DIR))
+        .filter((name) => /^website-writing-r2-b\d+\.json$/.test(name))
+        .map((name) => readJson<RewriteHandoff>(path.join(REC_WS, WEB_HANDOFF_DIR, name)));
+    const recordedItem = (): RewriteItem => {
+      const item = recordedHandoffs().flatMap((h) => h.work.items).find((i) => i.unit_id === UNIT);
+      if (item === undefined) throw new Error('recorded rewrite handoffs carry no ' + UNIT + ' item');
+      return item;
+    };
+    const unit = (): WebUnit => {
+      const found = loadYamlFile<WebManifest>(rec(REC_WS, WEB_CONTENT_DIR, 'manifest.yaml')).units.find((u) => u.unit_id === UNIT);
+      if (found === undefined) throw new Error('recorded manifest has no ' + UNIT);
+      return found;
+    };
+    const extractUnit = (): ExtractUnit => {
+      const page = '/' + WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/' + unit().path;
+      const found = loadYamlFile<{ units: ExtractUnit[] }>(rec(REC_SITE, 'manifest.yaml')).units.find((u) => u.spec_path === page);
+      if (found === undefined) throw new Error('recorded extraction manifest has no row for ' + page);
+      return found;
+    };
+
+    // A temp git repo with the business fixture plus the saved-source edits,
+    // the inputs and the recorded specs and pages, then the real rewrite.
+    beforeAll(() => {
+      project = createTempProjectRoot('client-voice-spine-rewrite-');
+      const root: string = project.root;
+      const copyInto = (src: string, rel: string): void => {
+        fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+        fs.cpSync(src, path.join(root, rel), { recursive: true });
+      };
+      Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+      fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(root, '.claude'));
+      fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'));
+      copyInto(WEB_BUSINESS_FIXTURE, '.spec/shared/business');
+      copyInto(SAVED_SOURCE, '.spec/shared/business');
+      copyInto(path.join(websiteRoot, 'inputs'), '.temp/website-inputs');
+      copyInto(rec(REC_WS, WEB_SPEC_DIR), WEB_WS_REL + '/' + WEB_SPEC_DIR);
+      copyInto(rec(REC_WS, WEB_CONTENT_DIR), WEB_WS_REL + '/' + WEB_CONTENT_DIR);
+      writeText(path.join(root, '.spec', 'config.md'), '---\nmode: blueprint\n---\n');
+      writeText(path.join(root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
+      resetWorkspaceCache();
+      rewritten = runScript(root, BATCH_LANE, [
+        'rewrite',
+        '/' + WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/manifest.yaml',
+        '/' + WEB_WS_REL + '/' + WEB_SPEC_DIR + '/_batch-assignments.yaml',
+        '/.temp/spine-rewrite',
+        'website-writing',
+        '2',
+        '/.temp/website-inputs/rewrite/objective.md',
+        '/' + WEB_WS_REL + '/logs/writing/write-batch',
+        'content-writing',
+        'write-batch',
+        '--units',
+        UNIT,
+      ]);
+    });
+
+    afterAll(() => {
+      resetWorkspaceCache();
+      project.cleanup();
+    });
+
+    test('link 1: the saved token reaches the rewritten spec, which carries the rewrite prep_run, and a real batch-lane rewrite emits the recorded item', () => {
+      expect(fs.readFileSync(path.join(SAVED_SOURCE, 'services', 'sports-injury.md'), 'utf8')).toContain(TOKEN);
+      const specFile: string = recAbs(unit().spec_path);
+      expect(fs.readFileSync(specFile, 'utf8')).toContain(TOKEN);
+      expect(loadYamlFile<{ prep_run: string }>(specFile).prep_run).toBe('website-rewrite-prep-002');
+      expectOk(rewritten, 'batch-lane rewrite');
+      const emitted: RewriteItem[] = fs.readdirSync(path.join(project.root, '.temp/spine-rewrite'))
+        .flatMap((name) => readJson<RewriteHandoff>(path.join(project.root, '.temp/spine-rewrite', name)).work.items);
+      expect(emitted).toEqual([recordedItem()]);
+    });
+
+    test('link 2: the worker log lists the unit with its spec, reads and sibling heroes', () => {
+      const item: RewriteItem = recordedItem();
+      const handoff = recordedHandoffs().find((h) => h.work.items.some((i) => i.unit_id === UNIT)) as RewriteHandoff;
+      const log: string = fs.readFileSync(recAbs(handoff.outputs.log_path), 'utf8');
+      const start: number = log.indexOf('\n## Rewritten units\n');
+      expect(start, 'log has a ## Rewritten units section').toBeGreaterThan(-1);
+      const rest: string = log.slice(start + 1);
+      const next: number = rest.slice(1).search(/^## /m);
+      const listed: string = rest.slice(0, next === -1 ? undefined : next + 1).replace(/\s+/g, ' ');
+      expect(item.sibling_heroes.length).toBeGreaterThan(0);
+      for (const text of [UNIT, item.spec_path, ...item.source_paths, ...item.sibling_heroes.flatMap((h) => [h.unit_id, h.text])]) {
+        expect(listed).toContain(text.replace(/\s+/g, ' ').trim());
+      }
+    });
+
+    test('link 3: the recorded extracted JSON carries the token', () => {
+      expect(fs.readFileSync(rec(REC_SITE, extractUnit().path), 'utf8')).toContain(TOKEN);
+    });
+
+    test('link 4: a real render of the recorded approved JSON contains the token', () => {
+      const rel: string = extractUnit().path.replace(/^src\/data\//, '');
+      const site: string = fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-render-'));
+      tmpRoots.push(site);
+      fs.cpSync(path.join(websiteRoot, 'inputs', 'rewrite', 'site'), site, { recursive: true });
+      fs.mkdirSync(path.dirname(path.join(site, 'src/data/_approved', rel)), { recursive: true });
+      fs.copyFileSync(rec(REC_SITE, 'src/data/_approved', rel), path.join(site, 'src/data/_approved', rel));
+      fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(site, 'node_modules'));
+      const build: RunResult = runScript(site, path.join(repoRoot, 'node_modules/astro/bin/astro.mjs'), ['build', '--root', site]);
+      expectOk(build, 'astro build');
+      expect(fs.readFileSync(path.join(site, 'dist', rel.replace(/\.json$/, ''), 'index.html'), 'utf8')).toContain(TOKEN);
+    }, { timeout: 120000 });
   });
 });
 
