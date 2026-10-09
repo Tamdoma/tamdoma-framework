@@ -1,0 +1,269 @@
+/**
+ * Mockup bundle tests (mockup-asset-bundle brief U1, plan D2/D3).
+ *
+ * Real runPhotoIntake over sharp-generated sources in os.tmpdir spec roots;
+ * staging and the reviewed-bundle adapter run real. Each test names its AC.
+ */
+import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import sharp from 'sharp';
+import {
+  PHOTO_MAP_REL,
+  RECIPE_VERSION,
+  SOURCE_PHOTOS_REL,
+  MANAGED_PHOTOS_REL,
+  type PhotoMap
+} from '../../skills/_shared/scripts/photo-intake-optimizer';
+import { resolveReviewedBundle, stageMockupBundle } from '../../skills/_shared/scripts/mockup-bundle';
+
+const BUNDLE_SCRIPT = path.resolve(import.meta.dir, '../../skills/_shared/scripts/mockup-bundle.ts');
+const PROVENANCE_REL = path.join('assets', 'provenance.json');
+
+const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
+const readMap = (root: string): PhotoMap =>
+  JSON.parse(fs.readFileSync(path.join(root, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
+const readProvenance = (out: string): { files: { delivered_path: string; source_path: string; derivative_hash: string; kind: string }[] } =>
+  JSON.parse(fs.readFileSync(path.join(out, PROVENANCE_REL), 'utf8'));
+const thrown = (fn: () => unknown): Error => {
+  try {
+    fn();
+  } catch (err) {
+    return err as Error;
+  }
+  throw new Error('expected a throw');
+};
+
+const jpeg = (rgb: { r: number; g: number; b: number }): Promise<Buffer> =>
+  sharp({ create: { width: 3000, height: 2000, channels: 3, background: rgb } }).jpeg().toBuffer();
+const logoPng = (): Promise<Buffer> =>
+  sharp({ create: { width: 100, height: 100, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 0.5 } } }).png().toBuffer();
+
+const writeSource = (root: string, rel: string, bytes: Buffer | string): void => {
+  const abs = path.join(root, SOURCE_PHOTOS_REL, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, bytes);
+};
+
+// One jpg photo (3000px), one png logo, one ignored README, one ignored
+// dotfile. isLogoPath keys on a 'logos' path segment.
+const seedSpec = async (): Promise<{ root: string; home: Buffer; logo: Buffer }> => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-bundle-'));
+  const home = await jpeg({ r: 10, g: 20, b: 30 });
+  const logo = await logoPng();
+  writeSource(root, 'hero/home.jpg', home);
+  writeSource(root, 'logos/logo.png', logo);
+  writeSource(root, 'README.md', 'not an image');
+  writeSource(root, '.DS_Store', Buffer.from([0]));
+  return { root, home, logo };
+};
+
+describe('mockup bundle', () => {
+  test('AC1/AC4 (+AC2 map-missing rerun): stages every map entry under assets/photos, writes provenance, logo byte-identical', async () => {
+    const { root, logo } = await seedSpec();
+    expect(fs.existsSync(path.join(root, PHOTO_MAP_REL))).toBe(false);
+    const out = path.join(root, 'mockups', 'x');
+    const result = await stageMockupBundle(root, out);
+    // No map -> stale -> one optimizer run produced the fresh map.
+    expect(fs.existsSync(path.join(root, PHOTO_MAP_REL))).toBe(true);
+    const map = readMap(root);
+    expect(map.entries).toHaveLength(2); // README.md and .DS_Store never enter the map
+    expect(result.staged).toBe(2);
+    expect(result.pool_revision).toBe(map.revision);
+    expect(result.provenance_path).toBe(path.join(out, PROVENANCE_REL));
+
+    const prov = readProvenance(out);
+    expect(prov.files).toHaveLength(2);
+    const bySource = new Map(map.entries.map((e) => [e.source_path, e]));
+    for (const f of prov.files) {
+      const entry = bySource.get(f.source_path);
+      expect(entry, f.source_path + ' backed by a map entry').toBeDefined();
+      expect(f.delivered_path.startsWith('assets/photos/')).toBe(true);
+      expect(f.derivative_hash).toBe(entry!.output_hash);
+      expect(f.kind).toBe(entry!.kind);
+      const staged = fs.readFileSync(path.join(out, f.delivered_path));
+      expect(sha256Hex(staged)).toBe(f.derivative_hash);
+    }
+    // Subdirectory shape below media/web/photos/ preserved.
+    const photoFile = prov.files.find((f) => f.source_path.endsWith('hero/home.jpg'))!;
+    expect(photoFile.delivered_path.startsWith('assets/photos/hero/')).toBe(true);
+    const logoFile = prov.files.find((f) => f.source_path.endsWith('logos/logo.png'))!;
+    expect(logoFile.delivered_path.startsWith('assets/photos/logos/')).toBe(true);
+    expect(logoFile.kind).toBe('logo');
+    // AC4: staged logo bytes are the source bytes.
+    expect(fs.readFileSync(path.join(out, logoFile.delivered_path))).toEqual(logo);
+    // Ignored sources are never staged.
+    expect(fs.existsSync(path.join(out, 'assets', 'photos', 'README.md'))).toBe(false);
+    expect(fs.existsSync(path.join(out, 'assets', 'photos', '.DS_Store'))).toBe(false);
+  }, { timeout: 120000 });
+
+  test('AC2: each staleness trigger reruns the optimizer once; a failed run propagates', async () => {
+    const { root } = await seedSpec();
+    await stageMockupBundle(root, path.join(root, 'b1'));
+    const rev1 = readMap(root).revision;
+
+    // Trigger: recipe_version mismatch.
+    const staleVersion = readMap(root);
+    staleVersion.recipe_version = '0';
+    fs.writeFileSync(path.join(root, PHOTO_MAP_REL), JSON.stringify(staleVersion));
+    await stageMockupBundle(root, path.join(root, 'b2'));
+    expect(readMap(root).recipe_version).toBe(RECIPE_VERSION);
+
+    // Trigger: output_path file missing.
+    const entry = readMap(root).entries[0];
+    fs.rmSync(path.join(root, entry.output_path));
+    await stageMockupBundle(root, path.join(root, 'b3'));
+    expect(fs.existsSync(path.join(root, entry.output_path))).toBe(true);
+
+    // Trigger: output_path hash mismatch.
+    fs.writeFileSync(path.join(root, entry.output_path), Buffer.from('corrupt'));
+    await stageMockupBundle(root, path.join(root, 'b4'));
+    expect(sha256Hex(fs.readFileSync(path.join(root, entry.output_path)))).toBe(entry.output_hash);
+
+    // Trigger: eligible source absent from entries.
+    writeSource(root, 'extra.jpg', await jpeg({ r: 9, g: 9, b: 9 }));
+    await stageMockupBundle(root, path.join(root, 'b5'));
+    const mapAfterAdd = readMap(root);
+    expect(mapAfterAdd.entries).toHaveLength(3);
+    expect(mapAfterAdd.revision).not.toBe(rev1);
+
+    // Trigger: source sha256 differs from source_hash.
+    const homeAbs = path.join(root, SOURCE_PHOTOS_REL, 'hero/home.jpg');
+    fs.writeFileSync(homeAbs, await jpeg({ r: 200, g: 0, b: 0 }));
+    await stageMockupBundle(root, path.join(root, 'b6'));
+    expect(readMap(root).entries.find((e) => e.source_path.endsWith('hero/home.jpg'))!.source_hash)
+      .toBe(sha256Hex(fs.readFileSync(homeAbs)));
+
+    // A failed optimizer run propagates: media dir blocked by a file makes
+    // the optimizer exit non-zero, and staging must not swallow that.
+    const badRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-bundle-bad-'));
+    fs.mkdirSync(path.join(badRoot, '.spec', 'shared', 'business'), { recursive: true });
+    fs.writeFileSync(path.join(badRoot, '.spec', 'shared', 'business', 'media'), 'blocker');
+    await expect(stageMockupBundle(badRoot, path.join(badRoot, 'out'))).rejects.toThrow(/photo intake optimizer failed/);
+    expect(fs.existsSync(path.join(badRoot, PHOTO_MAP_REL))).toBe(false);
+  }, { timeout: 120000 });
+
+  test('AC3: ignored sources never stale the pool and are never staged', async () => {
+    const { root } = await seedSpec();
+    await stageMockupBundle(root, path.join(root, 'b1'));
+    const rev = readMap(root).revision;
+    writeSource(root, 'notes.txt', 'meeting notes');
+    writeSource(root, 'sub/dir/Thumbs.db', Buffer.from([1, 2, 3]));
+    const result = await stageMockupBundle(root, path.join(root, 'b2'));
+    expect(readMap(root).revision).toBe(rev); // no optimizer rerun
+    expect(result.staged).toBe(2);
+    expect(fs.existsSync(path.join(root, 'b2', 'assets', 'photos', 'notes.txt'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'b2', 'assets', 'photos', 'sub'))).toBe(false);
+  }, { timeout: 120000 });
+
+  test('AC5/AC6: bundle bytes survive a pool rerun; the adapter reads bundle bytes only', async () => {
+    const { root } = await seedSpec();
+    const out = path.join(root, 'bundle');
+    const first = await stageMockupBundle(root, out);
+    const before = resolveReviewedBundle(out);
+    expect(before.files).toHaveLength(2);
+    const snapshot = new Map(before.files.map((f) => [f.delivered_path, sha256Hex(f.bytes)]));
+
+    // Source photo changes -> new pool revision with new output names.
+    fs.writeFileSync(path.join(root, SOURCE_PHOTOS_REL, 'hero', 'home.jpg'), await jpeg({ r: 0, g: 255, b: 0 }));
+    const second = await stageMockupBundle(root, path.join(root, 'other'));
+    expect(second.pool_revision).not.toBe(first.pool_revision);
+
+    // AC5: the already-staged bundle is byte-identical.
+    const after = resolveReviewedBundle(out);
+    for (const f of after.files) expect(sha256Hex(f.bytes)).toBe(snapshot.get(f.delivered_path));
+
+    // AC6: pool outputs deleted entirely -> adapter still returns the same
+    // bytes; it never re-resolves to the pool.
+    fs.rmSync(path.join(root, MANAGED_PHOTOS_REL), { recursive: true, force: true });
+    const detached = resolveReviewedBundle(out);
+    expect(detached.files).toHaveLength(2);
+    for (const f of detached.files) expect(sha256Hex(f.bytes)).toBe(snapshot.get(f.delivered_path));
+    for (const f of detached.files) {
+      expect(f.delivered_path.startsWith('assets/photos/')).toBe(true);
+      expect(typeof f.derivative_hash).toBe('string');
+      expect(typeof f.kind).toBe('string');
+    }
+  }, { timeout: 120000 });
+
+  test('AC6: missing/corrupt derivative or bad provenance raises MOCKUP_BUNDLE_DERIVATIVE_MISSING naming the path', async () => {
+    const { root } = await seedSpec();
+    const out = path.join(root, 'bundle');
+    await stageMockupBundle(root, out);
+    const prov = readProvenance(out);
+    const victim = prov.files[0];
+
+    // Missing delivered file.
+    const victimAbs = path.join(out, victim.delivered_path);
+    const victimBytes = fs.readFileSync(victimAbs);
+    fs.rmSync(victimAbs);
+    let err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain(victim.delivered_path);
+
+    // Hash mismatch.
+    fs.writeFileSync(victimAbs, Buffer.from('corrupt'));
+    err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain(victim.delivered_path);
+    fs.writeFileSync(victimAbs, victimBytes);
+    expect(() => resolveReviewedBundle(out)).not.toThrow();
+
+    // Missing provenance names provenance.json itself.
+    fs.rmSync(path.join(out, PROVENANCE_REL));
+    err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain('provenance.json');
+
+    // Malformed provenance.
+    fs.writeFileSync(path.join(out, PROVENANCE_REL), '{nope');
+    err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain('provenance.json');
+
+    // Well-formed JSON, wrong shape.
+    fs.writeFileSync(path.join(out, PROVENANCE_REL), JSON.stringify({ files: [{ delivered_path: 1 }] }));
+    err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain('provenance.json');
+  }, { timeout: 120000 });
+
+  test('AC7: CLI stage prints a one-line JSON summary; failure exits non-zero with stderr', async () => {
+    const { root } = await seedSpec();
+    const out = path.join(root, 'cli-bundle');
+    const ok = Bun.spawnSync([process.execPath, BUNDLE_SCRIPT, 'stage', '--spec-root', root, '--output-path', out]);
+    expect(ok.stderr.toString()).toBe('');
+    expect(ok.exitCode).toBe(0);
+    const summary = JSON.parse(ok.stdout.toString().trim()) as Record<string, unknown>;
+    expect(summary.staged).toBe(2);
+    expect(summary.provenance_path).toBe(path.join(out, PROVENANCE_REL));
+    expect(summary.pool_revision).toBe(readMap(root).revision);
+    expect(ok.stdout.toString().trim().split('\n')).toHaveLength(1);
+
+    const missingFlag = Bun.spawnSync([process.execPath, BUNDLE_SCRIPT, 'stage', '--spec-root', root]);
+    expect(missingFlag.exitCode).not.toBe(0);
+    expect(missingFlag.stderr.toString()).toContain('usage');
+
+    const badCommand = Bun.spawnSync([process.execPath, BUNDLE_SCRIPT, 'bogus', '--spec-root', root]);
+    expect(badCommand.exitCode).not.toBe(0);
+    expect(badCommand.stderr.toString()).toContain('usage');
+  }, { timeout: 120000 });
+
+  test('AC8: one flipped staged byte breaks hash equality and the adapter catches it', async () => {
+    const { root } = await seedSpec();
+    const out = path.join(root, 'bundle');
+    await stageMockupBundle(root, out);
+    const victim = readProvenance(out).files[0];
+    const abs = path.join(out, victim.delivered_path);
+    const bytes = fs.readFileSync(abs);
+    bytes[0] = bytes[0] ^ 0xff;
+    fs.writeFileSync(abs, bytes);
+    expect(sha256Hex(fs.readFileSync(abs))).not.toBe(victim.derivative_hash);
+    const err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain(victim.delivered_path);
+  }, { timeout: 120000 });
+});
+
