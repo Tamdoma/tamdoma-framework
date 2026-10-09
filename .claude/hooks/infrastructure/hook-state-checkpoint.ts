@@ -303,7 +303,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
     }
 
     const advancement = advanceFromChecked(liveGate.phase, phaseResolution.phases, snapshot, content);
-    if (PHOTO_INTAKE_BLUEPRINTS.has(phaseResolution.blueprint) && gatedPhase?.name === PHOTO_INTAKE_PHASE) {
+    if (PHOTO_INTAKE_BLUEPRINTS.has(path.posix.basename(phaseResolution.blueprint)) && gatedPhase?.name === PHOTO_INTAKE_PHASE) {
       const intake = evaluatePhotoIntakeGate(state);
       if (!intake.approved) {
         return {
