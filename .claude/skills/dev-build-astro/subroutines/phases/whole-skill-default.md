@@ -19,6 +19,12 @@ inputs:
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE.
   optional:
+  - key: bundle_path
+    type: path
+    description: Reviewed mockup bundle root used by the inline map and publish commands.
+  - key: site_media_map_path
+    type: path
+    description: Explicit media map location, forwarded to map, publish and check. Defaults to public/site-media-map.json, or public/offers/<slug>/site-media-map.json when offer-scoped.
   - key: mockup_path
     type: path
     description: Path to HTML/Tailwind mockup file(s) to convert
@@ -300,6 +306,22 @@ When `composition_maps_path` is provided, use the composition map JSON files as 
 **Fallback:** When `composition_maps_path` is absent and `mockup_path` is provided, fall back to the `mockup_path` workflow for page composition. For standalone/legacy mockup-only workflows, skip this phase entirely. **For website blueprint flows (local-business, national-brand, ecommerce), `composition_maps_path` is mandatory -- the orchestrator must provide it and the state machine enforces it at the `page_assembly` gate.**
 
 **Content Extraction Integration:** When `composition_maps_path` is present, the composition-driven extraction path (Mode A in `content-extraction.md`) uses the composition's `content_source` and `content_mapping` fields to produce structured data files that align with component Props. See `content-extraction.md` for the authoritative specification and `../../kit/contracts.md` for the component-to-parser registry and output schema.
+
+### Phase 3D: Plan Site Media
+
+Run the publisher's map command inline after composition resolution and before content extraction or component conversion consumes media URLs:
+
+```bash
+bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts map \
+  --project-path <output_path> \
+  --spec-root <repo root> \
+  [--bundle-root <bundle_path>] \
+  [--compositions <composition_maps_path>] \
+  [--offer-slug <offer_slug>] \
+  [--map-path <site_media_map_path>]
+```
+
+Record the returned `map_path` as `site_media_map_path`. Resolve media identities through that map's `entries` and use its `favicon_url` for chrome. This plans URLs without copying bytes. Propagate a non-zero exit and its named error. Phase 4D.4 uses the same bundle, compositions, offer and map bindings. This default route creates its own map and requires no earlier blueprint prep route.
 
 ### Phase 4: Content Extraction
 
@@ -658,7 +680,7 @@ After parsing and creating data files:
 
 ### Phase 4D.4: Site Media Publish
 
-Execute `phases/site-media-publish` after media asset integration and before image prop wiring. It recomputes the media plan written by `phases/site-media-map` during prep, hash-verifies staged sources, copies owned destinations under `public/media/`, rewrites data-file identity values to mapped `url`s, and sweeps only owned destinations. Requires the committed `site-media-map.json`; a missing or stale map halts (`SITE_MEDIA_MAP_MISSING`, `SITE_MEDIA_MAP_STALE`).
+Execute `phases/site-media-publish` after media asset integration and before image prop wiring. It recomputes the media plan written inline during Phase 3D, hash-verifies staged sources, copies owned destinations under `public/media/`, rewrites data-file identity values to mapped `url`s, and sweeps only owned destinations. Requires the committed `site-media-map.json`; a missing or stale map halts (`SITE_MEDIA_MAP_MISSING`, `SITE_MEDIA_MAP_STALE`).
 
 **Inputs:** `output_path`, `site_media_map_path`, plus optional `bundle_path`, `composition_maps_path`, `offer_slug`, and `data_files_path`.
 
