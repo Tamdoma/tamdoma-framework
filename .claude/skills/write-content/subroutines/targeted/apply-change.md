@@ -28,6 +28,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Follow `libraries/writer-brief.md` (injected).
 - Preserve IA and wireframe authority; do not change structure, URL hierarchy, or section identity.
 - Keep markdown metadata boundaries and manifest expectations intact.
+- A markdown-only change to an already extracted page reaches JSON through the `parallel.md` Selected-page rewrite procedure, steps 3-5.
 
 ## Refine sync
 

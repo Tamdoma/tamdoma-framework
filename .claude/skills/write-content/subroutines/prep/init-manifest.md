@@ -18,7 +18,11 @@ inputs:
       description: "Project identifier"
     - key: batch_assignments_path
       type: path
-      description: "Path to _batch-assignments.candidate.yaml (staged by extract-unit-specs)"
+      description: "Path to _batch-assignments.candidate.yaml (staged by extract-unit-specs); the published _batch-assignments.yaml in rewrite mode"
+  optional:
+    - key: rewrite_unit_ids
+      type: array
+      description: "Unit ids re-specced in rewrite mode; units[], batching and _batch-assignments.yaml stay untouched"
 outputs:
   - key: manifest
     type: path
@@ -46,9 +50,23 @@ Creates the `manifest.yaml` file that tracks page completion status. Enables ver
 - `spec_path`: Path to unit spec files (from extract-unit-specs)
 - `output_path`: Where to write manifest and deliverables
 - `project`: Project identifier
-- `batch_assignments_path`: Path to `_batch-assignments.candidate.yaml` (from extract-unit-specs)
+- `batch_assignments_path`: Path to `_batch-assignments.candidate.yaml` (from extract-unit-specs), or the published `_batch-assignments.yaml` in rewrite mode
+
+**Optional:**
+- `rewrite_unit_ids`: Unit ids re-specced in rewrite mode (see Rewrite Mode)
 
 ## Process
+
+### Rewrite Mode
+
+When the handoff carries `rewrite_unit_ids`, the handoff passes the published `_batch-assignments.yaml` as `batch_assignments_path`, and Steps 1-4.5 do not run:
+
+1. Read the existing `[output_path]/manifest.yaml`. When it is missing, stop and report that a full prep run is needed. Rewrite mode never creates a manifest.
+2. For each selected unit, compare its spec `inputs.voice.sources` with its manifest row's `source_paths`. On any difference, `HALT: REWRITE_SOURCES_CHANGED` naming the units, and write nothing. A changed voice-source list is a whole-site change and needs a full prep run.
+3. Set the top-level `rewrite: { unit_ids: [<rewrite_unit_ids>], prep_run: <prep handoff id> }`, replacing an earlier mark. Leave `units[]`, `batching` and every other key unchanged, and write the manifest back. `_batch-assignments.yaml` is not touched.
+4. Step 5 prints the `rewrite` mark in place of the batching and directory lines.
+
+The mark is top level because `requestIdFor` in `unit-outcomes.ts` hashes only `blueprint`, `output_dir` and `units`, so untouched units keep their current outcome records.
 
 ### Step 1: Collect Unit Inventory
 

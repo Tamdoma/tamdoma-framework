@@ -1,0 +1,151 @@
+{
+  "meta": {
+    "title": "Physical Therapist in Summit, NJ",
+    "description": "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
+  },
+  "slug": "summit",
+  "route": "/locations/summit/",
+  "pageType": "location",
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "heading": "Summit",
+    "subheadline": "Two blocks from Summit train station, with free parking behind the building.",
+    "body": "Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.",
+    "ctaText": "Book a visit in Summit",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "Two blocks from Summit train station, with free parking behind the building.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "location-details": {
+    "sectionId": "location-details",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Visit Hollow Brook Physical Therapy in Summit",
+    "headline": "Visit Hollow Brook Physical Therapy in Summit",
+    "blocks": [
+      {
+        "heading": "Address and contact",
+        "content": "41 Maple Street, Suite 2, Summit, NJ 07901\n\nPhone: [(908) 555-0142](tel:+19085550142)\nEmail: [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
+        "shape": "contact",
+        "address": "41 Maple Street, Suite 2, Summit, NJ 07901",
+        "phone": {
+          "label": "(908) 555-0142",
+          "href": "tel:+19085550142"
+        },
+        "email": {
+          "label": "hello@hollowbrookpt.example",
+          "href": "mailto:hello@hollowbrookpt.example"
+        }
+      },
+      {
+        "heading": "Hours",
+        "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00 to 19:00 |\n| Friday | 7:00 to 15:00 |\n| Saturday | 8:00 to 12:00 |",
+        "shape": "table",
+        "columns": ["Day", "Hours"],
+        "rows": [
+          {
+            "Day": "Monday to Thursday",
+            "Hours": "7:00 to 19:00"
+          },
+          {
+            "Day": "Friday",
+            "Hours": "7:00 to 15:00"
+          },
+          {
+            "Day": "Saturday",
+            "Hours": "8:00 to 12:00"
+          }
+        ]
+      },
+      {
+        "heading": "Saturday Walk-in Screening",
+        "content": "Saturday Walk-in Screening runs from 8:00 to 10:00, within our Saturday hours. These are free 15-minute injury screens, and you do not need an appointment.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Getting here",
+        "content": "We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Services at this clinic",
+        "content": "- [Sports Injury Rehabilitation](/services/sports-injury/)\n- [Pelvic Floor Therapy](/services/pelvic-floor/)\n- [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)",
+        "shape": "list",
+        "items": [
+          {
+            "label": "Sports Injury Rehabilitation",
+            "href": "/services/sports-injury/"
+          },
+          {
+            "label": "Pelvic Floor Therapy",
+            "href": "/services/pelvic-floor/"
+          },
+          {
+            "label": "Post-Surgical Rehabilitation",
+            "href": "/services/post-surgical-rehab/"
+          }
+        ]
+      },
+      {
+        "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "areas-served": {
+    "sectionId": "areas-served",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Serving Summit and Nearby Towns",
+    "headline": "Serving Summit and Nearby Towns",
+    "body": "Summit is home to the clinic. People also come to us from nearby towns.",
+    "blocks": [
+      {
+        "heading": "New Providence",
+        "content": "Many of our post-surgical patients come from New Providence.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Chatham",
+        "content": "We see runners and youth athletes from Chatham.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Berkeley Heights",
+        "content": "We see older adults from Berkeley Heights, and the clinic runs a balance program.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Madison",
+        "content": "Madison sends us pelvic floor referrals.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "heading": "Book a Visit in Summit",
+    "headline": "Book a Visit in Summit",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.",
+    "ctaText": "Contact Hollow Brook Physical Therapy",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.",
+        "shape": "paragraph"
+      }
+    ]
+  }
+}

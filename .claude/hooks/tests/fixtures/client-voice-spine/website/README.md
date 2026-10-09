@@ -4,9 +4,10 @@ FIXTURE data for the website-writing-brief replay tests. Hollow Brook Physical T
 
 - `business/` is a byte copy of the chart fixture `issues/chart/client-voice-writing/fixtures/website/business/`.
 - `inputs/` holds the FIXTURE IA, wireframes, meta mapping and batch objective for four pages (home, sports injury service, Summit location, contact), plus the refine inputs.
+- `inputs/rewrite/` holds the rewrite case's FIXTURE inputs: a six-page IA and meta mapping, the rewrite and extraction objectives, the extraction seed (composition maps, component map with `.astro` stubs, extraction assignments), the site seed (extraction manifest, meta lookup, a render scaffold that prints every string of `src/data/_approved/<family>/<slug>.json`), and the saved-source edits that add the `sports-injury` and `summit` tokens.
 - `<case>/` holds one real capture per case: `meta.json`, one numbered folder per session (handoff, session record, child transcript, hook captures, return text), `scripts.json` (real script runs and their output) and `artifacts/workspaces/website/` (the consumer's deliverables, unit specs, logs and handoffs). The consumer root is written as `<consumer>`.
 
-Replayed by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 3 and 4 website cases) and `.claude/hooks/tests/website-writer-voice.test.ts`.
+Replayed by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 3 and 4 website cases), `.claude/hooks/tests/website-writer-voice.test.ts` and `.claude/hooks/tests/website-rewrite.test.ts` (the `rewrite` case).
 
 ## Recapture
 
@@ -17,7 +18,10 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case stop
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case neutral
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case rewrite
 ```
+
+`rewrite` runs alone and builds its consumer under `.temp/client-voice/selected-page-rewrite/rewrite-<pin>`; its absence check also requires that root to be gone. It records `artifacts/site/` (extraction manifest, outcomes, page JSON, rendered HTML) and `hashes-before.json` / `hashes-after.json` beside the usual layout.
 
 `refine` and `repair` seed from the `happy` recording. `refine+repair` runs both in one consumer, so `repair` continues from the live refine state and each case still gets its own recording folder. The refine inputs (`inputs/refine/`) are built from the recorded happy homepage, and the repair finding (`inputs/repair/`) quotes the approved block the refine writer sync writes, so recapturing `happy` means rebuilding both before recapturing `refine+repair`.
 

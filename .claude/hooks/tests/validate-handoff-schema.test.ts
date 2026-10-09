@@ -3436,6 +3436,8 @@ function makeSubroutineHandoff(
 
   inputs['business_data_path'] = '.spec/shared/business/';
   verifiedInputs.push('business_data_path');
+  fs.mkdirSync(rootSpecPath('writing', 'context', 'test-subroutine-contracts', 'unit-specs'), { recursive: true });
+  inputs['spec_output_path'] = '.spec/writing/context/test-subroutine-contracts/unit-specs/';
 
   for (const [key, value] of Object.entries(inputOverrides)) {
     if (value === undefined) {
@@ -5771,6 +5773,64 @@ describe('wireframe-default-route-parity', () => {
       const result = preWriteValidation(filePath, 'units: []\n');
       expect(result.allowed, `Write to ${filePath} should be allowed: ${JSON.stringify(result.results)}`).toBe(true);
     }
+  });
+});
+
+describe('write-content-prep-candidate-provenance', () => {
+  const PREP_SKILL = 'write-content';
+  const PREP_BLUEPRINT = 'website/local-business-website';
+  const PREP_PHASE: ParsedPhase = {
+    name: 'content-writing-prep',
+    skill: PREP_SKILL,
+    checkpoint: false,
+    actor: 'skill',
+    scope: 'prep',
+    parallelizable: false,
+    parallel_with: null,
+    route: 'prep'
+  };
+
+  test('prep handoff accepts a not-yet-written batch candidate under a trailing-slash spec_output_path', () => {
+    writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+    pathsModule.resetWorkspaceCache();
+    const specOutputPath = '/.spec/workspaces/website/context/writing/acme/unit-specs/';
+    const deliverableDir = '/.spec/workspaces/website/deliverables/writing/pages/acme/';
+    const batchAssignmentsPath = `${specOutputPath}_batch-assignments.candidate.yaml`;
+    const specOutputDir = rootSpecPath('workspaces', 'website', 'context', 'writing', 'acme', 'unit-specs');
+    fs.mkdirSync(specOutputDir, { recursive: true });
+    expect(fs.existsSync(path.join(specOutputDir, '_batch-assignments.candidate.yaml')), 'candidate must not be pre-existing').toBe(false);
+    const inputs: Record<string, string> = {
+      output_path: deliverableDir,
+      ia_path: `/${createPlaceholder('prep-ia.md')}`,
+      wireframes_path: `/${createPlaceholderDir('prep-wireframes')}`,
+      meta_mapping_path: `/${createPlaceholder('prep-meta-mapping.md')}`,
+      spec_output_path: specOutputPath,
+      spec_path: specOutputPath,
+      batch_assignments_path: batchAssignmentsPath,
+      project: 'acme'
+    };
+    const handoff = {
+      $schema: 'handoff-v1',
+      id: 'write-content-prep-candidate',
+      skill: PREP_SKILL,
+      route: 'prep',
+      mode: 'blueprint',
+      blueprint: PREP_BLUEPRINT,
+      phase: PREP_PHASE.name,
+      scope: 'prep',
+      objective: 'Verify the prep route provenances the staged batch candidate.',
+      inputs,
+      outputs: {
+        deliverable_dir: deliverableDir,
+        log_path: '/.spec/workspaces/website/logs/writing/write-content/write-content-prep-candidate.md'
+      },
+      verified_inputs: Object.keys(inputs).filter((key) => key !== 'project'),
+      user_confirmation: { proceed: true }
+    };
+    const context = createHandoffValidationContext(() => resolvedEffectivePhases(PREP_BLUEPRINT, [PREP_PHASE]));
+    const result = validateHandoffSchema(handoff, PREP_SKILL, context);
+    assertNotContains(result.errors, 'batch_assignments_path', 'The staged candidate must resolve as an in-phase output');
+    expect(result.valid, `Prep handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
   });
 });
 
