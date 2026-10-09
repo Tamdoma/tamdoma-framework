@@ -112,7 +112,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 - [ ] Fonts loaded from `_font-delivery.json`
 - [ ] Real content from writer deliverables (verbatim, not paraphrased)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
-- [ ] Photo path correctness (when `media_context` present): every `<img src>` uses a correct relative path that resolves from the HTML file's directory to a file under `media_path`; no external stock/placeholder URLs (`unsplash.com`, `pexels.com`, `placeholder.com`, etc.); no over-traversal past the common prefix shared by `output_path` and `media_path`
+- [ ] Photo path correctness (when `media_context` present): every `<img src>` uses a relative path that resolves from the HTML file's directory to a staged file inside the delivery folder (`assets/…`), matching a `delivered_path` in `assets/provenance.json` when the target is a photo; no external stock/placeholder URLs (`unsplash.com`, `pexels.com`, `placeholder.com`, etc.)
 - [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Page Assignments Schema
@@ -134,6 +134,8 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 | `locked_aesthetic.typography_scale` | object | Yes | display, h1, h2, body sizes |
 | `available_components[]` | array | Yes | All `comp-*` classes from component library |
 | `shared_context` | object | Yes | Paths to tokens, components, content, composition maps, IA |
+| `media_context` | object | Conditional | Staged photo bundle context: `media_path` names the staged bundle root (`assets/`), `provenance_path` names `assets/provenance.json`. Required when `media_path` was provided. |
+| `asset_paths` | array | Conditional | Staged delivery files (logo, fonts, `assets/photos/…` `delivered_path`s). Required when `media_path` was provided. |
 | `pages[]` | array | Yes | Per-page entries with page_type, composition_path, content_file, section_component_map |
 | `pages[].section_component_map` | object | Conditional | Deterministic composition-section → `comp-*` mapping. Required when `composition_path` is present. Keys are composition section names, values are `comp-*` class names. Used by page-builder (Step 4.1) and page-assembler (Step 7.1) for coverage verification. |
 
