@@ -1444,6 +1444,8 @@ function spineBuild(mutated: boolean): SpineBuild {
   if (cached !== undefined) return cached;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
   fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'src', 'data', '_approved', 'services'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'src', 'pages', 'services'), { recursive: true });
   for (const slug of ['plumbing', 'drain-cleaning']) {
     fs.copyFileSync(
       path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'),
