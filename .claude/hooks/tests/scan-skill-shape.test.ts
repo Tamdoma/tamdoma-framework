@@ -480,13 +480,12 @@ test('T38 both live third-person forms are clean with every name registered', ()
     'operator confirmation for committed-only `AT_RISK`. If fetchmerge halts, stop',
     'the factory update under the existing Step 3 contract.'
   ].join('\n');
-  const writeContentLine = 'Written page markdown is deterministically checked by the `content-quality-check` blueprint phase after `content-writing-verify` and before design work begins. That phase runs `test-content-quality`, which uses `.claude/skills/_shared/libraries/humanizer-validator/` to validate only body content between YAML frontmatter and `<!-- METADATA -->`.';
+  const writeContentLine = 'Written pages are checked by `content-writing-verify` (test-verify route `writing`), which runs `.claude/skills/test-verify/scripts/check-writing-pages.ts` for structure, section coverage, leaked authoring labels and proper-noun sources.';
   const report = run({
     ...compliantTree('admin-fetchmerge'),
     ...compliantTree('admin-pre-update-check'),
-    ...compliantTree('content-quality-check'),
     ...compliantTree('content-writing-verify'),
-    ...compliantTree('test-content-quality'),
+    ...compliantTree('test-verify'),
     '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `${factoryUpdateParagraph}\n\n${writeContentLine}`)
   });
   expect(toExitCode(report) === 0, `Expected live third-person lines clean, got ${toExitCode(report)}`).toBe(true);

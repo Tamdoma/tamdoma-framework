@@ -25,6 +25,8 @@ import {
   type TraceReceipt,
 } from './lib/session-trace';
 import type { BatchLaneTraceExtension } from './check-batch-lane-trace';
+import { mapFindings } from '../../skills/_shared/scripts/gate-repairs';
+import type { WritingPageFinding } from '../../skills/test-verify/scripts/check-writing-pages';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const WORKSPACE = 'trace';
@@ -33,12 +35,13 @@ const BLUEPRINT = 'local-business-website';
 const PHASE = 'content-writing';
 const MODEL = 'sonnet';
 const EFFORT = 'high';
-const MUTATION_LINE = 'Our SERP strategy and conversion funnel keep this service visible in search results.';
+const MUTATION_LINE = '## TODO: confirm pricing';
 const DEFAULT_RUN_ROOT = path.join('.temp', 'batch-lane-trace');
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
-const GATE_CORE = '.claude/skills/test-content-quality/scripts/content-quality-core.ts';
+const GATE_CHECK = '.claude/skills/test-verify/scripts/check-writing-pages.ts';
+const GATE_ROUTE = 'content-writing-verify';
 
 const SERVICES: ReadonlyArray<readonly [string, string]> = [
   ['svc01', 'Dock Door Service'],
@@ -481,7 +484,7 @@ function findDispatch(record: SessionRecord, predicate: (d: DispatchRecord) => b
   return found;
 }
 
-interface GateRun { status: string; report_json_path: string; report_md_path: string }
+interface GateRun { status: 'pass' | 'fail'; report_json_path: string }
 interface RepairsEnvelope { repairs?: Array<{ unit_id?: string }> }
 
 async function main(): Promise<void> {
@@ -673,41 +676,67 @@ async function main(): Promise<void> {
   }
   // --- Gate helper ----------------------------------------------------------
   const runGate = (id: string, label: string): { run: GateRun; repairsPath: string; logPath: string; handoffPath: string } => {
-    const reportDirRel = '/' + WS_REL + '/deliverables/testing/content-quality/' + PROJECT + '-' + id;
+    const reportDirRel = '/' + WS_REL + '/deliverables/testing/' + PROJECT + '-' + id;
     const gateHandoffRel = '/' + HANDOFF_DIR_REL + '/' + id + '.json';
-    const gateLogRel = '/' + WS_REL + '/logs/testing/test-content-quality/' + today + '-' + id + '.md';
+    const gateLogRel = '/' + WS_REL + '/logs/testing/test-verify/' + today + '-' + id + '.md';
+    const properNounEvidenceRel = '/.spec/shared/business/team/overview.md';
     writeJson(path.join(consumer, gateHandoffRel.slice(1)), baseHandoff({
       id,
       mode: 'direct',
-      skill: 'test-content-quality',
-      phase: 'content-quality-check',
+      skill: 'test-verify',
+      route: 'writing',
+      phase: GATE_ROUTE,
       inputs: {
-        content_root: outputPath,
         output_path: outputPath,
-        unit_specs_path: specDirRel,
         manifest_path: manifestRel,
-        proper_noun_evidence_path: '/.spec/shared/business/team/overview.md',
+        proper_noun_evidence_path: properNounEvidenceRel,
       },
-      verified_inputs: ['content_root', 'output_path', 'unit_specs_path', 'manifest_path', 'proper_noun_evidence_path'],
+      verified_inputs: ['output_path', 'manifest_path', 'proper_noun_evidence_path'],
       outputs: {
         log_path: gateLogRel,
         report_dir: reportDirRel,
       },
     }));
-    const coreAbs = path.join(consumer, GATE_CORE);
-    const handoffAbs = path.join(consumer, gateHandoffRel.slice(1));
+    const checkAbs = path.join(consumer, GATE_CHECK);
     const gateCode =
-      "const m=await import(" + JSON.stringify('file://' + coreAbs) + ");" +
-      "const fs=await import('node:fs');" +
-      "const h=JSON.parse(fs.readFileSync(" + JSON.stringify(handoffAbs) + ",'utf8'));" +
-      "const r=m.runContentQuality(h);" +
-      "console.log(JSON.stringify({status:r.status,report_json_path:r.report_json_path,report_md_path:r.report_md_path}));";
+      "const m=await import(" + JSON.stringify('file://' + checkAbs) + ");" +
+      "console.log(JSON.stringify(m.checkWritingPages(" + JSON.stringify({
+        contentRoot: path.join(consumer, outputPath.slice(1)),
+        manifestPath,
+        properNounEvidencePath: path.join(consumer, properNounEvidenceRel.slice(1)),
+      }) + ")));";
     const out = runBun(['-e', gateCode], consumer);
-    const lastLine = out.trim().split('\n').pop()!;
-    const run = JSON.parse(lastLine) as GateRun;
-    const repairsPath = path.join(path.dirname(run.report_json_path), 'repairs.json');
-    if (!fs.existsSync(repairsPath)) fail(label + ' gate wrote no repairs.json under ' + path.dirname(run.report_json_path));
-    return { run, repairsPath, logPath: path.join(consumer, gateLogRel.slice(1)), handoffPath: path.join(consumer, gateHandoffRel.slice(1)) };
+    const pageFindings = JSON.parse(out.trim().split('\n').pop()!) as WritingPageFinding[];
+    const manifestUnits = (yaml.load(fs.readFileSync(manifestPath, 'utf8')) as { units: Array<{ unit_id: string; spec_path: string }> }).units;
+    const specPaths = new Map(manifestUnits.map((u) => [u.unit_id, u.spec_path]));
+    const pages = [...new Set(pageFindings.map((f) => f.page))];
+    const status: GateRun['status'] = pages.length === 0 ? 'pass' : 'fail';
+    const envelope = mapFindings(GATE_ROUTE, {
+      gate_handoff_id: id,
+      blueprint: BLUEPRINT,
+      route: GATE_ROUTE,
+      verdict: status,
+      output_dir: outputPath,
+      units_per_batch: 8,
+      findings: pages.map((page) => {
+        const onPage = pageFindings.filter((f) => f.page === page);
+        return {
+          unit_id: onPage[0].unit_id,
+          kind: onPage[0].kind,
+          path: page,
+          spec_path: specPaths.get(onPage[0].unit_id),
+          items: onPage.map((f) => f.check + ':' + f.detail),
+        };
+      }),
+    });
+    const reportDir = path.join(consumer, reportDirRel.slice(1));
+    const run: GateRun = { status, report_json_path: path.join(reportDir, 'findings.json') };
+    writeJson(run.report_json_path, pageFindings);
+    const repairsPath = path.join(reportDir, 'repairs.json');
+    writeJson(repairsPath, envelope);
+    const logPath = path.join(consumer, gateLogRel.slice(1));
+    writeText(logPath, '# ' + label + ' gate ' + id + '\n\nverdict: ' + status + '\nfindings: ' + pageFindings.length + '\n');
+    return { run, repairsPath, logPath, handoffPath: path.join(consumer, gateHandoffRel.slice(1)) };
   };
 
   const gateRecord = (id: string, repairsPath: string, accepted: boolean, unitIds: string[]): GateRecord => ({
@@ -723,7 +752,7 @@ async function main(): Promise<void> {
 
   // --- Clean gate -----------------------------------------------------------
   const clean = runGate('trace-gate-clean-001', 'clean');
-  if (clean.run.status !== 'pass') fail('clean gate expected pass, got ' + clean.run.status + ' (report: ' + clean.run.report_md_path + ')');
+  if (clean.run.status !== 'pass') fail('clean gate expected pass, got ' + clean.run.status + ' (report: ' + clean.run.report_json_path + ')');
   if ((readEnvelope(clean.repairsPath).repairs ?? []).length !== 0) fail('clean gate repairs.json is not empty');
   gates.push(gateRecord('trace-gate-clean-001', clean.repairsPath, true, []));
 
@@ -743,7 +772,7 @@ async function main(): Promise<void> {
   const mutation = {
     unit_id: targetUnit,
     path: targetRel,
-    description: 'Appended a meta-jargon paragraph mentioning SERP strategy and conversion funnel before the metadata block.',
+    description: 'Planted a leaked authoring label heading (## TODO: confirm pricing) before the metadata block.',
     before_sha256: sha256Text(before),
     after_sha256: sha256Text(mutated),
   };
@@ -789,7 +818,7 @@ async function main(): Promise<void> {
 
   // --- Rerun gate -----------------------------------------------------------
   const rerun = runGate('trace-gate-rerun-001', 'rerun');
-  if (rerun.run.status !== 'pass') fail('rerun gate expected pass, got ' + rerun.run.status + ' (report: ' + rerun.run.report_md_path + ')');
+  if (rerun.run.status !== 'pass') fail('rerun gate expected pass, got ' + rerun.run.status + ' (report: ' + rerun.run.report_json_path + ')');
   if ((readEnvelope(rerun.repairsPath).repairs ?? []).length !== 0) fail('rerun gate repairs.json is not empty');
   gates.push(gateRecord('trace-gate-rerun-001', rerun.repairsPath, true, []));
 
@@ -809,7 +838,7 @@ async function main(): Promise<void> {
     path.join(consumer, prepLogRel.slice(1)),
     path.join(consumer, finLogRel.slice(1)),
     ...gateRuns.map((g) => g.logPath),
-    ...gateRuns.flatMap((g) => [g.run.report_json_path, g.run.report_md_path]),
+    ...gateRuns.map((g) => g.run.report_json_path),
     ...gates.map((g) => g.repairs_path),
     ...sessions.flatMap((s) => s.dispatches.map((d) => d.child_transcript_path)),
     targetAbs,

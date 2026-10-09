@@ -1,9 +1,0 @@
-unit_id: profile
-unit_type: resource-page
-content_origin: authored
-output_relpath: misc-pages/profile.md
-inputs:
-  seo:
-    title: Fixture title
-    description: Concise fixture meta description.
-  target_word_count: null

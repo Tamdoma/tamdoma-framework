@@ -486,7 +486,7 @@ function pickFaultTarget(paths: ConsumerPaths): FaultTarget {
 
 // Replace the first sentence of the first body paragraph (skipping
 // frontmatter and headings) with the fault sentence. The sentence carries
-// meta-jargon prohibitions (SERP, conversion funnel) plus a capitalized run
+// framework terms (SERP, conversion funnel) plus a capitalized run
 // verify-network.ts flags unknown_proper_noun -> kind paragraphs, so the
 // repair worker rewrites the paragraph and the rerun rebinds body_sha256.
 function plantFault(paths: ConsumerPaths, target: FaultTarget): { before_sha256: string; after_sha256: string; rel: string } {

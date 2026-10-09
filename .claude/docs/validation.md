@@ -97,12 +97,6 @@ Use those phases after work that:
 
 Every `test-verify` verdict must carry `coverage_basis` (`scope` of `census` or `sample`, `surface`, `renditions`). A verdict without it is invalid, and report validation rejects verdicts lacking it.
 
-## Content Quality Proper Nouns
-
-`test-content-quality` validates authored writer markdown for source-backed person names, credentials, affiliations, and unit-spec meta-description length. `unit_specs_path` is required; every markdown output must match a unit spec whose `inputs.seo.description` is a string. Descriptions over 160 code points emit a blocking `meta-description-length` violation. Top-level unit-spec `content_origin: authored` includes a matched file in proper-noun scope and `content_origin: preserved` skips it; absent legacy `content_origin` remains `unknown` and uses directory fallback.
-
-The runner builds the unit-spec index before resolving proper-noun evidence and requires `proper_noun_evidence_path` only when authored-scope content contains a qualifying candidate. Honorific candidates require either an honorific plus at least two capitalized name tokens or an honorific plus one capitalized token with a credential suffix, so bare product or brand forms such as `Dr. <Word>` do not require evidence. A malformed `content_origin`, missing matched spec, or missing `inputs.seo.description` halts with `INVALID_UNIT_SPECS`.
-
 ## Checkpoint Behavior
 
 Checkpoint gates are stored in `.hook-state.json` as `checkpoint_gate` entries. They enforce mandatory user approval at phase boundaries marked `checkpoint: true` in the blueprint.

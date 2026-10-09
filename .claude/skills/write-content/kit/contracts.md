@@ -248,8 +248,6 @@ Disclaimer placement: legal, privacy, or compliance copy (privacy-policy referen
 
 Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
-Conventional titles that intentionally combine a route segment with a generic title particle are allowed on standard pages, whose slugs are defined by the classification-rules table in `.claude/skills/arch-create-ia/SKILL.md` (home, about, pricing, 404, privacy, terms, contact). The exemption is slug-scoped: on a standard page the first route segment is the page itself, never a taxonomy, so no title is pair-keyed to a JSON list; the same title text on a non-standard route segment still leaks.
-
 Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`.
 
 H1 hygiene: the hero H1 is the bare canonical entity or title string from its canonical source, never prefixed by category, service-family, eyebrow, breadcrumb, route-family, or section-label text. Labels live in their own fields (`eyebrow`, `category`, `serviceCategory`); duplicating a label into the H1 (`Commercial Cleaning — Office Cleaning`) is a defect even when the label is accurate. H1 purity checks the bound H1 value itself: the gate resolves the H1 through the section binding and HALTs with `HERO_H1_EYEBROW_DUPLICATION` only when that value starts with a same-entry label value followed by a separator and more text. An H1 exactly equal to its label is allowed, and a prop named `eyebrow` is accepted and never fails purity by name.
@@ -258,7 +256,7 @@ Hero display line: on a detail page whose approved design picks the small-H1 her
 
 Prep enforces source quality in `prep/extract-unit-specs.md` Step 2.6d. If the IA source is slug-only or lacks a render-ready editorial display label for a primary-entity field, prep halts with `RENDER_READY_SOURCE_VIOLATION` instead of normalizing, title-casing, or stripping route particles.
 
-The producer contract binds the full render-eligible field class. The deterministic `test-content-quality` validator covers markdown headings and markdown anchor text inside the body region. CTA labels and downstream component props are covered by this producer contract, the prep halt, and unit-subroutine wording when those values are emitted into parseable markdown body content.
+The producer contract binds the full render-eligible field class. The deterministic `check-writing-pages.ts` validator in test-verify covers markdown headings and markdown anchor text inside the body region. CTA labels and downstream component props are covered by this producer contract, the prep halt, and unit-subroutine wording when those values are emitted into parseable markdown body content.
 
 ---
 
@@ -446,18 +444,6 @@ Batch status is DERIVED from manifest unit statuses (not stored in `_batch-assig
 
 Voice, customer words and approved text follow `libraries/writer-brief.md`.
 `inputs.voice` carries `sources` (voice files read whole, in order) and `neutral_draft_approval`; see Required Unit Spec Fields.
-
----
-
-## Audience Language Contract
-
-Renderable body prose, `inputs.seo.title`, and `inputs.seo.description` use customer-visible benefit language rather than framework methodology vocabulary. The framework-owned blocklist is `.claude/skills/_shared/constants/meta-jargon-prohibitions.json`.
-
-- `voice.vocabulary.avoid` retains its existing writer-side behavior and is not an input to this contract.
-- A blocklisted term is allowed only when the whole normalized term is declared in `voice.vocabulary.use`; one declaration does not exempt another term.
-- Prep restates source USPs as evidence-faithful customer benefits before writing renderable unit-spec fields. It omits untranslatable USPs and reports them as Step 7 DATA GAPS warnings without inventing claims.
-- The blocking `meta-jargon` content-quality rule enforces this contract against visible markdown body text and matched unit-spec SEO metadata. Link destinations and content after `<!-- METADATA -->` are outside the visible-body scan; anchor labels remain in scope.
-- `pv-skip` markers and `content_origin` do not suppress this rule.
 
 ---
 
