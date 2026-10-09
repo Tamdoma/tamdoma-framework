@@ -84,6 +84,7 @@ const EXECUTED_PREFIX = [
   'content-prep',
   'content-writing',
   'content-finalize',
+  'content-review',
   'content-verify',
   'network-photo-gate',
   'network-build',

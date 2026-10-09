@@ -244,6 +244,8 @@ function buildEvidence(): Evidence {
     ev('content-writing', 'completed', 'tu-cw-2', at(9)),
     ev('content-finalize', 'dispatched', 'script:content-finalize:run1', at(10)),
     ev('content-finalize', 'completed', 'script:content-finalize:run1', at(11)),
+    ev('content-review', 'dispatched', 'tu-content-review-1', at(11)),
+    ev('content-review', 'completed', 'tu-content-review-1', at(11)),
     ev('content-verify', 'dispatched', 'tu-content-verify-gate-1', at(12)),
     ev('content-verify', 'failed', 'tu-content-verify-gate-1', at(13)),
     ev('content-verify', 'dispatched', 'tu-cw-repair', at(14)),

@@ -46,6 +46,13 @@ phases:
     checkpoint: false
     scope: finalize
     route: finalize
+  - name: content-writing-review
+    skill: write-review-copy
+    checkpoint: false
+    inputs:
+      writer_brief_path: /.claude/skills/write-content/libraries/writer-brief.md
+      voc_research_path: /.spec/shared/business/voc/research.md
+    route: website
   - name: content-writing-verify
     skill: test-verify
     checkpoint: false
@@ -277,7 +284,7 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 ## Metadata
 - **Name:** national-brand-website
 - **Version:** 2.0.0
-- **Complexity:** 44 phases (sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, optional SEO excursion tail, and terminal URL indexing)
+- **Complexity:** Sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, optional SEO excursion tail, and terminal URL indexing
 - **Business Models:** B2B, B2C, B2B2C, D2C
 
 ## Workflow Diagram
@@ -359,6 +366,13 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 │  │  3c: CONTENT-WRITING-FINALIZE                              │  │
 │  │  • Skill: write-content (scope: finalize)                  │  │
 │  │  • Syncs manifest from disk                                │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  3c-r: CONTENT-WRITING-REVIEW                              │  │
+│  │  • Skill: write-review-copy (route: website)               │  │
+│  │  • Fixes copy defects in place and logs each edit          │  │
 │  └────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -493,6 +507,7 @@ Content quality insertion:
 ```text
 content-writing (no checkpoint)
   -> content-writing-finalize (manifest sync)
+  -> content-writing-review (write-review-copy, no checkpoint)
   -> content-writing-verify (deterministic coverage)
   -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
@@ -500,55 +515,56 @@ content-writing (no checkpoint)
 
 **Phase Index**
 
-| # | YAML Name | Skill | Type | Checkpoint |
-|---|-----------|-------|------|------------|
-| 0 | `project-init` | manual | system | No |
-| 1 | `info-gathering` | manual | user | Yes |
-| 1r | `info-gathering-research` | write-research-voc | skill | No |
-| 2 | `information-architecture` | arch-create-ia | skill | Yes |
-| 3 | `wireframing` | arch-create-wireframe | skill | No |
-| 4 | `seo-planning` | test-audit-technical-seo | planning | No |
-| 5 | `content-writing-prep` | write-content | prep | No |
-| 6 | `content-writing` | write-batch | execution | No |
-| 7 | `content-writing-finalize` | write-content | finalize | No |
-| 8 | `content-writing-verify` | test-verify | verification | No |
-| 9 | `content-quality-check` | test-content-quality | verification | No |
-| 10 | `design-system` | design-create-design-system | skill | No |
-| 11 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 12 | `mockups-prep` | design-create-mockup | prep | No |
-| 13 | `mockups` | design-variant-batch | execution | No |
-| 14 | `mockups-finalize` | design-create-mockup | finalize | No |
-| 15 | `mockups-content-verify` | test-verify | verification | No |
-| 16 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 17 | `lens-client-review` | dev-lens-connector | skill | Yes |
-| 18 | `mockups-refine` | design-create-mockup | skill | Yes |
-| 19 | `design-components` | design-create-components | skill | No |
-| 20 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 21 | `composition-maps-prep` | design-create-compositions | prep | No |
-| 22 | `composition-maps` | design-compose-batch | execution | No |
-| 23 | `composition-maps-finalize` | design-create-compositions | finalize | No |
-| 24 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 25 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 26 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
-| 27 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
-| 28 | `development-component-build` | dev-build-astro | component-build | No |
-| 29 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
-| 30 | `development-foundation-verify` | test-verify | verification | No |
-| 31 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
-| 32 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
-| 33 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
-| 34 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
-| 35 | `development-render-verify` | test-verify | verification | No |
-| 36 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 37 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 38 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
-| 39 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 40 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 41 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 42 | `seo-audit-offer` | manual | user | Yes |
-| 43 | `seo-audit-call` | manual | system | No |
-| 44 | `seo-fix-call` | manual | system | Yes |
-| 45 | `url-indexing` | dev-index-urls | skill | Yes |
+| YAML Name | Skill | Type | Checkpoint |
+|-----------|-------|------|------------|
+| `project-init` | manual | system | No |
+| `info-gathering` | manual | user | Yes |
+| `info-gathering-research` | write-research-voc | skill | No |
+| `information-architecture` | arch-create-ia | skill | Yes |
+| `wireframing` | arch-create-wireframe | skill | No |
+| `seo-planning` | test-audit-technical-seo | planning | No |
+| `content-writing-prep` | write-content | prep | No |
+| `content-writing` | write-batch | execution | No |
+| `content-writing-finalize` | write-content | finalize | No |
+| `content-writing-review` | write-review-copy | review | No |
+| `content-writing-verify` | test-verify | verification | No |
+| `content-quality-check` | test-content-quality | verification | No |
+| `design-system` | design-create-design-system | skill | No |
+| `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| `mockups-prep` | design-create-mockup | prep | No |
+| `mockups` | design-variant-batch | execution | No |
+| `mockups-finalize` | design-create-mockup | finalize | No |
+| `mockups-content-verify` | test-verify | verification | No |
+| `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| `lens-client-review` | dev-lens-connector | skill | Yes |
+| `mockups-refine` | design-create-mockup | skill | Yes |
+| `design-components` | design-create-components | skill | No |
+| `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| `composition-maps-prep` | design-create-compositions | prep | No |
+| `composition-maps` | design-compose-batch | execution | No |
+| `composition-maps-finalize` | design-create-compositions | finalize | No |
+| `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| `analytics-config` | arch-create-analytics-config | plan | No |
+| `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
+| `development-data-extraction` | dev-extract-batch | data-extraction | No |
+| `development-component-build` | dev-build-astro | component-build | No |
+| `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
+| `development-foundation-verify` | test-verify | verification | No |
+| `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
+| `development-page-assembly` | dev-assemble-batch | page-assembly | No |
+| `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
+| `development-forms-declaration` | dev-build-astro | forms-declaration | No |
+| `development-render-verify` | test-verify | verification | No |
+| `seo-validation` | test-audit-technical-seo | validation | No |
+| `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
+| `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| `seo-audit-offer` | manual | user | Yes |
+| `seo-audit-call` | manual | system | No |
+| `seo-fix-call` | manual | system | Yes |
+| `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -794,6 +810,14 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
 - **Purpose:** Sync the writing manifest from disk and report per-unit status after all batches complete
+
+---
+
+### Phase 3c-r: Content Writing — Review
+- **YAML:** `content-writing-review`
+- **Skill:** write-review-copy (route `website`)
+- **Checkpoint:** No
+- **Purpose:** Review the finished pages against the writer brief and fix concrete defects in place before `content-writing-verify`
 
 ---
 
@@ -1223,6 +1247,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | 3a | write-content (prep) | artifact | Unit specs, batch assignments, manifest |
 | 3b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
 | 3c | write-content (finalize) | artifact | Manifest sync |
+| 3c-r | write-review-copy (website) | log | Pages edited in place + edit log |
 | 3d | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
@@ -1341,6 +1366,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 ### Phase 3b → Phase 4a
 **Context to pass:**
+- `content-writing-review` gets the finalize handoff as `previous_phase_handoff_path` and the writer brief as `writer_brief_path`
 - All page content files
 - Brand assets location
 - Business model/industry
@@ -1556,7 +1582,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | `national-brand-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-005 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-content-execution-verify-handoff` | content-writing-finalize | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-content-finalize-review-handoff` | content-writing-finalize | content-writing-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-content-review-verify-handoff` | content-writing-review | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-043 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1631,9 +1658,9 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
-6. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-7. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
-8. **After Phase 35 (URL Indexing):** Review URL indexing submission result
+6. **After `seo-audit-offer` (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+7. **After `seo-fix-call` (SEO Fix Return):** Review applied/deferred fixes and consumer record
+8. **After `url-indexing` (URL Indexing):** Review URL indexing submission result
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
@@ -1694,7 +1721,7 @@ This blueprint covers the national brand website workflow through deployment and
 2. **Wireframing before content** - Phase 2b produces section lists per template type; content writers and composition maps consume these as canonical structure
 3. **SEO planning includes content clusters** - Not just meta tags but pillar-spoke link architecture
 4. **Content clusters carry through** - Generated in Phase 2c, implemented in Phase 3b content and Phase 5 development, verified in Phase 5d
-5. **Content writing is split** - Phase 3a (prep) extracts unit specs from IA and wireframes; Phase 3b (execution) batch-writes pages via write-batch; Phase 3c (finalize) syncs the manifest. Lightweight QA between prep and execution
+5. **Content writing is split** - Phase 3a (prep) extracts unit specs from IA and wireframes; Phase 3b (execution) batch-writes pages via write-batch; Phase 3c (finalize) syncs the manifest; Phase 3c-r (`content-writing-review`) reviews the copy in place. Lightweight QA between prep and execution
 6. **Content before design** - Writer delivers content using wireframe-defined section structure; content shapes drive component design
 7. **Design phase lane** - Design system → homepage mockup variants → Lens client review ⇄ mockups refine → component extraction → composition maps
 8. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON files map written content to design components with section order, rationale, and image assignments

@@ -136,6 +136,7 @@ const PHASES: RoutedPhase[] = [
   { name: 'content-prep', kind: 'session', skill: 'write-satellite-content', describe: 'Skill session on a blueprint handoff (prep route: script + chrome.json)' },
   { name: 'content-writing', kind: 'batch', skill: WRITE_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
   { name: 'content-finalize', kind: 'script', skill: 'write-satellite-content', describe: FINALIZE_SCRIPT + ' <network_id>' },
+  { name: 'content-review', kind: 'session', skill: 'write-review-copy', describe: 'Skill session on a blueprint handoff (satellite route); this replay advances through it without a session' },
   { name: 'content-verify', kind: 'gate', skill: CONTENT_GATE_SKILL, describe: VERIFY_SCRIPT + ' <network_id> <gate_handoff>; fault + repair round' },
   { name: 'network-photo-gate', kind: 'script', skill: 'dev-render-satellite', describe: PHOTO_GATE_SCRIPT + ' --network <network_id> --reply skip' },
   { name: 'network-build', kind: 'script', skill: 'dev-render-satellite', describe: BUILD_SCRIPT + ' --network <network_id>' },
@@ -144,6 +145,10 @@ const PHASES: RoutedPhase[] = [
   { name: 'network-review-verify', kind: 'gate', skill: REVIEW_GATE_SKILL, describe: REVIEW_VERIFY_SCRIPT + ' <network_id> <gate_handoff>' },
   { name: 'network-human-gate', kind: 'stop', skill: 'manual', describe: 'checkpoint; left pending, never approved or dispatched' },
 ];
+
+function phaseNamed(name: string): RoutedPhase {
+  return PHASES.find((phase) => phase.name === name) ?? fail('no routed phase named ' + name);
+}
 
 function fail(message: string): never {
   console.error('[run-satellite-live-replay] ' + message);
@@ -1139,7 +1144,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
   }
   clearPendingLogReads(paths.hookStateFile);
 
-  scriptPhase(PHASES[2], [PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'content-prep', 'run1');
+  scriptPhase(phaseNamed('network-plan'), [PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'content-prep', 'run1');
 
   // content-prep: real judgment session. The prep route is script PLUS
   // agent work: after prepare-briefs.ts the worker writes each site's
@@ -1216,7 +1221,8 @@ async function runReplay(evidenceDir: string): Promise<void> {
     throw error;
   }
 
-  scriptPhase(PHASES[5], [FINALIZE_SCRIPT, networkId], 'content-verify', 'run1');
+  scriptPhase(phaseNamed('content-finalize'), [FINALIZE_SCRIPT, networkId], 'content-review', 'run1');
+  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
   // Chromium is needed by review-prep's real page captures; install before the
   // first browser use, not at session start.
@@ -1312,7 +1318,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
 
   // Photo gate: deterministic --reply skip (fixture ships no operator
   // photos); prepares tokens, variant assignments and drop folders for build.
-  scriptPhase(PHASES[7], [PHOTO_GATE_SCRIPT, '--network', networkId, '--reply', 'skip'], 'network-build', 'run1');
+  scriptPhase(phaseNamed('network-photo-gate'), [PHOTO_GATE_SCRIPT, '--network', networkId, '--reply', 'skip'], 'network-build', 'run1');
 
   // Two-pass build: page sampling needs rendered dists, but the evidence
   // must exist before the audited run. Pass 1 renders via --dev-source
@@ -1329,8 +1335,8 @@ async function runReplay(evidenceDir: string): Promise<void> {
   // version strings, safe for session inheritance; deleted before E2E.
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
-  scriptPhase(PHASES[8], [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
-  scriptPhase(PHASES[9], [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
+  scriptPhase(phaseNamed('network-build'), [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
+  scriptPhase(phaseNamed('review-prep'), [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
 
   try {
     await runBatchPhase(

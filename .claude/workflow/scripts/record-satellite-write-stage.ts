@@ -335,7 +335,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
   clearPendingLogReads(paths.hookStateFile);
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
   runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
-  advanceOrdinary(consumer.root, 'content-finalize', 'content-verify');
+  advanceOrdinary(consumer.root, 'content-finalize', 'content-review');
+  advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
   const reviewDir: string = path.join(paths.controlRoot, 'content-verify');
   const repairsAbs: string = path.join(paths.artifactRoot, '08-review', 'repairs.json');

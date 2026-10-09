@@ -34,6 +34,13 @@ phases:
     skill: write-satellite-content
     route: finalize
     checkpoint: false
+  - name: content-review
+    skill: write-review-copy
+    route: satellite
+    checkpoint: false
+    inputs:
+      writer_brief_path: /.claude/skills/write-satellite-content/kit/quickref.md
+      writer_brief_section: Writing brief
   - name: content-verify
     skill: write-satellite-content
     route: verify
@@ -78,7 +85,7 @@ phases:
 
 # Satellite Network v2
 
-End-to-end workflow for taking a **client satellite network** from config to deploy in a linear fifteen-phase route: init, research, plan, content, photo gate, build, rendered review, one human gate, domain purchase, deploy. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
+End-to-end workflow for taking a **client satellite network** from config to deploy in a linear route: init, research, plan, content, copy review, photo gate, build, rendered review, one human gate, domain purchase, deploy. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, copy review, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
 
 ## Entry
 
@@ -89,7 +96,7 @@ Every v2 handoff carries `network_id` from `blueprint_bindings`; each phase deri
 ## Workflow
 
 ```text
-foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-verify -> network-photo-gate -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
+foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-review -> content-verify -> network-photo-gate -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
 ```
 
 ## Dispatch
@@ -114,7 +121,7 @@ The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.
 
 ## Verification
 
-The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates this manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills. `write-satellite-content` moved to `claude-sonnet-5-5`/high per operator-2026-09-29; pins on the remaining named skills stay unchanged.
+The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates this manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills. `write-satellite-content` moved to `claude-sonnet-5-5`/high per operator-2026-09-29, and `write-review-copy` is new with its operator-2026-10-07 pin; pins on the remaining named skills stay unchanged.
 
 ## Phase Contracts
 
@@ -127,7 +134,8 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | `satellite-v2-plan-prep-handoff` | network-plan | content-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-prep-writing-manifest` | content-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-writing-finalize-handoff` | content-writing | content-finalize | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-005 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-finalize-verify-handoff` | content-finalize | content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-finalize-review-handoff` | content-finalize | content-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-review-verify-handoff` | content-review | content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-verify-photo-handoff` | content-verify | network-photo-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-photo-build-handoff` | network-photo-gate | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-build-review-prep-handoff` | network-build | review-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-009 | .claude/hooks/validation/validate-handoff-schema.ts |
