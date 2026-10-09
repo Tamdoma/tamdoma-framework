@@ -12,7 +12,8 @@
  *   stop     prep without brand/voice.md (expects MISSING_VOICE_SOURCE)
  *   neutral  prep without brand/voice.md, with neutral_draft_approval
  *   refine   design-create-mockup mockup-refine on the recorded happy homepage,
- *            then the write-content apply-change writer sync of its content edits
+ *            then the write-content apply-change writer sync of its content edits,
+ *            then the blueprint's refine coverage run on final.html
  *   repair   gate-repairs emit + batch-lane repair from a FIXTURE finding inside
  *            the refine approved block, then a write-batch slot dispatch
  *
@@ -93,6 +94,7 @@ const VOICE_REL = BUSINESS_REL + '/brand/voice.md';
 const WRITE_BATCH_LOG_DIR_REL = WS_REL + '/logs/writing/write-batch';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 const GATE_REPAIRS = '.claude/skills/_shared/scripts/gate-repairs.ts';
+const RUN_COVERAGE = '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts';
 const NEUTRAL_APPROVAL = 'operator, 2026-10-09, approved a plain neutral draft for the website fixture run';
 const VARIANT_FILE = 'variant-01-plain.html';
 const REFINE_ROUND = 'round-001';
@@ -619,6 +621,7 @@ async function runRefine(run: CaseRun): Promise<void> {
     handoffRel: HANDOFF_DIR_REL + '/website-refine-sync-001.json',
     handoff: refineSyncHandoff(root),
   }));
+  run.scripts.push(runBun(run.consumer, 'refine coverage', [RUN_COVERAGE, '--handoff', abs(HANDOFF_DIR_REL) + '/website-refine-001.json']));
 }
 
 async function runRepair(run: CaseRun): Promise<void> {
