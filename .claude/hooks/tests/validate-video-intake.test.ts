@@ -7,11 +7,13 @@
  * gate under test never probes media bytes, only hashes them.
  */
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { beforeAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
-import { RECIPE_VERSION } from '../../skills/_shared/scripts/video-intake-optimizer';
+import { RECIPE_VERSION, runVideoIntake, type VideoMap } from '../../skills/_shared/scripts/video-intake-optimizer';
 import { RECIPE_VERSION as PHOTO_RECIPE_VERSION } from '../../skills/_shared/scripts/photo-intake-optimizer';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
@@ -319,6 +321,29 @@ test('B-F4: a hold candidate counts as a listed file; a tampered candidate is st
   expect(stale.status).toBe('invalid-gate');
   expect(stale.message ?? '').toMatch(/stale/);
 });
+
+test('F8: a real retained caption candidate reaches triage and caption drift refuses approval', async () => {
+  activateWorkspace('website', 'local-business-website');
+  seedPhotoMap();
+  seed(HERO_CAP_SRC, VTT);
+  const require_ = createRequire(import.meta.url);
+  const ffmpeg: string = require_('ffmpeg-static') as string;
+  const sourcePath: string = path.join(tempRoot, HERO_SRC);
+  fs.mkdirSync(path.dirname(sourcePath), { recursive: true });
+  const generated = spawnSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=24:duration=1', '-f', 'lavfi', '-i', 'sine=duration=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-y', sourcePath], { encoding: 'utf8' });
+  expect(generated.status, generated.stderr).toBe(0);
+  declareUses();
+  const map: VideoMap = (await runVideoIntake(tempRoot, { judge: () => ({ verdict: 'acceptable', reasons: ['recorded comparison'], recording: 'caption-review' }) })).map;
+  expect(map.holds[0].candidate!.captions).toHaveLength(1);
+  const held = approve('local-business-website');
+  expect(held.status).toBe('invalid-gate');
+  expect(held.message ?? '').toMatch(/holds approval/);
+  expect(triage.readTriageProblems()).toHaveLength(1);
+  seed(map.holds[0].candidate!.captions[0].path, 'WEBVTT\n\n00:00.000 --> 00:00.500\nChanged\n');
+  const stale = approve('local-business-website');
+  expect(stale.status).toBe('invalid-gate');
+  expect(stale.message ?? '').toMatch(/retained candidate caption hash mismatch/);
+}, { timeout: 300000 });
 
 test('AC4: image-subtitle and oversize-output holds block identically through triage', () => {
   activateWorkspace('website', 'local-business-website');
