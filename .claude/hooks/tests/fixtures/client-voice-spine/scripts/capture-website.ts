@@ -11,6 +11,9 @@
  *            batch-lane sync, test-verify route writing
  *   stop     prep without brand/voice.md (expects MISSING_VOICE_SOURCE)
  *   neutral  prep without brand/voice.md, with neutral_draft_approval
+ *   no-voc   prep without voc/research.md (expects NO_CUSTOMER_WORDS)
+ *   no-voc-approved
+ *            prep without voc/research.md, with no_customer_words_approval
  *   refine   design-create-mockup mockup-refine on the recorded happy homepage,
  *            then the write-content apply-change writer sync of its content edits,
  *            then the blueprint's refine coverage run on final.html
@@ -23,11 +26,18 @@
  *            sha256 snapshots before and after. Runs alone,
  *            under its own evidence root.
  *
- * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair|rewrite>[+<case>...]
+ * happy, stop and neutral seed voc/research.md from the committed
+ * research/build/01-research/research-after.md (capture-research.ts --case build).
  *
- * Cases joined with + run in order in one consumer: later cases continue from
- * the earlier cases' live state instead of reseeding from their recordings.
+ * Usage:
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite>[+<case>...]
+ *     [--evidence-root <dir>]   default: <worktree>/.temp/client-voice/website-writing-brief
+ *
+ * Cases joined with + run in order in one consumer. The prep-only cases
+ * (happy, stop, neutral, no-voc, no-voc-approved) reseed the business folder
+ * and clear the workspace first, so each records only its own work. refine and
+ * repair continue from the earlier cases' live state instead of reseeding from
+ * their recordings.
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
  * Cleanup removes the consumer and its ~/.claude.json trust entries on success
@@ -50,21 +60,27 @@ import { createReplayConsumer, type ReplayConsumer } from '../../../../../workfl
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-brief');
+const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-brief');
 const REWRITE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'selected-page-rewrite');
 const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-failures');
 const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/website');
 const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
+const RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md');
 const TOKENS_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spine/live/design-system/tokens.yaml');
 
-const CASES = ['happy', 'stop', 'neutral', 'refine', 'repair', 'rewrite'] as const;
+const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair', 'rewrite'] as const;
 type CaseName = (typeof CASES)[number];
+const PREP_ONLY_CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
+type PrepCaseName = (typeof PREP_ONLY_CASES)[number];
+const isPrepCase = (caseName: CaseName): caseName is PrepCaseName => (PREP_ONLY_CASES as readonly string[]).includes(caseName);
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
 const CASE_PIN: Record<CaseName, string> = {
   happy: 'sonnet-5-5-high',
   stop: 'sonnet-5-5-high',
   neutral: 'sonnet-5-5-high',
+  'no-voc': 'sonnet-5-5-high',
+  'no-voc-approved': 'sonnet-5-5-high',
   refine: 'opus-5-5-medium',
   repair: 'sonnet-5-5-high',
   rewrite: 'sonnet-5-5-high',
@@ -85,6 +101,10 @@ const REPLAY_TEST_RELS: readonly string[] = [
   '.claude/hooks/tests/website-writer-voice.test.ts',
   '.claude/hooks/tests/website-writer-context.test.ts',
   '.claude/hooks/tests/website-rewrite.test.ts',
+  '.claude/hooks/tests/research-voc-context.test.ts',
+  '.claude/hooks/tests/voc-research-check.test.ts',
+  '.claude/hooks/tests/landing-writer-voice.test.ts',
+  '.claude/hooks/tests/landing-writer-context.test.ts',
   '.claude/hooks/tests/fixtures/client-voice-spine',
 ];
 
@@ -93,6 +113,7 @@ const BLUEPRINT_REL = '.claude/workspaces/website/blueprints/local-business-webs
 const WORKSPACE = 'website';
 const PROJECT = 'hollow-brook';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
+const WORKSPACE_PARTS: readonly string[] = ['deliverables', 'context', 'logs', 'orchestrator/handoffs'];
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const INPUTS_REL = '.temp/website-inputs';
 const CONTENT_REL = WS_REL + '/deliverables/writing/pages/' + PROJECT;
@@ -101,11 +122,13 @@ const MOCKUPS_REL = WS_REL + '/deliverables/design/mockups/' + PROJECT;
 const DESIGN_SYSTEM_REL = WS_REL + '/deliverables/design/design-system/' + PROJECT;
 const BUSINESS_REL = '.spec/shared/business';
 const VOICE_REL = BUSINESS_REL + '/brand/voice.md';
+const RESEARCH_REL = BUSINESS_REL + '/voc/research.md';
 const WRITE_BATCH_LOG_DIR_REL = WS_REL + '/logs/writing/write-batch';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 const GATE_REPAIRS = '.claude/skills/_shared/scripts/gate-repairs.ts';
 const RUN_COVERAGE = '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts';
 const NEUTRAL_APPROVAL = 'operator, 2026-10-09, approved a plain neutral draft for the website fixture run';
+const NO_CUSTOMER_WORDS_APPROVAL = (): string => 'operator, ' + today() + ', approved drafting without customer words for the website fixture run';
 const VARIANT_FILE = 'variant-01-plain.html';
 const REFINE_ROUND = 'round-001';
 const REPAIR_GATE_ID = 'website-repair-gate-001';
@@ -271,21 +294,32 @@ function writeWorkspaceState(consumer: string, phase: string): void {
 function seedConsumer(consumer: string, caseName: CaseName): void {
   for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   fs.cpSync(path.join(FIXTURE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
-  if (caseName === 'stop' || caseName === 'neutral') fs.rmSync(path.join(consumer, VOICE_REL));
   fs.cpSync(INPUTS, path.join(consumer, INPUTS_REL), { recursive: true });
   const stateHead = { _schema_version: '"1.0.0"', _created_with: '"capture-website"', last_updated: '"' + new Date().toISOString() + '"' };
   writeText(path.join(consumer, '.spec/config.md'), frontmatterFile({ ...stateHead, mode: 'blueprint', blueprint: BLUEPRINT }, 'Project Config'));
   writeText(path.join(consumer, '.spec/orchestrator/state.md'), frontmatterFile({ ...stateHead, workspace: WORKSPACE }, 'Orchestrator State'));
   fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
-  if (caseName === 'happy' || caseName === 'stop' || caseName === 'neutral') {
-    // Route-required forward input: extract-unit-specs overwrites the stub.
-    writeText(path.join(consumer, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
-  }
   if (caseName === 'refine' || caseName === 'repair') restoreWorkspace(consumer, 'happy');
   if (caseName === 'refine') seedRefineInputs(consumer);
   if (caseName === 'repair') restoreWorkspace(consumer, 'refine');
   if (caseName === 'rewrite') seedRewriteInputs(consumer);
   writeWorkspaceState(consumer, 'content-writing-prep');
+}
+
+// Prep-only cases start from the fixture business and an empty workspace, also
+// when chained after another case.
+function resetPrepCase(consumer: string, caseName: PrepCaseName): void {
+  fs.rmSync(path.join(consumer, BUSINESS_REL), { recursive: true, force: true });
+  fs.cpSync(path.join(FIXTURE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
+  if (caseName === 'stop' || caseName === 'neutral') fs.rmSync(path.join(consumer, VOICE_REL));
+  if (caseName === 'happy' || caseName === 'stop' || caseName === 'neutral') {
+    if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture research build first');
+    writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+  }
+  for (const part of WORKSPACE_PARTS) fs.rmSync(path.join(consumer, WS_REL, part), { recursive: true, force: true });
+  fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
+  // Route-required forward input: extract-unit-specs overwrites the stub.
+  writeText(path.join(consumer, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
 }
 
 // Earlier recordings seed later cases: the recorded workspace tree is copied
@@ -343,8 +377,8 @@ function validateHandoff(consumer: ReplayConsumer, skill: string, handoffRel: st
 // Handoffs
 // ---------------------------------------------------------------------------
 
-function prepHandoff(caseName: CaseName): JsonObject {
-  const withVoicePath = caseName === 'happy' || caseName === 'rewrite';
+function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
+  const withVoicePath = caseName === 'happy' || caseName === 'rewrite' || caseName === 'no-voc' || caseName === 'no-voc-approved';
   const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : INPUTS_REL;
   const inputs: JsonObject = {
     output_path: abs(CONTENT_REL) + '/',
@@ -357,6 +391,7 @@ function prepHandoff(caseName: CaseName): JsonObject {
     business_data_path: abs(BUSINESS_REL) + '/',
     ...(withVoicePath ? { brand_voice_path: abs(VOICE_REL) } : {}),
     ...(caseName === 'neutral' ? { neutral_draft_approval: NEUTRAL_APPROVAL } : {}),
+    ...(caseName === 'no-voc-approved' ? { no_customer_words_approval: NO_CUSTOMER_WORDS_APPROVAL() } : {}),
     business_type: 'PLB',
     business_scope: 'LOCAL',
     has_ecommerce: false,
@@ -641,7 +676,7 @@ async function runHappy(run: CaseRun): Promise<void> {
   run.outcomes.push(await runSession(run.consumer, { label: 'verify', skill: 'test-verify', pinSkill: 'test-verify', phase: 'content-writing-verify', handoffRel: verifyRel, handoff: verifyHandoff(batchRels[0], prepRel) }));
 }
 
-async function runPrepOnly(run: CaseRun, caseName: 'stop' | 'neutral'): Promise<void> {
+async function runPrepOnly(run: CaseRun, caseName: Exclude<PrepCaseName, 'happy'>): Promise<void> {
   const prepRel = HANDOFF_DIR_REL + '/website-' + caseName + '-prep-001.json';
   run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff(caseName) }));
 }
@@ -889,7 +924,7 @@ function recordSession(consumer: string, caseDir: string, index: number, outcome
 // tree is recorded under artifacts/workspaces.
 function recordArtifacts(consumer: string, caseDir: string): void {
   const src = path.join(consumer, WS_REL);
-  for (const part of ['deliverables', 'context', 'logs', 'orchestrator/handoffs']) {
+  for (const part of WORKSPACE_PARTS) {
     if (fs.existsSync(path.join(src, part))) record(consumer, path.join(src, part), path.join(caseDir, 'artifacts', 'workspaces', WORKSPACE, part));
   }
 }
@@ -980,8 +1015,9 @@ function writeRecording(dir: string, run: CaseRun): void {
 }
 
 async function runCase(run: CaseRun, caseName: CaseName): Promise<void> {
+  if (isPrepCase(caseName)) resetPrepCase(run.consumer.root, caseName);
   if (caseName === 'happy') await runHappy(run);
-  else if (caseName === 'stop' || caseName === 'neutral') await runPrepOnly(run, caseName);
+  else if (isPrepCase(caseName)) await runPrepOnly(run, caseName);
   else if (caseName === 'refine') await runRefine(run);
   else if (caseName === 'rewrite') await runRewrite(run);
   else await runRepair(run);
@@ -1017,10 +1053,11 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
 }
 
 async function main(): Promise<number> {
-  const caseArg = argValue(process.argv.slice(2), '--case');
+  const args = process.argv.slice(2);
+  const caseArg = argValue(args, '--case');
   const parts: string[] = caseArg === null ? [] : caseArg.split('+');
   if (parts.length === 0 || !parts.every((p) => (CASES as readonly string[]).includes(p))) {
-    console.error('usage: capture-website.ts --case <' + CASES.join('|') + '>');
+    console.error('usage: capture-website.ts --case <' + CASES.join('|') + '>[+<case>...] [--evidence-root <dir>]');
     return 2;
   }
   const caseNames = parts as CaseName[];
@@ -1028,7 +1065,7 @@ async function main(): Promise<number> {
     console.error('capture-website.ts: --case rewrite runs alone');
     return 2;
   }
-  const evidenceRoot = caseNames[0] === 'rewrite' ? REWRITE_ROOT : EVIDENCE_ROOT;
+  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? (caseNames[0] === 'rewrite' ? REWRITE_ROOT : DEFAULT_EVIDENCE_ROOT));
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
