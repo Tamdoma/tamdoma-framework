@@ -1,0 +1,1 @@
+{"verdict": "unacceptable", "reasons": ["Output frames at 0s, 1s, 2s are heavily smeared and blurred versus the sharp source.", "Timecode/frame counter overlay is illegible in the output but crisp in the source.", "Diagonal gradient sweep is smeared with lost detail and color bleeding; noisy checker texture is flattened and small markers are lost or washed out."]}

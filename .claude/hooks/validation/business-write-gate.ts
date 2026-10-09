@@ -287,6 +287,15 @@ function isPhotoIntakeOutputPath(normalized: string): boolean {
 function isPhotoIntakeWriteContext(): boolean {
   return matchDeclaredBusinessOutput(PHOTO_INTAKE_MAP_PATH) || matchDeclaredBusinessOutput(PHOTO_INTAKE_TREE_ROOT);
 }
+const VIDEO_INTAKE_TREE_ROOT = '.spec/shared/business/media/web/videos';
+const VIDEO_INTAKE_MAP_PATH = '.spec/shared/business/media/web/video-map.json';
+const VIDEO_INTAKE_USES_PATH = '.spec/shared/business/media/video-uses.json';
+function isVideoIntakeOutputPath(normalized: string): boolean {
+  return normalized === VIDEO_INTAKE_MAP_PATH || normalized === VIDEO_INTAKE_USES_PATH || normalized === VIDEO_INTAKE_TREE_ROOT || normalized.startsWith(VIDEO_INTAKE_TREE_ROOT + '/');
+}
+function isVideoIntakeWriteContext(): boolean {
+  return matchDeclaredBusinessOutput(VIDEO_INTAKE_MAP_PATH) || matchDeclaredBusinessOutput(VIDEO_INTAKE_TREE_ROOT) || matchDeclaredBusinessOutput(VIDEO_INTAKE_USES_PATH);
+}
 export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusinessWriteResult {
   const filePath: string = input.filePath;
   const operation: string = input.operation;
@@ -317,6 +326,13 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
     }
     const msgOI: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' limits photo-intake-optimizer writes to ' + PHOTO_INTAKE_TREE_ROOT + '/ and ' + PHOTO_INTAKE_MAP_PATH + '. ' + suffix() + ' path=' + filePath;
     return { allowed: false, type: 'user-phase-write', message: msgOI, phase: phase };
+  }
+  if (input.agentId !== null && input.agentId !== '' && isVideoIntakeWriteContext()) {
+    if (isVideoIntakeOutputPath(pr.normalized)) {
+      return { allowed: true, reason: 'declared-business-output' };
+    }
+    const msgOV: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' limits video-intake-optimizer writes to ' + VIDEO_INTAKE_TREE_ROOT + '/ and ' + VIDEO_INTAKE_MAP_PATH + ' and ' + VIDEO_INTAKE_USES_PATH + '. ' + suffix() + ' path=' + filePath;
+    return { allowed: false, type: 'user-phase-write', message: msgOV, phase: phase };
   }
   if (phase.status === 'info-gathering') {
     return { allowed: true, reason: 'info-gathering' };

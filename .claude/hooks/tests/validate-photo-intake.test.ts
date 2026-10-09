@@ -12,6 +12,7 @@ import sharp from 'sharp';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { blueprintPhaseAfter, blueprintPhaseIndex } from './harness/state-fixtures';
 import { runPhotoIntake } from '../../skills/_shared/scripts/photo-intake-optimizer';
+import { RECIPE_VERSION as VIDEO_RECIPE_VERSION, VIDEO_MAP_REL } from '../../skills/_shared/scripts/video-intake-optimizer';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 let project: TempProjectRoot;
@@ -84,8 +85,19 @@ function seedSource(rel: string, bytes: Buffer): void {
   fs.writeFileSync(abs, bytes);
 }
 
+/** The video intake step runs in the same info-gathering phase beside the
+ * photo step (video-intake-optimizer leaf), so an approve-path fixture needs
+ * its empty result on disk or the video gate refuses first. The refusal tests
+ * still refuse on the missing photo result. */
+function writeEmptyVideoMap(): void {
+  const p = path.join(tempRoot, VIDEO_MAP_REL);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify({ revision: 'empty', recipe_version: VIDEO_RECIPE_VERSION, uses: [], holds: [] }), 'utf8');
+}
+
 beforeEach(() => {
   clearFiles();
+  writeEmptyVideoMap();
   loadModules();
 });
 

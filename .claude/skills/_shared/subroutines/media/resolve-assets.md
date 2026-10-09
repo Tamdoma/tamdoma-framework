@@ -28,7 +28,7 @@ inputs:
 
 ## Purpose
 
-Take a managed photo directory and a page list, and produce a `media-manifest.json` that maps photos to pages. This is the missing link between discovery (knowing what photos exist) and integration (consuming a manifest to populate data files).
+Take a managed photo directory and a page list, and produce a `media-manifest.json` that maps photos to pages. This is the missing link between discovery (knowing what photos exist) and integration (consuming a manifest to populate data files). Video sources resolve from the managed tree `/.spec/shared/business/media/web/videos/` (recorded in `video-map.json`), never from the intake originals under `media/videos/`.
 
 ## When to Use
 

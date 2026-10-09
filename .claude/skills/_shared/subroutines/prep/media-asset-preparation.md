@@ -32,7 +32,7 @@ outputs:
 
 ## Purpose
 
-Copy user-provided photos and brand assets from the spec media folder into the project's `public/` directory structure. This ensures all image paths referenced in the media manifest resolve to real files at build time.
+Copy user-provided photos and brand assets from the spec media folder into the project's `public/` directory structure. This ensures all image paths referenced in the media manifest resolve to real files at build time. Video sources resolve from the managed tree `/.spec/shared/business/media/web/videos/` (recorded in `video-map.json`), never from the intake originals under `media/videos/`.
 
 ## When to Use
 
