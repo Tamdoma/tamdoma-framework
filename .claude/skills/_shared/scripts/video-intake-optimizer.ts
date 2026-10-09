@@ -32,8 +32,8 @@ export const IMAGE_SUBTITLE_CODECS: ReadonlySet<string> = new Set([
 
 const HDR_TRANSFERS: ReadonlySet<string> = new Set(['smpte2084', 'arib-std-b67']);
 const HDR_PRIMARIES: ReadonlySet<string> = new Set(['bt2020']);
-const HIGH_BIT_DEPTH_PIX_FMT = /(?:p10|p12|p16|10le|12le|16le|10be|12be|16be)(?:\b|$)/;
-const ALPHA_PIX_FMT = /^(?:yuva\w*|argb|bgra|rgba|abgr|gbrap\w*|ya8|pal8)$/;
+const HIGH_BIT_DEPTH_PIX_FMT = /(?:p(?:9|10|12|14|16)(?:le|be)?|(?:9|10|12|14|16|32|48|64)(?:le|be)|xyz12)(?:\b|$)/;
+const ALPHA_PIX_FMT = /^(?:yuva\w*|argb|bgra|rgba(?:64(?:le|be))?|abgr|gbrap\w*|ya(?:8|16(?:le|be)))$/;
 const REVIEW_REMEDY = 'record a listening review naming reviewer, audio track, video revision and caption revision';
 const COMPANION_VTT_REMEDY = 'supply a companion WebVTT file for this language';
 
