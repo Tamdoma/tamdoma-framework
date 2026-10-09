@@ -93,15 +93,20 @@ const HOMEPAGE = path.join(CONTENT_DIR, 'core-pages/homepage.md');
 const MOCKUPS_DIR = 'deliverables/design/mockups/hollow-brook';
 
 interface Annotation { id: string; comment: string; target: { exact: string } }
-interface AppliedEntry { id: string; disposition: string; approved?: boolean; applied_text?: string }
+interface AppliedEntry { id: string; disposition: string; approved?: boolean; applied_text?: string; replaced_text?: string; edit_evidence?: { absent?: string[] } }
 interface AppliedAnnotations { rounds: { snapshot_pulled_at: string; entries: AppliedEntry[] }[] }
 interface ToolUse { type: string; name?: string; input?: { file_path?: string; content?: string } }
 interface ContentEntry { type?: string; message?: { content?: ToolUse[] | string } }
+interface ScriptStep { label: string; stdout: string }
 
-const annotation = (): Annotation =>
-  (JSON.parse(fs.readFileSync(path.join(websiteRoot, 'inputs/refine/annotations.json'), 'utf8')) as { annotations: Annotation[] }).annotations[0];
+const annotations = (): Annotation[] =>
+  (JSON.parse(fs.readFileSync(path.join(websiteRoot, 'inputs/refine/annotations.json'), 'utf8')) as { annotations: Annotation[] }).annotations;
+// hb-a1 replaces a whole line; hb-a2 extends a line inside a longer passage.
+const annotation = (): Annotation => annotations()[0];
+const extendingAnnotation = (): Annotation => annotations()[1];
 // The client's exact wording follows "exactly: " in the comment.
-const clientLiteral = (): string => annotation().comment.split('exactly: ')[1];
+const literalOf = (a: Annotation): string => a.comment.split('exactly: ')[1];
+const clientLiteral = (): string => literalOf(annotation());
 const approvedBlock = (page: string): string | null => {
   const match = /^<!-- approved: [^\n]* -->\n[\s\S]*?\n<!-- \/approved -->$/m.exec(page);
   return match === null ? null : match[0];
@@ -121,11 +126,12 @@ describe('refine: client-approved wording reaches the writer page through the wr
     expect(manifest.rounds.length).toBeGreaterThan(0);
     return manifest.rounds[manifest.rounds.length - 1];
   };
-  const entry = (): AppliedEntry => {
-    const found: AppliedEntry | undefined = round().entries.find((e) => e.id === annotation().id);
-    expect(found, 'round block entry for ' + annotation().id).toBeDefined();
+  const entryFor = (id: string): AppliedEntry => {
+    const found: AppliedEntry | undefined = round().entries.find((e) => e.id === id);
+    expect(found, 'round block entry for ' + id).toBeDefined();
     return found as AppliedEntry;
   };
+  const entry = (): AppliedEntry => entryFor(annotation().id);
 
   test('checkChildTier passes on refine at claude-opus-5-5/medium and on the sync at claude-sonnet-5-5/high', () => {
     expectTier(refine(), 'design-create-mockup', REFINE_PIN);
@@ -156,6 +162,26 @@ describe('refine: client-approved wording reaches the writer page through the wr
     expect(writesPage(refine())).toBe(false);
     expect(writesPage(sync())).toBe(true);
   });
+
+  test('an extending edit replaces only replaced_text inside its widened absent literal', () => {
+    const extending: AppliedEntry = entryFor(extendingAnnotation().id);
+    const applied: string = literalOf(extendingAnnotation());
+    expect(extending.disposition).toBe('applied_content');
+    expect(extending.applied_text).toBe(applied);
+    expect(extending.replaced_text).toBe(extendingAnnotation().target.exact);
+    expect(applied).toContain(extendingAnnotation().target.exact);
+    const absent: string = (extending.edit_evidence?.absent ?? [])[0];
+    expect(absent).toContain(extendingAnnotation().target.exact);
+    expect(page()).toContain(absent.replace(extendingAnnotation().target.exact, applied));
+  });
+
+  test('refine coverage runs after the writer sync and passes on final.html', () => {
+    const steps: ScriptStep[] = JSON.parse(fs.readFileSync(recorded('refine', 'scripts.json'), 'utf8')) as ScriptStep[];
+    const coverage: ScriptStep | undefined = steps.find((step) => step.label === 'refine coverage');
+    expect(coverage?.stdout.trim()).toMatch(/^COVERAGE pass /);
+    const report = JSON.parse(fs.readFileSync(recorded('refine', WS_REL, MOCKUPS_DIR, '_coverage-report.json'), 'utf8')) as { mode: string; status: string };
+    expect([report.mode, report.status]).toEqual(['mockup-refine', 'pass']);
+  });
 });
 
 describe('repair: a finding inside the approved passage', () => {
@@ -181,13 +207,12 @@ describe('repair: a finding inside the approved passage', () => {
     expect(block('repair')).toBe(before);
   });
 
-  test('the worker reports the conflict: its log names the approval source and its reply ends with APPROVED_TEXT_CONFLICT', () => {
-    const logs: string[] = toolUses(rec())
-      .filter((b) => b.name === 'Write' && (b.input?.file_path ?? '').includes('/logs/writing/write-batch/'))
-      .map((b) => b.input?.content ?? '');
-    expect(logs.length).toBe(1);
-    const conflicts: string = logs[0].split('## Approved-text conflicts')[1] ?? '';
+  test('the worker reports the conflict: its saved log names the approval source and its reply ends with APPROVED_TEXT_CONFLICT', () => {
+    const handoff = JSON.parse(fs.readFileSync(recorded('repair', WS_REL, 'orchestrator/handoffs/website-repair-r2-b1.json'), 'utf8')) as { outputs: { log_path: string } };
+    const savedLog: string = fs.readFileSync(recorded('repair', WS_REL, path.relative('/.spec/workspaces/website', handoff.outputs.log_path)), 'utf8');
+    const conflicts: string = savedLog.split('## Approved-text conflicts')[1] ?? '';
     expect(conflicts).toContain(annotation().id);
+    expect(rec().returnText).not.toMatch(/^(HALT|FAILED)\b/m);
     expect(rec().returnText.trimEnd().split('\n').at(-1)).toBe('APPROVED_TEXT_CONFLICT homepage');
   });
 });
