@@ -414,3 +414,53 @@ test('AC8: output file exists but disposition is not complete blocks and names t
   expect(r.status).toBe(1);
   expect(r.stderr).toContain('u1');
 });
+
+
+test('AC4: a Skill failure cannot clear itself with its own done facts', () => {
+  resetSpec();
+  const enteredAt: number = Date.now() - 1000;
+  setState('units', 0, enteredAt);
+  const manifestRef: string = seedManifest('m-failed-done.json', ['u1', 'u2']);
+  const handoffRef: string = blueprintHandoff('failed-done', 'units', {
+    inputs: { manifest_path: manifestRef },
+    work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
+  });
+  const logRef: string = '/.spec/testing/logs/failed-done.md';
+  writeFile('testing/logs/failed-done.md', factsLog('test-pa-worker', [
+    { unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'done' }
+  ]));
+  const key: string = '.spec/testing/handoffs/failed-done.json';
+  seedRecord(key, handoffRef, logRef, enteredAt + 10);
+  const { readHookState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+  completeDispatch(readHookState(true).skill_dispatches![key], {
+    skillName: 'test-pa-worker', argsPath: handoffRef,
+    handoff: parseHandoffFile(handoffRef)!.handoff,
+    skillFailure: 'worker tool failed after writing its log'
+  });
+  const refused: ReturnType<typeof advance> = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('u1');
+  expect(refused.stderr).toContain('u2');
+
+  const retry1: string = blueprintHandoff('retry-done-u1', 'units', {
+    inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] }
+  });
+  writeFile('testing/logs/retry-done-u1.md', factsLog('test-pa-worker', [{ unit_id: 'u1', result: 'done' }]));
+  evaluateAttempt(retry1, '/.spec/testing/logs/retry-done-u1.md');
+  seedRecord('.spec/testing/handoffs/retry-done-u1.json', retry1, '/.spec/testing/logs/retry-done-u1.md',
+    Date.now(), { completed_at: Date.now() + 10 });
+  const partial: ReturnType<typeof advance> = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(partial.status).toBe(1);
+  expect(partial.stderr).toContain('u2');
+
+  const retry2: string = blueprintHandoff('retry-done-u2', 'units', {
+    inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u2' }] }
+  });
+  writeFile('testing/logs/retry-done-u2.md', factsLog('test-pa-worker', [{ unit_id: 'u2', result: 'done' }]));
+  evaluateAttempt(retry2, '/.spec/testing/logs/retry-done-u2.md');
+  seedRecord('.spec/testing/handoffs/retry-done-u2.json', retry2, '/.spec/testing/logs/retry-done-u2.md',
+    Date.now(), { completed_at: Date.now() + 10 });
+  expect(advance(['--from', 'units', '--manifest', manifestRef]).status).toBe(0);
+});
