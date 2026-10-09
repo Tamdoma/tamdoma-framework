@@ -1527,6 +1527,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 |---|---|---|
 | `write-research-voc` | Exists | customer quotes in `info-gathering-research` |
 | `write-draft-landing-copy` | Exists | repeated across `copy-prep` and `copy-execution` |
+| `write-review-copy` | Exists | route `landing`, phase `copy-review` |
 | `design-create-design-system` | Exists | design-system generation |
 | `design-create-mockup` | Exists | mockup generation; repeated across `mockups-prep`, `mockups-finalize`, and `mockups-refine` |
 | `dev-lens-connector` | Exists | Lens client review publish/pull/resolve |

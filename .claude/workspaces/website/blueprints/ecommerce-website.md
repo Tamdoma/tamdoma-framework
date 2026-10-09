@@ -761,7 +761,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4: Content Writing (3 sub-phases)
+### Phase 4: Content Writing
 - **Skill:** write-content (prep/finalize) + write-batch (execution)
 - **Scope:** ECOMMERCE
 - **Type:** artifact
@@ -1599,6 +1599,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |
 | write-research-voc | Exists | writing | Customer quotes before IA |
 | write-content | Exists | writing | Running in ECOMMERCE scope |
+| write-review-copy | Exists | writing | Route `website`, phase `content-writing-review` |
 | design-create-design-system | Exists | design | Scope-agnostic |
 | design-create-mockup | Exists | design | Scope-agnostic |
 | dev-lens-connector | Exists | development | Scope-agnostic |

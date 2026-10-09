@@ -769,7 +769,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 3: Content Writing (3 sub-phases)
+### Phase 3: Content Writing
 
 Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomposition-rules.md.
 
@@ -1715,6 +1715,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | test-audit-technical-seo | Exists | testing | `/.claude/test-audit-technical-seo/` (v2.0.0 with planning mode) |
 | write-research-voc | Exists | writing | `/.claude/write-research-voc/` |
 | write-content | Exists | writing | `/.claude/write-content/` |
+| write-review-copy | Exists | writing | Route `website`, phase `content-writing-review` |
 | design-create-design-system | Exists | design | `/.claude/design-create-design-system/` |
 | design-create-mockup | Exists | design | `/.claude/design-create-mockup/` |
 | dev-lens-connector | Exists | development | `/.claude/dev-lens-connector/` |

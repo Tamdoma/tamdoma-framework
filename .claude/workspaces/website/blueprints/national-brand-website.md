@@ -1686,6 +1686,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + content clusters |
 | write-research-voc | Exists | writing | Customer quotes before IA |
 | write-content | Exists | writing | Running in NATIONAL scope |
+| write-review-copy | Exists | writing | Route `website`, phase `content-writing-review` |
 | design-create-design-system | Exists | design | Scope-agnostic |
 | design-create-mockup | Exists | design | Scope-agnostic |
 | dev-lens-connector | Exists | development | Scope-agnostic |
