@@ -856,7 +856,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     const media = MEDIA_PROP.test(prop);
     // href props always check their literal target; other props only check
     // values that look like references (paths, schemes, anchors, asset names).
-    const always = media || HREF_PROP.test(prop);
+    const always = media || HREF_PROP.test(prop) || ACTION_PROP.test(prop);
     const checkValue = (value) => {
       if (typeof value !== 'string') return;
       if (!always && !looksLikeRef(value)) return;
