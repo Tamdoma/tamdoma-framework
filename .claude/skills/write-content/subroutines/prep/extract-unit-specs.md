@@ -705,7 +705,10 @@ Write each spec to `[spec_output_path]/[unit_id].yaml`
 Run this right after Step 5, in every mode, only when `<business_data_path>/facts/local.md` exists. In local scope without it, add the `warning` DATA GAP `area_facts: facts/local.md missing, no area facts allocated` to Step 7 and skip this step.
 
 1. A unit is area-using when one of its `inputs.sections` has a wireframe contract asking for local area content: nearby towns, neighbourhoods, landmarks, community, local history or local market. Other units are not requested and get no `area_facts` key.
-2. Covered places: a location page covers its own location's places, the `scope.places` rows whose `location` is its location slug. Every other area-using unit covers every place of the location it serves, which is all places for a single-location PLB or an SAB.
+2. Covered places come from the current business folder and IA, never from `facts/local.md`, and keep each place name as the folder writes it:
+   - A PLB location page covers every row of its own `locations/<city>/geo-areas.md`.
+   - An SAB service-area page covers the service area it is for, as named in the business folder's `service_areas` record.
+   - Every other area-using unit covers every place of the location it serves: all `geo-areas.md` rows for a single-location PLB, or every `service_areas` area for an SAB.
 3. Build the request `{"units":[{"unit_id":"<unit_id>","places":["<place>", ...]}]}` with one row per area-using unit. In Rewrite Mode it names only the selected units.
 4. Run `printf '%s' '<request json>' | bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/allocate-area-facts.ts" <business_data_path>/facts/local.md <spec_output_path>`.
 5. Exit 1: HALT with the script's error text.
