@@ -1,9 +1,15 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-local-prep-rewrite.md
 
-- **Spec:** I re-specced `services-sports-injury` only, at `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services-sports-injury.yaml`. Its `prep_run` is now `local-prep-rewrite-002`. The SEO, business, team, sections, links and labels were re-checked against their sources and did not change. The unit keeps its existing `batch:` block.
-- **Voice sources:** Voice comes from `voice.md` only, because no `approved-copy.md` exists. Customer words came back `usable`, so no approvals were needed.
-- **Area facts:** The allocator gave the unit 2 research rows, `summit-01` and `new-providence-03`. Facts held by the other specs were not reassigned. There were no `EXHAUSTED` or `UNRESEARCHED` lines.
-- **Manifest:** I added `rewrite: { unit_ids: [services-sports-injury], prep_run: local-prep-rewrite-002 }` to `manifest.yaml`. `units[]` and `batching` are unchanged. The spec's voice sources match the voice part of the manifest row's `source_paths`.
-- **Left alone:** The other specs, `internal-links.yaml`, `_batch-assignments.yaml` and the batch candidate were not touched.
-- **Verification:** The only check I ran on the written manifest was loading it as YAML. I didn't run `batch-lane.ts`.
+The `sports-injury` spec is re-prepped, but it does not carry either of the two record changes. The spec matches the earlier one except `prep_run`. The business folder (`/.spec/shared/business/`) is older than the saved copies in `/.temp/website-inputs/rewrite/saved-source/`. Prep reads only the business folder, so neither change reached the spec. I did not edit the folder.
+
+- F1: `services/sports-injury.md` in the business folder does not mention the Maple Street Run Lab return-to-run program.
+- F2: `locations/summit/info.md` in the business folder does not mention the Saturday Walk-in Screening.
+
+To carry both, copy the saved files into the business folder and rerun this rewrite.
+
+- **Spec:** `sports-injury.yaml` now has `prep_run: local-prep-rewrite-002`. It kept its `batch:` block.
+- **Untouched:** the other five specs, `internal-links.yaml` and `_batch-assignments.yaml`.
+- **Area facts:** the unit got 2 research rows, `summit-01` and `new-providence-04`, the same as last time. `Larkspur Glen` is still unresearched because `facts/local.md` has no row for it. Rerun `write-research-voc` (local route) to cover it.
+- **Manifest:** `manifest.yaml` has a new `rewrite` mark with `unit_ids: [sports-injury]` and `prep_run: local-prep-rewrite-002`. Its units and batching are unchanged.
+- **Open owner question:** the Chatham incorporation date conflicts (1927 in the owner's notes, 1897 in the outside record). The spec carries neither date.

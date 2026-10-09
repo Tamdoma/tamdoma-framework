@@ -80,6 +80,16 @@
     "stderr": ""
   },
   {
+    "label": "s4 fixture place row",
+    "argv": [
+      "edit",
+      "/.spec/shared/business/locations/summit/geo-areas.md"
+    ],
+    "status": 0,
+    "stdout": "+ | Larkspur Glen | FIXTURE invented place added after research |\n",
+    "stderr": ""
+  },
+  {
     "label": "s5 batch-lane create",
     "argv": [
       ".claude/skills/_shared/scripts/batch-lane.ts",

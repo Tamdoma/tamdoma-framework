@@ -1,17 +1,16 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-local-prep.md
 
-I ran the prep route: unit specs, then the manifest. The batch-fit check passed with `batch=1 pages=3 size=73917`, and `_batch-assignments.yaml` is published. I did not run any writer or later phase.
-
-- **Units:** there are 6, all in one batch: `homepage`, `services-sports-injury`, `services-pelvic-floor`, `services-post-surgical-rehab`, `locations-summit` and `contact`. The IA has no About or legal pages, so there are none of those units.
-- **Voice and customer words:** the voice source is `voice.md` only, because there is no `approved-copy.md`. The customer-words check came back `usable`.
-- **Area facts:** the three service pages and the location page got area facts. The homepage and contact page did not, because their wireframes ask for none. The three service pages got 2 research rows each. `locations-summit` got 5 research rows plus an owner-text row for Quillmere Hollow, which has no outside facts.
-- **Chatham:** the owner's 1927 incorporation claim conflicts with the Congressional Record (1897). It is not in any spec. Chatham reaches the location page only as a geography fact.
-- **Homepage sections:** the homepage uses the wireframe sections instead of `null`, because a HOME wireframe exists.
-- **Extra spec fields:** I added fields the contract doesn't list, so writers don't need to read business files. They are phone and email, `service_details`, homepage `services` and `testimonials`, and parking and transit. The log lists them all.
-- **Gaps for you:**
-  - The location H1 will be just "Summit", taken from the IA page name.
-  - The testimonials file is marked "Never publish".
-  - Vestibular and balance therapy has no IA page, so nothing links to it.
-
-Files are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` (6 specs, `internal-links.yaml`, `_batch-assignments.yaml`) and `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+- **Specs:** I wrote 6 unit specs plus `internal-links.yaml`.
+  - The units are homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit and contact.
+  - All sit in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`.
+- **Manifest and batches:** The manifest is at `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`, with 6 units, all pending. There is one batch. `batch-lane.ts fit` returned exit 0, and I renamed the candidate to `_batch-assignments.yaml`.
+- **Area facts:** I ran the allocation step for the summit page and the three service pages.
+  - The service pages each got 2 research rows, and summit got 5.
+  - Summit also got a folder row for Quillmere Hollow with the owner's text "FIXTURE invented place", because no outside entry exists for it.
+  - The script reported Larkspur Glen as `UNRESEARCHED`. `geo-areas.md` lists it, but `facts/local.md` has no scope row for it. Prep does not research, so the facts file needs a rerun of `write-research-voc` on the local route.
+- **Chatham conflict:** The owner says the borough was incorporated in 1927. The research says 1897. No spec carries either date, but the owner still needs to decide.
+- **Thin source material:** The records say nothing about what happens after a contact call, and little about step-by-step visit flow. The `what-to-expect` sections have thin sources.
+- **Vestibular therapy:** It is a real service, but the IA has no page for it, so no unit exists.
+- **Added spec fields:** I added a few fields not in the spec schema: `service_details`, homepage `services` and `testimonials`, `parking`, `transit`, `phone`, `email`. Writers can't read the business folder, so these carry the facts they need. All come straight from the records.
+- **Section contracts:** Wireframe section ids went into `inputs.sections`. The schema has no place for the per-section contracts, such as paragraph counts, so those are not carried.

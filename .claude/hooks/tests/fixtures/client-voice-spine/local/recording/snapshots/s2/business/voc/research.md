@@ -1,268 +1,349 @@
 ---
 scope:
-  offer: 'One-on-one outpatient physical therapy at one clinic: post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy'
-  audience: 'Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries, mostly referred by a surgeon or primary care doctor, who compare two or three clinics online before calling'
-  market: 'Summit, NJ and nearby towns (New Providence, Chatham, Berkeley Heights, Madison)'
-  sources: [client reviews, competitor reviews, local business listings, forums and Reddit communities]
-built: 2026-10-09
+  offer: "Outpatient physical therapy: post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, vestibular and balance therapy; one-on-one hour-long visits with a licensed PT"
+  audience: "Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries; mostly referred by a surgeon or primary care doctor, comparing two or three clinics online"
+  market: "Summit, NJ (with New Providence, Chatham, Berkeley Heights, Madison)"
+  sources: [client reviews, competitor reviews, forums, reddit, local communities, Q&A and People-Also-Ask, market listings]
+built: "2026-10-09"
 route: default
 sources_tried:
-  - { source: client reviews (Google Maps, web search), url: 'https://www.google.com/maps/search/physical+therapy+Summit+NJ', result: none, reason: 'No public listing or review for Hollow Brook Physical Therapy in Google Maps results or a web search for the exact name. The business folder marks the client as a test fixture, so no public reviews exist.' }
-  - { source: Birdeye (competitor reviews), url: 'https://reviews.birdeye.com/summit-physical-therapy-157266044877277', result: blocked, reason: 'Plain fetch returned HTTP 403 and the browser got a "Page temporarily unavailable" page.' }
-  - { source: Birdeye (competitor reviews), url: 'https://reviews.birdeye.com/procare-rehabilitation-summit-166666521927734', result: blocked, reason: 'Plain fetch returned HTTP 403.' }
-  - { source: Yelp search (local business listings), url: 'https://www.yelp.com/search?find_desc=Physical+Therapy&find_loc=Summit%2C+NJ', result: found, reason: 'Search result snippets for Summit clinics were readable.' }
-  - { source: Yelp business pages (competitor reviews), url: 'https://www.yelp.com/biz/summit-physical-therapy-summit-2', result: blocked, reason: 'Business pages served a captcha challenge. Not bypassed.' }
-  - { source: Google Maps reviews, Summit Physical Therapy Inc (competitor), url: 'https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/@40.7224773,-74.6420405,11z', result: found, reason: 'Limited view shows the review summary and three newest reviews, truncated. Quotes taken only from the visible text.' }
-  - { source: Google Maps reviews, JAG Physical Therapy (competitor), url: 'https://www.google.com/maps/place/JAG+Physical+Therapy/@40.717444,-74.6608458,11z', result: found, reason: 'Five newest reviews visible in limited view.' }
-  - { source: Google Maps reviews, Professional Physical Therapy Summit (competitor), url: 'https://www.google.com/maps/place/Professional+Physical+Therapy+-+Summit+NJ/@40.7320666,-74.6794438,11z', result: found, reason: 'Five newest reviews visible in limited view.' }
-  - { source: Google Maps reviews, Ivy Rehab Physical Therapy Summit (competitor), url: 'https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/@40.724235,-74.6749216,11z', result: found, reason: 'Five newest reviews visible in limited view.' }
-  - { source: Google Maps reviews, Total Physical Therapy Summit (competitor), url: 'https://www.google.com/maps/place/Total+Physical+Therapy/@40.715101,-74.6603196,11z', result: found, reason: 'Five newest reviews visible in limited view.' }
-  - { source: Google Maps reviews, Haven Pelvic Physical Therapy Summit (competitor), url: 'https://www.google.com/maps/place/Haven+Pelvic+Physical+Therapy+Summit/@40.7170286,-74.6640333,11z', result: found, reason: 'Five newest reviews visible in limited view. Local pelvic floor clinic two doors from the client.' }
-  - { source: old.reddit.com, url: 'https://old.reddit.com/r/PhysicalTherapy/comments/1g4665d/aidept_ratio/', result: blocked, reason: 'Old Reddit requires login.' }
-  - { source: Reddit r/physicaltherapy, url: 'https://www.reddit.com/r/physicaltherapy/comments/kqiy5f/pt_mills_what_are_they_exactly_and_how_can_i_spot/', result: none, reason: 'Thread read, but every reply is from clinicians, not patients.' }
-  - { source: Reddit r/physicaltherapy, url: 'https://www.reddit.com/r/physicaltherapy/comments/nzvfr9/pt_aide_did_the_whole_visit_is_this_normal/', result: found, reason: 'Patient account of an aide-run visit.' }
-  - { source: Reddit r/Kneereplacement, url: 'https://www.reddit.com/r/Kneereplacement/comments/1kc70oz/a_cautionary_tale_in_physical_therapy/', result: none, reason: 'Thread read, no quote usable for the offer beyond general recovery talk.' }
-  - { source: Reddit r/Kneereplacement, url: 'https://www.reddit.com/r/Kneereplacement/comments/1kird9p/physical_therapist/', result: found, reason: 'Post-surgical patient deciding whether to switch therapists.' }
-  - { source: Reddit r/MeniscusInjuries, url: 'https://www.reddit.com/r/MeniscusInjuries/comments/1l1q1sd/how_to_choose_the_best_physical_therapy_provider/', result: found, reason: 'Patients on choosing a clinic after surgery.' }
-  - { source: Reddit r/VestibularMigraines, url: 'https://www.reddit.com/r/VestibularMigraines/comments/1qinvyv/starting_vestibular_therapy_tomorrow_and_im/', result: found, reason: 'Patient fears before vestibular therapy and replies from past patients.' }
-  - { source: Reddit r/postpartumprogress, url: 'https://www.reddit.com/r/postpartumprogress/comments/1r8kw8c/do_i_really_need_pelvic_floor_physical_therapy/', result: found, reason: 'New mothers on whether postpartum pelvic floor therapy is worth the cost.' }
-  - { source: Reddit r/beyondthebump, url: 'https://www.reddit.com/r/beyondthebump/comments/1qlxibz/pelvic_floor_pt_is_so_degrading/', result: found, reason: 'Postpartum patient on a bad pelvic floor therapist and few local options.' }
+  - { source: "client reviews: Google Maps search for Hollow Brook Physical Therapy", url: "https://www.google.com/maps/search/Hollow+Brook+Physical+Therapy+Summit+NJ", result: none, reason: "No listing or reviews for the client; results show only other Summit clinics." }
+  - { source: "client reviews: Yelp search, physical therapy in Summit NJ", url: "https://www.yelp.com/search?find_desc=Physical+Therapy&find_loc=Summit%2C+NJ+07901", result: blocked, reason: "Yelp returned an empty page to plain HTTP (403) and to the browser." }
+  - { source: "competitor reviews: Google Maps, Summit Physical Therapy Inc", url: "https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/data=!4m7!3m6!1s0x89c3afb2cfbc5a27:0xb24346373bf3076e!8m2!3d40.7224773!4d-74.3371699!16s%2Fg%2F1trxl6m1!19sChIJJ1q8z7Kvw4kRbgfzOzdGQ7I", result: found, reason: "Signed-out view shows 5 newest reviews, each cut off after about three lines; quotes taken only from visible text." }
+  - { source: "competitor reviews: Google Maps, Professional Physical Therapy - Summit NJ", url: "https://www.google.com/maps/place/Professional+Physical+Therapy+-+Summit+NJ/data=!4m7!3m6!1s0x89c3af09c65b6fc7:0x7108f4df2244781f!8m2!3d40.7320666!4d-74.3745732!16s%2Fg%2F1261lqh5s!19sChIJx29bxgmvw4kRH3hEIt_0CHE", result: found, reason: "Signed-out view shows 5 reviews." }
+  - { source: "competitor reviews: Google Maps, JAG Physical Therapy (Summit)", url: "https://www.google.com/maps/place/JAG+Physical+Therapy/data=!4m7!3m6!1s0x89c3afd5b5242d9d:0x3cbd366ec33ca60e!8m2!3d40.717444!4d-74.3559752!16s%2Fg%2F11stz9jvbp!19sChIJnS0ktdWvw4kRDqY8w242vTw", result: found, reason: "Signed-out view shows 5 reviews, some cut off." }
+  - { source: "competitor reviews: Google Maps, Ivy Rehab Physical Therapy (Summit)", url: "https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/data=!4m7!3m6!1s0x89c3af0b4f54c0c9:0xd8da4b8fbd0e291f!8m2!3d40.724235!4d-74.370051!16s%2Fg%2F11lv2dcj5k!19sChIJycBUTwuvw4kRHykOvY9L2tg", result: found, reason: "Signed-out view shows 5 reviews, some cut off." }
+  - { source: "competitor reviews: Birdeye, JAG-ONE Physical Therapy", url: "https://reviews.birdeye.com/jag-one-physical-therapy-168705005916159", result: blocked, reason: "403 to plain HTTP; browser showed \"Page temporarily unavailable\"." }
+  - { source: "competitor reviews: Birdeye, Professional Physical Therapy", url: "https://reviews.birdeye.com/professional-physical-therapy-171668273773426", result: blocked, reason: "403 to plain HTTP." }
+  - { source: "competitor reviews: WebMD listing, Professional Physical Therapy Summit", url: "https://doctor.webmd.com/practice/professional-physical-therapy-2daa3d77-f301-4b99-a6e9-da5206ce344f/physicians", result: none, reason: "Search result shows the Summit listing has no reviews." }
+  - { source: "reddit: r/Kneereplacement, physical therapy over-rated", url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/", result: found, reason: "Patients describe double-booked outpatient PT after knee replacement." }
+  - { source: "reddit: r/Kneereplacement, new PT stressing me out", url: "https://www.reddit.com/r/Kneereplacement/comments/1sxjjr5/new_physical_therapist_is_making_me_stressed_out/", result: found, reason: "Patient five months after knee replacement on two bad PT experiences." }
+  - { source: "reddit: r/running, ready to quit physical therapy", url: "https://www.reddit.com/r/running/comments/m62azl/ready_to_quit_physical_therapy/", result: found, reason: "Runner on stalled PT for knee and hip pain." }
+  - { source: "reddit: r/ChronicPain, extensive PT but money is an issue", url: "https://www.reddit.com/r/ChronicPain/comments/1rfm64v/i_need_extensive_physical_therapy_but_money_is_an/", result: found, reason: "Cost objection and doing exercises alone." }
+  - { source: "reddit: r/physicaltherapy, how to switch therapists", url: "https://www.reddit.com/r/physicaltherapy/comments/nqzkzg/how_to_nicely_switch_therapists/", result: found, reason: "Patient on comfort with a therapist." }
+  - { source: "reddit: r/BPPV, new patient help", url: "https://www.reddit.com/r/BPPV/comments/1ggaio7/new_patient_help_please/", result: found, reason: "Dizziness patients on fear and vestibular therapy." }
+  - { source: "reddit: r/physicaltherapy, aide-to-PT ratio thread", url: "https://www.reddit.com/r/physicaltherapy/comments/1dj8d0q/is_my_clinic_normal/", result: none, reason: "Staff discussion, not patient words; not used." }
+  - { source: "local community: r/physicaltherapy, good physical therapist in North Jersey", url: "https://www.reddit.com/r/physicaltherapy/comments/1qd4zme/how_to_find_a_good_physical_therapist_north_jersey/", result: found, reason: "North Jersey patient after an ineffective PT company." }
+  - { source: "local community: r/newjersey, physical therapy recs", url: "https://www.reddit.com/r/newjersey/comments/1rfe23w/physical_therapy_recs/", result: found, reason: "North Jersey patient choosing PT after ankle surgery." }
+  - { source: "forum: Mayo Clinic Connect, knee replacement worth it", url: "https://connect.mayoclinic.org/comment/1409658/", result: blocked, reason: "403 to plain HTTP and WebFetch." }
+  - { source: "forum: The Bump, postpartum pelvic floor PT", url: "https://forums.thebump.com/discussion/12699562/src", result: blocked, reason: "Cloudflare challenge page in the browser." }
+  - { source: "market: Houston Methodist patient blog on BPPV", url: "https://www.houstonmethodist.org/blog/articles/2020/feb/when-vertigo-strikes-what-was-that-and-other-questions-i-needed-answered/", result: found, reason: "First-person BPPV account by the writer." }
+  - { source: "market: FOX Carolina news, postpartum pelvic floor therapy", url: "https://www.foxcarolina.com/2026/08/26/pelvic-floor-therapy-helps-new-mothers-heal-after-childbirth/", result: found, reason: "Patient quotes from a new mother." }
+  - { source: "Q&A and People-Also-Ask: Google search, physical therapy after knee replacement one on one", url: "https://www.google.com/search?q=physical+therapy+after+knee+replacement+one+on+one&hl=en", result: blocked, reason: "Google redirected the browser to its /sorry captcha page; no People-Also-Ask box was read." }
 entries:
-  - quote: 'I had multiple oblique strains and an appendectomy/sports hernia repair before discovering I needed PT.'
-    source_url: 'https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/@40.7224773,-74.6420405,11z'
-    context: 'Google review of Summit Physical Therapy Inc by Noah Broderick, about rehab after strains and surgery'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: triggers
-  - quote: 'Following surgery for prostate cancer, I went to Summit Physical Therapy to strengthen my pelvic floor.'
-    source_url: 'https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/@40.7224773,-74.6420405,11z'
-    context: 'Google review of Summit Physical Therapy Inc by Joseph Calabrese, about post-prostatectomy pelvic floor rehab'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: triggers
-  - quote: 'During the first session, Paul gave a detailed explanation of how the pelvic floor functions and what areas needed focus for recovery.'
-    source_url: 'https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/@40.7224773,-74.6420405,11z'
-    context: 'Google review of Summit Physical Therapy Inc by Joseph Calabrese, about the first visit'
-    retrieved: 2026-10-09
+  - quote: "During the first session, Paul gave a detailed explanation of how the pelvic floor functions and what areas needed focus for recovery."
+    source_url: "https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/data=!4m7!3m6!1s0x89c3afb2cfbc5a27:0xb24346373bf3076e!8m2!3d40.7224773!4d-74.3371699!16s%2Fg%2F1trxl6m1!19sChIJJ1q8z7Kvw4kRbgfzOzdGQ7I"
+    context: "Google review of Summit Physical Therapy Inc (Summit NJ) by Joseph Calabrese, 5 stars, about pelvic floor PT after prostate cancer surgery"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'If you do the work both with the therapist and home, this place is magic!'
-    source_url: 'https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/@40.7224773,-74.6420405,11z'
-    context: 'Review highlight shown in the Google review summary for Summit Physical Therapy Inc'
-    retrieved: 2026-10-09
+  - quote: "Paul was generous with his time and thoughtful throughout both my assessment and treatment."
+    source_url: "https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/data=!4m7!3m6!1s0x89c3afb2cfbc5a27:0xb24346373bf3076e!8m2!3d40.7224773!4d-74.3371699!16s%2Fg%2F1trxl6m1!19sChIJJ1q8z7Kvw4kRbgfzOzdGQ7I"
+    context: "Google review of Summit Physical Therapy Inc (Summit NJ) by Eric Sugatan, 5 stars, about assessment and treatment"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'I first arrived on crutches with a knee injury.'
-    source_url: 'https://www.google.com/maps/place/JAG+Physical+Therapy/@40.717444,-74.6608458,11z'
-    context: 'Google review of JAG Physical Therapy Summit by Donna Foley, about knee injury rehab'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: triggers
-  - quote: 'They helped my daughter with her recovery from two knee surgeries, showing her patience and kindness in addition to knowledge and expertise.'
-    source_url: 'https://www.google.com/maps/place/JAG+Physical+Therapy/@40.717444,-74.6608458,11z'
-    context: 'Google review of JAG Physical Therapy Summit by Jennifer Walker, a parent, about her daughter''s post-surgical rehab'
-    retrieved: 2026-10-09
+  - quote: "He intently listened to my feedback throughout the process"
+    source_url: "https://www.google.com/maps/place/Summit+Physical+Therapy+Inc/data=!4m7!3m6!1s0x89c3afb2cfbc5a27:0xb24346373bf3076e!8m2!3d40.7224773!4d-74.3371699!16s%2Fg%2F1trxl6m1!19sChIJJ1q8z7Kvw4kRbgfzOzdGQ7I"
+    context: "Google review of Summit Physical Therapy Inc (Summit NJ) by Eric Sugatan, 5 stars, about being listened to"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'I decided to use the Summit location rather than AHS therapy in New Providence which I had used for previous post op rehab. This turned out be a smart choice , it’s closer and I think the people are very well trained and experienced .'
-    source_url: 'https://www.google.com/maps/place/JAG+Physical+Therapy/@40.717444,-74.6608458,11z'
-    context: 'Google review of JAG Physical Therapy Summit by Rob Kuczik, comparing it with a New Providence clinic he used before'
-    retrieved: 2026-10-09
+  - quote: "They take their time and pay great attention to detail."
+    source_url: "https://www.google.com/maps/place/Professional+Physical+Therapy+-+Summit+NJ/data=!4m7!3m6!1s0x89c3af09c65b6fc7:0x7108f4df2244781f!8m2!3d40.7320666!4d-74.3745732!16s%2Fg%2F1261lqh5s!19sChIJx29bxgmvw4kRH3hEIt_0CHE"
+    context: "Google review of Professional Physical Therapy - Summit NJ by Tainesha McKinney, 5 stars, about the therapists"
+    retrieved: "2026-10-09"
+    source_tag: competitor
+    bucket: desired_outcomes
+  - quote: "I decided to use the Summit location rather than AHS therapy in New Providence which I had used for previous post op rehab."
+    source_url: "https://www.google.com/maps/place/JAG+Physical+Therapy/data=!4m7!3m6!1s0x89c3afd5b5242d9d:0x3cbd366ec33ca60e!8m2!3d40.717444!4d-74.3559752!16s%2Fg%2F11stz9jvbp!19sChIJnS0ktdWvw4kRDqY8w242vTw"
+    context: "Google review of JAG Physical Therapy (Summit) by Rob Kuczik, 5 stars, about choosing a clinic for post-op rehab"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: tried_before
-  - quote: 'Worked on my shoulder each time (something that some p.t. locations will often skip on) and always created a great atmosphere to work hard and improve.'
-    source_url: 'https://www.google.com/maps/place/JAG+Physical+Therapy/@40.717444,-74.6608458,11z'
-    context: 'Google review of JAG Physical Therapy Summit by reviewer beachedmanitee, about shoulder rehab and other clinics'
-    retrieved: 2026-10-09
+  - quote: "Worked on my shoulder each time (something that some p.t. locations will often skip on)"
+    source_url: "https://www.google.com/maps/place/JAG+Physical+Therapy/data=!4m7!3m6!1s0x89c3afd5b5242d9d:0x3cbd366ec33ca60e!8m2!3d40.717444!4d-74.3559752!16s%2Fg%2F11stz9jvbp!19sChIJnS0ktdWvw4kRDqY8w242vTw"
+    context: "Google review of JAG Physical Therapy (Summit) by beachedmanitee, 5 stars, comparing with other PT locations"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: tried_before
-  - quote: 'He spent a good hour working with me'
-    source_url: 'https://www.yelp.com/search?find_desc=Physical+Therapy&find_loc=Summit%2C+NJ'
-    context: 'Yelp search result snippet for JAG Physical Therapy Summit, a review about a first visit for lower back pain'
-    retrieved: 2026-10-09
+  - quote: "They helped my daughter with her recovery from two knee surgeries, showing her patience and kindness in addition to knowledge and expertise."
+    source_url: "https://www.google.com/maps/place/JAG+Physical+Therapy/data=!4m7!3m6!1s0x89c3afd5b5242d9d:0x3cbd366ec33ca60e!8m2!3d40.717444!4d-74.3559752!16s%2Fg%2F11stz9jvbp!19sChIJnS0ktdWvw4kRDqY8w242vTw"
+    context: "Google review of JAG Physical Therapy (Summit) by Jennifer Walker, 5 stars, about a daughter recovering from two knee surgeries"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'I had gone to traditional physical therapists in the past'
-    source_url: 'https://www.yelp.com/search?find_desc=Physical+Therapy&find_loc=Summit%2C+NJ'
-    context: 'Yelp search result snippet for Total Physical Therapy Summit, a reviewer comparing it with earlier therapy'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: tried_before
-  - quote: 'They take their time and pay great attention to detail.'
-    source_url: 'https://www.google.com/maps/place/Professional+Physical+Therapy+-+Summit+NJ/@40.7320666,-74.6794438,11z'
-    context: 'Google review of Professional Physical Therapy Summit by Tainesha McKinney, about the therapists'
-    retrieved: 2026-10-09
+  - quote: "Konrad made the long journey seem manageable"
+    source_url: "https://www.google.com/maps/place/JAG+Physical+Therapy/data=!4m7!3m6!1s0x89c3afd5b5242d9d:0x3cbd366ec33ca60e!8m2!3d40.717444!4d-74.3559752!16s%2Fg%2F11stz9jvbp!19sChIJnS0ktdWvw4kRDqY8w242vTw"
+    context: "Google review of JAG Physical Therapy (Summit) by Jennifer Walker, 5 stars, about a long post-surgical recovery"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'I fully credit Dr. Nisha Rele for my speedy postpartum recovery. She’s so compassionate and caters each session to address my issues.'
-    source_url: 'https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/@40.724235,-74.6749216,11z'
-    context: 'Google review of Ivy Rehab Physical Therapy Summit by Sherry Sun, about postpartum rehab'
-    retrieved: 2026-10-09
+  - quote: "I fully credit Dr. Nisha Rele for my speedy postpartum recovery."
+    source_url: "https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/data=!4m7!3m6!1s0x89c3af0b4f54c0c9:0xd8da4b8fbd0e291f!8m2!3d40.724235!4d-74.370051!16s%2Fg%2F11lv2dcj5k!19sChIJycBUTwuvw4kRHykOvY9L2tg"
+    context: "Google review of Ivy Rehab Physical Therapy (Summit NJ) by Sherry Sun, 5 stars, about postpartum recovery"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'I visited two days after surgery and she was extremely kind, careful, and informative.'
-    source_url: 'https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/@40.724235,-74.6749216,11z'
-    context: 'Google review of Ivy Rehab Physical Therapy Summit by Madeline Schroeder, about ACL rehab'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: desired_outcomes
-  - quote: 'Total Physical Therapy saved me from surgery and helped me become "pain-free".'
-    source_url: 'https://www.google.com/maps/place/Total+Physical+Therapy/@40.715101,-74.6603196,11z'
-    context: 'Google review of Total Physical Therapy Summit by Margie Berlin'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: desired_outcomes
-  - quote: 'I would highly recommend this practice to anyone who is in constant pain'
-    source_url: 'https://www.google.com/maps/place/Total+Physical+Therapy/@40.715101,-74.6603196,11z'
-    context: 'Google review of Total Physical Therapy Summit by Margie Berlin'
-    retrieved: 2026-10-09
+  - quote: "When I first started therapy, I was experiencing significant knee and hip pain."
+    source_url: "https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/data=!4m7!3m6!1s0x89c3af0b4f54c0c9:0xd8da4b8fbd0e291f!8m2!3d40.724235!4d-74.370051!16s%2Fg%2F11lv2dcj5k!19sChIJycBUTwuvw4kRHykOvY9L2tg"
+    context: "Google review of Ivy Rehab Physical Therapy (Summit NJ) by Derene Derricotte, 5 stars, about knee and hip pain"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: pains
-  - quote: 'After working with him for 3 weeks - my pain increased from 3/10'
-    source_url: 'https://www.google.com/maps/place/Total+Physical+Therapy/@40.715101,-74.6603196,11z'
-    context: 'Google review of Total Physical Therapy Summit by Matthew Lacovara, about a lumbar disc bulge, text truncated in the limited view'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: pains
-  - quote: 'Dr Katherine Pace is very knowledgeable about pelvic floor concerns which can be deeply personal and even difficult to talk about.'
-    source_url: 'https://www.google.com/maps/place/Haven+Pelvic+Physical+Therapy+Summit/@40.7170286,-74.6640333,11z'
-    context: 'Google review of Haven Pelvic Physical Therapy Summit by kristine asturias'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: objections
-  - quote: 'I had a very traumatic birth which deeply impacted my pelvic floor.'
-    source_url: 'https://www.google.com/maps/place/Haven+Pelvic+Physical+Therapy+Summit/@40.7170286,-74.6640333,11z'
-    context: 'Google review of Haven Pelvic Physical Therapy Summit by megan chinn'
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: triggers
-  - quote: 'She truly helped me get my life back after surgery'
-    source_url: 'https://www.google.com/maps/place/Haven+Pelvic+Physical+Therapy+Summit/@40.7170286,-74.6640333,11z'
-    context: 'Google review of Haven Pelvic Physical Therapy Summit by Alana'
-    retrieved: 2026-10-09
+  - quote: "I visited two days after surgery and she was extremely kind, careful, and informative."
+    source_url: "https://www.google.com/maps/place/Ivy+Rehab+Physical+Therapy/data=!4m7!3m6!1s0x89c3af0b4f54c0c9:0xd8da4b8fbd0e291f!8m2!3d40.724235!4d-74.370051!16s%2Fg%2F11lv2dcj5k!19sChIJycBUTwuvw4kRHykOvY9L2tg"
+    context: "Google review of Ivy Rehab Physical Therapy (Summit NJ) by Madeline Schroeder, 5 stars, about ACL rehab right after surgery"
+    retrieved: "2026-10-09"
     source_tag: competitor
     bucket: desired_outcomes
-  - quote: 'After lying there for about 10min he came by to inform me that my session was over and handed me a page with my new exercises. I asked if I was going to see the PT, and he responded that he, the aide, had already done the treatment and manual therapy.'
-    source_url: 'https://www.reddit.com/r/physicaltherapy/comments/nzvfr9/pt_aide_did_the_whole_visit_is_this_normal/'
-    context: 'Reddit post by u/Pezkato, a patient describing a third visit run entirely by an aide'
-    retrieved: 2026-10-09
+  - quote: "The therapist might tell me to get on the bike and then after 15 minutes I ask if they have forgotten me."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement post by u/Worldly_Ambition_509 (both knees replaced), \"Anyone else think that physical therapy is over-rated?\""
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: pains
-  - quote: 'Probably saw him about 15min.'
-    source_url: 'https://www.reddit.com/r/physicaltherapy/comments/nzvfr9/pt_aide_did_the_whole_visit_is_this_normal/'
-    context: 'Reddit post by u/Pezkato, about time with the physical therapist in a 1-hour first session'
-    retrieved: 2026-10-09
+  - quote: "Or they will ask me to do 3 sets of 10 of an exercise and go off to attend to their other clients for 15 minutes."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement post by u/Worldly_Ambition_509 about outpatient PT after knee replacement"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: pains
-  - quote: 'This pt knows about my bad right knee and doesn''t seem to take it into consideration when I''m doing my exercises. Should I change physical therapists?'
-    source_url: 'https://www.reddit.com/r/Kneereplacement/comments/1kird9p/physical_therapist/'
-    context: 'Reddit post by u/ElephantAccurate7493, a patient after knee replacement'
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: 'The pt actually walked away without handing me my cane today, until he remembered it.'
-    source_url: 'https://www.reddit.com/r/Kneereplacement/comments/1kird9p/physical_therapist/'
-    context: 'Reddit reply by u/ElephantAccurate7493, a patient after knee replacement'
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: 'You can ride a bike on your own or at a gym. That’s just wasting your time and money.'
-    source_url: 'https://www.reddit.com/r/Kneereplacement/comments/1kird9p/physical_therapist/'
-    context: 'Reddit reply by u/Kindly_Hamster5373 to a knee replacement patient, about time spent on the clinic bike'
-    retrieved: 2026-10-09
+  - quote: "I am still afraid I will be hit with an unexpectedly high bill before all is said and done."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement comment by u/Worldly_Ambition_509 (Medicare and Tricare) about PT costs"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: objections
-  - quote: 'I made the mistake of going with someone more convenient to my location and she ended up tearing my transplant because she was uneducated about my specific needs.'
-    source_url: 'https://www.reddit.com/r/MeniscusInjuries/comments/1l1q1sd/how_to_choose_the_best_physical_therapy_provider/'
-    context: 'Reddit reply by u/labyrinthofbananas, a patient after meniscus surgery, on choosing a clinic'
-    retrieved: 2026-10-09
+  - quote: "so they show you something and walk away, and you get little attention but the max bill."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement comment by u/anonymousforever describing chain PT clinics that book several patients per therapist"
+    retrieved: "2026-10-09"
     source_tag: market
-    bucket: tried_before
-  - quote: 'One where they follow a script and do nothing different. The other, they really understand the condition and know when to escalate/deescalate and exercises are not cookie cutter.'
-    source_url: 'https://www.reddit.com/r/MeniscusInjuries/comments/1l1q1sd/how_to_choose_the_best_physical_therapy_provider/'
-    context: 'Reddit reply by u/confusedgurl002, a patient comparing two clinics'
-    retrieved: 2026-10-09
+    bucket: pains
+  - quote: "They do one on one-never leave your side for the entire visit."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement comment by u/AcanthaceaeLive6449 about their PT office after knee replacement"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: desired_outcomes
-  - quote: 'My surgeon has a particular protocol that is pretty conservative so I have a few weeks before I start so plan on shopping around...'
-    source_url: 'https://www.reddit.com/r/MeniscusInjuries/comments/1l1q1sd/how_to_choose_the_best_physical_therapy_provider/'
-    context: 'Reddit post by u/CoupledPower, a patient choosing a clinic before meniscus repair rehab'
-    retrieved: 2026-10-09
+  - quote: "My therapists had actually worked with my surgeon and his team and were in communication."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement comment by u/Therealmagicwands about PT after knee replacement"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: desired_outcomes
+  - quote: "The girl is nice but sets me up to do something and then leaves."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement comment by u/Competitive_Award886 about their outpatient PT"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "because my deductible starts over and I really don’t feel like I’m gaining anymore"
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1pngs44/anyone_else_think_that_physical_therapy_is/"
+    context: "r/Kneereplacement comment by u/Competitive_Award886 about cancelling scheduled PT appointments"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: objections
+  - quote: "Neither of these therapists communicated with my surgeon, I noticed."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1sxjjr5/new_physical_therapist_is_making_me_stressed_out/"
+    context: "r/Kneereplacement post by u/jarbig1, five months after knee replacement, about two bad PT experiences"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "Specifically inquire about how much hands-on time the PT will spend with you compared to documentation, warm-ups or icing."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1sxjjr5/new_physical_therapist_is_making_me_stressed_out/"
+    context: "r/Kneereplacement comment by u/Ginny2023 on how to interview a PT after knee replacement"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: objections
+  - quote: "I left 3 pts because they never touched you."
+    source_url: "https://www.reddit.com/r/Kneereplacement/comments/1sxjjr5/new_physical_therapist_is_making_me_stressed_out/"
+    context: "r/Kneereplacement comment by u/Affectionate-Cow3737 about leaving PT clinics"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: tried_before
+  - quote: "I was making progress in the beginning but for the last couple of months I feel stuck and going backwards."
+    source_url: "https://www.reddit.com/r/running/comments/m62azl/ready_to_quit_physical_therapy/"
+    context: "r/running post by u/shoegal23, \"Ready to quit physical therapy\", knee and hip pain at a running-focused PT office"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "I'm tired of the time commitment. Tired of spending money. Tired of feeling disappointed."
+    source_url: "https://www.reddit.com/r/running/comments/m62azl/ready_to_quit_physical_therapy/"
+    context: "r/running post by u/shoegal23 about months of PT for a running knee injury"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: objections
+  - quote: "Maybe I need to see another physical therapist for a second opinion."
+    source_url: "https://www.reddit.com/r/running/comments/m62azl/ready_to_quit_physical_therapy/"
+    context: "r/running post by u/shoegal23 about what to do after PT stalled"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: triggers
-  - quote: 'I held off for so long because I’ve heard it can make you “more dizzy.”'
-    source_url: 'https://www.reddit.com/r/VestibularMigraines/comments/1qinvyv/starting_vestibular_therapy_tomorrow_and_im/'
-    context: 'Reddit post by u/SimilarAd5304 the night before starting vestibular therapy'
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: objections
-  - quote: 'The PT I had for it was extremely conscious of not making me more dizzy after the fact.'
-    source_url: 'https://www.reddit.com/r/VestibularMigraines/comments/1qinvyv/starting_vestibular_therapy_tomorrow_and_im/'
-    context: 'Reddit reply by u/mad-rad-dad, a past vestibular therapy patient'
-    retrieved: 2026-10-09
+  - quote: "I wouldn’t have to worry about the guess work had I been consistently going to physical therapy multiple times a week giving updates and letting the therapist modify as we go to best suit my needs."
+    source_url: "https://www.reddit.com/r/ChronicPain/comments/1rfm64v/i_need_extensive_physical_therapy_but_money_is_an/"
+    context: "r/ChronicPain post by u/dannydan64, uninsured, about doing PT exercises alone at home"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: desired_outcomes
-  - quote: 'Mine checks in constantly and will call a session if I''m feeling overly dizzy.'
-    source_url: 'https://www.reddit.com/r/VestibularMigraines/comments/1qinvyv/starting_vestibular_therapy_tomorrow_and_im/'
-    context: 'Reddit reply by u/Unprofessional_Duck, a vestibular therapy patient'
-    retrieved: 2026-10-09
+  - quote: "I feel like a huge financial burden asking for extensive physical therapy."
+    source_url: "https://www.reddit.com/r/ChronicPain/comments/1rfm64v/i_need_extensive_physical_therapy_but_money_is_an/"
+    context: "r/ChronicPain post by u/dannydan64 about paying for PT"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: objections
+  - quote: "PT feels like a vulnerable environment for me"
+    source_url: "https://www.reddit.com/r/physicaltherapy/comments/nqzkzg/how_to_nicely_switch_therapists/"
+    context: "r/physicaltherapy post by u/hellseygrammer, whiplash patient, asking how to switch therapists"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "this is a huge relief and now I can focus 100% on feeling better."
+    source_url: "https://www.reddit.com/r/physicaltherapy/comments/nqzkzg/how_to_nicely_switch_therapists/"
+    context: "r/physicaltherapy post by u/hellseygrammer after switching to the therapist she felt comfortable with"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: desired_outcomes
-  - quote: 'we moved to a basic insurance plan this year, so appointments will be around $150 or more.'
-    source_url: 'https://www.reddit.com/r/postpartumprogress/comments/1r8kw8c/do_i_really_need_pelvic_floor_physical_therapy/'
-    context: 'Reddit post by u/rachelci, 8 weeks postpartum, weighing whether to cancel pelvic floor therapy'
-    retrieved: 2026-10-09
+  - quote: "I did go to a physical therapist in the area and it virtually did absolutely nothing."
+    source_url: "https://www.reddit.com/r/physicaltherapy/comments/1qd4zme/how_to_find_a_good_physical_therapist_north_jersey/"
+    context: "r/physicaltherapy post, \"How to find a good physical therapist? (North Jersey)\", by a patient with long-term pain"
+    retrieved: "2026-10-09"
     source_tag: market
-    bucket: objections
-  - quote: 'It was not covered under insurance so I could not just keep going.'
-    source_url: 'https://www.reddit.com/r/postpartumprogress/comments/1r8kw8c/do_i_really_need_pelvic_floor_physical_therapy/'
-    context: 'Reddit reply by u/k_rowz, a mother who stopped pelvic floor therapy after one visit'
-    retrieved: 2026-10-09
+    bucket: tried_before
+  - quote: "It felt like they were not getting to the core problem?"
+    source_url: "https://www.reddit.com/r/physicaltherapy/comments/1qd4zme/how_to_find_a_good_physical_therapist_north_jersey/"
+    context: "r/physicaltherapy, North Jersey patient describing a previous PT \"company\""
+    retrieved: "2026-10-09"
     source_tag: market
-    bucket: objections
-  - quote: 'I was cleared at my 6 week appointment but going back to the gym was a huge challenge because of my weak pelvic floor.'
-    source_url: 'https://www.reddit.com/r/postpartumprogress/comments/1r8kw8c/do_i_really_need_pelvic_floor_physical_therapy/'
-    context: 'Reddit reply by u/Euterpe86, a postpartum mother'
-    retrieved: 2026-10-09
+    bucket: tried_before
+  - quote: "Do I just find a smaller clinic?"
+    source_url: "https://www.reddit.com/r/physicaltherapy/comments/1qd4zme/how_to_find_a_good_physical_therapist_north_jersey/"
+    context: "r/physicaltherapy, North Jersey patient after a PT company did not help"
+    retrieved: "2026-10-09"
     source_tag: market
     bucket: triggers
-  - quote: 'We live in a smaller town and there’s just not many options and the other pt I saw previously wasn’t helping at all but at least she was super nice.'
-    source_url: 'https://www.reddit.com/r/beyondthebump/comments/1qlxibz/pelvic_floor_pt_is_so_degrading/'
-    context: 'Reddit post by u/Spiritoftheheart, a postpartum pelvic floor patient'
-    retrieved: 2026-10-09
+  - quote: "I am now 2 and half weeks post surgery and doctor is saying I can start physical therapy."
+    source_url: "https://www.reddit.com/r/newjersey/comments/1rfe23w/physical_therapy_recs/"
+    context: "r/newjersey post by u/Exact-Anywhere198 after ankle surgery, asking for PT recommendations in North Jersey"
+    retrieved: "2026-10-09"
     source_tag: market
-    bucket: tried_before
-  - quote: 'After 3 months I was seeing no results so I haven’t returned'
-    source_url: 'https://www.reddit.com/r/beyondthebump/comments/1qlxibz/pelvic_floor_pt_is_so_degrading/'
-    context: 'Reddit reply by u/JumpyStrawberry652, about a pelvic floor therapist'
-    retrieved: 2026-10-09
+    bucket: triggers
+  - quote: "Any info will help as there are so many to choose from."
+    source_url: "https://www.reddit.com/r/newjersey/comments/1rfe23w/physical_therapy_recs/"
+    context: "r/newjersey post by u/Exact-Anywhere198 choosing a PT clinic after ankle surgery"
+    retrieved: "2026-10-09"
     source_tag: market
-    bucket: tried_before
+    bucket: triggers
+  - quote: "I am scared because it is hard to even walk around the house as I’m wobbling all over the place."
+    source_url: "https://www.reddit.com/r/BPPV/comments/1ggaio7/new_patient_help_please/"
+    context: "r/BPPV post by u/Ok_Pepper_173, new BPPV patient after an ER visit"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "The ER doctor said well it will just go away on its own, but I am panicked that it never will."
+    source_url: "https://www.reddit.com/r/BPPV/comments/1ggaio7/new_patient_help_please/"
+    context: "r/BPPV post by u/Ok_Pepper_173 looking for the right specialist"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: triggers
+  - quote: "Please see a Vestibular Therapist. I just saw one and it helped tremendously."
+    source_url: "https://www.reddit.com/r/BPPV/comments/1ggaio7/new_patient_help_please/"
+    context: "r/BPPV comment by u/MasterpieceNo8893 replying to a new BPPV patient"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: desired_outcomes
+  - quote: "I didn’t drive for two weeks coz I was not stable obviously."
+    source_url: "https://www.reddit.com/r/BPPV/comments/1ggaio7/new_patient_help_please/"
+    context: "r/BPPV comment by u/lisa11758 about a first BPPV episode"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "I kept thinking, \"Can I drive? Can I walk upstairs? How can I live my life feeling like I'm about to fall?\""
+    source_url: "https://www.houstonmethodist.org/blog/articles/2020/feb/when-vertigo-strikes-what-was-that-and-other-questions-i-needed-answered/"
+    context: "Houston Methodist blog post by a writer describing her own BPPV episodes"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "With a therapist, I felt confident that I would not fall and could focus on performing the movements correctly."
+    source_url: "https://www.houstonmethodist.org/blog/articles/2020/feb/when-vertigo-strikes-what-was-that-and-other-questions-i-needed-answered/"
+    context: "Houston Methodist blog post by a BPPV patient about doing repositioning with a physical therapist"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: desired_outcomes
+  - quote: "It was nice to know, because I had spent so much time like, am I being overdramatic?"
+    source_url: "https://www.foxcarolina.com/2026/08/26/pelvic-floor-therapy-helps-new-mothers-heal-after-childbirth/"
+    context: "FOX Carolina news story (Aug 2026), new mother Hannah Peirce on finally getting a postpartum diagnosis"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "I couldn’t rock my baby for the first couple months after I had her because I was in so much pain."
+    source_url: "https://www.foxcarolina.com/2026/08/26/pelvic-floor-therapy-helps-new-mothers-heal-after-childbirth/"
+    context: "FOX Carolina news story, new mother Hannah Peirce on postpartum pain before pelvic floor therapy"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: pains
+  - quote: "go back to the gym and just be a person again"
+    source_url: "https://www.foxcarolina.com/2026/08/26/pelvic-floor-therapy-helps-new-mothers-heal-after-childbirth/"
+    context: "FOX Carolina news story, Hannah Peirce on what pelvic floor therapy let her do"
+    retrieved: "2026-10-09"
+    source_tag: market
+    bucket: desired_outcomes
 ---
 
 # Customer words: Hollow Brook Physical Therapy
 
-No public client reviews exist. All entries are competitor (Summit-area clinics) or market (Reddit patients) quotes and never describe Hollow Brook's own outcomes.
+No client reviews were found. Competitor quotes come from Google reviews of four Summit clinics. Market quotes come from Reddit, a hospital patient blog and a South Carolina news story. None of these describe Hollow Brook outcomes.
 
 ## Pains
-- Aide-run visits and little time with the therapist (Reddit, market).
-- Therapist ignoring other conditions, walking away mid-session (Reddit, market).
-- Constant pain, pain going up during care (Total PT reviews, competitor).
+- "When I first started therapy, I was experiencing significant knee and hip pain." (competitor)
+- "The therapist might tell me to get on the bike and then after 15 minutes I ask if they have forgotten me." (market)
+- "Or they will ask me to do 3 sets of 10 of an exercise and go off to attend to their other clients for 15 minutes." (market)
+- "so they show you something and walk away, and you get little attention but the max bill." (market)
+- "The girl is nice but sets me up to do something and then leaves." (market)
+- "Neither of these therapists communicated with my surgeon, I noticed." (market)
+- "I was making progress in the beginning but for the last couple of months I feel stuck and going backwards." (market)
+- "PT feels like a vulnerable environment for me" (market)
+- "I am scared because it is hard to even walk around the house as I’m wobbling all over the place." (market)
+- "I didn’t drive for two weeks coz I was not stable obviously." (market)
+- "I kept thinking, "Can I drive? Can I walk upstairs? How can I live my life feeling like I'm about to fall?"" (market)
+- "It was nice to know, because I had spent so much time like, am I being overdramatic?" (market)
+- "I couldn’t rock my baby for the first couple months after I had her because I was in so much pain." (market)
 
 ## Desired outcomes
-- Time and attention: "They take their time and pay great attention to detail." "He spent a good hour working with me".
-- Care that adapts: not "cookie cutter", checks in, not making vestibular patients more dizzy.
-- Clear explanation at the first visit.
+- "During the first session, Paul gave a detailed explanation of how the pelvic floor functions and what areas needed focus for recovery." (competitor)
+- "Paul was generous with his time and thoughtful throughout both my assessment and treatment." (competitor)
+- "He intently listened to my feedback throughout the process" (competitor)
+- "They take their time and pay great attention to detail." (competitor)
+- "They helped my daughter with her recovery from two knee surgeries, showing her patience and kindness in addition to knowledge and expertise." (competitor)
+- "Konrad made the long journey seem manageable" (competitor)
+- "I fully credit Dr. Nisha Rele for my speedy postpartum recovery." (competitor)
+- "I visited two days after surgery and she was extremely kind, careful, and informative." (competitor)
+- "They do one on one-never leave your side for the entire visit." (market)
+- "My therapists had actually worked with my surgeon and his team and were in communication." (market)
+- "I wouldn’t have to worry about the guess work had I been consistently going to physical therapy multiple times a week giving updates and letting the therapist modify as we go to best suit my needs." (market)
+- "this is a huge relief and now I can focus 100% on feeling better." (market)
+- "Please see a Vestibular Therapist. I just saw one and it helped tremendously." (market)
+- "With a therapist, I felt confident that I would not fall and could focus on performing the movements correctly." (market)
+- "go back to the gym and just be a person again" (market)
 
 ## Tried before
-- Clinics that skip parts of the plan, follow a script, or show no results after months.
-- Picking a clinic for convenience over experience with the surgery.
+- "I decided to use the Summit location rather than AHS therapy in New Providence which I had used for previous post op rehab." (competitor)
+- "Worked on my shoulder each time (something that some p.t. locations will often skip on)" (competitor)
+- "I left 3 pts because they never touched you." (market)
+- "I did go to a physical therapist in the area and it virtually did absolutely nothing." (market)
+- "It felt like they were not getting to the core problem?" (market)
 
 ## Triggers
-- Surgery (prostate, knee, ACL, hernia), crutches, traumatic birth, weak pelvic floor after clearance.
-- A conservative surgeon protocol that leaves weeks to shop around.
+- "Maybe I need to see another physical therapist for a second opinion." (market)
+- "Do I just find a smaller clinic?" (market)
+- "I am now 2 and half weeks post surgery and doctor is saying I can start physical therapy." (market)
+- "Any info will help as there are so many to choose from." (market)
+- "The ER doctor said well it will just go away on its own, but I am panicked that it never will." (market)
 
 ## Objections
-- Cost and insurance for postpartum pelvic floor visits.
-- Fear vestibular therapy makes dizziness worse.
-- Pelvic floor concerns feel personal and hard to talk about.
+- "I am still afraid I will be hit with an unexpectedly high bill before all is said and done." (market)
+- "because my deductible starts over and I really don’t feel like I’m gaining anymore" (market)
+- "Specifically inquire about how much hands-on time the PT will spend with you compared to documentation, warm-ups or icing." (market)
+- "I'm tired of the time commitment. Tired of spending money. Tired of feeling disappointed." (market)
+- "I feel like a huge financial burden asking for extensive physical therapy." (market)

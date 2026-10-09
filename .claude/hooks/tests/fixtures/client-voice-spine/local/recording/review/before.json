@@ -3,7 +3,7 @@
   "pages": {
     "core-pages/contact.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"core\"\nslug: \"contact\"\nroute: \"/contact/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"contact\"\nroute: \"/contact/\"\n---\n",
       "section_ids": [
         "hero",
         "contact-methods",
@@ -14,7 +14,7 @@
     },
     "core-pages/homepage.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"core\"\nslug: \"homepage\"\nroute: \"/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"homepage\"\nroute: \"/\"\n---\n",
       "section_ids": [
         "hero",
         "what-makes-us-different",
@@ -25,9 +25,9 @@
       "metadata_delimiters": 1,
       "approved_spans": []
     },
-    "location-pages/locations-summit.md": {
+    "location-pages/summit.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"location\"\nslug: \"locations-summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "location-details",
@@ -37,9 +37,9 @@
       "metadata_delimiters": 1,
       "approved_spans": []
     },
-    "service-pages/services-pelvic-floor.md": {
+    "service-pages/pelvic-floor.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"service\"\nslug: \"services-pelvic-floor\"\nroute: \"/services/pelvic-floor/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"pelvic-floor\"\nroute: \"/services/pelvic-floor/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",
@@ -51,9 +51,9 @@
       "metadata_delimiters": 1,
       "approved_spans": []
     },
-    "service-pages/services-post-surgical-rehab.md": {
+    "service-pages/post-surgical-rehab.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"service\"\nslug: \"services-post-surgical-rehab\"\nroute: \"/services/post-surgical-rehab/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"post-surgical-rehab\"\nroute: \"/services/post-surgical-rehab/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",
@@ -65,9 +65,9 @@
       "metadata_delimiters": 1,
       "approved_spans": []
     },
-    "service-pages/services-sports-injury.md": {
+    "service-pages/sports-injury.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"service\"\nslug: \"services-sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",

@@ -12,17 +12,17 @@
     "--dangerously-skip-permissions"
   ],
   "cwd": "<consumer>",
-  "session_id": "a6854693-04f2-40d8-a26e-821f4d00e837",
+  "session_id": "d3bffbbd-ddb8-4162-98e2-c250a21d01a7",
   "dispatches": [
     {
-      "session_id": "a6854693-04f2-40d8-a26e-821f4d00e837",
+      "session_id": "d3bffbbd-ddb8-4162-98e2-c250a21d01a7",
       "skill": "write-research-voc",
       "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s3-001.json",
-      "tool_use_id": "toolu_017jJ6fvZbRdsGJo4py6aNcu",
-      "agent_id": "abf3679cd7148136d",
+      "tool_use_id": "toolu_01WXfUwjm6NqYw66ZxS7QTo8",
+      "agent_id": "ac05b9e8394843065",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-10-09T17:21:14.535Z",
-      "stopped_at": "2026-10-09T17:23:19.919Z"
+      "dispatched_at": "2026-10-09T18:11:48.236Z",
+      "stopped_at": "2026-10-09T18:14:08.680Z"
     }
   ]
 }

@@ -3,18 +3,17 @@ created: 2026-10-09
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "core"
+page_type: core
 slug: "contact"
 route: "/contact/"
-target_location: "Summit, NJ"
 ---
 
 <!-- section: hero -->
 # Hollow Brook Physical Therapy
 
-Call, and talk to a person.
+Call, email or come by.
 
-Book a one-on-one visit in Summit, NJ. Sam Whitfield at the front desk handles scheduling and insurance questions.
+Book a one-on-one visit in Summit, NJ. You get the same therapist for the whole hour.
 
 [Call (908) 555-0142](tel:+19085550142)
 
@@ -27,30 +26,27 @@ Book a one-on-one visit in Summit, NJ. Sam Whitfield at the front desk handles s
 ### Email
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-### Cost and insurance
-Most commercial plans are accepted. Self-pay is $145 per visit.
+### Insurance and cost
+Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
 
 <!-- section: visit-info -->
-## Your Visit
+## Visit Us
 
-### Address
-41 Maple Street, Suite 2, Summit, NJ 07901. See the clinic on our [Physical Therapist in Summit, NJ](/locations/summit/) page.
+**Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
 
-### Hours
-- Monday to Thursday: 7:00 am to 7:00 pm
-- Friday: 7:00 am to 3:00 pm
-- Saturday: 8:00 am to 12:00 pm
+**Hours:**
+- Monday to Thursday: 7:00 a.m. to 7:00 p.m.
+- Friday: 7:00 a.m. to 3:00 p.m.
+- Saturday: 8:00 a.m. to 12:00 p.m.
 
-### Parking
-Free lot behind the building, with the entrance on Maple Street.
+**Parking:** Free lot behind the building, entrance on Maple Street.
 
-### What your visit looks like
-Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from your evaluation to your discharge.
+[Visit our Summit clinic](/locations/summit/)
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, contact-methods, visit-info.
-- Decisions: H1 uses the standard-page contact title form "Contact [business name]". Contact details come only from the spec. No form is described because the records have none. No area claims, since the spec carries no area_facts.
-- Open: no transit line in this spec, so train station access is left to the location page.
+- Completed: hero, contact-methods, visit-info
+- Decisions: H1 uses the conventional standard-page contact title. No contact form or response-time claim was made because the records give none.
+- Open: none

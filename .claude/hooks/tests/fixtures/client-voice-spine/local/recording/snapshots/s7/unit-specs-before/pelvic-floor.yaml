@@ -1,0 +1,113 @@
+unit_id: pelvic-floor
+unit_type: service-page
+content_origin: authored
+prep_run: local-prep-001
+output_relpath: service-pages/pelvic-floor.md
+route: /services/pelvic-floor/
+inputs:
+  seo:
+    title: Pelvic Floor Therapy
+    description: Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room.
+    keywords:
+      - pelvic floor physical therapy summit
+      - postpartum pelvic floor therapy
+      - incontinence physical therapy
+  business:
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+      - You see the same therapist from your evaluation to your discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases:
+          - Dana
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        aliases:
+          - Maya
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular.
+      - display_name: Sam Whitfield
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  sections:
+    - hero
+    - service-intro
+    - what-to-expect
+    - local-context
+    - faq
+    - cta
+  content_research: null
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Visit our Summit clinic
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/post-surgical-rehab/
+      anchor_text: Post-Surgical Rehabilitation
+    - to_route: /contact/
+      anchor_text: Contact Hollow Brook Physical Therapy
+  primary_service: Pelvic Floor Therapy
+  primary_location: Summit
+  service_details:
+    description: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+  phone: (908) 555-0142
+  email: hello@hollowbrookpt.example
+  target_word_count: null
+  area_facts:
+    - origin: research
+      id: summit-04
+      place: Summit
+      type: landmark
+      statement: The Reeves-Reed Arboretum began as a house the Wisner family built at 165 Hobart Avenue in 1889.
+      excerpt: In 1889 the Wisner family built a house at 165 Hobart Avenue which later became the Reeves-Reed Arboretum.
+      context: 'Wikipedia, "Summit, New Jersey", section: History, 19th century'
+      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: Reeves-Reed Arboretum
+      qualifications:
+        place: 165 Hobart Avenue, Summit
+        time: built 1889, current arboretum
+    - origin: research
+      id: new-providence-05
+      place: New Providence
+      type: geography
+      statement: Salt Brook runs through New Providence, starting near Salt Brook Elementary School.
+      excerpt: Salt Brook winds through town, starting near the eponymous Salt Brook Elementary School.
+      context: 'Wikipedia, "New Providence, New Jersey", section: History'
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: Salt Brook
+      qualifications:
+        place: New Providence
+        time: current
+source:
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Inventory: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE'
+  notes: null
+batch:
+  batch_id: 1
+  sequence: 2
+status: pending
+reason: null

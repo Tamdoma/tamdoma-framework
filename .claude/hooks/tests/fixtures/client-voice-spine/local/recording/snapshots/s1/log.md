@@ -1,50 +1,43 @@
 ---
 skill: write-research-voc
+handoff: "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+route: local
+date: "2026-10-09"
 result: DONE
-status: success
 coverage: complete
 research_decision: build
-reason: No voc/research.md existed under the business folder.
+reason: "No voc/research.md existed. Built from 43 verbatim quotes (11 competitor reviews, 32 market posts)."
 facts_decision: build
-facts_reason: No facts/local.md existed under the business folder.
-facts_calls: 8
-facts_started: 2026-10-09T19:14:51+02:00
-facts_finished: 2026-10-09T19:19:57+02:00
-check_result: usable
-facts_check_result: usable
-inventory:
-  - /.spec/workspaces/website/user/research/hollow-brook/voc-research-draft.md
-  - /.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md
-  - /.spec/shared/business/voc/research.md
-  - /.spec/shared/business/facts/local.md
+facts_reason: "No facts/local.md existed. Built 23 sourced entries across all 5 places in locations/summit/geo-areas.md."
+facts_calls: 9
+facts_started: "2026-10-09T20:07:09+02:00"
+facts_finished: "2026-10-09T20:10:40+02:00"
 local_plans:
   - discovery/gather-quotes
   - finalize/save-research
   - discovery/gather-local-facts
   - finalize/save-local-facts
+inventory:
+  - "/.spec/shared/business/voc/research.md"
+  - "/.spec/shared/business/facts/local.md"
+  - "/.spec/workspaces/website/user/research/hollow-brook/voc-research-draft.md"
+  - "/.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md"
 ---
 
-# write-research-voc: Hollow Brook Physical Therapy, route local
+# write-research-voc: Hollow Brook PT, local route, s1
 
-## VOC pass
+## Voice of customer
+- 43 verbatim quotes: 11 competitor (Google reviews of Summit PT Inc, Professional PT Summit, JAG Summit, Ivy Rehab Summit), 32 market (Reddit threads, Houston Methodist blog, FOX Carolina). 0 client quotes.
+- 23 sources tried. Blocked: Yelp, The Bump (Cloudflare), Google search (captcha). Google Maps signed-out view shows truncated reviews, so only visible text was used.
+- check-voc-research.ts: `usable`.
+- Saved file matches the checked draft.
 
-Decision `build`: no `voc/research.md` existed. Scope: one-on-one outpatient PT (post-surgical, sports injury, pelvic floor, vestibular and balance), adults 35-75, market Summit, NJ and nearby towns.
+## Local facts
+- Places: Summit, New Providence, Chatham, Berkeley Heights, Madison (all from locations/summit).
+- 23 entries, at least 4 per place. Every excerpt was checked as a substring of the fetched source text.
+- Sources tried: 5 Wikipedia articles (found), Congressional Record E814 June 2, 2015 (found), chathamborough.org (none), chathamtownship-nj.gov history page (blocked, HTTP 526).
+- check-local-facts.ts: `usable`, no NO_AREA_FACTS lines.
+- Saved file matches the checked draft.
 
-Check result on the draft: `usable` (35 entries: 19 competitor, 16 market, 0 client). Saved with one Write to `/.spec/shared/business/voc/research.md`.
-
-Sources tried:
-- Client reviews: none. No public listing exists for Hollow Brook (test fixture).
-- Birdeye: blocked (HTTP 403, unavailable page in browser).
-- Yelp search: found (snippets). Yelp business pages: blocked (captcha, not bypassed).
-- Google Maps reviews for Summit Physical Therapy Inc, JAG, Professional PT, Ivy Rehab, Total PT, Haven Pelvic PT: found (limited view, newest reviews only, some truncated).
-- old.reddit.com: blocked (login). Reddit threads: 6 found, 2 read with nothing usable.
-
-## Facts pass
-
-Decision `build`: no `facts/local.md` existed. Places from `locations/summit/geo-areas.md`: Summit, New Providence, Chatham, Berkeley Heights, Madison (location `summit`).
-
-Check result on the draft: `usable`, no `NO_AREA_FACTS` lines. 22 entries, every excerpt verified as an exact substring of the source text. Saved with one Write to `/.spec/shared/business/facts/local.md`.
-
-Owner conflict: Chatham borough incorporation. Folder says 1927. The Congressional Record (June 2, 2015) and Wikipedia say March 1, 1897. Recorded as a `conflicts` row. The owner folder was not edited.
-
-Browser tab opened by this run was closed.
+## Conflict
+- Chatham, incorporation date of the borough. Owner folder says 1927. Congressional Record and Wikipedia say March 1, 1897. Recorded as a conflicts row, not an entry. Owner folder not edited.

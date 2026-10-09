@@ -23,7 +23,7 @@
     "has_ecommerce": false,
     "project": "hollow-brook",
     "rewrite_unit_ids": [
-      "services-sports-injury"
+      "sports-injury"
     ]
   },
   "verified_inputs": [

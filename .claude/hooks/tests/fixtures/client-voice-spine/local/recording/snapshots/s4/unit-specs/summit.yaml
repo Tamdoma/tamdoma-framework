@@ -1,0 +1,158 @@
+unit_id: summit
+unit_type: location-page
+content_origin: authored
+prep_run: local-prep-001
+output_relpath: location-pages/summit.md
+route: /locations/summit/
+inputs:
+  seo:
+    title: Physical Therapist in Summit, NJ
+    description: Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building.
+    keywords:
+      - physical therapist summit nj
+      - physical therapy near summit station
+  business:
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+      - You see the same therapist from your evaluation to your discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases:
+          - Dana
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        aliases:
+          - Maya
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular.
+      - display_name: Sam Whitfield
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  sections:
+    - hero
+    - location-details
+    - areas-served
+    - cta
+  content_research: null
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/pelvic-floor/
+      anchor_text: Pelvic Floor Therapy
+    - to_route: /services/post-surgical-rehab/
+      anchor_text: Post-Surgical Rehabilitation
+    - to_route: /contact/
+      anchor_text: Contact Hollow Brook Physical Therapy
+  primary_location: Summit
+  location_details:
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    parking: Free lot behind the building, entrance on Maple Street
+    transit: Two blocks from Summit train station
+    services:
+      - Sports Injury Rehabilitation
+      - Pelvic Floor Therapy
+      - Post-Surgical Rehabilitation
+  target_word_count: null
+  area_facts:
+    - origin: research
+      id: new-providence-03
+      place: New Providence
+      type: neighbourhood
+      statement: Most of the Murray Hill neighborhood is in New Providence, with the rest in Berkeley Heights.
+      excerpt: The borough is home to much of the Murray Hill neighborhood with the remainder lying in neighboring Berkeley Heights.
+      context: 'Wikipedia, "New Providence, New Jersey", section: lead section'
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: Murray Hill neighborhood
+      qualifications:
+        place: New Providence and Berkeley Heights
+        time: current
+    - origin: research
+      id: chatham-01
+      place: Chatham
+      type: history
+      statement: Residents changed the community's name from John Day's Bridge to Chatham in 1773.
+      excerpt: The residents of the English community changed its name from John Day's Bridge to Chatham, New Jersey in 1773.
+      context: 'Wikipedia, "Chatham Borough, New Jersey", section: lead section'
+      url: https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: name change to Chatham
+      qualifications:
+        place: Chatham
+        time: '1773'
+    - origin: research
+      id: berkeley-heights-02
+      place: Berkeley Heights
+      type: landmark
+      statement: Deserted Village in Berkeley Heights is on the National Register of Historic Places and is being restored by the Union County Parks Department.
+      excerpt: Deserted Village is listed on the National Register of Historic Places and is undergoing restoration by the Union County Parks Department.
+      context: 'Wikipedia, "Berkeley Heights, New Jersey", section: History'
+      url: https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: Deserted Village (Feltville)
+      qualifications:
+        place: Watchung Reservation, Berkeley Heights
+        time: current
+    - origin: research
+      id: madison-03
+      place: Madison
+      type: community
+      statement: Madison is a college town with Drew University and Fairleigh Dickinson University.
+      excerpt: Madison is a college town, the home of both Drew University and Fairleigh Dickinson University; Saint Elizabeth University is located in neighboring Convent Station, New Jersey.
+      context: 'Wikipedia, "Madison, New Jersey", section: lead section'
+      url: https://en.wikipedia.org/wiki/Madison,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: universities
+      qualifications:
+        place: Madison
+        time: current
+    - origin: research
+      id: summit-02
+      place: Summit
+      type: history
+      statement: During the Revolutionary War Summit was called "Beacon Hill" because a warning beacon was lit on one of its ridges.
+      excerpt: 'During the American Revolutionary War, Summit was known as "Beacon Hill", because "Beacon #10" was lit on an eastern ridge in Summit as part of a network to warn the New Jersey militiamen of approaching British troops.'
+      context: 'Wikipedia, "Summit, New Jersey", section: History, 18th century'
+      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: Beacon Hill name
+      qualifications:
+        place: eastern ridge of Summit
+        time: American Revolutionary War
+    - origin: folder
+      place: Quillmere Hollow
+      text: FIXTURE invented place
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
+source:
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Inventory: Summit | /locations/summit/ | LOCATION'
+  notes: null
+batch:
+  batch_id: 1
+  sequence: 4
+status: pending
+reason: null
