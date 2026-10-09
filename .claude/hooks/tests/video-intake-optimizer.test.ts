@@ -480,6 +480,25 @@ describe('video intake optimizer', () => {
     }
   }, { timeout: 300000 });
 
+  test('B-F3: rejecting an unchanged output does not delete it before map publication', async () => {
+    const specRoot: string = makeSpecRoot();
+    try {
+      writeSource(specRoot, 'same.mp4', genSilentH264(24));
+      writeUses(specRoot, ['first', 'second'].map((use_id: string) => ({ use_id, source_path: SOURCE_VIDEOS_REL + '/same.mp4', role: 'background', captions: [], text_alternative: use_id })));
+      const previous: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+      const firstOutput: string = path.join(specRoot, previous.uses.find((use) => use.use_id === 'first')!.output_path);
+      await runVideoIntake(specRoot, { judge: (_output, _probe, input): QualityJudgment => {
+        if (input.use_id === 'second') {
+          expect(readMap(specRoot).revision).toBe(previous.revision);
+          expect(fs.existsSync(firstOutput)).toBe(true);
+        }
+        return { verdict: 'unacceptable', reasons: ['review rejected'] };
+      } });
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
   test('C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file', async () => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'cap.mp4', genSilentH264(25));
