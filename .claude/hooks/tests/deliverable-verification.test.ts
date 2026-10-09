@@ -333,6 +333,35 @@ test('openDeliverableProblems filters by dispatch and skips accepted', () => {
   expect(openDeliverableProblems(readHookState(), { phase: 'filter-probe' }).length).toBe(1);
 });
 
+test('unknown checks retain each finding and attempt through a scoped recheck', () => {
+  const logPath: string = repoStylePath(writeTempFile('logs/unknown-attempts.md',
+    `---\nskill: ${FILE_SKILL}\nresult: BOGUS\ncoverage: complete\nunits: []\ninventory: []\n---\n# Log\n`));
+  const verification: ReturnType<typeof runDeliverableVerification> = runDeliverableVerification(
+    logPath, routeHandoff(FILE_SKILL, 'default', {}, logPath), FILE_SKILL
+  );
+  expect(verification.unknown).toHaveLength(2);
+
+  const first: Parameters<typeof recordDeliverableOutcome>[0] = {
+    phase: 'unknown-attempts', dispatchKey: 'unknown/d1.json', skill: FILE_SKILL, logPath,
+    failed: verification.failed, unknown: verification.unknown
+  };
+  recordDeliverableOutcome(first);
+  recordDeliverableOutcome(first);
+  const original: ReturnType<typeof openDeliverableProblems> = openDeliverableProblems(readHookState(), { phase: first.phase });
+  expect(original).toHaveLength(2);
+  expect(original.every((problem) => problem.kind === 'unknown' && !problem.acceptable)).toBe(true);
+
+  recordDeliverableOutcome({ ...first, dispatchKey: 'unknown/d2.json' });
+  const both: ReturnType<typeof openDeliverableProblems> = openDeliverableProblems(readHookState(), { phase: first.phase });
+  expect(both).toHaveLength(4);
+  expect(new Set(both.map((problem) => problem.evidence_revision)).size).toBe(4);
+
+  recordDeliverableOutcome({ ...first, dispatchKey: 'unknown/d2.json', failed: [], unknown: [] });
+  const remaining: ReturnType<typeof openDeliverableProblems> = openDeliverableProblems(readHookState(), { phase: first.phase });
+  expect(remaining.map((problem) => problem.problem_id).sort()).toEqual(original.map((problem) => problem.problem_id).sort());
+  expect(remaining.every((problem) => problem.dispatch === first.dispatchKey)).toBe(true);
+});
+
 afterAll(() => {
   if (origSpecRoot !== undefined) {
     setTestSpecRoot(origSpecRoot);
