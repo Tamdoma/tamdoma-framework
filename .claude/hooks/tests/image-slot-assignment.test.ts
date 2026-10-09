@@ -492,3 +492,24 @@ test('template composition media_path cannot replace a missing entity assignment
     cleanup(f);
   }
 });
+
+test('wired template data joins the assignment by writer entity identity', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
+  try {
+    const manifest = assignAll(f);
+    const data = path.join(f.root, 'data');
+    for (const page of ['alpha', 'beta']) {
+      const assigned = manifest.slots.find((slot) => slot.page === page)!;
+      writeJson(path.join(data, 'services', page + '.json'), {
+        [assigned.section]: {
+          component: 'comp-hero',
+          images: [{ slot: assigned.slot, src: '/images/' + page + '.webp' }],
+        },
+      });
+    }
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data });
+    expect(gaps.filter((g) => g.page === 'alpha' || g.page === 'beta')).toEqual([]);
+  } finally {
+    cleanup(f);
+  }
+});
