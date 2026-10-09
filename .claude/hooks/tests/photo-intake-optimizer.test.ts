@@ -427,6 +427,38 @@ describe('photo intake publication boundaries (B-F1)', () => {
     await assertRerunCompletes(specRoot, oldRevision);
   }, { timeout: 120000 });
 
+  test('K5: updated logo keeps old bytes readable until after the switch', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 255, 0, 0, 1));
+    await runPhotoIntake(specRoot);
+    const mapJson = fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8');
+    const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
+    const oldHash = (JSON.parse(mapJson) as PhotoMap).entries[0].output_hash;
+    const destAbs = path.join(specRoot, MANAGED_PHOTOS_REL, 'logos/brand.png');
+    writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 0, 0, 255, 1));
+    expect(runKillerAt(specRoot, "fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\\n', 'utf8');")).toBe(77);
+    expect(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')).toBe(mapJson);
+    expect(sha256Hex(fs.readFileSync(destAbs))).toBe(oldHash);
+    await assertRerunCompletes(specRoot, oldRevision);
+    expect(sha256Hex(fs.readFileSync(destAbs))).toBe(readMap(specRoot).entries[0].output_hash);
+  }, { timeout: 120000 });
+
+  test('K6: kill after the switch leaves new map with old logo bytes; rerun completes placement', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 255, 0, 0, 1));
+    await runPhotoIntake(specRoot);
+    const mapJson = fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8');
+    const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
+    const oldHash = (JSON.parse(mapJson) as PhotoMap).entries[0].output_hash;
+    const destAbs = path.join(specRoot, MANAGED_PHOTOS_REL, 'logos/brand.png');
+    writeSource(specRoot, 'logos/brand.png', await solidPng(20, 20, 0, 0, 255, 1));
+    expect(runKillerAt(specRoot, 'fs.renameSync(newMapPath, mapPath);')).toBe(77);
+    expect(readMap(specRoot).revision).not.toBe(oldRevision);
+    expect(sha256Hex(fs.readFileSync(destAbs))).toBe(oldHash);
+    await assertRerunCompletes(specRoot, oldRevision);
+    expect(sha256Hex(fs.readFileSync(destAbs))).not.toBe(oldHash);
+  }, { timeout: 120000 });
+
   test('K3: kill after the switch leaves the complete new revision; rerun restores the exact set', async () => {
     const { specRoot, mapJson } = await seedRevision();
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
