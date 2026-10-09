@@ -48,9 +48,9 @@ import {
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
+import { LANDING_FIXTURE_SOURCE as FIXTURE_SOURCE } from './capture-shared';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const FIXTURE_SOURCE: string = '/home/ivan/Work/infra/tamdoma/framework/issues/chart/client-voice-writing/fixtures/landing';
 const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-brief');
 const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-failures');
 const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/landing');

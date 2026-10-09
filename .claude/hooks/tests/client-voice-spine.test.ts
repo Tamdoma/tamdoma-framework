@@ -27,6 +27,14 @@
  * fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts. A missing
  * recording directory or file fails the case; it never skips.
  *
+ * Stage 5 review: one describe per lane replays fixtures/client-voice-spine/review/<lane>/
+ * written by scripts/capture-review.ts --case record (plan D13). The planted input
+ * must equal REVIEW_PLANTS applied to the stage-4 output. The reviewed copy is judged
+ * with the pure checks in review-plants.ts and the real check-review-edit.ts, then by
+ * each lane's next check: the recorded website and landing verify sessions, a local
+ * verify-network.ts run for satellite, and the check-review-edit.ts CLI for pitch.
+ * A missing recording fails every lane test with "recording missing <path>".
+ *
  * Pure replay: no network and no claude spawn. Recapture steps are in the
  * fixture README.
  */
@@ -66,6 +74,19 @@ import {
   placeSeed,
   rewriteConsumerPaths,
 } from '../../workflow/scripts/record-satellite-write-stage';
+import { compareLane, recordLane, type ReviewLane } from '../../skills/write-review-copy/scripts/check-review-edit';
+import {
+  acceptableUnchanged,
+  applyReviewPlants,
+  approvedFlagged,
+  editsLogged,
+  plantResults,
+  REVIEW_PLANTS,
+  type LanePlants,
+  type ReviewPlant,
+} from './fixtures/client-voice-spine/review-plants';
+import { REVIEW_RECORDING_ROOT, stage4Files } from './fixtures/client-voice-spine/scripts/capture-review';
+import { CONSUMER_TOKEN, declaredPin, readTree, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS = '.claude/skills';
@@ -360,6 +381,51 @@ const webManifest = (): WebManifest => loadYamlFile<WebManifest>(webRecorded(WEB
 const webSpec = (unit: WebUnit): WebSpec => loadYamlFile<WebSpec>(webRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)));
 const sourcePathsByUnit = (items: readonly WebWorkItem[]): Record<string, string[]> =>
   Object.fromEntries(items.map((item): [string, string[]] => [item.unit_id, item.source_paths]));
+const businessRecord = (label: string): string => {
+  const match = new RegExp(`^- ${label}:\\s*(.+)$`, 'm').exec(fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, 'business', 'info.md'), 'utf8'));
+  if (match === null) throw new Error('fixture business/info.md has no ' + label + ' record');
+  return match[1].trim();
+};
+
+function sectionBody(page: string, id: string): string {
+  const start: number = page.indexOf(`<!-- section: ${id} -->`);
+  expect(start, 'section marker ' + id).toBeGreaterThanOrEqual(0);
+  const rest: string = page.slice(start).split('\n').slice(1).join('\n');
+  const next: number = rest.search(/^<!-- (section: |METADATA)/m);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+// Stage-4 structural checker, also rerun by stage 5 on the reviewed pages.
+// contentFile resolves a path relative to the pages dir that holds manifest.yaml.
+function expectWebsitePages(contentFile: (rel: string) => string): void {
+  const units: WebUnit[] = loadYamlFile<WebManifest>(contentFile('manifest.yaml')).units;
+  const routes = new Set<string>(units.map((unit) => unit.route));
+  const phoneDigits: string = businessRecord('Phone').replace(/\D/g, '');
+  const email: string = businessRecord('Email');
+  const knownTarget = (target: string): boolean =>
+    routes.has(target)
+    || (target.startsWith('tel:') && [phoneDigits, '1' + phoneDigits].includes(target.replace(/\D/g, '')))
+    || target === 'mailto:' + email;
+  for (const unit of units) {
+    const page: string = fs.readFileSync(contentFile(unit.path), 'utf8');
+    const front = yaml.load(page.split(/^---$/m)[1]) as { page_type?: unknown; slug?: unknown; route?: unknown };
+    expect(typeof front.page_type === 'string' && front.page_type !== '', unit.unit_id + ' page_type').toBe(true);
+    expect(typeof front.slug === 'string' && front.slug !== '', unit.unit_id + ' slug').toBe(true);
+    expect(front.route, unit.unit_id + ' route').toBe(unit.route);
+    const markers: string[] = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((m) => m[1]);
+    expect(markers, unit.unit_id + ' section markers').toEqual(webSpec(unit).inputs.sections);
+    const metadataAt: number = page.indexOf('<!-- METADATA -->');
+    expect(metadataAt, unit.unit_id + ' METADATA').toBeGreaterThan(page.lastIndexOf('<!-- section: '));
+    const hero: string = sectionBody(page, 'hero');
+    expect(hero, unit.unit_id + ' hero H1').toMatch(/^# \S/m);
+    const prose: string[] = hero.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#') && !/^\[[^\]]+\]\([^)]+\)$/.test(line.trim()));
+    expect(prose.length, unit.unit_id + ' hero hook paragraph').toBeGreaterThan(0);
+    expect(hero, unit.unit_id + ' hero CTA link').toMatch(/\[[^\]]+\]\([^)\s]+\)/);
+    const targets: string[] = [...page.slice(0, metadataAt).matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+    expect(targets.length, unit.unit_id + ' links').toBeGreaterThan(0);
+    expect(targets.filter((target) => !knownTarget(target)), unit.unit_id + ' unknown link targets').toEqual([]);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Research lane (voc-research-step): replays the committed write-research-voc
@@ -819,19 +885,6 @@ describe('stage 4: write', () => {
     const writeEntries = (): WebEntry[] => childEntries(sessionAt(WEB_HAPPY, '02-write-1')) as WebEntry[];
     const batchItems = (): WebWorkItem[] => readJson<WebBatchHandoff>(path.join(sessionAt(WEB_HAPPY, '02-write-1').dir, 'handoff.json')).work.items;
     const pageFile = (unit: WebUnit): string => webRecorded(WEB_CONTENT_DIR, unit.path);
-    const businessRecord = (label: string): string => {
-      const match = new RegExp(`^- ${label}:\\s*(.+)$`, 'm').exec(fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, 'business', 'info.md'), 'utf8'));
-      if (match === null) throw new Error('fixture business/info.md has no ' + label + ' record');
-      return match[1].trim();
-    };
-
-    function sectionBody(page: string, id: string): string {
-      const start: number = page.indexOf(`<!-- section: ${id} -->`);
-      expect(start, 'section marker ' + id).toBeGreaterThanOrEqual(0);
-      const rest: string = page.slice(start).split('\n').slice(1).join('\n');
-      const next: number = rest.search(/^<!-- (section: |METADATA)/m);
-      return next === -1 ? rest : rest.slice(0, next);
-    }
 
     test('checkChildTier passes on the slot worker at claude-sonnet-5-5/high and on verify at claude-opus-5-5/medium', () => {
       const write = sessionAt(WEB_HAPPY, '02-write-1');
@@ -878,33 +931,7 @@ describe('stage 4: write', () => {
     });
 
     test('every page carries frontmatter, spec-ordered section markers, METADATA, a full hero and only known link targets', () => {
-      const units: WebUnit[] = webManifest().units;
-      const routes = new Set<string>(units.map((unit) => unit.route));
-      const phoneDigits: string = businessRecord('Phone').replace(/\D/g, '');
-      const email: string = businessRecord('Email');
-      const knownTarget = (target: string): boolean =>
-        routes.has(target)
-        || (target.startsWith('tel:') && [phoneDigits, '1' + phoneDigits].includes(target.replace(/\D/g, '')))
-        || target === 'mailto:' + email;
-      for (const unit of units) {
-        const page: string = fs.readFileSync(pageFile(unit), 'utf8');
-        const front = yaml.load(page.split(/^---$/m)[1]) as { page_type?: unknown; slug?: unknown; route?: unknown };
-        expect(typeof front.page_type === 'string' && front.page_type !== '', unit.unit_id + ' page_type').toBe(true);
-        expect(typeof front.slug === 'string' && front.slug !== '', unit.unit_id + ' slug').toBe(true);
-        expect(front.route, unit.unit_id + ' route').toBe(unit.route);
-        const markers: string[] = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((m) => m[1]);
-        expect(markers, unit.unit_id + ' section markers').toEqual(webSpec(unit).inputs.sections);
-        const metadataAt: number = page.indexOf('<!-- METADATA -->');
-        expect(metadataAt, unit.unit_id + ' METADATA').toBeGreaterThan(page.lastIndexOf('<!-- section: '));
-        const hero: string = sectionBody(page, 'hero');
-        expect(hero, unit.unit_id + ' hero H1').toMatch(/^# \S/m);
-        const prose: string[] = hero.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#') && !/^\[[^\]]+\]\([^)]+\)$/.test(line.trim()));
-        expect(prose.length, unit.unit_id + ' hero hook paragraph').toBeGreaterThan(0);
-        expect(hero, unit.unit_id + ' hero CTA link').toMatch(/\[[^\]]+\]\([^)\s]+\)/);
-        const targets: string[] = [...page.slice(0, metadataAt).matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
-        expect(targets.length, unit.unit_id + ' links').toBeGreaterThan(0);
-        expect(targets.filter((target) => !knownTarget(target)), unit.unit_id + ' unknown link targets').toEqual([]);
-      }
+      expectWebsitePages((rel) => webRecorded(WEB_CONTENT_DIR, rel));
     });
 
     test('proper-noun-core passes on the pages and flags a planted unsourced credentialed name', () => {
@@ -1034,8 +1061,148 @@ describe('stage 4: write', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Stage 5 review (copy-review-step): replays fixtures/client-voice-spine/review/<lane>/
+// written by scripts/capture-review.ts --case record. A missing recording file
+// fails the test; nothing skips.
+// ---------------------------------------------------------------------------
+
+const REVIEW_LANES: readonly ReviewLane[] = ['website', 'landing', 'pitch', 'satellite'];
+const REVIEW_SKILL = 'write-review-copy';
+const CHECK_REVIEW_EDIT: string = path.join(repoRoot, SKILLS, 'write-review-copy/scripts/check-review-edit.ts');
+
+interface ReviewMeta { pin: Pin }
+
+function reviewRecorded(lane: ReviewLane, ...rel: string[]): string {
+  const file: string = path.join(REVIEW_RECORDING_ROOT, lane, ...rel);
+  if (!fs.existsSync(file)) {
+    throw new Error('recording missing ' + path.relative(repoRoot, file) + ' (blocking: run scripts/capture-review.ts --case record)');
+  }
+  return file;
+}
+
+function reviewSession(lane: ReviewLane, dirName: string): ReturnType<typeof sessionAt> {
+  for (const name of ['session.json', 'transcript-child.jsonl', 'return.txt']) reviewRecorded(lane, dirName, name);
+  reviewRecorded(lane, 'meta.json');
+  return sessionAt(reviewRecorded(lane), dirName);
+}
+
+const reviewTree = (lane: ReviewLane, side: 'before' | 'after'): Record<string, string> => readTree(reviewRecorded(lane, side));
+const reviewTarget = (lane: ReviewLane, side: 'before' | 'after'): string =>
+  lane === 'pitch' ? reviewRecorded(lane, side, 'pitch-copy.json') : reviewRecorded(lane, side);
+const failedPlants = (results: { plant: ReviewPlant; ok: boolean }[]): string[] =>
+  results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + result.plant.expect.text);
+const isApprovedPlant = (plant: ReviewPlant): boolean => plant.expect.kind === 'approved_unchanged';
+
+function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp): void {
+  const rec = reviewSession(lane, '02-verify');
+  expect(rec.session.dispatches.length).toBe(1);
+  expect(rec.session.dispatches[0].skill).toBe('test-verify');
+  expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
+  expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+  expect(fs.readFileSync(reviewRecorded(lane, 'verify-log.md'), 'utf8')).toMatch(verdict);
+  expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
+}
+
+// The recorded post-review network: reviewed chrome, bodies and evidence placed
+// on the real prepared briefs, assembled, finalized and verified locally.
+function expectSatelliteVerifies(): void {
+  const reviewed: string = reviewRecorded('satellite', 'after', SITE_ID, '04-content');
+  const root: string = makeRepo();
+  prepare(root);
+  const dir: string = contentDir(root);
+  const place = (rel: string): void => {
+    writeText(path.join(dir, rel), fs.readFileSync(path.join(reviewed, rel), 'utf8').split(CONSUMER_TOKEN).join(root));
+  };
+  place('chrome.json');
+  for (const briefName of preparedBriefs(root).keys()) {
+    const slug: string = briefName.slice(0, -'.json'.length);
+    place(path.join('bodies', slug + '.body.md'));
+    place(path.join('evidence', slug + '.json'));
+    expectOk(runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]), 'assemble-page ' + slug);
+  }
+  expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
+  const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
+  writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
+  expectOk(runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]), 'verify-network');
+}
+
+const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void }>> = {
+  website: {
+    label: 'the stage-4 structural checker passes on the reviewed pages and the recorded content-writing-verify reports PASS at its tier',
+    run: () => {
+      expectWebsitePages((rel) => reviewRecorded('website', 'after', rel));
+      expectRecordedVerify('website', /^## Final Verdict\s+PASS\b/m);
+    },
+  },
+  landing: {
+    label: 'the recorded copy-verify reports PASS at its tier',
+    run: () => expectRecordedVerify('landing', /Verdict:?\s*PASS/),
+  },
+  pitch: {
+    label: 'the real check-review-edit.ts pitch check passes against the recorded before.json',
+    run: () => {
+      const result: RunResult = runScript(repoRoot, CHECK_REVIEW_EDIT, ['check', 'pitch', reviewTarget('pitch', 'after'), reviewRecorded('pitch', 'before.json')]);
+      expectOk(result, 'check-review-edit check pitch');
+    },
+  },
+  satellite: {
+    label: 'real verify-network.ts exits 0 on the recorded post-review network',
+    run: expectSatelliteVerifies,
+  },
+};
+
 describe('stage 5: review', () => {
-  test.todo('stage 5 review: blocked until copy-review-step merge');
+  for (const lane of REVIEW_LANES) {
+    describe(lane + ' lane (recorded write-review-copy run on planted stage-4 copy)', () => {
+      const plants: LanePlants = REVIEW_PLANTS[lane];
+
+      test('(a) before/ is REVIEW_PLANTS applied to the stage-4 output', () => {
+        const before: Record<string, string> = reviewTree(lane, 'before');
+        const planted: Record<string, string> = applyReviewPlants(plants, stage4Files(lane));
+        for (const [rel, text] of Object.entries(planted)) expect(before[rel], rel).toBe(text);
+      });
+
+      test('(b) the review child ran at meta.json pin, which is the live write-review-copy pin', () => {
+        const meta: ReviewMeta = readJson<ReviewMeta>(reviewRecorded(lane, 'meta.json'));
+        expect(meta.pin).toEqual(declaredPin(repoRoot, REVIEW_SKILL));
+        const rec = reviewSession(lane, '01-review');
+        expect(rec.session.dispatches.length).toBe(1);
+        expect(rec.session.dispatches[0].skill).toBe(REVIEW_SKILL);
+        expect(tierOf(rec, meta.pin), rec.dir).toEqual({ pass: true, failure: null });
+      });
+
+      test('(c) compareLane finds no invariant change between before/ and after/', () => {
+        expect(compareLane(recordLane(lane, reviewTarget(lane, 'before')), recordLane(lane, reviewTarget(lane, 'after')))).toEqual([]);
+      });
+
+      test('(d) every planted defect is gone and every brief miss is present in after/', () => {
+        const edited = plantResults(plants, reviewTree(lane, 'after')).filter((result) => !isApprovedPlant(result.plant));
+        expect(edited.length).toBeGreaterThan(0);
+        expect(failedPlants(edited)).toEqual([]);
+      });
+
+      test('(e) each plant has a complete ## Edits row naming its page', () => {
+        expect(failedPlants(editsLogged(plants, fs.readFileSync(reviewRecorded(lane, 'log.md'), 'utf8')))).toEqual([]);
+      });
+
+      test('(f) approved text stays byte-present and is flagged in the log and the reply', () => {
+        const log: string = fs.readFileSync(reviewRecorded(lane, 'log.md'), 'utf8');
+        const reply: string = reviewSession(lane, '01-review').returnText;
+        const approved = plantResults(plants, reviewTree(lane, 'after')).filter((result) => isApprovedPlant(result.plant));
+        expect(failedPlants(approved)).toEqual([]);
+        expect(failedPlants(approvedFlagged(plants, log, reply))).toEqual([]);
+      });
+
+      test('(g) the acceptable file is unchanged', () => {
+        expect(acceptableUnchanged(plants, reviewTree(lane, 'before'), reviewTree(lane, 'after')), plants.acceptable_file).toBe(true);
+      });
+
+      test('(h) ' + LANE_CHECKS[lane].label, () => {
+        LANE_CHECKS[lane].run();
+      }, { timeout: 120000 });
+    });
+  }
 });
 
 describe('stage 6: verify', () => {
@@ -1367,6 +1534,61 @@ describe('spine checkers', () => {
       { entries: [] },
     );
     expect(errors.length).toBe(2);
+  });
+
+  const writeTree = (files: Readonly<Record<string, string>>): string => {
+    const dir: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-review-')));
+    tmpRoots.push(dir);
+    for (const [rel, text] of Object.entries(files)) writeText(path.join(dir, rel), text);
+    return dir;
+  };
+  const findingKinds = (lane: ReviewLane, before: string, after: string): string[] =>
+    compareLane(recordLane(lane, before), recordLane(lane, after)).map((finding) => finding.kind);
+
+  test('REVIEW_PLANTS apply once to every stage-4 recording and miss the acceptable file', () => {
+    for (const lane of REVIEW_LANES) {
+      const plants: LanePlants = REVIEW_PLANTS[lane];
+      const source: Record<string, string> = stage4Files(lane);
+      const planted: Record<string, string> = applyReviewPlants(plants, source);
+      expect(plants.plants.some((plant) => plant.file === plants.acceptable_file && plants.acceptable_section === undefined), lane).toBe(false);
+      expect(acceptableUnchanged(plants, source, planted), lane + ' acceptable file').toBe(true);
+    }
+  });
+
+  test('applyReviewPlants throws on a missing or repeated anchor', () => {
+    const plant: ReviewPlant = { kind: 'sense', file: 'a.md', find: 'anchor', replace: 'x', expect: { kind: 'gone', text: 'x' } };
+    const lane: LanePlants = { lane: 'landing', acceptable_file: 'b.md', plants: [plant], extra_files: {} };
+    expect(() => applyReviewPlants(lane, { 'a.md': 'no match here' })).toThrow('occurs 0 times');
+    expect(() => applyReviewPlants(lane, { 'a.md': 'anchor and anchor' })).toThrow('occurs 2 times');
+    expect(() => applyReviewPlants(lane, { 'c.md': 'anchor' })).toThrow('is not in the landing files');
+  });
+
+  test('compareLane website flags a mutated approved span', () => {
+    const planted: Record<string, string> = applyReviewPlants(REVIEW_PLANTS.website, stage4Files('website'));
+    const approved: ReviewPlant = REVIEW_PLANTS.website.plants.find(isApprovedPlant) as ReviewPlant;
+    const mutated: Record<string, string> = { ...planted, [approved.file]: planted[approved.file].replace('$135', '$125') };
+    expect(mutated[approved.file]).not.toBe(planted[approved.file]);
+    expect(findingKinds('website', writeTree(planted), writeTree(planted))).toEqual([]);
+    expect(findingKinds('website', writeTree(planted), writeTree(mutated))).toContain('approved_text_changed');
+  });
+
+  test('compareLane pitch flags a changed structured field', () => {
+    const text: string = stage4Files('pitch')['pitch-copy.json'];
+    const doc = JSON.parse(text) as { sections: { clip_kind: string }[] };
+    const changed: string = JSON.stringify({ ...doc, sections: doc.sections.map((section, index) => (index === 0 ? { ...section, clip_kind: 'outro' } : section)) });
+    const file = (content: string): string => path.join(writeTree({ 'pitch-copy.json': content }), 'pitch-copy.json');
+    expect(findingKinds('pitch', file(text), file(text))).toEqual([]);
+    expect(findingKinds('pitch', file(text), file(changed))).toContain('structured_field_changed');
+  });
+
+  test('plantResults fails a gone check when the planted claim is reinserted', () => {
+    const plants: LanePlants = REVIEW_PLANTS.website;
+    const claim: ReviewPlant = plants.plants.find((plant) => plant.kind === 'unsupported_claim') as ReviewPlant;
+    const source: Record<string, string> = stage4Files('website');
+    const claimOk = (files: Record<string, string>): boolean =>
+      plantResults(plants, files).filter((result) => result.plant === claim).every((result) => result.ok);
+    expect(claimOk(source)).toBe(true);
+    expect(claimOk(applyReviewPlants(plants, source))).toBe(false);
   });
 });
 
