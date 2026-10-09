@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { deriveSourceRecordKey, generateAllowedSurfaceForms, type EvidenceRecord } from '../../test-content-quality/scripts/proper-noun-core';
+import { deriveSourceRecordKey, generateAllowedSurfaceForms, type EvidenceRecord } from './proper-noun-core';
 
 type FixtureVerdict = 'PASS' | 'FAIL';
 

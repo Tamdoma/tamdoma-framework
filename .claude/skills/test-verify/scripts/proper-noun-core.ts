@@ -4,7 +4,8 @@ import { load } from 'js-yaml';
 import { extractMarkdownBody } from '../../_shared/libraries/humanizer-validator/scripts/lib/markdown-body';
 import { splitParagraphs } from '../../_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter';
 import { ValidatorHalt, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
-import type { UnitSpec } from './content-depth-core';
+
+export type ProperNounSpec = { content_origin: 'authored' | 'preserved' | 'unknown' };
 
 const TITLE_PREFIXES = ['Dr.', 'Prof.', 'Mr.', 'Ms.', 'Mrs.'];
 const CREDENTIAL_SUFFIXES = ['MD', 'DDS', 'PhD', 'JD', 'RN', 'Esq.'];
@@ -118,7 +119,7 @@ export function extractCandidatesFromMarkdown(filePath: string): ProperNounCandi
     })));
 }
 
-export function validateProperNounSources(filePath: string, contentRoot: string, allowlist: ProperNounAllowlistEntry[], specIndex: Map<string, UnitSpec>): Violation[] {
+export function validateProperNounSources(filePath: string, contentRoot: string, allowlist: ProperNounAllowlistEntry[], specIndex: ReadonlyMap<string, ProperNounSpec>): Violation[] {
   if (!isAuthoredInScope(filePath, contentRoot, specIndex)) return [];
   const allowed = new Map(allowlist.flatMap((entry) => entry.allowed_surface_forms.map((form) => [canonicalSurface(form), entry.source_record_key] as const)));
   return extractCandidatesFromMarkdown(filePath)
@@ -140,7 +141,7 @@ export function buildProperNounAllowlist(evidencePath: string): ProperNounAllowl
   }));
 }
 
-export function requiresProperNounEvidence(markdownFiles: string[], contentRoot: string, specIndex: Map<string, UnitSpec>): boolean {
+export function requiresProperNounEvidence(markdownFiles: string[], contentRoot: string, specIndex: ReadonlyMap<string, ProperNounSpec>): boolean {
   return markdownFiles.some((file) => isAuthoredInScope(file, contentRoot, specIndex) && extractCandidatesFromMarkdown(file).length > 0);
 }
 
@@ -349,7 +350,7 @@ function canonicalSurface(value: string): string {
   return value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function isAuthoredInScope(filePath: string, contentRoot: string, specIndex: Map<string, UnitSpec>): boolean {
+function isAuthoredInScope(filePath: string, contentRoot: string, specIndex: ReadonlyMap<string, ProperNounSpec>): boolean {
   const outputRelpath = normalizeRelpath(relative(contentRoot, filePath));
   const spec = specIndex.get(outputRelpath) ?? null;
   if (spec === null) return isInScope(filePath, contentRoot);

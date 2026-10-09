@@ -61,7 +61,7 @@ import {
 } from './fixtures/client-voice-spine/replay';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import type { ParsedHandoff } from '../types';
-import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-content-quality/scripts/proper-noun-core';
+import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-verify/scripts/proper-noun-core';
 import { blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SessionRecord, SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
