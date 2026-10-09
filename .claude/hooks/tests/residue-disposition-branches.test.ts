@@ -270,7 +270,25 @@ describe('close branch', () => {
     expect(closeRefusals(ENTERED_AT).join(';')).not.toContain('exec-problem-1');
   });
 
-  test('failed window covered by a later clean record supersedes its break', () => {
+  test('failed window supersedes its break once its units prove complete', () => {
+    // Taken Q1-1a: supersession is per-unit proof from the shared evaluator,
+    // not a later clean record. A clean record without proof leaves the
+    // break live; proof through the real evaluator clears it.
+    const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
+    const specRoot = path.join(project.root, '.spec');
+    const manifestDir = path.join(specRoot, 'testing', 'manifests');
+    fs.mkdirSync(manifestDir, { recursive: true });
+    const manifestRef = '/.spec/testing/manifests/m-sup.json';
+    fs.writeFileSync(path.join(manifestDir, 'm-sup.json'), JSON.stringify({ units: [{ unit_id: 'u1', path: 'u1.txt' }] }, null, 2));
+    fs.writeFileSync(path.join(manifestDir, 'u1.txt'), 'u1 bytes\n');
+    const handoffRef = '/.spec/testing/handoffs/h-sup-new.json';
+    fs.mkdirSync(path.join(specRoot, 'testing', 'handoffs'), { recursive: true });
+    fs.writeFileSync(path.join(specRoot, 'testing', 'handoffs', 'h-sup-new.json'), JSON.stringify({
+      $schema: 'handoff-v1', id: 'h-sup-new', mode: 'blueprint', skill: SKILL,
+      blueprint: 'residue', phase: PHASE, inputs: { manifest_path: manifestRef },
+      outputs: { log_path: '/.spec/testing/logs/h-sup-new.md' },
+      work: { items: [{ unit_id: 'u1' }] }
+    }, null, 2));
     recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 10);
     mutateHookStateStrict((state) => {
       state.skill_dispatches = {
@@ -293,9 +311,16 @@ describe('close branch', () => {
     });
     expect(closeRefusals(ENTERED_AT).join(';')).toContain('exec-problem-2');
     const records = [
-      { key: 'h/old.json', record: { failure_evidence: 'boom', opened_at: 1, completed_at: 2 }, handoff: { work: { items: [{ unit_id: 'u1' }] } } },
-      { key: 'h/new.json', record: { opened_at: 5, completed_at: 6 }, handoff: { work: { items: [{ unit_id: 'u1' }] } } }
+      { key: 'h/old.json', record: { failure_evidence: 'boom', opened_at: 1, completed_at: 2 }, handoff: { inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } },
+      { key: 'h/new.json', record: { opened_at: 5, completed_at: 6 }, handoff: { id: 'h-sup-new', inputs: { manifest_path: manifestRef }, work: { items: [{ unit_id: 'u1' }] } } }
     ];
+    expect(closeRefusals(ENTERED_AT, records).join(';')).toContain('exec-problem-2');
+    fs.mkdirSync(path.join(specRoot, 'testing', 'logs'), { recursive: true });
+    fs.writeFileSync(path.join(specRoot, 'testing', 'logs', 'h-sup-new.md'), [
+      '---', 'skill: ' + SKILL, 'result: DONE', 'coverage: complete', 'units:',
+      '  - unit_id: u1', '    result: done', '    outputs: []', '    findings: []', '---', '', '# log', ''
+    ].join('\n'));
+    evaluateAttempt(handoffRef, '/.spec/testing/logs/h-sup-new.md');
     expect(closeRefusals(ENTERED_AT, records).join(';')).not.toContain('exec-problem-2');
   });
 

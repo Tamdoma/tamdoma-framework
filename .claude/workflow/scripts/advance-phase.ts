@@ -20,6 +20,8 @@ import {
   applyPendingCheckpointToStateContent,
   armManualCheckpointGate,
   deleteBlueprintPhaseRecords,
+  handoffWritePaths,
+  isNeverForked,
   signalOriginRetired,
   terminationBlocking,
   withProgression
@@ -27,6 +29,7 @@ import {
 import type {
   HookStateData,
   ProgressionOutcome,
+  SignalOrigin,
   SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
@@ -34,7 +37,7 @@ import { createHash } from 'node:crypto';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
-import { readRetiredPathSet } from '../../skills/_shared/scripts/active-set';
+import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -54,6 +57,35 @@ import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scri
 
 const USAGE =
   'usage: advance-phase.ts --from <phase> [--manifest <path>] [--gate-handoff <path>]';
+
+// Untyped require: unit-outcomes sits under skills/_shared/scripts, outside
+// the hooks tsconfig's checked set (same precedent as residue-triage).
+// The evaluator is required for close: a missing module refuses the close.
+type OutcomesApi = {
+  unfinishedUnits: (manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }) => Set<string>;
+  unitStatus: (manifestDir: string, unit: { unit_id: string }) => 'complete' | 'pending';
+  readOutcomes: (manifestDir: string) => {
+    requests: Record<string, { units: Record<string, {
+      disposition: 'complete' | 'failed' | 'pending' | 'unresolved';
+      current?: boolean;
+      attempt_id: string;
+    }> }>;
+  };
+};
+let outcomesApi: OutcomesApi | null | undefined;
+function unitOutcomes(): OutcomesApi {
+  if (outcomesApi !== undefined) {
+    if (outcomesApi === null) throw new Error('unit-outcome evaluator unavailable');
+    return outcomesApi;
+  }
+  try {
+    outcomesApi = require('../../skills/_shared/scripts/unit-outcomes') as OutcomesApi;
+  } catch {
+    outcomesApi = null;
+    throw new Error('unit-outcome evaluator unavailable');
+  }
+  return outcomesApi;
+}
 
 type AdvanceDecision =
   | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitOutputs: string[]; commitKey: string }
@@ -191,7 +223,7 @@ function resolveManifestOutdir(manifest: Record<string, unknown>, manifestDir: s
 // A failed record is excused when every triage problem attributed to it is
 // accepted-current: problems recorded with its dispatch key, or dispatch-less
 // problems against its log. Failures with no problem stay on the normal
-// supersede path; the manifest file-presence rule below never consults
+// supersede path; the evaluator coverage rule below never consults
 // acceptance.
 function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
   const attributed = Object.values(state.triage_problems ?? {}).filter((problem) =>
@@ -205,9 +237,10 @@ function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, 
   });
 }
 
-// The batch-lane.ts sync file-presence rule: a unit is complete only when it
-// carries a path and that file exists under the manifest output dir.
-function manifestMissingUnits(manifestArg: string): { missing: string[] } | { error: string } {
+// Close coverage comes from the shared unit-outcome evaluator, never from
+// file presence: a unit is done only with a complete, current disposition
+// on the live request. Returns the missing unit ids or a refusal string.
+function coverageMissingUnits(manifestArg: string): { missing: string[] } | { error: string } {
   const manifestAbs = resolveRepoPathField(manifestArg);
   let manifest: Record<string, unknown>;
   try {
@@ -219,15 +252,103 @@ function manifestMissingUnits(manifestArg: string): { missing: string[] } | { er
   } catch (error) {
     return { error: `manifest unreadable: ${manifestArg} (${error instanceof Error ? error.message : String(error)})` };
   }
-  const units = Array.isArray(manifest.units) ? (manifest.units as Record<string, unknown>[]) : [];
-  const outdirAbs = resolveManifestOutdir(manifest, path.dirname(manifestAbs));
-  const missing = units
-    .filter((unit) => {
-      const unitPath = unit.path;
-      return !(typeof unitPath === 'string' && unitPath !== '' && fs.existsSync(path.join(outdirAbs, unitPath)));
-    })
-    .map((unit) => (typeof unit.unit_id === 'string' && unit.unit_id !== '' ? unit.unit_id : '<unnamed>'));
-  return { missing };
+  try {
+    const missing = unitOutcomes().unfinishedUnits(path.dirname(manifestAbs), manifest as { units: unknown[] });
+    return { missing: [...missing].sort() };
+  } catch (error) {
+    return { error: `unit-outcome evaluator failed for ${manifestArg} (${error instanceof Error ? error.message : String(error)})` };
+  }
+}
+
+// Units whose obligation an accepted-current triage problem covers for this
+// manifest: accepted residue is a terminal outcome for the named obligation,
+// so those units are not missing. Freshness rides on the disposition.
+function acceptedCoverageUnits(state: HookStateData, from: string, fresh: { phaseEnteredAt: number }, manifestArg: string): Set<string> {
+  const out = new Set<string>();
+  const want = normalizeRepoRelative(manifestArg);
+  for (const problem of Object.values(state.triage_problems ?? {})) {
+    if (problem.phase !== from) continue;
+    if (problem.kind !== 'leftover' && problem.kind !== 'checker') continue;
+    const scope = problem.bindings?.evaluator;
+    const unitIds = scope?.unit_ids ?? [];
+    if (scope === undefined || scope.manifest_path !== want || unitIds.length === 0) continue;
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    if (disposition.status === 'accepted' && disposition.current) {
+      for (const id of unitIds) out.add(id);
+    }
+  }
+  return out;
+}
+
+// Manifest dir for evaluator reads, from the first generation record naming
+// one; null when no record carries a manifest (gate-only phases).
+function manifestDirForRecords(records: PhaseRecord[]): string | null {
+  for (const entry of records) {
+    if (isRepairRecord(entry.handoff)) continue;
+    const value = entry.handoff.inputs?.manifest_path;
+    if (typeof value === 'string' && value !== '') {
+      return path.dirname(resolveRepoPathField(value));
+    }
+  }
+  return null;
+}
+
+// A killed run as recorded by completeDispatch: terminal return with no log
+// on disk, so the worker's end was never cleanly observed.
+function isKilledRecord(record: SkillDispatch): boolean {
+  return record.completed_at !== undefined
+    && typeof record.failure_evidence === 'string'
+    && record.failure_evidence.startsWith('killed run:');
+}
+
+function dispatchHasHardFailure(state: HookStateData, key: string): boolean {
+  return Object.values(state.hard_breaks ?? {}).some((fact) =>
+    fact.dispatch === key && (fact.boundary === 'execution' || fact.boundary === 'context-delivery'));
+}
+
+function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string): boolean {
+  const units: string[] = handoffUnitIds(entry.handoff);
+  if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
+  if (!dispatchHasHardFailure(state, entry.key)) return true;
+  const replacements: Set<string> = new Set(records
+    .filter((other) => other.record.opened_at > entry.record.opened_at
+      && other.record.completed_at !== undefined
+      && !dispatchHasHardFailure(state, other.key))
+    .map((other) => other.handoff.id));
+  const requests: ReturnType<OutcomesApi['readOutcomes']>['requests'] = unitOutcomes().readOutcomes(manifestDir).requests;
+  return units.every((id) => Object.values(requests).some((request) => {
+    const proof: (typeof request.units)[string] | undefined = request.units[id];
+    return proof !== undefined && proof.disposition === 'complete' && proof.current === true
+      && replacements.has(proof.attempt_id);
+  }));
+}
+
+// A failed or unfinished record stops blocking only when every unit in its
+// handoff is proven complete at the current revision. Proof alone suffices
+// when clean completion was observed (a residue or failed verdict means the
+// worker finished and reported). A killed or still-unfinished forked record
+// additionally needs confirmed termination: something may still be writing.
+// Records that never forked ran nothing and need no termination.
+function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string | null): boolean {
+  if (manifestDir === null) return false;
+  const units = handoffUnitIds(entry.handoff);
+  if (units.length === 0) return false;
+  if (!unitsProvenComplete(state, entry, records, manifestDir)) return false;
+  if (isNeverForked(entry.record)) return true;
+  if (entry.record.completed_at !== undefined && !isKilledRecord(entry.record)) return true;
+  return state.termination_records?.[entry.key] !== undefined;
+}
+
+// Units a signal origin attributes: the single unit when known, else every
+// unit of the origin dispatch's handoff. Null means unknown scope, which
+// keeps the whole-phase refusal.
+function originUnitIds(origin: SignalOrigin | null | undefined): string[] | null {
+  if (!origin || origin.dispatch_id === '') return null;
+  if (origin.unit_id !== '') return [origin.unit_id];
+  const handoff = parseHandoffFile(origin.dispatch_id)?.handoff ?? null;
+  if (handoff === null) return null;
+  const ids = handoffUnitIds(handoff);
+  return ids.length > 0 ? ids : null;
 }
 
 // Repo-relative unit output paths of a passed manifest: each unit's `path`
@@ -246,12 +367,14 @@ function manifestUnitOutputPaths(manifestArg: string): string[] {
     .filter((rel) => rel !== '');
 }
 
-// Manifest rule (criterion 3): the passed path must equal inputs.manifest_path
-// of at least one admitted record opened after phase_entered_at, no generation
-// record may name a different manifest, coverage must hold per the sync rule,
-// no record for the phase may be unfinished, and every failure-marked record
-// must be superseded by a later-opened, completed, failure-free record.
-function checkManifestRule(
+// Manifest rule: the passed path must equal inputs.manifest_path of at least
+// one admitted record opened after phase_entered_at, no generation record may
+// name a different manifest, coverage must hold per the evaluator, and every
+// unfinished or failure-marked record must be excused by acceptance or by
+// proof (all its units complete at the current revision, plus confirmed
+// termination when the worker's end was never cleanly observed). Attempt
+// history never forces a proven unit to rerun.
+export function checkManifestRule(
   manifestArg: string,
   from: string,
   records: PhaseRecord[],
@@ -275,33 +398,45 @@ function checkManifestRule(
   if (different.length > 0) {
     return `record ${different[0].key} names manifest ${different[0].handoff.inputs?.manifest_path}, not ${manifestArg}`;
   }
-  const coverage = manifestMissingUnits(manifestArg);
+  const coverage = coverageMissingUnits(manifestArg);
   if ('error' in coverage) {
     return coverage.error;
   }
-  if (coverage.missing.length > 0) {
-    return `manifest coverage incomplete for phase ${from}: missing unit outputs: ${coverage.missing.join(', ')}`;
+  const accepted = acceptedCoverageUnits(state, from, { phaseEnteredAt: enteredAt }, manifestArg);
+  const missing = coverage.missing.filter((id) => !accepted.has(id));
+  if (missing.length > 0) {
+    return `manifest coverage incomplete for phase ${from}: missing unit outputs: ${missing.join(', ')}`;
   }
-  const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
-  if (unfinished.length > 0) {
-    return `unfinished dispatch records for phase ${from}: ${unfinished.map((entry) => entry.key).join(', ')}`;
-  }
-  for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-    if (recordExcusedByAcceptance(state, failed.record, failed.key, { phaseEnteredAt: enteredAt })) continue;
-    const supersedingUnits = new Set(
-      records
-        .filter(
-          (entry) =>
-            entry.record.opened_at > failed.record.opened_at &&
-            entry.record.completed_at !== undefined &&
-            entry.record.failure_evidence === undefined
-        )
-        .flatMap((entry) => handoffUnitIds(entry.handoff))
-    );
-    const uncovered = handoffUnitIds(failed.handoff).filter((id) => !supersedingUnits.has(id));
-    if (uncovered.length > 0) {
-      return `failed record ${failed.key} is not superseded for phase ${from}: uncovered units: ${uncovered.join(', ')}`;
+  const manifestDir = path.dirname(manifestAbs);
+  for (const entry of records.filter((entry) => entry.record.completed_at === undefined || entry.record.failure_evidence !== undefined)) {
+    if (recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) continue;
+    const units = handoffUnitIds(entry.handoff);
+    if (units.length === 0) {
+      // No unit obligations (a gate attempt in a dual-flag phase): a later
+      // clean completion supersedes a failure, while an unfinished forked
+      // record still holds the live-writer lock.
+      if (entry.record.completed_at === undefined) {
+        if (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined) {
+          return `unfinished dispatch records for phase ${from}: ${entry.key}`;
+        }
+        continue;
+      }
+      const superseded = records.some((other) =>
+        other.record.opened_at > entry.record.opened_at
+        && other.record.completed_at !== undefined
+        && other.record.failure_evidence === undefined);
+      if (!superseded) {
+        return `failed record ${entry.key} for phase ${from} has no superseding completion`;
+      }
+      continue;
     }
+    if (recordExcusedByProof(state, entry, records, manifestDir)) continue;
+    const unproven = units.filter((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) !== 'complete');
+    const named = (unproven.length > 0 ? unproven : units).join(', ');
+    if (entry.record.completed_at === undefined) {
+      return `unfinished dispatch records for phase ${from}: ${entry.key} (unproven units: ${named})`;
+    }
+    return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named}`;
   }
   return null;
 }
@@ -364,29 +499,46 @@ function checkGateRule(
   if (found === null) {
     return `no repairs.json bound to gate handoff ${latest.handoff.id} for phase ${from}${tried.length > 0 ? ` (tried: ${tried.join(', ')})` : ''}`;
   }
+  // Gate envelope over the active scope: a failed run that covered now-retired
+  // designs refuses until a post-selection rerun passes. Dropping the retired
+  // repairs without that rerun never passes.
+  const retired = readRetiredSet();
+  if (retired.length > 0) {
+    const retiredPaths = new Set(retired.map((row) => normalizeRepoRelative(row.path)));
+    const covered = new Set([
+      ...handoffWritePaths(latest.handoff).map(normalizeRepoRelative),
+      ...found.envelope.repairs.map((repair) => normalizeRepoRelative(repair.path))
+    ]);
+    const hit = retired.filter((row) => covered.has(normalizeRepoRelative(row.path)));
+    if (hit.length > 0) {
+      const newest = Math.max(...hit.map((row) => Date.parse(row.retired_at)));
+      if (!Number.isFinite(newest) || latest.record.opened_at < newest) {
+        return `gate ${from} covered retired designs and predates the selection; rerun against the active scope (retired: ${hit.map((row) => row.path).join(', ')})`;
+      }
+    }
+    const live = found.envelope.repairs.filter((repair) => !retiredPaths.has(normalizeRepoRelative(repair.path)));
+    if (live.length > 0) {
+      return `gate ${from} did not accept: ${found.path} lists ${live.length} repair unit(s)`;
+    }
+    return null;
+  }
   if (found.envelope.repairs.length > 0) {
     return `gate ${from} did not accept: ${found.path} lists ${found.envelope.repairs.length} repair unit(s)`;
   }
   return null;
 }
 
-// Failed windows whose units a later completed failure-free record covers,
-// mirroring checkManifestRule's supersede loop. Their breaks and leftovers
-// are history, not blockers.
-function supersededWindows(records: PhaseRecord[]): Set<string> {
+// Failed windows whose units are all proven complete at the current
+// revision, mirroring checkManifestRule's proof rule. Their breaks and
+// leftovers are history, not blockers.
+function supersededWindows(state: HookStateData, records: PhaseRecord[]): Set<string> {
   const out = new Set<string>();
+  const manifestDir = manifestDirForRecords(records);
+  if (manifestDir === null) return out;
   for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
     const units = handoffUnitIds(failed.handoff);
     if (units.length === 0) continue;
-    const covered = new Set(
-      records
-        .filter((entry) =>
-          entry.record.opened_at > failed.record.opened_at
-          && entry.record.completed_at !== undefined
-          && entry.record.failure_evidence === undefined)
-        .flatMap((entry) => handoffUnitIds(entry.handoff))
-    );
-    if (units.every((unit) => covered.has(unit))) out.add(failed.key);
+    if (unitsProvenComplete(state, failed, records, manifestDir)) out.add(failed.key);
   }
   return out;
 }
@@ -474,7 +626,8 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     return disposition.status === 'accepted' && disposition.current;
   };
   if (state.pending_halt && !signalOriginRetired(state.pending_halt.origin, retired) && !admitted(haltProblemId(state.pending_halt.skill))) {
-    names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason})`);
+    const units = originUnitIds(state.pending_halt.origin);
+    names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason}${units === null ? '' : `; units: ${units.join(', ')}`})`);
   }
   for (const finding of Object.values(state.pending_verification_gates ?? {})) {
     if (finding.phase !== from || signalOriginRetired(finding.origin, retired)) continue;
@@ -488,7 +641,8 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     const problemId = effortProblemId(key, failure);
     const disposition = residueDisposition(state, problemId, fresh);
     if (disposition.status === 'accepted' && disposition.current) continue;
-    names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from} (disposition: ${disposition.status})`);
+    const units = originUnitIds(failure.origin);
+    names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from} (disposition: ${disposition.status}${units === null ? '' : `; units: ${units.join(', ')}`})`);
   }
   for (const [key, deferred] of Object.entries(state.deferred_progressions ?? {})) {
     if (deferred.handoff_path === null) {
@@ -496,7 +650,9 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     }
     const phase = handoffPhase(deferred.handoff_path);
     if (phase !== null && phase.phase === from && !signalOriginRetired(deferred.origin, retired)) {
-      names.push(`deferred_progressions ${key} for phase ${from}`);
+      const deferredHandoff = parseHandoffFile(deferred.handoff_path)?.handoff ?? null;
+      const units = originUnitIds(deferred.origin) ?? (deferredHandoff === null ? [] : handoffUnitIds(deferredHandoff));
+      names.push(`deferred_progressions ${key} for phase ${from}${units.length === 0 ? '' : ` (units: ${units.join(', ')})`}`);
     }
   }
   return names;
@@ -514,7 +670,7 @@ export function triageRefusals(
 ): string[] {
   const names: string[] = [];
   const fresh = { phaseEnteredAt: entry.enteredAt };
-  const superseded = supersededWindows(records);
+  const superseded = supersededWindows(state, records);
   const liveFindings = new Set(
     Object.values(state.pending_verification_gates ?? {})
       .filter((finding) => finding.phase === from)
@@ -532,7 +688,18 @@ export function triageRefusals(
     if (problem.kind === 'leftover' && isStaleLeftover(state, problem.location, superseded)) continue;
     const disposition = residueDisposition(state, problem.problem_id, fresh);
     if (disposition.status === 'accepted' && disposition.current) continue;
-    names.push(`triage ${problem.kind} ${problem.problem_id} (${problem.obligation}) for phase ${from} (disposition: ${disposition.status})`);
+    // Dispatch-attributed problems name the dispatch's units: a
+    // context-delivery failure blocks every unit in that dispatch.
+    let scope = '';
+    if ((problem.kind === 'hard-break' || problem.kind === 'leftover') && problem.dispatch !== undefined && problem.dispatch !== null) {
+      const dispatch = state.skill_dispatches?.[problem.dispatch];
+      const handoff = dispatch === undefined || dispatch.handoff_path === ''
+        ? null
+        : parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
+      const ids = handoff === null ? [] : handoffUnitIds(handoff);
+      if (ids.length > 0) scope = `; units: ${ids.join(', ')}`;
+    }
+    names.push(`triage ${problem.kind} ${problem.problem_id} (${problem.obligation}) for phase ${from} (disposition: ${disposition.status}${scope})`);
   }
   for (const gateId of uncoveredRequiredGates(state, entry.skill, from, entry.enteredAt)) {
     names.push(`required gate ${gateId} for phase ${from} has no run record in this entry`);

@@ -368,6 +368,20 @@ export interface ConfirmedTermination {
   confirmed: true;
 }
 
+// Durable copy of a dispatch attempt, written before the hot registry
+// (skill_dispatches) deletes the record. Append-only: entries are keyed
+// `window_key:opened_at` and never updated or deleted in place.
+export interface AttemptRecord {
+  dispatch_id: string;
+  handoff_path: string;
+  units: string[];
+  opened_at: number;
+  completed_at?: number;
+  failure_evidence?: string;
+  termination: ConfirmedTermination | null;
+  preserved_at: number;
+}
+
 export interface SlotDispatch {
   session_id: string;
   slot: string;
@@ -388,6 +402,7 @@ export interface HookStateData {
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
   skill_dispatches?: Record<string, SkillDispatch>;
+  attempt_records?: Record<string, AttemptRecord>;
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
   termination_records?: Record<string, ConfirmedTermination>;

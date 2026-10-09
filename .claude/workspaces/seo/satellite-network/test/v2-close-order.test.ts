@@ -3,7 +3,7 @@
  *
  * Close order on the real machinery for satellite-network-v2:
  *   enter-blueprint -> advancePhase x4 -> content-writing closes on
- *   --manifest once every unit page exists -> content-finalize (completion
+ *   --manifest once every unit has a current complete outcome -> content-finalize (completion
  *   advance) -> content-verify closes on --gate-handoff repairs: [] ->
  *   network-photo-gate -> network-build -> review-prep ->
  *   network-rendered-review --manifest ->
@@ -13,7 +13,8 @@
  * advance-phase.ts runs as a real CLI subprocess (exit 0/1 asserted on its
  * stdout/stderr). Completion-phase advances go through the same in-process
  * advancePhase() the posttool hook calls. Producer units are stubbed as files
- * on disk satisfying the manifest unit check; no producer code is imported.
+ * on disk with explicit unit facts evaluated by the shared outcome evaluator;
+ * no producer code is imported.
  *
  * Hermetic: all state, handoffs, manifests and hook state live under a
  * per-file TAMDOMA_TEST_SPEC_ROOT; the repo is read-only.
@@ -31,6 +32,7 @@ import { advancePhase, resetState } from '../../../../hooks/infrastructure/hook-
 import { writeActiveWorkspaceState } from '../../../../hooks/tests/harness/state-fixtures';
 import { satelliteConfigFixture } from '../../../../hooks/tests/harness/satellite-config-fixture';
 import { networkConfigPath, networkLedgerPath } from '../lib/network-paths';
+import { evaluateAttempt } from '../../../../skills/_shared/scripts/unit-outcomes';
 
 const REPO = join(import.meta.dir, '..', '..', '..', '..', '..');
 const ADVANCE_PHASE = join(REPO, '.claude', 'workflow', 'scripts', 'advance-phase.ts');
@@ -173,8 +175,8 @@ function seedDispatchRecord(seed: DispatchRecordSeed): string {
   return relSpec(handoffAbs);
 }
 
-// Manifest-unit stubs (D10): files on disk satisfying the manifest's sync
-// rule, never producer output. output_dir '' resolves to the manifest dir.
+// Manifest-unit stubs (D10): evaluator artifacts, never producer output.
+// output_dir '' resolves to the manifest dir.
 function writeManifest(
   networkId: string,
   name: string,
@@ -218,22 +220,34 @@ function seedBatchRecords(
   skill: string,
   manifestRel: string,
   unitIds: string[],
-  enteredAt: number
+  enteredAt: number,
+  round: number = 1
 ): string[] {
-  const batches = chunk(unitIds, UNITS_PER_BATCH);
-  return batches.map((batch, index) => seedDispatchRecord({
-    id: phase + '-r1-b' + (index + 1),
-    phase,
-    skill,
-    openedAt: enteredAt + 1000 + index,
-    completedAt: enteredAt + 2000 + index,
-    inputs: {
-      manifest_path: manifestRel,
-      output_path: '/' + normalizeRepoRelative(controlRoot(networkId)) + '/'
-    },
-    outputs: { log_path: '.spec/testing/logs/' + skill + '/' + phase + '-b' + (index + 1) + '.md' },
-    unitIds: batch
-  }));
+  const batches: string[][] = chunk(unitIds, UNITS_PER_BATCH);
+  return batches.map((batch: string[], index: number): string => {
+    const id: string = phase + '-r' + round + '-b' + (index + 1);
+    const logAbs: string = join(spec(), 'testing', 'logs', skill, id + '.md');
+    const handoffPath: string = seedDispatchRecord({
+      id,
+      phase,
+      skill,
+      openedAt: enteredAt + round * 1000 + index,
+      completedAt: enteredAt + round * 1000 + 500 + index,
+      inputs: {
+        manifest_path: manifestRel,
+        output_path: '/' + normalizeRepoRelative(controlRoot(networkId)) + '/'
+      },
+      outputs: { log_path: relSpec(logAbs) },
+      unitIds: batch
+    });
+    mkdirSync(dirname(logAbs), { recursive: true });
+    writeFileSync(logAbs, '---\n' + dumpYaml({
+      skill, result: 'DONE', coverage: 'complete',
+      units: batch.map((unit_id: string) => ({ unit_id, result: 'done', outputs: [], findings: [] }))
+    }) + '---\n# batch log\n', 'utf8');
+    evaluateAttempt(handoffPath, relSpec(logAbs));
+    return handoffPath;
+  });
 }
 
 // Gate record: latest-opened admitted record for the phase, completed, no
@@ -336,10 +350,12 @@ function runCloseOrder(networkId: string, siteCount: number): void {
   expect(refused.code).toBe(1);
   expect(refused.stderr).toContain('missing unit outputs: ' + units[units.length - 1].unitId);
 
-  // The last unit page now exists: the manifest close must succeed.
+  // Taken Q1-1a: a new attempt proves the last unit after its page is written.
   const lastUnit = join(dirname(writing.manifestAbs), units[units.length - 1].relPath);
   mkdirSync(dirname(lastUnit), { recursive: true });
   writeFileSync(lastUnit, 'stub unit output\n', 'utf8');
+  seedBatchRecords(networkId, 'content-writing', 'write-satellite-batch', writing.manifestRel,
+    [units[units.length - 1].unitId], enteredAt, 2);
   const closed = runCli(ADVANCE_PHASE, ['--from', 'content-writing', '--manifest', writing.manifestRel]);
   expectAdvance(closed, 'content-writing', 'content-finalize');
 
@@ -368,6 +384,14 @@ function runCloseOrder(networkId: string, siteCount: number): void {
 
   const reviewUnits = sites.map((siteId) => ({ unitId: siteId, relPath: siteId + '/site-review.json' }));
   const review = writeManifest(networkId, 'review-manifest', reviewUnits, reviewUnits.length);
+  for (const unit of reviewUnits) {
+    writeJson(join(dirname(review.manifestAbs), unit.relPath), {
+      _schema_version: '1.0.0', site_id: unit.unitId,
+      build_record_hash: '0'.repeat(64), dist_tree_hash: '0'.repeat(64),
+      capture_manifest_hash: '0'.repeat(64), review_session_id: 'v2-close-order',
+      p1: [], p2: [], result: 'pass', findings: []
+    });
+  }
   enteredAt = currentPhaseTuple().enteredAt;
   seedBatchRecords(networkId, 'network-rendered-review', 'test-rendered-satellite-batch', review.manifestRel, reviewUnits.map((u) => u.unitId), enteredAt);
 

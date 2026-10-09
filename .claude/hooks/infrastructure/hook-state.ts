@@ -41,6 +41,7 @@
 
 export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats, appendRetiredSignal } from './hook-state-core';
 export type {
+  AttemptRecord,
   DeclaredOutputWindow,
   ConfirmedTermination,
   DeferredProgression,
@@ -95,6 +96,7 @@ export {
   bindDispatchAgent,
   claimDispatch,
   finalizeDispatch,
+  preserveAttemptRecord,
   recordDispatchFailure,
   resolveDispatchByWindowKey,
   resolveDispatchByAgent,
