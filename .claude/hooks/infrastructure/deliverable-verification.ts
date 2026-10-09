@@ -429,6 +429,7 @@ export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
   }, { phase: input.phase });
   for (const problem of problems) {
     problem.dispatch = input.dispatchKey;
+    problem.skill = input.skill;
   }
   if (problems.length > 0) {
     saveTriageProblems(problems);
