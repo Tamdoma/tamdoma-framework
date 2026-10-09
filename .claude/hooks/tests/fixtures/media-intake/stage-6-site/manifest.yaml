@@ -1,0 +1,14 @@
+# FIXTURE: invented extraction manifest for media-intake-spine stage 6, shaped like
+# dev-build-astro compute-content-batch-assignments Step 4.5. Seeded, never read by
+# the publisher or the build.
+blueprint: local-business-website
+skill: dev-build-astro
+status: in_progress
+units:
+  - unit_id: homepage
+    unit_type: page
+    path: src/data/pages/home.json
+    spec_path: /.spec/workspaces/website/deliverables/writing/pages/harbor-ledger/core-pages/homepage.md
+    context_paths:
+      - /src/data/shared/site-chrome.json
+    status: pending

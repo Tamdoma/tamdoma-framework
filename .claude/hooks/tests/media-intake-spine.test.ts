@@ -19,7 +19,8 @@
  * stage 3 replays assignment recordings and runs assign/check real, stage 4
  * replays mockup recordings with real staging and the adapter, and stage 5
  * replays the video builder recordings with real staging and the adapter.
- * Stage 6 remains a labelled hand-written stand-in.
+ * Stage 6 runs the site publisher real over the staged recorded bundle and
+ * builds a fixture Astro site that consumes the mapped URLs.
  */
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -49,6 +50,7 @@ import {
   type VideoRole
 } from '../../skills/_shared/scripts/video-intake-optimizer';
 import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry, type VideoGroup } from '../../skills/_shared/scripts/mockup-bundle';
+import { type PublishResult, type SiteMediaMap } from '../../skills/dev-build-astro/scripts/site-media-publisher';
 import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
@@ -58,6 +60,8 @@ const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const ISA_DIR = path.resolve(import.meta.dir, 'fixtures', 'image-slot-assignment');
 const ISA_SCRIPT = path.join(REPO_ROOT, '.claude', 'skills', '_shared', 'scripts', 'image-slot-assignment.ts');
 const ISA_SESSION_TRACE = path.join(REPO_ROOT, '.claude', 'workflow', 'scripts', 'lib', 'session-trace.ts');
+const SMP_SCRIPT = path.join(REPO_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'site-media-publisher.ts');
+const STAGE6_SITE = path.join(FIXTURE_DIR, 'stage-6-site');
 
 const require_ = createRequire(import.meta.url);
 const FFMPEG = require_('ffmpeg-static') as string;
@@ -84,10 +88,6 @@ const writeSourceFile = (specRoot: string, rel: string, bytes: Buffer): void => 
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, bytes);
 };
-
-const STANDINS: { file: string; owner: string }[] = [
-  { file: 'stage-6-site-publisher.standin.json', owner: 'site-media-publisher' }
-];
 
 describe('media intake spine', () => {
   test('C9 stage 1: photo intake runs real and produces the managed pool and map', async () => {
@@ -196,16 +196,6 @@ describe('media intake spine', () => {
     expect(rejected.produced).toBe(0);
     expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
   }, { timeout: 120000 });
-
-  test('C9 unowned stages: labelled hand-written stand-ins await their owners', () => {
-    for (const { file, owner } of STANDINS) {
-      const abs = path.join(FIXTURE_DIR, file);
-      expect(fs.existsSync(abs), `${file} committed`).toBe(true);
-      const standin = JSON.parse(fs.readFileSync(abs, 'utf8')) as Record<string, unknown>;
-      expect(standin['standin'], `${file} labelled`).toBe('hand-written');
-      expect(standin['owner'], `${file} owned`).toBe(owner);
-    }
-  });
 
   // ---------------------------------------------------------------------
   // Stage 3 (image-slot-assignment, D8+D9): 3a replays the committed audit and
@@ -1095,6 +1085,111 @@ describe('media intake spine', () => {
             }
           }
         }
+      }
+    }, { timeout: 120000 });
+  });
+
+  // Stage 6 (site publisher, D12): the recorded delivery staged by the
+  // stage-4 helper is the reviewed bundle; the publisher's map, publish and
+  // check run real over a tmp copy of the fixture Astro site (never the
+  // repo's own tree), and a real astro build renders the mapped /media/ urls.
+  describe('stage 6: site media publish', () => {
+    const runPublisher = (
+      command: 'map' | 'publish' | 'check',
+      site: string,
+      specRoot: string,
+      bundleDir: string,
+    ): { code: number; stdout: string; stderr: string } => {
+      const proc = Bun.spawnSync(
+        ['bun', SMP_SCRIPT, command,
+          '--project-path', site,
+          '--spec-root', specRoot,
+          '--bundle-root', bundleDir],
+        { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+      );
+      return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+    };
+
+    const copyStage6Site = (): string => {
+      const site = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-site-'));
+      fs.cpSync(STAGE6_SITE, site, { recursive: true });
+      fs.symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(site, 'node_modules'));
+      return site;
+    };
+
+    const HERO_IDENTITY = 'assets/photos/home/team-at-work-ad96558a.webp';
+    const LOGO_IDENTITY = 'assets/logo.svg';
+    const LITERAL_URL = '/media/photos/home/van-exterior-4b69f879.webp';
+
+    test('map, publish and check run real; astro build renders the mapped urls', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-'));
+      const site = copyStage6Site();
+      try {
+        const { bundleDir } = await stageRecordedDelivery(specRoot);
+
+        const mapRun = runPublisher('map', site, specRoot, bundleDir);
+        expect(mapRun.code, 'map failed: ' + mapRun.stderr).toBe(0);
+        const map = JSON.parse(fs.readFileSync(path.join(site, 'public', 'site-media-map.json'), 'utf8')) as SiteMediaMap;
+        expect(map.entries[HERO_IDENTITY]!.url).toBe('/media/photos/home/team-at-work-ad96558a.webp');
+        expect(map.entries[LOGO_IDENTITY]!.url).toBe('/media/brand/logo.svg');
+        expect(map.files.some((file) => '/' + file.url_path === LITERAL_URL), 'map covers the page literal').toBe(true);
+
+        const pubRun = runPublisher('publish', site, specRoot, bundleDir);
+        expect(pubRun.code, 'publish failed: ' + pubRun.stderr).toBe(0);
+        const published = JSON.parse(pubRun.stdout) as PublishResult;
+        for (const file of map.files) {
+          expect(fs.existsSync(path.join(site, 'public', file.url_path)), file.url_path + ' published').toBe(true);
+        }
+        expect(published.copied).toContain('media/photos/home/team-at-work-ad96558a.webp');
+        expect(published.copied).toContain('media/brand/logo.svg');
+        expect(published.rewritten).toEqual([
+          { file: 'pages/home.json', from: HERO_IDENTITY, to: '/media/photos/home/team-at-work-ad96558a.webp' },
+          { file: 'shared/site-chrome.json', from: '/images/logo.svg', to: '/media/brand/logo.svg' },
+        ]);
+        const home = JSON.parse(fs.readFileSync(path.join(site, 'src', 'data', 'pages', 'home.json'), 'utf8')) as { heroImage: string };
+        expect(home.heroImage).toBe('/media/photos/home/team-at-work-ad96558a.webp');
+
+        const checkRun = runPublisher('check', site, specRoot, bundleDir);
+        expect(checkRun.code, 'check failed: ' + checkRun.stderr).toBe(0);
+        expect(JSON.parse(checkRun.stdout)).toEqual([]);
+
+        const build = Bun.spawnSync(
+          [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
+          { cwd: site, stdout: 'pipe', stderr: 'pipe' },
+        );
+        expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
+        const html = fs.readFileSync(path.join(site, 'dist', 'index.html'), 'utf8');
+        expect(html).toContain('/media/brand/logo.svg');
+        expect(html).toContain('/media/photos/home/team-at-work-ad96558a.webp');
+        expect(html).toContain(LITERAL_URL);
+      } finally {
+        fs.rmSync(specRoot, { recursive: true, force: true });
+        fs.rmSync(site, { recursive: true, force: true });
+      }
+    }, { timeout: 120000 });
+
+    // check never opens src/data JSON, so the unproven-URL failure comes from
+    // the page's own url literal; publish reports no error for data values.
+    test('check goes red on an unmapped url literal, then green again after restore', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-red-'));
+      const site = copyStage6Site();
+      try {
+        const { bundleDir } = await stageRecordedDelivery(specRoot);
+        expect(runPublisher('map', site, specRoot, bundleDir).code).toBe(0);
+        const astroPage = path.join(site, 'src', 'pages', 'index.astro');
+        const original = fs.readFileSync(astroPage, 'utf8');
+        const mutated = original.replace(LITERAL_URL, '/media/photos/ghost.webp');
+        expect(mutated).not.toBe(original);
+        fs.writeFileSync(astroPage, mutated);
+        const red = runPublisher('check', site, specRoot, bundleDir);
+        expect(red.code).toBe(1);
+        expect(red.stderr).toContain('SITE_MEDIA_URL_UNPROVEN:src/pages/index.astro:/media/photos/ghost.webp');
+        fs.writeFileSync(astroPage, original);
+        const restored = runPublisher('check', site, specRoot, bundleDir);
+        expect(restored.code, 'check after restore: ' + restored.stderr).toBe(0);
+      } finally {
+        fs.rmSync(specRoot, { recursive: true, force: true });
+        fs.rmSync(site, { recursive: true, force: true });
       }
     }, { timeout: 120000 });
   });

@@ -1,0 +1,15 @@
+---
+// FIXTURE render scaffold (plan D12): emits one mapped /media/ url literal and
+// renders the data values the publish rewrite resolves.
+import home from '../data/pages/home.json';
+import chrome from '../data/shared/site-chrome.json';
+const featured = '/media/photos/home/van-exterior-4b69f879.webp';
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>{home.title}</title></head>
+  <body>
+    <img src={chrome.logo} alt={chrome.siteName} />
+    <img src={home.heroImage} alt={home.heroAlt} />
+    <img src={featured} alt="Van exterior" />
+  </body>
+</html>
