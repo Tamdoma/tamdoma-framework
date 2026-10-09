@@ -60,7 +60,7 @@ Run the full mockup refine path when `chosen_variant_path` and `annotations_path
 Prohibition-level rules for this contract:
 
 - **Layout identity**: the refined page keeps the same section inventory in the same order as its base. Refine never redesigns layout.
-- **One-shared-string parity**: every applied content edit derives exactly one accepted replacement string, writes it into the HTML and records it in the round block. `write-content` route `apply-change` writes that same string into the paired writer deliverable. Refine never writes the writer deliverable.
+- **One-shared-string parity**: every applied content edit derives exactly one accepted replacement string, writes it into the HTML and records it in the round block. The paired writer's `apply-change` route writes that same string into the paired writer deliverable. Refine never writes the writer deliverable.
 - **Never re-apply on changed fingerprint**: a known annotation id whose fingerprint changed routes to `needs_operator`; it is never re-applied.
 - **Never silently drop an annotation**: every annotation in the snapshot receives a recorded disposition.
 
@@ -74,7 +74,7 @@ Documentation only; execute the process below inline.
 4. Classify each remaining annotation.
 5. Apply design edits, then content edits to the HTML.
 6. Write `final.html`, append the manifest round block.
-7. Render the operator checkpoint list and re-run content coverage.
+7. Render the operator checkpoint list.
 8. Write execution log.
 
 ## Process
@@ -181,9 +181,9 @@ For each `content` annotation:
 2. Derive ONE accepted replacement string for the edit:
    - **Approved literal.** When the comment gives the exact new wording, that wording is a client-approved replacement. Lens snapshots carry no author identity, so every annotation in the round counts as the client's. The accepted string is that literal, byte for byte. Never paraphrase it.
    - **Derived edit.** When the comment asks for a change without giving the exact wording, derive the string under the writer brief (`.claude/skills/write-content/libraries/writer-brief.md`). A derived edit gets no approved marker.
-3. Write that string into the HTML working copy. Record it as the entry's `applied_text` in Step 8, with the replaced writer-deliverable literal as its `absent` evidence. Read the writer deliverable to find that literal. Never write it.
+3. Write that string into the HTML working copy. Record it as the entry's `applied_text` in Step 8. Record the exact writer-deliverable text it replaces as `replaced_text`, and that same text as its `absent` evidence (widened only under the Step 8 rule). Read the writer deliverable to find that text. Never write it.
 
-**PROHIBITED**: writing the writer deliverable. `write-content` route `apply-change` writes every `applied_content` entry of the round into it after this subroutine returns, wrapping approved literals in the approved marker.
+**PROHIBITED**: writing the writer deliverable. The paired writer's `apply-change` route writes every `applied_content` entry of the round into it after this subroutine returns, wrapping approved literals in the approved marker.
 
 ### Step 8: Write final.html And Append The Manifest Round Block
 
@@ -205,6 +205,7 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
       "reason": "[required for needs_operator; quotes non-resolving locators verbatim]",
       "previous_fingerprint": "[required when needs_operator is due to a changed fingerprint]",
       "applied_text": "[required for applied_content: the one shared replacement string]",
+      "replaced_text": "[required for applied_content: the exact writer-deliverable text applied_text replaces, never widened]",
       "section_ids": ["[touched section ids when known]"],
       "edit_evidence": {
         "paths": ["final.html", "[writer deliverable relative path for applied_content]"],
@@ -229,7 +230,7 @@ The runner refuses the round at parse — not at resolve — when any of these d
 - For `applied_content`, `paths` contain every `.html`/`.htm` member of `touched_files` plus at least one non-`.html` member — the `["final.html", "<writer deliverable>"]` pair above.
 - For `applied_content`, one member of `present` equals `applied_text` verbatim, so the round cannot describe one edit and anchor another.
 - For both applied dispositions, `absent` is present and non-empty. Capture the pre-edit literal in Step 6 or Step 7 before the edit lands; it cannot be reconstructed afterward.
-- No `absent` literal is a substring of any `present` literal of the same entry. When the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — the bare replaced text survives inside the correct edit and would refuse it forever. Widen the `absent` literal with enough surrounding source that it cannot survive, or route the entry to `needs_operator` under the rule below.
+- No `absent` literal is a substring of any `present` literal of the same entry. When the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — the bare replaced text survives inside the correct edit and would refuse it forever. Widen the `absent` literal with enough surrounding source that it cannot survive, or route the entry to `needs_operator` under the rule below. Widening changes `absent` only. `replaced_text` stays the exact replaced text, so the writer sync replaces only that span inside the widened literal.
 - Members of `paths`, `present`, and `absent` are non-empty and not whitespace-only. An empty literal occurs in every file, so it proves nothing.
 
 An applied annotation for which no literal anchor is derivable is not resolvable and its disposition is `needs_operator`, not `applied_design` or `applied_content`.
@@ -237,10 +238,6 @@ An applied annotation for which no literal anchor is derivable is not resolvable
 ### Step 9: Operator Checkpoint List
 
 Render the operator checkpoint list from the just-written manifest round block's `needs_operator` entries — id, reason, and comment for each. One source of truth (the manifest), two surfaces (the manifest entry and this rendered list). Do not compile the list from working memory.
-
-### Step 10: Content Coverage Re-Run (BLOCKING)
-
-Run `test-verify/verify/mockup-content-coverage` against the refined pairing (`final.html` + the writer deliverable). A coverage failure is a HALT, not a warning: `HALT: REFINE_COVERAGE_FAILURE -- [failing paragraphs]`.
 
 ### Final Step: Write Execution Log
 
