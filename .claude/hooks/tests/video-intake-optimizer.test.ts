@@ -231,7 +231,8 @@ describe('video intake optimizer', () => {
       { use_id: 'loop', source_path: bgSrc, role: 'background', captions: [], text_alternative: 'Ambient loop' }
     ]);
     const first = (await runVideoIntake(specRoot, { judge: okJudge })).map;
-    const m = REVIEW_RE.exec(first.holds.find((h) => h.use_id === 'hero')!.reason)!;
+    const firstHold = first.holds.find((h) => h.use_id === 'hero')!;
+    const m = REVIEW_RE.exec(firstHold.reason)!;
     writeUses(specRoot, [
       { use_id: 'hero', source_path: SOURCE_VIDEOS_REL + '/hero-4k.mp4', role: 'content', captions: [], text_alternative: 'Hero reel', listening_review: reviewFor(m[1], m[2]) },
       { use_id: 'loop', source_path: bgSrc, role: 'background', captions: [], text_alternative: 'Ambient loop' }
@@ -556,6 +557,49 @@ describe('video intake optimizer', () => {
     expect(map.uses).toHaveLength(1);
   }, { timeout: 300000 });
 
+  test('B-F4: reviewable holds retain the produced bytes with bound hashes; a rerun then binds the review', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'keep.mp4', genH264Aac(24));
+    const use = { use_id: 'keep', source_path: SOURCE_VIDEOS_REL + '/keep.mp4', role: 'content', captions: [], text_alternative: 'Keep' };
+    writeUses(specRoot, [use]);
+
+    // Missing judgment: output retained as a reviewable candidate.
+    const missingJudge = (await runVideoIntake(specRoot, { judge: () => ({ verdict: 'missing', reasons: ['no judgment file found'] }) })).map;
+    const missHold = missingJudge.holds.find((h) => h.use_id === 'keep')!;
+    expect(missHold.candidate).toBeDefined();
+    expect(missHold.candidate!.output_path.startsWith(MANAGED_VIDEOS_REL + '/')).toBe(true);
+    const candidateAbs = path.join(specRoot, missHold.candidate!.output_path);
+    expect(fs.existsSync(candidateAbs)).toBe(true);
+    expect(sha256Hex(fs.readFileSync(candidateAbs))).toBe(missHold.candidate!.output_hash);
+
+    // Acceptable judgment, missing review: same candidate retained and the
+    // bytes survive, so the operator reviews exactly what the map will name.
+    const reviewed = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    const revHold = reviewed.holds.find((h) => h.use_id === 'keep')!;
+    expect(revHold.remedy).toBe(REVIEW_REMEDY);
+    expect(revHold.candidate).toBeDefined();
+    expect(sha256Hex(fs.readFileSync(path.join(specRoot, revHold.candidate!.output_path)))).toBe(revHold.candidate!.output_hash);
+    const m = REVIEW_RE.exec(revHold.reason)!;
+    expect(m[1]).toBe(revHold.candidate!.output_hash);
+
+    writeUses(specRoot, [{ ...use, listening_review: reviewFor(m[1], m[2]) }]);
+    const bound = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    expect(bound.uses).toHaveLength(1);
+    expect(bound.uses[0].output_path).toBe(revHold.candidate!.output_path);
+    expect(bound.uses[0].output_hash).toBe(revHold.candidate!.output_hash);
+  }, { timeout: 300000 });
+
+  test('B-F4: an unacceptable judgment still holds with a retained reviewable candidate', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'rej.mp4', genSilentH264(24));
+    writeUses(specRoot, [{ use_id: 'rej', source_path: SOURCE_VIDEOS_REL + '/rej.mp4', role: 'background', captions: [], text_alternative: 'rej' }]);
+    const map = (await runVideoIntake(specRoot, { judge: () => ({ verdict: 'unacceptable', reasons: ['banding'] }) })).map;
+    const h = map.holds.find((x) => x.use_id === 'rej')!;
+    expect(h.reason).toContain('unacceptable');
+    expect(h.candidate).toBeDefined();
+    expect(fs.existsSync(path.join(specRoot, h.candidate!.output_path))).toBe(true);
+  }, { timeout: 300000 });
+
   test('undeclared sources hold; caption files referenced by uses do not', async () => {
     const specRoot = makeSpecRoot();
     const bytes = genSilentH264(24);
@@ -626,9 +670,10 @@ describe('video intake CLI and binary resolution', () => {
     delete env.VIDEO_INTAKE_JUDGMENTS;
     let proc = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8', env });
     expect(proc.status).toBe(0);
-    let out = JSON.parse(proc.stdout) as { held: number; holds: { use_id: string }[] };
+    let out = JSON.parse(proc.stdout) as { held: number; holds: { use_id: string; candidate?: { output_path: string } }[] };
     expect(out.held).toBe(1);
     expect(out.holds[0].use_id).toBe('cliuse');
+    expect(out.holds[0].candidate, 'no-judgment hold keeps a reviewable candidate').toBeDefined();
     expect(readMap(specRoot).uses).toHaveLength(0);
 
     const jdir = fs.mkdtempSync(path.join(os.tmpdir(), 'judgments-'));

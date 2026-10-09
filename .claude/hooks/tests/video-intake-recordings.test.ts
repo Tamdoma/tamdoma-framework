@@ -337,7 +337,12 @@ describe('video-intake recordings', () => {
       const hold = result.map.holds.find((h) => h.use_id === 'clip');
       expect(hold).toBeDefined();
       expect(hold!.reason).toContain('unacceptable');
-      expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([]);
+      // Rejected outputs stay on disk as retained reviewable candidates
+      // (B-F4), so the operator can inspect what was refused.
+      expect(hold!.candidate).toBeDefined();
+      expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([
+        hold!.candidate!.output_path.slice(MANAGED_VIDEOS_REL.length + 1)
+      ]);
     }, { timeout: 300000 });
   });
 });

@@ -97,7 +97,7 @@ const writeJson = (rel: string, value: unknown): void => seed(rel, JSON.stringif
 const seedPhotoMap = (): void =>
   writeJson(PHOTO_MAP_REL, { revision: 'photo1', recipe_version: PHOTO_RECIPE_VERSION, entries: [], excluded: [] });
 
-type Hold = { use_id: string; reason: string; remedy: string };
+type Hold = { use_id: string; reason: string; remedy: string; candidate?: { output_path: string; output_hash: string; captions: { path: string; hash: string }[]; poster?: string } };
 const writeVideoMap = (uses: unknown[], holds: Hold[]): void =>
   writeJson(VIDEO_MAP_REL, { revision: 'rev1', recipe_version: RECIPE_VERSION, uses, holds });
 
@@ -293,6 +293,31 @@ test('AC2+AC3: a missing-review hold blocks until the triage answer is recorded'
   triage.recordAnswer(problems[0].problem_id, 'good enough', 'silent clip, proceed', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   const released = approve('local-business-website');
   expect(released.status).toBe('resolved');
+});
+
+test('B-F4: a hold candidate counts as a listed file; a tampered candidate is stale', () => {
+  activateWorkspace('website', 'local-business-website');
+  seed(HERO_SRC, Buffer.from('hero-video-bytes'));
+  declareUses();
+  seedPhotoMap();
+  const CAND_OUT = MANAGED + '/hero-abc12345.mp4';
+  seed(CAND_OUT, Buffer.from('candidate-mp4-bytes'));
+  seed(HERO_CAP_SRC, VTT);
+  const holdWithCandidate: Hold = {
+    use_id: 'hero', reason: 'no listening review (video revision x, caption revision none)', remedy: REVIEW_REMEDY,
+    candidate: { output_path: CAND_OUT, output_hash: sha256Of(CAND_OUT), captions: [] }
+  };
+  writeVideoMap([], [holdWithCandidate]);
+  const held = approve('local-business-website');
+  expect(held.status).toBe('invalid-gate');
+  expect(held.message ?? '').toMatch(/holds approval/);
+  expect(held.message ?? '').not.toMatch(/stale|unlisted/);
+
+  // A drifted candidate hash is stale, not a triage answer.
+  seed(CAND_OUT, Buffer.from('tampered-candidate'));
+  const stale = approve('local-business-website');
+  expect(stale.status).toBe('invalid-gate');
+  expect(stale.message ?? '').toMatch(/stale/);
 });
 
 test('AC4: image-subtitle and oversize-output holds block identically through triage', () => {
