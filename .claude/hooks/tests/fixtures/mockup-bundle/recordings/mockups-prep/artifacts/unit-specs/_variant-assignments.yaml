@@ -1,0 +1,46 @@
+meta:
+  project: "Harborview Plumbing Website"
+  business_type: "plumbing contractor"
+  created: "2026-10-09"
+  total_variants: 2
+  count_source: explicit
+  landing: false
+
+client_direction: "Harborview Plumbing is a calm, competent local shop — trustworthy, not flashy. Hard requirements: every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external photo URLs), must show the business logo, and must keep the request-a-callback CTA visible. Otherwise explore freely."
+
+hard_requirements:
+  - id: "req-1"
+    text: "Every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external photo URLs)."
+  - id: "req-2"
+    text: "Every homepage variant must show the business logo."
+  - id: "req-3"
+    text: "Every homepage variant must keep the request-a-callback CTA visible."
+
+industry_frame:
+  summary: "Plumbing visitors are often stressed, urgent, and on a phone. They expect phone number, tap-to-call, and a booking or callback action in the first screen. Trust comes from real team, van, and job photos (not stock), named reviews, license and insurance, upfront pricing promises, guarantees, and years in business, shown early. Services and service area must be clear so visitors can self-qualify. Keep it fast, clear, and uncluttered. Experimental agency or portfolio-style layouts, heavy motion, and vague messaging do not fit."
+  sources:
+    - "https://www.ciwebgroup.com/blog/plumbing-website-design-guide-2026"
+    - "https://www.simprogroup.com/blog/plumbing-websites"
+    - "https://hookagency.com/blog/plumbing-websites/"
+    - "https://www.simpalm.com/blog/plumber-website-design-guide"
+    - "https://techbullion.com/the-ultimate-guide-to-web-design-for-plumbers-attract-engage-and-convert-customers-online/"
+
+media_context:
+  media_path: ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/"
+  provenance_path: ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/provenance.json"
+
+variants:
+  - id: variant-01
+    slug: "harbor-ledger"
+    provenance: generated
+    brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md"
+    path: "variant-01-harbor-ledger.html"
+    section_ids: ["header", "hero", "services", "about", "testimonials", "contact", "footer"]
+    requirement_ids: ["req-1", "req-2", "req-3"]
+  - id: variant-02
+    slug: "dock-street-workbook"
+    provenance: generated
+    brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md"
+    path: "variant-02-dock-street-workbook.html"
+    section_ids: ["header", "hero", "testimonials", "about", "services", "contact", "footer"]
+    requirement_ids: ["req-1", "req-2", "req-3"]

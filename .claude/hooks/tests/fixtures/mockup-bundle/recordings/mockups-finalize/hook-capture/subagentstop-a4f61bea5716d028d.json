@@ -1,0 +1,18 @@
+{
+  "session_id": "e7bf66d3-67f8-4e84-b2ae-63b8861a3b7e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e7bf66d3-67f8-4e84-b2ae-63b8861a3b7e.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "451e86c9-2fc1-47b0-8b26-ee2c7b1b2364",
+  "permission_mode": "auto",
+  "agent_id": "a4f61bea5716d028d",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e7bf66d3-67f8-4e84-b2ae-63b8861a3b7e/subagents/agent-a4f61bea5716d028d.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/mockup/logs/design/design-create-mockup/2026-10-09-mockup-bundle-finalize.md\n\nBoth variants passed every check, and the bundle is ready for the client to pick one.\n\n- **Variants checked:** `variant-01-harbor-ledger.html` and `variant-02-dock-street-workbook.html`. The active set reader returned exactly these 2 planned files, none missing, and no choice has been recorded yet.\n- **Font-delivery check:** `check-font-delivery.ts` exited 0 with no findings.\n- **Motion coverage:** `run-mockup-coverage.js` exited 0 for both files. The recorded sha256 values match the file hashes in the active set.\n- **Bundle checks:** for each variant these all passed:\n  - Tailwind config has every token group.\n  - Breakpoints and reduced-motion CSS are present.\n  - Every section has a `data-section` attribute.\n  - No placeholder text and no stock image URLs.\n  - All `<img src>` paths point to staged `assets/…` files listed in `provenance.json`.\n  - The hero uses a real photo.\n  - The font-delivery note lists every font used.\n  - All three hard requirements are met: real photos, logo shown, callback button visible.\n- **Paragraph count (advisory only):** the gaps are layout choices, and no copy is missing. The first hero line in variant 01 is set as the `h1`. The testimonials in variant 02 are `<blockquote>` elements, so they don't count as `<p>` paragraphs.\n\nTwo issues found by the variant-01 builder need your attention before the page mockups:\n- The IA file `.temp/mockup-bundle/ia/architecture.md` is titled \"Spine Plumbing Co\", not Harborview. The builder used only its nav labels.\n- `about.md` is not shown on the homepage variants. It is meant for the /about/ page mockup.\n\nFiles written to /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/:\n- `_variant-notes.md`\n- `_mockup-notes.md`\n- `_photo-treatments.yaml` (covers both variants because none is chosen yet)\n\nThe Gmail and Google Calendar connectors need sign-in in claude.ai connector settings. They are unavailable until then. This task did not use them.",
+  "background_tasks": [],
+  "session_crons": []
+}
