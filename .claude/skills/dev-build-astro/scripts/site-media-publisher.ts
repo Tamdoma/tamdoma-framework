@@ -1,0 +1,719 @@
+#!/usr/bin/env bun
+/**
+ * site-media-publisher (site-media-publisher leaf, plan D1-D4).
+ *
+ * One publisher for the resolved media reference set: the reviewed mockup
+ * bundle (via resolveReviewedBundle), assignment-manifest pool picks (via
+ * photo-map.json), and the brand-assets lane. Raw uploads under
+ * .spec/shared/business/media/{photos,videos}/ are never opened.
+ *
+ * Commands:
+ *   map     compute the map and write <project>/public/site-media-map.json
+ *   publish halt SITE_MEDIA_MAP_STALE when the committed map differs from a
+ *           recompute, hash-verify every staged source byte, copy each
+ *           destination once, rewrite the map, sweep only destinations it
+ *           owns under the media root, then rewrite src/data JSON string
+ *           values that name a mapped identity to the mapped url
+ *   check   scan src astro/css/js/ts files for local URL literals and fail
+ *           SITE_MEDIA_URL_UNPROVEN:<file>:<url> for each local asset URL
+ *           absent from the committed map
+ *
+ * check/publish without a committed map fail SITE_MEDIA_MAP_MISSING. A
+ * recorded derivative whose bytes are missing or hash-mismatched fails
+ * SITE_MEDIA_DERIVATIVE_MISSING:<identity>; a verified byte set recorded
+ * under an older pool revision publishes with a WARN, never the newer file.
+ *
+ * Usage:
+ *   bun site-media-publisher.ts map|publish|check --project-path <root>
+ *     --spec-root <spec> [--bundle-root <dir>] [--compositions <dir>]
+ *     [--offer-slug <slug>] [--map-path <file>]
+ */
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import {
+  type BundleFileEntry,
+  resolveReviewedBundle,
+  type VideoGroup,
+} from '../../_shared/scripts/mockup-bundle';
+import {
+  MANAGED_PHOTOS_REL,
+  PHOTO_MAP_REL,
+  type PhotoMap,
+} from '../../_shared/scripts/photo-intake-optimizer';
+
+export interface SiteMediaEntry {
+  source_hash: string;
+  revision: string;
+  url: string;
+  kind: 'photo' | 'video' | 'brand' | 'asset';
+}
+
+export interface SiteMediaCaption {
+  url: string;
+  srclang: string;
+  label: string;
+}
+
+export interface SiteMediaVideoGroup {
+  role: string;
+  video: string;
+  poster: string;
+  captions: SiteMediaCaption[];
+  text_alternative?: string;
+}
+
+export interface SiteMediaFile {
+  url_path: string;
+  identity: string;
+  hash: string;
+  source: 'bundle' | 'pool' | 'brand';
+}
+
+export interface SiteMediaMap {
+  $schema: 'site-media-map-v1';
+  revision: string;
+  favicon_url: string | null;
+  entries: Record<string, SiteMediaEntry>;
+  video_groups: Record<string, SiteMediaVideoGroup>;
+  files: SiteMediaFile[];
+}
+
+export interface PublisherInput {
+  projectPath: string;
+  specRoot: string;
+  bundleRoot?: string;
+  compositionsDir?: string;
+  offerSlug?: string;
+  mapPath?: string;
+}
+
+export interface CheckFinding {
+  file: string;
+  url: string;
+}
+
+export interface PublishResult {
+  copied: string[];
+  removed: string[];
+  map_path: string;
+  rewritten: { file: string; from: string; to: string }[];
+  warnings: string[];
+}
+
+const MAP_FILENAME = 'site-media-map.json';
+const ASSIGNMENT_MANIFEST_NAME = 'assignment-manifest.json';
+const BRAND_ASSETS_REL = '.spec/shared/business/brand/assets';
+
+const ERR_DERIVATIVE = 'SITE_MEDIA_DERIVATIVE_MISSING';
+const ERR_MAP_MISSING = 'SITE_MEDIA_MAP_MISSING';
+const ERR_MAP_STALE = 'SITE_MEDIA_MAP_STALE';
+const ERR_NAME_COLLISION = 'SITE_MEDIA_NAME_COLLISION';
+const ERR_URL_UNPROVEN = 'SITE_MEDIA_URL_UNPROVEN';
+const ADAPTER_ERR = 'MOCKUP_BUNDLE_DERIVATIVE_MISSING';
+
+const sha256Hex = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex');
+const toPosix = (p: string): string => p.split(path.sep).join('/');
+
+// Canonical JSON: object keys sorted recursively so content comparison never
+// trips on key order or whitespace.
+const canonicalJson = (value: unknown): string => {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    return '{' + Object.keys(record).sort()
+      .map((key) => JSON.stringify(key) + ':' + canonicalJson(record[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Files below dir as posix paths relative to root, dotfile basenames skipped. */
+const walkRel = (dir: string, root: string): string[] => {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  const walk = (d: string): void => {
+    for (const name of fs.readdirSync(d)) {
+      const abs = path.join(d, name);
+      if (fs.statSync(abs).isDirectory()) walk(abs);
+      else out.push(abs);
+    }
+  };
+  walk(dir);
+  return out
+    .map((abs) => toPosix(path.relative(root, abs)))
+    .filter((rel) => !path.posix.basename(rel).startsWith('.'))
+    .sort();
+};
+
+const derivativeMissing = (identity: string, detail: string): Error =>
+  new Error(ERR_DERIVATIVE + ':' + identity + ' ' + detail);
+
+// ---------------------------------------------------------------------------
+// input lanes
+// ---------------------------------------------------------------------------
+
+interface AssignedImage {
+  source_identity: string;
+  derivative_hash: string;
+  pool_revision: string;
+}
+
+interface ManifestSlot {
+  assigned?: unknown;
+}
+
+const assignedImages = (compositionsDir: string | undefined): AssignedImage[] => {
+  if (compositionsDir === undefined) return [];
+  const file = path.join(compositionsDir, ASSIGNMENT_MANIFEST_NAME);
+  if (!fs.existsSync(file)) return [];
+  const data: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!isRecord(data) || !Array.isArray(data.slots)) return [];
+  return (data.slots as ManifestSlot[]).flatMap((slot): AssignedImage[] => {
+    const a = isRecord(slot) ? slot.assigned : undefined;
+    if (!isRecord(a) || typeof a.source_identity !== 'string'
+      || typeof a.derivative_hash !== 'string' || typeof a.pool_revision !== 'string') return [];
+    return [{ source_identity: a.source_identity, derivative_hash: a.derivative_hash, pool_revision: a.pool_revision }];
+  });
+};
+
+const readPhotoMap = (specRoot: string): PhotoMap | null => {
+  const file = path.join(specRoot, PHOTO_MAP_REL);
+  if (!fs.existsSync(file)) return null;
+  const data: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!isRecord(data) || typeof data.revision !== 'string' || !Array.isArray(data.entries)) return null;
+  return data as unknown as PhotoMap;
+};
+
+/** Bundle bytes are hash-verified by the adapter itself; its error is
+ * rethrown under the publisher's own missing-derivative code. */
+const loadBundle = (bundleRoot: string): { files: (BundleFileEntry & { bytes: Buffer })[]; video_groups: VideoGroup[] } => {
+  try {
+    return resolveReviewedBundle(bundleRoot);
+  } catch (err) {
+    const message = (err as Error).message;
+    if (message.startsWith(ADAPTER_ERR + ':')) {
+      throw new Error(ERR_DERIVATIVE + ':' + message.slice(ADAPTER_ERR.length + 1));
+    }
+    throw err;
+  }
+};
+
+interface PlannedItem {
+  identity: string;
+  hash: string;
+  ext: string;
+  rawUrlPath: string;
+  source: 'bundle' | 'pool' | 'brand';
+  kind: 'photo' | 'video' | 'brand' | 'asset';
+  revision: string;
+  bytes: Buffer;
+}
+
+interface MediaPlan {
+  map: SiteMediaMap;
+  items: PlannedItem[];
+  urlOf: Map<string, string>;
+  warnings: string[];
+}
+
+const sanitizeUseId = (useId: string): string => {
+  const cleaned = useId.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return cleaned === '' ? 'video' : cleaned;
+};
+
+/** media/photos/<rel> when path sits below prefix, else null. */
+const underPrefix = (rel: string, prefix: string): string | null => {
+  const under = path.posix.relative(prefix, rel);
+  return under !== '' && !under.startsWith('..') && !path.posix.isAbsolute(under) ? under : null;
+};
+
+const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem[]; groups: VideoGroup[]; warnings: string[] } => {
+  const specRoot = path.resolve(input.specRoot);
+  const items: PlannedItem[] = [];
+  const seen = new Set<string>();
+  const warnings: string[] = [];
+  const push = (item: PlannedItem): void => {
+    if (seen.has(item.identity)) return;
+    seen.add(item.identity);
+    items.push(item);
+  };
+  let groups: VideoGroup[] = [];
+  const bundleByPath = new Map<string, BundleFileEntry & { bytes: Buffer }>();
+
+  if (input.bundleRoot !== undefined) {
+    const bundle = loadBundle(input.bundleRoot);
+    groups = bundle.video_groups;
+    for (const file of bundle.files) bundleByPath.set(file.delivered_path, file);
+    const memberDest = new Map<string, string>();
+    for (const group of groups) {
+      const dir = mediaRoot + 'videos/' + sanitizeUseId(group.use_id) + '-' + group.video.hash.slice(0, 8) + '/';
+      const members = [group.video, group.poster, ...group.captions];
+      for (const member of members) {
+        memberDest.set(member.delivered_path, dir + path.posix.basename(member.delivered_path));
+      }
+    }
+    for (const file of bundle.files) {
+      const member = memberDest.get(file.delivered_path);
+      let rawUrlPath: string;
+      let kind: PlannedItem['kind'];
+      if (member !== undefined) {
+        rawUrlPath = member;
+        kind = 'video';
+      } else {
+        const photoRel = underPrefix(file.delivered_path, 'assets/photos');
+        if (photoRel !== null) {
+          rawUrlPath = mediaRoot + 'photos/' + photoRel;
+          kind = 'photo';
+        } else {
+          rawUrlPath = mediaRoot + 'brand/' + path.posix.basename(file.delivered_path);
+          kind = 'brand';
+        }
+      }
+      const hash = sha256Hex(file.bytes);
+      if (hash !== file.derivative_hash) throw derivativeMissing(file.delivered_path, 'bundle bytes hash ' + hash);
+      push({
+        identity: file.delivered_path,
+        hash,
+        ext: path.posix.extname(file.delivered_path),
+        rawUrlPath,
+        source: 'bundle',
+        kind,
+        revision: 'reviewed',
+        bytes: file.bytes,
+      });
+    }
+  }
+
+  const poolMap = readPhotoMap(specRoot);
+  const poolBySource = new Map<string, PhotoMap['entries'][number]>();
+  if (poolMap !== null) {
+    for (const entry of poolMap.entries) poolBySource.set(entry.source_path, entry);
+  }
+  for (const assigned of assignedImages(input.compositionsDir !== undefined ? path.resolve(input.compositionsDir) : undefined)) {
+    const identity = assigned.source_identity;
+    if (assigned.pool_revision === 'reviewed') {
+      const file = bundleByPath.get(identity);
+      if (file === undefined) {
+        throw derivativeMissing(identity, 'reviewed assignment is not in the reviewed bundle (or no --bundle-root was given)');
+      }
+      if (file.derivative_hash !== assigned.derivative_hash) {
+        throw derivativeMissing(identity, 'recorded hash ' + assigned.derivative_hash + ' but bundle binds ' + file.derivative_hash);
+      }
+      continue; // the bundle lane already planned this delivered_path
+    }
+    const entry = poolBySource.get(identity);
+    if (entry === undefined) throw derivativeMissing(identity, 'not in ' + PHOTO_MAP_REL);
+    const outAbs = path.join(specRoot, entry.output_path);
+    let bytes: Buffer;
+    try {
+      bytes = fs.readFileSync(outAbs);
+    } catch {
+      throw derivativeMissing(identity, 'no bytes at ' + entry.output_path);
+    }
+    const hash = sha256Hex(bytes);
+    if (hash !== assigned.derivative_hash || entry.output_hash !== assigned.derivative_hash) {
+      throw derivativeMissing(identity, 'recorded hash ' + assigned.derivative_hash + ' but ' + entry.output_path + ' hashes ' + hash);
+    }
+    if (poolMap !== null && assigned.pool_revision !== poolMap.revision) {
+      warnings.push('WARN: ' + identity + ' recorded under pool revision ' + assigned.pool_revision
+        + ' (current ' + poolMap.revision + '); publishing the recorded bytes');
+    }
+    const rel = underPrefix(toPosix(entry.output_path), MANAGED_PHOTOS_REL);
+    if (rel === null) throw derivativeMissing(identity, 'output_path escapes the managed pool: ' + entry.output_path);
+    push({
+      identity,
+      hash,
+      ext: path.posix.extname(entry.output_path),
+      rawUrlPath: mediaRoot + 'photos/' + rel,
+      source: 'pool',
+      kind: 'photo',
+      revision: assigned.pool_revision,
+      bytes,
+    });
+  }
+
+  const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
+  for (const rel of walkRel(brandDir, specRoot)) {
+    const bytes = fs.readFileSync(path.join(specRoot, rel));
+    push({
+      identity: rel,
+      hash: sha256Hex(bytes),
+      ext: path.posix.extname(rel),
+      rawUrlPath: mediaRoot + 'brand/' + path.posix.basename(rel),
+      source: 'brand',
+      kind: 'brand',
+      revision: 'reviewed',
+      bytes,
+    });
+  }
+  return { items, groups, warnings };
+};
+
+// ---------------------------------------------------------------------------
+// map computation
+// ---------------------------------------------------------------------------
+
+/** Dedup on bytes+extension (first planned destination wins), then disambiguate
+ * same-destination different-byte collisions with -<hash8> before the ext;
+ * the first planned file keeps the plain name. */
+const resolveDestinations = (items: PlannedItem[]): Map<string, string> => {
+  const winners: PlannedItem[] = [];
+  const dupes: [PlannedItem, PlannedItem][] = [];
+  const byBytes = new Map<string, PlannedItem>();
+  for (const item of items) {
+    const prior = byBytes.get(item.hash + '|' + item.ext);
+    if (prior !== undefined) {
+      dupes.push([item, prior]);
+      continue;
+    }
+    byBytes.set(item.hash + '|' + item.ext, item);
+    winners.push(item);
+  }
+  const byDest = new Map<string, PlannedItem[]>();
+  for (const winner of winners) {
+    const group = byDest.get(winner.rawUrlPath);
+    if (group === undefined) byDest.set(winner.rawUrlPath, [winner]);
+    else group.push(winner);
+  }
+  const urlOf = new Map<string, string>();
+  const allRaw = new Set(winners.map((w) => w.rawUrlPath));
+  for (const [dest, group] of byDest) {
+    for (const [index, item] of group.entries()) {
+      if (index === 0) {
+        urlOf.set(item.identity, dest);
+        continue;
+      }
+      const ext = path.posix.extname(dest);
+      const stem = dest.slice(0, dest.length - ext.length);
+      const renamed = stem + '-' + item.hash.slice(0, 8) + ext;
+      if (allRaw.has(renamed)) throw new Error(ERR_NAME_COLLISION + ':' + path.posix.basename(dest));
+      urlOf.set(item.identity, renamed);
+    }
+  }
+  for (const [item, winner] of dupes) {
+    urlOf.set(item.identity, urlOf.get(winner.identity) as string);
+  }
+  return urlOf;
+};
+
+const planMedia = (input: PublisherInput): MediaPlan => {
+  const mediaRoot = input.offerSlug !== undefined
+    ? 'offers/' + input.offerSlug + '/media/'
+    : 'media/';
+  const { items, groups, warnings } = collect(input, mediaRoot);
+  const urlOf = resolveDestinations(items);
+
+  const entries: Record<string, SiteMediaEntry> = {};
+  for (const item of items) {
+    const url = '/' + (urlOf.get(item.identity) as string);
+    entries[item.identity] = { source_hash: item.hash, revision: item.revision, url, kind: item.kind };
+  }
+
+  const videoGroups: Record<string, SiteMediaVideoGroup> = {};
+  for (const group of [...groups].sort((a, b) => (a.use_id < b.use_id ? -1 : 1))) {
+    const memberUrl = (deliveredPath: string): string => '/' + (urlOf.get(deliveredPath) as string);
+    entries[group.use_id] = {
+      source_hash: group.video.hash,
+      revision: 'reviewed',
+      url: memberUrl(group.video.delivered_path),
+      kind: 'video',
+    };
+    videoGroups[group.use_id] = {
+      role: group.role,
+      video: memberUrl(group.video.delivered_path),
+      poster: memberUrl(group.poster.delivered_path),
+      captions: group.captions.map((caption) => ({
+        url: memberUrl(caption.delivered_path),
+        srclang: caption.srclang,
+        label: caption.label,
+      })),
+      ...(group.text_alternative !== undefined ? { text_alternative: group.text_alternative } : {}),
+    };
+  }
+
+  const sortedEntries = Object.fromEntries(Object.keys(entries).sort().map((k) => [k, entries[k]]));
+  const files: SiteMediaFile[] = [];
+  const seenDest = new Set<string>();
+  for (const item of items) {
+    const dest = urlOf.get(item.identity) as string;
+    if (seenDest.has(dest)) continue;
+    seenDest.add(dest);
+    files.push({ url_path: dest, identity: item.identity, hash: item.hash, source: item.source });
+  }
+  files.sort((a, b) => (a.url_path < b.url_path ? -1 : 1));
+
+  const favicon = files.find((f) => /(^|\/)brand\/favicon\.[^/]+$/.test(f.url_path));
+  const body = {
+    entries: sortedEntries,
+    video_groups: videoGroups,
+    files,
+    favicon_url: favicon === undefined ? null : '/' + favicon.url_path,
+  };
+  const map: SiteMediaMap = {
+    $schema: 'site-media-map-v1',
+    revision: sha256Hex(canonicalJson(body)),
+    favicon_url: body.favicon_url,
+    entries: sortedEntries,
+    video_groups: videoGroups,
+    files,
+  };
+  return { map, items, urlOf, warnings };
+};
+
+export function computeMediaMap(input: PublisherInput): SiteMediaMap {
+  return planMedia(input).map;
+}
+
+const serializeMap = (map: SiteMediaMap): string => JSON.stringify(map, null, 2) + '\n';
+
+const mapPathOf = (input: PublisherInput): string =>
+  input.mapPath !== undefined
+    ? path.resolve(input.mapPath)
+    : path.join(path.resolve(input.projectPath), 'public', MAP_FILENAME);
+
+// ---------------------------------------------------------------------------
+// publish
+// ---------------------------------------------------------------------------
+
+const REWRITE_IMAGE_BASENAME = /^\/images\//;
+
+/** Rewrite exact string values that name a known identity, plus /images/…
+ * literals whose tail basename resolves to exactly one published file. */
+const rewriteDataFiles = (
+  projectPath: string,
+  map: SiteMediaMap,
+): { file: string; from: string; to: string }[] => {
+  const dataDir = path.join(projectPath, 'src', 'data');
+  const rewritten: { file: string; from: string; to: string }[] = [];
+  const identityToUrl = new Map<string, string>();
+  for (const [identity, entry] of Object.entries(map.entries)) identityToUrl.set(identity, entry.url);
+  const urlPaths = map.files.map((f) => f.url_path);
+  const visit = (value: unknown, file: string): unknown => {
+    if (Array.isArray(value)) return value.map((v) => visit(v, file));
+    if (isRecord(value)) {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v, file)]));
+    }
+    if (typeof value !== 'string' || value === '') return value;
+    const direct = identityToUrl.get(value);
+    if (direct !== undefined) {
+      rewritten.push({ file, from: value, to: direct });
+      return direct;
+    }
+    if (REWRITE_IMAGE_BASENAME.test(value)) {
+      const tail = path.posix.basename(value);
+      const matches = urlPaths.filter((u) => path.posix.basename(u) === tail);
+      if (matches.length === 1) {
+        rewritten.push({ file, from: value, to: '/' + matches[0] });
+        return '/' + matches[0];
+      }
+    }
+    return value;
+  };
+  for (const rel of walkRel(dataDir, dataDir)) {
+    if (!rel.endsWith('.json')) continue;
+    const abs = path.join(dataDir, rel);
+    const before = rewritten.length;
+    const data = visit(JSON.parse(fs.readFileSync(abs, 'utf8')), rel);
+    if (rewritten.length > before) fs.writeFileSync(abs, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  }
+  return rewritten;
+};
+
+export function publishMedia(input: PublisherInput): PublishResult {
+  const projectPath = path.resolve(input.projectPath);
+  const plan = planMedia(input);
+  const mapFile = mapPathOf(input);
+  if (!fs.existsSync(mapFile)) throw new Error(ERR_MAP_MISSING + ': ' + mapFile);
+  const committed: unknown = JSON.parse(fs.readFileSync(mapFile, 'utf8'));
+  if (canonicalJson(committed) !== canonicalJson(plan.map)) {
+    throw new Error(ERR_MAP_STALE + ': committed map at ' + mapFile + ' differs from a recompute; rerun the map command');
+  }
+
+  const mediaRootRel = input.offerSlug !== undefined
+    ? 'offers/' + input.offerSlug + '/media'
+    : 'media';
+  const keep = new Set(plan.map.files.map((f) => f.url_path));
+  const copied: string[] = [];
+  for (const file of plan.map.files) {
+    const abs = path.join(projectPath, 'public', file.url_path);
+    if (fs.existsSync(abs) && sha256Hex(fs.readFileSync(abs)) === file.hash) continue;
+    const item = plan.items.find((i) => i.identity === file.identity) as PlannedItem;
+    if (sha256Hex(item.bytes) !== file.hash) throw derivativeMissing(file.identity, 'staged bytes no longer verify');
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, item.bytes);
+    copied.push(file.url_path);
+  }
+
+  const removed: string[] = [];
+  const mediaAbs = path.join(projectPath, 'public', mediaRootRel);
+  for (const rel of walkRel(mediaAbs, mediaAbs)) {
+    const urlPath = mediaRootRel + '/' + rel;
+    if (!keep.has(urlPath)) {
+      fs.rmSync(path.join(mediaAbs, rel), { force: true });
+      removed.push(urlPath);
+    }
+  }
+  // Prune directories emptied by the sweep, deepest first.
+  const dirs: string[] = [];
+  const walkDirs = (d: string): void => {
+    if (!fs.existsSync(d)) return;
+    for (const name of fs.readdirSync(d)) {
+      const abs = path.join(d, name);
+      if (fs.statSync(abs).isDirectory()) {
+        walkDirs(abs);
+        dirs.push(abs);
+      }
+    }
+  };
+  walkDirs(mediaAbs);
+  for (const dir of dirs) {
+    if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+  }
+
+  fs.mkdirSync(path.dirname(mapFile), { recursive: true });
+  fs.writeFileSync(mapFile, serializeMap(plan.map), 'utf8');
+  const rewritten = rewriteDataFiles(projectPath, plan.map);
+  return { copied: copied.sort(), removed: removed.sort(), map_path: mapFile, rewritten, warnings: plan.warnings };
+}
+
+// ---------------------------------------------------------------------------
+// check
+// ---------------------------------------------------------------------------
+
+const QUOTED = /['"`]([^'"`\n]+)['"`]/g;
+const URL_FN = /url\(\s*['"`]?([^'"`)\s]+)['"`]?\s*\)/g;
+const IMPORT_SPEC = /(?:import|export)\s[^'"`]*?from\s*['"`][^'"`]*['"`]|import\s*['"`][^'"`]*['"`]|import\s*\(\s*['"`][^'"`]*['"`]\s*\)/g;
+const FILE_BASENAME = /^[\w-]+\.[a-z0-9]+$/;
+const CODE_EXT = /\.(astro|tsx?|jsx)$/i;
+
+/** file-like basename, never a bare name or code module. */
+const isAssetLiteral = (lit: string): boolean =>
+  (lit.includes('/') || lit.startsWith('.')) && FILE_BASENAME.test(path.posix.basename(lit));
+
+const literalsOf = (text: string): string[] => {
+  const stripped = text.replace(IMPORT_SPEC, ' ');
+  const out: string[] = [];
+  for (const match of stripped.matchAll(URL_FN)) out.push(match[1]);
+  for (const match of stripped.matchAll(QUOTED)) out.push(match[1]);
+  return out;
+};
+
+/**
+ * Equivalence (contract §4):
+ *  - 'assets/…' (or mockup-relative './…', '../…') is proven when it is a map
+ *    entry identity;
+ *  - '/media/…' or 'media/…' is proven when it equals a map url or url_path;
+ *  - every other local non-route literal is SITE_MEDIA_URL_UNPROVEN.
+ */
+const provenance = (lit: string, urls: Set<string>, identities: Set<string>): 'skip' | 'proven' | 'unproven' => {
+  let v = lit.trim();
+  if (v === '' || v.includes(' ') || /^https?:\/\//.test(v) || v.startsWith('//') || v.startsWith('data:') || v.startsWith('#')) return 'skip';
+  v = v.split('#')[0].split('?')[0];
+  if (v === '' || !isAssetLiteral(v)) return 'skip';
+  if (v.startsWith('/')) {
+    return urls.has(v) ? 'proven' : 'unproven';
+  }
+  if (v.startsWith('./') || v.startsWith('../')) {
+    const inner = v.replace(/^(?:\.\.\/|\.\/)+/, '');
+    if (identities.has('assets/' + inner) || identities.has(inner)) return 'proven';
+    // a relative module specifier ('./dep.js') is not a URL literal
+    return CODE_EXT.test(v) ? 'skip' : 'unproven';
+  }
+  const first = v.split('/')[0];
+  if (first.includes('.')) return 'skip'; // protocol-less host like cdn.example.com/a.png
+  if (v.startsWith('assets/')) return identities.has(v) ? 'proven' : 'unproven';
+  // a bare module path ('utils/format.ts') is not a URL literal
+  if (CODE_EXT.test(v)) return 'skip';
+  if (urls.has(v) || urls.has('/' + v) || identities.has(v) || identities.has('assets/' + v)) return 'proven';
+  return 'unproven';
+};
+
+export function checkEmittedUrls(input: PublisherInput): CheckFinding[] {
+  const projectPath = path.resolve(input.projectPath);
+  const mapFile = mapPathOf(input);
+  if (!fs.existsSync(mapFile)) throw new Error(ERR_MAP_MISSING + ': ' + mapFile);
+  const map = JSON.parse(fs.readFileSync(mapFile, 'utf8')) as SiteMediaMap;
+  const urls = new Set<string>();
+  const identities = new Set<string>(Object.keys(map.entries));
+  for (const entry of Object.values(map.entries)) urls.add(entry.url);
+  for (const file of map.files) {
+    urls.add('/' + file.url_path);
+    urls.add(file.url_path);
+  }
+  const findings: CheckFinding[] = [];
+  const seen = new Set<string>();
+  const srcDir = path.join(projectPath, 'src');
+  for (const rel of walkRel(srcDir, projectPath)) {
+    if (!/\.(astro|css|js|ts)$/.test(rel)) continue;
+    if (rel.startsWith('src/offers/') || rel.includes('/06-images/')) continue;
+    for (const lit of literalsOf(fs.readFileSync(path.join(projectPath, rel), 'utf8'))) {
+      if (provenance(lit, urls, identities) !== 'unproven') continue;
+      const key = rel + '|' + lit;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({ file: rel, url: lit });
+    }
+  }
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// CLI
+// ---------------------------------------------------------------------------
+
+const flagValue = (argv: string[], flag: string): string | undefined => {
+  const at = argv.indexOf(flag);
+  return at >= 0 && argv[at + 1] !== undefined && argv[at + 1] !== '' ? argv[at + 1] : undefined;
+};
+
+const USAGE = 'usage: site-media-publisher.ts map|publish|check --project-path <root> --spec-root <spec> '
+  + '[--bundle-root <dir>] [--compositions <dir>] [--offer-slug <slug>] [--map-path <file>]';
+
+const parseInput = (argv: string[]): PublisherInput => ({
+  projectPath: flagValue(argv, '--project-path') ?? '',
+  specRoot: flagValue(argv, '--spec-root') ?? '',
+  bundleRoot: flagValue(argv, '--bundle-root'),
+  compositionsDir: flagValue(argv, '--compositions'),
+  offerSlug: flagValue(argv, '--offer-slug'),
+  mapPath: flagValue(argv, '--map-path'),
+});
+
+if (import.meta.main) {
+  const argv = process.argv.slice(2);
+  const command = argv[0];
+  const input = parseInput(argv);
+  const badUsage = input.projectPath === ''
+    || (command !== 'check' && input.specRoot === '');
+  if ((command !== 'map' && command !== 'publish' && command !== 'check') || badUsage) {
+    console.error(USAGE);
+    process.exitCode = 2;
+  } else {
+    try {
+      if (command === 'map') {
+        const plan = planMedia(input);
+        for (const warning of plan.warnings) console.error(warning);
+        const mapFile = mapPathOf(input);
+        fs.mkdirSync(path.dirname(mapFile), { recursive: true });
+        fs.writeFileSync(mapFile, serializeMap(plan.map), 'utf8');
+        console.log(JSON.stringify({ map_path: mapFile, revision: plan.map.revision }));
+      } else if (command === 'publish') {
+        const result = publishMedia(input);
+        for (const warning of result.warnings) console.error(warning);
+        console.log(JSON.stringify(result));
+      } else {
+        const findings = checkEmittedUrls(input);
+        for (const finding of findings) {
+          console.error(ERR_URL_UNPROVEN + ':' + finding.file + ':' + finding.url);
+        }
+        console.log(JSON.stringify(findings));
+        if (findings.length > 0) process.exitCode = 1;
+      }
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  }
+}

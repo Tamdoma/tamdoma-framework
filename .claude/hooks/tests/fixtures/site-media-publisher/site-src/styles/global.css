@@ -1,0 +1,3 @@
+.hero { background-image: url("../photos/home/hero.webp"); }
+.brand { background: url('/media/brand/logo.svg'); }
+@font-face { src: url("../fonts/inter.woff2"); }
