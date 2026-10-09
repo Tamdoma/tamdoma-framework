@@ -20,7 +20,7 @@ import {
 } from '../infrastructure/residue-triage';
 import { repoRoot } from '../infrastructure/paths';
 import type { VideoUseDecl, ListeningReviewDecl } from '../../skills/_shared/scripts/video-intake-optimizer';
-import { PHOTO_MAP_REL, resolveMappedOutput, type PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
+import type { PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
 import { PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from './validate-photo-intake';
 
 export const VIDEO_INTAKE_PHASE = PHOTO_INTAKE_PHASE;
@@ -164,6 +164,7 @@ const leftoversFor = (map: ParsedMap, root: string, declared: Map<string, VideoU
  */
 export function evaluateVideoIntakeGate(state: HookStateData): VideoIntakeGateResult {
   const api = optimizer();
+  const { PHOTO_MAP_REL, resolveMappedOutput } = require('../../skills/_shared/scripts/photo-intake-optimizer') as typeof import('../../skills/_shared/scripts/photo-intake-optimizer');
   const root = repoRoot();
   const mapPath = path.join(root, api.VIDEO_MAP_REL);
   if (!fs.existsSync(mapPath)) {
