@@ -952,8 +952,6 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   if (isForm) {
     for (const name of Object.keys(props)) {
       if (!ACTION_PROP.test(name) && !SUBMIT_PROP.test(name)) continue;
-      const required = !!(props[name] && props[name].required);
-      if (!required && !shown.includes(name) && !propBound[name]) continue;
       if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
         emitOnce(blankSeen, 'blank-shown', name);
       }
