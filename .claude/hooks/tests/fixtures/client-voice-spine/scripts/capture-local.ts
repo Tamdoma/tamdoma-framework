@@ -105,13 +105,13 @@ export const CONFLICT_PLACE = 'Chatham';
 export const CONFLICT_SUBJECT = 'borough incorporation year';
 export const CONFLICT_WRONG_YEAR = 1927;
 export const CONFLICT_TRUE_YEAR = 1897;
-const CONFLICT_ROW = '| Chatham | runners and youth athletes |';
-const CONFLICT_ROW_SEEDED =
+export const CONFLICT_ROW = '| Chatham | runners and youth athletes |';
+export const CONFLICT_ROW_SEEDED =
   '| Chatham | runners and youth athletes. FIXTURE owner claim: the borough of Chatham was incorporated in ' + CONFLICT_WRONG_YEAR + '. |';
 
 /** FIXTURE place added before S3: invented, so the gap pass finds nothing for it. */
 export const GAP_PLACE = 'Quillmere Hollow';
-const GAP_ROW = '| ' + GAP_PLACE + ' | FIXTURE invented place |';
+export const GAP_ROW = '| ' + GAP_PLACE + ' | FIXTURE invented place |';
 
 /** S6 plants: an area-fact year shifted by YEAR_SHIFT, and the self-pay price. */
 export const YEAR_SHIFT = 7;
