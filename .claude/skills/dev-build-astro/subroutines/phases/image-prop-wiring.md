@@ -199,6 +199,7 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 | `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH` | Satellite image manifest `_schema_version` major is not supported. |
 | `IMAGE_SLOT_UNASSIGNED` | A manifest-declared slot has no wired bytes (`<code>` preserves the checker gap: `missing`, `suggestion_only`, `empty_plural`, `empty_pool`). |
 | `IMAGE_SLOT_SHARED_IDENTITY` | One `source_identity` is bound to the same slot on two pages. |
+| `IMAGE_SLOT_RECHECK_FAILED` | The shared slot checker could not run or returned unparseable/malformed output. |
 
 ## Validation
 
