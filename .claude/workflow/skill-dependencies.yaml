@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-10-07'
+last_updated: '2026-10-09'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -306,6 +306,11 @@ input_producers:
       co-promoted to shared deliverables and consumed by the technical-seo-fix blueprint.
     output_path_pattern: null
     producer_skill: test-audit-technical-seo
+  voc_research_path:
+    description: Sourced customer quotes with scope snapshot
+    format: markdown
+    output_path_pattern: /.spec/shared/business/voc/research.md
+    producer_skill: write-research-voc
   wireframes_path:
     description: Directory containing simplified wireframe files (section lists) for each page template
     format: directory

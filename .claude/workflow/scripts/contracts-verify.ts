@@ -418,6 +418,7 @@ export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5';
 export type AssignmentBasis =
   | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
   | { kind: 'operator-2026-09-29'; decision: 'S1-A/E1' | 'X2-A/E1' }
+  | { kind: 'operator-2026-10-07'; decision: 'voc-research' }
   | { kind: 'paired_check'; record: string };
 
 export type ExpectedAssignment = { model: ExpectedModel; effort: Effort; basis: AssignmentBasis };
@@ -451,7 +452,8 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'test-content-quality': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
-  'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } }
+  'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
+  'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } }
 };
 
 export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
@@ -627,7 +629,7 @@ export function collectEffortOracleFindings(
       if (frozen === undefined || frozen.model !== assignment.model || frozen.effort !== assignment.effort) {
         findings.push(`${rel}: unknown-operator-basis`);
       }
-    } else {
+    } else if (assignment.basis.kind === 'paired_check') {
       const recordPath = path.join(root, assignment.basis.record);
       if (!fs.existsSync(recordPath)) {
         findings.push(`${rel}: paired-check-record-missing`);
