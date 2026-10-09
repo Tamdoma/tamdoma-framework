@@ -64,6 +64,13 @@ const USAGE =
 type OutcomesApi = {
   unfinishedUnits: (manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }) => Set<string>;
   unitStatus: (manifestDir: string, unit: { unit_id: string }) => 'complete' | 'pending';
+  readOutcomes: (manifestDir: string) => {
+    requests: Record<string, { units: Record<string, {
+      disposition: 'complete' | 'failed' | 'pending' | 'unresolved';
+      current?: boolean;
+      attempt_id: string;
+    }> }>;
+  };
 };
 let outcomesApi: OutcomesApi | null | undefined;
 function unitOutcomes(): OutcomesApi {
@@ -294,17 +301,39 @@ function isKilledRecord(record: SkillDispatch): boolean {
     && record.failure_evidence.startsWith('killed run:');
 }
 
+function dispatchHasHardFailure(state: HookStateData, key: string): boolean {
+  return Object.values(state.hard_breaks ?? {}).some((fact) =>
+    fact.dispatch === key && (fact.boundary === 'execution' || fact.boundary === 'context-delivery'));
+}
+
+function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string): boolean {
+  const units: string[] = handoffUnitIds(entry.handoff);
+  if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
+  if (!dispatchHasHardFailure(state, entry.key)) return true;
+  const replacements: Set<string> = new Set(records
+    .filter((other) => other.record.opened_at > entry.record.opened_at
+      && other.record.completed_at !== undefined
+      && !dispatchHasHardFailure(state, other.key))
+    .map((other) => other.handoff.id));
+  const requests: ReturnType<OutcomesApi['readOutcomes']>['requests'] = unitOutcomes().readOutcomes(manifestDir).requests;
+  return units.every((id) => Object.values(requests).some((request) => {
+    const proof: (typeof request.units)[string] | undefined = request.units[id];
+    return proof !== undefined && proof.disposition === 'complete' && proof.current === true
+      && replacements.has(proof.attempt_id);
+  }));
+}
+
 // A failed or unfinished record stops blocking only when every unit in its
 // handoff is proven complete at the current revision. Proof alone suffices
 // when clean completion was observed (a residue or failed verdict means the
 // worker finished and reported). A killed or still-unfinished forked record
 // additionally needs confirmed termination: something may still be writing.
 // Records that never forked ran nothing and need no termination.
-function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, manifestDir: string | null): boolean {
+function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string | null): boolean {
   if (manifestDir === null) return false;
   const units = handoffUnitIds(entry.handoff);
   if (units.length === 0) return false;
-  if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
+  if (!unitsProvenComplete(state, entry, records, manifestDir)) return false;
   if (isNeverForked(entry.record)) return true;
   if (entry.record.completed_at !== undefined && !isKilledRecord(entry.record)) return true;
   return state.termination_records?.[entry.key] !== undefined;
@@ -401,7 +430,7 @@ export function checkManifestRule(
       }
       continue;
     }
-    if (recordExcusedByProof(state, entry, manifestDir)) continue;
+    if (recordExcusedByProof(state, entry, records, manifestDir)) continue;
     const unproven = units.filter((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) !== 'complete');
     const named = (unproven.length > 0 ? unproven : units).join(', ');
     if (entry.record.completed_at === undefined) {
@@ -502,14 +531,14 @@ function checkGateRule(
 // Failed windows whose units are all proven complete at the current
 // revision, mirroring checkManifestRule's proof rule. Their breaks and
 // leftovers are history, not blockers.
-function supersededWindows(records: PhaseRecord[]): Set<string> {
+function supersededWindows(state: HookStateData, records: PhaseRecord[]): Set<string> {
   const out = new Set<string>();
   const manifestDir = manifestDirForRecords(records);
   if (manifestDir === null) return out;
   for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
     const units = handoffUnitIds(failed.handoff);
     if (units.length === 0) continue;
-    if (units.every((unit) => unitOutcomes().unitStatus(manifestDir, { unit_id: unit }) === 'complete')) out.add(failed.key);
+    if (unitsProvenComplete(state, failed, records, manifestDir)) out.add(failed.key);
   }
   return out;
 }
@@ -641,7 +670,7 @@ export function triageRefusals(
 ): string[] {
   const names: string[] = [];
   const fresh = { phaseEnteredAt: entry.enteredAt };
-  const superseded = supersededWindows(records);
+  const superseded = supersededWindows(state, records);
   const liveFindings = new Set(
     Object.values(state.pending_verification_gates ?? {})
       .filter((finding) => finding.phase === from)
