@@ -1008,9 +1008,13 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   const businessContact = options.businessContact && typeof options.businessContact === 'object'
     ? options.businessContact : null;
   if (businessContact !== null) {
+    // Digits-only compare; an 11-digit value starting with 1 drops that 1
+    // (NANP country code) so '+1 (555) 010-0100' equals '(555) 010-0100'.
+    // Other international prefixes stay distinct — last-10-digit compare
+    // would conflate them (review-A F1, B's Handed-to-A constraint).
     const normPhone = (raw) => {
-      const kept = String(raw).replace(/^(tel|sms|fax):/i, '').replace(/[^+\d]/g, '');
-      return kept.startsWith('+') ? '+' + kept.slice(1).replace(/\+/g, '') : kept.replace(/\+/g, '');
+      const digits = String(raw).replace(/^(tel|sms|fax):/i, '').replace(/\D/g, '');
+      return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
     };
     const normEmail = (raw) => String(raw).replace(/^mailto:/i, '').trim().toLowerCase();
     const expectedPhone = typeof businessContact.phone === 'string' && businessContact.phone.trim().length > 0
