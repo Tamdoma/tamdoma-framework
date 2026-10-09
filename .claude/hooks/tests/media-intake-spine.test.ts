@@ -115,9 +115,9 @@ describe('media intake spine', () => {
       fs.mkdirSync(path.dirname(usesAbs), { recursive: true });
       fs.writeFileSync(usesAbs, JSON.stringify(decl));
     };
-    const judge = (): QualityJudgment => ({
-      verdict: 'acceptable', reasons: ['spine fixture'], recording: 'fixture:quality-acceptable'
-    });
+    const recordingPath: string = path.resolve(import.meta.dir, 'fixtures/video-intake/recordings/quality-acceptable/verdict.json');
+    const recordedJudgment: QualityJudgment = JSON.parse(fs.readFileSync(recordingPath, 'utf8')) as QualityJudgment;
+    const judge = (): QualityJudgment => ({ ...recordedJudgment, recording: recordingPath });
 
     // Pass one holds for the missing listening review; its reason carries the
     // produced revisions, which a bound review is written against for pass two.
@@ -150,7 +150,6 @@ describe('media intake spine', () => {
     expect(entry.captions).toEqual([]);
     expect(entry.text_alternative).toBe('Clip');
     expect(entry.quality_judgment.verdict).toBe('acceptable');
-    const recordedJudgment: QualityJudgment = JSON.parse(fs.readFileSync(path.resolve(import.meta.dir, 'fixtures/video-intake/recordings/quality-acceptable/verdict.json'), 'utf8')) as QualityJudgment;
     expect(entry.quality_judgment.reasons).toEqual(recordedJudgment.reasons);
     const outBytes = fs.readFileSync(path.join(specRoot, entry.output_path));
     expect(createHash('sha256').update(outBytes).digest('hex')).toBe(entry.output_hash);
@@ -164,6 +163,12 @@ describe('media intake spine', () => {
     expect(outVideo.codec_name).toBe('h264');
     expect(outVideo.pix_fmt).toBe('yuv420p');
     expect((outProbe.streams ?? []).filter((s) => s.codec_type === 'audio')).toHaveLength(1);
+
+    const degradedRecording: string = path.resolve(import.meta.dir, 'fixtures/video-intake/recordings/quality-degraded/verdict.json');
+    const degraded: QualityJudgment = JSON.parse(fs.readFileSync(degradedRecording, 'utf8')) as QualityJudgment;
+    const rejected = await runVideoIntake(specRoot, { judge: (): QualityJudgment => ({ ...degraded, recording: degradedRecording }) });
+    expect(rejected.produced).toBe(0);
+    expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
   }, { timeout: 120000 });
 
   test('C9 stages 3-6: labelled hand-written stand-ins await their owners', () => {
