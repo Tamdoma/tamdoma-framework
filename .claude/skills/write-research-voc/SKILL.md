@@ -38,6 +38,12 @@ context_loading:
   always:
     libraries:
       - ../_shared/libraries/r0-intel-method/voc-mining.md
+  targets:
+    subroutines:
+      discovery/gather-quotes:
+        libraries: []
+      finalize/save-research:
+        libraries: []
 routes:
   default:
     - discovery/gather-quotes
