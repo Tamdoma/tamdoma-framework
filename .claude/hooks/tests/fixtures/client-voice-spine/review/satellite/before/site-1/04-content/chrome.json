@@ -1,0 +1,14 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "nav_labels": {
+    "/about": "About"
+  },
+  "menu_label": "Menu",
+  "not_found": {
+    "heading": "Page not found",
+    "body": "That page is not here. The home page lists everything we have written.",
+    "return_link": "Back to the home page"
+  },
+  "footer_line": "Summit Movement Notes, written in Summit, NJ"
+}

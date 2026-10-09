@@ -1,0 +1,56 @@
+{
+  "lane": "website",
+  "pages": {
+    "core-pages/contact.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"core\"\nslug: \"contact\"\nroute: \"/contact/\"\n---\n",
+      "section_ids": [
+        "hero",
+        "contact-methods",
+        "visit-info"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "core-pages/homepage.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"core\"\nslug: \"homepage\"\nroute: \"/\"\n---\n",
+      "section_ids": [
+        "hero",
+        "what-makes-us-different",
+        "services-overview",
+        "testimonials",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": [
+        "<!-- approved: Dana Kessler, intake call, 2026-09-30 -->We accept most commercial plans. Self-pay is $135 per visit.<!-- /approved -->"
+      ]
+    },
+    "location-pages/summit.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"location\"\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "location-details",
+        "areas-served",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "service-pages/sports-injury.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"service\"\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "section_ids": [
+        "hero",
+        "service-intro",
+        "what-to-expect",
+        "faq",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    }
+  }
+}

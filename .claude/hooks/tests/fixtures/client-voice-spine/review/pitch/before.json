@@ -1,0 +1,68 @@
+{
+  "lane": "pitch",
+  "pages": {
+    "pitch-copy.json": {
+      "kind": "pitch",
+      "structure": {
+        "pitch_id": "northgate-hollow-brook",
+        "client_slug": "hollow-brook",
+        "genre": "audit",
+        "markdownFields": [
+          "headline",
+          "body"
+        ],
+        "proper_noun_allowlist": [
+          {
+            "name": "Northgate Studio",
+            "owner": "agency",
+            "source": ".spec/shared/business/business/info.md"
+          },
+          {
+            "name": "Ellis Grant",
+            "owner": "agency",
+            "source": ".spec/shared/business/business/info.md"
+          },
+          {
+            "name": "Montclair, NJ",
+            "owner": "agency",
+            "source": ".spec/shared/business/business/info.md"
+          },
+          {
+            "name": "Hollow Brook Physical Therapy",
+            "owner": "prospect",
+            "source": "source-manifest.json#record-business-info"
+          },
+          {
+            "name": "Hollow Brook",
+            "owner": "prospect",
+            "source": "source-manifest.json#record-business-info"
+          },
+          {
+            "name": "Dana",
+            "owner": "prospect",
+            "source": "source-manifest.json#discovery-notes"
+          }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "clip_kind": "hook-intro"
+          },
+          {
+            "id": "s2",
+            "clip_kind": "talking-points-reveal"
+          },
+          {
+            "id": "s3",
+            "clip_kind": "talking-points-reveal"
+          },
+          {
+            "id": "s4",
+            "clip_kind": "cta-outro"
+          }
+        ]
+      },
+      "empty_prose": []
+    }
+  }
+}

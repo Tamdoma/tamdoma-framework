@@ -1,0 +1,27 @@
+{
+  "$schema": "handoff-v1",
+  "id": "review-pitch-001",
+  "mode": "blueprint",
+  "skill": "write-review-copy",
+  "blueprint": "client-pitch-presentation",
+  "phase": "pitch-copy-review",
+  "route": "pitch",
+  "objective": "Review the finished pitch copy for hollow-brook and fix concrete defects in place.",
+  "inputs": {
+    "writer_brief_path": "/.claude/skills/write-draft-pitch-copy/SKILL.md",
+    "writer_brief_section": "Process",
+    "business_data_path": "/.spec/shared/business/",
+    "previous_phase_handoff_path": "/.temp/client-voice-spine/handoffs/pitch-copy.json",
+    "phase_handoff_path": "/.spec/workspaces/pitch/orchestrator/handoffs/review-pitch-001.json"
+  },
+  "verified_inputs": [
+    "writer_brief_path",
+    "business_data_path",
+    "previous_phase_handoff_path",
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/client-voice-spine/out/",
+    "log_path": "/.spec/workspaces/pitch/logs/writing/write-review-copy/2026-10-09-hollow-brook-pitch-copy-review.md"
+  }
+}

@@ -1,0 +1,53 @@
+diff --git 1/before/landing-page.md 2/after/landing-page.md
+index e921c7700..33c34f8e4 100644
+--- 1/before/landing-page.md
++++ 2/after/landing-page.md
+@@ -20,7 +20,7 @@
+ 
+ You sit down on Sunday night and do the books. You still don't know your real food cost and labor percentages. You find out when the accountant calls in April.
+ 
+-By then, the months those numbers describe are over, so you can still fix them before they happen.
++By then, the months those numbers describe are over, and it is too late to fix them.
+ 
+ ---
+ 
+@@ -48,11 +48,11 @@ The free review is a separate offer. We reconcile one past month of your books a
+ 
+ ### Benefit 2
+ **Headline:** See what it cost
+-**Supporting copy:** Unlock game-changing financial clarity and supercharge your restaurant's profitability journey!
++**Supporting copy:** The list also shows what those mistakes cost you.
+ 
+ ### Benefit 3
+ **Headline:** One month, one page
+-**Supporting copy:** Ledgerline reconciles one past month of your restaurant's books. You get back a list of what was wrong. The review covers one past month and comes back on one page. You see how Ledgerline works on your own numbers.
++**Supporting copy:** The review covers one past month and comes back on one page. You see how Ledgerline works on your own numbers.
+ 
+ ---
+ 
+@@ -62,7 +62,7 @@ The free review is a separate offer. We reconcile one past month of your books a
+ 
+ 1. Fill out the form. It asks for your name, your restaurant, your POS system and your email.
+ 2. Ledgerline reconciles one past month of your restaurant's books. We work with Toast, Square and Clover POS data.
+-3. You get back a one-page list of what was wrong and what it cost, within 48 hours.
++3. You get back a one-page list of what was wrong and what it cost.
+ 
+ ---
+ 
+@@ -70,7 +70,7 @@ The free review is a separate offer. We reconcile one past month of your books a
+ 
+ ### What Ledgerline clients say
+ 
+-Ledgerline has done bookkeeping for restaurants for nine years. These two owners are talking about the monthly service.
++Ledgerline has done bookkeeping for restaurants since 2019. These two owners are talking about the monthly service.
+ 
+ > "First time in six years I knew my prime cost before the month was over."
+ >
+@@ -94,6 +94,7 @@ Four fields. We reconcile one past month of your books and send back what was wr
+ 1. Name
+ 2. Restaurant
+ 3. POS system
++4. Email
+ 
+ ### Pull Quote Beside the Form
+ > "I got my Sundays back."

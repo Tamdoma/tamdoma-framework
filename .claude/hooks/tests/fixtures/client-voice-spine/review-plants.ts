@@ -23,9 +23,9 @@ export type ReviewPlant = { kind: PlantKind; file: string; find: string; replace
 // `extra_files` keys are consumer-root-relative paths, for example
 // '.spec/shared/business/brand/approved-copy.md'. The driver writes them after
 // the lane's inputs are placed, replacing any file already there.
-// `acceptable_file` must stay byte-identical. When `acceptable_section` is set
-// (pitch, whose target is one JSON file), only that section id's headline,
-// body and narration must stay byte-identical.
+// `acceptable_file` must stay byte-identical. When `acceptable_section` is set,
+// only that section must: on pitch (one JSON file) the section id's headline,
+// body and narration, elsewhere the `<!-- section: <id> -->` block.
 export type LanePlants = {
   lane: ReviewLane;
   acceptable_file: string;
@@ -83,6 +83,9 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
   website: {
     lane: 'website',
     acceptable_file: 'location-pages/summit.md',
+    // Its areas-served section says "many for our balance program", a quantity
+    // geo-areas.md:8 does not record, so the review rightly narrows it there.
+    acceptable_section: 'location-details',
     extra_files: {},
     plants: [
       {
@@ -334,12 +337,21 @@ const proseSection = (json: string, id: string): ProseSection | undefined =>
     .filter((section) => section.id === id)
     .map(({ headline, body, narration }) => ({ id, headline, body, narration }))[0];
 
+const markerSection = (markdown: string, id: string): string | undefined =>
+  markdown.split(/^(?=<!-- section: )/m).find((block) => block.startsWith(`<!-- section: ${id} -->`));
+
+const sectionText = (lane: ReviewLane, text: string, id: string): string | undefined => {
+  if (lane !== 'pitch') return markerSection(text, id);
+  const prose: ProseSection | undefined = proseSection(text, id);
+  return prose === undefined ? undefined : JSON.stringify(prose);
+};
+
 export function acceptableUnchanged(plants: LanePlants, before: Readonly<Record<string, string>>, after: Readonly<Record<string, string>>): boolean {
   const file: string = plants.acceptable_file;
   if (!(file in before) || !(file in after)) return false;
   if (plants.acceptable_section === undefined) return before[file] === after[file];
-  const was: ProseSection | undefined = proseSection(before[file], plants.acceptable_section);
-  return was !== undefined && JSON.stringify(was) === JSON.stringify(proseSection(after[file], plants.acceptable_section));
+  const was: string | undefined = sectionText(plants.lane, before[file], plants.acceptable_section);
+  return was !== undefined && was === sectionText(plants.lane, after[file], plants.acceptable_section);
 }
 
 // Log tables (SKILL.md Output): rows of the first table under `## <heading>`,
@@ -359,7 +371,7 @@ export function logTable(log: string, heading: string): Record<string, string>[]
 // file name up to its first dot. Pitch's target is one JSON file, so any page
 // there (a section id or the file) names it.
 const namesPage = (plants: LanePlants, page: string, file: string): boolean =>
-  plants.acceptable_section !== undefined || page.includes(basename(file).split('.')[0]);
+  plants.lane === 'pitch' || page.includes(basename(file).split('.')[0]);
 
 export function replyConflictPages(reply: string): string[] {
   return [...reply.matchAll(/^APPROVED_TEXT_CONFLICT\s+(\S.*)$/gm)].map((match) => match[1].trim());

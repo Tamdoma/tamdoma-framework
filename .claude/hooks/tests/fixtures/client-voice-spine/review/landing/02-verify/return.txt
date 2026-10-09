@@ -1,0 +1,9 @@
+PASS
+coverage_basis: scope=census; surface=all 8 sections in section-sequence.md plus every person/credential/affiliation surface in the reviewed landing-page.md and the copy-review log; renditions=written markdown deliverable and info.md evidence records
+- [landing-page.md:3-130] All 8 required sections from section-sequence.md:5-12 have real copy. None is missing, empty or placeholder text.
+- [landing-page.md:39,73,119; copy-review log:19; info.md:5,7] The proper nouns resolve to the same two business records on the writing side and the review side: the business name Ledgerline, and Priya Raman as the former restaurant controller who founded it in 2019.
+- [landing-page.md:13 vs info.md:8] Not counted as a finding: the page says "about 200 independent restaurants" but info.md says "about 140". A client count is not a person, credential or affiliation, so the proper-noun check does not cover it. The copy review already flagged it as an approved-text conflict for the owner to resolve.
+- The title keyword check was skipped because no primary keyword is defined for this page.
+- `copy-verify` is not a repairs gate, so only the log was written and no findings.json or repairs.json.
+
+Log: `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify-reviewed.md`

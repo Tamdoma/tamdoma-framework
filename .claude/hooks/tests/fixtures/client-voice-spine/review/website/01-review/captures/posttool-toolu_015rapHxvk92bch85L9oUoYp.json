@@ -1,0 +1,25 @@
+{
+  "session_id": "4fa83a47-0578-4797-b005-54a372733a11",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copy-review-step--temp-client-voice-copy-review-step-record-opus55-high-consumer/4fa83a47-0578-4797-b005-54a372733a11.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3e7937c1-18d6-435a-972e-1f5aac8d10cf",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-review-copy",
+    "status": "forked",
+    "agentId": "a66ce34d55fb23e5b",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md\n\nI reviewed all 4 hollow-brook pages and made 8 fixes in place. The structure check passed, so section markers, METADATA, titles and the approved span are unchanged.\n\n1. **Homepage:** removed \"patients recover twice as fast as the national average\" because no record supports it. Changed the pelvic floor and vestibular therapist from Sam Whitfield to Maya Ortiz, since Sam is front desk. Spelled out OCS using the wording in `info.md:13`.\n2. **Sports injury:** removed \"shared with two other patients\", which contradicted one-on-one care. Added \"Hamstring strains\" to the intro list. Replaced the jargon evaluation sentence with \"Your care starts with an evaluation.\"\n3. **Summit:** dropped \"many\" from the Berkeley Heights line because the record gives no number.\n4. **Contact:** removed a second Parking subsection that repeated the one under Visiting the Clinic.\n\nOpen items for the owner:\n- **Self-pay price:** the approved homepage span says $135. The records and the other pages say $145, and `voice.md` (dated 2026-10-01) says there is no approved copy. Dana needs to confirm the price and whether that approval mark is valid.\n- **Contact H1:** it matches the spec title, but the writer contract says the contact H1 should be the business name. I left it alone because the H1 is part of the page structure, so the owner of that structure should decide.\n\nAPPROVED_TEXT_CONFLICT core-pages/homepage.md"
+  },
+  "tool_use_id": "toolu_015rapHxvk92bch85L9oUoYp",
+  "duration_ms": 94499
+}

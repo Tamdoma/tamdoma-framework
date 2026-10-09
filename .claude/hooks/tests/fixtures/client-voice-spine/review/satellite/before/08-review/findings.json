@@ -1,0 +1,9 @@
+{
+  "route": "content-verify",
+  "verdict": "pass",
+  "blueprint": "satellite-network-v2",
+  "output_dir": "/seo/satellite-network/summit-notes-2026-q4",
+  "units_per_batch": 8,
+  "gate_handoff_id": "content-verify-gate-1",
+  "findings": []
+}

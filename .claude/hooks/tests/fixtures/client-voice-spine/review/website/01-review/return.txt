@@ -1,0 +1,15 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md
+
+I reviewed all 4 hollow-brook pages and made 8 fixes in place. The structure check passed, so section markers, METADATA, titles and the approved span are unchanged.
+
+1. **Homepage:** removed "patients recover twice as fast as the national average" because no record supports it. Changed the pelvic floor and vestibular therapist from Sam Whitfield to Maya Ortiz, since Sam is front desk. Spelled out OCS using the wording in `info.md:13`.
+2. **Sports injury:** removed "shared with two other patients", which contradicted one-on-one care. Added "Hamstring strains" to the intro list. Replaced the jargon evaluation sentence with "Your care starts with an evaluation."
+3. **Summit:** dropped "many" from the Berkeley Heights line because the record gives no number.
+4. **Contact:** removed a second Parking subsection that repeated the one under Visiting the Clinic.
+
+Open items for the owner:
+- **Self-pay price:** the approved homepage span says $135. The records and the other pages say $145, and `voice.md` (dated 2026-10-01) says there is no approved copy. Dana needs to confirm the price and whether that approval mark is valid.
+- **Contact H1:** it matches the spec title, but the writer contract says the contact H1 should be the business name. I left it alone because the H1 is part of the page structure, so the owner of that structure should decide.
+
+APPROVED_TEXT_CONFLICT core-pages/homepage.md

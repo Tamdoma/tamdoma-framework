@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "review-landing-verify-001",
+  "mode": "blueprint",
+  "skill": "test-verify",
+  "blueprint": "advertising-landing-page",
+  "phase": "copy-verify",
+  "scope": "writing",
+  "route": "writing",
+  "objective": "Verify the reviewed landing copy covers every required section and keeps proper nouns to the business records.",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json",
+    "previous_phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json",
+    "proper_noun_evidence_path": "/.spec/shared/business/business/info.md",
+    "business_data_path": "/.spec/shared/business/"
+  },
+  "verified_inputs": [
+    "phase_handoff_path",
+    "previous_phase_handoff_path",
+    "proper_noun_evidence_path",
+    "business_data_path"
+  ],
+  "outputs": {
+    "log_path": "/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify-reviewed.md"
+  }
+}
