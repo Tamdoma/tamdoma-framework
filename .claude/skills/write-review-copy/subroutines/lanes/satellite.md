@@ -8,6 +8,7 @@ Map write-satellite-content output into the review, then rebind the page hashes 
 
 - Target: `network_root` from the previous phase handoff. Each site's copy is under `<site>/04-content/`.
 - Rule: `writer_brief_path` is `.claude/skills/write-satellite-content/kit/quickref.md`, section `## Writing brief`.
+- Page job: `.claude/skills/write-satellite-content/subroutines/targeted/page-kind-<page_kind>.md`, with `page_kind` from the page brief. A `required_sections` entry the body lacks is a brief miss: restore it as its own section.
 - Voice: each page brief's `editorial_identity` in `<site>/04-content/briefs/<slug>.json`. It is the publication's voice, never the client's.
 - Facts: the brief and dossier facts bound through the evidence draft's `claim_bindings` in `<site>/04-content/evidence/<slug>.json`.
 
