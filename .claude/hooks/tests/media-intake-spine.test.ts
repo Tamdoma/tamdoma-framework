@@ -361,7 +361,10 @@ describe('media intake spine', () => {
       const { gaps, exitCode } = runSlotCheck(compositions, poolMap);
       expect(exitCode).toBe(1);
       const key = (g: RecordedGap) => g.page + '|' + g.section + '|' + g.slot + '|' + g.code;
+      // F5: a manifest pick never satisfies an unfilled slot, so the about
+      // hero still gaps suggestion_only even though assign picked it.
       expect(gaps.map(key)).toEqual([
+        'about|hero|image|suggestion_only',
         'home|feature|image|suggestion_only',
         'home|gallery|image|empty_plural',
         'plumbing|hero|image|missing',

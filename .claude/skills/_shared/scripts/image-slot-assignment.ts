@@ -387,8 +387,10 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
             if (doc.templateType !== null || manifestEntry.assigned.pool_revision !== 'reviewed') {
               fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
             }
-            continue;
           }
+          // A manifest entry proposes an assignment; it never satisfies the
+          // composition fill. Only a media_path on the slot itself does.
+          if (decl.fill !== null && manifestEntry !== undefined) continue;
           if (decl.fill !== null && doc.templateType === null) continue;
           const code: SlotGapCode =
             poolEligible === 0 ? 'empty_pool'
