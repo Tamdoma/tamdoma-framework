@@ -203,6 +203,17 @@ function baseTree(root: string, ref: string): TreeAccess {
   };
 }
 
+// A base script whose every `bun <file>` target is gone from the worktree was
+// retired together with its files, not dropped from the verify closure.
+function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
+  const targets: string[] = body
+    .split('&&')
+    .map((segment) => segment.trim().split(/\s+/))
+    .filter((tokens) => tokens[0] === 'bun' && tokens.length > 1 && tokens[1].includes('/'))
+    .map((tokens) => normalizeTestArg(tokens[1]));
+  return targets.length > 0 && targets.every((target) => !tree.isFile(target));
+}
+
 function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
   const coverage = new Map<string, string[]>();
   for (const name of effectiveSteps(manifest, coreRoot)) {
@@ -257,7 +268,7 @@ test('framework:verify closure preserves fast baseline, base core files and base
   for (const name of effectiveSteps(base, 'framework:verify:core')) {
     if (fileCoveredScripts.has(name)) continue;
     if (!(name in current.scripts)) {
-      missingNames.push(name);
+      if (!runsOnlyDeletedFiles(script(base, name), tree)) missingNames.push(name);
     } else if (isCompositionAlias(script(current, name))) {
       missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step)));
     } else if (!reached.has(name)) {
@@ -314,6 +325,18 @@ test('expansion finds bun test after && and reports files a dropped script orpha
   expect([...baseFiles]).toEqual(['t/keep.test.ts']);
   const currentFiles = new Set(coreCoverage(currentManifest, 'core', tree).keys());
   expect(findOrphaned(baseFiles, currentFiles)).toEqual(['t/keep.test.ts']);
+});
+
+test('a dropped base script is excused only when every file it runs is deleted', () => {
+  const tree: TreeAccess = {
+    isFile: (entry) => entry === 't/kept-runner.ts',
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  expect(runsOnlyDeletedFiles('bun ./t/deleted-runner.ts', tree)).toBe(true);
+  expect(runsOnlyDeletedFiles('bun ./t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('bun ./t/deleted-runner.ts && bun ./t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('bun run other-script', tree)).toBe(false);
 });
 
 test('sequential no-exit-on-error run names every failing step and exits non-zero', () => {
