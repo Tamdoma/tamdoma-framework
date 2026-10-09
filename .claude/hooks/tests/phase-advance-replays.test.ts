@@ -29,6 +29,7 @@ const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-
 const INDEX_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/index.ts');
 const RECONCILE = path.join(SOURCE_ROOT, '.claude/hooks/scripts/effort-evidence-reconcile.ts');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
+const ACCEPT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/record-residue-acceptance.ts');
 const ENTER_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/enter-blueprint.ts');
 
 const SESSION = 'session-adv';
@@ -1491,7 +1492,7 @@ test('gate: verification gate failure blocks progression and the recovery dispat
   forkedReceipt(a1, 'test-pa-gated', h1.abs, tu1);
   expect(stopAgent(a1).status).toBe(0);
   expect(readState().currentPhaseIndex).toBe(0);
-  expect(hookState().pending_verification_gate).toBeDefined();
+  expect(Object.keys(hookState().pending_verification_gates ?? {}).length).toBe(1);
 
   // Recovery dispatch: same phase and skill, log now carries the token.
   const h2 = phaseHandoff('test-pa-gated', 'g1', 'test-adv-gated');
@@ -2225,4 +2226,195 @@ test('offer-walk: re-entry clears extension selection while offers re-resolve un
       description: 'Fixture proof that an extension inserts a phase boundary and contributes to a target phase under framework:verify.'
     }]
   }]);
+});
+
+// ============================================================================
+// Residue acceptance lifecycle (B-F1): real completion -> real CLI -> real close
+// ============================================================================
+
+function gatedSkill(name: string): void {
+  const dir = path.join(TEMP_ROOT, '.claude', 'skills', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), [
+    '---',
+    'name: ' + name,
+    'description: replay fixture skill with evidence gate',
+    'model: claude-opus-5-5',
+    'effort: medium',
+    'argument-kind: handoff',
+    'output-type: log',
+    '---',
+    '# ' + name,
+    ''
+  ].join('\n'));
+  fs.writeFileSync(path.join(dir, 'verification-gates.json'), JSON.stringify({
+    gates: [{ id: 'must-say-ok', type: 'evidence', blocking: true, evidence: { mustContain: ['VERIFIED-OK'] } }]
+  }));
+}
+
+function acceptAll(answers: Record<string, string>): any {
+  const problems = Object.values(hookState().triage_problems ?? {}) as Array<{ problem_id: string }>;
+  const dir = path.join(TEMP_ROOT, '.temp', 'accept');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(problems, null, 2));
+  const lines = Object.entries(answers).map(([id, answer]) => {
+    const match = problems.find((problem) => problem.problem_id === id || problem.problem_id.startsWith(id));
+    if (!match) throw new Error('no triage problem for ' + id);
+    return match.problem_id + ': ' + answer;
+  });
+  fs.writeFileSync(path.join(dir, 'answers.txt'), lines.join('\n') + '\n');
+  const run = runScript(ACCEPT_CLI, ['--report', path.join(dir, 'report.json'), '--answers', path.join(dir, 'answers.txt'), '--operator', 'replay-op']);
+  if (run.status !== 0) throw new Error('accept CLI failed: ' + run.stderr + run.stdout);
+  return JSON.parse(run.stdout);
+}
+
+test('accept: failed manifest record closes after CLI acceptance without superseding dispatch', () => {
+  resetAll();
+  gatedSkill('test-pa-acc-manifest');
+  writeBlueprint('test-adv-acc-manifest.md', [
+    'blueprint: test-adv-acc-manifest',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: units',
+    '    skill: test-pa-acc-manifest',
+    '    parallelizable: true',
+    '  - name: review',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  blueprintState('test-adv-acc-manifest', 'units', 0);
+
+  const m = writeManifest('m-acc.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const h = phaseHandoff('test-pa-acc-manifest', 'units', 'test-adv-acc-manifest', { manifestPath: manifestRef, units: ['u1'] });
+  writeHandoff(h.abs, h.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit('test-pa-acc-manifest', h.abs, tu);
+  writeLogFor(h.handoff);
+  forkedReceipt(agent, 'test-pa-acc-manifest', h.abs, tu);
+  expect(stopAgent(agent).status).toBe(0);
+
+  const blocked = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(blocked.status).toBe(1);
+  expect(blocked.stderr).toContain('pending_verification_gate');
+
+  setHookField((state: any) => { delete state.pending_verification_gates; });
+  const failed = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('not superseded');
+
+  const problems = Object.values(hookState().triage_problems ?? {}) as Array<{ problem_id: string; kind: string }>;
+  expect(problems.length).toBe(1);
+  expect(problems[0].kind).toBe('checker');
+  const summary = acceptAll({ [problems[0].problem_id]: 'good enough' });
+  expect(summary.recorded).toEqual([problems[0].problem_id]);
+  const close = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('units -> review');
+  expect(readState().phase).toBe('review');
+});
+
+test('accept: failed plain phase closes after CLI acceptance', () => {
+  resetAll();
+  gatedSkill('test-pa-acc-plain');
+  writeBlueprint('test-adv-acc-plain.md', [
+    'blueprint: test-adv-acc-plain',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: solo',
+    '    skill: test-pa-acc-plain',
+    '  - name: next',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  blueprintState('test-adv-acc-plain', 'solo', 0);
+
+  const h = phaseHandoff('test-pa-acc-plain', 'solo', 'test-adv-acc-plain');
+  writeHandoff(h.abs, h.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit('test-pa-acc-plain', h.abs, tu);
+  writeLogFor(h.handoff);
+  forkedReceipt(agent, 'test-pa-acc-plain', h.abs, tu);
+  expect(stopAgent(agent).status).toBe(0);
+  expect(readState().phase).toBe('solo');
+
+  const blocked = advance(['--from', 'solo']);
+  expect(blocked.status).toBe(1);
+  expect(blocked.stderr).toContain('pending_verification_gate');
+
+  setHookField((state: any) => { delete state.pending_verification_gates; });
+  const failed = advance(['--from', 'solo']);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('neither superseded nor accepted');
+
+  const problems = Object.values(hookState().triage_problems ?? {}) as Array<{ problem_id: string }>;
+  expect(problems.length).toBe(1);
+  acceptAll({ [problems[0].problem_id]: 'good enough' });
+
+  const close = advance(['--from', 'solo']);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('solo -> next');
+  expect(readState().phase).toBe('next');
+});
+
+test('accept: failed gate record closes after CLI acceptance with bound repairs', () => {
+  resetAll();
+  gatedSkill('test-pa-acc-gate');
+  writeBlueprint('test-adv-acc-gate.md', [
+    'blueprint: test-adv-acc-gate',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: units',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '  - name: review',
+    '    skill: test-pa-acc-gate',
+    '    repairs_with: test-pa-worker',
+    '  - name: done',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  blueprintState('test-adv-acc-gate', 'units', 0);
+  const unitsManifest = writeManifest('m-acc-gate.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  completeDispatch('test-pa-worker', 'units', 'test-adv-acc-gate', { manifestPath: specRef(unitsManifest), units: ['u1'] });
+  expect(advance(['--from', 'units', '--manifest', specRef(unitsManifest)]).status).toBe(0);
+  expect(readState().phase).toBe('review');
+
+  const g = phaseHandoff('test-pa-acc-gate', 'review', 'test-adv-acc-gate', { reportDir: '/.spec/testing/gates/acc-g' });
+  writeHandoff(g.abs, g.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit('test-pa-acc-gate', g.abs, tu);
+  writeLogFor(g.handoff);
+  forkedReceipt(agent, 'test-pa-acc-gate', g.abs, tu);
+  expect(stopAgent(agent).status).toBe(0);
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/acc-g'), g.handoff.id, [], 'test-adv-acc-gate');
+
+  const blocked = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);
+  expect(blocked.status).toBe(1);
+  expect(blocked.stderr).toContain('pending_verification_gate');
+
+  setHookField((state: any) => { delete state.pending_verification_gates; });
+  const failed = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('failure_evidence');
+
+  const problems = Object.values(hookState().triage_problems ?? {}) as Array<{ problem_id: string }>;
+  expect(problems.length).toBe(1);
+  acceptAll({ [problems[0].problem_id]: 'good enough' });
+
+  const close = advance(['--from', 'review', '--gate-handoff', specRef(g.abs)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('review -> done');
 });

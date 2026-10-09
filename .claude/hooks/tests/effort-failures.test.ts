@@ -300,7 +300,7 @@ describe('verification-gate-failure effort failures', () => {
 
     const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
     expect(result.blocks.length).toBe(1);
-    expect(result.blocks[0].message).toContain('Verification gate "g1" failed');
+    expect(result.blocks[0].message).toContain('Verification gate "g1" finding default failed');
   });
 
   test('ordinary gate re-run is still blocked by an outstanding effort failure', () => {

@@ -255,8 +255,8 @@ function migrateRetiredSignals(state: HookStateData, retiredPaths: Set<string>, 
     });
     delete state.pending_halt;
   }
-  const gate = state.pending_verification_gate;
-  if (gate && signalOriginRetired(gate.origin, retiredPaths)) {
+  for (const [key, gate] of Object.entries(state.pending_verification_gates ?? {})) {
+    if (!signalOriginRetired(gate.origin, retiredPaths)) continue;
     appendRetiredSignal(state, {
       kind: 'verification',
       skill: gate.skill,
@@ -264,7 +264,25 @@ function migrateRetiredSignals(state: HookStateData, retiredPaths: Set<string>, 
       origin: gate.origin ?? null,
       retired_at: retiredAt
     });
-    delete state.pending_verification_gate;
+    delete state.pending_verification_gates![key];
+    // The retired finding's checker problems retire with it: excluded work
+    // is discarded, so its complaints must not block triage readers, and
+    // no acceptance or pass is recorded for them.
+    for (const [problemId, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (problem.kind === 'checker' && problem.location === `checker:${gate.gateId}:${gate.finding_id}`) {
+        delete state.triage_problems![problemId];
+        if (state.residue_acceptances) delete state.residue_acceptances[problemId];
+      }
+    }
+  }
+  if (state.pending_verification_gates && Object.keys(state.pending_verification_gates).length === 0) {
+    delete state.pending_verification_gates;
+  }
+  if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+    delete state.triage_problems;
+  }
+  if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+    delete state.residue_acceptances;
   }
   for (const [key, failure] of Object.entries(state.effort_failures ?? {})) {
     if (signalOriginRetired(failure.origin, retiredPaths)) {

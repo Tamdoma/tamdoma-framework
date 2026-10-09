@@ -26,6 +26,7 @@ export {
   normalizePath,
   repoRelativePath,
   repoRoot,
+  resolveDeclaredArtifact,
   resolveInClaude,
   resolveInRepo,
   resolveRepoPathField,

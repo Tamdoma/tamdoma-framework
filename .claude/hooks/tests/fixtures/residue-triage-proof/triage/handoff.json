@@ -1,0 +1,20 @@
+{
+  "$schema": "handoff-v1",
+  "id": "residue-triage-r1",
+  "mode": "direct",
+  "skill": "test-triage-reporter",
+  "objective": "Write the plain-words triage report for the fixture step problems.",
+  "inputs": {
+    "instructions_path": ".claude/workflow/orchestrator/residue-triage.md",
+    "problems_path": ".temp/residue-triage-proof/problems.json"
+  },
+  "verified_inputs": [
+    "instructions_path",
+    "problems_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/residue-triage-proof/out/",
+    "log_path": ".temp/residue-triage-proof/out/2026-10-08-triage-log.md",
+    "report_path": ".temp/residue-triage-proof/out/triage-report.md"
+  }
+}

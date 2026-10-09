@@ -1,0 +1,17 @@
+{
+  "session_id": "12edbb2b-1511-4a06-8350-5c0e66f536e5",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-missing-prospect-noun-sonnet55-high-consumer/12edbb2b-1511-4a06-8350-5c0e66f536e5.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/missing-prospect-noun-sonnet55-high/consumer",
+  "prompt_id": "674a8b6f-3c4a-488b-80a9-410380def115",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-pitch-copy",
+    "args": ".temp/client-voice-spine/handoffs/pitch-copy.json"
+  },
+  "tool_use_id": "toolu_01XGMXLTi78c16YtDj7WDvFP"
+}

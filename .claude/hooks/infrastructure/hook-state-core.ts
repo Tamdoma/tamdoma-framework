@@ -8,6 +8,7 @@
  * facade.
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { specPath, normalizePath } from './paths';
@@ -100,6 +101,177 @@ export interface RetiredSignal {
 export function appendRetiredSignal(state: HookStateData, signal: RetiredSignal): void {
   state.retired_signals = state.retired_signals || [];
   state.retired_signals.push(signal);
+}
+
+export interface FindingGate {
+  origin?: SignalOrigin | null;
+  skill: string;
+  gateId: string;
+  finding_id: string;
+  script: string;
+  phase: string;
+  output: string;
+  set_at: number;
+}
+
+export const DEFAULT_FINDING_ID = 'default';
+
+export function verificationGateKey(gateId: string, findingId: string): string {
+  return `${gateId}::${findingId}`;
+}
+
+export interface GateRun {
+  skill: string;
+  gateId: string;
+  phase: string;
+  at: number;
+  artifacts: Record<string, string>;
+  build?: TriageBuildBinding;
+}
+
+export function gateRunKey(skill: string, gateId: string, phase: string): string {
+  return `${skill.toLowerCase()}::${gateId}::${phase}`;
+}
+
+export type HardBreakBoundary = 'contract-input' | 'context-delivery' | 'execution' | 'effort';
+
+export interface HardBreakFact {
+  boundary: HardBreakBoundary;
+  category: string;
+  detail: string;
+  phase: string;
+  dispatch: string | null;
+  recorded_at: number;
+}
+
+export type TriageProblemKind = 'leftover' | 'checker' | 'unknown' | 'hard-break';
+export type TriageRecommendation = 'fix' | 'harmless';
+export type TriageAnswer = 'good enough' | 'fix';
+
+export interface TriageBuildBinding {
+  project_path: string;
+  root: string;
+  tree_sha: string;
+  build_id: string;
+  built_at: string;
+}
+
+export interface TriageEvaluatorScope {
+  manifest_path: string;
+  request_id: string;
+  unit_ids: string[];
+  unit_revisions?: Record<string, { attempt_id: string; input_revision: string }>;
+}
+
+export interface TriageBindings {
+  artifacts: Record<string, string>;
+  manifest?: { path: string; sha: string };
+  attempt?: { path: string | null; id: string; inputs_sha: string };
+  evaluator?: TriageEvaluatorScope;
+  build?: TriageBuildBinding;
+}
+
+export interface TriageProblem {
+  problem_id: string;
+  kind: TriageProblemKind;
+  location: string;
+  obligation: string;
+  phase: string;
+  skill?: string;
+  dispatch?: string | null;
+  bindings?: TriageBindings;
+  effect: string;
+  recommendation: TriageRecommendation;
+  evidence: string;
+  uncertainty: string;
+  evidence_revision: string;
+  scope: { obligations: string[]; artifact_revision: string };
+  acceptable: boolean;
+  answer?: TriageAnswer;
+  answered_by?: string;
+  date?: string;
+}
+
+export interface ResidueAcceptance {
+  bindings_sha?: string;
+  problem_id: string;
+  operator_words: string;
+  recommendation: TriageRecommendation;
+  evidence_revision: string;
+  operator: string;
+  date: string;
+  phase: string;
+  entered_at: number | null;
+}
+
+export function hardBreakKey(boundary: HardBreakBoundary, phase: string, dispatch: string | null, detail: string): string {
+  return crypto.createHash('sha256').update([boundary, phase, dispatch ?? '', detail].join('|')).digest('hex').slice(0, 16);
+}
+
+export function triageProblemId(kind: TriageProblemKind, location: string, obligation: string, evidenceRevision: string): string {
+  return crypto.createHash('sha256').update([kind, location, obligation, evidenceRevision].join('|')).digest('hex').slice(0, 16);
+}
+
+/** Reproduce a checker finding's problem id without reading triage state. */
+export function checkerProblemId(gateId: string, findingId: string, phase: string): string {
+  return triageProblemId('checker', `checker:${gateId}:${findingId}`, phase, findingId);
+}
+
+export function applyTriageProblems(state: HookStateData, problems: TriageProblem[]): void {
+  state.triage_problems = state.triage_problems || {};
+  for (const problem of problems) {
+    const existing: TriageProblem | undefined = state.triage_problems[problem.problem_id];
+    state.triage_problems[problem.problem_id] = existing === undefined
+      ? problem
+      : { ...problem, answer: existing.answer, answered_by: existing.answered_by, date: existing.date };
+  }
+}
+
+/** Reproduce an effort failure's problem id without reading triage state. */
+export function effortProblemId(dispatchId: string, failure: { skill: string; phase: string; record_id: string }): string {
+  const key = hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase}`);
+  return triageProblemId('hard-break', `hard-break:effort:${failure.phase}`, 'effort-veto', key);
+}
+
+export function haltProblemId(skill: string): string {
+  return `halt:${skill}`;
+}
+
+export function hardBreakProblem(
+  boundary: HardBreakBoundary,
+  fact: { category: string; detail: string; phase: string; dispatch: string | null },
+  factKey: string
+): TriageProblem {
+  const location = `hard-break:${boundary}:${fact.phase}`;
+  return {
+    problem_id: triageProblemId('hard-break', location, fact.category, factKey),
+    kind: 'hard-break',
+    location,
+    dispatch: fact.dispatch,
+    obligation: fact.category,
+    phase: fact.phase,
+    effect: `${fact.category} blocks the step; it must be resolved and is never acceptable`,
+    recommendation: 'fix',
+    evidence: fact.detail,
+    uncertainty: 'none: hard break',
+    evidence_revision: factKey,
+    scope: { obligations: [fact.category], artifact_revision: factKey },
+    acceptable: false
+  };
+}
+
+/** Idempotent fact write for use inside an existing state mutation. */
+export function writeHardBreakFact(
+  state: HookStateData,
+  boundary: HardBreakBoundary,
+  fact: { category: string; detail: string; phase: string; dispatch: string | null }
+): string {
+  state.hard_breaks = state.hard_breaks || {};
+  const key = hardBreakKey(boundary, fact.phase, fact.dispatch, fact.detail);
+  if (!state.hard_breaks[key]) {
+    state.hard_breaks[key] = { boundary, ...fact, recorded_at: Date.now() };
+  }
+  return key;
 }
 
 export interface CohortTracker {
@@ -225,6 +397,11 @@ export interface HookStateData {
   deferred_progressions?: Record<string, DeferredProgression>;
   step_commits?: string[];
   pending_verification_gate?: PendingVerificationGateState;
+  pending_verification_gates?: Record<string, FindingGate>;
+  gate_runs?: Record<string, GateRun>;
+  triage_problems?: Record<string, TriageProblem>;
+  residue_acceptances?: Record<string, ResidueAcceptance>;
+  hard_breaks?: Record<string, HardBreakFact>;
   read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
@@ -274,6 +451,15 @@ function normalizeHookState(state: HookStateData): HookStateData {
     const key = normalizePath(state.pending_log_read.path);
     state.pending_log_reads = { [key]: state.pending_log_read };
     delete state.pending_log_read;
+  }
+  if (state.pending_verification_gate) {
+    const legacy = state.pending_verification_gate;
+    if (!state.pending_verification_gates) {
+      state.pending_verification_gates = {
+        [verificationGateKey(legacy.gateId, DEFAULT_FINDING_ID)]: { ...legacy, finding_id: DEFAULT_FINDING_ID }
+      };
+    }
+    delete state.pending_verification_gate;
   }
   delete state.last_routing_decision;
   delete state.routing_decision_events;

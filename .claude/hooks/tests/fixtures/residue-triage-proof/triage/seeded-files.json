@@ -1,0 +1,65 @@
+{
+  "snapshot_of": "post-run consumer tree (fixture problems, seed artifacts, report and log)",
+  "files": [
+    {
+      "path": ".spec/orchestrator/state.md",
+      "sha256": "fff87633a40145335022c06e358c2dd6d916df239bfc7390732c85db0fb5a582",
+      "bytes": 214
+    },
+    {
+      "path": ".temp/residue-triage-proof/cta-block.md",
+      "sha256": "fa4618e2d985275f1e67fa3bf0db02633373af28e5136a4f169456a9d1bb9522",
+      "bytes": 28
+    },
+    {
+      "path": ".temp/residue-triage-proof/evidence/triage/agent-abf3d2dbc599f8eae.jsonl",
+      "sha256": "0e39bc555f3e4fa860914c46caa5827d158200eede83aef3e8be31f2cdac4530",
+      "bytes": 182813
+    },
+    {
+      "path": ".temp/residue-triage-proof/evidence/triage/handoff.json",
+      "sha256": "705be05daa9ee553247a9b9aac4a50d1ed213da9fbbd291dab15ec072af739b6",
+      "bytes": 653
+    },
+    {
+      "path": ".temp/residue-triage-proof/evidence/triage/log.md",
+      "sha256": "3f727b7a198bb77fe6332edf799c7c77a65d07e17d481781e390e4e1282c5daf",
+      "bytes": 490
+    },
+    {
+      "path": ".temp/residue-triage-proof/evidence/triage/problems.json",
+      "sha256": "fcbd17bab02f86ab50b258885d79657c53d9243aa72b2d51875097c3059f2989",
+      "bytes": 998
+    },
+    {
+      "path": ".temp/residue-triage-proof/evidence/triage/report.md",
+      "sha256": "6021f184d4826a8b1b8178ab3e7e9c08f369d5f9f08fc67542d4411a7e905686",
+      "bytes": 846
+    },
+    {
+      "path": ".temp/residue-triage-proof/handoffs/triage.json",
+      "sha256": "705be05daa9ee553247a9b9aac4a50d1ed213da9fbbd291dab15ec072af739b6",
+      "bytes": 653
+    },
+    {
+      "path": ".temp/residue-triage-proof/out/2026-10-08-triage-log.md",
+      "sha256": "3f727b7a198bb77fe6332edf799c7c77a65d07e17d481781e390e4e1282c5daf",
+      "bytes": 490
+    },
+    {
+      "path": ".temp/residue-triage-proof/out/triage-report.md",
+      "sha256": "6021f184d4826a8b1b8178ab3e7e9c08f369d5f9f08fc67542d4411a7e905686",
+      "bytes": 846
+    },
+    {
+      "path": ".temp/residue-triage-proof/problems.json",
+      "sha256": "fcbd17bab02f86ab50b258885d79657c53d9243aa72b2d51875097c3059f2989",
+      "bytes": 998
+    },
+    {
+      "path": ".temp/residue-triage-proof/seed-page.md",
+      "sha256": "a750da6454d3ead778e0a9ad4b46d079018fa1addd196cce81ec21ec8db56629",
+      "bytes": 42
+    }
+  ]
+}

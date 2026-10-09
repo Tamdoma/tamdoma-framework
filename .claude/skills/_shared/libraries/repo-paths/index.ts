@@ -91,6 +91,20 @@ export function resolveInRepo(...segments: string[]): string {
   return path.join(repoRoot(), ...segments);
 }
 
+/**
+ * Resolve a unit-outcomes declared artifact path: an existing absolute path
+ * stays absolute, '/.spec/...' resolves through the spec-root override,
+ * and everything else is repo-rooted. Mirrors the batch-lane convention
+ * unit-outcomes resolves with.
+ */
+export function resolveDeclaredArtifact(declared: string): string {
+  const normalized = normalizePath(declared).replace(/^\/+/, '');
+  if (normalized === '') return '';
+  if (path.resolve(declared) === declared && fs.existsSync(declared)) return declared;
+  if (normalized.split('/')[0] === '.spec') return resolveRepoPathField(normalized);
+  return path.join(repoRoot(), normalized);
+}
+
 function specBaseDir(): string {
   const testRoot = process.env[TEST_SPEC_ROOT_ENV];
   return testRoot ? path.resolve(testRoot) : resolveInRepo('.spec');

@@ -30,7 +30,9 @@ import type {
   SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
-import { normalizeRepoRelative, repoRoot, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { createHash } from 'node:crypto';
+import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { readRetiredPathSet } from '../../skills/_shared/scripts/active-set';
 import {
@@ -45,6 +47,8 @@ import type {
 } from '../../hooks/infrastructure/phase-actor';
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
+import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
+import { checkerProblemId, effortProblemId, haltProblemId, residueDisposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
@@ -184,6 +188,23 @@ function resolveManifestOutdir(manifest: Record<string, unknown>, manifestDir: s
   return path.join(manifestDir, outputDir);
 }
 
+// A failed record is excused when every triage problem attributed to it is
+// accepted-current: problems recorded with its dispatch key, or dispatch-less
+// problems against its log. Failures with no problem stay on the normal
+// supersede path; the manifest file-presence rule below never consults
+// acceptance.
+function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
+  const attributed = Object.values(state.triage_problems ?? {}).filter((problem) =>
+    (problem.dispatch !== undefined && problem.dispatch !== null && problem.dispatch === key)
+    || ((problem.dispatch === undefined || problem.dispatch === null)
+      && normalizeRepoRelative(problem.location) === normalizeRepoRelative(record.log_path)));
+  if (attributed.length === 0) return false;
+  return attributed.every((problem) => {
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    return disposition.status === 'accepted' && disposition.current;
+  });
+}
+
 // The batch-lane.ts sync file-presence rule: a unit is complete only when it
 // carries a path and that file exists under the manifest output dir.
 function manifestMissingUnits(manifestArg: string): { missing: string[] } | { error: string } {
@@ -234,7 +255,8 @@ function checkManifestRule(
   manifestArg: string,
   from: string,
   records: PhaseRecord[],
-  enteredAt: number
+  enteredAt: number,
+  state: HookStateData
 ): string | null {
   const manifestAbs = resolveRepoPathField(manifestArg);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
@@ -265,6 +287,7 @@ function checkManifestRule(
     return `unfinished dispatch records for phase ${from}: ${unfinished.map((entry) => entry.key).join(', ')}`;
   }
   for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+    if (recordExcusedByAcceptance(state, failed.record, failed.key, { phaseEnteredAt: enteredAt })) continue;
     const supersedingUnits = new Set(
       records
         .filter(
@@ -292,7 +315,8 @@ function checkGateRule(
   gateArg: string,
   from: string,
   records: PhaseRecord[],
-  enteredAt: number
+  enteredAt: number,
+  state: HookStateData
 ): string | null {
   const gateAbs = resolveRepoPathField(gateArg);
   const latest = records.reduce<PhaseRecord | null>(
@@ -311,7 +335,8 @@ function checkGateRule(
   if (latest.record.completed_at === undefined) {
     return `gate record ${latest.record.handoff_path} is unfinished`;
   }
-  if (latest.record.failure_evidence !== undefined) {
+  if (latest.record.failure_evidence !== undefined
+    && !recordExcusedByAcceptance(state, latest.record, latest.key, { phaseEnteredAt: enteredAt })) {
     return `gate record ${latest.record.handoff_path} carries failure_evidence`;
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
@@ -345,22 +370,125 @@ function checkGateRule(
   return null;
 }
 
+// Failed windows whose units a later completed failure-free record covers,
+// mirroring checkManifestRule's supersede loop. Their breaks and leftovers
+// are history, not blockers.
+function supersededWindows(records: PhaseRecord[]): Set<string> {
+  const out = new Set<string>();
+  for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+    const units = handoffUnitIds(failed.handoff);
+    if (units.length === 0) continue;
+    const covered = new Set(
+      records
+        .filter((entry) =>
+          entry.record.opened_at > failed.record.opened_at
+          && entry.record.completed_at !== undefined
+          && entry.record.failure_evidence === undefined)
+        .flatMap((entry) => handoffUnitIds(entry.handoff))
+    );
+    if (units.every((unit) => covered.has(unit))) out.add(failed.key);
+  }
+  return out;
+}
+
+// A hard-break problem is stale (superseded) once its originating dispatch no
+// longer carries the failure: same-handoff reruns overwrite the window, aged
+// windows prune away, and covered units supersede the failure.
+function isStaleHardBreak(state: HookStateData, evidenceRevision: string, superseded: Set<string>): boolean {
+  const fact = state.hard_breaks?.[evidenceRevision];
+  if (!fact) return false;
+  if (fact.dispatch !== null && superseded.has(fact.dispatch)) return true;
+  if (fact.dispatch === null) return true;
+  const window = state.skill_dispatches?.[fact.dispatch];
+  return window === undefined || window.failure_evidence === undefined;
+}
+
+// A leftover problem is stale once no live failed dispatch references its log.
+function isStaleLeftover(state: HookStateData, location: string, superseded: Set<string>): boolean {
+  const norm = normalizeRepoRelative(location);
+  return !Object.entries(state.skill_dispatches ?? {}).some(([key, dispatch]) =>
+    normalizeRepoRelative(dispatch.log_path) === norm
+    && dispatch.failure_evidence !== undefined
+    && !superseded.has(key));
+}
+
+// Every recorded run artifact must still match live bytes: a run counts only
+// against the revision it executed on.
+function runArtifactsCurrent(artifacts: Record<string, string>): boolean {
+  for (const [declared, sha] of Object.entries(artifacts)) {
+    try {
+      const abs = resolveDeclaredArtifact(declared);
+      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
+      if (createHash('sha256').update(fs.readFileSync(abs)).digest('hex') !== sha) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Required gates for the phase skill that never ran in this entry. Blocking
+// gates with no binding or a matching phases/phase binding count; routes-
+// bound gates are enforced at completion time by the runner's fail-closed
+// resolve and stay out of close coverage. Unknown skills and unreadable
+// gate files yield no requirements (the runner is their enforcement point).
+function uncoveredRequiredGates(state: HookStateData, skillName: string, from: string, enteredAt: number): string[] {
+  try {
+    const skill = getSkillByName(skillName);
+    if (!skill) return [];
+    const gatesFile = path.join(path.dirname(skill.path), 'verification-gates.json');
+    if (!fs.existsSync(gatesFile)) return [];
+    const config: unknown = JSON.parse(fs.readFileSync(gatesFile, 'utf8'));
+    const gates = Array.isArray((config as { gates?: unknown }).gates)
+      ? (config as { gates: Array<Record<string, unknown>> }).gates
+      : [];
+    const missing: string[] = [];
+    for (const gate of gates) {
+      if (gate.enabled === false || gate.blocking !== true) continue;
+      if (Array.isArray(gate.routes)) continue;
+      if (Array.isArray(gate.phases)) {
+        if (!gate.phases.includes(from) && !gate.phases.includes('*')) continue;
+      } else if (typeof gate.phase === 'string') {
+        if (gate.phase !== from && gate.phase !== '*') continue;
+      }
+      if (typeof gate.id !== 'string') continue;
+      const run = state.gate_runs?.[`${skillName.toLowerCase()}::${gate.id}::${from}`];
+      if (!run || run.at <= enteredAt || !runArtifactsCurrent(run.artifacts ?? {}) || (run.build !== undefined && !buildCurrent(run.build))) missing.push(gate.id);
+    }
+    return missing;
+  } catch {
+    return [];
+  }
+}
+
 // Pending-signal refusals for the closing categories (criterion 5), each named.
-export function pendingRefusals(state: HookStateData, from: string): string[] {
+// Every triage-backed signal reads the one disposition: accepted-current
+// admits, everything else refuses.
+export function pendingRefusals(state: HookStateData, from: string, entry: { enteredAt: number }): string[] {
   const names: string[] = [];
   const retired = readRetiredPathSet({});
   names.push(...terminationBlocking(state, retired));
-  if (state.pending_halt && !signalOriginRetired(state.pending_halt.origin, retired)) {
+  const fresh = { phaseEnteredAt: entry.enteredAt };
+  const admitted = (problemId: string): boolean => {
+    const disposition = residueDisposition(state, problemId, fresh);
+    return disposition.status === 'accepted' && disposition.current;
+  };
+  if (state.pending_halt && !signalOriginRetired(state.pending_halt.origin, retired) && !admitted(haltProblemId(state.pending_halt.skill))) {
     names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason})`);
   }
-  if (state.pending_verification_gate && state.pending_verification_gate.phase === from
-    && !signalOriginRetired(state.pending_verification_gate.origin, retired)) {
-    names.push(`pending_verification_gate ${state.pending_verification_gate.gateId} for phase ${from}`);
+  for (const finding of Object.values(state.pending_verification_gates ?? {})) {
+    if (finding.phase !== from || signalOriginRetired(finding.origin, retired)) continue;
+    const problemId = checkerProblemId(finding.gateId, finding.finding_id, finding.phase);
+    const disposition = residueDisposition(state, problemId, fresh);
+    if (disposition.status === 'accepted' && disposition.current) continue;
+    names.push(`pending_verification_gate ${finding.gateId} finding ${finding.finding_id} for phase ${from} (disposition: ${disposition.status})`);
   }
   for (const [key, failure] of Object.entries(state.effort_failures ?? {})) {
-    if (failure.phase === from && !signalOriginRetired(failure.origin, retired)) {
-      names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from}`);
-    }
+    if (failure.phase !== from || signalOriginRetired(failure.origin, retired)) continue;
+    const problemId = effortProblemId(key, failure);
+    const disposition = residueDisposition(state, problemId, fresh);
+    if (disposition.status === 'accepted' && disposition.current) continue;
+    names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from} (disposition: ${disposition.status})`);
   }
   for (const [key, deferred] of Object.entries(state.deferred_progressions ?? {})) {
     if (deferred.handoff_path === null) {
@@ -370,6 +498,44 @@ export function pendingRefusals(state: HookStateData, from: string): string[] {
     if (phase !== null && phase.phase === from && !signalOriginRetired(deferred.origin, retired)) {
       names.push(`deferred_progressions ${key} for phase ${from}`);
     }
+  }
+  return names;
+}
+
+// Triage backstop, evaluated after the manifest/gate rules pass: orphan
+// checker problems, live hard-break and leftover problems, and required
+// gates with no run against the accepted revision. Runs after the rules so
+// established refusal precedence is unchanged.
+export function triageRefusals(
+  state: HookStateData,
+  from: string,
+  entry: { enteredAt: number; skill: string },
+  records: PhaseRecord[]
+): string[] {
+  const names: string[] = [];
+  const fresh = { phaseEnteredAt: entry.enteredAt };
+  const superseded = supersededWindows(records);
+  const liveFindings = new Set(
+    Object.values(state.pending_verification_gates ?? {})
+      .filter((finding) => finding.phase === from)
+      .map((finding) => checkerProblemId(finding.gateId, finding.finding_id, finding.phase))
+  );
+  for (const problem of Object.values(state.triage_problems ?? {})) {
+    if (problem.phase !== from) continue;
+    if (problem.kind === 'checker' && liveFindings.has(problem.problem_id)) continue;
+    if (problem.kind === 'unknown') continue;
+    if (problem.kind === 'hard-break') {
+      const fact = state.hard_breaks?.[problem.evidence_revision];
+      if (fact?.boundary === 'effort') continue;
+      if (isStaleHardBreak(state, problem.evidence_revision, superseded)) continue;
+    }
+    if (problem.kind === 'leftover' && isStaleLeftover(state, problem.location, superseded)) continue;
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    if (disposition.status === 'accepted' && disposition.current) continue;
+    names.push(`triage ${problem.kind} ${problem.problem_id} (${problem.obligation}) for phase ${from} (disposition: ${disposition.status})`);
+  }
+  for (const gateId of uncoveredRequiredGates(state, entry.skill, from, entry.enteredAt)) {
+    names.push(`required gate ${gateId} for phase ${from} has no run record in this entry`);
   }
   return names;
 }
@@ -436,27 +602,43 @@ function decide(
   if (!needsGate && needsManifest && args.manifest === null) {
     return refuse(`phase ${args.from} is parallelizable: pass --manifest <path>`);
   }
-  if (!needsGate && !needsManifest) {
-    return refuse('this phase advances from its completion');
-  }
-
-  const pending = pendingRefusals(state, args.from);
+  const pending = pendingRefusals(state, args.from, { enteredAt });
   if (pending.length > 0) {
     return refuse(`phase ${args.from} close refused: ${pending.join('; ')}`);
   }
 
   const records = blueprintPhaseRecords(state, blueprint, args.from);
+  if (!needsGate && !needsManifest) {
+    const completed = records.filter((entry) => entry.record.completed_at !== undefined);
+    if (completed.length === 0) {
+      return refuse('this phase advances from its completion');
+    }
+    const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
+    if (unfinished.length > 0) {
+      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => entry.key).join(', ')}`);
+    }
+    for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+      if (!recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
+        return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted`);
+      }
+    }
+  }
   if (args.manifest !== null) {
-    const refusal = checkManifestRule(args.manifest, args.from, records, enteredAt);
+    const refusal = checkManifestRule(args.manifest, args.from, records, enteredAt, state);
     if (refusal !== null) {
       return refuse(refusal);
     }
   }
   if (args.gateHandoff !== null) {
-    const refusal = checkGateRule(args.gateHandoff, args.from, records, enteredAt);
+    const refusal = checkGateRule(args.gateHandoff, args.from, records, enteredAt, state);
     if (refusal !== null) {
       return refuse(refusal);
     }
+  }
+
+  const triage = triageRefusals(state, args.from, { enteredAt, skill: fromPhase.skill }, records);
+  if (triage.length > 0) {
+    return refuse(`phase ${args.from} close refused: ${triage.join('; ')}`);
   }
 
   if (currentSlot!.phases.length > 1) {
@@ -507,6 +689,18 @@ function decide(
     const gateHandoff = parseHandoffFile(args.gateHandoff)?.handoff ?? null;
     if (gateHandoff !== null) {
       commitOutputs.push(...resolveStepOutputs(gateHandoff));
+    }
+  }
+  if (args.manifest === null && args.gateHandoff === null) {
+    const seen = new Set<string>();
+    for (const entry of records) {
+      if (entry.record.completed_at === undefined) continue;
+      for (const output of resolveStepOutputs(entry.handoff)) {
+        if (!seen.has(output)) {
+          seen.add(output);
+          commitOutputs.push(output);
+        }
+      }
     }
   }
   const enteredIndex = phases.findIndex((phase) => phase.name === advancement.to);

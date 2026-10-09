@@ -40,6 +40,8 @@ import {
   takeDeferredProgression,
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
+import type { HookStateData } from '../infrastructure/hook-state';
+import { effortProblemId, readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -153,6 +155,43 @@ export function writeFailure(dispatchId: string, skill: string, handoffPath: str
   }, origin === null ? undefined : { origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) });
 }
 
+/**
+ * The disposition verdict for one reconcile target: its effort problem (when
+ * a failure stands) plus leftover problems recorded against its log must
+ * all be accepted-current, else the progression waits for triage.
+ */
+export function reconcileBlocked(state: HookStateData, dispatchId: string, logPath: string | null, target: { skill: string; phase: string }): string | null {
+  const fresh = readResidueFreshness();
+  const failure = state.effort_failures?.[dispatchId];
+  if (failure !== undefined) {
+    const disposition = residueDisposition(state, effortProblemId(dispatchId, failure), fresh);
+    if (!(disposition.status === 'accepted' && disposition.current)) {
+      return `effort ${dispatchId} blocked (disposition: ${disposition.status})`;
+    }
+  }
+  for (const problem of Object.values(state.triage_problems ?? {})) {
+    if (problem.kind !== 'checker' || problem.skill !== target.skill || problem.phase !== target.phase) continue;
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    if (!(disposition.status === 'accepted' && disposition.current)) {
+      return `checker ${problem.location} blocked (disposition: ${disposition.status})`;
+    }
+  }
+  if (logPath !== null) {
+    const norm = normalizeRepoRelative(logPath);
+    const ids = Object.values(state.triage_problems ?? {})
+      .filter((problem) => normalizeRepoRelative(problem.location) === norm)
+      .map((problem) => problem.problem_id)
+      .sort();
+    for (const problemId of ids) {
+      const disposition = residueDisposition(state, problemId, fresh);
+      if (!(disposition.status === 'accepted' && disposition.current)) {
+        return `log ${logPath} problem ${problemId} blocked (disposition: ${disposition.status})`;
+      }
+    }
+  }
+  return null;
+}
+
 function applyDeferredProgression(dispatchId: string): void {
   const deferred = takeDeferredProgression(dispatchId);
   if (deferred === null) return;
@@ -183,6 +222,13 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     return 'still-unverified';
   }
 
+  if (probe.status === 'verified' || probe.status === 'no-model-request') {
+    clearEffortFailure(dispatchId);
+    const logPath = parseHandoff(entry.ctx.argsPath)?.outputs?.log_path;
+    const blocked = reconcileBlocked(readHookState(true), dispatchId, typeof logPath === 'string' ? logPath : null, { skill: entry.ctx.skillName, phase: phaseOf(entry.ctx.argsPath) });
+    if (blocked !== null) return 'blocked:' + blocked;
+  }
+
   const taken = takePendingInlineCompletion(dispatchId);
   if (taken === null) return 'already-taken';
 
@@ -192,7 +238,6 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
     // and apply the completion effects only when the evidence clears.
     appendEvidence(probe);
     if (probe.status === 'verified' || probe.status === 'no-model-request') {
-      clearEffortFailure(dispatchId);
       completeDispatch(null, { ...taken.ctx, handoff: parseHandoff(taken.ctx.argsPath) });
     } else {
       writeFailure(dispatchId, entry.skill, probe.handoff_path, probe);
@@ -251,6 +296,12 @@ function main(): void {
       appendEvidence(next);
       if (next.status === 'verified' || next.status === 'no-model-request') {
         clearEffortFailure(dispatchId);
+        const logPath = readHookState(true).deferred_progressions?.[dispatchId]?.logPath ?? null;
+        const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath, { skill: latest.worker ?? latest.skill, phase: phaseOf(latest.handoff_path) });
+        if (blocked !== null) {
+          summary[dispatchId] = 'blocked:' + blocked;
+          continue;
+        }
         applyDeferredProgression(dispatchId);
       } else {
         writeFailure(dispatchId, latest.skill, latest.handoff_path, next);

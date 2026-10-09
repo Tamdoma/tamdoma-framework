@@ -15,14 +15,15 @@ import {
   getSlotForPhaseIndex,
   readEffectivePhaseSnapshot
 } from './phase-actor';
-import { mutateHookStateStrict, readHookState } from './hook-state-core';
-import { appendRetiredSignal } from './hook-state-core';
+import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
   ConfirmedTermination,
   DeferredProgression,
   EffortFailure,
   ExpectedPin,
+  FindingGate,
+  GateRun,
   HookStateData,
   PendingInlineCompletion,
   PendingLogReadState,
@@ -31,8 +32,11 @@ import type {
   PendingVerificationGateState,
   RetiredSignal,
   SignalOrigin,
+
   SkillDispatch,
-  SlotDispatch
+  SlotDispatch,
+  TriageBuildBinding,
+  TriageProblem
 } from './hook-state-core';
 import type { ParsedHandoff } from '../types';
 
@@ -401,11 +405,20 @@ export function finalizeDispatch(
   });
 }
 
-export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now()): void {
+export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now(), hardBreak = true): void {
   mutateHookStateStrict((state) => {
     const dispatch = state.skill_dispatches?.[windowKey];
     if (!dispatch) return;
     dispatch.failure_evidence = evidence;
+    if (hardBreak) {
+      const parsed = parseHandoffFile(dispatch.handoff_path);
+      const phase = typeof parsed?.handoff.phase === 'string' ? parsed.handoff.phase : 'unknown';
+      const fact = { category: 'execution-failure', detail: evidence, phase, dispatch: windowKey };
+      const factKey = writeHardBreakFact(state, 'execution', fact);
+      state.triage_problems = state.triage_problems || {};
+      const problem = hardBreakProblem('execution', fact, factKey);
+      state.triage_problems[problem.problem_id] = problem;
+    }
     pruneSkillDispatches(state, now);
   });
 }
@@ -729,15 +742,61 @@ export function setEffortFailure(dispatchId: string, failure: EffortFailure, opt
     }
     state.effort_failures = state.effort_failures || {};
     state.effort_failures[dispatchId] = opts?.origin ? { ...failure, origin: opts.origin } : failure;
+    if (failure.status === 'mismatch') {
+      const fact = {
+        category: 'effort-veto',
+        detail: `${failure.skill} ${failure.phase}`,
+        phase: failure.phase,
+        dispatch: dispatchId
+      };
+      const factKey = writeHardBreakFact(state, 'effort', fact);
+      state.triage_problems = state.triage_problems || {};
+      const problem = hardBreakProblem('effort', fact, factKey);
+      state.triage_problems[problem.problem_id] = problem;
+    }
   });
 }
 
 export function clearEffortFailure(dispatchId: string): void {
   mutateHookStateStrict((state) => {
+    const failure = state.effort_failures?.[dispatchId];
     if (!state.effort_failures) return;
     delete state.effort_failures[dispatchId];
     if (Object.keys(state.effort_failures).length === 0) {
       delete state.effort_failures;
+    }
+    // Genuine resolution supersedes the break: drop its open problem.
+    if (failure !== undefined) {
+      delete state.triage_problems?.[effortProblemId(dispatchId, failure)];
+      delete state.residue_acceptances?.[effortProblemId(dispatchId, failure)];
+    }
+  });
+}
+
+/**
+ * Record one gate execution for close coverage. Latest run wins per key. A
+ * gate that ran also resolves its unknowns: the skipped-unknown for this
+ * gate and any runner-unknown for this skill and phase.
+ */
+export function recordGateRun(skill: string, gateId: string, phase: string, now: number = Date.now(), artifacts: Record<string, string> = {}, build?: TriageBuildBinding): void {
+  mutateHookStateStrict((state) => {
+    state.gate_runs = state.gate_runs || {};
+    const run: GateRun = { skill, gateId, phase, at: now, artifacts };
+    if (build !== undefined) run.build = build;
+    state.gate_runs[gateRunKey(skill, gateId, phase)] = run;
+    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (problem.kind === 'unknown'
+        && (problem.location === `unknown:${skill}:${gateId}:${phase}`
+          || problem.location === `unknown:${skill}:runner:${phase}`)) {
+        delete state.triage_problems![id];
+        if (state.residue_acceptances) delete state.residue_acceptances[id];
+      }
+    }
+    if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+      delete state.triage_problems;
+    }
+    if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+      delete state.residue_acceptances;
     }
   });
 }
@@ -1144,8 +1203,9 @@ export function getCohortTracker(): CohortTracker | null {
 // ============================================================================
 
 /**
- * Set a pending verification gate failure.
- * Blocks further spawns until the gate is resolved.
+ * Set a pending verification gate finding. One entry per finding; findings
+ * under one gate coexist. Without finding_id the call keeps the old
+ * singleton behavior against the default finding.
  */
 export function setPendingVerificationGate(gate: {
   skill: string;
@@ -1155,8 +1215,9 @@ export function setPendingVerificationGate(gate: {
   output: string;
   origin?: SignalOrigin | null;
   isRetired?: () => boolean;
-}): void {
-  mutateHookStateStrict((state) => {
+  finding_id?: string;
+}, problems: TriageProblem[] = []): 'retired' | 'recorded' {
+  return mutateHookStateStrict((state) => {
     if (gate.isRetired?.() === true) {
       appendRetiredSignal(state, {
         kind: 'verification',
@@ -1165,32 +1226,91 @@ export function setPendingVerificationGate(gate: {
         origin: gate.origin ?? null,
         retired_at: new Date().toISOString()
       });
-      return;
+      return 'retired' as const;
     }
-    const { isRetired: _retired, origin, ...stored } = gate;
-    void _retired;
-    state.pending_verification_gate = {
-      ...stored,
-      ...(origin ? { origin } : {}),
+    state.pending_verification_gates = state.pending_verification_gates || {};
+    const finding_id = gate.finding_id ?? DEFAULT_FINDING_ID;
+    state.pending_verification_gates[verificationGateKey(gate.gateId, finding_id)] = {
+      skill: gate.skill,
+      gateId: gate.gateId,
+      finding_id,
+      script: gate.script,
+      phase: gate.phase,
+      output: gate.output,
+      ...(gate.origin ? { origin: gate.origin } : {}),
       set_at: Date.now()
     };
+    if (problems.length > 0) applyTriageProblems(state, problems);
+    return 'recorded' as const;
   });
 }
 
 /**
- * Get current pending verification gate state.
+ * List every pending verification gate finding by key.
  */
-export function getPendingVerificationGate(): PendingVerificationGateState | null {
-  const state = readHookState();
-  return state.pending_verification_gate || null;
+export function listPendingVerificationGates(): Record<string, FindingGate> {
+  return { ...(readHookState().pending_verification_gates ?? {}) };
 }
 
 /**
- * Resolve (clear) the pending verification gate.
+ * Get the most recently set pending finding, or null. Singleton-compatible
+ * reader over the per-finding map.
  */
-export function resolveVerificationGate(): void {
+export function getPendingVerificationGate(): FindingGate | null {
+  const entries = Object.entries(readHookState().pending_verification_gates ?? {});
+  return entries.length === 0 ? null : entries[entries.length - 1][1];
+}
+
+/**
+ * Clear every finding for one skill and gate. Returns the cleared count.
+ */
+export function clearGateFindings(skill: string, gateId: string): number {
+  return mutateHookStateStrict((state) => {
+    const gates = state.pending_verification_gates ?? {};
+    let cleared = 0;
+    for (const key of Object.keys(gates)) {
+      if (gates[key].skill === skill && gates[key].gateId === gateId) {
+        delete gates[key];
+        cleared++;
+      }
+    }
+    if (Object.keys(gates).length === 0) {
+      delete state.pending_verification_gates;
+    }
+    // A passing rerun genuinely resolves the complaints: drop their open
+    // problems and any moot acceptance beside them.
+    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (problem.kind === 'checker' && problem.location.startsWith(`checker:${gateId}:`)
+        && (problem.skill === undefined || problem.skill === skill)) {
+        delete state.triage_problems![id];
+        if (state.residue_acceptances) delete state.residue_acceptances[id];
+      }
+    }
+    if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+      delete state.triage_problems;
+    }
+    if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+      delete state.residue_acceptances;
+    }
+    return cleared;
+  });
+}
+
+/**
+ * Resolve one finding by key, or every finding when no key is given.
+ */
+export function resolveVerificationGate(findingKey?: string): void {
   mutateHookStateStrict((state) => {
-    delete state.pending_verification_gate;
+    if (findingKey === undefined) {
+      delete state.pending_verification_gates;
+      return;
+    }
+    if (state.pending_verification_gates) {
+      delete state.pending_verification_gates[findingKey];
+      if (Object.keys(state.pending_verification_gates).length === 0) {
+        delete state.pending_verification_gates;
+      }
+    }
   });
 }
 

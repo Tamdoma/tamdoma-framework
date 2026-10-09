@@ -1,0 +1,18 @@
+{
+  "case": "missing-prospect-noun",
+  "skill": "write-draft-pitch-copy",
+  "command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts --case missing-prospect-noun",
+  "source_revision": "04f05dcdb340751ead0fe95f28f851ffcd685c88",
+  "captured_at": "2026-10-08T12:39:08.593Z",
+  "pin": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "claude_version": "2.1.294 (Claude Code)",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"write-draft-pitch-copy\" and args \".temp/client-voice-spine/handoffs/pitch-copy.json\". Then stop."
+  }
+}

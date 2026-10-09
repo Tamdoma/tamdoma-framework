@@ -244,7 +244,7 @@ describe('completeDispatch outcome evaluator', () => {
 
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/verification gate failed: always-fail/);
-    expect(readHookState(true).pending_verification_gate?.gateId).toBe('always-fail');
+    expect(Object.values(readHookState(true).pending_verification_gates ?? {}).map((gate) => gate.gateId)).toEqual(['always-fail']);
     expect(stepCommits()).toEqual([]);
   });
 

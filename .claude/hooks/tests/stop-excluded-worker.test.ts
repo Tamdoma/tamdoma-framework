@@ -216,10 +216,10 @@ test('stillness check fails when output changes mid-poll', async () => {
 test('close stays refused until termination is confirmed', () => {
   const { handoffA } = seedAll();
   seedDispatches([{ key: handoffA, task: 'task-c3', handoff: handoffA, completed: true }]);
-  const before = pendingRefusals(readHookState(true), 'mockups') as string[];
+  const before = pendingRefusals(readHookState(true), 'mockups', { enteredAt: Date.now() }) as string[];
   expect(before.some((entry) => entry.includes('unconfirmed-termination') && entry.includes('task-c3'))).toBe(true);
   recordTermination(handoffA, { dispatch_id: handoffA, task_id: 'task-c3', stopped_at: new Date().toISOString(), confirmed: true });
-  const after = pendingRefusals(readHookState(true), 'mockups') as string[];
+  const after = pendingRefusals(readHookState(true), 'mockups', { enteredAt: Date.now() }) as string[];
   expect(after.some((entry) => entry.includes('unconfirmed-termination'))).toBe(false);
 });
 
@@ -244,7 +244,7 @@ test('completed excluded window still blocks another worker until confirmation',
   ]);
   const { closeDeclaredOutputWindow } = require('../infrastructure/hook-state');
   closeDeclaredOutputWindow(handoffA);
-  expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) => entry.includes('task-excluded'))).toBe(true);
+  expect(pendingRefusals(readHookState(true), 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('task-excluded'))).toBe(true);
   const blocked = validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'agent-task-selected' });
   expect(blocked.allowed).toBe(false);
   recordTermination(handoffA, { dispatch_id: handoffA, task_id: 'task-excluded', stopped_at: new Date().toISOString(), confirmed: true });
@@ -296,7 +296,7 @@ test('unattested completion stays blocking even when forced', () => {
   expect(forced.status, 'stdout=' + forced.stdout + ' stderr=' + forced.stderr).toBe(1);
   expect(forced.stderr).toContain('STOP_EXCLUDED_UNATTESTED');
   expect(readHookState(true).termination_records ?? {}).toEqual({});
-  expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) => entry.includes('unconfirmed-termination'))).toBe(true);
+  expect(pendingRefusals(readHookState(true), 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('unconfirmed-termination'))).toBe(true);
   expect(validateOrchestratorWork('Write', { file_path: RETIRED_A }, { agentId: 'other-worker' }).allowed).toBe(false);
 });
 
@@ -413,7 +413,7 @@ test('lease-refused receipt stashes real unbound ids', () => {
 test('never-forked dispatches do not block close or writes', () => {
   const { handoffA } = seedAll();
   seedDispatches([{ key: handoffA, task: 'task-c10', handoff: handoffA, completed: false, noIds: true, forked: false }]);
-  expect(pendingRefusals(readHookState(true), 'mockups').some((entry: string) => entry.includes('unconfirmed-termination'))).toBe(false);
+  expect(pendingRefusals(readHookState(true), 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('unconfirmed-termination'))).toBe(false);
   const { terminationBlockForPath } = require('../infrastructure/hook-state');
   const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set');
   expect(terminationBlockForPath(RETIRED_A, readRetiredPathSet())).toBeNull();

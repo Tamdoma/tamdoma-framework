@@ -1,0 +1,31 @@
+{
+  "pitch_id": "northgate-hollow-brook",
+  "client_slug": "hollow-brook",
+  "genre": "audit",
+  "sections": [
+    {
+      "id": "s1",
+      "headline": "Referred patients check three clinics before they call one",
+      "clip_kind": "hook-intro",
+      "narration_script": "About 70 percent of your new patients come from surgeon referrals. A referred patient googles Hollow Brook and two other clinics, then calls whoever looks most real."
+    },
+    {
+      "id": "s2",
+      "headline": "Your front desk answers the same question on almost every call",
+      "clip_kind": "talking-points-reveal",
+      "narration_script": "Almost every new-patient call opens with the same question: do I get the same therapist? Your site does not answer it, so your front desk does."
+    },
+    {
+      "id": "s3",
+      "headline": "Who we are",
+      "clip_kind": "talking-points-reveal",
+      "narration_script": "Ellis Grant founded Northgate Studio in 2017. We have built about 60 local service-business sites, mostly healthcare and trades."
+    },
+    {
+      "id": "s4",
+      "headline": "A rebuild inside the range we discussed",
+      "clip_kind": "cta-outro",
+      "narration_script": "A rebuild that answers those questions fits inside the 12 to 18 thousand dollar range we discussed. Reply and we will book the walkthrough."
+    }
+  ]
+}

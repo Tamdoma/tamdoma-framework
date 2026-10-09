@@ -414,7 +414,7 @@ The framework can bridge to external apps and tools through an integrations laye
 
 ## Pitch Workspace
 
-The `pitch` workspace owns client-facing pitch presentation workflows. Its first blueprint, `client-pitch-presentation`, sequences setup, outline, dedicated pitch copy, narration synthesis, Hyperframes composition and render, assembly, post-approval publish, and deployment.
+The `pitch` workspace owns client-facing pitch presentation workflows. Its first blueprint, `client-pitch-presentation`, sequences setup, outline, dedicated pitch copy, narration synthesis, Hyperframes composition and render, assembly, post-approval publish, and deployment. In a pitch consumer `.spec/shared/business/` is the pitching agency's folder and supplies the pitch's voice; the prospect's material arrives through the source manifest.
 
 ## Apps Workspace
 

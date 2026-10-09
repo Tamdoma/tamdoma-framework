@@ -158,7 +158,7 @@ On every session start, after loading root state:
 5. Re-ground every `judgment` decision whose `touches_boundary` is `true` or absent against the current framework. Report the decision, the framework path consulted, and a `confirmed` or `rejected` verdict before asking the operator to choose. A `rejected` verdict halts dependent dispatch; do not request authorization until the recovered next action is repaired or the operator explicitly decides it. For pre-`1.2.0` artifacts that carry no decision register, re-ground the `next_phase_dispatch_cue` and the `open_items_register` entries about to be acted on; exclude `operator_authorizations_carried_forward` and `last_green_verdicts` at every version.
 6. If a workspace is active, also inspect `/.spec/workspaces/<workspace>/orchestrator/handoffs/` for pending runtime work.
 7. If a workspace is active, enumerate active `INV-N.md` declarations through `loadActiveInvariants`.
-8. Check `/.spec/orchestrator/.hook-state.json` for a blocking `pending_verification_gate` when the prior phase has not advanced.
+8. Check `/.spec/orchestrator/.hook-state.json` for blocking `pending_verification_gates` entries (one per finding) when the prior phase has not advanced.
 9. If an `active_agent` is recorded, present resume options instead of assuming the prior execution completed.
 10. Summarize the recovered state to the user before continuing.
 

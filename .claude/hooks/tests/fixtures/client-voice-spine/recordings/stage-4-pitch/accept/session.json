@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"write-draft-pitch-copy\" and args \".temp/client-voice-spine/handoffs/pitch-copy.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/accept-sonnet55-high/consumer",
+  "session_id": "4ea4555d-6fa2-4281-bef0-0e406d1f5bf5",
+  "dispatches": [
+    {
+      "session_id": "4ea4555d-6fa2-4281-bef0-0e406d1f5bf5",
+      "skill": "write-draft-pitch-copy",
+      "handoff_path": ".temp/client-voice-spine/handoffs/pitch-copy.json",
+      "tool_use_id": "toolu_01NN54HtcHKewvRC5AwmBRAi",
+      "agent_id": "a4f0b5fe21ab9d4cd",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-accept-sonnet55-high-consumer/4ea4555d-6fa2-4281-bef0-0e406d1f5bf5/subagents/agent-a4f0b5fe21ab9d4cd.jsonl",
+      "dispatched_at": "2026-10-08T23:04:00.162Z",
+      "stopped_at": "2026-10-08T23:04:46.036Z"
+    }
+  ]
+}
