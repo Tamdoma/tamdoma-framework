@@ -107,6 +107,15 @@ const computeRevision = (entries: PhotoEntry[], excluded: ExcludedEntry[]): stri
   return sha256Hex(Buffer.from(canonical, 'utf8')).slice(0, 16);
 };
 
+const hasPngAnimation = (bytes: Buffer): boolean => {
+  for (let offset: number = 8; offset + 12 <= bytes.length; offset += bytes.readUInt32BE(offset) + 12) {
+    const chunk: string = bytes.toString('ascii', offset + 4, offset + 8);
+    if (chunk === 'acTL') return true;
+    if (chunk === 'IDAT') return false;
+  }
+  return false;
+};
+
 export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResult> {
   const root = path.resolve(specRoot);
   const sourceDir = path.join(root, SOURCE_PHOTOS_REL);
@@ -182,6 +191,10 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
       meta = await sharp(sourceAbs).metadata();
     } catch (err) {
       excluded.push({ source_path: sourceRel, reason: `unreadable: ${(err as Error).message}`, action: 'export as JPEG' });
+      continue;
+    }
+    if (meta.format === 'png' && hasPngAnimation(sourceBytes)) {
+      excluded.push({ source_path: sourceRel, reason: 'animated PNG', action: 'export as JPEG' });
       continue;
     }
     if ((meta.pages ?? 1) > 1) {
