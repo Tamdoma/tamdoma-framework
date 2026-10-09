@@ -36,7 +36,7 @@ batch:
   reads:
     create: [spec_path, source_paths]
     review: [spec_path, path, source_paths]
-    repair: [spec_path, path]
+    repair: [spec_path, path, source_paths]
 ---
 
 # Write Batch (forked)
