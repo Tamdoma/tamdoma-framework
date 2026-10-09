@@ -430,6 +430,7 @@ const SELF_TEST_CASES = [
         if (item.no_autoplay !== true) errs.push('no_autoplay=' + item.no_autoplay);
         if (item.controls_present !== true) errs.push('controls_present=' + item.controls_present);
         if (item.plays !== true) errs.push('plays=' + item.plays);
+        if (item.paused_after_start !== true) errs.push('paused_after_start=' + item.paused_after_start);
         if (item.muted_false !== true) errs.push('muted_false=' + item.muted_false);
         if (item.seeked !== true) errs.push('seeked=' + item.seeked);
         if (!(item.caption_cues?.cue_count > 0)) errs.push('cue_count=' + JSON.stringify(item.caption_cues));
