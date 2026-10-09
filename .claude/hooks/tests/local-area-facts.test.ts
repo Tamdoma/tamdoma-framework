@@ -53,7 +53,7 @@ const blocks = (): ToolBlock[] =>
   });
 const resultText = (block: ToolBlock): string =>
   typeof block.content === 'string' ? block.content : (block.content ?? []).map((part) => part.text ?? '').join('\n');
-const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 describe('local area facts review (replayed S6 write-review-copy)', () => {
   test('checkChildTier passes on the review dispatch at the declared write-review-copy pin', () => {
@@ -81,7 +81,7 @@ describe('local area facts review (replayed S6 write-review-copy)', () => {
     const after: string = readText(REVIEW, 'after', plant.file);
     expect(readText(REVIEW, 'before', plant.file)).toContain(plant.sentence);
     expect(after).not.toContain(plant.sentence);
-    const sameSubject = new RegExp(escape(plant.sentence).split(escape(plant.planted_value)).join('(\\d{4})'), 'g');
+    const sameSubject = new RegExp(escapeRegExp(plant.sentence).split(escapeRegExp(plant.planted_value)).join('(\\d{4})'), 'g');
     expect([...after.matchAll(sameSubject)].map((match) => match[1]).filter((year) => year !== plant.record_value)).toEqual([]);
   });
 
