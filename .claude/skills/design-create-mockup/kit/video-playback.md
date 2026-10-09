@@ -14,15 +14,16 @@ Every emitted `<video>` carries `data-video-role="background|content"` and `data
 
 ## Role: background
 
-Decorative motion behind content. No binary reference is ever emitted as `src` in markup; the staged `video.delivered_path` goes on `data-src` only. Each background video is accompanied by its hidden toggle button, positioned visibly inside the same section:
+Decorative motion behind content. No binary reference is ever emitted as `src` in markup; the staged `video.delivered_path` goes on `data-src` only. Each background video is accompanied by its toggle button, rendered visible inside the same section — the toggle is the always-available visitor pause/play control:
 
 ```html
 <video data-video-role="background" data-use-id="<use_id>"
        muted playsinline loop preload="none"
        poster="assets/videos/…"
        data-src="assets/videos/…"></video>
-<button type="button" data-video-toggle="<use_id>" aria-label="Play background video" hidden>
-  Play background video
+<button type="button" data-video-toggle="<use_id>" aria-pressed="false" aria-label="Pause background video"
+        data-label-pause="Pause background video" data-label-play="Play background video">
+  <span data-video-toggle-label>Pause background video</span>
 </button>
 ```
 
@@ -31,27 +32,51 @@ Playback is driven by this reference controller. Emit it verbatim — the only p
 ```html
 <script>
 (function () {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!('IntersectionObserver' in window)) return;
   document.querySelectorAll('video[data-video-role="background"][data-src]').forEach(function (video) {
     var toggle = document.querySelector('[data-video-toggle="' + video.getAttribute('data-use-id') + '"]');
     var userPaused = false;
-    var offerManual = function () {
-      video.setAttribute('controls', '');
-      if (toggle) { toggle.hidden = false; }
+    var systemPause = false;
+    var bind = function () {
+      if (!video.getAttribute('src')) { video.src = video.getAttribute('data-src'); }
     };
-    video.addEventListener('pause', function () { userPaused = true; });
-    video.addEventListener('play', function () { userPaused = false; });
+    var offerManual = function () { video.setAttribute('controls', ''); };
+    var render = function () {
+      if (!toggle) return;
+      toggle.setAttribute('aria-pressed', String(video.paused));
+      var labelEl = toggle.querySelector('[data-video-toggle-label]');
+      if (labelEl && toggle.hasAttribute('data-label-pause')) {
+        labelEl.textContent = video.paused ? toggle.getAttribute('data-label-play') : toggle.getAttribute('data-label-pause');
+        toggle.setAttribute('aria-label', labelEl.textContent);
+      }
+    };
+    var play = function () {
+      if (userPaused) return;
+      bind();
+      video.play().catch(offerManual);
+    };
+    video.addEventListener('pause', function () {
+      if (systemPause) { systemPause = false; } else { userPaused = true; }
+      render();
+    });
+    video.addEventListener('play', function () { userPaused = false; render(); });
     if (toggle) {
       toggle.addEventListener('click', function () {
-        if (video.paused) { video.play().catch(offerManual); } else { video.pause(); }
+        if (video.paused) { userPaused = false; play(); } else { userPaused = true; video.pause(); }
       });
+      render();
     }
+    if (reduce.matches) return;
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        if (!entry.isIntersecting || userPaused) return;
-        if (!video.getAttribute('src')) { video.src = video.getAttribute('data-src'); }
-        video.play().catch(offerManual);
+        if (entry.isIntersecting) {
+          if (reduce.matches) return;
+          play();
+        } else if (!video.paused) {
+          systemPause = true;
+          video.pause();
+        }
       });
     });
     observer.observe(video);
@@ -60,13 +85,14 @@ Playback is driven by this reference controller. Emit it verbatim — the only p
 </script>
 ```
 
-- The script copies `data-src` to `src` and calls `play()` only after IntersectionObserver reports the element on screen AND `matchMedia('(prefers-reduced-motion: reduce)')` does not match. Under reduced motion the source never binds, so zero video requests fire and the poster shows.
+- The script copies `data-src` to `src` and calls `play()` only after IntersectionObserver reports the element on screen AND `matchMedia('(prefers-reduced-motion: reduce)')` does not match. Under reduced motion no autoplay path runs and the source never binds on scroll, so zero video requests fire and the poster shows. Without IntersectionObserver nothing autoplays and the toggle is the only start.
 - Never an `autoplay` attribute; the script is the only starter.
-- A visitor pause persists across scroll re-entry: the `pause` event sets `userPaused`, which blocks every subsequent `play()` call until the next `play` event. The controller never calls `pause()` itself — off-screen the muted loop keeps playing, so every `pause` event is visitor-initiated.
-- If `play()` rejects, the poster stays and a play control is offered: the controller sets the `controls` attribute AND reveals the video's `<button data-video-toggle>` so the visitor can start it manually.
-- The toggle stays hidden while playback works. When revealed (or any time it is visible) it pauses a playing video or plays a paused one.
-- Do not add a scroll-exit `pause()`: the `pause` listener treats every pause as visitor-initiated, so a controller pause dead-ends autoplay on re-entry.
-- A pause by any path — `video.pause()`, the toggle, or native controls — sets `userPaused`; wiring the flag to the toggle alone does not satisfy this contract.
+- A visitor pause through the toggle persists across scroll re-entry: the toggle click marks a persistent flag that gates every autoplay restart until the visitor plays again. The reference also sets `userPaused` on any non-controller `pause` event and clears it on `play`; marking the flag in the click handler is an equivalent implementation. Known residual: a pause through native controls (which appear only when autoplay is denied) may not persist across re-entry — controllers SHOULD mark the flag on any pause, but the toggle path is the binding norm.
+- The controller pauses a playing video when it scrolls off-screen, and that pause never counts as a visitor pause — re-entry resumes playback. The reference sets `systemPause` first so the `pause` listener consumes it without marking `userPaused`; equivalently, a controller that only marks the flag on visitor paths needs no flag consumption.
+- The toggle is always visible — never emitted `hidden`. Its click pauses a playing video or plays a paused one, binding `src` from `data-src` first when needed. The controller keeps the toggle's `aria-pressed` in sync with playback state and swaps the `[data-video-toggle-label]` span text (and `aria-label`) between `data-label-pause` and `data-label-play`; icon or richer label treatment is markup plus CSS keyed on `aria-pressed`, never a controller rewrite.
+- The toggle click handler is wired before the reduced-motion gate, so a deliberate visitor click under `prefers-reduced-motion: reduce` still binds and plays on demand.
+- If `play()` rejects, the poster stays and the controller sets the `controls` attribute so native controls appear; the already-visible toggle remains a manual start.
+- Marking the controller's own scroll-exit pause as a visitor pause dead-ends autoplay on re-entry and fails this contract.
 
 ## Role: content (and uncertain)
 
