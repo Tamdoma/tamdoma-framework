@@ -159,7 +159,7 @@ When `media_context` is present in assignments (indicating client photography wa
 
 **Photo Path Resolution:** Photos come only from the staged `asset_paths`/`media_context` entries in the assignments — `media_context.media_path` names the staged bundle root (`assets/`) and `media_context.provenance_path` its `assets/provenance.json`. Reference a photo by its staged `assets/photos/…` path relative to the HTML file (for example `<img src="assets/photos/hero.jpg">`). Every `<img src>` resolves inside the delivery folder. The worker never writes a binary file.
 
-**Video Uses:** When the staged `video_groups[]` in `media_context.provenance_path`'s `provenance.json` contains a use the design assigns to this page's section, emit the `kit/video-playback.md` markup for its role — background video uses the contract's reference controller and hidden toggle button verbatim; every video reference resolves inside the delivery folder.
+**Video Uses:** When the staged `video_groups[]` in `media_context.provenance_path`'s `provenance.json` contains a use the design assigns to this page's section, emit the `kit/video-playback.md` markup for its role — background video emits the contract's markup plus its reference controller verbatim (adapt only the toggle's styling); every video reference resolves inside the delivery folder.
 
 When `media_context` is absent, use base variants for all sections.
 

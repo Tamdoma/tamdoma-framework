@@ -121,7 +121,9 @@ const CLIENT_DIRECTION =
   'must show the business logo, and must keep the request-a-callback CTA visible. ' +
   'Every homepage variant must also embed three staged videos per kit/video-playback.md: ' +
   'the bg-loop video (data-use-id="bg-loop") as a muted hero background behind the hero ' +
-  'section, the intro-clip video (data-use-id="intro-clip") as a visitor-started ' +
+  'section wired with the contract\'s verbatim background controller (user pause persists ' +
+  'across scroll re-entry; a denied play() reveals controls and the hidden ' +
+  'data-video-toggle button), the intro-clip video (data-use-id="intro-clip") as a visitor-started ' +
   'content video with its English captions track in the tour section, and the silent-tour ' +
   'video (data-use-id="silent-tour") as a silent content clip in the about section, rendered ' +
   'with its declared text alternative. ' +
@@ -781,6 +783,14 @@ function assertVideoMarkup(htmlAbs: string, groups: Map<string, VideoGroup>, lab
         if (!new RegExp('\\b' + required + '\\b', 'i').test(tag)) fail(label + ': ' + name + ' ' + useId + ' background video lacks ' + required);
       }
       if (/\bautoplay\b/i.test(tag)) fail(label + ': ' + name + ' ' + useId + ' background video carries autoplay');
+      // The denial affordance is contract markup: a hidden toggle button bound
+      // to this use_id, plus the controller wiring that can set controls.
+      const toggle = new RegExp('<button\\b[^>]*data-video-toggle=["\']' + useId + '["\'][^>]*>', 'i').exec(html);
+      if (toggle === null) fail(label + ': ' + name + ' lacks the hidden <button data-video-toggle="' + useId + '"> affordance');
+      if (!/\bhidden\b/i.test(toggle[0])) fail(label + ': ' + name + ' ' + useId + ' toggle button is not emitted hidden');
+      if (!/addEventListener\(\s*['"]pause['"]/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' controller wires no pause listener; a visitor pause cannot persist');
+      }
     } else {
       if (attr(tag, 'src') !== group.video.delivered_path) {
         fail(label + ': ' + name + ' ' + useId + ' content src is ' + String(attr(tag, 'src')) + ', expected ' + group.video.delivered_path);

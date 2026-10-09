@@ -26,7 +26,7 @@ Decorative motion behind content. No binary reference is ever emitted as `src` i
 </button>
 ```
 
-Playback is driven by this reference controller. Builders may adapt styling and element lookup but the required behaviors are non-negotiable:
+Playback is driven by this reference controller. Emit it verbatim — the only permitted adaptations are the toggle's styling and accessible-name text. The required behaviors below are non-negotiable:
 
 ```html
 <script>
@@ -65,6 +65,8 @@ Playback is driven by this reference controller. Builders may adapt styling and 
 - A visitor pause persists across scroll re-entry: the `pause` event sets `userPaused`, which blocks every subsequent `play()` call until the next `play` event. The controller never calls `pause()` itself — off-screen the muted loop keeps playing, so every `pause` event is visitor-initiated.
 - If `play()` rejects, the poster stays and a play control is offered: the controller sets the `controls` attribute AND reveals the video's `<button data-video-toggle>` so the visitor can start it manually.
 - The toggle stays hidden while playback works. When revealed (or any time it is visible) it pauses a playing video or plays a paused one.
+- Do not add a scroll-exit `pause()`: the `pause` listener treats every pause as visitor-initiated, so a controller pause dead-ends autoplay on re-entry.
+- A pause by any path — `video.pause()`, the toggle, or native controls — sets `userPaused`; wiring the flag to the toggle alone does not satisfy this contract.
 
 ## Role: content (and uncertain)
 
