@@ -464,3 +464,76 @@ test('video intake: unattributed writes unchanged during optimizer window', () =
     expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'unattributed Write');
   });
 }, { timeout: 60000 });
+
+// U2 (plan D5): inside a live declared output window a worker may write text
+// deliverables but never binary bundle payload; bytes arrive via prep staging.
+const WORKER_DELIVERABLE_ROOT = '.spec/testing/deliverables/test-mockup';
+const WORKER_WINDOW_KEY = 'worker-binary-write';
+
+function withWorkerDeliverableWindow(body: () => void): void {
+  setPhase('local-business-website', 2, 'information-architecture');
+  openDeclaredOutputWindow(WORKER_WINDOW_KEY, {
+    handoff_path: '/.spec/orchestrator/handoffs/mockup-worker.json',
+    exact_paths: [],
+    directory_roots: [WORKER_DELIVERABLE_ROOT],
+    business_paths: [],
+  });
+  try {
+    body();
+  } finally {
+    closeDeclaredOutputWindow(WORKER_WINDOW_KEY);
+  }
+}
+
+function expectWorkerBinaryDeny(
+  result: { exitCode: number | null; stdout: string; stderr: string },
+  filePath: string,
+  label: string
+): void {
+  const combined = result.stdout + '\n' + result.stderr;
+  expect(result.exitCode, label + ' exits 2 got ' + result.exitCode).toBe(2);
+  expect(combined.includes('[tamdoma][BLOCK][worker-binary-write]'), label + ' names worker-binary-write in ' + combined.slice(0, 500)).toBe(true);
+  expect(combined.includes('path=' + filePath), label + ' names path=' + filePath).toBe(true);
+}
+
+function expectOrchestratorWriteDeny(
+  result: { exitCode: number | null; stdout: string; stderr: string },
+  label: string
+): void {
+  const combined = result.stdout + '\n' + result.stderr;
+  expect(result.exitCode, label + ' exits 2 got ' + result.exitCode).toBe(2);
+  expect(combined.includes('[tamdoma][BLOCK][orchestrator-write]'), label + ' keeps orchestrator-write in ' + combined.slice(0, 500)).toBe(true);
+  expect(combined.includes('worker-binary-write'), label + ' is not worker-binary-write').toBe(false);
+}
+
+test('worker binary write: live window refuses binary payload, text passes', () => {
+  withWorkerDeliverableWindow(() => {
+    expectWorkerBinaryDeny(
+      runWrite(WORKER_DELIVERABLE_ROOT + '/assets/photos/hero-x1.webp', 'bytes', 'worker-agent-1'),
+      WORKER_DELIVERABLE_ROOT + '/assets/photos/hero-x1.webp',
+      'binary under window'
+    );
+    expectWorkerBinaryDeny(
+      runWrite(WORKER_DELIVERABLE_ROOT + '/assets/logo.svg', '<svg/>', 'worker-agent-1'),
+      WORKER_DELIVERABLE_ROOT + '/assets/logo.svg',
+      'svg under window'
+    );
+    for (const ext of ['.html', '.css', '.js', '.mjs', '.json', '.md', '.vtt', '.txt', '.yaml']) {
+      expectAllow(runWrite(WORKER_DELIVERABLE_ROOT + '/variant-01' + ext, 'content', 'worker-agent-1'), 'worker text ' + ext);
+    }
+  });
+}, { timeout: 120000 });
+
+test('worker binary write: outside live windows keeps orchestrator-write block', () => {
+  withWorkerDeliverableWindow(() => {
+    expectOrchestratorWriteDeny(
+      runWrite('.spec/testing/deliverables/test-mockup-b/hero.webp', 'bytes', 'worker-agent-1'),
+      'sibling root not covered'
+    );
+  });
+  expectOrchestratorWriteDeny(
+    runWrite(WORKER_DELIVERABLE_ROOT + '/assets/photos/hero-x1.webp', 'bytes', 'worker-agent-1'),
+    'closed window'
+  );
+  expectAllow(runWrite('site-assets/hero.webp', 'bytes', 'worker-agent-1'), 'non-spec worker binary');
+});
