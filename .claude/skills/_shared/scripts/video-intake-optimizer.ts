@@ -17,6 +17,7 @@ import { PHOTO_MAP_REL, resolveMappedOutput, type PhotoMap } from './photo-intak
 
 export const RECIPE_VERSION = '1';
 export const VIDEO_USES_REL = '.spec/shared/business/media/video-uses.json';
+export const VIDEO_JUDGMENTS_REL = '.spec/shared/business/media/video-judgments';
 export const SOURCE_VIDEOS_REL = '.spec/shared/business/media/videos';
 export const MANAGED_VIDEOS_REL = '.spec/shared/business/media/web/videos';
 export const VIDEO_MAP_REL = '.spec/shared/business/media/web/video-map.json';
@@ -104,10 +105,21 @@ export interface VideoUseEntry {
   listening_review?: ListeningReviewDecl;
 }
 
+export interface HoldCandidate {
+  output_path: string;
+  output_hash: string;
+  captions: { path: string; hash: string }[];
+  poster?: string;
+}
+
 export interface VideoHold {
   use_id: string;
   reason: string;
   remedy: string;
+  /** Retained produced bytes for holds an operator or agent reviews
+   * (missing/unacceptable judgment, missing/stale listening review); bound
+   * hashes let the review name the exact candidate revisions. */
+  candidate?: HoldCandidate;
 }
 
 export interface VideoMap {
@@ -441,7 +453,8 @@ const makePoster = async (ffmpeg: string, sourceAbs: string, destAbs: string, tm
 };
 
 /** D10/AC9 default judge for the CLI: one verdict JSON per use_id under
- * --judgments <dir> or VIDEO_INTAKE_JUDGMENTS; absent judgment = hold. */
+ * --judgments <dir>, VIDEO_INTAKE_JUDGMENTS or the conventional
+ * VIDEO_JUDGMENTS_REL tree under the spec root; absent judgment = hold. */
 const directoryJudge = (dir: string | undefined): VideoJudge => {
   return (_outputPath, _probe, input) => {
     const file: string = dir === undefined ? '' : path.join(dir, `${input.use_id}.json`);
@@ -498,7 +511,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
   const newMapPath = path.join(webDir, NEW_MAP_NAME);
   const usesPath = path.join(root, VIDEO_USES_REL);
   const maxFileBytes = opts.maxFileBytes ?? LENS_MOCKUP_MAX_FILE_BYTES;
-  const judge = opts.judge ?? directoryJudge(process.env.VIDEO_INTAKE_JUDGMENTS);
+  const judge = opts.judge ?? directoryJudge(process.env.VIDEO_INTAKE_JUDGMENTS ?? path.join(root, VIDEO_JUDGMENTS_REL));
 
   const ffmpeg = binaryPath('ffmpeg-static', 'default');
   const ffprobe = binaryPath('ffprobe-static', 'path');
@@ -514,8 +527,16 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
   const entries: VideoUseEntry[] = [];
   const holds: VideoHold[] = [];
   const keepFiles = new Set<string>();
-  const hold = (useId: string, reason: string, remedy: string): void => {
-    holds.push({ use_id: useId, reason, remedy });
+  // Reviewable holds keep their produced bytes (B-F4): the recorded candidate
+  // paths land in keepFiles so the retire pass never removes bytes a judgment
+  // or listening review still needs.
+  const hold = (useId: string, reason: string, remedy: string, candidate?: HoldCandidate): void => {
+    holds.push(candidate === undefined ? { use_id: useId, reason, remedy } : { use_id: useId, reason, remedy, candidate });
+    if (candidate !== undefined) {
+      keepFiles.add(candidate.output_path);
+      for (const c of candidate.captions) keepFiles.add(c.path);
+      if (candidate.poster !== undefined) keepFiles.add(candidate.poster);
+    }
   };
   const stageFile = (abs: string, destAbs: string): void => {
     fs.mkdirSync(path.dirname(destAbs), { recursive: true });
@@ -622,8 +643,14 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
 
     const judgment = judge(outAbs, outProbe, { use_id: use.use_id, source_hash: sourceHash, output_hash: outputHash });
     if (judgment.verdict !== 'acceptable') {
-      removeCandidate(outAbs);
-      hold(use.use_id, `quality judgment '${judgment.verdict}': ${judgment.reasons.join('; ') || 'no reasons recorded'}`, 'improve the source or record an acceptable judgment');
+      // Retained candidate (B-F4): the operator or agent reviews exactly these
+      // bytes when recording the judgment; nothing else consumes the file.
+      hold(
+        use.use_id,
+        `quality judgment '${judgment.verdict}': ${judgment.reasons.join('; ') || 'no reasons recorded'}`,
+        'improve the source or record an acceptable judgment',
+        { output_path: outRel, output_hash: outputHash, captions: [] }
+      );
       continue;
     }
 
@@ -741,14 +768,21 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
       (review.speech_or_meaningful_sound === false
         || (review.speech_or_meaningful_sound === true && review.captions_cover_whole_track === true));
     if (needsReview && !reviewBinds) {
-      removeCandidate(outAbs);
-      for (const c of captions) removeCandidate(path.join(root, c.path));
+      // Retained candidate (B-F4): output, captions and the generated poster
+      // stay on disk at their final names so the named reviewer listens to
+      // the bytes the recorded review binds (video_revision/caption_revision).
       hold(
         use.use_id,
         review === undefined
           ? `content/uncertain use with audio has no listening review (video revision ${outputHash}, caption revision ${captionRevision})`
           : `listening review does not bind this revision (video revision ${outputHash}, caption revision ${captionRevision})`,
-        REVIEW_REMEDY
+        REVIEW_REMEDY,
+        {
+          output_path: outRel,
+          output_hash: outputHash,
+          captions: captions.map((c) => ({ path: c.path, hash: c.hash })),
+          ...(use.poster === undefined ? { poster: posterRel } : {})
+        }
       );
       continue;
     }

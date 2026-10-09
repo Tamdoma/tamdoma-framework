@@ -70,10 +70,18 @@ interface MapUse {
   captions: MapCaption[];
 }
 
+interface MapHoldCandidate {
+  output_path: string;
+  output_hash: string;
+  captions: MapCaption[];
+  poster?: string;
+}
+
 interface MapHold {
   use_id: string;
   reason: string;
   remedy: string;
+  candidate?: MapHoldCandidate;
 }
 
 interface ParsedMap {
@@ -98,9 +106,16 @@ const isMapUse = (value: unknown): value is MapUse => {
     && Array.isArray(value.captions) && value.captions.every(isMapCaption);
 };
 
+const isMapHoldCandidate = (value: unknown): value is MapHoldCandidate =>
+  isRecord(value) && typeof value.output_path === 'string'
+    && typeof value.output_hash === 'string'
+    && Array.isArray(value.captions) && value.captions.every(isMapCaption)
+    && (value.poster === undefined || typeof value.poster === 'string');
+
 const isMapHold = (value: unknown): value is MapHold =>
   isRecord(value) && typeof value.use_id === 'string'
-    && typeof value.reason === 'string' && typeof value.remedy === 'string';
+    && typeof value.reason === 'string' && typeof value.remedy === 'string'
+    && (value.candidate === undefined || isMapHoldCandidate(value.candidate));
 
 const parseMap = (raw: unknown): ParsedMap | null => {
   if (!isRecord(raw)) return null;
@@ -223,9 +238,36 @@ export function evaluateVideoIntakeGate(state: HookStateData): VideoIntakeGateRe
       }
     }
   }
+  // A hold's retained candidate paths are listed files too (B-F4): the
+  // reviewer reads those exact bytes while the hold stands, and a drifted
+  // candidate hash is stale the same way a drifted output hash is.
+  for (const hold of map.holds) {
+    if (hold.candidate === undefined) continue;
+    const candidateSha = sha256File(path.join(root, hold.candidate.output_path));
+    if (candidateSha !== hold.candidate.output_hash) {
+      return {
+        approved: false,
+        message: `video intake result stale: retained candidate hash mismatch for ${hold.candidate.output_path}; rerun the video intake optimizer`
+      };
+    }
+    for (const cap of hold.candidate.captions) {
+      if (sha256File(path.join(root, cap.path)) !== cap.hash) {
+        return {
+          approved: false,
+          message: `video intake result stale: retained candidate caption hash mismatch for ${cap.path}; rerun the video intake optimizer`
+        };
+      }
+    }
+  }
   const listed: Set<string> = new Set(
     map.uses.flatMap((entry) => [entry.output_path, entry.poster, ...entry.captions.map((c) => c.path)])
   );
+  for (const hold of map.holds) {
+    if (hold.candidate === undefined) continue;
+    listed.add(hold.candidate.output_path);
+    for (const cap of hold.candidate.captions) listed.add(cap.path);
+    if (hold.candidate.poster !== undefined) listed.add(hold.candidate.poster);
+  }
   const unlistedOutput: string | undefined = walkFiles(path.join(root, api.MANAGED_VIDEOS_REL), root)
     .find((rel) => !listed.has(rel));
   if (unlistedOutput !== undefined) {
