@@ -28,20 +28,22 @@ inventory:
 
 # Write batch log: website-writing-r1-b1
 
-Four pages written in create mode: homepage, sports-injury, summit, contact.
+Four pages written from their unit specs and the voice file `/.spec/shared/business/brand/voice.md`. No approved-copy file was in `source_paths`, so no exact wording was applied and no approved passages exist on these pages.
 
 ## Voice
 
-Every unit read `/.spec/shared/business/brand/voice.md` whole. It is approved by Dana Kessler (owner) on 2026-10-01 for all website page copy, kind voice description. It has no exact wording and no approved copy exists, so no line was applied word for word. Tone: plain, warm, direct, short sentences, no hype or guarantees, jargon paired with a plain word (OCS and orthopaedic explained on the service page).
+Voice file approval: Dana Kessler (owner), 2026-10-01, voice description, not exact wording. Pages use short, plain sentences, name the body part and the goal, and avoid hype, guarantees and timelines. Jargon (vestibular, orthopaedics) carries a plain word beside it. Credentials appear as recorded.
 
 ## Decisions
 
-- H1 values follow the Render-Ready Field Contract: homepage and contact use `inputs.business.name`, the service page uses `inputs.primary_service`, the location page uses `inputs.primary_location`. The spec section contracts say "H1 from unit spec title", which conflicts with the contract. The contract was followed.
-- Only Sports Injury Rehabilitation has an IA page, so it is the only service linked. The other homepage services are plain text.
-- Testimonials are verbatim from the spec. The homepage uses two of three.
-- The records give no visit count, plan length, evaluation details, booking steps or reply times. None are stated.
-- Hours were converted from 24-hour to 12-hour times.
+- Homepage H1 is the business name (canonical source for core-homepage), not the work item title.
+- Contact H1 is "Contact Hollow Brook Physical Therapy": a conventional standard-page title that matches the spec title.
+- Location H1 is "Summit", the spec's `primary_location`.
+- Testimonials on the homepage are verbatim from the spec.
+- Every fact (address, hours, parking, price, plans, team roles, towns) comes from the unit specs.
 
-## Approved-text conflicts
+## Open items
 
-None.
+- Location page has only two internal page routes available (sports injury and contact). No adjacent location pages or other service pages exist in the specs, so the 3-link minimum is met only with the phone link and repeated routes.
+- Records give no recovery timelines, visit counts or referral rules. None are claimed.
+- Records do not expand OCS, so it is not expanded.

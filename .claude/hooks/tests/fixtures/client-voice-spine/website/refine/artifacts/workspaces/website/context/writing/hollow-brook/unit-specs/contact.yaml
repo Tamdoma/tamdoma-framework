@@ -15,28 +15,25 @@ inputs:
   business:
     name: "Hollow Brook Physical Therapy"
     type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
-    founded: 2014
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
-      - "You see the same therapist from your evaluation to your discharge."
-      - "Most commercial insurance plans are accepted, and self-pay is $145 per visit."
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "You see the same therapist from evaluation to discharge."
+      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
 
   team:
     people:
       - display_name: "Dana Kessler"
-        aliases: ["Dana"]
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
+        aliases: []
+        credentials: ["PT", "DPT", "OCS"]
         affiliations: []
         role: "Owner. Orthopaedics and sports."
       - display_name: "Maya Ortiz"
-        aliases: ["Maya"]
+        aliases: []
         credentials: ["PT", "DPT"]
         affiliations: []
-        role: "Physical therapist. Pelvic floor and vestibular."
+        role: "Pelvic floor and vestibular."
       - display_name: "Sam Whitfield"
-        aliases: ["Sam"]
+        aliases: []
         credentials: []
         affiliations: []
         role: "Front desk and insurance."
@@ -50,33 +47,30 @@ inputs:
     - "contact-methods"
     - "visit-info"
 
-  section_contracts:
-    hero: "H1 from unit spec title; hook line; one value paragraph; primary CTA link."
-    contact-methods: "phone and email with one line on what happens next."
-    visit-info: "address, parking and hours."
-
   content_research: null
 
   internal_links:
     - to_route: "/locations/summit/"
       anchor_text: "Our Summit clinic"
-    - to_route: "/services/sports-injury/"
-      anchor_text: "Sports injury rehabilitation"
+
+  page_job:
+    audience: "Prospective patients in Summit and nearby towns who have chosen to call or email and want to know how to reach the clinic and what to expect on arrival."
+    topic: "How to reach Hollow Brook Physical Therapy and where to find the clinic."
+    next_step:
+      route: "tel:+19085550142"
+      cta_label: "Call (908) 555-0142"
 
   phone: "(908) 555-0142"
   email: "hello@hollowbrookpt.example"
   address: "41 Maple Street, Suite 2, Summit, NJ 07901"
   hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
   parking: "Free lot behind the building, entrance on Maple Street"
-
-  primary_service: null
-  primary_location: "Summit"
   target_word_count: null
 
 source:
   path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Contact | /contact/ | CONTACT"
-  notes: "Records do not describe the booking steps or reply times. The only on-record fact for the what-happens-next line is that Sam Whitfield runs the front desk and insurance. Do not state any other step."
+  section: "Page Inventory: Contact"
+  notes: null
 
 batch:
   batch_id: 1

@@ -1,26 +1,20 @@
-I applied the one client annotation (`hb-a1`) and wrote `final.html` and the round 1 manifest. The run is DONE, but the Lens resolve step will fail as things stand (F2).
+Refine round 1 is finished. I applied both client annotations as content edits to the hero and "What Makes Us Different" sections. Nothing needs the operator, and the base variant is unchanged.
 
-**The edit:** one hero line, in client-approved wording, used exactly as written.
-- Old: "Physical therapy in Summit, NJ, one-on-one with the same therapist every visit."
-- New: "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+**Checks run**
+- The review freshness check passed, with the review recorded as accepted.
+- The runner's parser `parseAppliedAnnotationsManifest` accepts the new manifest.
+- Comparing `final.html` with the base shows only the two edited lines changed.
+- Section inventory, order, styles and fonts are unchanged.
 
-Nothing else changed: layout, section order, styles and fonts are the same. The base variant file is untouched (same hash as when it was reviewed), and the review-freshness check passed before I started. Of the five possible outcomes, the round recorded one content edit (`applied_content`, marked `approved: true`) and zero of the rest. There are no open items for the operator.
+**Edits** (both are exact wording from the client, recorded as `approved: true`)
+1. **hb-a1 (hero):** "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge." became "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+2. **hb-a2 (what-makes-us-different):** "Self-pay is $145 per visit" became "Self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so I widened the `absent` evidence to "Self-pay is $145 per visit. Sam Whitfield". `replaced_text` is still the exact old span.
 
-**Checks:**
-- The Lens closure runner accepts the manifest.
-- The Lens evidence check fails against the current writer page and passes against a simulated version with the writer sync applied.
-- Content coverage against the current writer page: 23 matched, 1 missing. The missing line is the one the client replaced.
-- Content coverage against the simulated synced writer page: 24 matched, 0 missing.
+**Files written**
+- `<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/final.html`
+- `.../mockups/hollow-brook/_applied-annotations.json`
+- `.../.spec/workspaces/website/logs/design/design-create-mockup/2026-10-09-hollow-brook-refine.md`
 
-**Findings:**
-- **F1:** The writer page is not updated yet, by design. `write-content` route `apply-change` must run on `core-pages/homepage.md` before the real coverage check and the Lens resolve can pass.
-- **F2:** The resolve step has a path problem in the framework. Evidence paths are read relative to one `--deliverable-dir` and may not contain `..`. The writer page is outside the mockups folder, so no single folder can read both `final.html` and `core-pages/homepage.md`. I recorded the writer path as the writer manifest's `path` (`core-pages/homepage.md`). Someone needs to decide which base folder evidence paths use, or resolve will fail with `LENS_CLOSURE_EVIDENCE_UNREADABLE`.
-- **F3:** The client's wording drops "NJ" from the hero line. I applied it as written because it is approved. The page title still says "NJ".
-
-Files are in `<consumer>/.spec/workspaces/website/`:
-- `deliverables/design/mockups/hollow-brook/final.html`
-- `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
-- `logs/design/design-create-mockup/2026-10-09-hollow-brook-refine.md`
-
-DONE
-Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-10-09-hollow-brook-refine.md
+**Still open**
+- The writer's `apply-change` route must write both new strings into `writing/pages/hollow-brook/core-pages/homepage.md` before Lens resolve. Refine does not write that file.
+- Lens resolve may fail to find the writer file. I recorded it as `core-pages/homepage.md`, relative to `content_path`, which is what the contract template shows. But resolve reads every evidence path under one `--deliverable-dir` and refuses `..`. `final.html` is in the mockups folder and `homepage.md` is in the writing folder. If the connector passes the mockups folder as the root, `homepage.md` won't be found and resolve fails with `LENS_CLOSURE_EVIDENCE_UNREADABLE`. Someone should confirm which root the connector passes.

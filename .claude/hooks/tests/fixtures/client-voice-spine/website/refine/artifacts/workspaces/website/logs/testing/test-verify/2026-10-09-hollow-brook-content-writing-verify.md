@@ -6,91 +6,76 @@ coverage: complete
 local_plans:
   - verify/content-writing-coverage
   - verify/proper-noun-consistency
-inventory:
-  - /.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/findings.json
-  - /.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json
 ---
 
 # Content Writing Verify - Hollow Brook
 
-## Summary
-
-Local plan:
-
 ```yaml
 execution_log_entry:
   chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names two checks: wireframe section coverage and proper nouns kept to business records."
+  rationale: "Objective names wireframe section coverage and proper nouns kept to business records."
 ```
 
-Both checks pass. All 4 pages carry every required wireframe section with real copy. Every person, credential, and affiliation on the pages resolves to a record under `/.spec/shared/business/`.
+## Summary
+
+All 4 written pages carry every required wireframe section with real copy. Every person, credential and affiliation surface in the writing resolves to the business records and matches the upstream prep-phase unit specs. No findings, so no sanctions lookups ran.
 
 ## Deliverables Reviewed
 
-- Phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json` (batch 1, 4 units)
-- Previous handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-happy-prep-001.json` (write-content prep)
-- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`
-- Batch assignments: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
+- Gate handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-happy-verify-001.json`
+- Phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json`
+- Previous phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-happy-prep-001.json`
 - IA: `/.temp/website-inputs/ia/ia.md`
 - Wireframes: `/.temp/website-inputs/wireframes/{home,service,location,contact}.md`
-- Unit specs: `homepage.yaml`, `sports-injury.yaml`, `summit.yaml`, `contact.yaml`
-- Pages: `core-pages/homepage.md`, `service-pages/sports-injury.md`, `location-pages/summit.md`, `core-pages/contact.md`
-- Evidence: `/.spec/shared/business/` (13 files, chiefly `team/overview.md`, `business/info.md`, `customers/testimonials.md`, `services/sports-injury.md`)
+- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`
+- Batch assignments: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
+- Unit specs: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/{homepage,sports-injury,summit,contact}.yaml`
+- Pages: `core-pages/homepage.md`, `service-pages/sports-injury.md`, `location-pages/summit.md`, `core-pages/contact.md` under `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
+- Evidence: `/.spec/shared/business/` (team/overview.md, business/info.md, customers/testimonials.md, services/sports-injury.md, locations/summit/)
 
 ## Coverage Findings
 
 ### verify/content-writing-coverage
 
-| Page | Wireframe | Required sections | Result |
+| Unit | Wireframe | Required sections | Present with real copy |
 |---|---|---|---|
-| core-pages/homepage.md | HOME | hero (L11), what-makes-us-different (L20), services-overview (L29), testimonials (L38), cta (L49) | all present, real copy |
-| service-pages/sports-injury.md | SERVICE | hero (L12), service-intro (L21), what-to-expect (L28, 4 ordered steps), faq (L36, 3 Q&A), cta (L48) | all present, real copy |
-| location-pages/summit.md | LOCATION | hero (L12), location-details (L21), areas-served (L43), cta (L48) | all present, real copy |
-| core-pages/contact.md | CONTACT | hero (L11), contact-methods (L20), visit-info (L31) | all present, real copy |
+| homepage | HOME | hero, what-makes-us-different, services-overview, testimonials, cta | 5/5 |
+| sports-injury | SERVICE | hero, service-intro, what-to-expect, faq, cta | 5/5 |
+| summit | LOCATION | hero, location-details, areas-served, cta | 4/4 |
+| contact | CONTACT | hero, contact-methods, visit-info | 3/3 |
 
-No placeholder text found (no TODO, TBD, lorem, or empty sections).
+Each section is marked by a `<!-- section: <id> -->` comment and holds sourced copy. No empty or placeholder sections.
 
-Title keyword assertion: skipped for all 4 routes. No unit spec carries `inputs.seo.keywords.primary` (each `keywords` is a plain list), and no `/.spec/workspaces/website/deliverables/testing/seo-planning/*/meta-mapping.md` exists. The meta mapping at `/.temp/website-inputs/meta-mapping.md` is outside the subroutine's fallback path, so it was not used.
+Title keyword assertion: skipped for all 4 routes. The unit specs carry `inputs.seo.keywords` as a plain list with no `primary` key, and `/.spec/workspaces/website/deliverables/testing/seo-planning/*/meta-mapping.md` does not exist. Per the subroutine, neither source resolves a primary keyword, so the assertion does not apply.
+
+Observations outside the PASS/FAIL threshold (no finding raised):
+- homepage.md hero H1 is "Hollow Brook Physical Therapy" and summit.md hero H1 is "Summit". The wireframe hero contract says "H1 from unit spec title". The writer recorded both choices in Handoff Notes.
+- sports-injury.md `what-to-expect` uses headed subsections, not an ordered list of 3-5 steps. Its `faq` has 6 questions where the contract says 2-3.
+- homepage.md `what-makes-us-different` has 4 subsections where the contract says two short paragraphs.
 
 ### verify/proper-noun-consistency
 
-Writing-phase surfaces and their source-record keys:
+Upstream surfaces (prep phase unit specs) and writing surfaces, resolved to evidence records:
 
-| Surface | Page citation | Evidence | Key |
+| Source-record key | Evidence | Upstream (unit specs) | Writing |
 |---|---|---|---|
-| Dana Kessler, PT, DPT, OCS (owner, orthopaedics and sports, OCS spelled out) | sports-injury.md:26 | team/overview.md:3, business/info.md:25 | kessler\|dana |
-| Dana (verbatim testimonial) | homepage.md:41 | customers/testimonials.md:10 | kessler\|dana (alias) |
-| Sam Whitfield (front desk and insurance) | homepage.md:52, sports-injury.md:46, contact.md:29 | team/overview.md:5 | whitfield\|sam |
-| R.M., New Providence / J.T., Chatham | homepage.md:43, homepage.md:47 | customers/testimonials.md:10-11 | testimonial attributions, verbatim |
-| Summit High School athletes | sports-injury.md:24 | services/sports-injury.md:3 | affiliation, on record |
-| Hollow Brook Physical Therapy | all pages | business/info.md:18 | business name |
+| kessler,dana; PT, DPT, OCS | team/overview.md, business/info.md (Owner) | all 4 specs `team.people` | homepage.md "Dana Kessler, PT, DPT, OCS"; testimonial "Dana" |
+| ortiz,maya; PT, DPT | team/overview.md | all 4 specs `team.people` | homepage.md "Maya Ortiz, PT, DPT"; "Maya Ortiz" (services-overview); testimonial "Maya" |
+| whitfield,sam; no credentials | team/overview.md | all 4 specs `team.people` | homepage.md, contact.md (hero, contact-methods) |
+| affiliation: Summit High School | services/sports-injury.md | sports-injury.yaml `service_details.works_with` | sports-injury.md service-intro and faq |
+| testimonial attributions R.M., J.T., P.L. | customers/testimonials.md | homepage.yaml `testimonials` | homepage.md testimonials, verbatim |
 
-All writing surfaces resolve. Credentials match the record exactly (no added or dropped credential). No unsourced person, credential, or affiliation appears.
+Key sets match across both phases. No unresolved surface, no credential mismatch, no affiliation mismatch. No person carries an affiliation in either phase.
 
-Upstream comparison: the previous phase is write-content prep, not a design or composition phase. It has no rendered proper-noun surface, so the "one phase silent" PASS branch applies. Both writing keys (kessler|dana, whitfield|sam) also appear in every unit spec's `inputs.team.people` with matching credentials. Maya Ortiz is in the spec rosters but not on any page. A roster entry is writer input, not a page surface, so this is not a divergence.
-
-`proper-noun-core.ts` `extractCandidatesFromMarkdown` returned no candidates for the 4 pages because its credential suffix list does not include PT, DPT, or OCS. The table above is a manual census.
-
-### Sanctions
-
-No findings, so the sanctions resolver was not run.
-
-### Repairs epilogue
-
-Phase `content-writing-verify` is a repairs gate. Run dir: `/.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/`. findings.json written with `verdict: pass` and `findings: []`. Emit writes repairs.json with `repairs: []`.
+Method note: the shared extractor (`test-content-quality/scripts/proper-noun-core.ts`) parsed only 2 non-person records from this evidence folder and recognizes only MD/DDS/PhD/JD/RN/Esq. credentials, so it returned no surfaces for these pages. The census above was done by reading every page and evidence file.
 
 ## Final Verdict
 
 PASS
-- [homepage.md:11-52] all 5 HOME sections present with real copy
-- [sports-injury.md:12-51] all 5 SERVICE sections present with real copy
-- [summit.md:12-51] all 4 LOCATION sections present with real copy
-- [contact.md:11-46] all 3 CONTACT sections present with real copy
-- [team/overview.md:3,5] Dana Kessler and Sam Whitfield resolve with matching credentials
-- [customers/testimonials.md:10-11] quotes and attributions verbatim
-- [services/sports-injury.md:3] Summit High School athletes on record
-- title keyword assertion skipped: no resolvable primary keyword source
+- [content-writing-coverage] 17/17 required sections present with real copy across homepage, sports-injury, summit, contact.
+- [content-writing-coverage] title keyword assertion skipped on all 4 routes: no resolvable primary keyword.
+- [proper-noun-consistency] keys kessler,dana; ortiz,maya; whitfield,sam; Summit High School; testimonial attributions match between unit specs and pages and resolve to `/.spec/shared/business/`.
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=every required wireframe section on all 4 batch pages, every person/credential/affiliation surface on all 4 pages against /.spec/shared/business/, title keyword check skipped for all 4 routes (no primary keyword source); renditions=written markdown deliverables, unit specs, evidence records
+coverage_basis: scope=census; surface=every required wireframe section on 4 pages, title keyword per route (skipped, no primary keyword), every person/credential/affiliation surface on prep unit specs and written pages; renditions=written markdown deliverables, unit spec YAML, business evidence records

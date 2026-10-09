@@ -8,6 +8,15 @@
       "--variants-dir",
       "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook"
     ],
-    "stdout": "{\n  \"ok\": true,\n  \"review\": \"accepted\",\n  \"variant\": \"/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html\",\n  \"files\": [\n    {\n      \"path\": \"variant-01-plain.html\",\n      \"sha256\": \"3ddbe5acbad36ea399c37f9a44d409928c1054361085b2e1eab420f423c1499b\"\n    }\n  ]\n}\n"
+    "stdout": "{\n  \"ok\": true,\n  \"review\": \"accepted\",\n  \"variant\": \"/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html\",\n  \"files\": [\n    {\n      \"path\": \"variant-01-plain.html\",\n      \"sha256\": \"8ae45a008df6faf6397cc3c6896a1395b6f6bbe98b66b123076a02bb269f7d59\"\n    }\n  ]\n}\n"
+  },
+  {
+    "label": "refine coverage",
+    "argv": [
+      ".claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts",
+      "--handoff",
+      "/.spec/workspaces/website/orchestrator/handoffs/website-refine-001.json"
+    ],
+    "stdout": "COVERAGE pass matched=30 missing=0 invented=8\n"
   }
 ]
