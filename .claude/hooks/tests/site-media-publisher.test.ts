@@ -582,3 +582,21 @@ test('two offer maps remain isolated with the default map path', () => {
     cleanup(f.root);
   }
 });
+
+test('offer check verifies its own components and ignores other offer and shared sources', () => {
+  const f = baseFixture();
+  try {
+    const extra: string[] = ['--bundle-root', f.bundle, '--offer-slug', 'promo'];
+    expect(run(['map', ...cliArgs(f.proj, f.spec, extra)]).code).toBe(0);
+    writeFile(f.proj, 'src/offers/promo/components/Hero.astro', '<img src="/offers/promo/media/photos/ghost.webp" />');
+    writeFile(f.proj, 'src/offers/other/components/Hero.astro', '<img src="/offers/other/media/photos/ghost.webp" />');
+    writeFile(f.proj, 'src/components/Hero.astro', '<img src="/media/photos/ghost.webp" />');
+    const rejected: RunResult = run(['check', '--project-path', f.proj, '--offer-slug', 'promo']);
+    expect(rejected.code).toBe(1);
+    expect(JSON.parse(rejected.stdout)).toEqual([{ file: 'src/offers/promo/components/Hero.astro', url: '/offers/promo/media/photos/ghost.webp' }]);
+    writeFile(f.proj, 'src/offers/promo/components/Hero.astro', '<img src="/offers/promo/media/photos/home/hero.webp" />');
+    expect(run(['check', '--project-path', f.proj, '--offer-slug', 'promo']).code).toBe(0);
+  } finally {
+    cleanup(f.root);
+  }
+});
