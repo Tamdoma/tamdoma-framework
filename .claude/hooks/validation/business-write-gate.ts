@@ -279,6 +279,14 @@ function describePhase(p: BusinessPhasePermission): string {
 function suffix(): string {
   return 'Business writes open only during info-gathering (plus blank-template writes during project-init).';
 }
+const PHOTO_INTAKE_TREE_ROOT = '.spec/shared/business/media/web/photos';
+const PHOTO_INTAKE_MAP_PATH = '.spec/shared/business/media/web/photo-map.json';
+function isPhotoIntakeOutputPath(normalized: string): boolean {
+  return normalized === PHOTO_INTAKE_MAP_PATH || normalized === PHOTO_INTAKE_TREE_ROOT || normalized.startsWith(PHOTO_INTAKE_TREE_ROOT + '/');
+}
+function isPhotoIntakeWriteContext(): boolean {
+  return matchDeclaredBusinessOutput(PHOTO_INTAKE_MAP_PATH) || matchDeclaredBusinessOutput(PHOTO_INTAKE_TREE_ROOT);
+}
 export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusinessWriteResult {
   const filePath: string = input.filePath;
   const operation: string = input.operation;
@@ -302,6 +310,13 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
   }
   if (input.agentId !== null && input.agentId !== '' && matchDeclaredBusinessOutput(pr.normalized)) {
     return { allowed: true, reason: 'declared-business-output' };
+  }
+  if (input.agentId !== null && input.agentId !== '' && isPhotoIntakeWriteContext()) {
+    if (isPhotoIntakeOutputPath(pr.normalized)) {
+      return { allowed: true, reason: 'declared-business-output' };
+    }
+    const msgOI: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' limits photo-intake-optimizer writes to ' + PHOTO_INTAKE_TREE_ROOT + '/ and ' + PHOTO_INTAKE_MAP_PATH + '. ' + suffix() + ' path=' + filePath;
+    return { allowed: false, type: 'user-phase-write', message: msgOI, phase: phase };
   }
   if (phase.status === 'info-gathering') {
     return { allowed: true, reason: 'info-gathering' };
