@@ -71,7 +71,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, in order, and they are the only business-folder files you read. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. Leave `local_plans` out: the injected unit and repair sections belong to write-content, not to write-batch subroutines.
 
 Reply with exactly:
 
