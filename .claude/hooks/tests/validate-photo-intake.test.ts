@@ -186,6 +186,36 @@ test('C3: unfinished run refuses approval and keeps the previous revision', asyn
   expect(fs.readdirSync(treeDir).filter((f) => !f.startsWith('.partial-')).sort()).toEqual(beforeOutputs);
 }, { timeout: 120000 });
 
+test('F4: post-switch interruption refuses approval until retired outputs are removed', async () => {
+  activateWorkspace('website', 'local-business-website');
+  seedSource('a.png', await solidPng(3));
+  const previous: Awaited<ReturnType<typeof runPhotoIntake>> = await runPhotoIntake(tempRoot);
+  const sourceDir: string = path.join(tempRoot, '.spec/shared/business/media/photos');
+  fs.renameSync(path.join(sourceDir, 'a.png'), path.join(sourceDir, 'b.png'));
+  const marker: string = 'fs.renameSync(newMapPath, mapPath);';
+  const original: string = fs.readFileSync(path.join(sourceRoot, '.claude/skills/_shared/scripts/photo-intake-optimizer.ts'), 'utf8');
+  expect(original.includes(marker)).toBe(true);
+  const killerPath: string = path.join(tempRoot, 'photo-intake-kill.ts');
+  fs.writeFileSync(killerPath, original
+    .replace("from 'sharp'", `from ${JSON.stringify(require.resolve('sharp'))}`)
+    .replace(marker, marker + '\nprocess.exit(77);'));
+  try {
+    const proc: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(['bun', killerPath, '--spec-root', tempRoot], { stdout: 'pipe', stderr: 'pipe' });
+    expect(proc.exitCode).toBe(77);
+    expect(fs.existsSync(path.join(tempRoot, previous.map.entries[0].output_path))).toBe(true);
+    armInfoGate('local-business-website');
+    const held: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve' });
+    expect(held.status).toBe('invalid-gate');
+    expect(hookState.getCheckpointGate()).not.toBeNull();
+    await runPhotoIntake(tempRoot);
+    expect(fs.existsSync(path.join(tempRoot, previous.map.entries[0].output_path))).toBe(false);
+    const released: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve' });
+    expect(released.status).toBe('resolved');
+  } finally {
+    fs.rmSync(killerPath);
+  }
+}, { timeout: 120000 });
+
 test('C5: unsupported upload holds approval until the operator answers', async () => {
   activateWorkspace('website', 'local-business-website');
   seedSource('ok.png', await solidPng(5));
