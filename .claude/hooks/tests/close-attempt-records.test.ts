@@ -197,3 +197,59 @@ test('unreadable handoff preserves with empty units', () => {
   // unreadable so no units are attributed.
   expect(entries[0][1].units).toEqual([]);
 });
+
+
+test('same-handoff admission preserves both attempts after close cleanup', () => {
+  const { finalizeDispatch, recordDispatchFailure, recordTermination } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const handoffPath: string = writeHandoff('testing/handoffs/retry-blue.json', blueprintHandoff('bp', 'units', ['u1', 'u2']));
+  const key: string = '.spec/testing/handoffs/retry-blue.json';
+  const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
+  openDeclaredOutputWindow(key, authority, 1000, {
+    session_id: 's-first', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+  });
+  recordDispatchFailure(key, 'first attempt failed', 1500, false);
+  finalizeDispatch(key, undefined, 2000);
+  recordTermination(key, { dispatch_id: key, task_id: 'task-first', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true });
+  openDeclaredOutputWindow(key, authority, 3000, {
+    session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+  });
+  finalizeDispatch(key, undefined, 4000);
+  mutateHookStateStrict((state: import('../infrastructure/hook-state').HookStateData) => {
+    deleteBlueprintPhaseRecords(state, 'bp', 'units');
+  });
+  const state: import('../infrastructure/hook-state').HookStateData = readHookState(true);
+  expect(state.attempt_records![key + ':1000']).toBeDefined();
+  expect(state.attempt_records![key + ':1000'].units).toEqual(['u1', 'u2']);
+  expect(state.attempt_records![key + ':1000'].failure_evidence).toBe('first attempt failed');
+  expect(state.attempt_records![key + ':1000'].completed_at).toBe(2000);
+  expect(state.attempt_records![key + ':1000'].termination!.task_id).toBe('task-first');
+  expect(state.attempt_records![key + ':3000'].completed_at).toBe(4000);
+  expect(state.skill_dispatches![key]).toBeUndefined();
+});
+
+test('same-args direct receipt preserves the replaced attempt through TTL cleanup', () => {
+  const { bindDispatchAgent } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const handoffPath: string = writeHandoff('testing/handoffs/retry-direct.json', directHandoff(['u1']));
+  const key: string = '.spec/testing/handoffs/retry-direct.json';
+  mutateHookStateStrict((state: import('../infrastructure/hook-state').HookStateData) => {
+    state.skill_dispatches = {
+      [key]: {
+        session_id: 's-first', skill: 'test-worker', handoff_path: handoffPath,
+        log_path: '/.spec/testing/logs/direct.md', window_key: key,
+        opened_at: 1000, claimed_at: 1500, completed_at: 2000,
+        failure_evidence: 'first direct attempt failed'
+      }
+    };
+  });
+  expect(bindDispatchAgent(key, { agent_id: 'agent-retry' }, 3000).status).toBe('bound');
+  expect(readHookState(true).attempt_records).toBeDefined();
+  expect(readHookState(true).attempt_records![key + ':1000'].failure_evidence).toBe('first direct attempt failed');
+  openDeclaredOutputWindow('next.json', { handoff_path: 'next.json', exact_paths: [], directory_roots: [] },
+    3000 + DECLARED_OUTPUT_WINDOW_TTL_MS + 1,
+    { session_id: 's-next', skill: 'test-worker', log_path: '' });
+  const state: import('../infrastructure/hook-state').HookStateData = readHookState(true);
+  expect(state.attempt_records![key + ':1000'].units).toEqual(['u1']);
+  expect(state.attempt_records![key + ':3000'].opened_at).toBe(3000);
+  expect(state.skill_dispatches![key]).toBeUndefined();
+});
