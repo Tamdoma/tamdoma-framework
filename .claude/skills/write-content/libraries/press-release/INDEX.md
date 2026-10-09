@@ -1,8 +1,7 @@
 # Press Release Playbook — Local Business
 
-This file is the home of the press-release playbook for `write-content`. Two shared libraries are authoritative for their domains and are referenced here, never restated:
+This file is the home of the press-release playbook for `write-content`. One shared library is authoritative for its domain and is referenced here, never restated:
 
-- `../../../_shared/libraries/humanizer-contract/INDEX.md` — AI-tell rules applied in Step 5.
 - `../../../_shared/libraries/digital-pr-angles/` — angle methodology applied in Step 2.
 
 Instructions for the agent writing or revising a press release for a local service business. Follow this process every time. Do not draft from general knowledge alone.
@@ -75,33 +74,7 @@ Rules for every number:
 - **Placeholders stay visible**: `[Spokesperson Name, Title]`, `[phone]`, `[Email]`, `[Website]` — never fill these with guessed values.
 - **Length**: 400–600 words ideal for wire distribution. If the draft runs longer, tell the operator which paragraphs are the cheapest cuts rather than silently trimming.
 
-## Step 5 — Humanize (remove the AI scent)
-
-After the draft is structurally done, scrub it of AI writing patterns before delivering. The AI-tell pattern lists are not duplicated here: apply the rule IDs in `../../../_shared/libraries/humanizer-contract/INDEX.md` — `chatbot-artifacts`, `knowledge-cutoff`, `em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, `formatting-tells`, `filler-substitutions`, `voice-and-rhythm`. Work through this loop:
-
-1. Scan the draft for every pattern in the humanizer-contract rule set.
-2. Write a rewrite. Rewrite, don't delete: cover everything the original covers, keep the paragraph count, preserve the meaning and the register.
-3. Ask: "What makes this still obviously AI-generated?" List the remaining tells.
-4. Produce the final version that answers them, with zero em or en dashes in prose.
-
-### Don't over-edit (false positives)
-
-Look for clusters of tells, not isolated hits. One em dash, one "however", or curly quotes alone prove nothing; Word auto-curls quotes and journalists love dashes. Polish is not a tell, formal vocabulary is not a tell, and dry prose without the specific patterns in the contract is just dry prose. Do not flatten brainy words that are not on the list.
-
-Preserve the human signals already in the draft: specific hard-to-fabricate details, mixed or hedged takes, varied sentence length, genuine asides and self-corrections, and the speech rhythm of real quotes. Prose the operator already approved gets the dash-and-quote scrub only, not a rewrite.
-
-### Press-release format exceptions (keep)
-
-These are wire conventions, not AI tells. Do **not** "fix" them:
-
-- The AP dateline ("SARASOTA, Fla. — June 8, 2026 —") keeps its dashes.
-- The centered `———` divider and `###` close stay.
-- The title-case headline stays if the client's prior releases use it.
-- Spokesperson placeholders, About boilerplate, and the Media Contact block stay untouched.
-
-Final check before delivering: scan the body for `—` and `–` outside the dateline and divider. Any hit means the pass is not done.
-
-## Step 6 — Verification pass (mandatory, after humanizing)
+## Step 5 — Verification pass (mandatory)
 
 Go claim by claim through the finished draft and confirm each one is either:
 
@@ -109,8 +82,8 @@ Go claim by claim through the finished draft and confirm each one is either:
 2. sourced to an external page found this session (stats, events, studies), or
 3. a visible placeholder.
 
-Anything that fails all three gets removed or flagged to the operator. Pay special attention to verbs that create obligations: *offers, provides, includes, guarantees, free, complimentary, no purchase required*. Confirm the humanizing rewrite did not drift any number, date, offer term, or attribution away from its source.
+Anything that fails all three gets removed or flagged to the operator. Pay special attention to verbs that create obligations: *offers, provides, includes, guarantees, free, complimentary, no purchase required*.
 
-## Step 7 — Report honestly
+## Step 6 — Report honestly
 
-In the summary to the operator: state what was changed and why, link every statistic to its source, and disclose tradeoffs (what was cut to make room, where the word count stands vs. wire ideal). Note that the humanizing pass (Step 5) ran and which format exceptions were kept. Do not present unverified material as fact.
+In the summary to the operator: state what was changed and why, link every statistic to its source, and disclose tradeoffs (what was cut to make room, where the word count stands vs. wire ideal). Do not present unverified material as fact.

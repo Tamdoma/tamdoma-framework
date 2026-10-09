@@ -1,6 +1,6 @@
 ---
 name: humanizer-validator
-description: Shared deterministic validator for pass-1 humanizer-contract rules plus paragraph-structure rules. Consumed by content-quality testing skills; not directly invoked as a production skill.
+description: Shared deterministic validator for pass-1 humanizer-contract rules. Consumed by cast-draft-changelog, test-audit-backlink-portfolio and two-pass audit users; not directly invoked as a production skill.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-4-8
@@ -12,11 +12,11 @@ context: fork
 allowed-tools: [Read, Bash]
 ---
 
-# Humanizer + Paragraph Structure Validator
+# Humanizer Validator
 
 ## Purpose
 
-This shared library validates website-copy markdown files between YAML frontmatter and `<!-- METADATA -->`. It runs deterministic pass-1 humanizer rules and paragraph-structure checks, emits structured reports, and never rewrites content.
+This shared library validates markdown files between YAML frontmatter and `<!-- METADATA -->`. It runs deterministic pass-1 humanizer rules, emits structured reports, and never rewrites content. Its consumers are cast-draft-changelog, test-audit-backlink-portfolio and two-pass audit users.
 
 ## Runtime
 
