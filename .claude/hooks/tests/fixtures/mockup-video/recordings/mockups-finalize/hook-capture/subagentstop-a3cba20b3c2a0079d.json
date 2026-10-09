@@ -1,0 +1,18 @@
+{
+  "session_id": "20bce627-65bd-40a9-a49a-ebf5f237145c",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/20bce627-65bd-40a9-a49a-ebf5f237145c.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "22334a38-d092-44b5-8441-a5ccdd1c3445",
+  "permission_mode": "auto",
+  "agent_id": "a3cba20b3c2a0079d",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/20bce627-65bd-40a9-a49a-ebf5f237145c/subagents/agent-a3cba20b3c2a0079d.jsonl",
+  "last_assistant_message": "The finalize step is done and both variants pass every check: font delivery, video paths, bundle and all the per-variant checks. Nothing blocks.\n\n**Variants checked** (none missing, no selection recorded yet):\n- `variant-01-harbor-ledger.html`\n- `variant-02-dockside-workbook.html`\n\n**Check results:**\n1. **Font delivery:** `check-font-delivery.ts` exited 0. Both variants use Google Fonts and declare them in the font-delivery note.\n2. **Video paths:** every video, poster and caption path in both files points to a real file under `assets/videos/` and is listed in `provenance.json`. The file hashes match too. The hero `bg-loop` video and the tour `intro-clip` video follow `kit/video-playback.md`, and neither autoplays.\n3. **Bundle:** every file in `assets/` has an allowed Lens extension. The largest is 391 KB, well under the 25 MiB limit. All photo and logo paths resolve, and there are no root-absolute or stock image URLs.\n4. **Motion coverage script:** exited 0 with no findings for both. The file hashes are recorded in the log.\n5. **Other checks:** tokens, breakpoints, `data-section`, reduced motion, no placeholder text, content section counts and hard requirements req-1 to req-5 all pass.\n\n**Two things the orchestrator should look at:**\n- **Missing log:** variant-01 has no batch log. `unit-outcomes.json` marks its unit as \"unresolved\" with the note \"log missing\". The HTML itself passes, so the orchestrator should decide whether that outcome needs to be recorded again.\n- **Name mismatch:** carried over from prep. The IA file names the business \"Spine Plumbing Co\", but every other input says Harborview Plumbing.\n\n`_photo-treatments.yaml` covers both variants because the client hasn't picked one yet. The notes tell the next step to record the choice with `.claude/workflow/scripts/select-mockup.ts select`.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/`:\n- `deliverables/design/mockups/mockup/_variant-notes.md`\n- `deliverables/design/mockups/mockup/_mockup-notes.md`\n- `deliverables/design/mockups/mockup/_photo-treatments.yaml`\n- `logs/design/design-create-mockup/2026-10-09-mockup-video-finalize.md`\n\nDONE\nLog: /.spec/workspaces/mockup/logs/design/design-create-mockup/2026-10-09-mockup-video-finalize.md",
+  "background_tasks": [],
+  "session_crons": []
+}

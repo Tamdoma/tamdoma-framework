@@ -1,0 +1,63 @@
+{
+  "revision": "3a1420834a15fb3b",
+  "recipe_version": "1",
+  "uses": [
+    {
+      "use_id": "bg-loop",
+      "role": "background",
+      "source_path": ".spec/shared/business/media/videos/hero/bg-loop.mp4",
+      "source_hash": "02566f740f65cd32dd28b685d7e7484192623c24b1a74ebb55271e92cfcc5594",
+      "audio_tracks": 0,
+      "output_path": ".spec/shared/business/media/web/videos/hero/bg-loop-0e4eb514.mp4",
+      "output_hash": "275504dd51cfcf8fbfb2a10011d2d664ebdcab99d1635c59b4c66b12ca538635",
+      "bytes": 391458,
+      "poster": ".spec/shared/business/media/web/videos/hero/bg-loop-0e4eb514.webp",
+      "captions": [],
+      "text_alternative": "",
+      "quality_judgment": {
+        "verdict": "acceptable",
+        "reasons": [
+          "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
+        ],
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u5/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+      }
+    },
+    {
+      "use_id": "intro-clip",
+      "role": "content",
+      "source_path": ".spec/shared/business/media/videos/tour/intro-clip.mp4",
+      "source_hash": "c7f58ab7c0eb33bf811e7c5386a581e063d5ef8055aaaceddf32ff68f32b693f",
+      "audio_tracks": 1,
+      "output_path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d.mp4",
+      "output_hash": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd",
+      "bytes": 377509,
+      "poster": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d.webp",
+      "captions": [
+        {
+          "path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d-en.vtt",
+          "hash": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+          "language": "en",
+          "label": "English"
+        }
+      ],
+      "text_alternative": "",
+      "quality_judgment": {
+        "verdict": "acceptable",
+        "reasons": [
+          "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
+        ],
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u5/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+      },
+      "listening_review": {
+        "reviewer": "record-mockup-video",
+        "audio_track": "0:a:0",
+        "video_revision": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd",
+        "caption_revision": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+        "speech_or_meaningful_sound": true,
+        "captions_cover_whole_track": true,
+        "date": "2026-10-09"
+      }
+    }
+  ],
+  "holds": []
+}

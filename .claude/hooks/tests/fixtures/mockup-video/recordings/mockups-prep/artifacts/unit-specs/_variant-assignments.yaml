@@ -1,0 +1,49 @@
+meta:
+  project: "mockup"
+  business_type: "plumbing contractor"
+  created: "2026-10-09"
+  total_variants: 2
+  count_source: explicit
+  landing: false
+
+client_direction: "Harborview Plumbing is a calm, competent local shop — trustworthy, not flashy. Hard requirements: every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external media URLs), must show the business logo, and must keep the request-a-callback CTA visible. Every homepage variant must also embed two staged videos per kit/video-playback.md: the bg-loop video (data-use-id=\"bg-loop\") as a muted hero background behind the hero section, and the intro-clip video (data-use-id=\"intro-clip\") as a visitor-started content video with its English captions track in the tour section. Otherwise explore freely."
+
+hard_requirements:
+  - id: "req-1"
+    text: "Every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external media URLs)."
+  - id: "req-2"
+    text: "Every homepage variant must show the business logo."
+  - id: "req-3"
+    text: "Every homepage variant must keep the request-a-callback CTA visible."
+  - id: "req-4"
+    text: "Every homepage variant must embed the bg-loop video (data-use-id=\"bg-loop\") per kit/video-playback.md as a muted hero background behind the hero section."
+  - id: "req-5"
+    text: "Every homepage variant must embed the intro-clip video (data-use-id=\"intro-clip\") per kit/video-playback.md as a visitor-started content video with its English captions track in the tour section."
+
+industry_frame:
+  summary: "Plumbing visitors arrive problem-first and want to know fast whether the shop fixes their issue, serves their area, and how to reach them. Above the fold: shop name, main service, service area, one clear action. Trust comes from verifiable signals: license and insurance, years in business, named staff, written quotes, guarantees, verbatim real reviews, and real photos of team, trucks and work (stock imagery reads as untrustworthy). Separate urgent (call now) from planned (request a callback) paths, show accurate hours and response times, and keep mobile load fast. Agency, portfolio, or experimental editorial layouts do not fit."
+  sources:
+    - "https://www.ciwebgroup.com/blog/plumbing-website-design-guide-2026"
+    - "https://www.shiftflow.app/playbook/what-should-a-contractor-homepage-include"
+    - "https://cyberoptik.net/blog/ultimate-guide-to-plumbing-website-design"
+    - "https://www.simpalm.com/blog/plumber-website-design-guide"
+
+media_context:
+  media_path: "/.spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/"
+  provenance_path: "/.spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/provenance.json"
+
+variants:
+  - id: variant-01
+    slug: "harbor-ledger"
+    provenance: generated
+    brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md"
+    path: "variant-01-harbor-ledger.html"
+    section_ids: ["header", "hero", "services", "tour", "about", "testimonials", "contact", "footer"]
+    requirement_ids: ["req-1", "req-2", "req-3", "req-4", "req-5"]
+  - id: variant-02
+    slug: "dockside-workbook"
+    provenance: generated
+    brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md"
+    path: "variant-02-dockside-workbook.html"
+    section_ids: ["header", "hero", "about", "testimonials", "tour", "services", "contact", "footer"]
+    requirement_ids: ["req-1", "req-2", "req-3", "req-4", "req-5"]

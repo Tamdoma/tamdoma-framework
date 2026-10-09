@@ -1,0 +1,18 @@
+{
+  "session_id": "82eafa45-c1a2-411c-bfb2-32a8cc998e81",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/82eafa45-c1a2-411c-bfb2-32a8cc998e81.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "33fbf84a-604e-43c0-b5e7-d2fdd4051a84",
+  "permission_mode": "auto",
+  "agent_id": "a9ba4956a192f0b91",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/82eafa45-c1a2-411c-bfb2-32a8cc998e81/subagents/agent-a9ba4956a192f0b91.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/mockup/logs/design/design-create-mockup/2026-10-09-mockup-video-prep.md\n\nPrep is finished for 2 variants, and the batch file passed the fit check.\n\n1. **Variant 01, harbor-ledger:** leads with services and uses a ruled-list layout. Headings use a sturdy sans font. The only motion besides the hero video is a short fade-in on each service row.\n2. **Variant 02, dockside-workbook:** leads with the team and reviews, with services later. Headings use a serif font. Photos scale in gently as you scroll.\n\nBoth briefs carry all 5 hard requirements: real photos, logo, callback button, the bg-loop hero video and the captioned intro-clip in the tour section. No requirements conflicted.\n\n**Inputs that changed the output:**\n- **No client fonts:** the design system lists none, so each variant picks Google or system fonts.\n- **Staging:** the stage script ran cleanly and staged 10 files: 3 photos, a raster logo, and both videos with their posters and English captions. I also copied `logo.svg` into `assets/`.\n- **Industry research:** web search on plumber site expectations. Sources are recorded in the assignments file and the log: [ciwebgroup](https://www.ciwebgroup.com/blog/plumbing-website-design-guide-2026), [shiftflow](https://www.shiftflow.app/playbook/what-should-a-contractor-homepage-include), [cyberoptik](https://cyberoptik.net/blog/ultimate-guide-to-plumbing-website-design), [simpalm](https://www.simpalm.com/blog/plumber-website-design-guide).\n\n**One input looks wrong:** the IA file `/.temp/mockup-video/ia/architecture.md` is titled \"Spine Plumbing Co\", while every other input says Harborview Plumbing. The briefs use Harborview, and I passed the IA path through unchanged.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/`:\n- .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md\n- .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md\n- .spec/workspaces/mockup/context/design/mockup/unit-specs/_variant-assignments.yaml\n- .spec/workspaces/mockup/deliverables/design/mockups/mockup/manifest.yaml\n- .spec/workspaces/mockup/deliverables/design/mockups/mockup/_batch-assignments.yaml\n- .spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/provenance.json",
+  "background_tasks": [],
+  "session_crons": []
+}

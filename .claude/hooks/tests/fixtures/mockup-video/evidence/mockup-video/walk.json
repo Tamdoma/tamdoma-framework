@@ -1,0 +1,122 @@
+{
+  "generated_at_utc": "2026-10-09T14:22:40.900Z",
+  "source_repo": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u5",
+  "source_revision": "6513e32c20a03b8be5582edc1852b652ffa1b322",
+  "consumer_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "client_slug": "mockup-video",
+  "design": "homepage-mockups",
+  "prefix": "/mockup-video/homepage-mockups/",
+  "folders": [
+    {
+      "name": "variant-01-harbor-ledger",
+      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-01-harbor-ledger",
+      "page": "variant-01-harbor-ledger.html",
+      "staged_files": [
+        "assets/photos/home/bathroom-renovation-8f9a74e1.webp",
+        "assets/photos/home/team-at-work-ad96558a.webp",
+        "assets/photos/home/van-exterior-4b69f879.webp",
+        "assets/photos/logos/logo-54d079bb.png",
+        "assets/videos/hero/bg-loop-0e4eb514.mp4",
+        "assets/videos/hero/bg-loop-0e4eb514.webp",
+        "assets/videos/tour/intro-clip-fd29610d.mp4",
+        "assets/videos/tour/intro-clip-fd29610d.webp",
+        "assets/videos/tour/intro-clip-fd29610d-en.vtt",
+        "assets/logo.svg"
+      ]
+    },
+    {
+      "name": "variant-02-dockside-workbook",
+      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-02-dockside-workbook",
+      "page": "variant-02-dockside-workbook.html",
+      "staged_files": [
+        "assets/photos/home/bathroom-renovation-8f9a74e1.webp",
+        "assets/photos/home/team-at-work-ad96558a.webp",
+        "assets/photos/home/van-exterior-4b69f879.webp",
+        "assets/photos/logos/logo-54d079bb.png",
+        "assets/videos/hero/bg-loop-0e4eb514.mp4",
+        "assets/videos/hero/bg-loop-0e4eb514.webp",
+        "assets/videos/tour/intro-clip-fd29610d.mp4",
+        "assets/videos/tour/intro-clip-fd29610d.webp",
+        "assets/videos/tour/intro-clip-fd29610d-en.vtt",
+        "assets/logo.svg"
+      ]
+    }
+  ],
+  "media_pool_paths": [
+    "home/bathroom-renovation-8f9a74e1.webp",
+    "home/team-at-work-ad96558a.webp",
+    "home/van-exterior-4b69f879.webp",
+    "logos/logo-54d079bb.png"
+  ],
+  "video_uses": [
+    {
+      "use_id": "bg-loop",
+      "role": "background"
+    },
+    {
+      "use_id": "intro-clip",
+      "role": "content"
+    }
+  ],
+  "stages": [
+    {
+      "name": "mockups-prep",
+      "session_id": "82eafa45-c1a2-411c-bfb2-32a8cc998e81",
+      "dispatch_id": "a9ba4956a192f0b91",
+      "skill": "design-create-mockup",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-prep.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "name": "mockups-b1",
+      "session_id": "a3883159-a16e-4995-82a3-3246aa115ab3",
+      "dispatch_id": "ae6a77ba0b7b8dbb8",
+      "skill": "design-variant-batch",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-mockups-r1-b1.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "name": "mockups-b2",
+      "session_id": "093f0750-5740-48d6-8620-6b3ad6c51a48",
+      "dispatch_id": "a57eee691a147fd19",
+      "skill": "design-variant-batch",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-mockups-r1-b2.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "name": "mockups-finalize",
+      "session_id": "20bce627-65bd-40a9-a49a-ebf5f237145c",
+      "dispatch_id": "a3cba20b3c2a0079d",
+      "skill": "design-create-mockup",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-finalize.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ],
+  "launch": {
+    "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skip_permissions": false
+  },
+  "all_tier_pass": true
+}

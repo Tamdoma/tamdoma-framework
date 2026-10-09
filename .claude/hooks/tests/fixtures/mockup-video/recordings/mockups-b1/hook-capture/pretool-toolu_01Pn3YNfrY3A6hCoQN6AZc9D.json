@@ -1,0 +1,17 @@
+{
+  "session_id": "a3883159-a16e-4995-82a3-3246aa115ab3",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/a3883159-a16e-4995-82a3-3246aa115ab3.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "19c64d50-549e-4ff8-94d5-b3909b009db0",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-variant-batch",
+    "args": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-mockups-r1-b1.json"
+  },
+  "tool_use_id": "toolu_01Pn3YNfrY3A6hCoQN6AZc9D"
+}

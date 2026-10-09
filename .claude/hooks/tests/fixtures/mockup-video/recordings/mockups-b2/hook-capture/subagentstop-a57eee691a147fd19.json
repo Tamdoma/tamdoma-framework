@@ -1,0 +1,18 @@
+{
+  "session_id": "093f0750-5740-48d6-8620-6b3ad6c51a48",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/093f0750-5740-48d6-8620-6b3ad6c51a48.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "3fff8122-2182-4c6f-83e9-461a25c893f4",
+  "permission_mode": "auto",
+  "agent_id": "a57eee691a147fd19",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/093f0750-5740-48d6-8620-6b3ad6c51a48/subagents/agent-a57eee691a147fd19.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/mockup/logs/design/design-variant-batch/2026-10-09-mockup-video-mockups-r1-b2.md",
+  "background_tasks": [],
+  "session_crons": []
+}
