@@ -18,6 +18,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Refuse a bun.lock that is out of date with package.json
+        run: |
+          set -euo pipefail
+          bun install --lockfile-only
+          git diff --exit-code -- bun.lock
       - name: Publish main without issues/ as release
         env:
           GIT_INDEX_FILE: ${{ runner.temp }}/release-index
