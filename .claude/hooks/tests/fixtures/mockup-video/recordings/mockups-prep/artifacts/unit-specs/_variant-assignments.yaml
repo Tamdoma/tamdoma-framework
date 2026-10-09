@@ -6,7 +6,7 @@ meta:
   count_source: explicit
   landing: false
 
-client_direction: "Harborview Plumbing is a calm, competent local shop — trustworthy, not flashy. Hard requirements: every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external media URLs), must show the business logo, and must keep the request-a-callback CTA visible. Every homepage variant must also embed two staged videos per kit/video-playback.md: the bg-loop video (data-use-id=\"bg-loop\") as a muted hero background behind the hero section, and the intro-clip video (data-use-id=\"intro-clip\") as a visitor-started content video with its English captions track in the tour section. Otherwise explore freely."
+client_direction: "Harborview Plumbing is a calm, competent local shop — trustworthy, not flashy. Hard requirements: every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external media URLs), must show the business logo, and must keep the request-a-callback CTA visible. Every homepage variant must also embed three staged videos per kit/video-playback.md: the bg-loop video (data-use-id=\"bg-loop\") as a muted hero background behind the hero section, the intro-clip video (data-use-id=\"intro-clip\") as a visitor-started content video with its English captions track in the tour section, and the silent-tour video (data-use-id=\"silent-tour\") as a silent content clip in the about section, rendered with its declared text alternative. Otherwise explore freely."
 
 hard_requirements:
   - id: "req-1"
@@ -16,34 +16,37 @@ hard_requirements:
   - id: "req-3"
     text: "Every homepage variant must keep the request-a-callback CTA visible."
   - id: "req-4"
-    text: "Every homepage variant must embed the bg-loop video (data-use-id=\"bg-loop\") per kit/video-playback.md as a muted hero background behind the hero section."
+    text: "Every homepage variant must embed the bg-loop video (data-use-id=\"bg-loop\") as a muted hero background behind the hero section, per kit/video-playback.md."
   - id: "req-5"
-    text: "Every homepage variant must embed the intro-clip video (data-use-id=\"intro-clip\") per kit/video-playback.md as a visitor-started content video with its English captions track in the tour section."
+    text: "Every homepage variant must embed the intro-clip video (data-use-id=\"intro-clip\") as a visitor-started content video with its English captions track in the tour section, per kit/video-playback.md."
+  - id: "req-6"
+    text: "Every homepage variant must embed the silent-tour video (data-use-id=\"silent-tour\") as a silent content clip in the about section, rendered with its declared text alternative, per kit/video-playback.md."
 
 industry_frame:
-  summary: "Plumbing visitors arrive problem-first and want to know fast whether the shop fixes their issue, serves their area, and how to reach them. Above the fold: shop name, main service, service area, one clear action. Trust comes from verifiable signals: license and insurance, years in business, named staff, written quotes, guarantees, verbatim real reviews, and real photos of team, trucks and work (stock imagery reads as untrustworthy). Separate urgent (call now) from planned (request a callback) paths, show accurate hours and response times, and keep mobile load fast. Agency, portfolio, or experimental editorial layouts do not fit."
+  summary: "Local plumbing visitors arrive with a problem and often urgency. The first screen must state who the business is, where it works, and how to reach a person (phone plus callback or booking). Trust signals carry the decision because the plumber enters the home: licensing and insurance, years in business, named staff, written quotes, guarantees, reviews shown across the page, and real photos of the team, van, and finished jobs (stock imagery hurts trust). Services must be scannable so visitors match their problem quickly, with a separate emergency path. Offer more than one contact route. Calm, plain, mobile-first layouts fit; experimental agency or portfolio layouts, heavy motion, and clever navigation do not."
   sources:
     - "https://www.ciwebgroup.com/blog/plumbing-website-design-guide-2026"
-    - "https://www.shiftflow.app/playbook/what-should-a-contractor-homepage-include"
-    - "https://cyberoptik.net/blog/ultimate-guide-to-plumbing-website-design"
+    - "https://invoicefly.com/academy/website-for-plumbers/"
+    - "https://www.simprogroup.com/blog/plumbing-websites"
+    - "https://www.cyberoptik.net/blog/best-plumbing-website-designs/"
     - "https://www.simpalm.com/blog/plumber-website-design-guide"
 
 media_context:
-  media_path: "/.spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/"
-  provenance_path: "/.spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/provenance.json"
+  media_path: ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/"
+  provenance_path: ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/provenance.json"
 
 variants:
   - id: variant-01
-    slug: "harbor-ledger"
+    slug: "dockside-ledger"
     provenance: generated
     brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md"
-    path: "variant-01-harbor-ledger.html"
-    section_ids: ["header", "hero", "services", "tour", "about", "testimonials", "contact", "footer"]
-    requirement_ids: ["req-1", "req-2", "req-3", "req-4", "req-5"]
+    path: "variant-01-dockside-ledger.html"
+    section_ids: ["header", "hero", "contact", "services", "tour", "about", "testimonials", "footer"]
+    requirement_ids: ["req-1", "req-2", "req-3", "req-4", "req-5", "req-6"]
   - id: variant-02
-    slug: "dockside-workbook"
+    slug: "shop-floor-story"
     provenance: generated
     brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md"
-    path: "variant-02-dockside-workbook.html"
-    section_ids: ["header", "hero", "about", "testimonials", "tour", "services", "contact", "footer"]
-    requirement_ids: ["req-1", "req-2", "req-3", "req-4", "req-5"]
+    path: "variant-02-shop-floor-story.html"
+    section_ids: ["header", "hero", "about", "tour", "testimonials", "services", "contact", "footer"]
+    requirement_ids: ["req-1", "req-2", "req-3", "req-4", "req-5", "req-6"]

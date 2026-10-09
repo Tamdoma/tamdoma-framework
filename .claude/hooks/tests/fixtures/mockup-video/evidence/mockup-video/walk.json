@@ -1,16 +1,16 @@
 {
-  "generated_at_utc": "2026-10-09T14:22:40.900Z",
-  "source_repo": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u5",
-  "source_revision": "6513e32c20a03b8be5582edc1852b652ffa1b322",
+  "generated_at_utc": "2026-10-09T16:11:06.158Z",
+  "source_repo": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u9",
+  "source_revision": "90be6bf2d57e1654d2ce075f37bcc40558cb993c",
   "consumer_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
   "client_slug": "mockup-video",
   "design": "homepage-mockups",
   "prefix": "/mockup-video/homepage-mockups/",
   "folders": [
     {
-      "name": "variant-01-harbor-ledger",
-      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-01-harbor-ledger",
-      "page": "variant-01-harbor-ledger.html",
+      "name": "variant-01-dockside-ledger",
+      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-01-dockside-ledger",
+      "page": "variant-01-dockside-ledger.html",
       "staged_files": [
         "assets/photos/home/bathroom-renovation-8f9a74e1.webp",
         "assets/photos/home/team-at-work-ad96558a.webp",
@@ -21,13 +21,15 @@
         "assets/videos/tour/intro-clip-fd29610d.mp4",
         "assets/videos/tour/intro-clip-fd29610d.webp",
         "assets/videos/tour/intro-clip-fd29610d-en.vtt",
+        "assets/videos/tour/silent-tour-c63003d4.mp4",
+        "assets/videos/tour/silent-tour-c63003d4.webp",
         "assets/logo.svg"
       ]
     },
     {
-      "name": "variant-02-dockside-workbook",
-      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-02-dockside-workbook",
-      "page": "variant-02-dockside-workbook.html",
+      "name": "variant-02-shop-floor-story",
+      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-02-shop-floor-story",
+      "page": "variant-02-shop-floor-story.html",
       "staged_files": [
         "assets/photos/home/bathroom-renovation-8f9a74e1.webp",
         "assets/photos/home/team-at-work-ad96558a.webp",
@@ -38,6 +40,8 @@
         "assets/videos/tour/intro-clip-fd29610d.mp4",
         "assets/videos/tour/intro-clip-fd29610d.webp",
         "assets/videos/tour/intro-clip-fd29610d-en.vtt",
+        "assets/videos/tour/silent-tour-c63003d4.mp4",
+        "assets/videos/tour/silent-tour-c63003d4.webp",
         "assets/logo.svg"
       ]
     }
@@ -56,13 +60,17 @@
     {
       "use_id": "intro-clip",
       "role": "content"
+    },
+    {
+      "use_id": "silent-tour",
+      "role": "content"
     }
   ],
   "stages": [
     {
       "name": "mockups-prep",
-      "session_id": "82eafa45-c1a2-411c-bfb2-32a8cc998e81",
-      "dispatch_id": "a9ba4956a192f0b91",
+      "session_id": "2796b1c4-5170-406c-ad5b-8f12ffd423d1",
+      "dispatch_id": "a48e9750fd5e6dbdd",
       "skill": "design-create-mockup",
       "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-prep.json",
       "tier": {
@@ -74,8 +82,8 @@
     },
     {
       "name": "mockups-b1",
-      "session_id": "a3883159-a16e-4995-82a3-3246aa115ab3",
-      "dispatch_id": "ae6a77ba0b7b8dbb8",
+      "session_id": "77447114-7e78-49d4-b777-81f5d8fd2126",
+      "dispatch_id": "a63415e525ca5e957",
       "skill": "design-variant-batch",
       "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-mockups-r1-b1.json",
       "tier": {
@@ -87,8 +95,8 @@
     },
     {
       "name": "mockups-b2",
-      "session_id": "093f0750-5740-48d6-8620-6b3ad6c51a48",
-      "dispatch_id": "a57eee691a147fd19",
+      "session_id": "cffb0006-107b-4cd2-8595-a4df465c947b",
+      "dispatch_id": "a086564a1498b6ed3",
       "skill": "design-variant-batch",
       "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-mockups-r1-b2.json",
       "tier": {
@@ -100,8 +108,8 @@
     },
     {
       "name": "mockups-finalize",
-      "session_id": "20bce627-65bd-40a9-a49a-ebf5f237145c",
-      "dispatch_id": "a3cba20b3c2a0079d",
+      "session_id": "cd1cc1c6-7fbb-4b59-816c-481fbe61ceb4",
+      "dispatch_id": "a469f10fdc08c83c5",
       "skill": "design-create-mockup",
       "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-finalize.json",
       "tier": {

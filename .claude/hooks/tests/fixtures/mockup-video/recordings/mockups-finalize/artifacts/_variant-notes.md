@@ -1,34 +1,26 @@
-# Variant Notes: Harborview Plumbing (mockup)
+# Variant Notes: Harborview Plumbing (plumbing contractor)
 
-Business type: plumbing contractor. Variants: 2. No selection recorded.
+Client direction: calm, competent local shop. Trustworthy, not flashy. Six hard requirements (req-1 to req-6): real staged photos, logo, visible callback CTA, and three staged videos (bg-loop hero background, intro-clip captioned content video in tour, silent-tour content clip with text alternative in about).
 
 ## Variant Comparison
 
 | Variant | Brief | Section order | Type | Colour | Imagery | Motion | Rationale |
 |---------|-------|---------------|------|--------|---------|--------|-----------|
-| 01 harbor-ledger | `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md` | header, hero, services, tour, about, testimonials, contact, footer | Public Sans for heading and body. Modest scale (hero ~3rem desktop, 2.25rem mobile), uppercase letter-spaced eyebrows, tabular figures for phone and hours | Canvas for most sections, ink under the hero scrim and in the footer, paper for testimonials, brand blue (hero surface) only for contact. Accent reserved for the callback CTA. Ledger rules from `border.default`/`border.subtle` | Square-ish corners (4-6px), no filters. Bathroom renovation beside the remodel row, team-at-work in about, van exterior in contact. Logo SVG in header and footer | bg-loop hero video plus a 12px/300ms fade-and-rise on each services row. Driver: IntersectionObserver with CSS transitions. Motion is on text rows, never images | Services-first ledger answers the problem-first visitor fast. Orderly ruled rows read calm and competent |
-| 02 dockside-workbook | `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md` | header, hero, about, testimonials, tour, services, contact, footer | Source Serif 4 headings and pull quotes, Source Sans 3 body. Hero ~3.25rem desktop, sentence case. Pull quote 1.75rem serif italic | Paper for testimonials, ink for tour and footer, canvas for about, services and contact. Brand blue only as hero scrim tint. Accent fill on every callback CTA. Light `border.subtle` borders | Soft corners (12-16px), paper-coloured frame on the tour panel, no filters. Wide team-at-work photo leads about, tall portrait bathroom panel in services, van exterior strip in contact | bg-loop hero video plus a 1.04 to 1.0 scale-in (600ms) on the about and services photos. Driver: native `animation-timeline: view()` when `CSS.supports` reports it, IntersectionObserver class toggle otherwise. Motion is on images, not text | People-first order sells a long-standing family shop on trust: who they are and what neighbours say come before the service list |
+| 01 Dockside Ledger | `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md` | header, hero, contact, services, tour, about, testimonials, footer | One sober sans (Public Sans 400/600/700), moderate scale (~3rem hero), tabular figures for phone and hours | Canvas base, ink scrim over hero video, hero blue contact strip, paper testimonials. Accent orange only for callback and links, green for guarantee and licence marks | Square-cornered staged photos with 1px border, no filters. Van in hero, team in about, bathroom renovation as testimonial proof | Almost still. Only the hero bg-loop moves (IntersectionObserver start, never under reduced motion). 200ms opacity fade-in via `animation-timeline: view()` with IntersectionObserver fallback | Urgent visitors get phone, callback and trust facts in the first screen, with the callback strip directly under the hero. A ledger tone fits a calm local shop |
+| 02 Shop Floor Story | `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md` | header, hero, about, tour, testimonials, services, contact, footer | Humanist serif headings (Source Serif 4, italic quotes) with Source Sans 3 body, larger scale (~3.75rem hero) | Paper base for story sections, canvas for services and contact, ink tour band, hero blue footer. Accent orange for floating callback pill and submit | Large staged photos with 12px radius, no filters. Team photo leads about, bathroom renovation as full-width proof band, van as hero edge context | Scroll-linked clip-path photo reveals (`animation-timeline: view()`, IntersectionObserver class toggle otherwise), hero panel 16px slide-up. Everything shown under reduced motion and JS off | Trust is built through people and the shop before services. A floating callback pill and header phone keep contact one tap away |
 
 ## Variant Metadata
 
-### variant-01 (harbor-ledger)
-
-- File: `variant-01-harbor-ledger.html`
+### variant-01
 - brief_path: `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md`
-- section_ids: header, hero, services, tour, about, testimonials, contact, footer
-- Rendered split group: `about-shop` follows `about` (dense about content split, shared canvas banding)
-- requirement_ids: req-1, req-2, req-3, req-4, req-5
+- file: `variant-01-dockside-ledger.html`
+- section_ids: [header, hero, contact, services, tour, about, testimonials, footer]
+- requirement_ids: [req-1, req-2, req-3, req-4, req-5, req-6]
+- Key decisions: sticky header with callback button, rule-separated service rows (no icon cards), large pull-quote testimonials, `about` pairs the silent-tour clip and its caption with the about copy, and an `about-shop` split group carries the team photo.
 
-### variant-02 (dockside-workbook)
-
-- File: `variant-02-dockside-workbook.html`
+### variant-02
 - brief_path: `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md`
-- section_ids: header, hero, about, testimonials, tour, services, contact, footer
-- requirement_ids: req-1, req-2, req-3, req-4, req-5
-
-## Key Differences
-
-- Order: 01 puts services right after the hero. 02 puts about and testimonials before services.
-- Type: 01 is all grotesque sans. 02 pairs a serif with a sans.
-- Motion: 01 moves text rows. 02 moves photos.
-- Imagery: 01 uses tight corners and ruled lists. 02 uses soft framed photos at large crops.
+- file: `variant-02-shop-floor-story.html`
+- section_ids: [header, hero, about, tour, testimonials, services, contact, footer]
+- requirement_ids: [req-1, req-2, req-3, req-4, req-5, req-6]
+- Key decisions: centred logo header, copy on a paper panel overlapping the hero video edge, fixed bottom-right callback pill on all viewports, compact two-column services with highlighted emergency line.

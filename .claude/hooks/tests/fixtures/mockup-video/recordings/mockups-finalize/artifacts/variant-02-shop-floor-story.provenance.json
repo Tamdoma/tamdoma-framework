@@ -55,6 +55,18 @@
       "kind": "video-caption"
     },
     {
+      "delivered_path": "assets/videos/tour/silent-tour-c63003d4.mp4",
+      "source_path": ".spec/shared/business/media/videos/tour/silent-tour.mp4",
+      "derivative_hash": "498216965abc199adf88f875470d92d3a2ba06bf5133a1bb08ca08c10f5af952",
+      "kind": "video"
+    },
+    {
+      "delivered_path": "assets/videos/tour/silent-tour-c63003d4.webp",
+      "source_path": ".spec/shared/business/media/web/videos/tour/silent-tour-c63003d4.webp",
+      "derivative_hash": "2cee1d21be0c1f8b35d01a8d1e9f4ebef6ce48e262565fe4e3bd2d6d98752f1d",
+      "kind": "video-poster"
+    },
+    {
       "delivered_path": "assets/logo.svg",
       "source_path": "assets/logo.svg",
       "derivative_hash": "445faedbad1e7ecf8ff133420b8526528e494840aafd501f207a3b38387fda79",
@@ -99,6 +111,22 @@
           "label": "English"
         }
       ]
+    },
+    {
+      "use_id": "silent-tour",
+      "role": "content",
+      "video": {
+        "delivered_path": "assets/videos/tour/silent-tour-c63003d4.mp4",
+        "source_path": ".spec/shared/business/media/videos/tour/silent-tour.mp4",
+        "hash": "498216965abc199adf88f875470d92d3a2ba06bf5133a1bb08ca08c10f5af952"
+      },
+      "poster": {
+        "delivered_path": "assets/videos/tour/silent-tour-c63003d4.webp",
+        "source_path": ".spec/shared/business/media/web/videos/tour/silent-tour-c63003d4.webp",
+        "hash": "2cee1d21be0c1f8b35d01a8d1e9f4ebef6ce48e262565fe4e3bd2d6d98752f1d"
+      },
+      "captions": [],
+      "text_alternative": "A silent sweep of the shop floor: parts wall, tool benches, and the service bay at rest."
     }
   ]
 }

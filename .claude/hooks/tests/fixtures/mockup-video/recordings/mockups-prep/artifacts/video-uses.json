@@ -28,6 +28,13 @@
         "captions_cover_whole_track": true,
         "date": "2026-10-09"
       }
+    },
+    {
+      "use_id": "silent-tour",
+      "source_path": ".spec/shared/business/media/videos/tour/silent-tour.mp4",
+      "role": "content",
+      "captions": [],
+      "text_alternative": "A silent sweep of the shop floor: parts wall, tool benches, and the service bay at rest."
     }
   ]
 }
