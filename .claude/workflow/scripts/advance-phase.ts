@@ -345,7 +345,7 @@ function manifestUnitOutputPaths(manifestArg: string): string[] {
 // proof (all its units complete at the current revision, plus confirmed
 // termination when the worker's end was never cleanly observed). Attempt
 // history never forces a proven unit to rerun.
-function checkManifestRule(
+export function checkManifestRule(
   manifestArg: string,
   from: string,
   records: PhaseRecord[],

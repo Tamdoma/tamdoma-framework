@@ -36,7 +36,7 @@ import { spawnSync } from 'child_process';
 import { load as loadYaml } from 'js-yaml';
 import { contextFromHandoff, parseLogFacts, readLogFacts, type LogFacts } from '../infrastructure/log-facts';
 import { resetState } from '../infrastructure/hook-state';
-import { buildTriageProblems, readTriageProblems, recordAnswer, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
+import { applyAnswerToState, buildTriageProblems, readTriageProblems, recordAnswer, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
 import {
   assertRecordingHashes,
   assertTriageReport,
@@ -434,10 +434,10 @@ const STAGE7_DIR = path.resolve(import.meta.dir, 'fixtures', 'outcome-spine', 's
 const SOURCE_ROOT = process.cwd();
 const SELECT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/select-mockup.ts');
 
-const { invalidateCache, readHookState, recordTermination } = require('../infrastructure/hook-state');
+const { getTerminationRecord, invalidateCache, readHookState, recordTermination } = require('../infrastructure/hook-state');
 const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set');
 const { validateRetiredDispatch } = require('../validation/validate-orchestrator-work');
-const { pendingRefusals } = require('../../workflow/scripts/advance-phase');
+const { checkManifestRule, pendingRefusals, triageRefusals } = require('../../workflow/scripts/advance-phase');
 const { confirmDispatchTermination } = require('../../workflow/scripts/stop-excluded-worker');
 const { checkChildTier } = require('../../workflow/scripts/lib/session-trace');
 
@@ -634,9 +634,170 @@ describe('stage 7: selection retirement + confirmed termination', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Stage 8: stand-in owned by phase-close-obligations.
+// Stage 8: close over stage 3, 6 and 7 outputs (phase-close-obligations).
+// The close predicates run real: pendingRefusals, checkManifestRule and
+// triageRefusals over dispositions from the real evaluateAttempt (stage 3),
+// acceptance from the real triage builders + answer path (stage 6) and a
+// termination record through the real recordTermination (stage 7). The
+// composition mirrors decide() for a manifest phase. Skill admission and
+// effort reconciliation stay residue-triage owned and are not wired here.
 // ---------------------------------------------------------------------------
 
-describe('stage 8 stand-in', () => {
-  test.todo('stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)');
+describe('stage 8: close over stage 3, 6, 7 outputs', () => {
+  const stage8Roots: string[] = [];
+
+  const withStage8Root = <T>(root: string, spec: string, fn: () => T): T => {
+    const prevProjectDir = process.env.CLAUDE_PROJECT_DIR;
+    const prevSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+    process.env.CLAUDE_PROJECT_DIR = root;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = spec;
+    setTestSpecRoot(spec);
+    resetRepoRootCache();
+    resetWorkspaceCache();
+    invalidateCache();
+    try {
+      return fn();
+    } finally {
+      if (prevProjectDir === undefined) {
+        delete process.env.CLAUDE_PROJECT_DIR;
+      } else {
+        process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
+      }
+      if (prevSpecRoot === undefined) {
+        delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+      } else {
+        process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+      }
+      resetRepoRootCache();
+      resetWorkspaceCache();
+      invalidateCache();
+    }
+  };
+
+  afterAll(() => {
+    for (const root of stage8Roots) {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  const materialize8 = (): { root: string; spec: string; manifestRef: string; handoffRef: string; logRef: string; key: string; enteredAt: number } => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outcome-spine-stage-8-'));
+    stage8Roots.push(root);
+    const spec = path.join(root, '.spec');
+    const write = (rel: string, content: string): void => {
+      const abs = path.join(spec, rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, content);
+    };
+    write('config.md', '---\nmode: direct\nstarted: null\n---\n');
+    write('orchestrator/state.md', '---\nworkspace: site\n---\n');
+    const manifestRef = '/.spec/testing/manifests/m8.json';
+    write('testing/manifests/m8.json', JSON.stringify({ units: [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }] }, null, 2));
+    write('testing/manifests/u1.txt', 'u1 bytes\n');
+    write('testing/manifests/u2.txt', 'u2 bytes\n');
+    const handoffRef = '/.spec/testing/handoffs/h8.json';
+    // hand-written seed input to the real evaluator (stage 1 precedent).
+    const handoff = {
+      $schema: 'handoff-v1', id: 'h8', mode: 'blueprint', skill: 'test-spine',
+      blueprint: 'spine', phase: 'build', inputs: { manifest_path: manifestRef },
+      outputs: { log_path: '/.spec/testing/logs/h8.md' },
+      work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
+    };
+    write('testing/handoffs/h8.json', JSON.stringify(handoff, null, 2));
+    const logRef = '/.spec/testing/logs/h8.md';
+    write('testing/logs/h8.md', [
+      '---', 'skill: test-spine', 'result: PARTIAL', 'coverage:', '  residue:', '    - u2 needs operator eyes',
+      'units:', '  - unit_id: u1', '    result: done', '    outputs: []', '    findings: []',
+      '  - unit_id: u2', '    result: failed', '    outputs: []', '    findings: []', '---', '', '# log', ''
+    ].join('\n'));
+    return { root, spec, manifestRef, handoffRef, logRef, key: '.spec/testing/handoffs/h8.json', enteredAt: Date.now() };
+  };
+
+  const closeRefusals = (state: Record<string, unknown>, manifestRef: string, enteredAt: number): string[] => {
+    const records = Object.entries((state.skill_dispatches ?? {}) as Record<string, Record<string, unknown>>).map(([key, record]) => ({
+      key,
+      record,
+      handoff: JSON.parse(fs.readFileSync(
+        path.join(process.env.TAMDOMA_TEST_SPEC_ROOT as string, String(record.handoff_path).replace(/^\/\.spec\//, '')), 'utf8'))
+    }));
+    return [
+      ...pendingRefusals(state, 'build', { enteredAt }),
+      ...(() => {
+        const refusal = checkManifestRule(manifestRef, 'build', records, enteredAt, state);
+        return refusal === null ? [] : [refusal];
+      })(),
+      ...triageRefusals(state, 'build', { enteredAt, skill: 'test-spine-unknown' }, records)
+    ];
+  };
+
+  test('close passes on complete + accepted + terminated stage outputs', () => {
+    const seed = materialize8();
+    withStage8Root(seed.root, seed.spec, () => {
+      const outcomes = evaluateAttempt(seed.handoffRef, seed.logRef);
+      expect(outcomes.find((o) => o.unit_id === 'u1')?.disposition).toBe('complete');
+      expect(outcomes.find((o) => o.unit_id === 'u2')?.disposition).toBe('failed');
+      const store = readOutcomes(path.join(seed.spec, 'testing/manifests'));
+      const requestId = (Object.keys(store.requests) as string[])[0];
+      const u2 = store.requests[requestId].units.u2;
+      const logSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/logs/h8.md')));
+      const manifestSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/manifests/m8.json')));
+      const [problem] = buildTriageProblems({ leftovers: [{
+        location: seed.logRef, obligation: 'u2', effect: 'u2 failed and needs operator eyes',
+        evidence: 'log says u2 failed', uncertainty: '', evidence_revision: logSha
+      }], gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase: 'build' });
+      problem.dispatch = seed.key;
+      const handoffInputs = (JSON.parse(fs.readFileSync(path.join(seed.spec, 'testing/handoffs/h8.json'), 'utf8')) as { inputs: unknown }).inputs;
+      const { canonicalJson } = require('../infrastructure/residue-triage') as typeof import('../infrastructure/residue-triage');
+      problem.bindings = {
+        artifacts: {},
+        manifest: { path: '.spec/testing/manifests/m8.json', sha: manifestSha },
+        attempt: { path: '.spec/testing/handoffs/h8.json', id: 'h8', inputs_sha: sha256Hex(Buffer.from(canonicalJson(handoffInputs))) },
+        evaluator: { manifest_path: '.spec/testing/manifests/m8.json', request_id: requestId, unit_ids: ['u2'], unit_revisions: { u2: { attempt_id: u2.attempt_id, input_revision: u2.input_revision } } }
+      };
+      const state: Record<string, unknown> = {
+        skill_dispatches: {
+          [seed.key]: {
+            session_id: 's-8', skill: 'test-spine', handoff_path: seed.handoffRef, log_path: seed.logRef,
+            window_key: seed.key, opened_at: seed.enteredAt + 10, completed_at: seed.enteredAt + 20,
+            failure_evidence: 'residue coverage in log: ' + seed.logRef
+          }
+        },
+        triage_problems: { [problem.problem_id]: problem }
+      };
+      const applied = applyAnswerToState(state as Parameters<typeof applyAnswerToState>[0], problem.problem_id, 'good enough', 'good enough', 'operator', { phase: 'build', enteredAt: null });
+      expect((applied as { problem_id?: string }).problem_id).toBe(problem.problem_id);
+      expect(residueDisposition(state as Parameters<typeof residueDisposition>[0], problem.problem_id).status).toBe('accepted');
+      recordTermination(seed.key, { dispatch_id: seed.key, task_id: 'task-8', stopped_at: new Date().toISOString(), confirmed: true });
+      (state as Record<string, { [k: string]: unknown }>).termination_records = {
+        [seed.key]: getTerminationRecord(seed.key)
+      };
+      expect(closeRefusals(state, seed.manifestRef, seed.enteredAt)).toEqual([]);
+    });
+  });
+
+  test('close refuses naming the unit without a complete or accepted outcome', () => {
+    const seed = materialize8();
+    withStage8Root(seed.root, seed.spec, () => {
+      evaluateAttempt(seed.handoffRef, seed.logRef);
+      const logSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/logs/h8.md')));
+      const [problem] = buildTriageProblems({ leftovers: [{
+        location: seed.logRef, obligation: 'u2', effect: 'u2 failed',
+        evidence: 'log says u2 failed', uncertainty: '', evidence_revision: logSha
+      }], gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase: 'build' });
+      problem.dispatch = seed.key;
+      const state: Record<string, unknown> = {
+        skill_dispatches: {
+          [seed.key]: {
+            session_id: 's-8', skill: 'test-spine', handoff_path: seed.handoffRef, log_path: seed.logRef,
+            window_key: seed.key, opened_at: seed.enteredAt + 10, completed_at: seed.enteredAt + 20,
+            failure_evidence: 'residue coverage in log: ' + seed.logRef
+          }
+        },
+        triage_problems: { [problem.problem_id]: problem }
+      };
+      const refusals = closeRefusals(state, seed.manifestRef, seed.enteredAt);
+      expect(refusals.length).toBeGreaterThan(0);
+      expect(refusals.join(';')).toContain('u2');
+    });
+  });
 });
