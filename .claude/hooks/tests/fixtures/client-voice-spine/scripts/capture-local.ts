@@ -89,7 +89,7 @@ const FACTS_REL = BUSINESS_REL + '/facts/local.md';
 const GEO_AREAS_REL = BUSINESS_REL + '/locations/summit/geo-areas.md';
 const LOCAL_INPUTS_REL = '.temp/local-inputs';
 const BEFORE_RECORD_REL = '.temp/review-website.before.json';
-const REWRITE_UNIT_IDS: readonly string[] = ['sports-injury'];
+const REWRITE_PAGE = 'sports-injury';
 
 // A capture child that greps the consumer would read the replay tests.
 const LOCAL_TEST_RELS: readonly string[] = [
@@ -266,13 +266,13 @@ function localPrepHandoff(): JsonObject {
   };
 }
 
-function localRewritePrepHandoff(): JsonObject {
+function localRewritePrepHandoff(rewriteUnitIds: readonly string[]): JsonObject {
   const create = localPrepHandoff() as { inputs: JsonObject; outputs: JsonObject };
   return {
     ...create,
     id: 'local-prep-rewrite-002',
     objective: 'Run the prep route in rewrite mode for the units in rewrite_unit_ids only: extract-unit-specs, then init-manifest.',
-    inputs: { ...create.inputs, batch_assignments_path: abs(SPEC_DIR_REL) + '/_batch-assignments.yaml', rewrite_unit_ids: [...REWRITE_UNIT_IDS] },
+    inputs: { ...create.inputs, batch_assignments_path: abs(SPEC_DIR_REL) + '/_batch-assignments.yaml', rewrite_unit_ids: [...rewriteUnitIds] },
     outputs: { ...create.outputs, log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-local-prep-rewrite.md' },
   };
 }
@@ -496,9 +496,12 @@ async function review(state: RunState): Promise<void> {
 
 async function prepRewrite(state: RunState): Promise<void> {
   const root = state.consumer.root;
-  for (const id of REWRITE_UNIT_IDS) {
-    if (!fs.existsSync(path.join(root, SPEC_DIR_REL, id + '.yaml'))) fail('s7 rewrite unit ' + id + ' has no spec in ' + SPEC_DIR_REL);
-  }
+  // Prep prefixes unit ids with their page family (services-sports-injury), so S7 takes the id from the S4 spec names.
+  const specNames: string[] = fs.readdirSync(path.join(root, SPEC_DIR_REL));
+  const rewriteUnitIds: string[] = specNames
+    .filter((name) => name === REWRITE_PAGE + '.yaml' || name.endsWith('-' + REWRITE_PAGE + '.yaml'))
+    .map((name) => name.slice(0, -'.yaml'.length));
+  if (rewriteUnitIds.length !== 1) fail('s7 expected 1 ' + REWRITE_PAGE + ' spec in ' + SPEC_DIR_REL + ', got ' + JSON.stringify(specNames));
   snapshot(root, SPEC_DIR_REL, 'snapshots/s7/unit-specs-before');
   state.outcomes.push(
     await runSession(state.consumer, TARGET, {
@@ -507,7 +510,7 @@ async function prepRewrite(state: RunState): Promise<void> {
       pinSkill: 'write-content',
       phase: 'content-writing-prep',
       handoffRel: HANDOFF_DIR_REL + '/local-prep-rewrite-002.json',
-      handoff: localRewritePrepHandoff(),
+      handoff: localRewritePrepHandoff(rewriteUnitIds),
     }),
   );
   snapshot(root, SPEC_DIR_REL, 'snapshots/s7/unit-specs-after');
