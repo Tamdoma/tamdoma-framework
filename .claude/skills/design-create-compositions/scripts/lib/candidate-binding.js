@@ -35,7 +35,9 @@
  *   componentProps: { <prop>: { required?, shape?: 'scalar'|'array'|'object',
  *                             tsType?: 'string'|'number'|'boolean'|null,
  *                             itemFields?: string[] } }
- *   page:           { slug: string, routes: string[] }
+ *   page:           { slug: string, routes: string[], route?: string }
+ *                   route is the page's own normalized route, used for
+ *                   same-page '#frag' lookups; absent means unprovable.
  *   options:        string stamped on every finding as producer
  *                   (default 'design-create-compositions'), or an object:
  *                   { producer?: string,
@@ -49,13 +51,27 @@
  *                     assetRoot?: string,          // absolute path root; media
  *                                                  // values must exist on disk
  *                                                  // beneath it
- *                     assetExists?: (path) => boolean }    // injected resolver;
+ *                     assetExists?: (path) => boolean,   // injected resolver;
  *                                                  // derived from assetRoot
  *                                                  // when absent
+ *                     fragments?: Record<string, string[]>,  // normalized
+ *                                                  // route -> anchor slugs;
+ *                                                  // absent keeps legacy
+ *                                                  // lenient '#' handling
+ *                     businessContact?: { phone?: string,    // business-
+ *                                        email?: string } } // source values;
+ *                                                  // absent skips contact-
+ *                                                  // mismatch
  *   -> findings [{ page, consumerId, target, rule, producer }]; rule is one of
  *      unbound-unit | broken-relation | n1-unresolved | binding-invalid |
- *      props-misfit | blank-shown | unresolved-ref. (props-unavailable is
- *      emitted by the CLI driver, not checkBinding.)
+ *      props-misfit | blank-shown | unresolved-ref | placeholder-target |
+ *      contact-mismatch. (props-unavailable is emitted by the CLI driver,
+ *      not checkBinding.) Placeholder wins over unresolved-ref at every
+ *      link-target call site; broken '#frag' anchors are unresolved-ref.
+ *
+ * resolvePropValues(binding, inventory, componentProps) resolves every
+ * binding prop to { values, units } without claim bookkeeping, for callers
+ * (action-check) that need values but not findings.
  *
  * loadComponentProps(astroSource) parses an .astro file's frontmatter
  * "interface Props" via @babel/parser into the componentProps shape above
@@ -91,9 +107,17 @@ const SUBMIT_PROP = /submit/i;
 const LABEL_PROP = /text$|label$|title$/i;
 const MEDIA_PROP = /^(media_path|mediaPath|src|image|photo|poster)$/;
 const CAPTION_PROP = /caption|^alt$/i;
+const PHONE_PROP = /(phone|telephone|fax|(^|_)tel(_|$|[A-Z]))/i;
+const EMAIL_PROP = /e-?mail/i;
 
 const EXTERNAL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const ASSET_EXT = /\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|pdf|ico)$/i;
+const PLACEHOLDER_TOKENS = new Set([
+  'todo', 'tbd', 'xxx', 'placeholder', 'lorem', 'lorem-ipsum', 'changeme',
+  'change-me', 'your-link-here', 'link-here', 'insert-link-here',
+  'coming-soon', 'null', 'undefined', 'test', 'example',
+]);
+const PLACEHOLDER_HOSTS = new Set(['example.com', 'example.org', 'example.net']);
 
 function isHeading(unit) {
   return unit.kind === 'heading';
@@ -414,7 +438,11 @@ function normalizeRouteValue(route) {
 // Allowed ref values: no javascript:/data:/.. segments or protocol-relative URLs;
 // internal links must normalize onto page.routes; media values must live
 // under /.spec/ or /public/ and, when assetExists is supplied, exist on disk.
-function refValueResolves(value, media, routes, assetExists) {
+// A '#frag' suffix resolves against the fragments map (normalized route ->
+// anchor slugs) when supplied: same-page links use ownRoute, '/route/#frag'
+// uses its route. Unknown routes and a null map pass (unprovable, not
+// broken); '#top' is HTML top-of-document navigation and always passes.
+function refValueResolves(value, media, routes, assetExists, fragments, ownRoute) {
   const text = String(value).trim();
   if (/^(javascript|data):/i.test(text)) return false;
   if (/(^|\/)\.\.(\/|$)/.test(text)) return false;
@@ -426,9 +454,45 @@ function refValueResolves(value, media, routes, assetExists) {
   if (/^https?:\/\//i.test(text)) return URL.canParse(text);
   if (/^(tel|mailto|sms):\S+$/i.test(text)) return true;
   if (EXTERNAL_SCHEME.test(text)) return false;
-  if (text.startsWith('#')) return text.length > 1;
-  if (!text.startsWith('/')) return false;
-  return routes.has(normalizeRouteValue(text));
+  const hash = text.indexOf('#');
+  if (hash === -1) {
+    if (!text.startsWith('/')) return false;
+    return routes.has(normalizeRouteValue(text));
+  }
+  const base = text.slice(0, hash);
+  const frag = text.slice(hash + 1);
+  if (base.length > 0) {
+    if (!base.startsWith('/')) return false;
+    if (!routes.has(normalizeRouteValue(base))) return false;
+  }
+  if (frag.length === 0) return base.length > 0;
+  if (frag.toLowerCase() === 'top') return true;
+  if (fragments === undefined || fragments === null) return true;
+  const targetRoute = base.length > 0 ? normalizeRouteValue(base) : ownRoute;
+  if (typeof targetRoute !== 'string' || targetRoute.length === 0) return true;
+  const anchors = fragments[targetRoute];
+  if (!Array.isArray(anchors)) return true;
+  const wanted = frag.toLowerCase();
+  return anchors.some((anchor) => String(anchor).toLowerCase() === wanted);
+}
+
+// Placeholder targets: bare '#' counts, as does a whole value (one leading
+// '#' stripped, scheme prefixes stripped) matching a placeholder token or a
+// placeholder host. Whole-value only: '/test/' is a route, 'test' is not.
+function isPlaceholderTarget(value) {
+  const text = String(value).trim();
+  if (text === '#') return true;
+  let bare = text.startsWith('#') ? text.slice(1) : text;
+  bare = bare.replace(/^(mailto|tel|sms|fax):/i, '');
+  if (PLACEHOLDER_TOKENS.has(bare.toLowerCase())) return true;
+  const at = bare.lastIndexOf('@');
+  if (at !== -1 && !bare.slice(at).includes('/')) {
+    const domain = bare.slice(at + 1).toLowerCase().replace(/^www\./, '');
+    if (PLACEHOLDER_HOSTS.has(domain)) return true;
+  }
+  const hostMatch = bare.toLowerCase().match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?([^/:?#\s]+)/);
+  if (!hostMatch) return false;
+  return PLACEHOLDER_HOSTS.has(hostMatch[1].replace(/^www\./, ''));
 }
 
 function looksLikeRef(value) {
@@ -511,6 +575,18 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     : (typeof options.assetRoot === 'string' && options.assetRoot.length > 0
       ? (p) => fs.existsSync(path.join(options.assetRoot, p))
       : null);
+  const fragments = options.fragments && typeof options.fragments === 'object' && !Array.isArray(options.fragments)
+    ? options.fragments
+    : null;
+  const ownRoute = page && typeof page.route === 'string' && page.route.length > 0
+    ? normalizeRouteValue(page.route)
+    : null;
+  // Single choke point for link-target verdicts: placeholder wins over
+  // unresolved-ref at every call site.
+  const targetVerdict = (href) => {
+    if (isPlaceholderTarget(href)) return 'placeholder';
+    return refValueResolves(href, false, routes, assetExists, fragments, ownRoute) ? 'ok' : 'bad';
+  };
   const consumerId = binding && typeof binding.consumer_id === 'string'
     ? binding.consumer_id
     : (binding && typeof binding.consumer === 'string' ? binding.consumer : 'unknown');
@@ -755,13 +831,17 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   // --- unresolved-ref --------------------------------------------------------
+  const placeholderSeen = new Set();
   for (const ref of danglingRefs) {
     if (n1Seen.has(ref)) unresolvedSeen.add(ref);
   }
   for (const relation of inventory.relations) {
     if (relation.kind !== 'link-target') continue;
     if (!claimed.has(relation.from)) continue;
-    if (!refValueResolves(relation.to, false, routes, assetExists)) {
+    const verdict = targetVerdict(relation.to);
+    if (verdict === 'placeholder') {
+      emitOnce(placeholderSeen, 'placeholder-target', relation.from + ' -> ' + relation.to);
+    } else if (verdict === 'bad') {
       emitOnce(unresolvedSeen, 'unresolved-ref', relation.from + ' -> ' + relation.to);
     }
   }
@@ -780,7 +860,16 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     const checkValue = (value) => {
       if (typeof value !== 'string') return;
       if (!always && !looksLikeRef(value)) return;
-      if (!refValueResolves(value, media, routes, assetExists)) {
+      if (media) {
+        if (!refValueResolves(value, media, routes, assetExists)) {
+          emitOnce(unresolvedSeen, 'unresolved-ref', prop + '=' + value);
+        }
+        return;
+      }
+      const verdict = targetVerdict(value);
+      if (verdict === 'placeholder') {
+        emitOnce(placeholderSeen, 'placeholder-target', prop + '=' + value);
+      } else if (verdict === 'bad') {
         emitOnce(unresolvedSeen, 'unresolved-ref', prop + '=' + value);
       }
     };
@@ -840,20 +929,25 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     }
     return hrefs;
   };
-  const hrefValueResolves = (prop) => {
+  const hrefVerdictOf = (prop) => {
     const bound = propBound[prop];
-    if (!bound) return false;
+    if (!bound) return 'bad';
     if (bound.kind === 'literal') {
-      return typeof bound.value === 'string' &&
-        refValueResolves(bound.value, false, routes, assetExists);
+      if (typeof bound.value !== 'string') return 'bad';
+      return targetVerdict(bound.value);
     }
     const units = propUnits[prop] || [];
     const linkUnits = units.filter((unit) => unit.kind === 'link');
-    if (linkUnits.length > 0) {
-      return linkUnits.some((unit) => refValueResolves(unit.href, false, routes, assetExists));
+    const hrefs = linkUnits.length > 0
+      ? linkUnits.map((unit) => unit.href)
+      : mdLinksOf(propValues[prop]);
+    let verdict = 'bad';
+    for (const href of hrefs) {
+      const one = targetVerdict(href);
+      if (one === 'ok') return 'ok';
+      if (one === 'placeholder') verdict = 'placeholder';
     }
-    return mdLinksOf(propValues[prop])
-      .some((href) => refValueResolves(href, false, routes, assetExists));
+    return verdict;
   };
   if (isForm) {
     for (const name of Object.keys(props)) {
@@ -865,9 +959,13 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     for (const hrefProp of Object.keys(props).filter((name) => HREF_PROP.test(name))) {
       const bound = propBound[hrefProp];
       const value = propValues[hrefProp];
-      if (bound && bound.kind === 'literal' && typeof value === 'string' && value.trim().length > 0 &&
-          !refValueResolves(value, false, routes, assetExists)) {
-        emitOnce(unresolvedSeen, 'unresolved-ref', hrefProp + '=' + value);
+      if (bound && bound.kind === 'literal' && typeof value === 'string' && value.trim().length > 0) {
+        const verdict = targetVerdict(value);
+        if (verdict === 'placeholder') {
+          emitOnce(placeholderSeen, 'placeholder-target', hrefProp + '=' + value);
+        } else if (verdict === 'bad') {
+          emitOnce(unresolvedSeen, 'unresolved-ref', hrefProp + '=' + value);
+        }
       }
     }
   } else {
@@ -882,16 +980,58 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       if (!bound && !required && !labelUsed) continue;
       if (!bound || valueBlank(propValues[hrefProp])) {
         emitOnce(blankSeen, 'blank-shown', hrefProp);
-      } else if (!hrefValueResolves(hrefProp)) {
-        const target = bound.kind === 'literal'
-          ? hrefProp + '=' + bound.value
-          : hrefProp + '=' + bound.refs.join(',');
-        emitOnce(unresolvedSeen, 'unresolved-ref', target);
+      } else {
+        const verdict = hrefVerdictOf(hrefProp);
+        if (verdict !== 'ok') {
+          const target = bound.kind === 'literal'
+            ? hrefProp + '=' + bound.value
+            : hrefProp + '=' + bound.refs.join(',');
+          if (verdict === 'placeholder') {
+            emitOnce(placeholderSeen, 'placeholder-target', target);
+          } else {
+            emitOnce(unresolvedSeen, 'unresolved-ref', target);
+          }
+        }
       }
       for (const name of labels) {
         if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
           emitOnce(blankSeen, 'blank-shown', name);
         }
+      }
+    }
+  }
+
+  // --- contact-mismatch ------------------------------------------------------
+  // Phone/email props and tel:/mailto: href values must equal the business
+  // source (options.businessContact). Absent contact info skips silently;
+  // blanks and non-strings stay with blank-shown/props-misfit.
+  const businessContact = options.businessContact && typeof options.businessContact === 'object'
+    ? options.businessContact : null;
+  if (businessContact !== null) {
+    const normPhone = (raw) => {
+      const kept = String(raw).replace(/^(tel|sms|fax):/i, '').replace(/[^+\d]/g, '');
+      return kept.startsWith('+') ? '+' + kept.slice(1).replace(/\+/g, '') : kept.replace(/\+/g, '');
+    };
+    const normEmail = (raw) => String(raw).replace(/^mailto:/i, '').trim().toLowerCase();
+    const expectedPhone = typeof businessContact.phone === 'string' && businessContact.phone.trim().length > 0
+      ? normPhone(businessContact.phone) : null;
+    const expectedEmail = typeof businessContact.email === 'string' && businessContact.email.trim().length > 0
+      ? normEmail(businessContact.email) : null;
+    const contactSeen = new Set();
+    for (const [prop, value] of Object.entries(propValues)) {
+      if (typeof value !== 'string' || valueBlank(value)) continue;
+      const trimmed = value.trim();
+      const isPhoneProp = PHONE_PROP.test(prop);
+      const isEmailProp = !isPhoneProp && EMAIL_PROP.test(prop);
+      const isTelHref = !isPhoneProp && !isEmailProp && /^(tel|sms|fax):/i.test(trimmed);
+      const isMailHref = !isPhoneProp && !isEmailProp && /^mailto:/i.test(trimmed);
+      if (!isPhoneProp && !isEmailProp && !isTelHref && !isMailHref) continue;
+      const wantPhone = isPhoneProp || isTelHref;
+      const expected = wantPhone ? expectedPhone : expectedEmail;
+      if (expected === null) continue;
+      const found = wantPhone ? normPhone(trimmed) : normEmail(trimmed);
+      if (found !== expected) {
+        emitOnce(contactSeen, 'contact-mismatch', 'prop=' + prop + ' expected=' + expected + ' found=' + found);
       }
     }
   }
@@ -921,6 +1061,22 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   return findings;
+}
+
+// Resolved prop values without the claim bookkeeping: values maps each
+// binding prop to its resolved value (literals verbatim, refs joined in
+// ref-list order per resolvePropValue), units maps it to claimed units.
+// checkBinding inlines the same call for its single-pass claim tracking.
+function resolvePropValues(binding, inventory, componentProps) {
+  const props = componentProps && typeof componentProps === 'object' ? componentProps : {};
+  const values = {};
+  const units = {};
+  for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
+    const resolved = resolvePropValue(props[prop], propBinding(raw), inventory);
+    values[prop] = resolved.value;
+    units[prop] = resolved.units;
+  }
+  return { values, units };
 }
 
 // --------------------------------------------------------------------------
@@ -1037,4 +1193,4 @@ function loadComponentProps(astroSource) {
   return props;
 }
 
-module.exports = { buildInventory, checkBinding, loadComponentProps };
+module.exports = { buildInventory, checkBinding, loadComponentProps, resolvePropValues };

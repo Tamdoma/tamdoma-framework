@@ -871,8 +871,8 @@ describe('stage 5: candidate-binding function check', () => {
 
   test('writer links and CTA literals accept supported external destinations', () => {
     const destinations: string[] = [
-      'tel:+12025551234', 'mailto:office@example.com', 'sms:+12025551234',
-      'https://example.com/reference', 'http://example.com/reference',
+      'tel:+12025551234', 'mailto:office@spine-plumbing.test', 'sms:+12025551234',
+      'https://supplier-directory.test/reference', 'http://supplier-directory.test/reference',
     ];
     for (const destination of destinations) {
       const inventory = buildInventory([{ id: 'cta', markdown: `[Contact](${destination})` }]);

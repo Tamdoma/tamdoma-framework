@@ -5,6 +5,7 @@
  *
  * Usage:
  *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]
+ *     [--phone <value>] [--email <value>] [--forms-config <forms.yaml>] [--intake-root <dir>]
  *
  * asset-root is the filesystem root media values resolve under: after the
  * /.spec/ or /public/ prefix gate a bound media path must exist on disk
@@ -14,6 +15,17 @@
  * join the known-route set for unresolved-ref checks; pass "-" when no IA
  * file applies and routes fall back to writer frontmatter routes + member
  * slugs.
+ *
+ * --phone/--email carry the business-source contact values (read by the agent
+ * from the business profile lane); phone/email props and tel:/mailto: hrefs
+ * must match them (contact-mismatch). Absent flags skip the rule.
+ * --forms-config points at forms.yaml for form provenance (form-provenance
+ * on mismatch); it requires --intake-root, under which entry source_ref
+ * values must resolve. Without --forms-config, wired forms print an
+ * UNVERIFIED line each (delivery unproven, never a finding) and exit 0.
+ *
+ * Fragment anchors resolve against writer heading slugs per page route;
+ * '#top' always passes and unknown routes pass unproven.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
@@ -35,6 +47,7 @@ const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
 const { buildInventory, checkBinding, loadComponentProps } = require('./lib/candidate-binding.js');
+const { checkActionSection } = require('./lib/action-check.js');
 
 const PRODUCER = 'design-create-compositions';
 
@@ -138,10 +151,48 @@ function iaRoutes(iaPath) {
 }
 
 function main() {
-  const [compositionPath, contentRoot, componentMapPath, assetRoot, iaPath] = process.argv.slice(2);
+  const rawArgs = process.argv.slice(2);
+  if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>]');
+    process.exit(0);
+  }
+  const positionals = [];
+  const flags = {};
+  for (let i = 0; i < rawArgs.length; i += 1) {
+    const token = rawArgs[i];
+    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root') {
+      const value = rawArgs[i + 1];
+      if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
+      flags[token] = value;
+      i += 1;
+    } else if (token.startsWith('--')) {
+      halt('INVALID_INPUT', 'unknown flag ' + token);
+    } else {
+      positionals.push(token);
+    }
+  }
+  const [compositionPath, contentRoot, componentMapPath, assetRoot, iaPath] = positionals;
   if (!compositionPath || !contentRoot || !componentMapPath || !assetRoot) {
     halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]');
   }
+  if (flags['--forms-config'] && !flags['--intake-root']) {
+    halt('INVALID_INPUT', '--forms-config requires --intake-root');
+  }
+  let formsConfig = null;
+  if (flags['--forms-config']) {
+    if (!fs.existsSync(flags['--forms-config'])) halt('INVALID_INPUT', 'forms-config missing: ' + flags['--forms-config']);
+    let parsed = null;
+    try {
+      parsed = yaml.load(fs.readFileSync(flags['--forms-config'], 'utf8'));
+    } catch (error) {
+      halt('INVALID_INPUT', 'forms-config unparseable: ' + error.message);
+    }
+    const entries = parsed && Array.isArray(parsed.forms) ? parsed.forms : [];
+    formsConfig = { entries, intakeRoot: flags['--intake-root'] };
+  }
+  const businessContact = (flags['--phone'] || flags['--email'])
+    ? { phone: flags['--phone'], email: flags['--email'] }
+    : undefined;
   const composition = readJson(compositionPath, 'composition');
   const componentMap = readJson(componentMapPath, 'component-map');
   const componentDir = path.dirname(path.resolve(componentMapPath));
@@ -181,6 +232,20 @@ function main() {
   const knownRoutes = new Set(
     [...writerPages.values()].filter((p) => p.route).map((p) => p.route));
   for (const route of iaRoutes(iaPath)) knownRoutes.add(route);
+
+  // Fragment map: normalized writer route -> heading anchor slugs, built from
+  // the same writer markdown the inventories parse. Routes without a writer
+  // page stay unknown (unprovable, never failed).
+  const fragments = {};
+  for (const writerPage of writerPages.values()) {
+    if (typeof writerPage.route !== 'string' || writerPage.route.length === 0) continue;
+    const pageInventory = buildInventory(
+      [...writerPage.sections.entries()].map(([id, markdown]) => ({ id, markdown })));
+    fragments[normalizeRouteValue(writerPage.route)] = pageInventory.units
+      .filter((unit) => unit.kind === 'heading')
+      .map((unit) => unit.slug || unit.localId)
+      .filter((slug) => typeof slug === 'string');
+  }
 
   const findings = [];
   const report = (page, consumer, rule, target) => {
@@ -236,6 +301,9 @@ function main() {
     const pageArg = {
       slug,
       routes: [...knownRoutes, slug + ''],
+      route: writerPage && writerPage.route
+        ? writerPage.route
+        : (!isTemplate && typeof composition.page === 'string' ? composition.page : null),
     };
     if (writerPage && writerPage.route) pageArg.routes.push(writerPage.route);
 
@@ -282,8 +350,27 @@ function main() {
         siblings,
         authority: entry.authority,
         assetRoot,
+        fragments,
+        businessContact,
       });
       findings.push(...sectionFindings);
+      const conditionResolved = entry.normalized && entry.normalized.kind === 'writer' &&
+        entry.section.conditional === true && writerPage
+        ? entry.normalized.sources.some((source) => writerPage.sections.has(source))
+        : true;
+      const actionResult = checkActionSection({
+        section: entry.section,
+        binding,
+        inventory,
+        page: pageArg,
+        formsConfig,
+        conditionResolved,
+        producer: PRODUCER,
+      });
+      findings.push(...actionResult.findings);
+      for (const item of actionResult.unverified) {
+        console.log(['UNVERIFIED', item.page, item.consumerId, 'delivery-unverified', item.action].join(' '));
+      }
     }
   }
 
