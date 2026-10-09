@@ -43,6 +43,7 @@ const nameForbidden: Forbidden[] = [
     pattern: new RegExp(`(?<![\\w])${escapeRegExp(t)}(?![\\w])`, 'i'),
   })),
   { label: 'word cap', pattern: RETIRED_WORD_CAP },
+  { label: 'sentence count or placement', pattern: /\b(?:\d+(?:\s*[-–]\s*\d+)?|first|second)\s+sentences?\b/i },
 ];
 
 const hits = (forbidden: Forbidden[], text: string, where: string): string[] =>
