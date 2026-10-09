@@ -158,6 +158,12 @@ describe('meta-tag planning context', () => {
       expect(titleFormula.filter((t) => result.stdout.includes(t))).toEqual([]);
     });
   }
+  for (const template of ['planning-meta-mapping-template.md', 'meta-mapping-template.md']) {
+    test(`${template}: output guidance carries no title formula`, (): void => {
+      const text: string = fs.readFileSync(path.join(repoRoot, '.claude/skills/test-audit-technical-seo/kit', template), 'utf8');
+      expect(titleFormula.filter((token: string): boolean => text.includes(token))).toEqual([]);
+    });
+  }
 });
 
 describe('writer reference libraries', () => {
