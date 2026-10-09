@@ -1,20 +1,26 @@
-Refine round 1 is finished. I applied both client annotations as content edits to the hero and "What Makes Us Different" sections. Nothing needs the operator, and the base variant is unchanged.
+DONE
+Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-10-09-hollow-brook-refine.md
 
-**Checks run**
-- The review freshness check passed, with the review recorded as accepted.
-- The runner's parser `parseAppliedAnnotationsManifest` accepts the new manifest.
-- Comparing `final.html` with the base shows only the two edited lines changed.
-- Section inventory, order, styles and fonts are unchanged.
+Refine round 1 is written and both client annotations are applied to the homepage. Before Lens resolve can run, one path problem needs your decision (last paragraph).
 
-**Edits** (both are exact wording from the client, recorded as `approved: true`)
-1. **hb-a1 (hero):** "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge." became "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
-2. **hb-a2 (what-makes-us-different):** "Self-pay is $145 per visit" became "Self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so I widened the `absent` evidence to "Self-pay is $145 per visit. Sam Whitfield". `replaced_text` is still the exact old span.
+I applied both annotations as client-approved literal text changes:
+1. **hb-a1 (hero):** the line now reads "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+2. **hb-a2 (what-makes-us-different):** the line now reads "Self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so I widened the "old text must be gone" check to "Self-pay is $145 per visit. Sam Whitfield". `replaced_text` stays the exact old span.
 
-**Files written**
+No annotations were set aside for you, out of scope or already applied, so there is no checkpoint list. A diff against the base shows only those two text lines changed. Layout, section order, styles and scripts are untouched.
+
+Checks:
+- The freshness check passed: the chosen variant still matches its accepted review.
+- The Lens manifest parser accepts `_applied-annotations.json`.
+- The edit-evidence check passes for both entries against `final.html` plus a simulated writer file with the sync applied.
+- The writer file itself is not edited yet. That is the write-content `targeted/apply-change` step, which runs next.
+
+The fingerprint library `shared/annotation-fingerprint/index.ts` does not exist in this project. I computed the fingerprints inline using the recipe written in the skill.
+
+Files:
 - `<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/final.html`
-- `.../mockups/hollow-brook/_applied-annotations.json`
+- `.../hollow-brook/_applied-annotations.json`
 - `.../.spec/workspaces/website/logs/design/design-create-mockup/2026-10-09-hollow-brook-refine.md`
+- Waiting on the writer sync: `.../.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md`
 
-**Still open**
-- The writer's `apply-change` route must write both new strings into `writing/pages/hollow-brook/core-pages/homepage.md` before Lens resolve. Refine does not write that file.
-- Lens resolve may fail to find the writer file. I recorded it as `core-pages/homepage.md`, relative to `content_path`, which is what the contract template shows. But resolve reads every evidence path under one `--deliverable-dir` and refuses `..`. `final.html` is in the mockups folder and `homepage.md` is in the writing folder. If the connector passes the mockups folder as the root, `homepage.md` won't be found and resolve fails with `LENS_CLOSURE_EVIDENCE_UNREADABLE`. Someone should confirm which root the connector passes.
+**Decision needed before resolve:** I recorded the writer file as `core-pages/homepage.md`, its path relative to `content_path`. Lens resolve reads every file named in the evidence from inside one `--deliverable-dir` and rejects paths containing `..`. If that folder is the mockup folder, the writer file can't be read and resolve will fail with `LENS_CLOSURE_EVIDENCE_UNREADABLE`. The contract has no way to name a writer file that lives outside the mockup folder.
