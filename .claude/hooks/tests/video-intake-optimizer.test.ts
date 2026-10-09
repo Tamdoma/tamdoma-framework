@@ -377,6 +377,31 @@ describe('video intake optimizer', () => {
     expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([]);
   }, { timeout: 300000 });
 
+  test('A-F1: 16-bit RGB and RGBA video exports hold before conversion', async () => {
+    const specRoot: string = makeSpecRoot();
+    const formats: string[] = ['rgb48be', 'rgba64be'];
+    try {
+      for (const format of formats) {
+        const tmp: string = tmpOut('.mov');
+        try {
+          ffmpeg([...lavfi('testsrc2=size=160x120:rate=24:duration=0.2'), '-c:v', 'png', '-pix_fmt', format, tmp]);
+          expect(streamsOf(ffprobe(tmp))[0].pix_fmt).toBe(format);
+          writeSource(specRoot, format + '.mov', fs.readFileSync(tmp));
+        } finally {
+          fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+        }
+      }
+      writeUses(specRoot, formats.map((format: string) => ({ use_id: format, source_path: SOURCE_VIDEOS_REL + '/' + format + '.mov', role: 'content', captions: [], text_alternative: format })));
+      const map: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+      expect(map.uses).toHaveLength(0);
+      expect(map.holds).toHaveLength(2);
+      expect(map.holds.every((hold) => /bit depth|alpha/.test(hold.reason))).toBe(true);
+      expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([]);
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
   test('C6: bound review is copied; stale or missing review holds with the named remedy', async () => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'reviewed.mp4', genH264Aac(25));
