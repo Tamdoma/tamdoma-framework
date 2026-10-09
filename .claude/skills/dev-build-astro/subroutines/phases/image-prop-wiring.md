@@ -139,7 +139,24 @@ Rules:
 - If `entry.images.length === 1`, set `entry.image = entry.images[0]`.
 - If `entry.images.length > 1`, do not derive `entry.image`.
 
-### Step 6: Report
+### Step 6: Recheck Declared Slots
+
+When `assignment-manifest.json` exists under `<composition_maps_path>` (written by the shared `image-slot-assignment` stage), run the shared checker after write-back so it sees final `images[]`:
+
+```bash
+bun .claude/skills/_shared/scripts/image-slot-assignment.ts check \
+  --compositions <composition_maps_path> \
+  --data <data_files_path>
+```
+
+Map each returned `SlotGap` to the halt table:
+
+- `missing`, `suggestion_only`, `empty_plural`, `empty_pool` -> `IMAGE_SLOT_UNASSIGNED: page <page> section <section> slot <slot>: <code>`
+- `shared_identity` -> `IMAGE_SLOT_SHARED_IDENTITY: page <page> section <section> slot <slot>`
+
+The recheck verifies every manifest-declared slot independent of `requiresImage`; `requiresImage` absent stays a skip only for slots the manifest never declared. When no `assignment-manifest.json` exists, this step is skipped and pre-assignment runs stay legal.
+
+### Step 7: Report
 
 Emit one summary line per page:
 
@@ -180,6 +197,8 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 | `IMAGE_PROP_ASSET_MISSING` | A normalized public-rooted image path does not exist under `public/`. |
 | `IMAGE_PROP_UNSAFE_PATH` | A normalized path contains traversal, protocol-relative, data, JavaScript, or external URL syntax. |
 | `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH` | Satellite image manifest `_schema_version` major is not supported. |
+| `IMAGE_SLOT_UNASSIGNED` | A manifest-declared slot has no wired bytes (`<code>` preserves the checker gap: `missing`, `suggestion_only`, `empty_plural`, `empty_pool`). |
+| `IMAGE_SLOT_SHARED_IDENTITY` | One `source_identity` is bound to the same slot on two pages. |
 
 ## Validation
 
@@ -189,3 +208,4 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 - [ ] Website/landing-page paths compose existing media helpers.
 - [ ] Satellite paths are staged by the local narrow primitive only.
 - [ ] `.render-coverage-report.json` includes `renderCoverage.imagePropWiring`.
+- [ ] When `assignment-manifest.json` exists, manifest-declared slots recheck clean: no `IMAGE_SLOT_UNASSIGNED`, no `IMAGE_SLOT_SHARED_IDENTITY`.

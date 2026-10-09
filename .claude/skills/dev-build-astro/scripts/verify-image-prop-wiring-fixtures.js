@@ -73,9 +73,17 @@ function materializeFixture(name) {
     });
   }
 
+  if (fixture.assignmentManifest) {
+    writeJson(path.join(compositionMapsPath, 'assignment-manifest.json'), fixture.assignmentManifest);
+  }
+
   if (fixture.kind === 'custom') {
     writeJson(path.join(compositionMapsPath, 'custom', `${fixture.slug}.json`), fixture.composition);
     writeJson(path.join(projectPath, 'src', 'data', 'pages', `${fixture.slug === 'homepage' ? 'home' : fixture.slug}.json`), fixture.data);
+    for (const extra of fixture.extraPages || []) {
+      writeJson(path.join(compositionMapsPath, 'custom', `${extra.slug}.json`), extra.composition);
+      writeJson(path.join(projectPath, 'src', 'data', 'pages', `${extra.slug}.json`), extra.data);
+    }
   } else if (fixture.kind === 'template') {
     writeJson(path.join(compositionMapsPath, 'templates', `${fixture.templateType}.json`), fixture.composition);
     if (fixture.tsData) {

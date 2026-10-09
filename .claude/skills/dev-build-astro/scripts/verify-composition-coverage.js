@@ -75,7 +75,7 @@ const {
 } = require('./lib/composition/content-authority.js');
 const { extractTsCompositionSections, extractTsDataKeys } = require('./lib/composition/ts-extraction.js');
 const { loadComponentMap } = require('./lib/composition/component-map.js');
-const { validateImagePropWiring } = require('./lib/composition/image-prop-wiring.js');
+const { validateImagePropWiring, runImageSlotRecheck } = require('./lib/composition/image-prop-wiring.js');
 const { validateTemplateSectionAtoms } = require('./lib/composition/template-atoms.js');
 const { checkAliasShadowPatterns } = require('./lib/composition/alias-shadow.js');
 const { loadSanctions, matchSanction } = require('../../_shared/libraries/sanctions-register/index.js');
@@ -1021,6 +1021,21 @@ function main() {
       } catch (e) { /* already caught above */ }
     }
   }
+
+  // =============================================
+  // Image-Slot Assignment Recheck (plan D6)
+  // =============================================
+  // One post-wiring pass over every instantiated slot. Gates on
+  // assignment-manifest.json: absent manifest = pre-assignment run, skipped.
+  // Covers both validateImagePropWiring call paths (CUSTOM sections + TEMPLATE
+  // flat keys) in a single whole-src/data check.
+  runImageSlotRecheck({
+    compositionMapsPath,
+    projectPath,
+    strict,
+    violations,
+    warnings
+  });
 
   // Canonical projection reverse coverage: declared generated datasets must still have
   // at least one current composition section consuming the projection.
