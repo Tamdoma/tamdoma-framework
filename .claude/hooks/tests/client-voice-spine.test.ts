@@ -845,6 +845,56 @@ describe('stage 3: prep', () => {
     });
   });
 
+  // Replays the SAB capture (capture-local.ts --case sab): S1 research on the
+  // service_areas counties, then S2 prep create on the three-page SAB IA.
+  describe('area_facts for SAB service-area pages (replayed SAB research and prep)', () => {
+    const SAB_REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'sab-recording');
+    const SAB_SPECS: string = path.join(SAB_REC, 'snapshots', 's2', 'unit-specs');
+    const SAB_AREAS: readonly string[] = ['Union County', 'Morris County'];
+    interface SabSpec { unit_id: string; unit_type: string; route: string; inputs: { area_facts?: { origin: 'research' | 'folder'; id?: string; place: string }[] } }
+
+    const sabFacts = (): LocalFacts => parseLocalFacts(fs.readFileSync(path.join(SAB_REC, 'snapshots', 's1', 'business', 'facts', 'local.md'), 'utf8'));
+    const sabSpecs = (): SabSpec[] =>
+      fs.readdirSync(SAB_SPECS)
+        .filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml')
+        .sort()
+        .map((name) => loadYamlFile<SabSpec>(path.join(SAB_SPECS, name)));
+    // A SERVICE-AREA page's county, from its /service-areas/<slug>/ route.
+    const countyOf = (spec: SabSpec): string => {
+      const county: string | undefined = SAB_AREAS.find((area) => spec.route === `/service-areas/${area.toLowerCase().replace(/ /g, '-')}/`);
+      if (county === undefined) throw new Error(`${spec.unit_id}: route ${spec.route} names no service area`);
+      return county;
+    };
+    const areaPages = (): SabSpec[] => sabSpecs().filter((spec) => spec.unit_type === 'location-page');
+
+    test('S1 saves one null-location place per service area, each with research entries', () => {
+      const facts: LocalFacts = sabFacts();
+      expect(facts.scope.places.map((row) => ({ place: row.place, location: row.location }))).toEqual(SAB_AREAS.map((place) => ({ place, location: null })));
+      expect(placesWithoutEntries(facts)).toEqual([]);
+    });
+
+    test('S2 requests each service-area page for its own county and the service page for every county', () => {
+      const request: AllocateRequest['units'] = allocateRequestOf(sessionAt(SAB_REC, '02-s2-prep')).units;
+      const placesOf = (unitId: string): string[] => request.find((unit) => unit.unit_id === unitId)?.places ?? [];
+      expect(areaPages().map(countyOf).sort()).toEqual([...SAB_AREAS].sort());
+      for (const spec of areaPages()) expect(placesOf(spec.unit_id), spec.unit_id).toEqual([countyOf(spec)]);
+      const services: SabSpec[] = sabSpecs().filter((spec) => spec.unit_type === 'service-page');
+      expect(services.length).toBe(1);
+      expect([...placesOf(services[0].unit_id)].sort()).toEqual([...SAB_AREAS].sort());
+    });
+
+    test("S2 gives each service-area page its own county's research entries and assigns no entry twice", () => {
+      for (const spec of areaPages()) {
+        const rows = spec.inputs.area_facts ?? [];
+        expect(rows.filter((row) => row.origin === 'research').length, spec.unit_id).toBeGreaterThan(0);
+        expect([...new Set(rows.map((row) => row.place))], spec.unit_id).toEqual([countyOf(spec)]);
+      }
+      const ids: string[] = sabSpecs().flatMap((spec) => (spec.inputs.area_facts ?? []).filter((row) => row.origin === 'research').map((row) => row.id as string));
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  });
+
   describe('website lane (replayed happy prep)', () => {
     const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
     const { buildDeclaredOutputAuthority, closeDeclaredOutputWindow, openDeclaredOutputWindow } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
