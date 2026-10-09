@@ -787,26 +787,42 @@ function assertVideoMarkup(htmlAbs: string, groups: Map<string, VideoGroup>, lab
       if (/\bautoplay\b/i.test(tag)) fail(label + ': ' + name + ' ' + useId + ' background video carries autoplay');
       // The pause affordance is contract markup: a toggle button bound to
       // this use_id rendered visible (never emitted hidden), plus the
-      // verbatim controller wiring — a pause listener marking userPaused, a
-      // system-pause flag compensating the controller's own scroll-exit
-      // pause(), and native controls as the rejected-play() fallback.
+      // controller's functional invariants — the visitor-pause flag marked
+      // on the toggle click, autoplay gated on it, any controller-initiated
+      // pause compensated so it never marks the flag, a reduced-motion
+      // check, and native controls on denial. The contract admits
+      // functionally equivalent controllers, so these check the invariant
+      // shapes rather than verbatim script text; the persisted-pause
+      // behavior itself is proven live by the acceptance spec's real
+      // toggle click.
       const toggle = new RegExp('<button\\b[^>]*data-video-toggle=["\']' + useId + '["\'][^>]*>', 'i').exec(html);
       if (toggle === null) fail(label + ': ' + name + ' lacks the <button data-video-toggle="' + useId + '"> pause affordance');
       if (/[\s>]hidden(?=[\s>/=])/i.test(toggle[0])) fail(label + ': ' + name + ' ' + useId + ' toggle button is emitted hidden; the visitor pause control must stay visible');
-      if (!/addEventListener\(\s*['"]pause['"]/.test(html)) {
-        fail(label + ': ' + name + ' ' + useId + ' controller wires no pause listener; a visitor pause cannot persist');
-      }
       if (!/\buserPaused\b/.test(html)) {
-        fail(label + ': ' + name + ' ' + useId + ' controller lacks the userPaused flag; visitor pause cannot persist across re-entry');
+        fail(label + ': ' + name + ' ' + useId + ' controller lacks a userPaused flag; visitor pause cannot persist across re-entry');
       }
-      if (!/\b\w+\s*=\s*true[^;]*;[\s\S]{0,40}?video\.pause\(\)/.test(html)) {
-        fail(label + ': ' + name + ' ' + useId + ' controller calls video.pause() without a preceding system-pause flag; a scroll-exit pause would count as a visitor pause');
+      if (!/addEventListener\(\s*['"]click['"][\s\S]{0,400}?\bpause\(\)/.test(html)
+          || !/addEventListener\(\s*['"]click['"][\s\S]{0,400}?\w+\s*=\s*(?:true|false|!video\.paused)/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' toggle click does not toggle playback and mark the visitor-pause flag');
       }
-      if (!/addEventListener\(\s*['"]pause['"][\s\S]{0,500}?\bif\s*\(\s*!?\s*\w+\s*\)/.test(html)) {
-        fail(label + ': ' + name + ' ' + useId + ' pause listener consults no compensation flag; the controller scroll-exit pause must be marked non-visitor');
+      if (!/!userPaused|if\s*\(\s*userPaused[\s)]/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' autoplay restart is not gated on the visitor-pause flag');
       }
-      if (!/addEventListener\(\s*['"]play['"][\s\S]{0,200}?\w+\s*=\s*false/.test(html)) {
-        fail(label + ': ' + name + ' ' + useId + ' play listener does not clear the pause flag; a visitor play would never resume');
+      // Compensation: either the controller flags its own pause() first, or
+      // the pause listener only marks the flag conditionally / not at all.
+      // An unconditional mark inside the pause listener combined with a
+      // controller pause() dead-ends autoplay on re-entry.
+      const flaggedPause = /\b\w+\s*=\s*true[^;]*;[\s\S]{0,40}?video\.pause\(\)/.test(html);
+      const listenerMarks = /addEventListener\(\s*['"]pause['"]\s*,\s*(?:function\b|[^,]{0,40}=>)[\s\S]{0,300}?\w+\s*=\s*true/.test(html);
+      const listenerGuarded = /addEventListener\(\s*['"]pause['"]\s*,\s*(?:function\b|[^,]{0,40}=>)[\s\S]{0,300}?\bif\s*\([\s\S]{0,150}?\w+\s*=\s*true/.test(html);
+      if (listenerMarks && !flaggedPause && !listenerGuarded) {
+        fail(label + ': ' + name + ' ' + useId + ' pause listener marks the visitor flag unconditionally while a controller pause() exists; scroll exit dead-ends autoplay');
+      }
+      if (!/matchMedia\(\s*['"]\(prefers-reduced-motion: reduce\)['"]\s*\)/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' controller never checks prefers-reduced-motion; the source would bind under reduced motion');
+      }
+      if (!/controls\s*=\s*true|setAttribute\(\s*['"]controls['"]/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' controller reveals no native controls on play() denial');
       }
     } else {
       if (attr(tag, 'src') !== group.video.delivered_path) {

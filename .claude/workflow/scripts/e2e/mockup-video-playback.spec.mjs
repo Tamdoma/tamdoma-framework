@@ -247,6 +247,26 @@ for (const recorded of pages) {
           expect(toggleState.found, 'toggle control present during autoplay').toBe(true);
           expect(toggleState.hidden_attr, 'toggle is never hidden').toBe(false);
           expect(toggleState.visible, 'toggle is visible during successful autoplay').toBe(true);
+
+          // The controller's own off-screen pause is sanctioned and
+          // compensated: scroll away, the video pauses, and scrolling back
+          // resumes it without counting as a visitor pause.
+          await page.evaluate(() => {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+          });
+          await page.waitForFunction((s) => {
+            const v = document.querySelector(s);
+            return v.paused;
+          }, sel, { timeout: 5000 });
+          await page.evaluate((s) => {
+            document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' });
+          }, sel);
+          await page.waitForFunction((s) => {
+            const v = document.querySelector(s);
+            return !v.paused && v.currentTime > 0;
+          }, sel, { timeout: 10000 });
+
+          // Now a real click on the toggle pauses the video.
           await page.click(toggleSel);
           await page.waitForFunction((s) => {
             const v = document.querySelector(s);
@@ -319,6 +339,15 @@ for (const recorded of pages) {
           const videoHits = [...requests, ...server.requests].filter((r) => r.path === video.videoPath);
           const pageVideoHits = [...requests, ...server.requests].filter((r) => VIDEO_EXT.test(r.path));
           expect(videoHits, 'zero requests for the background video under reduced motion').toEqual([]);
+
+          // The toggle handler is wired before the reduced-motion gate: a
+          // deliberate visitor click under reduce still binds and plays.
+          const toggleSel = '[data-video-toggle="' + video.useId + '"]';
+          await page.click(toggleSel);
+          await page.waitForFunction((s) => {
+            const v = document.querySelector(s);
+            return v.getAttribute('src') !== null && !v.paused;
+          }, sel, { timeout: 10000 });
           writeLog(recorded.name + '-reduced-' + video.useId, {
             page: pagePath, case: 'background-reduced-motion',
             video_requests: videoHits, page_video_requests: pageVideoHits,

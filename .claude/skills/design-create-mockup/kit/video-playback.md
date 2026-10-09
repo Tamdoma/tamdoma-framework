@@ -27,7 +27,7 @@ Decorative motion behind content. No binary reference is ever emitted as `src` i
 </button>
 ```
 
-Playback is driven by this reference controller. Emit it verbatim — the only permitted adaptations are the toggle's styling and accessible-name text. The required behaviors below are non-negotiable:
+Playback is driven by this reference controller — the sanctioned implementation. Emit it verbatim, or emit a functionally equivalent controller that preserves every required behavior below: the behaviors are the binding norm and the controller may be restructured only while keeping each of them. Toggle markup, styling and label text remain the adaptation space:
 
 ```html
 <script>
