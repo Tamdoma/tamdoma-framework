@@ -29,9 +29,9 @@ import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satelli
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // The brief's trusted consumer dir pattern resolved to this lane's sibling:
 // the shared proof-34b consumer is raced by concurrent lanes on
-// .temp/hook-capture, so this lane captures through consumer-u4 (trust
+// .temp/hook-capture, so this lane captures through consumer-action (trust
 // accepted via acceptConsumerTrust).
-const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4';
+const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action';
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const SPINE_TMP = '.temp/proof-34b/spine';
@@ -180,7 +180,7 @@ async function stage2(): Promise<void> {
       '- one props-only stats section: content_mapping "props" with consumer "trust-stats" and resolved props.stats[]',
       '- one conditional combined section joining extras + promise with consumer "service-extras" and conditional true',
       '- one plain single-source section: content_mapping "cta"',
-      'The highest-order section must be a non-conditional cta section.',
+      'Order the sections as the approved design evidence shows them: service-body, trust-stats, service-extras, then cta last (the approved evidence places the cta there; no terminal rule applies).',
       'Every content-area section must carry a binding object per the skill contract (kit/contracts.md "Candidate Binding"): { consumer_id, sources, component, props: { <prop>: { "ref": "<source-id>" | "<source-id>#<h3-slug>" | ["<source-id-or-slice>", ...] } | { "literal": <value> } }, shown: string[] }, with consumer_id equal to the resolved consumer ID, sources the normalized writer-source list (empty for props-only sections), and shown the props the design renders.',
       'Every source listed in binding.sources must be claimed by refs on that section\u2019s binding.props. binding.props carries exactly one key per real prop the target component renders — never invent extra prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list, e.g. "blocks": { "ref": ["intro", "detail"] }. The stub components in this fixture render only these prop names: comp-section-content renders blocks (string[]); comp-section-stats renders stats (array of {value, label}) plus optional heading; comp-section-cta renders headline, body, ctaText, ctaHref. binding.shown entries must come from the target component\u2019s renderable prop names.',
       'Keep templateType service and pages [plumbing, drain-cleaning].',

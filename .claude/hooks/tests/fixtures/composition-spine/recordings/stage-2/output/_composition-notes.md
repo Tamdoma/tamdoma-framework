@@ -1,28 +1,34 @@
 # Composition Validation Report
 
 ## Coverage
-- Template types: 1/1 in scope (SERVICE -> templates/service.json, pages plumbing, drain-cleaning)
-- CUSTOM pages: home is out of scope for this handoff (objective names only the SERVICE template)
+- CUSTOM pages: 0/0 composed in this run (home is in the IA but has no writer unit; out of objective scope)
+- Template types: 1/1 covered (templates/service.json)
 - SECONDARY pages: 1 excluded (contact, prose wrapper)
 
 ## Component References
 - All references valid: YES
+- Invalid references: none
 
 ## Path Safety
-- All paths safe: YES (no media paths)
+- All paths safe: YES (no media paths bound)
 
 ## Structural Validation
 - All compositions well-formed: YES
+- Orders 1-4 sequential. Backgrounds use declared names base, card, elevated. bodyBackground base.
 - Authority forms: service-body ["intro","detail"], trust-stats "props", service-extras ["extras","promise"] (conditional), cta "cta"
 
 ## Atom Validation
-- Templates with atom decomposition: 0/1 (legacy shape mode, roles body-prose, stats, body-prose, cta)
-- All-content-body anti-pattern: none
+- Templates with atom decomposition: 0/1 (no atom components in the map)
+- All-content-body anti-pattern: none (stats and cta use specific components)
 - Invalid atom references: none
-- Unregistered roles: none
+- Unregistered roles: none (shapes body-prose, stats, body-prose, cta)
 
 ## Navigation Spec
-- Navigation spec present: NO (no navigation.md in IA)
+- Navigation spec present: NO (no navigation.md beside the IA, gate skipped)
+
+## Family Assignment
+- Assignment check passed: YES (families.service = drain-cleaning, plumbing)
+- Errors: none
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
@@ -33,18 +39,22 @@
 
 ## Composition Structure
 - Compositions checked: 1
-- All compositions end on a non-conditional CTA: YES
-- All pages declare at most one geo surface: YES (none)
+- All pages declare at most one geo surface: YES (zero)
 
 ## Orphan Section Coverage
 - Written pages checked: 2
 - All written sections referenced by a composition: YES
-- Orphan sections: none (drain-cleaning lacks extras and promise, so the conditional service-extras section is skipped there)
+- plumbing: intro, detail, extras, promise, cta all mapped. drain-cleaning: intro, detail, cta mapped, conditional service-extras fully absent and skipped.
 
 ## Candidate Bindings
 - Pages checked: 2 (plumbing, drain-cleaning)
-- All candidate bindings pass: YES (check-candidate-bindings.js exit 0)
+- All candidate bindings pass: YES
 - Findings: none
 
+## Action Function
+- Pages checked: 2
+- All action checks pass: YES (run without --phone/--email/--forms-config, no business profile or forms.yaml in inputs)
+- Delivery unverified: none (no wired forms)
+
 ## Consistency Warnings
-- Background rhythm: base, card, base, elevated. On drain-cleaning the skipped conditional leaves card then elevated, still no parity clash.
+- none

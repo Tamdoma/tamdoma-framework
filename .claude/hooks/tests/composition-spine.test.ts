@@ -45,12 +45,25 @@ import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
+import actionCheck from '../../skills/design-create-compositions/scripts/lib/action-check.js';
 import distDir from '../../skills/dev-build-astro/scripts/lib/dist-dir.js';
 import { runCoverage } from '../../skills/_shared/libraries/render-paragraph-coverage/scripts/lib/coverage-core';
 
 const { normalizeContentAuthority, consumerId } = contentAuthority as {
   normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };
   consumerId: (section: Record<string, unknown>, normalized: { kind: string; sources?: string[] }) => string;
+};
+
+const { checkActionSection } = actionCheck as {
+  checkActionSection: (args: {
+    section: Record<string, unknown>;
+    binding: Binding;
+    inventory: { units: unknown[] };
+    page: { slug: string; routes?: string[]; route?: string | null };
+    formsConfig?: { entries: Array<Record<string, unknown>>; intakeRoot?: string } | null;
+    conditionResolved?: boolean;
+    producer?: string;
+  }) => { findings: Finding[]; unverified: Array<{ page: string; consumerId: string; action: string }> };
 };
 
 interface InventoryUnit {
@@ -379,7 +392,7 @@ describe('stage table', () => {
 
   test('owned stages are real, unowned stages are labelled stand-ins', () => {
     for (const s of stages.stages) {
-      if ([2, 3, 5, 6, 7, 10, 11, 12].includes(s.n)) {
+      if ([2, 3, 5, 6, 7, 9, 10, 11, 12].includes(s.n)) {
         expect(['recording', 'real']).toContain(s.mode);
       } else {
         expect(s.mode).toBe('stand-in');
@@ -409,7 +422,7 @@ describe('stage 2: design-create-compositions recording', () => {
     expect(session.argv).toContain('medium');
     expect(session.argv).toContain('--allowedTools');
     expect(session.argv).toContain('Skill');
-    expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
+    expect(/consumer(-[a-z0-9]+)*$/.test(session.cwd)).toBe(true);
   });
 
   test('child transcript matches the skill model/effort pin', () => {
@@ -1302,7 +1315,7 @@ describe('stage 6: dev-extract-batch recording', () => {
     expect(session.argv).toContain('medium');
     expect(session.argv).toContain('--allowedTools');
     expect(session.argv).toContain('Skill');
-    expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
+    expect(/consumer(-[a-z0-9]+)*$/.test(session.cwd)).toBe(true);
   });
 
   test('child transcript matches the skill model/effort pin', () => {
@@ -1418,6 +1431,126 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
     expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
     expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
+  });
+});
+
+// Stage 9 (action-function check): the action-check layer over the same
+// recorded stage-2 composition plus the flagged Gate 12/13 CLI. Mirrors
+// check-candidate-bindings.js: the per-page inventory feeds
+// checkActionSection per active section, and fragments come from the writer
+// page's own heading slugs under its frontmatter route.
+describe('stage 9: action-function check', () => {
+  const PAGES = ['plumbing', 'drain-cleaning'];
+
+  function checkActions(slug: string, sections?: Record<string, unknown>[]): {
+    findings: Finding[];
+    unverified: Array<{ page: string; consumerId: string; action: string }>;
+  } {
+    const pageSections = writerPageSections(slug);
+    const inventory = buildInventory(
+      [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown })),
+    );
+    const findings: Finding[] = [];
+    const unverified: Array<{ page: string; consumerId: string; action: string }> = [];
+    for (const section of sections ?? compositionSections()) {
+      const normalized = normalizeContentAuthority(section) as { kind: string; sources?: string[] };
+      if (!sectionActiveOnPage(section, pageSections)) continue;
+      const binding = sectionBinding(section);
+      if (!binding) continue;
+      const conditionResolved = section.conditional === true && normalized.kind === 'writer'
+        ? (normalized.sources as string[]).some((source) => pageSections.has(source))
+        : true;
+      const result = checkActionSection({
+        section,
+        binding,
+        inventory: inventory as { units: unknown[] },
+        page: { ...pageArg(slug), route: writerPageRoute(slug) ?? null },
+        conditionResolved,
+        producer: BINDING_PRODUCER,
+      });
+      findings.push(...result.findings);
+      unverified.push(...result.unverified);
+    }
+    return { findings, unverified };
+  }
+
+  test('unmodified recording produces no action findings and no UNVERIFIED records', () => {
+    for (const slug of PAGES) {
+      const result = checkActions(slug);
+      expect(result.findings, JSON.stringify(result.findings)).toEqual([]);
+      expect(result.unverified).toEqual([]);
+    }
+  });
+
+  test('a cta-role section showing no action prop reports action-missing', () => {
+    const sections = compositionSections().map((section) =>
+      section.component === 'comp-section-cta'
+        ? {
+            ...section,
+            binding: {
+              ...(sectionBinding(section) as Binding),
+              props: { headline: { ref: 'cta' } },
+              shown: ['headline'],
+            },
+          }
+        : section);
+    const result = checkActions('plumbing', sections);
+    expect(result.findings.some((finding) =>
+      finding.rule === 'action-missing' && finding.consumerId === 'cta')).toBe(true);
+  });
+
+  test('a conditional cta-role section whose sources are present reports condition-resolved', () => {
+    const sections = compositionSections().map((section) =>
+      section.component === 'comp-section-cta'
+        ? {
+            ...section,
+            conditional: true,
+            content_mapping: 'cta',
+            binding: {
+              ...(sectionBinding(section) as Binding),
+              props: { headline: { ref: 'cta' } },
+              shown: ['headline'],
+            },
+          }
+        : section);
+    const result = checkActions('plumbing', sections);
+    const finding = result.findings.find((entry) => entry.rule === 'action-missing');
+    expect(finding?.target).toBe('cta-action condition-resolved');
+  });
+
+  test('a placeholder ctaHref literal fails placeholder-target', () => {
+    const pageSections = writerPageSections('plumbing');
+    const inventory = buildInventory(
+      [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown })),
+    );
+    const binding: Binding = {
+      consumer_id: 'cta', sources: ['cta'], component: 'comp-section-cta',
+      props: {
+        headline: { ref: 'cta' },
+        ctaText: { literal: 'Book' },
+        ctaHref: { literal: 'TODO' },
+      },
+      shown: ['headline', 'ctaText', 'ctaHref'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, COMPONENT_PROPS['comp-section-cta'],
+      { ...pageArg('plumbing'), route: writerPageRoute('plumbing') },
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding) => finding.rule === 'placeholder-target')).toBe(true);
+  });
+
+  test('flagged Gate 12/13 CLI emits no findings or UNVERIFIED on the recording', () => {
+    const result = spawnSync('bun', [
+      path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+      path.join(STAGE2, 'output', 'templates', 'service.json'),
+      path.join(FIXTURES, 'family', 'content'),
+      path.join(FAMILY_DIR, 'component-library', '_component-map.json'),
+      FAMILY_DIR,
+      path.join(FAMILY_DIR, 'ia', 'architecture.md'),
+      '--phone', '+1-555-0100',
+      '--email', 'hello@spine-plumbing.test',
+    ], { encoding: 'utf8' });
+    expect(result.status, result.stderr + result.stdout).toBe(0);
+    expect(result.stdout.trim()).toBe('');
   });
 });
 
