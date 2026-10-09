@@ -1,0 +1,25 @@
+{
+  "session_id": "65f44585-5c68-4a07-91ea-e0b24490062f",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/65f44585-5c68-4a07-91ea-e0b24490062f.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "4b8b03c8-a34a-4241-bc1a-7d32722db29f",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-mockup",
+    "args": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-video-finalize.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "design-create-mockup",
+    "status": "forked",
+    "agentId": "a005c3b8253a7de13",
+    "result": "All checks ran, but the result is **FAILED**: both variants break hard requirement req-4 (the hero background-video controller). Both still need a fix before the client picks one.\n\n## Results\n\n| Check | Result |\n|---|---|\n| Font-delivery check | Pass (exit 0) |\n| Video paths | Pass in both variants. Every video, poster and captions file points to an existing file under `assets/videos/` that matches `provenance.json`. |\n| Bundle | Pass. All file types are allowed, the largest file is 624 KB, and all 12 provenance hashes match the files on disk. I did not run `mockup-bundle.ts` because its only command (`stage`) writes files. |\n| Motion coverage script | Pass, exit 0 for both, results tied to each file's hash |\n| Other checks (tokens, breakpoints, `data-section`, reduced motion, placeholders, stock URLs, photo paths, video markup) | Pass |\n| Background video controller | **Fail in both variants** |\n\n## Findings\n\n- **F1. Controller not copied as written.** `kit/video-playback.md` requires its controller script to be used verbatim. Both variants rewrote it:\n  - Both pause the video when it scrolls off screen, which the contract forbids.\n  - Both call `play()` when the browser has no IntersectionObserver instead of exiting.\n  - Variant-01 (lines 335-372) also drops the `[data-src]` selector.\n  - Variant-02 (lines 298-358) also adds a reduced-motion change listener the contract doesn't have.\n  \n  The cause is upstream: the batch worker's own log flagged `VIDEO_CONTROLLER_UNVERIFIED` because `kit/video-playback.md` was never given to it.\n- **F2. Variant-02 has no build log.** `unit-outcomes.json` lists it as `unresolved` / `log missing`. The HTML file exists and was validated (sha256 `e49f7be2…`), but no batch log covers it.\n- **F3. Token check was shallow.** It only confirmed the `tailwind.config` block exists. I did not compare every token key.\n\n## Files written\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/_variant-notes.md`\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/_mockup-notes.md`\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/_photo-treatments.yaml` (covers both variants because no variant is selected yet)\n- `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/logs/design/design-create-mockup/2026-10-09-mockup-video-finalize.md` (log header says `result: FAILED`, `coverage: complete`)\n\n**Next step:** rebuild both variants with the verbatim controller from `kit/video-playback.md`, resolve the missing variant-02 log, then rerun this finalize step."
+  },
+  "tool_use_id": "toolu_01TcaQvk8nQ7Kdcq1RgXRzE7",
+  "duration_ms": 147551
+}

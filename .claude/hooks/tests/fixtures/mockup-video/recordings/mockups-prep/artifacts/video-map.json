@@ -1,5 +1,5 @@
 {
-  "revision": "80e8f378f452a582",
+  "revision": "6c9578d956cd52dc",
   "recipe_version": "1",
   "uses": [
     {
@@ -19,23 +19,23 @@
         "reasons": [
           "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
         ],
-        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u9/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
       }
     },
     {
       "use_id": "intro-clip",
       "role": "content",
       "source_path": ".spec/shared/business/media/videos/tour/intro-clip.mp4",
-      "source_hash": "c7f58ab7c0eb33bf811e7c5386a581e063d5ef8055aaaceddf32ff68f32b693f",
+      "source_hash": "5e9ae09fbb29b6ebbd19e35fc2b3ed0f1c39653ab702f051716136bc7748cf23",
       "audio_tracks": 1,
-      "output_path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d.mp4",
-      "output_hash": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd",
-      "bytes": 377509,
-      "poster": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d.webp",
+      "output_path": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815.mp4",
+      "output_hash": "23ba9ec1d9ea03aa9ea1cc52cf388f069ec6070f88773468f8b9f795c10e1281",
+      "bytes": 624577,
+      "poster": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815.webp",
       "captions": [
         {
-          "path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d-en.vtt",
-          "hash": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+          "path": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815-en.vtt",
+          "hash": "869fd009be1077d1b1eb3f90447fcf5e8468751d3cd3cfd5440a73c960eb375f",
           "language": "en",
           "label": "English"
         }
@@ -46,13 +46,13 @@
         "reasons": [
           "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
         ],
-        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u9/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
       },
       "listening_review": {
         "reviewer": "record-mockup-video",
         "audio_track": "0:a:0",
-        "video_revision": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd",
-        "caption_revision": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+        "video_revision": "23ba9ec1d9ea03aa9ea1cc52cf388f069ec6070f88773468f8b9f795c10e1281",
+        "caption_revision": "869fd009be1077d1b1eb3f90447fcf5e8468751d3cd3cfd5440a73c960eb375f",
         "speech_or_meaningful_sound": true,
         "captions_cover_whole_track": true,
         "date": "2026-10-09"
@@ -62,12 +62,12 @@
       "use_id": "silent-tour",
       "role": "content",
       "source_path": ".spec/shared/business/media/videos/tour/silent-tour.mp4",
-      "source_hash": "e19e4829172bdd15b2088d19edb3f5c918bc80a136bf5d55a8a2cf6bd5afafef",
+      "source_hash": "1a08f0a4fa09b4a6a75bf94f9663aa06070f9d9fd84f01bb1afc68715d1610fe",
       "audio_tracks": 0,
-      "output_path": ".spec/shared/business/media/web/videos/tour/silent-tour-c63003d4.mp4",
-      "output_hash": "498216965abc199adf88f875470d92d3a2ba06bf5133a1bb08ca08c10f5af952",
-      "bytes": 13105,
-      "poster": ".spec/shared/business/media/web/videos/tour/silent-tour-c63003d4.webp",
+      "output_path": ".spec/shared/business/media/web/videos/tour/silent-tour-b0417c1c.mp4",
+      "output_hash": "afddff4423f28f8e9b57bd437f0f9ac5f9aaea75a1ba6d8524e2df636137d9e5",
+      "bytes": 33159,
+      "poster": ".spec/shared/business/media/web/videos/tour/silent-tour-b0417c1c.webp",
       "captions": [],
       "text_alternative": "A silent sweep of the shop floor: parts wall, tool benches, and the service bay at rest.",
       "quality_judgment": {
@@ -75,7 +75,7 @@
         "reasons": [
           "At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."
         ],
-        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u9/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
+        "recording": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/.claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json"
       }
     }
   ],

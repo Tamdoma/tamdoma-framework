@@ -37,33 +37,33 @@
       "kind": "video-poster"
     },
     {
-      "delivered_path": "assets/videos/tour/intro-clip-fd29610d.mp4",
+      "delivered_path": "assets/videos/tour/intro-clip-f91f0815.mp4",
       "source_path": ".spec/shared/business/media/videos/tour/intro-clip.mp4",
-      "derivative_hash": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd",
+      "derivative_hash": "23ba9ec1d9ea03aa9ea1cc52cf388f069ec6070f88773468f8b9f795c10e1281",
       "kind": "video"
     },
     {
-      "delivered_path": "assets/videos/tour/intro-clip-fd29610d.webp",
-      "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d.webp",
+      "delivered_path": "assets/videos/tour/intro-clip-f91f0815.webp",
+      "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815.webp",
       "derivative_hash": "1924d153a83b79a3cbb91d16be0db76c8c9ee0bd26b45d6aa447c317df5cbe89",
       "kind": "video-poster"
     },
     {
-      "delivered_path": "assets/videos/tour/intro-clip-fd29610d-en.vtt",
-      "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d-en.vtt",
-      "derivative_hash": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+      "delivered_path": "assets/videos/tour/intro-clip-f91f0815-en.vtt",
+      "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815-en.vtt",
+      "derivative_hash": "869fd009be1077d1b1eb3f90447fcf5e8468751d3cd3cfd5440a73c960eb375f",
       "kind": "video-caption"
     },
     {
-      "delivered_path": "assets/videos/tour/silent-tour-c63003d4.mp4",
+      "delivered_path": "assets/videos/tour/silent-tour-b0417c1c.mp4",
       "source_path": ".spec/shared/business/media/videos/tour/silent-tour.mp4",
-      "derivative_hash": "498216965abc199adf88f875470d92d3a2ba06bf5133a1bb08ca08c10f5af952",
+      "derivative_hash": "afddff4423f28f8e9b57bd437f0f9ac5f9aaea75a1ba6d8524e2df636137d9e5",
       "kind": "video"
     },
     {
-      "delivered_path": "assets/videos/tour/silent-tour-c63003d4.webp",
-      "source_path": ".spec/shared/business/media/web/videos/tour/silent-tour-c63003d4.webp",
-      "derivative_hash": "2cee1d21be0c1f8b35d01a8d1e9f4ebef6ce48e262565fe4e3bd2d6d98752f1d",
+      "delivered_path": "assets/videos/tour/silent-tour-b0417c1c.webp",
+      "source_path": ".spec/shared/business/media/web/videos/tour/silent-tour-b0417c1c.webp",
+      "derivative_hash": "7253dbea5057a974a95bd21b49450b0328e2f5dd0bb62735b1a5acfc250facd4",
       "kind": "video-poster"
     },
     {
@@ -93,20 +93,20 @@
       "use_id": "intro-clip",
       "role": "content",
       "video": {
-        "delivered_path": "assets/videos/tour/intro-clip-fd29610d.mp4",
+        "delivered_path": "assets/videos/tour/intro-clip-f91f0815.mp4",
         "source_path": ".spec/shared/business/media/videos/tour/intro-clip.mp4",
-        "hash": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd"
+        "hash": "23ba9ec1d9ea03aa9ea1cc52cf388f069ec6070f88773468f8b9f795c10e1281"
       },
       "poster": {
-        "delivered_path": "assets/videos/tour/intro-clip-fd29610d.webp",
-        "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d.webp",
+        "delivered_path": "assets/videos/tour/intro-clip-f91f0815.webp",
+        "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815.webp",
         "hash": "1924d153a83b79a3cbb91d16be0db76c8c9ee0bd26b45d6aa447c317df5cbe89"
       },
       "captions": [
         {
-          "delivered_path": "assets/videos/tour/intro-clip-fd29610d-en.vtt",
-          "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-fd29610d-en.vtt",
-          "hash": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+          "delivered_path": "assets/videos/tour/intro-clip-f91f0815-en.vtt",
+          "source_path": ".spec/shared/business/media/web/videos/tour/intro-clip-f91f0815-en.vtt",
+          "hash": "869fd009be1077d1b1eb3f90447fcf5e8468751d3cd3cfd5440a73c960eb375f",
           "srclang": "en",
           "label": "English"
         }
@@ -116,14 +116,14 @@
       "use_id": "silent-tour",
       "role": "content",
       "video": {
-        "delivered_path": "assets/videos/tour/silent-tour-c63003d4.mp4",
+        "delivered_path": "assets/videos/tour/silent-tour-b0417c1c.mp4",
         "source_path": ".spec/shared/business/media/videos/tour/silent-tour.mp4",
-        "hash": "498216965abc199adf88f875470d92d3a2ba06bf5133a1bb08ca08c10f5af952"
+        "hash": "afddff4423f28f8e9b57bd437f0f9ac5f9aaea75a1ba6d8524e2df636137d9e5"
       },
       "poster": {
-        "delivered_path": "assets/videos/tour/silent-tour-c63003d4.webp",
-        "source_path": ".spec/shared/business/media/web/videos/tour/silent-tour-c63003d4.webp",
-        "hash": "2cee1d21be0c1f8b35d01a8d1e9f4ebef6ce48e262565fe4e3bd2d6d98752f1d"
+        "delivered_path": "assets/videos/tour/silent-tour-b0417c1c.webp",
+        "source_path": ".spec/shared/business/media/web/videos/tour/silent-tour-b0417c1c.webp",
+        "hash": "7253dbea5057a974a95bd21b49450b0328e2f5dd0bb62735b1a5acfc250facd4"
       },
       "captions": [],
       "text_alternative": "A silent sweep of the shop floor: parts wall, tool benches, and the service bay at rest."

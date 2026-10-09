@@ -1,12 +1,12 @@
 # mockup-video recording
 
-- captured: 2026-10-09T16:11:06.158Z
-- source revision: 90be6bf2d57e1654d2ce075f37bcc40558cb993c
+- captured: 2026-10-09T17:07:24.253Z
+- source revision: e356419a74003f84d966537f33796581cc5c2d67
 - parent model pin (claude -p launcher): claude-sonnet-5-5 (effort medium)
 - child tier: each dispatched skill's declared SKILL.md frontmatter model/effort (claude-opus-5-5/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay
 - capture command: bun .claude/workflow/scripts/record-mockup-video.ts
 - claude: 2.1.295 (Claude Code)
-- fixture media: bg-loop.mp4 + intro-clip.mp4 + silent-tour.mp4 encoded by ffmpeg-static (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u9/node_modules/ffmpeg-static/ffmpeg); intro-clip carries a 440Hz sine audio track and a companion English .vtt, silent-tour is audio-free and declares a text_alternative
+- fixture media: bg-loop.mp4 + intro-clip.mp4 + silent-tour.mp4 encoded by ffmpeg-static (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery-u12/node_modules/ffmpeg-static/ffmpeg); intro-clip carries a 440Hz sine audio track and a companion English .vtt, silent-tour is audio-free and declares a text_alternative
 - quality judge: the recorded verdict at .claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json replayed through the runVideoIntake judge seam
 
 Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),

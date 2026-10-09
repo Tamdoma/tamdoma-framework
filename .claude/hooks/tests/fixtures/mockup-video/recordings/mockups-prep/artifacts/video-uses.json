@@ -22,8 +22,8 @@
       "listening_review": {
         "reviewer": "record-mockup-video",
         "audio_track": "0:a:0",
-        "video_revision": "e9c81b7018e1f20660ada66ef4c56c8216ad806d770488f4cd2a0363c79234fd",
-        "caption_revision": "068ed70fb7f45f4cb2b1f434f80157e5eddef393ada7798f2571a8d5c2dbbc76",
+        "video_revision": "23ba9ec1d9ea03aa9ea1cc52cf388f069ec6070f88773468f8b9f795c10e1281",
+        "caption_revision": "869fd009be1077d1b1eb3f90447fcf5e8468751d3cd3cfd5440a73c960eb375f",
         "speech_or_meaningful_sound": true,
         "captions_cover_whole_track": true,
         "date": "2026-10-09"
