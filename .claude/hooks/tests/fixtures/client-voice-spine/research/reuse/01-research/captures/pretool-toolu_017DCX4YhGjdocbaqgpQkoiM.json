@@ -1,0 +1,17 @@
+{
+  "session_id": "d141a1d1-1a97-43da-835f-1a00bf102f95",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-build-opus-5-5-medium-reuse-opus-5-5-medium-refresh-opus-5-5-medium-consumer/d141a1d1-1a97-43da-835f-1a00bf102f95.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "697fc675-42ce-437f-9293-e76061c3f74d",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/research-reuse-001.json"
+  },
+  "tool_use_id": "toolu_017DCX4YhGjdocbaqgpQkoiM"
+}

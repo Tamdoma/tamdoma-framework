@@ -33,7 +33,7 @@ These are FILE READS (tool calls). Libraries are injected separately and always 
 | Read | Purpose | Required |
 |------|---------|----------|
 | Unit spec YAML | All page-specific data | Yes |
-| `source_paths` entries | Voice sources, read whole and in order | Yes, when the list is not empty |
+| `source_paths` entries | Voice sources, then customer-words research, read whole and in order | Yes, when the list is not empty |
 | Run manifest (direct dispatch only) | Status tracking | Yes |
 | Existing artifact | Rewrites only | If rewriting |
 
@@ -76,6 +76,9 @@ inputs:
   voice:                     # Required: resolved by prep Step 0 (extract-unit-specs)
     sources: [string]        # Voice files in read order: approved-copy.md, then voice.md; [] only with an approval
     neutral_draft_approval: string | null  # Operator approval for a neutral draft, copied from the handoff
+  voc:                       # Required: resolved by prep Step 0b (extract-unit-specs)
+    research_path: string | null  # voc/research.md; null only with an approval
+    no_customer_words_approval: string | null  # Operator approval to write without customer words, copied from the handoff
   sections: [string] | null   # Required: from wireframes (null for core-homepage)
   internal_links:            # Required: from IA
     - to_route: string

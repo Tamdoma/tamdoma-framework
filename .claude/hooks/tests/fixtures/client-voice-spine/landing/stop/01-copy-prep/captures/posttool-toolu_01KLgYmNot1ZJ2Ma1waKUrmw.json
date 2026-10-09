@@ -1,0 +1,25 @@
+{
+  "session_id": "7debaf36-d137-4c68-b439-89ff8603b417",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-happy-opus-5-5-medium-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-hig-43oly8/7debaf36-d137-4c68-b439-89ff8603b417.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "6eda0e9c-87cf-41db-9fdd-8cb9d6cfd70c",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-stop-copy-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-landing-copy",
+    "status": "forked",
+    "agentId": "aaf364356abea6ffa",
+    "result": "HALT: MISSING_VOICE_SOURCE\n\nI wrote no prep files, drafts or log.\n\n- Step 1 needs `/.spec/shared/business/brand/approved-copy.md` or `/.spec/shared/business/brand/voice.md`. The `brand/` folder is empty, so neither exists.\n- The handoff has no `inputs.neutral_draft_approval`, which is the only exception that would let me write a plain neutral draft.\n- I searched the project. The only `approved-copy.md` and `voice.md` files are test fixtures under `issues/chart/client-voice-writing/fixtures/` and `.claude/hooks/tests/fixtures/`. None of them is in the business records.\n\nTo unblock, do one of these:\n1. Add an approved `approved-copy.md` or `voice.md` at `/.spec/shared/business/brand/` for Ledgerline.\n2. Re-issue the handoff with `inputs.neutral_draft_approval`, naming who approved a plain neutral draft and when.\n\nI did not run the VOC check (Step 2), because the voice check comes first and halts the run."
+  },
+  "tool_use_id": "toolu_01KLgYmNot1ZJ2Ma1waKUrmw",
+  "duration_ms": 15221
+}

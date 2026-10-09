@@ -1,0 +1,18 @@
+{
+  "session_id": "27b7ad8b-da59-4469-aca0-a36a85c1f2d2",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-build-opus-5-5-medium-reuse-opus-5-5-medium-refresh-opus-5-5-medium-consumer/27b7ad8b-da59-4469-aca0-a36a85c1f2d2.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "7fd4a483-0896-4a15-848a-a8a47574c0e8",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a10d8c063d64de209",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-build-opus-5-5-medium-reuse-opus-5-5-medium-refresh-opus-5-5-medium-consumer/27b7ad8b-da59-4469-aca0-a36a85c1f2d2/subagents/agent-a10d8c063d64de209.jsonl",
+  "last_assistant_message": "I built the customer-words file for Hollow Brook Physical Therapy. It passed the check with `usable`, and it holds 42 verbatim quotes. None of them are from Hollow Brook's own customers.\n\n**Decision:** `build`, because no `voc/research.md` existed in the business folder.\n\n**What's in it**\n- **Competitor (19 quotes):** Google Maps reviews of six Summit clinics: Summit PT Inc, Professional PT, JAG PT, Ivy Rehab, Total PT and Haven Pelvic PT.\n- **Market (23 quotes):** patient forums and first-person accounts. Sources are two Mayo Clinic Connect threads (knee replacement, BPPV), the r/BPPV subreddit, a QVC forum thread asking whether PT is a waste of money, and a Motherly article about postpartum pelvic floor therapy.\n- **By bucket:** desired outcomes 15, objections 10, pains 7, tried before 5, triggers 5.\n\nI saved the file to the business folder with one Write after the check passed, and it is byte-identical to the draft. The browser tab this run opened is closed.\n\n**Gaps writers should know about**\n1. **No client quotes.** The clinic has no public reviews, and the business folder marks it as a test business. Competitor and market quotes must not be used as Hollow Brook results.\n2. **No runner or sports-injury quotes, and no local community threads.** Yelp and Reddit search were blocked, and the local-community searches only returned directories and job posts.\n3. **Competitor coverage is thin and mostly positive.** Google Maps showed only three reviews per clinic, and I skipped any review text that was cut off mid-sentence.\n\nThe strongest objections in the market quotes are being handed off to an assistant (\"they hand you off to an assistance... who in my opinion lacks the experience\"), \"I could do this at home\", and cost. The clinic's one-on-one, full-hour pitch answers the first one directly.\n\nFiles are in `<consumer>/.spec/`:\n- Saved file: `shared/business/voc/research.md`\n- Draft: `workspaces/website/user/research/hollow-brook/voc-research-draft.md`\n- Log: `workspaces/website/logs/writing/write-research-voc/2026-10-09-hollow-brook-build.md`",
+  "background_tasks": [],
+  "session_crons": []
+}

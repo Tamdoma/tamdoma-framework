@@ -10,6 +10,8 @@ When your handoff includes `strategy_path`, use the strategy rows below to disco
 
 Voice order: `brand/approved-copy.md`, then `brand/voice.md`, each read whole. Approved copy wins on tone.
 
+Customer words come from `voc/research.md`, read whole after `bun "$(git rev-parse --show-toplevel)/.claude/skills/write-research-voc/scripts/check-voc-research.ts" <path>` prints `usable`. An `empty` file is not customer words.
+
 Explicit handoff paths always override discovery. If your handoff already includes `brand_voice_path`, do NOT re-discover brand voice from `business_data_path`. Discovery is for data not already in the handoff.
 
 When `strategy_path` exists, its files are authoritative for positioning, messaging, audience definition, and tone of voice — they override the raw business folders on those four dimensions. Hard facts (addresses, hours, services offered, credentials, team) always come from the raw business folders. `journey-prescriptions.md` and `proof-and-trust.md` have no raw-folder counterpart, so no precedence applies to them. When the `<strategy_path>/SOURCE.md` provenance is older than the raw business folders, surface the staleness to the operator instead of silently trusting the consumable.
@@ -27,6 +29,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
    | Brand voice | `<business_data_path>/brand/voice.md` | Read |
    | Business info | `<business_data_path>/business/info.md` | Read |
    | Testimonials | `<business_data_path>/customers/testimonials.md` | Read |
+   | VOC research | `<business_data_path>/voc/research.md` | Read |
    | Team | `<business_data_path>/team/overview.md` | Read |
    | Legal text | `<business_data_path>/legal/<unit_id>.md` | Read |
    | Privacy/consent record | `<business_data_path>/legal/privacy-context.yaml` | Read |

@@ -1,0 +1,22 @@
+[
+  {
+    "label": "fixture offer edit",
+    "argv": [
+      "replace-line",
+      "/.spec/shared/business/business/info.md"
+    ],
+    "status": 0,
+    "stdout": "- - Business Type: outpatient physical therapy, PLB (Physical Location Business), one clinic patients visit in person\n+ - Business Type: pelvic floor therapy only, PLB (Physical Location Business), one clinic patients visit in person. FIXTURE refresh edit: since 2026-10-01 the clinic offers only pelvic floor therapy; the other services ended.\n",
+    "stderr": ""
+  },
+  {
+    "label": "check-voc-research",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-voc-research.ts",
+      "/.spec/shared/business/voc/research.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  }
+]

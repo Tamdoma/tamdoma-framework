@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { blueprintPhaseIndex } from './harness/state-fixtures';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('batch-prep-enforcement-');
@@ -261,7 +262,7 @@ test('blueprint-mode phase infers the declared route entries', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 15
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'mockups-refine')}
 phase: mockups-refine
 ---
 

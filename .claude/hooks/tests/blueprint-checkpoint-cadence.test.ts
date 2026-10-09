@@ -8,6 +8,7 @@ import { test, expect } from 'bun:test';
 const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
   'landing-pages/advertising-landing-page': [
     'info-gathering',
+    'info-gathering-research',
     'lens-client-review',
     'mockups-refine',
     'pre-deploy-validation',
@@ -111,3 +112,20 @@ test('checkpoint audit accounts for every blueprint source including non-product
   }
 });
 
+const researchBlueprints: readonly string[] = [
+  'website/local-business-website',
+  'website/national-brand-website',
+  'website/ecommerce-website',
+  'landing-pages/advertising-landing-page'
+];
+
+for (const blueprint of researchBlueprints) {
+  test(`${blueprint}: research immediately follows info-gathering`, (): void => {
+    const phases: ReturnType<typeof parseBlueprintPhases> = parseBlueprintPhases(blueprint);
+    if (phases === null) throw new Error(`Cannot parse blueprint ${blueprint}`);
+    const names: string[] = phases.map((phase) => phase.name);
+    const infoIndex: number = names.indexOf('info-gathering');
+    expect(infoIndex).toBeGreaterThanOrEqual(0);
+    expect(names[infoIndex + 1]).toBe('info-gathering-research');
+  });
+}

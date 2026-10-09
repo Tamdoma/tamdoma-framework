@@ -1,0 +1,18 @@
+{
+  "session_id": "2fd1f844-64e3-43ec-a396-baaea729bee7",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-happy-sonnet-5-5-high-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-hig-hzv4f5/2fd1f844-64e3-43ec-a396-baaea729bee7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "7b50a976-71a4-4f51-a349-7407b3d06338",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a0752899d923a67e4",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-happy-sonnet-5-5-high-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-hig-hzv4f5/2fd1f844-64e3-43ec-a396-baaea729bee7/subagents/agent-a0752899d923a67e4.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-10-09-website-writing-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

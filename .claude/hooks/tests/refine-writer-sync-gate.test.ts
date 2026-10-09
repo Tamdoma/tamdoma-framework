@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { blueprintPhaseIndex } from './harness/state-fixtures';
 
 const sourceRoot = resolve(__dirname, '../../..');
 const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
@@ -18,7 +19,7 @@ function writeLandingState(): void {
   mkdirSync(dirname(workspaceState), { recursive: true });
   writeFileSync(join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
   writeFileSync(join(tempRoot, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: landing-pages\n---\n\n# Root State\n', 'utf8');
-  writeFileSync(workspaceState, '---\nmode: blueprint\nblueprint: advertising-landing-page\nphase: mockups-refine\ncurrent_phase_index: 13\nphase_entered_at: 1750000000000\nactive_skill:\n---\n\n# State\n', 'utf8');
+  writeFileSync(workspaceState, `---\nmode: blueprint\nblueprint: advertising-landing-page\nphase: mockups-refine\ncurrent_phase_index: ${blueprintPhaseIndex('advertising-landing-page', 'mockups-refine')}\nphase_entered_at: 1750000000000\nactive_skill:\n---\n\n# State\n`, 'utf8');
   require('../infrastructure/paths').resetWorkspaceCache();
 }
 
@@ -30,7 +31,7 @@ function spawn(handoff: Record<string, unknown>): string[] {
 beforeEach(() => {
   mkdirSync(join(tempRoot, '.spec', 'orchestrator'), { recursive: true });
   writeLandingState();
-  setCheckpointGate({ blueprint: 'advertising-landing-page', phase: 'mockups-refine', phaseIndex: 13, skill: 'design-create-mockup' });
+  setCheckpointGate({ blueprint: 'advertising-landing-page', phase: 'mockups-refine', phaseIndex: blueprintPhaseIndex('advertising-landing-page', 'mockups-refine'), skill: 'design-create-mockup' });
 });
 
 afterAll(() => {

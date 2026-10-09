@@ -1,8 +1,8 @@
 {
   "case": "stop",
-  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case stop",
-  "source_revision": "740a802f5f8bb6c81ae1dd1eecdac5af0f1cd044",
-  "recorded_at": "2026-10-09T04:13:37.721Z",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy+stop+neutral+no-voc+no-voc-approved",
+  "source_revision": "cc0b0119e0083af5305291b58c8658bfaa2afc9f",
+  "recorded_at": "2026-10-09T08:06:00.557Z",
   "claude_version": "2.1.294 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
@@ -11,15 +11,15 @@
   "workspace": "website",
   "project": "hollow-brook",
   "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
-  "case_wall_ms": 31840,
+  "case_wall_ms": 36707,
   "sessions": [
     {
       "label": "prep",
       "skill": "write-content",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-stop-prep-001.json",
-      "session_id": "252e8bc6-4ad5-4f04-aba9-b163d6e35f1e",
-      "wall_ms": 30100,
-      "total_cost_usd": 0.33696619999999994,
+      "session_id": "7f192869-9bf4-4f01-b5f8-01c3d641a37d",
+      "wall_ms": 36489,
+      "total_cost_usd": 0.3796236,
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"

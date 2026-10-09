@@ -19,7 +19,7 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 import { describe, test, expect } from 'bun:test';
 
 import { afterAll } from 'bun:test';
-import { resetWorkspaceCache } from './harness/state-fixtures';
+import { blueprintPhaseCount, blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('phase-actor-');
@@ -99,7 +99,7 @@ function assertSiteReviewPlacement(phases: ParsedPhase[]): void {
 }
 
 function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
-  expect(phases.length, 'Phase count').toBe(49);
+  expect(phases.length, 'Phase count').toBe(blueprintPhaseCount('local-business-website'));
   expect(phases[0].name, 'Phase 0 name').toBe('project-init');
   expect(phases[0].skill, 'Phase 0 skill').toBe('manual');
   expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(false);
@@ -215,10 +215,11 @@ test('parses local-business-website blueprint', () => {
 
   assertLocalBusinessOpening(phases);
 
-  expect(phases[1].name, 'Phase 1 name').toBe('info-gathering');
-  expect(phases[1].skill, 'Phase 1 skill').toBe('manual');
-  expect(phases[1].checkpoint, 'Phase 1 checkpoint').toBe(true);
-  expect(phases[1].actor, 'Phase 1 explicit actor').toBe('user');
+  const infoGathering = phases[blueprintPhaseIndex('local-business-website', 'info-gathering')];
+  expect(infoGathering.name, 'info-gathering name').toBe('info-gathering');
+  expect(infoGathering.skill, 'info-gathering skill').toBe('manual');
+  expect(infoGathering.checkpoint, 'info-gathering checkpoint').toBe(true);
+  expect(infoGathering.actor, 'info-gathering explicit actor').toBe('user');
 
   const mockupsPrep = phases.find(p => p.name === 'mockups-prep');
   expect(mockupsPrep, 'Mockups-prep phase exists').not.toBeNull();
@@ -278,7 +279,7 @@ test('parses advertising-landing-page blueprint', () => {
   expect(phases, 'Should parse real blueprint').not.toBeNull();
   if (!phases) throw new Error('unreachable');
 
-  expect(phases.length, 'Phase count').toBe(37);
+  expect(phases.length, 'Phase count').toBe(blueprintPhaseCount('advertising-landing-page'));
 
   const deploymentPrep = phases.find(p => p.name === 'deployment-prep');
   expect(deploymentPrep, 'Deployment prep phase exists').not.toBeNull();
@@ -309,7 +310,7 @@ test('returns user actor when in Blueprint mode on user phase', () => {
   writeWorkspaceState(WEBSITE_WORKSPACE, `---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 1
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'info-gathering')}
 phase: info-gathering
 ---
 
@@ -320,7 +321,7 @@ phase: info-gathering
   if (!result) throw new Error('unreachable');
   expect(result.actor, 'Actor should be user').toBe('user');
   expect(result.phase, 'Phase name').toBe('info-gathering');
-  expect(result.phaseIndex, 'Phase index').toBe(1);
+  expect(result.phaseIndex, 'Phase index').toBe(blueprintPhaseIndex('local-business-website', 'info-gathering'));
   expect(result.blueprint, 'Blueprint name').toBe('local-business-website');
 });
 
@@ -350,7 +351,7 @@ test('returns system actor for project-init phase', () => {
   writeWorkspaceState(WEBSITE_WORKSPACE, `---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 0
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'project-init')}
 phase: project-init
 ---
 
@@ -368,7 +369,7 @@ test('returns skill actor for named skill phase', () => {
   writeWorkspaceState(WEBSITE_WORKSPACE, `---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 2
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'information-architecture')}
 phase: information-architecture
 ---
 

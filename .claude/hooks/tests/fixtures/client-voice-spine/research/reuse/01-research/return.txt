@@ -1,0 +1,11 @@
+I kept the existing customer-words file (`reuse`) and wrote nothing to the business folder. Its saved offer, audience and market still match the business folder, and the handoff did not ask for a refresh.
+
+- **Offer:** the same four services (post-surgical, sports injury, pelvic floor, vestibular and balance), one-on-one with a licensed PT for the full hour.
+- **Audience:** adults 35-75 in Summit and nearby towns, mostly referred by a doctor.
+- **Market:** Summit, NJ plus New Providence, Chatham, Berkeley Heights and Madison.
+
+`/.spec/shared/business/voc/research.md` still holds its 42 entries and 19 sources tried from the earlier build. No sources were searched, no draft was made and no browser pages were opened. The check script did not run because a reuse makes no draft to check.
+
+The log is at `/.spec/workspaces/website/logs/writing/write-research-voc/2026-10-09-hollow-brook-reuse.md`. It records `research_decision: reuse`, the reason, `result: DONE` and `coverage: complete`.
+
+The Gmail and Google Calendar connectors need sign-in through the claude.ai connector settings before they can be used. This run did not need them.

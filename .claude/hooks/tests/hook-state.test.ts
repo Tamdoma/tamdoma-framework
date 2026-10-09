@@ -16,6 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { rootSpecDir } from '../infrastructure/paths';
 import { resetHookState } from './harness/index';
+import { blueprintPhaseAfter, blueprintPhaseIndex } from './harness/state-fixtures';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 let project: TempProjectRoot;
@@ -87,6 +88,8 @@ beforeAll(() => {
 });
 
 let hookState: typeof import('../infrastructure/hook-state');
+
+const JOURNEY_STRATEGY_BUILDOUT_PHASE_COUNT = 2;
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
@@ -185,7 +188,7 @@ test('advancePhase moves non-checkpoint phase forward', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: seo-planning
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'seo-planning')}
 phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false`);
@@ -194,11 +197,11 @@ blocked: false`);
     const result = hookState.advancePhase();
     expect(result, 'advancePhase should return result').not.toBeNull();
     expect(result.from, 'from phase').toBe('seo-planning');
-    expect(result.to, 'to phase').toBe('content-writing-prep');
+    expect(result.to, 'to phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(5);
-    expect(getStringField(fm, 'phase'), 'phase').toBe('content-writing-prep');
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(blueprintPhaseIndex('local-business-website', 'seo-planning') + 1);
+    expect(getStringField(fm, 'phase'), 'phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
     expect(getStringField(fm, 'active_skill'), 'active_skill should be cleared').toBe('');
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').endsWith('\n## Notes\n\nKeep this body.\n'), 'state body should be preserved exactly').toBe(true);
   });
@@ -207,7 +210,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: seo-planning
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'seo-planning')}
 active_skill:
 phase_entered_at: 1750000000000
 blueprint_bindings: {}
@@ -215,7 +218,7 @@ blocked: false`);
 
     const first = hookState.advancePhase();
     expect(first, 'first advancePhase should return result').not.toBeNull();
-    expect(first.to, 'first to phase').toBe('content-writing-prep');
+    expect(first.to, 'first to phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
     let fm = readFrontmatter();
     expect(getStringField(fm, 'active_skill'), 'first advance: active_skill should stay empty').toBe('');
@@ -224,20 +227,20 @@ blocked: false`);
 
     const second = hookState.advancePhase();
     expect(second, 'second advancePhase should return result').not.toBeNull();
-    expect(second.to, 'second to phase').toBe('content-writing');
+    expect(second.to, 'second to phase').toBe(blueprintPhaseAfter('local-business-website', blueprintPhaseAfter('local-business-website', 'seo-planning')));
 
     fm = readFrontmatter();
     expect(getStringField(fm, 'active_skill'), 'second advance: active_skill should stay empty').toBe('');
     expect(getIntField(fm, 'phase_entered_at'), 'second advance: phase_entered_at should hold a number').toBeGreaterThan(0);
     expect(getStringField(fm, 'blueprint_bindings'), 'second advance: blueprint_bindings should be intact').toBe('{}');
-    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(6);
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(blueprintPhaseIndex('local-business-website', 'seo-planning') + 2);
   });
 
   test('advancePhase updates workspace-scoped execution state when root sentinel activates a workspace', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: seo-planning
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'seo-planning')}
 phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false`);
@@ -245,11 +248,11 @@ blocked: false`);
     const result = hookState.advancePhase();
     expect(result, 'advancePhase should return result').not.toBeNull();
     expect(result.from, 'workspace from phase').toBe('seo-planning');
-    expect(result.to, 'workspace to phase').toBe('content-writing-prep');
+    expect(result.to, 'workspace to phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
     const workspaceFm = readFrontmatter(WORKSPACE_STATE_PATH);
-    expect(getIntField(workspaceFm, 'current_phase_index'), 'workspace current_phase_index').toBe(5);
-    expect(getStringField(workspaceFm, 'phase'), 'workspace phase').toBe('content-writing-prep');
+    expect(getIntField(workspaceFm, 'current_phase_index'), 'workspace current_phase_index').toBe(blueprintPhaseIndex('local-business-website', 'seo-planning') + 1);
+    expect(getStringField(workspaceFm, 'phase'), 'workspace phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
     const rootFm = readFrontmatter(ROOT_STATE_PATH);
     expect(getStringField(rootFm, 'workspace'), 'root sentinel workspace').toBe('website');
@@ -259,7 +262,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: content-writing
-current_phase_index: 6
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'content-writing')}
 phase_entered_at: 1750000000000
 active_skill: write-batch
 blocked: false`);
@@ -267,7 +270,7 @@ blocked: false`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'content-writing',
-      phaseIndex: 6,
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'content-writing'),
       skill: 'write-batch'
     });
 
@@ -276,8 +279,8 @@ blocked: false`);
     assertNull(gate, 'checkpoint gate should be cleared');
 
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(7);
-    expect(getStringField(fm, 'phase'), 'phase').toBe('content-writing-finalize');
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(blueprintPhaseIndex('local-business-website', 'content-writing') + 1);
+    expect(getStringField(fm, 'phase'), 'phase').toBe(blueprintPhaseAfter('local-business-website', 'content-writing'));
     expect(getStringField(fm, 'active_skill'), 'active_skill should be cleared').toBe('');
   });
 
@@ -291,7 +294,7 @@ blocked: false`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'content-writing',
-      phaseIndex: 6,
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'content-writing'),
       skill: 'write-batch'
     });
 
@@ -309,7 +312,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 48
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'url-indexing')}
 phase_entered_at: 1750000000000
 active_skill: dev-index-urls
 blocked: false`);
@@ -320,7 +323,7 @@ blocked: false`);
     expect(result.to, 'to phase').toBe('completed');
 
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(49);
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(blueprintPhaseIndex('local-business-website', 'url-indexing') + 1);
     expect(getStringField(fm, 'phase'), 'phase').toBe('completed');
   });
 
@@ -328,7 +331,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 50
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'url-indexing') + JOURNEY_STRATEGY_BUILDOUT_PHASE_COUNT}
 phase_entered_at: 1750000000000
 active_skill: dev-index-urls
 blocked: false
@@ -336,7 +339,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'url-indexing',
-      phaseIndex: 50,
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'url-indexing') + JOURNEY_STRATEGY_BUILDOUT_PHASE_COUNT,
       skill: 'dev-index-urls'
     });
 
@@ -345,7 +348,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
 
     expect(result.status, 'final checkpoint approval status').toBe('resolved');
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(51);
+    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(blueprintPhaseIndex('local-business-website', 'url-indexing') + JOURNEY_STRATEGY_BUILDOUT_PHASE_COUNT + 1);
     expect(getStringField(fm, 'phase'), 'effective completed phase').toBe('completed');
     const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
       step_commits?: string[];
@@ -357,7 +360,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: content-writing-prep
-current_phase_index: 3
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'wireframing')}
 phase_entered_at: 1750000000000
 active_skill: write-content
 blocked: false`);
@@ -373,7 +376,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: seo-planning
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'seo-planning')}
 phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false
@@ -394,7 +397,7 @@ extension_selection_log: [{action: add, extension_id: ext-alpha, recorded_at: "2
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: seo-planning
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'seo-planning')}
 phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false
@@ -402,7 +405,7 @@ selected_extension_ids: [ext-alpha]`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'seo-planning',
-      phaseIndex: 4,
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'seo-planning'),
       skill: 'test-audit-technical-seo'
     });
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
@@ -420,14 +423,14 @@ selected_extension_ids: [ext-alpha]`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: content-writing
-current_phase_index: 5
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'content-writing') - 1}
 phase_entered_at: 1750000000000
 active_skill: write-batch
 blocked: false`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'content-writing',
-      phaseIndex: 6,
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'content-writing'),
       skill: 'write-batch'
     });
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');

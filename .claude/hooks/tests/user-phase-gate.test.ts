@@ -12,7 +12,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { afterAll, test, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
-import { resetWorkspaceCache } from './harness/state-fixtures';
+import { blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('user-phase-gate-');
@@ -82,7 +82,7 @@ test('detects user phase and would block Agent/Skill', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 1
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'info-gathering')}
 phase: info-gathering
 ---
 `);
@@ -97,7 +97,7 @@ test('detects system phase and would allow Agent/Skill', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 0
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'project-init')}
 phase: project-init
 ---
 `);
@@ -111,7 +111,7 @@ test('detects skill phase and would allow Agent/Skill', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 2
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'information-architecture')}
 phase: information-architecture
 ---
 `);
@@ -142,7 +142,7 @@ test('returns invalid-selection instead of null for a broken selected extension'
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 0
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'project-init')}
 phase: project-init
 selected_extension_ids: [not-offered]
 ---
@@ -155,7 +155,7 @@ test('detects skill phase in advertising-landing-page deployment prep', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: advertising-landing-page
-current_phase_index: 31
+current_phase_index: ${blueprintPhaseIndex('advertising-landing-page', 'deployment-prep')}
 phase: deployment-prep
 ---
 `);
@@ -198,7 +198,7 @@ function ensureBusinessFile(rel: string, content = '# fixture\n'): string {
 console.log('\nOrchestrator Work Validation:');
 
 test('AC1 allows business Write/Edit outside from-client during info-gathering', () => {
-  setPhase('local-business-website', 1, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'info-gathering'), 'info-gathering');
   expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('info-gathering');
   const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
   expect(w.allowed, 'Write allows').toBe(true);
@@ -207,7 +207,7 @@ test('AC1 allows business Write/Edit outside from-client during info-gathering',
 });
 
 test('AC2 denies from-client Write/Edit during info-gathering', () => {
-  setPhase('local-business-website', 1, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'info-gathering'), 'info-gathering');
   const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/from-client/logo.png' });
   expectUserPhaseDeny(w, 'info-gathering', 'from-client Write');
   const e = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/from-client/logo.png' });
@@ -215,7 +215,7 @@ test('AC2 denies from-client Write/Edit during info-gathering', () => {
 });
 
 test('AC5 project-init blank Write to missing allows, rest denies', () => {
-  setPhase('local-business-website', 0, 'project-init');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'project-init'), 'project-init');
   expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('project-init');
   const blank = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md', content: '', target_exists: false });
   expect(blank.allowed, 'empty blank allows').toBe(true);
@@ -234,7 +234,7 @@ test('AC5 project-init blank Write to missing allows, rest denies', () => {
 });
 
 test('AC3 denies business Write/Edit in system phase other than project-init', () => {
-  setPhase('local-business-website', 46, 'seo-audit-call');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'seo-audit-call'), 'seo-audit-call');
   expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('seo-audit-call');
   const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
   expectUserPhaseDeny(w, 'seo-audit-call', 'system-other Write');
@@ -258,25 +258,25 @@ test('AC3 denies business Write/Edit in single mode, missing, unreadable, and no
 });
 
 test('AC3 denies business Write/Edit in another user phase and skill phase', () => {
-  setPhase('local-business-website', 26, 'deployment-intake');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'deployment-intake'), 'deployment-intake');
   expect(getCurrentPhaseActor()?.phase, 'resolved user-other').toBe('deployment-intake');
   expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'deployment-intake', 'user-other Write');
   expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'deployment-intake', 'user-other Edit');
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   expect(getCurrentPhaseActor()?.phase, 'resolved skill').toBe('information-architecture');
   expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'information-architecture', 'skill Write');
   expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'information-architecture', 'skill Edit');
 });
 
 test('AC4 state-index name mismatch denies', () => {
-  setPhase('local-business-website', 0, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'project-init'), 'info-gathering');
   expect(getCurrentPhaseActor(), 'mismatch resolves null').toBeNull();
   expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'mismatch Write');
   expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'mismatch Edit');
 });
 
 test('AC3 invalid selection keeps extension-selection-invalid for Write/Edit', () => {
-  setPhase('local-business-website', 0, 'project-init', 'selected_extension_ids: [not-offered]\n');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'project-init'), 'project-init', 'selected_extension_ids: [not-offered]\n');
   const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
   expect(w.allowed, 'Write blocks').toBe(false);
   expect(w.type, 'Write code').toBe('extension-selection-invalid');
@@ -310,7 +310,7 @@ test('AC4 info-gathering allows when extension shifts its index', () => {
 });
 
 test('AC7 symlink, relative, and lookalike business paths deny during info-gathering', () => {
-  setPhase('local-business-website', 1, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'info-gathering'), 'info-gathering');
   ensureBusinessFile('brand/voice.md', '# voice\n');
   ensureBusinessFile('from-client/secret.md', 'orig\n');
   const outsideAbs = path.join(tempRoot, 'outside.txt');
@@ -338,7 +338,7 @@ test('AC7 symlink, relative, and lookalike business paths deny during info-gathe
 });
 
 test('non-business dotdot paths fall through to spec-path handling', () => {
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   const result = validateOrchestratorWork('Write', { file_path: '.spec/design/../design/homepage/wireframe.md' });
   expect(result.allowed, 'business gate must not answer non-business paths').toBe(true);
 });
@@ -347,7 +347,7 @@ test('still blocks deliverables path during user phase', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 1
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'info-gathering')}
 phase: info-gathering
 ---
 `);
@@ -359,7 +359,7 @@ test('still allows orchestrator paths during user phase', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 1
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'info-gathering')}
 phase: info-gathering
 ---
 `);

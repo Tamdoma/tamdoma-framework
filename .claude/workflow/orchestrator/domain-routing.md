@@ -51,7 +51,7 @@ Admin skills are intentionally excluded. They are orchestrator tools, not specia
 | Domain | Owning Skill(s) | Qualifying Work Signals | Discriminator |
 |--------|------------------|-------------------------|---------------|
 | Website content writing | `write-content` | service pages, location pages, product/category copy, homepage/about/contact/legal copy | Use for website copy production, not IA or URL structure |
-| Landing page copy drafting | `write-draft-landing-copy` | paid-traffic landing copy, VOC research, Copyhackers-style conversion writing | Use for conversion-focused landing pages rather than general site copy |
+| Landing page copy drafting | `write-draft-landing-copy` | paid-traffic landing copy, Copyhackers-style conversion writing | Use for conversion-focused landing pages rather than general site copy |
 
 ## No-Owner Fallback
 

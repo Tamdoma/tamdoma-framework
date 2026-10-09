@@ -1,0 +1,17 @@
+I found no customer quotes, so writing stops here until the operator decides what to do. The research file is saved with no quotes, and the check script prints `empty` (exit 0).
+
+The decision was `build` because no research file existed before. Quillmere Lantern Annex is a test business (its info file says it was made up for framework tests), so web searches couldn't find anything about it.
+
+I ran five web searches, one per source type. Each found nothing:
+- **Client reviews:** no page names Quillmere Lantern Annex.
+- **Competitor reviews and market listings:** "glimmerfold" appears nowhere online, and the business folder lists no competitors.
+- **Local listings and town communities:** no place called Ossendrift Hollow exists online. The market is a town, so these sources were in scope.
+- **Forums and Reddit:** no posts mention the Tidewarden Guild or these lanterns.
+- **Q&A and People-Also-Ask:** only old heliograph history pages came up.
+
+The file lists each source with its reason. The `url` value for each source is a Google search link I built from my query, not a page I opened. I searched with WebSearch only and opened no browser pages.
+
+Files:
+- Research file (saved with one Write): `<consumer>/.spec/shared/business/voc/research.md`
+- Draft: `<consumer>/.spec/workspaces/website/user/research/quillmere/voc-research-draft.md`
+- Log (`research_decision: build`, `result: DONE`, `coverage: complete`, `check_result: empty`): `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-10-09-quillmere-empty.md`

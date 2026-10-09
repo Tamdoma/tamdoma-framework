@@ -2,7 +2,7 @@
 skill: write-content
 result: DONE
 coverage: complete
-units: []
+status: success
 inventory:
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml
@@ -16,50 +16,32 @@ local_plans:
   - prep/init-manifest
 ---
 
-# Prep log: hollow-brook (website-happy-prep-001)
+# Write Content Prep Log: hollow-brook
 
-Route: prep. Ran `prep/extract-unit-specs`, then `prep/init-manifest`.
+Handoff: website-happy-prep-001. Route: prep. Scope: LOCAL, PLB.
 
-## Voice (Step 0)
+## Step 0: voice sources
+- `brand/approved-copy.md` does not exist. Voice file `/.spec/shared/business/brand/voice.md` exists (approved by Dana Kessler, 2026-10-01, voice description, not exact wording).
+- `inputs.voice.sources` = [voice.md]. `neutral_draft_approval` = null (not needed).
 
-`brand/approved-copy.md` does not exist. The voice file `/.spec/shared/business/brand/voice.md` exists, so every spec carries `inputs.voice.sources: ["/.spec/shared/business/brand/voice.md"]` and `neutral_draft_approval: null`. The voice file is not digested into the specs. Writers read it whole through `source_paths`.
+## Step 0b: customer words
+- `check-voc-research.ts` on `/.spec/shared/business/voc/research.md` returned `usable`.
+- Every spec carries `inputs.voc.research_path` and `no_customer_words_approval: null`.
 
-## Units (4)
+## Units
+Four units, one batch: homepage (core-homepage), sports-injury (service-page), summit (location-page), contact (core-contact).
 
-| unit_id | unit_type | route | batch |
-|---|---|---|---|
-| homepage | core-homepage | / | 1 |
-| sports-injury | service-page | /services/sports-injury/ | 1 |
-| summit | location-page | /locations/summit/ | 1 |
-| contact | core-contact | /contact/ | 1 |
+## Batch fit and publish
+- `batch-lane.ts fit` on the candidate: exit 0 (`batch=1 pages=3 size=70514`).
+- Candidate renamed to `_batch-assignments.yaml`. Now immutable.
 
-Scope LOCAL, PLB, no ecommerce. No legal pages in the IA, so no legal sources were read. The `legal-pages/` directory was still created because the contract lists it for all scopes.
+## Decisions
+- Section lists come from the wireframes, including the homepage (contracts.md says null for core-homepage, Step 2.6 makes wireframes the single authority).
+- Homepage testimonials, service details, hours, parking and contact details were extracted into the specs from business records so writers need no other reads.
+- No legal pages in the IA, so no legal sources or privacy context were read. No `content_research` source was handed off, so it is null.
+- Local-business framing (Step 2.6c) skipped: industry is physical therapy, not plumbing, hvac, electrical or roofing.
 
-## Checks
-
-- Render-ready labels (Step 2.6d): IA page names supply `primary_service` ("Sports Injury Rehabilitation") and `primary_location` ("Summit"). No halt.
-- Canonical source check (Step 2.6b): no city, county or service-category arrays. `location_details.neighborhoods` and `.services` are the allowed writer-owned fields.
-- Local-business framing (Step 2.6c): the industry is physical therapy, not plumbing, HVAC, electrical or roofing, so no framing block was emitted.
-- Team: `team/overview.md` read and emitted as `inputs.team`. The records give no affiliations or aliases, so both are `[]`.
-- USPs restated as customer benefits from the owner's intake words. None omitted.
-- Batch fit: `bun .claude/skills/_shared/scripts/batch-lane.ts fit .../manifest.yaml .../_batch-assignments.candidate.yaml write-batch` exited 0 with `batch=1 pages=3 size=69272`. The candidate was renamed to `_batch-assignments.yaml`.
-
-## DATA GAPS
-
-- info [homepage] (core-homepage) `inputs.content_research`: null, no `content_research_path` was handed off. Same for the other three units.
-- info [all units] `target_word_count`: null, no word-count targets handed off.
-- No USPs were omitted. No prep-failed units.
-
-## Decisions for the orchestrator
-
-1. Homepage `inputs.sections` is populated from `wireframes/home.md` (hero, what-makes-us-different, services-overview, testimonials, cta). `kit/contracts.md` says null for core-homepage and `units/core-homepage.md` describes a hardcoded structure with different sections. The wireframe is the single structural authority per Step 2.6, so the wireframe list was used.
-2. Fields added beyond the contract tables so units need no shared reads:
-   - `inputs.business.phone` and `.email` on homepage, service and location specs.
-   - `inputs.page_job` (audience, topic, next_step) on all specs, per writer-brief section 4.
-   - `inputs.testimonials` on the homepage (the three sourced quotes, verbatim, for the testimonials section).
-   - `inputs.service_details` on the service spec (covers, includes, works_with).
-   - `location_details.parking` and `.area_notes` on the location spec.
-   - Top-level `phone`, `email`, `address`, `hours`, `parking` on the contact spec, matching `units/core-contact.md`.
-3. The homepage `services` list holds only the one service with an IA page. The other three services in the records (post-surgical, pelvic floor, vestibular) have no IA page, so no link targets exist. `location_details.services` on the location spec lists all four by name.
-4. The location H1 source `primary_location` is "Summit", the IA page name. This is a short H1, so the hook line carries the persuasion.
-5. Fixture notes in the business records say the data is invented and never to be published. Specs copy facts as recorded.
+## Data gaps
+- None from the depth-field scan (no product, category, guide, comparison, solution or industry units).
+- Source USPs were all restated as customer-facing benefits. None omitted.
+- Test-fixture note: business records mark testimonials and business info as fixtures that must never be published.

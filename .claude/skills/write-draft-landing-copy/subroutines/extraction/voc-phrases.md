@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Extract Voice of Customer phrases from provided data or infer from context.
+Extract Voice of Customer phrases from the research file entries.
 
 ## When to Use
 
@@ -12,16 +12,14 @@ Invoke during Step 2 of write-draft-landing-copy.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `voc_data` | string | No | Voice of Customer data (reviews, testimonials) |
+| `voc_research_path` | path | Yes | `/.spec/shared/business/voc/research.md` entries, read whole after Step 2's check prints `usable` |
 | `offer_description` | string | Yes | What is being offered |
 | `target_audience` | string | Yes | Who this is for |
 | `primary_pain` | string | Yes | Main problem/frustration |
 
 ## Process
 
-### If VOC Data Provided
-
-Extract three categories of phrases:
+Extract three categories of phrases from the entries. Keep each phrase's `source_tag`. Competitor and market quotes never stand for the client's own outcomes.
 
 **Sticky Copy (Raw Customer Language):**
 - Exact phrases customers use
@@ -60,27 +58,13 @@ Extract three categories of phrases:
 - "[objection 2]"
 ```
 
-### If VOC Data NOT Provided
-
-Infer likely phrases based on:
-1. Offer description → likely pain points
-2. Target audience → likely language patterns
-3. Primary pain → likely objection themes
-
-Flag for validation:
-```markdown
-⚠️ **VOC Validation Needed**
-Copy based on inferred pain points. Validate with real customer language before publishing.
-```
-
 ## Output
 
-Returns extracted or inferred VOC phrases.
+Returns extracted VOC phrases.
 
 ## Validation
 
-- [ ] Sticky copy phrases extracted (or noted as inferred)
+- [ ] Sticky copy phrases extracted
 - [ ] Pain language documented
 - [ ] Desire language documented
 - [ ] Objections identified
-- [ ] Validation flag set if inferred

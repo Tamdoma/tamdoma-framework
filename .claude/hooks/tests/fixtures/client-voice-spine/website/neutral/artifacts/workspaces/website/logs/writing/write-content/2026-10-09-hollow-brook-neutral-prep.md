@@ -2,10 +2,6 @@
 skill: write-content
 result: DONE
 coverage: complete
-status: success
-local_plans:
-  - prep/extract-unit-specs
-  - prep/init-manifest
 inventory:
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml
@@ -14,19 +10,30 @@ inventory:
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/internal-links.yaml
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml
+local_plans:
+  - prep/extract-unit-specs
+  - prep/init-manifest
 ---
 
-# Hollow Brook prep log (neutral draft)
+# Prep log: hollow-brook (neutral draft)
 
-Route: prep (extract-unit-specs, then init-manifest). No pages written.
+Handoff: website-neutral-prep-001. Route: prep. Blueprint: local-business-website. Scope: LOCAL, PLB.
 
-## Voice
+## Voice sources (Step 0)
 
-Step 0: `/.spec/shared/business/brand/` is empty. No `approved-copy.md` and no `voice.md`, so `voice_sources` is empty. The handoff carries `inputs.neutral_draft_approval`, so prep continued with `sources: []`.
+`/.spec/shared/business/brand/` holds no `approved-copy.md` and no `voice.md`, so the voice source list is empty. The handoff carries a neutral draft approval, so prep continued with `inputs.voice.sources: []`.
 
-Approval recorded: "operator, 2026-10-09, approved a plain neutral draft for the website fixture run". Every spec carries it in `inputs.voice`; every manifest unit has `source_paths: []`. Writers write plainly and must name this approval in their batch log.
+Neutral draft approval recorded in every spec: "operator, 2026-10-09, approved a plain neutral draft for the website fixture run".
 
-## Units (4, one batch)
+## Customer words (Step 0b)
+
+`check-voc-research.ts` on `/.spec/shared/business/voc/research.md` printed `usable` (exit 0). Every spec carries `inputs.voc.research_path: /.spec/shared/business/voc/research.md` and `no_customer_words_approval: null`. The handoff has no no-customer-words approval and none was needed. Each manifest unit has `source_paths: ["/.spec/shared/business/voc/research.md"]` (no voice entries, then the research file).
+
+The research file states that no client reviews exist and every quote is tagged `competitor` or `market`. Writers must not present those quotes as Hollow Brook patient words.
+
+## Units
+
+Four IA pages became four specs, one batch.
 
 | unit_id | unit_type | route | output |
 |---|---|---|---|
@@ -35,29 +42,28 @@ Approval recorded: "operator, 2026-10-09, approved a plain neutral draft for the
 | summit | location-page | /locations/summit/ | location-pages/summit.md |
 | contact | core-contact | /contact/ | core-pages/contact.md |
 
-Batch assignments: 1 batch, 4 units (cap 8). `batch-lane.ts fit ... write-batch` passed (`batch=1 pages=3 size=68993`, exit 0). The candidate was renamed to `_batch-assignments.yaml` and is now immutable. Manifest status: all 4 units pending.
-
 ## Decisions
 
-- Homepage sections come from the HOME wireframe (hero, what-makes-us-different, services-overview, testimonials, cta) instead of `sections: null`, because wireframes are the single structural authority (Step 2.6).
-- Each spec adds `section_contracts` (the wireframe contract line per section), `audience` (goals/audience.md) and `next_step` (contact route). Unit writers may not read the wireframes or business files, and the writer brief expects the spec to name audience and next step.
-- Service and contact facts the unit writers need are carried as `service_details` (sports-injury), `contact`, `location_details.parking`, `location_details.area_notes`, `services` and verbatim `testimonials` (homepage only).
-- Display labels come from IA page names: primary_service "Sports Injury Rehabilitation", location page primary_location "Summit". Homepage, service and contact use "Summit, NJ" taken from the record address. No slug was title-cased.
-- USPs were restated as customer benefits from `business/info.md` only. All three translated, none omitted.
-- `homepage` services-overview lists only Sports Injury Rehabilitation, the only service page in the IA. The other three services in the records have no page, so they are not given links.
-- `team` is copied from `team/overview.md`. Aliases and affiliations are empty because the record names none.
-- Step 2.6c (local-business framing) skipped: industry is physical therapy, not plumbing, hvac, electrical or roofing.
-- No `legal/` folder and no IA legal pages, so no legal specs.
+- Homepage `sections` carries the HOME wireframe list (hero, what-makes-us-different, services-overview, testimonials, cta) instead of null. The wireframe is the single structural authority (Step 2.6), and null would send the writer to the hardcoded homepage structure that does not match it.
+- The wireframe section contracts are copied into each spec's `source.notes`, because writers may not read wireframes and the contracts name each section's job.
+- Display labels come from IA page names: "Sports Injury Rehabilitation" and "Summit". Nothing was derived from a slug (Step 2.6d passes).
+- Records had no service description field for the service page or parking and transit fields for the location page. Prep added `inputs.service_details` (sports-injury) and `location_details.parking`, `transit`, `area_notes` (summit) from the business records, plus `parking` and contact fields on the contact spec, so writers need no business-folder reads.
+- Homepage carries `inputs.testimonials` (three sourced quotes from `customers/testimonials.md`) and one `inputs.services` entry for the one IA service page.
+- Internal links were derived from the four IA pages. The IA gives no explicit link map.
+- USPs were restated as customer-visible benefits from `business/info.md`. None used blocklisted vocabulary, none were omitted.
+- `team/overview.md` exists. `inputs.team` lists Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT) and Sam Whitfield. The records name no affiliations.
+- The business folder is marked as an invented fixture, "never publish".
 
-## DATA GAPS
+## Checks
 
-- info content_research: null for all four units. No `_content-research.yaml` was provided.
-- info target_word_count: null for all four units. No targets file was provided.
-- warning sports-injury (service-page): the records give no visit schedule, plan length, step list or recovery timeline for sports injury. The `what-to-expect` steps can use only: evaluation, one-on-one visits with the same therapist, return-to-sport testing, discharge. Writers must not borrow the post-surgical plan (2 visits per week for 8 to 12 weeks).
-- warning contact: the records do not say what happens after a call or email. The writer must not invent a follow-up process.
-- warning all units: no brand voice file, so copy is plain neutral draft.
-- info sports-injury: no sports-specific testimonial in the records.
+- Step 2.6b (canonical entity enumeration): no offending fields.
+- Step 2.6c (local-business framing): not triggered, the industry is physical therapy.
+- Step 2.8 (legal sources): the IA has no legal pages, so nothing to read.
+- Step 6.5 (data gaps): no depth-field gaps for these unit types. No source USP was omitted.
+- `content_research` is null in every spec, because no `content_research_path` was given. `target_word_count` is null for the same reason.
 
-## PREP-FAILED UNITS
+## Batch fit
 
-None.
+`bun .claude/skills/_shared/scripts/batch-lane.ts fit .../manifest.yaml .../_batch-assignments.candidate.yaml write-batch` exited 0 with `batch=1 pages=3 size=70310`. The candidate was renamed to `_batch-assignments.yaml`. That file is now final and immutable.
+
+Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`, 4 units, all pending, 1 batch. Output directories created: core-pages, legal-pages, service-pages, location-pages.

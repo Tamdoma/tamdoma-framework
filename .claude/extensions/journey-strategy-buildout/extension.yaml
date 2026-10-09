@@ -1,6 +1,6 @@
 id: journey-strategy-buildout
 version: "1.0.0"
-description: Runs the full gated Journey Strategy audit after info-gathering and distills it into the workspace distilled folder as the positioning source of truth.
+description: Runs the full gated Journey Strategy audit after info-gathering-research and distills it into the workspace distilled folder as the positioning source of truth.
 activation_mode: insert-or-skip
 nesting: forbidden
 phases:

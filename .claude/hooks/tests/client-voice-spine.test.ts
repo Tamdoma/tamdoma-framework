@@ -11,6 +11,12 @@
  * assemble-page.ts, finalize-network.ts and verify-network.ts run locally.
  * A missing recording file fails the case; nothing here is skipped.
  *
+ * Stage 2 research: replays the committed write-research-voc recordings under
+ * fixtures/client-voice-spine/research/<case>/ (scripts/capture-research.ts):
+ * build, reuse and refresh on the Hollow Brook business and empty on the
+ * invented Quillmere business, with the real check script and the real
+ * business_paths validation run locally.
+ *
  * Stage 3 and stage 4 website lane: replay the committed happy recording under
  * fixtures/client-voice-spine/website/happy/ (scripts/capture-website.ts):
  * prep at claude-sonnet-5-5/high, the real batch-lane create, check-batch-reads
@@ -41,13 +47,14 @@ import {
   RETIRED_WORD_CAP,
   sessionAt,
   tierOf,
+  type RecordedSession,
   websiteCaseDir,
   websiteRoot,
 } from './fixtures/client-voice-spine/replay';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import type { ParsedHandoff } from '../types';
 import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-content-quality/scripts/proper-noun-core';
-import { resetWorkspaceCache } from './harness/state-fixtures';
+import { blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SessionRecord, SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import {
@@ -240,7 +247,7 @@ describe('stage 1: research write gate', () => {
     fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
     fs.writeFileSync(
       WORKSPACE_STATE_PATH,
-      '---\nmode: blueprint\nblueprint: local-business-website\ncurrent_phase_index: 2\nphase: information-architecture\n---\n',
+      `---\nmode: blueprint\nblueprint: local-business-website\ncurrent_phase_index: ${blueprintPhaseIndex('local-business-website', 'information-architecture')}\nphase: information-architecture\n---\n`,
       'utf8'
     );
     resetWorkspaceCache();
@@ -324,6 +331,7 @@ const WEB_CONTENT_DIR = 'deliverables/writing/pages/hollow-brook';
 const WEB_HANDOFF_DIR = 'orchestrator/handoffs';
 const WEB_BATCH_HANDOFF = 'website-writing-r1-b1.json';
 const WEB_VOICE = '/.spec/shared/business/brand/voice.md';
+const WEB_VOC = '/.spec/shared/business/voc/research.md';
 const WEB_UNDECLARED = '.spec/shared/business/business/info.md';
 const WEB_BUSINESS_PREFIX = '/.spec/shared/business/';
 const WEB_BUSINESS_FIXTURE: string = path.join(websiteRoot, 'business');
@@ -335,7 +343,10 @@ const CHECK_BATCH_READS: string = path.join(repoRoot, SKILLS, '_shared/scripts/c
 
 interface WebUnit { unit_id: string; path: string; spec_path: string; source_paths: string[]; route: string }
 interface WebManifest { units: WebUnit[] }
-interface WebSpec { unit_id: string; inputs: { voice: { [key: string]: Json }; sections: string[] } }
+interface WebSpec {
+  unit_id: string;
+  inputs: { voice: { [key: string]: Json }; voc: { research_path: string | null; no_customer_words_approval: string | null }; sections: string[] };
+}
 interface WebWorkItem { unit_id: string; source_paths: string[] }
 interface WebBatchHandoff { work: { items: WebWorkItem[] } }
 
@@ -350,12 +361,120 @@ const webSpec = (unit: WebUnit): WebSpec => loadYamlFile<WebSpec>(webRecorded(pa
 const sourcePathsByUnit = (items: readonly WebWorkItem[]): Record<string, string[]> =>
   Object.fromEntries(items.map((item): [string, string[]] => [item.unit_id, item.source_paths]));
 
+// ---------------------------------------------------------------------------
+// Research lane (voc-research-step): replays the committed write-research-voc
+// recordings under fixtures/client-voice-spine/research/<case>/, written by
+// scripts/capture-research.ts. The check script and the business_paths
+// validation run for real; model output is replayed.
+// ---------------------------------------------------------------------------
+
+const RESEARCH_ROOT: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'research');
+const RESEARCH_CASES = ['build', 'reuse', 'refresh', 'empty'] as const;
+type ResearchCase = (typeof RESEARCH_CASES)[number];
+const RESEARCH_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
+const RESEARCH_SKILL_NAME = 'write-research-voc';
+const CHECK_VOC: string = path.join(repoRoot, SKILLS, RESEARCH_SKILL_NAME, 'scripts/check-voc-research.ts');
+
+interface ResearchFront {
+  scope: { offer: string; audience: string; market: string; sources: string[] };
+  sources_tried: { source: string; url: string; result: string; reason: string }[];
+  entries: { quote: string; source_tag: string; bucket: string }[];
+}
+interface ResearchToolUse { type: string; name: string; input: { file_path?: string; command?: string } }
+interface ResearchEntry extends TranscriptEntry { message?: { content?: string | ResearchToolUse[] } }
+interface ResearchHandoff { skill: string; outputs: { business_paths: string[] } }
+
+const researchSession = (name: ResearchCase): RecordedSession => sessionAt(path.join(RESEARCH_ROOT, name), '01-research');
+const researchFile = (name: ResearchCase, which: 'before' | 'after'): string => {
+  const file: string = path.join(RESEARCH_ROOT, name, '01-research', 'research-' + which + '.md');
+  expect(fs.existsSync(file), 'missing research recording file: ' + path.relative(repoRoot, file)).toBe(true);
+  return file;
+};
+const researchFront = (file: string): ResearchFront => yaml.load(fs.readFileSync(file, 'utf8').split(/^---$/m)[1]) as ResearchFront;
+const researchToolUses = (name: ResearchCase): ResearchToolUse[] =>
+  (childEntries(researchSession(name)) as ResearchEntry[])
+    .filter((entry) => entry.type === 'assistant' && Array.isArray(entry.message?.content))
+    .flatMap((entry) => entry.message?.content as ResearchToolUse[])
+    .filter((block) => block.type === 'tool_use');
+const writesToResearch = (uses: readonly ResearchToolUse[]): ResearchToolUse[] =>
+  uses.filter((block) => (block.name === 'Write' || block.name === 'Edit') && (block.input.file_path ?? '').endsWith(WEB_VOC));
+
 describe('stage 2: research', () => {
-  test.todo('stage 2 research: blocked until voc-research-step, local-area-facts merge');
+  const { classifyDeclaredBusinessPath } = require('../validation/business-write-gate') as typeof import('../validation/business-write-gate');
+  const { getSkillByName, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+  const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+  let project: TempProjectRoot;
+
+  // The registry and classifyDeclaredBusinessPath resolve skills and the business
+  // folder under the project root, cached in-process since stage 1.
+  beforeAll(() => {
+    project = createTempProjectRoot('client-voice-spine-research-');
+    fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(project.root, '.claude'));
+    resetRepoRootCache();
+    invalidateCache();
+  });
+
+  afterAll(() => {
+    project.cleanup();
+    resetRepoRootCache();
+    invalidateCache();
+  });
+
+  for (const name of RESEARCH_CASES) {
+    test(`${name}: checkChildTier passes on the write-research-voc dispatch at claude-opus-5-5/medium`, () => {
+      const rec: RecordedSession = researchSession(name);
+      expect(rec.session.dispatches.length).toBe(1);
+      expect(rec.session.dispatches[0].skill).toBe(RESEARCH_SKILL_NAME);
+      expect(rec.expectedChild).toEqual(RESEARCH_PIN);
+      expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+    });
+
+    test(`${name}: the real validation admits the handoff business_paths against the real SKILL produces`, () => {
+      const handoff: ResearchHandoff = readJson<ResearchHandoff>(path.join(researchSession(name).dir, 'handoff.json'));
+      const produces = getSkillByName(RESEARCH_SKILL_NAME)?.produces ?? null;
+      expect(handoff.skill).toBe(RESEARCH_SKILL_NAME);
+      expect(handoff.outputs.business_paths).toEqual([WEB_VOC]);
+      for (const businessPath of handoff.outputs.business_paths) {
+        expect(classifyDeclaredBusinessPath(businessPath, produces), businessPath).toBe('declared');
+      }
+      expect(classifyDeclaredBusinessPath(WEB_VOICE, produces), 'a sibling outside produces').toBe('undeclared');
+    });
+  }
+
+  for (const [name, verdict] of [['build', 'usable'], ['refresh', 'usable'], ['empty', 'empty']] as const) {
+    test(`${name}: the real check script returns ${verdict} on the saved research file`, () => {
+      const result: RunResult = runScript(repoRoot, CHECK_VOC, [researchFile(name, 'after')]);
+      expectOk(result, 'check-voc-research ' + name);
+      expect(result.stdout.trim()).toBe(verdict);
+    });
+  }
+
+  test('empty: no entry is tagged client and every source tried has a reason', () => {
+    const front: ResearchFront = researchFront(researchFile('empty', 'after'));
+    expect(front.entries.filter((entry) => entry.source_tag === 'client')).toEqual([]);
+    expect(front.sources_tried.length).toBeGreaterThan(0);
+    expect(front.sources_tried.filter((row) => row.reason.trim() === '')).toEqual([]);
+  });
+
+  test('reuse: no Write or Edit touches voc/research.md and the file bytes are unchanged', () => {
+    expect(researchToolUses('reuse').length).toBeGreaterThan(0);
+    expect(writesToResearch(researchToolUses('reuse'))).toEqual([]);
+    expect(fs.readFileSync(researchFile('reuse', 'after')).equals(fs.readFileSync(researchFile('reuse', 'before')))).toBe(true);
+  });
+
+  test('refresh: exactly one Write to voc/research.md, after the check script ran, and the scope changed', () => {
+    const uses: ResearchToolUse[] = researchToolUses('refresh');
+    const writes: ResearchToolUse[] = writesToResearch(uses);
+    expect(writes.map((block) => block.name)).toEqual(['Write']);
+    const checkAt: number = uses.findIndex((block) => block.name === 'Bash' && /\bbun\b[^\n]*check-voc-research\.ts/.test(block.input.command ?? ''));
+    expect(checkAt, 'no Bash call runs check-voc-research.ts').toBeGreaterThanOrEqual(0);
+    expect(uses.indexOf(writes[0])).toBeGreaterThan(checkAt);
+    expect(researchFront(researchFile('refresh', 'after')).scope).not.toEqual(researchFront(researchFile('refresh', 'before')).scope);
+  });
 });
 
 describe('stage 3: prep', () => {
-  test.todo('stage 3 prep: blocked until voc-research-step, local-area-facts merge');
+  test.todo('stage 3 prep: blocked until local-area-facts merge');
 
   describe('website lane (replayed happy prep)', () => {
     const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
@@ -374,13 +493,15 @@ describe('stage 3: prep', () => {
     }
 
     // A temp git repo carrying the repo's .claude and node_modules, the fixture
-    // business folder and the recorded prep outputs, then the real batch-lane create.
+    // business folder with the research file the capture seeded and the recorded
+    // prep outputs, then the real batch-lane create.
     beforeAll(() => {
       project = createTempProjectRoot('client-voice-spine-website-');
       Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root() });
       fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(root(), '.claude'));
       fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root(), 'node_modules'));
       copyInto(WEB_BUSINESS_FIXTURE, '.spec/shared/business');
+      copyInto(researchFile('build', 'after'), WEB_VOC.slice(1));
       copyInto(webRecorded(WEB_SPEC_DIR), WEB_WS_REL + '/' + WEB_SPEC_DIR);
       copyInto(webRecorded(WEB_CONTENT_DIR, 'manifest.yaml'), WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/manifest.yaml');
       copyInto(path.join(websiteRoot, 'inputs', 'writer-objective.md'), '.temp/website-inputs/writer-objective.md');
@@ -439,6 +560,14 @@ describe('stage 3: prep', () => {
       }
     });
 
+    test('every unit reads its voice sources then voc/research.md, and every spec carries voc.research_path', () => {
+      for (const unit of webManifest().units) {
+        const spec: WebSpec = webSpec(unit);
+        expect(spec.inputs.voc.research_path, unit.unit_id).toBe(WEB_VOC);
+        expect(unit.source_paths, unit.unit_id).toEqual([...(spec.inputs.voice.sources as string[]), WEB_VOC]);
+      }
+    });
+
     test('real batch-lane create on the recorded prep outputs emits the recorded source_paths', () => {
       expectOk(created, 'batch-lane create');
       const recordedItems: WebWorkItem[] = readJson<WebBatchHandoff>(webRecorded(WEB_HANDOFF_DIR, WEB_BATCH_HANDOFF)).work.items;
@@ -446,6 +575,7 @@ describe('stage 3: prep', () => {
       expect(Object.keys(fromCreate).length).toBe(4);
       expect(fromCreate).toEqual(sourcePathsByUnit(recordedItems));
       expect(fromCreate).toEqual(Object.fromEntries(webManifest().units.map((unit): [string, string[]] => [unit.unit_id, unit.source_paths])));
+      for (const [unitId, paths] of Object.entries(fromCreate)) expect(paths, unitId).toContain(WEB_VOC);
     });
 
     test('check-batch-reads passes on the created items and fails when a source path is missing', () => {
@@ -457,11 +587,13 @@ describe('stage 3: prep', () => {
       expect(broken.stderr).toContain('path not found: ' + missing);
     });
 
-    test('pretool-read allows the declared voice file and refuses business/info.md under the batch window', () => {
+    test('pretool-read allows the declared voice and research files and refuses business/info.md under the batch window', () => {
       openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, createdHandoff()));
       try {
-        const allowed = runRead(WEB_VOICE.slice(1));
-        expect(allowed.exitCode, 'voice read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
+        for (const declared of [WEB_VOICE, WEB_VOC]) {
+          const allowed = runRead(declared.slice(1));
+          expect(allowed.exitCode, declared + ' read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
+        }
         const refused = runRead(WEB_UNDECLARED);
         expect(refused.exitCode).toBe(2);
         expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
@@ -605,6 +737,63 @@ describe('stage 3: prep', () => {
       expect(fs.readFileSync(path.join(site, 'dist', rel.replace(/\.json$/, ''), 'index.html'), 'utf8')).toContain(TOKEN);
     }, { timeout: 120000 });
   });
+
+  describe('website lane (replayed no-voc prep: no voc/research.md, no approval)', () => {
+    const rec = (): RecordedSession => sessionAt(websiteCaseDir('no-voc'), '01-prep');
+    const ws: string = path.join(websiteCaseDir('no-voc'), 'artifacts', 'workspaces', 'website');
+
+    test('checkChildTier passes on the prep dispatch at claude-sonnet-5-5/high', () => {
+      expect(rec().session.dispatches.length).toBe(1);
+      expect(rec().session.dispatches[0].skill).toBe('write-content');
+      expect(rec().expectedChild).toEqual(WEB_WRITER_PIN);
+      expect(tierOf(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
+    });
+
+    test('prep halts with NO_CUSTOMER_WORDS and writes no spec, published assignments or manifest', () => {
+      expect(rec().returnText).toMatch(/^HALT: NO_CUSTOMER_WORDS\b/m);
+      const specDir: string = path.join(ws, WEB_SPEC_DIR);
+      // The driver seeds the candidate stub (batches: []) before prep; it is not prep output.
+      const specFiles: string[] = fs.existsSync(specDir)
+        ? fs.readdirSync(specDir).filter((name) => name !== '_batch-assignments.candidate.yaml')
+        : [];
+      expect(specFiles).toEqual([]);
+      expect(fs.existsSync(path.join(ws, WEB_CONTENT_DIR, 'manifest.yaml'))).toBe(false);
+    });
+  });
+
+  describe('website lane (replayed no-voc-approved prep: no voc/research.md, with an approval)', () => {
+    const caseRoot: string = websiteCaseDir('no-voc-approved');
+    const ws: string = path.join(caseRoot, 'artifacts', 'workspaces', 'website');
+    const rec = (): RecordedSession => sessionAt(caseRoot, '01-prep');
+    const approval = (): string =>
+      readJson<{ inputs: { no_customer_words_approval: string } }>(path.join(rec().dir, 'handoff.json')).inputs.no_customer_words_approval;
+    const manifest = (): WebManifest => loadYamlFile<WebManifest>(path.join(ws, WEB_CONTENT_DIR, 'manifest.yaml'));
+
+    test('checkChildTier passes on the prep dispatch at claude-sonnet-5-5/high', () => {
+      expect(rec().session.dispatches.length).toBe(1);
+      expect(rec().session.dispatches[0].skill).toBe('write-content');
+      expect(rec().expectedChild).toEqual(WEB_WRITER_PIN);
+      expect(tierOf(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
+    });
+
+    test('every spec carries voc.research_path: null and source_paths hold only the voice sources', () => {
+      const units: WebUnit[] = manifest().units;
+      expect(units.length).toBe(4);
+      for (const unit of units) {
+        const spec: WebSpec = loadYamlFile<WebSpec>(path.join(ws, path.relative('/' + WEB_WS_REL, unit.spec_path)));
+        expect(spec.inputs.voc.research_path, unit.unit_id).toBeNull();
+        expect(unit.source_paths, unit.unit_id).toEqual(spec.inputs.voice.sources as string[]);
+        expect(unit.source_paths, unit.unit_id).not.toContain(WEB_VOC);
+      }
+    });
+
+    test('the prep log records the approval string', () => {
+      expect(approval().trim()).not.toBe('');
+      const logDir: string = path.join(ws, 'logs', 'writing', 'write-content');
+      const logs: string[] = fs.readdirSync(logDir).map((name) => fs.readFileSync(path.join(logDir, name), 'utf8'));
+      expect(logs.some((log) => log.includes(approval()))).toBe(true);
+    });
+  });
 });
 
 describe('stage 4: write', () => {
@@ -684,7 +873,7 @@ describe('stage 4: write', () => {
       expect(businessTouches.map((block) => block.name).filter((name) => name !== 'Read')).toEqual([]);
       const reads: string[] = [...new Set(businessTouches.map((block) => (block.input?.file_path ?? '').replace(/^<consumer>/, '')))].sort();
       const declared: string[] = [...new Set(batchItems().flatMap((item) => item.source_paths))].sort();
-      expect(declared).toEqual([WEB_VOICE]);
+      expect(declared).toEqual([WEB_VOICE, WEB_VOC]);
       expect(reads).toEqual(declared);
     });
 
@@ -872,9 +1061,10 @@ const forbidden: { label: string; pattern: RegExp }[] = [
 
 const happy: string = caseDir('happy');
 const projectDir: string = path.join(happy, PROJECT_REL);
-const prep = recordedSession('happy', '01-copy-prep');
-const execution = recordedSession('happy', '02-copy-execution');
-const verify = recordedSession('happy', '03-copy-verify');
+const research = recordedSession('happy', '01-research');
+const prep = recordedSession('happy', '02-copy-prep');
+const execution = recordedSession('happy', '03-copy-execution');
+const verify = recordedSession('happy', '04-copy-verify');
 
 // Level-2 sections of landing-page.md as [heading, body].
 function pageSections(page: string): [string, string][] {
@@ -889,10 +1079,11 @@ function pageSections(page: string): [string, string][] {
 
 describe('stage 4 write, landing (replayed)', () => {
   test('checkChildTier passes on every recorded dispatch at its declared pin', () => {
+    expect(research.expectedChild).toEqual(RESEARCH_PIN);
     expect(prep.expectedChild).toEqual(WRITER_PIN);
     expect(execution.expectedChild).toEqual(WRITER_PIN);
     expect(verify.expectedChild).toEqual(VERIFY_PIN);
-    for (const rec of [prep, execution, verify]) {
+    for (const rec of [research, prep, execution, verify]) {
       expect(rec.session.dispatches.length).toBe(1);
       expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     }
@@ -910,6 +1101,12 @@ describe('stage 4 write, landing (replayed)', () => {
     });
     expect(childEntries(execution).length).toBeGreaterThan(0);
     expect(leaks).toEqual([]);
+  });
+
+  test('the research run left a usable voc/research.md for copy-prep', () => {
+    const result: RunResult = runScript(repoRoot, CHECK_VOC, [path.join(research.dir, 'research-after.md')]);
+    expectOk(result, 'check-voc-research landing happy');
+    expect(result.stdout.trim()).toBe('usable');
   });
 
   const sequence: string = readText(projectDir, 'prep/section-sequence.md');
@@ -930,14 +1127,18 @@ describe('stage 4 write, landing (replayed)', () => {
 
   test('hero Page Title differs from the Headline', () => {
     const hero: string = sections[0][1];
-    const field = (label: string): string => new RegExp(`^\\*\\*${label}:\\*\\*\\s*(.+)$`, 'm').exec(hero)?.[1].trim() ?? '';
+    // A field is a bold label line (hero subroutine) or a level-3 heading over its value (kit template).
+    const field = (label: string): string => {
+      const match = new RegExp(`^(?:\\*\\*${label}:\\*\\*[ \\t]*(.+)|#{3} ${label}[ \\t]*\\n+(.+))$`, 'm').exec(hero);
+      return (match?.[1] ?? match?.[2] ?? '').trim();
+    };
     expect(field('Page Title')).not.toBe('');
     expect(field('Headline')).not.toBe('');
     expect(field('Page Title')).not.toBe(field('Headline'));
   });
 
   test('copy-verify log reports PASS', () => {
-    const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-08-month-end-close-review-copy-verify.md');
+    const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify.md');
     expect(log).toMatch(/Verdict:?\s*PASS/);
     expect(verify.returnText.trimStart()).toMatch(/^PASS/);
   });

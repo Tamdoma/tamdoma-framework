@@ -67,7 +67,7 @@ Writes legal pages with standard legal content customized for the business.
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
+| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
@@ -109,7 +109,7 @@ Update manifest to `in_progress` (direct dispatch only; batch workers skip manif
 
 ### Step 1.5: Apply Voice Sources
 
-Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
+Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 

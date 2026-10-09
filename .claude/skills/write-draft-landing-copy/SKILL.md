@@ -36,16 +36,19 @@ inputs:
     - key: output_path
       type: path
       description: "Where to write copy deliverables"
+    - key: voc_research_path
+      type: path
+      description: "Sourced customer quotes file written by write-research-voc, /.spec/shared/business/voc/research.md"
   optional:
-    - key: voc_data
-      type: string
-      description: "Voice of Customer data (reviews, testimonials, survey responses)"
     - key: brand_voice
       type: string
       description: "Brand voice guidelines if available"
     - key: neutral_draft_approval
       type: string
       description: "Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it"
+    - key: no_customer_words_approval
+      type: string
+      description: "Who approved drafting without customer words, when and why, as the operator recorded it"
 routes:
   default:
     - prep/voc-research-synthesis
@@ -116,9 +119,10 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `offer_description` | string | Yes | What is being offered (product/service/lead magnet) |
 | `target_audience` | string | Yes | Who is this for (specific person, not demographic) |
 | `primary_pain` | string | Yes | The main problem/frustration the audience faces |
-| `voc_data` | string | No | Voice of Customer data (reviews, testimonials, survey responses) |
+| `voc_research_path` | path | Yes | Sourced customer quotes file written by write-research-voc, /.spec/shared/business/voc/research.md |
 | `brand_voice` | string | No | Brand voice guidelines if available |
 | `neutral_draft_approval` | string | No | Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it |
+| `no_customer_words_approval` | string | No | Who approved drafting without customer words, when and why, as the operator recorded it |
 | `cta_goal` | string | Yes | Primary action (call, form submit, purchase) |
 
 ---
@@ -167,21 +171,21 @@ If validation fails -> HALT and request missing inputs.
 
 ### Step 1.5: Proper-Noun Evidence (BLOCKING)
 
-For landing sections that can name people, credentials, testimonials, customers, or affiliations, use the native campaign evidence surfaces: `campaign_brief`, `testimonials`, `voc_data`, and `brand_voice` when present in the handoff or prep context. Build a `proper_noun_allowlist[]` from those sources before drafting hero, benefits, proof, or FAQ copy.
+For landing sections that can name people, credentials, testimonials, customers, or affiliations, use the native campaign evidence surfaces: `campaign_brief`, `testimonials` (from `/.spec/shared/business/customers/testimonials.md`), the `voc_research_path` entries, and `brand_voice` when present in the handoff or prep context. Build a `proper_noun_allowlist[]` from those sources before drafting hero, benefits, proof, or FAQ copy.
 
 HALT with `MISSING_LANDING_PROPER_NOUN_EVIDENCE` when the wireframe or campaign brief calls for named proof but no source provides the approved name, credential, affiliation, or testimonial attribution. If the source is silent, use a role placeholder or omit the named proof.
 
 ### Step 2: VOC Research Assembly
 
-If `voc_data` provided:
-- Extract "sticky copy" phrases (raw, unpolished customer language)
-- Identify pain language (how they describe the problem)
-- Find desire language (how they describe the solution they want)
-- Note objections mentioned
+It runs for routes prep, execution and default, not targeted, before any prep or drafting output. Customer words come only from `voc_research_path` and testimonials only from `/.spec/shared/business/customers/testimonials.md`.
 
-If `voc_data` NOT provided:
-- Use offer description and target audience to infer likely pain points
-- Flag in output that copy should be validated with real VOC data
+```
+bun "$(git rev-parse --show-toplevel)/.claude/skills/write-research-voc/scripts/check-voc-research.ts" <voc_research_path>
+```
+
+- stdout `usable`: read the file whole and use its entries. Keep each entry's `source_tag`. Competitor and market quotes never stand for the client's own outcomes.
+- stdout `empty`, or exit 1 with `FILE_MISSING`: `HALT: NO_CUSTOMER_WORDS` and write no prep or draft deliverable. The exception is a handoff carrying `inputs.no_customer_words_approval`. Then draft without customer words and record the approval in the execution log.
+- Any other exit 1: HALT and name the script error from stderr.
 
 ### Step 3: Copy Prep
 
@@ -251,7 +255,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `extraction/voc-phrases` | Extract Voice of Customer phrases from provided data or infer from context. | Invoke during Step 2 of write-draft-landing-copy. | yes | voc_data, offer_description, target_audience, primary_pain | Returns extracted or inferred VOC phrases. |
+| `extraction/voc-phrases` | Extract Voice of Customer phrases from the research file entries. | Invoke during Step 2 of write-draft-landing-copy. | yes | voc_research_path, offer_description, target_audience, primary_pain | Returns extracted VOC phrases. |
 | `prep/awareness-stage-classifier` | Classify the audience into one awareness stage, separate offer commitment from awareness, and recommend the... | Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no upstream dependency and prod... | yes | campaign_brief, audience_notes, conversion_goal, context_note, Unaware | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-of... |
 | `prep/section-sequence-planner` | Define the conversion-first section order the landing page should use so copy drafting and mockup work inhe... | Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy mode. This subroutine docum... | yes | campaign_brief, awareness_mode, voc_synthesis, Short, Long | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence... |
 | `prep/trust-signal-planner` | Map each available trust signal to the hesitation point and page section where it can do the most conversio... | Invoke during Phase 2a after `prep/section-sequence-planner` has produced the page order. This subroutine d... | yes | campaign_brief, audience_notes, section_sequence, testimonials, brand_assets | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-pla... |

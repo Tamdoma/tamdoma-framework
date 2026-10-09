@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"write-research-voc\" and args \"/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-info-gathering-research-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "5eb0e6f0-afbf-4a23-bf31-69a8319dba0f",
+  "dispatches": [
+    {
+      "session_id": "5eb0e6f0-afbf-4a23-bf31-69a8319dba0f",
+      "skill": "write-research-voc",
+      "handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-info-gathering-research-001.json",
+      "tool_use_id": "toolu_01LNzBbYjEjmChef7xbVLmyG",
+      "agent_id": "ad9f898dfa002fa66",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-09T08:02:09.884Z",
+      "stopped_at": "2026-10-09T08:07:25.299Z"
+    }
+  ]
+}

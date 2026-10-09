@@ -14,6 +14,10 @@ phases:
   - name: info-gathering
     skill: manual
     checkpoint: true
+  - name: info-gathering-research
+    skill: write-research-voc
+    checkpoint: false
+    route: default
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -253,7 +257,7 @@ phases:
     checkpoint: true
     route: index-from-sitemap
 extension_points:
-  - after_phase: info-gathering
+  - after_phase: info-gathering-research
     extension_ids:
       - journey-strategy-buildout
   - after_phase: development-page-assembly
@@ -271,7 +275,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 ## Metadata
 - **Name:** ecommerce-website
 - **Version:** 2.0.0
-- **Complexity:** 43 phases (sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail)
+- **Complexity:** 44 phases (sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail)
 - **E-commerce Models:** B2C, DTC, Marketplace, B2B Commerce
 
 ## Workflow Diagram
@@ -292,9 +296,18 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                  PHASE 1: INFO GATHERING                         │
-│  • User populates /.spec/shared/business/ folders with business info        │
+│  • Operator supplies /.spec/shared/business/ info, or asks the  │
+│    agent to fill it                                              │
 │  • Product catalog, departments, policies, brand assets          │
 │  • CHECKPOINT: User confirms all info provided                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 1r: INFO GATHERING RESEARCH                   │
+│  • Skill: write-research-voc (route: default)                    │
+│  • Saves sourced customer quotes to voc/research.md              │
+│  • Reuses a current file, refreshes a stale one                  │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -490,6 +503,7 @@ content-writing (no checkpoint)
 |---|-----------|-------|----------------|---------|------------|
 | 0 | project-init | manual | — | — | No |
 | 1 | info-gathering | manual | — | — | Yes |
+| 1r | info-gathering-research | write-research-voc | — | deliverable | No |
 | 2 | information-architecture | arch-create-ia | — | deliverable + checkpoint | Yes |
 | 2b | wireframing | arch-create-wireframe | — | deliverable | No |
 | 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
@@ -533,7 +547,7 @@ content-writing (no checkpoint)
 | 6e | seo-fix-call | manual | system | blueprint call + checkpoint | Yes |
 | 6f | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
-**Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
@@ -593,6 +607,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ├── customers/
 │   ├── segments.md          # Target customer segments / buyer personas
 │   └── testimonials.md      # Customer reviews, social proof
+├── voc/
+│   └── research.md          # Written by info-gathering-research, not by the owner
 ├── brand/
 │   ├── guidelines.md        # Colors, fonts, visual identity
 │   ├── voice.md             # Brand voice, tone for product descriptions
@@ -616,11 +632,11 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** Manual
 - **Type:** system
 - **Checkpoint:** Yes
-- **Purpose:** Collect all business and product information from user
+- **Purpose:** Collect all business and product information. The operator supplies it, or the agent fills it when the operator asks during info-gathering
 
 **Actions:**
 1. Orchestrator presents folder structure to user
-2. User populates files with business and product information
+2. The operator populates the files, or asks the agent in the main session to fill them
 3. Orchestrator validates required files exist
 4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer
 5. User confirms all info provided
@@ -635,6 +651,31 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Shipping and returns policies
 - Brand voice (optional)
 - Privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
+
+---
+
+### Phase 1r: Info Gathering Research
+- **YAML:** `info-gathering-research`
+- **Skill:** write-research-voc
+- **Route:** `default`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Gather verbatim customer quotes for the offer, audience and market before any copy is written
+
+**Input:**
+- `business_data_path`: `/.spec/shared/business/`
+- Optional `refresh: true` when the operator asks for a refresh
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: run folder for the draft research file
+- `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`
+
+**Output:**
+- `/.spec/shared/business/voc/research.md`: sourced quotes with a scope snapshot (format in the voc-mining library)
+
+**Reuse and refresh:** The skill compares the saved file's scope (offer, audience, market) with the current business folder. The same scope reuses the file and writes nothing. A changed scope, or a refresh the operator asked for, rebuilds it.
+
+**Empty result:** When no customer words are found, the file is saved with empty `entries` and every source tried with its reason. Writing then stops for the operator: `content-writing-prep` halts `NO_CUSTOMER_WORDS` unless its handoff carries `no_customer_words_approval`.
 
 ---
 
@@ -715,6 +756,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Input:**
 - IA deliverable (keywords, page list, catalog taxonomy)
 - User files (business info, products, customers)
+- Customer quotes at `/.spec/shared/business/voc/research.md` (from `info-gathering-research`)
 - SEO meta mapping from Phase 2b
 
 **Output:**
@@ -1138,7 +1180,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | Phase | Skill | Type | Output |
 |-------|-------|------|--------|
 | 0 | (manual) | system | /.spec/shared/business/ structure |
-| 1 | (manual) | system | User-populated files |
+| 1 | (manual) | system | Operator-supplied or agent-filled files |
+| 1r | write-research-voc | artifact | /.spec/shared/business/voc/research.md |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
 | 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 4 | write-content (prep) | artifact | Content plan + batch assignments |
@@ -1168,8 +1211,19 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 ## Handoffs
 
-### Phase 1 → Phase 2
+### Phase 1 → Phase 1r (Info Gathering Research)
 **Context to pass:**
+- `business_data_path`: `/.spec/shared/business/`
+- `outputs.deliverable_dir` for the draft and `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`
+
+**Validation criteria:**
+- `/.spec/shared/business/business/info.md` exists
+
+**Failure action:** block
+
+### Phase 1r → Phase 2
+**Context to pass:**
+- Customer quotes at `/.spec/shared/business/voc/research.md`
 - Business name and model (B2C/DTC/Marketplace/B2B Commerce)
 - Product catalog overview (departments, categories, product count)
 - Sample product data
@@ -1411,7 +1465,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `ecommerce-project-info-handoff` | project-init | info-gathering | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-info-ia-handoff` | info-gathering | information-architecture | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-info-research-handoff` | info-gathering | info-gathering-research | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-002A | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-research-ia-handoff` | info-gathering-research | information-architecture | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-002 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-ia-wireframe-handoff` | information-architecture | wireframing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-005 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1517,6 +1572,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | arch-create-ia | Exists | architecture | Running in ECOMMERCE scope |
 | arch-create-wireframe | Exists | architecture | Section lists per template type |
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |
+| write-research-voc | Exists | writing | Customer quotes before IA |
 | write-content | Exists | writing | Running in ECOMMERCE scope |
 | design-create-design-system | Exists | design | Scope-agnostic |
 | design-create-mockup | Exists | design | Scope-agnostic |

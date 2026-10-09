@@ -13,8 +13,8 @@ Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw custom
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `voc_phrases` | file | No | `/.claude/skills/write-draft-landing-copy/subroutines/extraction/voc-phrases.md` output or equivalent extracted VOC document. |
-| `testimonials` | file | No | `/.spec/shared/business/voc/testimonials.md` with direct customer language. |
-| `voc_research` | file | No | `/.spec/shared/business/voc/research.md` with interviews, surveys, or notes. |
+| `testimonials` | file | No | `/.spec/shared/business/customers/testimonials.md` with direct customer language. |
+| `voc_research` | file | No | `/.spec/shared/business/voc/research.md` with sourced customer quotes, read whole after Step 2's check prints `usable`. |
 | `campaign_brief` | file | Yes | `/.spec/shared/business/campaigns/brief.md` for offer framing and traffic context. |
 | `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions derived from campaign, testimonial, VOC, or brand sources. |
 
@@ -22,7 +22,7 @@ Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw custom
 
 ### Step 1: Confirm Source Quality
 
-List which VOC sources are present. If none are present, continue with inferred patterns only and carry the warning `based on inferred VOC data` into every synthesis section. Do not invent direct quotations.
+List which VOC sources are present. The synthesis uses only quoted entries from these sources. Do not invent direct quotations.
 
 ### Step 2: Rank the Core Conversion Signals
 
@@ -55,7 +55,7 @@ Produce a single research artifact with these H2 sections in order:
 
 ## Output
 
-Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md` as one consolidated markdown document. Each H2 contains ranked items and short reasoning notes, plus the VOC warning whenever the synthesis is inferred instead of quoted.
+Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md` as one consolidated markdown document. Each H2 contains ranked items and short reasoning notes.
 
 ## Validation
 

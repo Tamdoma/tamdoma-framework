@@ -1,0 +1,12 @@
+[
+  {
+    "label": "check-voc-research",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-voc-research.ts",
+      "/.spec/shared/business/voc/research.md"
+    ],
+    "status": 0,
+    "stdout": "empty\n",
+    "stderr": ""
+  }
+]

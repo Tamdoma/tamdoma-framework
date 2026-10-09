@@ -1,7 +1,7 @@
 blueprint: "local-business-website"
 project: "hollow-brook"
 created: "2026-10-09"
-updated: '2026-10-09T05:46:22Z'
+updated: '2026-10-09T08:03:55Z'
 skill: write-content
 status: in_progress
 total_units: 4
@@ -15,7 +15,7 @@ units:
     unit_type: core-homepage
     path: core-pages/homepage.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md"]
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
     route: /
     title: "Physical Therapy in Summit, NJ"
     status: complete
@@ -25,7 +25,7 @@ units:
     unit_type: service-page
     path: service-pages/sports-injury.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md"]
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
     route: /services/sports-injury/
     title: "Sports Injury Rehabilitation"
     status: complete
@@ -35,7 +35,7 @@ units:
     unit_type: location-page
     path: location-pages/summit.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md"]
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
     route: /locations/summit/
     title: "Physical Therapist in Summit, NJ"
     status: complete
@@ -45,7 +45,7 @@ units:
     unit_type: core-contact
     path: core-pages/contact.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md"]
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
     route: /contact/
     title: "Contact Hollow Brook Physical Therapy"
     status: complete

@@ -1,0 +1,17 @@
+{
+  "session_id": "8d0a3e81-221e-4e1e-8d45-c501a6b6ace7",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-empty-opus-5-5-medium-consumer/8d0a3e81-221e-4e1e-8d45-c501a6b6ace7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "089a6438-765a-4292-aaa7-ec772f2c3474",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/research-empty-001.json"
+  },
+  "tool_use_id": "toolu_012JEcBSmKQyEX34rWMt6etK"
+}

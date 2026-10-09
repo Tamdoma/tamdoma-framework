@@ -21,6 +21,7 @@ const NEUTRAL_APPROVAL = 'operator, 2026-10-09, approved a plain neutral draft f
 const WS_REL = 'artifacts/workspaces/website';
 const SPEC_DIR = 'context/writing/hollow-brook/unit-specs';
 const CONTENT_DIR = 'deliverables/writing/pages/hollow-brook';
+const VOC_RESEARCH = '/.spec/shared/business/voc/research.md';
 
 interface ManifestUnit { unit_id: string; spec_path: string; source_paths: string[] }
 interface Manifest { units: ManifestUnit[] }
@@ -72,14 +73,14 @@ describe('neutral: prep without brand/voice.md, with an operator approval', () =
     expectTier(rec(), 'write-content');
   });
 
-  test('every spec has sources: [] and the approval string, and every unit reads no business file', () => {
+  test('every spec has sources: [] and the approval string, and every unit reads only voc/research.md', () => {
     const units: ManifestUnit[] = manifest().units;
     expect(units.length).toBe(4);
     for (const unit of units) {
       const spec: UnitSpec = loadYamlFile<UnitSpec>(recorded('neutral', WS_REL, path.relative('/.spec/workspaces/website', unit.spec_path)));
       expect(spec.inputs.voice.sources, unit.unit_id).toEqual([]);
       expect(spec.inputs.voice.neutral_draft_approval, unit.unit_id).toBe(NEUTRAL_APPROVAL);
-      expect(unit.source_paths, unit.unit_id).toEqual([]);
+      expect(unit.source_paths, unit.unit_id).toEqual([VOC_RESEARCH]);
     }
   });
 

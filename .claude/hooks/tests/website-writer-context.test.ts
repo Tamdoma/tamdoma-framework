@@ -279,3 +279,56 @@ describe('approved marker leaves extraction unchanged', () => {
     expect(inventory(pages.inline)).toEqual(inventory(pages.plain));
   });
 });
+
+// D5: website prep reads the customer-words research or stops, and the
+// manifest hands the research file to batch writers through source_paths.
+describe('website prep customer words', () => {
+  const skillDir: string = path.join(repoRoot, '.claude/skills/write-content');
+  const read = (rel: string): string => fs.readFileSync(path.join(skillDir, rel), 'utf8');
+  // Text from a heading line up to the next heading of the same or higher level.
+  const section = (text: string, heading: RegExp): string => {
+    const match: RegExpExecArray | null = heading.exec(text);
+    expect(match, `heading ${heading} not found`).not.toBeNull();
+    const start: number = (match as RegExpExecArray).index;
+    const level: number = /^#+/.exec((match as RegExpExecArray)[0])![0].length;
+    const rest: string = text.slice(start + (match as RegExpExecArray)[0].length);
+    const next: RegExpExecArray | null = new RegExp(`^#{1,${level}} `, 'm').exec(rest);
+    return text.slice(start, next ? start + (match as RegExpExecArray)[0].length + next.index : text.length);
+  };
+  const specs: string = read('subroutines/prep/extract-unit-specs.md');
+
+  test('extract-unit-specs Step 0b runs the research check and stops with NO_CUSTOMER_WORDS', () => {
+    const step0b: string = section(specs, /^### Step 0b: Resolve Customer Words \(BLOCKING\)$/m);
+    expect(step0b).toContain('write-research-voc/scripts/check-voc-research.ts');
+    expect(step0b).toContain('NO_CUSTOMER_WORDS');
+    expect(step0b).toContain('no_customer_words_approval');
+    expect(specs.indexOf('### Step 0b:')).toBeGreaterThan(specs.indexOf('### Step 0:'));
+    expect(specs.indexOf('### Step 0b:')).toBeLessThan(specs.indexOf('### Step 1:'));
+  });
+
+  test('extract-unit-specs spec templates carry the voc block', () => {
+    expect(specs.match(/^ {2}voc:\n {4}research_path: .+\n {4}no_customer_words_approval: .+$/gm)?.length ?? 0)
+      .toBe(specs.match(/^ {2}voice:$/gm)?.length ?? -1);
+  });
+
+  test('Step 2.6b leaves both voc fields unflagged', () => {
+    const step26b: string = section(specs, /^### Step 2\.6b: .+$/m);
+    expect(step26b).toContain('`voc.research_path`');
+    expect(step26b).toContain('`voc.no_customer_words_approval`');
+  });
+
+  test('init-manifest appends voc.research_path to source_paths', () => {
+    const manifest: string = read('subroutines/prep/init-manifest.md');
+    const rule: string | undefined = manifest.split(/\n\n/).find((p) => p.startsWith('`source_paths` is written on every unit'));
+    expect(rule).toContain('voc.research_path');
+    const templates: string[] = manifest.match(/^ +source_paths: .+$/gm) ?? [];
+    expect(templates.length).toBeGreaterThan(0);
+    expect(templates.filter((line) => !line.includes('voc.research_path'))).toEqual([]);
+  });
+
+  test('SKILL.md declares the optional no_customer_words_approval string input', () => {
+    const fm: string = (/^---\n([\s\S]*?)\n---/.exec(read('SKILL.md')) ?? ['', ''])[1];
+    const optional = (load(fm) as { inputs: { optional: { key: string; type: string }[] } }).inputs.optional;
+    expect(optional.find((input) => input.key === 'no_customer_words_approval')?.type).toBe('string');
+  });
+});

@@ -11,35 +11,43 @@ route: "/"
 <!-- section: hero -->
 # Hollow Brook Physical Therapy
 
-Your therapist stays with you for the whole hour.
+The same therapist, the whole hour.
 
-One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge.
+One-on-one physical therapy in Summit, NJ. You work with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
 
-[Contact the clinic](/contact/)
+[Book a visit](/contact/)
 
 <!-- section: what-makes-us-different -->
-## What Makes Us Different
+## Why Patients Stay With One Therapist
 
-### One-on-one for the full hour
-Every visit is with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.
+### Your whole hour is one-on-one
+You get a licensed physical therapist for the full hour. No aides run your exercises. No one is double-booked on top of you.
 
-### The same therapist every visit
-You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS, owns the clinic and focuses on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular (inner ear and balance) care.
+### The same therapist from evaluation to discharge
+The person who evaluates you is the person who treats you. We tell you what is going on and what it will take.
 
-### Clear on cost and insurance
-We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions.
+### Led by Dana Kessler
+Dana Kessler, PT, DPT, OCS, is a board-certified orthopaedic clinical specialist. She has served Summit since 2014.
 
-### In Summit since 2014
-Hollow Brook Physical Therapy is an outpatient clinic in Summit, NJ. [Our Summit clinic](/locations/summit/) is where every visit happens.
+### Insurance and self-pay
+We accept most commercial plans. Self-pay is $145 per visit.
 
 <!-- section: services-overview -->
-## Our Services
+## What We Treat
 
-### Sports injury rehabilitation
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We test you for return to sport before discharge. [Sports Injury Rehabilitation](/services/sports-injury/)
+### Post-surgical rehabilitation
+Rehab after surgery, with a therapist who stays with you the whole way.
 
-### Pelvic floor and vestibular care
-Maya Ortiz sees patients for pelvic floor concerns and for vestibular (inner ear and balance) problems.
+### [Sports injury rehabilitation](/services/sports-injury/)
+Running injuries, ankle sprains, hamstring strains, and tennis or golf elbow. We test your return to sport before discharge.
+
+### Pelvic floor therapy
+One-on-one pelvic floor care with Maya Ortiz, PT, DPT.
+
+### Vestibular and balance therapy
+Care for dizziness and balance problems, also with Maya Ortiz, PT, DPT.
+
+Our clinic is in Summit. See [Our Summit clinic](/locations/summit/) for the address, hours and parking.
 
 <!-- section: testimonials -->
 ## What Patients Say
@@ -57,16 +65,14 @@ J.T., Chatham
 P.L., Berkeley Heights
 
 <!-- section: cta -->
-## Tell Us What's Going On
+## Ready to Book?
 
-Tell us what hurts and what you want to get back to. We'll tell you what's going on and what it will take.
-
-[Contact the clinic](/contact/) or call [(908) 555-0142](tel:+19085550142).
+Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/) online.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, what-makes-us-different, services-overview, testimonials, cta.
-- Decisions: H1 is the business name, the canonical source for the homepage, not the work item title. Testimonials are verbatim from the spec. Credentials appear as recorded; OCS is not expanded because the records do not spell it out. The records list one service page, so the services section links only to it. Pelvic floor and vestibular care come from the team roles.
-- Open: no service pages exist yet for pelvic floor or vestibular care, post-surgical rehabilitation or balance. Add links when those pages exist.
+- Decisions: Testimonials are the three in the unit spec, copied as recorded. The research file holds only competitor and market quotes, so none are reproduced on the page. Only the sports injury service has a page, so the other three services are not linked.
+- Open: No record of rehab timelines for any service, so none are stated.

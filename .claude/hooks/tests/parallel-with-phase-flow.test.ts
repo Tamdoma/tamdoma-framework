@@ -8,6 +8,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { blueprintPhaseIndex } from './harness/state-fixtures';
 import type { EnforcementContext, NormalizedInvocation } from '../types';
 import { afterAll, expect, test } from 'bun:test';
 
@@ -108,7 +109,7 @@ test('1. Parallel-with sibling allowed at slot boundary', () => {
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 25
+current_phase_index: ${blueprintPhaseIndex('website/local-business-website', 'development-data-extraction')}
 phase: development-data-extraction
 ---
 `);
@@ -125,7 +126,7 @@ phase: development-data-extraction
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 25
+current_phase_index: ${blueprintPhaseIndex('website/local-business-website', 'development-data-extraction')}
 phase: development-data-extraction
 ---
 `);
@@ -143,7 +144,7 @@ phase: development-data-extraction
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 30
+current_phase_index: ${blueprintPhaseIndex('website/local-business-website', 'development-page-assembly')}
 phase: development-page-assembly
 ---
 `);
@@ -160,7 +161,7 @@ phase: development-page-assembly
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('website/local-business-website', 'seo-planning')}
 phase: seo-planning
 ---
 `);
@@ -178,7 +179,7 @@ phase: seo-planning
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 30
+current_phase_index: ${blueprintPhaseIndex('website/local-business-website', 'development-page-assembly')}
 phase: development-page-assembly
 ---
 `);
@@ -199,7 +200,7 @@ phase: development-page-assembly
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 25
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'development-data-extraction')}
 phase: development-data-extraction
 ---
 `);
@@ -222,7 +223,7 @@ phase: development-data-extraction
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 25
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'development-data-extraction')}
 phase: development-data-extraction
 selected_extension_ids:
   - missing-extension

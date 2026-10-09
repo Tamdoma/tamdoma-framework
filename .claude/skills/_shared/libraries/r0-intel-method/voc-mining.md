@@ -71,6 +71,35 @@ Identify, as five distinct gap kinds the brand can own:
 - **Trust gaps** — the credibility / risk doubts left unaddressed.
 - **White space** — the ownable positioning nobody occupies.
 
+## Research file format
+
+`write-research-voc` saves sourced customer quotes to `<business_data_path>/voc/research.md`. This section is the one definition of that file. Its YAML frontmatter is the record:
+
+```yaml
+scope:
+  offer: <string>
+  audience: <string>
+  market: <string>            # place or "national" / "online"
+  sources: [<source type>, ...]
+built: <YYYY-MM-DD>
+route: default
+sources_tried:
+  - { source: <source type or site>, url: <https url>, result: found|none|blocked, reason: <string> }
+entries:
+  - quote: <verbatim text>
+    source_url: <https url>
+    context: <who said it, where, about what>
+    retrieved: <YYYY-MM-DD>
+    source_tag: client|competitor|market
+    bucket: pains|desired_outcomes|tried_before|triggers|objections
+```
+
+- `scope` records the offer, audience and market the quotes were gathered for. A later run compares it with the business folder to decide reuse or refresh.
+- Every entry is a verbatim quote from its `source_url`. `source_tag` says whose customers spoke: the client's, a competitor's, or the wider market's. A competitor or market quote never stands for the client's own outcomes.
+- Empty `entries` is valid only when `sources_tried` lists every source tried, each with a reason.
+- A body below the frontmatter may group the entries for reading.
+- `bun .claude/skills/write-research-voc/scripts/check-voc-research.ts <path>` checks the file and prints `usable` or `empty`.
+
 ## Discipline
 
 Quote real language with a source tag; never paraphrase into marketing-speak. When direct sources are thin, label inferred phrasing as a hypothesis — never as a real quote.

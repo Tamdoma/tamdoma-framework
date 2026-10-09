@@ -1,0 +1,31 @@
+{
+  "case": "empty",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts --case empty",
+  "source_revision": "cc0b0119e0083af5305291b58c8658bfaa2afc9f",
+  "recorded_at": "2026-10-09T08:01:47.971Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "blueprint": "local-business-website",
+  "phase": "info-gathering-research",
+  "workspace": "website",
+  "project": "quillmere",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 64453,
+  "sessions": [
+    {
+      "label": "research",
+      "skill": "write-research-voc",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/research-empty-001.json",
+      "session_id": "8d0a3e81-221e-4e1e-8d45-c501a6b6ace7",
+      "wall_ms": 64319,
+      "total_cost_usd": 0.5537735,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

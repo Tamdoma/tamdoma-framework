@@ -28,22 +28,17 @@ inventory:
 
 # Write batch log: website-writing-r1-b1
 
-Four pages written from their unit specs and the voice file `/.spec/shared/business/brand/voice.md`. No approved-copy file was in `source_paths`, so no exact wording was applied and no approved passages exist on these pages.
+Four pages written: homepage, sports-injury, summit, contact.
 
 ## Voice
 
-Voice file approval: Dana Kessler (owner), 2026-10-01, voice description, not exact wording. Pages use short, plain sentences, name the body part and the goal, and avoid hype, guarantees and timelines. Jargon (vestibular, orthopaedics) carries a plain word beside it. Credentials appear as recorded.
+Applied `/.spec/shared/business/brand/voice.md` whole. It is an owner-approved voice description (Dana Kessler, 2026-10-01), not exact wording, and there is no approved-copy file. No neutral draft approval was needed.
 
-## Decisions
+## Customer words
 
-- Homepage H1 is the business name (canonical source for core-homepage), not the work item title.
-- Contact H1 is "Contact Hollow Brook Physical Therapy": a conventional standard-page title that matches the spec title.
-- Location H1 is "Summit", the spec's `primary_location`.
-- Testimonials on the homepage are verbatim from the spec.
-- Every fact (address, hours, parking, price, plans, team roles, towns) comes from the unit specs.
+Read `/.spec/shared/business/voc/research.md` whole. It holds only competitor and market quotes, with no client reviews. None are reproduced on the pages, because they are not Hollow Brook patients. Their themes (same therapist rather than a hand-off to an aide, plain explanations, cost, parking and location) shaped headings and answers. The only quotes on the pages are the three homepage testimonials from the unit spec, copied as recorded.
 
-## Open items
+## Notes
 
-- Location page has only two internal page routes available (sports injury and contact). No adjacent location pages or other service pages exist in the specs, so the 3-link minimum is met only with the phone link and repeated routes.
-- Records give no recovery timelines, visit counts or referral rules. None are claimed.
-- Records do not expand OCS, so it is not expanded.
+- No approved-text markers or exact-wording lines were present, so there are no approved-text conflicts.
+- No recovery timelines or referral rules appear on any page because the records do not state them.

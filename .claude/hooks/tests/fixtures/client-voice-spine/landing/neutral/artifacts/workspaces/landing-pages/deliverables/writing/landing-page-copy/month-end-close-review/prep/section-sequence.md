@@ -1,26 +1,36 @@
-# Section Sequence
+# Section Sequence: Ledgerline free month-end close review
 
-Copy mode: Long (from `awareness-and-offer-mode.md`). Default Long sequence: hero, problem, solution, benefits, mechanism, proof, CTA, FAQ.
+Copy mode: Long (from `awareness-and-offer-mode.md`: Pain Aware, Medium commitment).
+Default Long sequence applied: hero -> problem -> solution -> benefits -> mechanism -> proof -> CTA -> FAQ.
 
-1. Hero. Page title, headline, subheadline, CTA button, text under the button. Names the one offer (free month-end close review), the one audience (owner-operator of one or two independent restaurants) and the one action (the form). The button jumps to section 7.
-2. Problem. The reader is Pain Aware, so the page first confirms the problem in their terms: books on Sunday nights, and no real food cost or labor percentages until the accountant calls in April.
-3. Solution. Introduces the free month-end close review as the answer to the stated problem, in one or two sentences.
-4. Benefits. What the review delivers: one past month of the books reconciled, and a one-page list of what was wrong and what it cost. Limit to what the offer delivers. Do not promise live prime cost, Sundays back or food and labor percentages here.
-5. Mechanism. How the review works, using only the offer facts: one past month reconciled, one page sent back. Steps between the form and the one-page list (what to send, how long it takes) are not in the records. See gaps below.
-6. Proof. Two anonymous testimonials plus the business facts (founded 2019, about 140 independent restaurants in 22 states, works with Toast, Square and Clover). Placed after the mechanism because the reader asks "does this work?" once they know what happens.
-7. CTA and form. Fields: name, restaurant, POS system, email. One action. Placed after proof so the reader has the reasons before the ask.
-8. FAQ. Answers the objections from `voc-synthesis.md` that the records can support. Unanswerable objections are listed under gaps.
-9. Final CTA. A repeat of the same single action, with the same button and form target as section 7. Added because the long page puts the FAQ between the form and the end of the page.
+1. **Hero.** States the one offer, the one audience and the form action. First screen has to say what the free review is and who it is for.
+2. **Problem.** Pain Aware readers need to see their own situation first: numbers arrive late, Sunday-night books, percentages unknown. Built from VOC pains, in owner language.
+3. **Solution.** Names the free month-end close review as the answer to the problem above, in one plain statement.
+4. **Benefits.** What the owner gets from this offer only: a reconciled past month and a one-page list of what was wrong and what it cost. No benefit from the ongoing service is listed here.
+5. **Mechanism.** How the review works, using only the offer description: Ledgerline reconciles one past month of the restaurant's books and sends back a one-page list. Records are silent on turnaround, data handoff and who does the work, so this section states none of it.
+6. **Proof.** After the reader understands the offer. Heavy proof is not available, so it stays in the default position. Holds the two testimonials and the scale facts, each labeled for what it covers (ongoing service).
+7. **CTA (form).** The four-field form: name, restaurant, POS system, email. Placed after proof so the trust items sit right before the ask.
+8. **FAQ.** Answers the top objections from `voc-synthesis.md`. Closes with a repeat of the form button as the final CTA.
 
-## Applied adaptations
+## Adaptation notes
 
-- Free or low-commitment offer: no pricing section. The $450 per location per month price in business info stays off the page unless the operator decides to add it to the FAQ.
-- Heavy proof available: not applied. There are only two anonymous testimonials, so proof stays at position 6.
-- Strong brand recognition: not applied. No record shows Ledgerline is known to this audience, so the problem section is not shortened.
-- Technical product and high objection count: not applied. These adaptations apply to Short mode only, and this page is Long.
-- Final CTA (section 9) is added by the Step 4 section list of `write-draft-landing-copy`. It is not part of the default Long sequence.
+| Condition | Applied? | Note |
+|---|---|---|
+| Heavy proof available | No | Two short testimonials, both about the ongoing service. Proof stays at position 6. |
+| Strong brand recognition | No | No record of recognition. Problem section stays full length. |
+| Technical product | No | Mode is Long, so mechanism is already in. |
+| High objection count | No | Mode is Long, so FAQ is already in. |
+| Free or low-commitment offer | Yes | No price section in the sequence. The $450 per month per location price is not used on this page. |
 
-## Gaps for the operator before drafting
+## Mapping to the drafting sections in SKILL.md Step 4
 
-- `wireframe_path` points at the campaign brief, which has no section structure. This file now supplies it.
-- Mechanism and FAQ: what the owner sends, how long the review takes, how data is handled, and whether there is any obligation after the review are not in the records. The page cannot state any of them until the operator provides them.
+| Step 4 section | Sequence position |
+|---|---|
+| Hero | 1 |
+| Benefits | 4 |
+| Social proof | 6 |
+| Form | 7 |
+| Objections or FAQ | 8 |
+| Final CTA | Closes position 8 as a repeat of the form button |
+
+Problem, solution and mechanism (positions 2, 3, 5) have no Step 4 label and are drafted as part of the page body.
