@@ -24,7 +24,7 @@
 // path on stderr.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import {
   loadCompositions,
   loadSecondary,
@@ -428,12 +428,8 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
   const declaredSections = new Map<string, { route: string; section: string; emptyPlural: boolean }>();
 
   const routeOf = (file: string): string => {
-    const rel = relative(dataDir, file).split('\\').join('/');
-    const noExt = rel.slice(0, rel.length - extname(rel).length);
-    const parts = noExt.split('/');
-    const stem = parts[parts.length - 1] ?? noExt;
-    if (parts[0] === 'pages') return stem === 'home' || stem === 'homepage' || stem === 'index' ? '/' : '/' + stem + '/';
-    return '/' + parts.join('/') + '/';
+    const stem = basename(file, '.json');
+    return stem === 'home' || stem === 'homepage' || stem === 'index' ? '/' : '/' + stem + '/';
   };
 
   const collect = (value: unknown, route: string, sectionId: string): void => {
