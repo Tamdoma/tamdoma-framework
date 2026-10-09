@@ -28,7 +28,7 @@ inputs:
 
 ## Purpose
 
-Take a user photo directory and a page list, and produce a `media-manifest.json` that maps photos to pages. This is the missing link between discovery (knowing what photos exist) and integration (consuming a manifest to populate data files).
+Take a managed photo directory and a page list, and produce a `media-manifest.json` that maps photos to pages. This is the missing link between discovery (knowing what photos exist) and integration (consuming a manifest to populate data files).
 
 ## When to Use
 
@@ -39,7 +39,7 @@ Take a user photo directory and a page list, and produce a `media-manifest.json`
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `media_path` | string | Yes | Path to user-provided photos (e.g., `/.spec/shared/business/media/photos/`) |
+| `media_path` | string | Yes | Path to managed photo derivatives (e.g., `/.spec/shared/business/media/web/photos/`). Must be the optimizer's managed tree, never the intake originals. |
 | `target_base_path` | string | Yes | Project root where `public/` lives (e.g., `.` or `site/`) |
 | `page_list` | array | Yes | Array of page descriptors: `{ slug, template_type, has_hero, has_gallery }` |
 | `content_data_path` | string | No | Path to content data files for keyword matching (e.g., `src/data/`) |
@@ -70,7 +70,7 @@ When `offer_slug` is absent, every path resolves exactly as written.
 3. If prep **halts** (security violation) -> propagate the halt; do not proceed
 4. If prep returns with **zero files copied** (emits `INFO: No media assets found - skipping`) -> skip Phases B/C, return empty-inventory result (no manifest generated, no error)
 
-After this step, all user photos are available at `<target_base_path>/public/images/{subdir}/{filename}` (`<target_base_path>/public/offers/<slug>/images/{subdir}/{filename}` when `offer_slug` is bound).
+After this step, all managed photos are available at `<target_base_path>/public/images/{subdir}/{filename}` (`<target_base_path>/public/offers/<slug>/images/{subdir}/{filename}` when `offer_slug` is bound). The source-to-derivative record is `/.spec/shared/business/media/web/photo-map.json`.
 
 **Why delegate:** Prep owns copy + security (path boundary checks, symlink rejection, extension allowlist). Duplicating this logic would create drift in security controls.
 
@@ -151,9 +151,9 @@ This path matches the `output_path_pattern` in `skill-dependencies.yaml` and is 
   "_meta": {
     "generated_by": "media/resolve-assets",
     "generated_at": "2026-02-28T12:00:00Z",
-    "source_path": "/.spec/shared/business/media/photos/"
+    "source_path": "/.spec/shared/business/media/web/photos/"
   },
-  "source": "/.spec/shared/business/media/photos/",
+  "source": "/.spec/shared/business/media/web/photos/",
   "public_base": "/images/",
   "services": { ... },
   "locations": { ... },
