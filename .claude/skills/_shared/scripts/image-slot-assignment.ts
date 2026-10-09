@@ -221,8 +221,10 @@ const loadManifest = (compositionsDir: string): AssignmentManifest => {
   };
 };
 
-const readPoolMap = (poolMapPath: string): PhotoMap =>
-  JSON.parse(readFileSync(poolMapPath, 'utf8')) as PhotoMap;
+const readPoolMap = (poolMapPath: string): Pick<PhotoMap, 'revision' | 'entries'> =>
+  existsSync(poolMapPath)
+    ? JSON.parse(readFileSync(poolMapPath, 'utf8')) as PhotoMap
+    : { revision: 'empty-pool', entries: [] };
 
 // Composition media_path values are project-relative ('/.spec/...' or
 // 'public/...' style, leading slash tolerated). Resolve to real bytes by
