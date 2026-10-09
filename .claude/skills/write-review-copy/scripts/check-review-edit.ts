@@ -61,12 +61,20 @@ const websitePage = (text: string): WebsitePage => {
   };
 };
 
+// Both title forms of write-draft-landing-copy: the hero `**Page Title:**` line
+// and the template's first line under a `### Page Title` heading.
 const landingPage = (text: string): LandingPage => {
   const lines: string[] = text.split('\n');
   return {
     kind: 'landing',
     headings: lines.filter((line) => line.startsWith('## ')),
-    page_titles: lines.filter((line) => line.startsWith('**Page Title:**')),
+    page_titles: lines.flatMap((line, index): string[] =>
+      line.startsWith('**Page Title:**')
+        ? [line]
+        : line === '### Page Title'
+          ? [lines.slice(index + 1).find((next) => next.trim() !== '') ?? '']
+          : [],
+    ),
   };
 };
 

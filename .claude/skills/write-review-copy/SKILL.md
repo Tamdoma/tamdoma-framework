@@ -121,7 +121,7 @@ A batch is sibling pages of one `page_type`, up to 8 pages. A type with more tha
 - Seven Sweeps is the reader's lens, not a checklist.
 - Edit concrete defects in place. A claim no record supports is removed or narrowed to what the record supports, never left with a note.
 - Approved text is never edited, only flagged. On website that means text inside either approved-marker form. On landing and pitch it means lines that quote the exact-wording part of `approved-copy.md`. A defect there goes to `## Approved-text conflicts`.
-- Titles are never edited: website frontmatter and meta-mapping titles, the landing `**Page Title:**` line and the satellite frontmatter `title`.
+- Titles are never edited: website frontmatter and meta-mapping titles, the landing page title (the `**Page Title:**` line or the first line under `### Page Title`) and the satellite frontmatter `title`.
 - Taste remarks are not edits. They go to Handoff Notes.
 
 ### Step 5: Write the log

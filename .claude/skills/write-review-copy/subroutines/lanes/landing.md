@@ -15,7 +15,7 @@ Map write-draft-landing-copy output into the review: where the copy is, whose vo
 
 1. Review the page per SKILL.md Step 4. A line that quotes an exact-wording line of `approved-copy.md` is approved text.
 2. Keep every `##` section heading, in order.
-3. Never edit the `**Page Title:**` line.
+3. Never edit the page title: the `**Page Title:**` line, or the first line under `### Page Title`.
 
 ## Exit
 
