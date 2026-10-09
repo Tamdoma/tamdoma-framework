@@ -1,13 +1,20 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-rewrite-prep-rewrite.md
 
-Prep ran in rewrite mode for `sports-injury` and `summit`. I wrote no pages. A parse check confirmed the spec edits and the manifest mark load correctly.
+I ran the prep route in rewrite mode for `sports-injury` and `summit`. I did not write the pages themselves, since that is the later batch step. I did not run `batch-lane.ts fit`, because the batch assignments did not change.
 
-- **A1, `sports-injury.yaml`:** `service_facts` now names the Maple Street Run Lab. It is described as the clinic's return-to-run program, with graded treadmill runs and a video gait review before discharge.
-- **A2, `summit.yaml`:** `location_details.hours` now adds the Saturday Walk-in Screening, 8:00 to 10:00. The screens are free, last 15 minutes, and need no appointment.
-- **A3, `prep_run`:** both specs now carry `website-rewrite-prep-002`. Their `batch:` blocks are unchanged.
-- **A4, `manifest.yaml`:** I added `rewrite: { unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002 }`. `units[]` and `batching` are unchanged, so the other four units keep their outcome records.
+- **sports-injury spec:** `service_facts` now names the Maple Street Run Lab, the clinic's return-to-run program, with graded treadmill runs and a video gait review before discharge.
+- **summit spec:** a new `location_details.saturday_walk_in` field records the Saturday Walk-in Screening. It runs 8:00 to 10:00 within Saturday hours and offers free 15-minute injury screens with no appointment needed. The Saturday 8:00-12:00 hours are unchanged.
+- **Specs:** both re-specced units carry `prep_run: website-rewrite-prep-002`. The other four specs still carry `-001`, and their `seo` blocks, `batch` blocks, `internal-links.yaml` and `_batch-assignments.yaml` are untouched.
+- **Manifest:** it has a new top-level `rewrite: { unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002 }`. `units[]` and `batching` are unchanged.
+- **Voice sources:** unchanged. `voice.md` is the only source because there is no `approved-copy.md`, so there was no `REWRITE_SOURCES_CHANGED` halt.
 
-Both ids matched an existing spec and an IA page, and the voice sources in the specs match the manifest's `source_paths`. Rewrite mode leaves `internal-links.yaml` and `_batch-assignments.yaml` alone, so I did not run the batch fit check.
+The log lists three open gaps for the writer:
+- The records don't say how many Run Lab sessions a runner needs.
+- They don't say whether the walk-in screening leads into a booked visit.
+- The Summit H1 still renders as just "Summit".
 
-The paths above are repo-rooted, under `/.spec/workspaces/website/`. The specs are in `context/writing/hollow-brook/unit-specs/` and the manifest is in `deliverables/writing/pages/hollow-brook/`.
+Changed files, under `/.spec/workspaces/website/`:
+- `context/writing/hollow-brook/unit-specs/sports-injury.yaml`
+- `context/writing/hollow-brook/unit-specs/summit.yaml`
+- `deliverables/writing/pages/hollow-brook/manifest.yaml`

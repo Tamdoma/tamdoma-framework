@@ -1,17 +1,15 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-rewrite-prep.md
 
-Prep ran in full: unit specs, internal links, manifest, and a published `_batch-assignments.yaml`. `batch-lane.ts fit` passed (exit 0, 1 batch). I did not run any validation beyond that fit check and parsing the specs as YAML.
+The prep route is done. All six unit specs and the manifest are written. `batch-lane.ts fit` passed (`batch=1 pages=3 size=71279`), so the candidate was published as `_batch-assignments.yaml`.
 
-**What was written (6 units, all in batch 1)**
-- Unit specs: `homepage`, `sports-injury`, `pelvic-floor`, `post-surgical-rehab`, `summit`, `contact`. They are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`.
-- Link map and batch file: `internal-links.yaml` and `_batch-assignments.yaml` (renamed from the candidate after the fit check) are in the same folder.
-- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`. All 6 units are `pending`, and the output folders exist.
+- **Units:** homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit, contact, all in one batch.
+- **Voice:** there is no `approved-copy.md`, so every spec's only voice source is `/.spec/shared/business/brand/voice.md`.
+- **Homepage sections:** I used the home wireframe's section list instead of `null`, because the wireframe is the section authority and the composition map uses the same sections.
+- **Records:** the saved records don't contain the two changes the objective describes (a return-to-run program and a Saturday walk-in session). The specs carry only what the files say, and nothing was invented.
+- **Contact page gap:** no record says what happens after a patient calls or emails, which the contact wireframe asks for.
+- **Other gaps:** the location H1 renders as the bare "Summit", and vestibular therapy has no IA page. The log has the full list.
 
-**Findings**
-- F1: `brand/approved-copy.md` does not exist. Every spec's voice source is `brand/voice.md` only.
-- F2: The objective says the records now name a return-to-run program and a Saturday walk-in session. Neither is in the saved records, so neither is in the specs. A later rewrite-mode prep will pick them up once the records change.
-- F3: The contact wireframe asks for a line on what happens after a patient calls or emails. No record says, so the writer has nothing to use for it.
-- F4: The homepage spec carries the HOME wireframe section list instead of `null`. The core-homepage unit text expects `null`, which would drop the wireframe's testimonials and services sections.
-- F5: The location page H1 will be the bare IA label "Summit".
-- F6: I added spec fields the contract template doesn't list, because writers can't read business files. They are `service_facts`, `testimonials`, `services`, `audience`, `next_step`, and extra `location_details` keys.
+Paths are under `.spec/workspaces/website/`:
+- `context/writing/hollow-brook/unit-specs/` (specs, `internal-links.yaml`, `_batch-assignments.yaml`)
+- `deliverables/writing/pages/hollow-brook/manifest.yaml`

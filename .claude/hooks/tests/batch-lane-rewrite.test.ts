@@ -313,17 +313,6 @@ function recordedExtraction(): Recorded {
   return { root, manifestAbs: path.join(root, SITE_REL, 'manifest.yaml'), sync };
 }
 
-// image-prop-wiring Step 5 write-back on the hero entry: images[] plus the
-// single-image alias.
-function wireHeroImage(r: Recorded, dataRel: string): void {
-  const file = path.join(r.root, SITE_REL, dataRel);
-  const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { hero: Record<string, unknown> };
-  const image = { slot: 'hero', src: '/images/' + dataRel.replace(/^src\/data\//, '').replace(/\.json$/, '') + '/hero.webp', alt: 'Treatment room', source: 'composition', treatment: {} };
-  data.hero.images = [image];
-  data.hero.image = image;
-  fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
-}
-
 const statusOf = (manifestText: string, unitId: string): string => {
   const units = (yaml.load(manifestText) as { units: { unit_id: string; status: string }[] }).units;
   return (units.find((u) => u.unit_id === unitId) as { status: string }).status;
@@ -332,10 +321,11 @@ const statusOf = (manifestText: string, unitId: string): string => {
 const setStatus = (manifestText: string, unitId: string, status: string): string =>
   manifestText.replace(new RegExp('(- unit_id: ' + unitId + '\\n(?:    .*\\n)*?    status: )\\S+'), '$1' + status);
 
+// The recording carries the finalize images write-back on the 4 untouched
+// pages, so a whole sync voids their extraction records.
 test('7: sync --units on the finalized recorded state re-evaluates only the selected rows', () => {
   const r = recordedExtraction();
   try {
-    wireHeroImage(r, 'src/data/services/pelvic-floor.json');
     const original = fs.readFileSync(r.manifestAbs, 'utf8');
     const stale = EXTRACT_SELECTED.reduce((text, id) => setStatus(text, id, 'pending'), original);
     for (const id of EXTRACT_SELECTED) expect(statusOf(stale, id), id).toBe('pending');
@@ -348,8 +338,13 @@ test('7: sync --units on the finalized recorded state re-evaluates only the sele
 
     const whole = r.sync([]);
     expect(whole.code, whole.stderr).toBe(0);
-    expect(whole.stdout).toBe('5 complete\n1 pending\n');
-    expect(statusOf(fs.readFileSync(r.manifestAbs, 'utf8'), 'services-pelvic-floor')).toBe('pending');
+    expect(whole.stdout).toBe('2 complete\n4 pending\n');
+    const synced = fs.readFileSync(r.manifestAbs, 'utf8');
+    const untouched = (yaml.load(original) as { units: { unit_id: string }[] }).units
+      .map((u) => u.unit_id)
+      .filter((id) => !EXTRACT_SELECTED.includes(id));
+    expect(untouched.length).toBe(4);
+    for (const id of untouched) expect(statusOf(synced, id), id).toBe('pending');
   } finally {
     fs.rmSync(r.root, { recursive: true, force: true });
   }

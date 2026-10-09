@@ -8,32 +8,27 @@ units:
     outputs:
       - /website/hollow-brook-site/src/data/pages/homepage.json
     findings:
-      - "CTA_BUTTON_BORROWED: cta section has no button text in the writer source. ctaText 'Book a one-on-one visit' and ctaHref '/contact/' were taken from the hero link on the same page."
-      - "STRUCTURE_CHOICE: services-overview block heading is plain text with the writer link target stored in block href."
+      - "services-overview block headings were markdown links in the writer source. Stored as plain heading text plus an href field so {heading} does not render literal markdown."
   - unit_id: services-sports-injury
     result: done
     outputs:
       - /website/hollow-brook-site/src/data/services/sports-injury.json
-    findings:
-      - "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+    findings: []
   - unit_id: services-pelvic-floor
     result: done
     outputs:
       - /website/hollow-brook-site/src/data/services/pelvic-floor.json
-    findings:
-      - "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+    findings: []
   - unit_id: services-post-surgical-rehab
     result: done
     outputs:
       - /website/hollow-brook-site/src/data/services/post-surgical-rehab.json
-    findings:
-      - "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+    findings: []
   - unit_id: locations-summit
     result: done
     outputs:
       - /website/hollow-brook-site/src/data/locations/summit.json
-    findings:
-      - "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+    findings: []
   - unit_id: contact
     result: done
     outputs:
@@ -41,14 +36,14 @@ units:
     findings: []
 inventory:
   - /website/hollow-brook-site/src/data/pages/homepage.json
-  - /website/hollow-brook-site/src/data/pages/contact.json
   - /website/hollow-brook-site/src/data/services/sports-injury.json
   - /website/hollow-brook-site/src/data/services/pelvic-floor.json
   - /website/hollow-brook-site/src/data/services/post-surgical-rehab.json
   - /website/hollow-brook-site/src/data/locations/summit.json
+  - /website/hollow-brook-site/src/data/pages/contact.json
 local_plans: []
 ---
 
-# Extraction log: website-extract-r1-b1
+# Batch b1 extraction log
 
-Six page units extracted from writer deliverables into per-page data files. Meta title and description on every page come verbatim from `meta-lookup.json`. CUSTOM pages (homepage, contact) store entries under `sections[consumerId]`. TEMPLATE pages (services, location) store entries at `data[consumerId]`. Each entry carries `sectionId`, `parseStatus`, `component`, and `blocks[]`, plus component-shaped fields (`heading`, `headline`, `items`, `ctaText`, `ctaHref`). Handoff notes and anchor comments were excluded.
+Six page units extracted in composition-driven mode. Homepage and contact are CUSTOM pages with entries under `sections`. Service and location pages are TEMPLATE pages with entries at the top level. Each page carries `meta` from `meta-lookup.json`, which matched on every route. No META_PLAN_OVERRIDE warnings were needed because the writer files carry no meta values.

@@ -6,7 +6,7 @@ business: "Hollow Brook Physical Therapy"
 page_type: service
 slug: sports-injury
 route: /services/sports-injury/
-target_location: "Summit"
+target_location: "Summit, NJ"
 ---
 
 <!-- section: hero -->
@@ -14,67 +14,66 @@ target_location: "Summit"
 
 Get back to the run, the court or the course.
 
-We treat running injuries, ankle sprains, hamstring strains and tennis or golf elbow, and we test you for your sport before you are discharged.
+Rehab in Summit, NJ for running injuries, ankle sprains, hamstring strains and tennis or golf elbow. Runners finish in the Maple Street Run Lab, our return-to-run program.
 
-[Contact us to book your visit](/contact/)
+[Book your sports injury visit](/contact/)
 
 <!-- section: service-intro -->
 ## What Is Sports Injury Rehabilitation?
 
-Sports injury rehabilitation is physical therapy for people hurt while running, playing or training. The goal is simple: getting you back to the thing you love.
+Sports injury rehabilitation is physical therapy that gets you back to your sport. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 
-Dana Kessler, PT, DPT, OCS, owns the clinic. She is a board-certified orthopaedic clinical specialist, with a focus on orthopaedics and sports.
+We work with Summit High School athletes and adult recreational runners. Before you are discharged, you go through return-to-sport testing, so you know you are ready and not just hoping.
 
-We work with Summit High School athletes and adult recreational runners. If you are coming from the [Summit](/locations/summit/) area or nearby towns, we are close by.
-
-## Run Lab for Runners
-
-Runners finish rehab in the Maple Street Run Lab, our return-to-run program. It includes graded treadmill runs and a video gait review before discharge. A gait review is a look at how you run, frame by frame.
+Dana Kessler, PT, DPT, OCS (a board-certified orthopaedic clinical specialist), owns the clinic and focuses on orthopaedics and sports. You can find us at [our Summit clinic](/locations/summit/).
 
 <!-- section: what-to-expect -->
 ## What to Expect
 
-### Your evaluation
-We look at your injury and your sport, then tell you what is going on and what it will take to get you back.
-
 ### The same therapist, the whole hour
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises and no one is double-booked. You see the same therapist from evaluation to discharge.
+Every visit is with a licensed physical therapist, and your therapist stays with you for the full hour. No aides run your exercises and no one is double-booked. You see the same therapist from evaluation to discharge.
 
-### Testing before discharge
-Before you finish, we test you for your sport. You leave knowing your body can handle what you are returning to.
+### Return-to-sport testing before discharge
+We test you before we send you back to your sport. Getting back to the thing you love is the point.
+
+### Runners finish in the Maple Street Run Lab
+The Maple Street Run Lab is the clinic's return-to-run program. Before discharge, you do graded treadmill runs, and we review video of your gait.
 
 ### Cost and insurance
-We accept most commercial insurance plans. Self-pay is $145 per visit.
+Most commercial plans are accepted. Self-pay is $145 per visit.
 
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
 
-**Which injuries do you treat?**
-Running injuries, ankle sprains, hamstring strains, and tennis and golf elbow.
+**What injuries do you treat?**
+Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 
-**I run. What does rehab look like for me?**
-You finish in the Maple Street Run Lab. That means graded treadmill runs and a video gait review before discharge.
+**What is the Maple Street Run Lab?**
+It is our return-to-run program. Runners finish rehab there with graded treadmill runs and a video gait review before discharge.
 
-**Will I see the same person each visit?**
-Yes. You see the same therapist from evaluation to discharge, one-on-one, for the full hour.
+**Do you work with young athletes?**
+Yes. The clinic works with Summit High School athletes, as well as adult recreational runners.
 
-**Do you take my insurance?**
-We accept most commercial insurance plans. Call (908) 555-0142 or [contact us](/contact/) and Sam Whitfield at the front desk can help with insurance. Self-pay is $145 per visit.
+**Will I see the same therapist each time?**
+Yes. You see the same therapist from evaluation to discharge.
 
-**Can you help if I need care other than sports rehab?**
-We also offer [Pelvic Floor Therapy](/services/pelvic-floor/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).
+**Do you take insurance?**
+Most commercial plans are accepted. If you pay on your own, the self-pay rate is $145 per visit.
+
+**Where is the clinic?**
+41 Maple Street, Suite 2, Summit, NJ 07901. See [our Summit clinic](/locations/summit/) for hours, parking and directions.
 
 <!-- section: cta -->
-## Ready to Get Moving Again?
+## Ready to Get Back to Your Sport?
 
-Tell us what hurts and what you want to get back to. We will set up your first visit.
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to start rehab in Summit, NJ. You can also [Contact Hollow Brook Physical Therapy](/contact/) online.
 
-[Contact us to book your visit](/contact/)
+Also at the clinic: [Pelvic Floor Therapy](/services/pelvic-floor/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: Run Lab described only from the spec fact (graded treadmill runs, video gait review before discharge). No timelines or outcomes promised, per voice file. CTA label differs from the sibling heroes' label and no sibling passage is repeated.
-- Open: Records give no typical length of rehab for sports injuries, so none is stated.
+- Decisions: Named the Maple Street Run Lab as the clinic's return-to-run program in the hero, what-to-expect and FAQ, using only the spec's service_facts. Voice follows brand/voice.md (plain, warm, short sentences, no guarantees or timelines). The hero and CTA wording avoids every passage in the sibling heroes. The phone link uses the number in the records, written as tel:+19085550142.
+- Open: The records give no recovery timelines, process steps or outcomes for this service, so none are claimed.

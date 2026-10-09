@@ -1,83 +1,94 @@
-unit_id: "post-surgical-rehab"
-unit_type: "service-page"
+unit_id: post-surgical-rehab
+unit_type: service-page
 content_origin: authored
-prep_run: "website-rewrite-prep-001"
-output_relpath: "service-pages/post-surgical-rehab.md"
-route: "/services/post-surgical-rehab/"
-
+prep_run: website-rewrite-prep-001
+output_relpath: service-pages/post-surgical-rehab.md
+route: /services/post-surgical-rehab/
 inputs:
   seo:
-    title: "Post-Surgical Rehabilitation"
-    description: "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol."
-    keywords: ["post surgical rehab summit nj", "acl rehab summit", "joint replacement physical therapy"]
+    title: Post-Surgical Rehabilitation
+    description: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol.
+    keywords:
+      - post surgical rehab summit nj
+      - acl rehab summit
+      - joint replacement physical therapy
   business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
+    name: Hollow Brook Physical Therapy
+    type: PLB
     year_founded: 2014
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    payment: Most commercial plans accepted. Self-pay is $145 per visit.
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial insurance plans are accepted, and self-pay is $145 per visit."
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
-      - display_name: "Dana Kessler"
-        aliases: []
-        credentials: ["PT", "DPT", "OCS"]
+      - display_name: Dana Kessler
+        aliases:
+          - Dana
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
         affiliations: []
-        role: "Owner"
-        source_note: "Orthopaedics and sports. Board-certified orthopaedic clinical specialist."
-      - display_name: "Maya Ortiz"
-        aliases: []
-        credentials: ["PT", "DPT"]
+        role: Owner. Orthopaedics and sports.
+        source_note: team/overview.md; business/info.md
+      - display_name: Maya Ortiz
+        aliases:
+          - Maya
+        credentials:
+          - PT
+          - DPT
         affiliations: []
-        role: "Pelvic floor and vestibular"
-        source_note: "Team overview."
-      - display_name: "Sam Whitfield"
-        aliases: []
+        role: Pelvic floor and vestibular
+        source_note: team/overview.md
+      - display_name: Sam Whitfield
+        aliases:
+          - Sam
         credentials: []
         affiliations: []
-        role: "Front desk and insurance"
-        source_note: "Team overview."
+        role: Front desk and insurance
+        source_note: team/overview.md
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
   sections:
-    - "hero"
-    - "service-intro"
-    - "what-to-expect"
-    - "faq"
-    - "cta"
+    - hero
+    - service-intro
+    - what-to-expect
+    - faq
+    - cta
   content_research: null
   internal_links:
-    - to_route: "/locations/summit/"
-      anchor_text: "Summit"
-    - to_route: "/services/sports-injury/"
-      anchor_text: "Sports Injury Rehabilitation"
-    - to_route: "/services/pelvic-floor/"
-      anchor_text: "Pelvic Floor Therapy"
-    - to_route: "/contact/"
-      anchor_text: "Contact"
-  primary_service: "Post-Surgical Rehabilitation"
-  primary_location: "Summit"
-  target_word_count: null
-  service_facts:
-    - "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery."
-    - "Dana Kessler coordinates with the surgeon's protocol and sends progress notes after each re-evaluation."
-    - "Typical plan: 2 visits per week for 8 to 12 weeks."
-  audience: "Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling."
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/pelvic-floor/
+      anchor_text: Pelvic Floor Therapy
+    - to_route: /contact/
+      anchor_text: Contact Hollow Brook Physical Therapy
+  primary_service: Post-Surgical Rehabilitation
+  primary_location: Summit, NJ
   next_step:
-    action: "Contact the clinic to book a one-on-one visit."
-    to_route: "/contact/"
+    to_route: /contact/
+    description: Call or email the clinic to book a one-on-one visit in Summit, NJ.
+  service_facts:
+    - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+    - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
+    - "Typical plan: 2 visits per week for 8 to 12 weeks."
+  target_word_count: null
 source:
-  path: "/.temp/website-inputs/rewrite/ia/ia.md"
-  section: "Page Inventory: Post-Surgical Rehabilitation"
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE
   notes: null
-
 batch:
   batch_id: 1
   sequence: 3
-
 status: pending
 reason: null

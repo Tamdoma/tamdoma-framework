@@ -2,7 +2,6 @@
 skill: write-content
 result: DONE
 coverage: complete
-units: []
 inventory:
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml
   - /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml
@@ -12,33 +11,44 @@ local_plans:
   - prep/init-manifest
 ---
 
-# Hollow Brook rewrite prep (website-rewrite-prep-002)
+# Hollow Brook rewrite prep log (website-rewrite-prep-002)
 
-Rewrite mode for `sports-injury` and `summit`. No page was written. The batch handoff writes the pages from these specs.
+Route: prep, rewrite mode. `rewrite_unit_ids`: `sports-injury`, `summit`. Ran `prep/extract-unit-specs`, then `prep/init-manifest`.
 
-## Rewrite checks
+## Result
 
-- Both ids name an existing spec and map to an IA page (`/services/sports-injury/` SERVICE, `/locations/summit/` LOCATION). No `REWRITE_UNIT_UNKNOWN`.
-- Voice: `brand/approved-copy.md` is absent. `inputs.voice.sources` stays `/.spec/shared/business/brand/voice.md` in both specs and matches each manifest row's `source_paths`. No `REWRITE_SOURCES_CHANGED`.
+- Both ids passed the rewrite check: each has an existing spec and an IA page that maps to it (`sports-injury` is SERVICE, so service-page. `summit` is LOCATION, so location-page).
+- 2 specs re-written with `prep_run: website-rewrite-prep-002`. The other 4 specs keep `website-rewrite-prep-001`.
+- Not touched: `internal-links.yaml`, `_batch-assignments.yaml`, `_batch-assignments.candidate.yaml` (none staged), manifest `units[]` and `batching`. Each re-specced unit keeps its `batch:` block (`sports-injury` batch 1 sequence 1, `summit` batch 1 sequence 4).
+- Manifest got the top-level mark `rewrite: { unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002 }`.
+- No `batch-lane.ts fit` run. Batch assignments did not change in rewrite mode.
 
-## Spec changes
+## Voice (Step 0)
 
-| unit_id | field | change |
-|---|---|---|
-| sports-injury | `inputs.service_facts` | Added the Maple Street Run Lab, the clinic's return-to-run program: graded treadmill runs and a video gait review before discharge (`services/sports-injury.md`). |
-| summit | `inputs.location_details.hours` | Saturday hours now carry the Saturday Walk-in Screening, 8:00 to 10:00, free 15-minute injury screens, no appointment needed (`locations/summit/info.md`). |
+- No `brand/approved-copy.md` exists. `voice_sources` is `["/.spec/shared/business/brand/voice.md"]`, the same list as before.
+- Each re-specced unit's `inputs.voice.sources` equals its manifest `source_paths`, so there is no `REWRITE_SOURCES_CHANGED`.
+- `neutral_draft_approval` stays `null`.
 
-Both specs got `prep_run: website-rewrite-prep-002`. Their `batch:` blocks are unchanged (batch 1, sequences 1 and 4). SEO rows, sections, internal links and every other field are unchanged. Other specs keep `prep_run: website-rewrite-prep-001`.
+## What changed in the specs
 
-## Skipped in rewrite mode
+| unit_id | field | change | source |
+|---|---|---|---|
+| sports-injury | `service_facts` | Added: Runners finish rehab in the Maple Street Run Lab, the clinic's return-to-run program, with graded treadmill runs and a video gait review before discharge. | `services/sports-injury.md` |
+| summit | `location_details.saturday_walk_in` | Added: Saturday Walk-in Screening, 8:00 to 10:00 within Saturday hours. Free 15-minute injury screens, no appointment needed. | `locations/summit/info.md` |
 
-`internal-links.yaml` and the batch candidate (Step 8) were not touched. `_batch-assignments.yaml` is unchanged, and the `batch-lane.ts fit` check does not run.
+## Decisions
 
-## Manifest
-
-`manifest.yaml` now carries the top-level mark `rewrite: { unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002 }`. `units[]` and `batching` are unchanged, so untouched units keep their outcome records.
+- The new Summit fact has its own field. `location_details.hours` and `business.hours` stay Sat 8:00-12:00, which is still correct. The walk-in session sits inside those hours.
+- `seo.*` is unchanged. The meta-mapping rows for both routes did not change.
+- Run Lab wording follows the record. The spec adds no timeline, outcome or result claim.
+- Step 2.6b, 2.6c and 2.6d: no canonical entity enumerations, local framing not triggered, display labels `Sports Injury Rehabilitation` and `Summit` unchanged from the IA.
 
 ## DATA GAPS
 
-- info [contact] inputs.next_step: carried over from prep 001. No record says what happens after a patient calls or emails.
-- info [all] approved-copy: none exists. Voice comes from the voice description only.
+- info [sports-injury] `service_facts`: the record gives no detail on how many Run Lab sessions a runner needs, or which injuries it covers beyond running injuries. The writer must leave those claims out.
+- info [summit] `location_details`: the record does not say whether the walk-in screening applies to every service or leads into a booked visit. The writer must leave that claim out.
+- info [summit] `primary_location` is still the bare `Summit`, so the H1 renders as "Summit". A fuller label needs an IA change.
+
+## PREP-FAILED UNITS
+
+None.

@@ -38,10 +38,16 @@ inventory:
 
 # Batch log: website-writing-r1-b1
 
-Six pages written in create mode from their unit specs. Voice source for every unit: `/.spec/shared/business/brand/voice.md` (approved by Dana Kessler, 2026-10-01, a voice description, not exact wording). No approved-copy file was listed, and none was used. No page carries approved markers, so there are no approved-text conflicts.
+All six units written in create mode.
+
+## Voice
+
+Every unit read `/.spec/shared/business/brand/voice.md` whole. The file is approved by Dana Kessler on 2026-10-01 as a voice description, not exact wording, and lists no approved copy. No approved-copy lines or approved markers were used, so there are no approved-text conflicts.
 
 ## Notes
 
-- Homepage H1 is the business name. Location H1 is "Summit" (`inputs.primary_location`). Contact H1 is "Contact Hollow Brook Physical Therapy", per the core-contact subroutine.
-- Testimonials on the homepage are the three spec quotes, word for word.
-- Facts come only from the unit specs. Gaps left out: sports injury and pelvic floor timelines, and who receives post-surgical progress notes.
+- Homepage testimonials are the three spec quotes, word for word, with the recorded attributions.
+- H1 values: homepage uses the business name, service pages use `inputs.primary_service`, the location page uses `inputs.primary_location` ("Summit"), and the contact page uses the conventional title "Contact Hollow Brook Physical Therapy", which matches the spec SEO title.
+- Links use only routes from each spec's `internal_links`, plus a `tel:` link on the contact page and `mailto:` on the contact page, both built from the recorded phone and email.
+- Vestibular care has no IA page, so it is mentioned on the homepage in text with no link. The Berkeley Heights balance program is mentioned the same way.
+- No timelines were given for sports injury or pelvic floor because the records have none. Post-surgical uses the spec's typical plan only.

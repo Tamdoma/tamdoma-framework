@@ -12,66 +12,68 @@ target_location: "Summit"
 <!-- section: hero -->
 # Summit
 
-Physical therapy two blocks from Summit train station.
+Two blocks from Summit train station, with free parking behind the building.
 
-Hollow Brook Physical Therapy is at 41 Maple Street, Suite 2. Every visit is one-on-one with a licensed physical therapist for the full hour.
+Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.
 
-[Contact us to book a visit](/contact/)
+[Book a visit in Summit](/contact/)
 
 <!-- section: location-details -->
-## Visit Us at 41 Maple Street
+## Visit Hollow Brook Physical Therapy in Summit
 
-**Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
+### Address and contact
+41 Maple Street, Suite 2, Summit, NJ 07901
 
-**Phone:** [(908) 555-0142](tel:+19085550142)
-
-**Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
+Phone: [(908) 555-0142](tel:+19085550142)
+Email: [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
 ### Hours
 
 | Day | Hours |
 |-----|-------|
-| Monday to Thursday | 7:00 am to 7:00 pm |
-| Friday | 7:00 am to 3:00 pm |
-| Saturday | 8:00 am to 12:00 pm |
+| Monday to Thursday | 7:00 to 19:00 |
+| Friday | 7:00 to 15:00 |
+| Saturday | 8:00 to 12:00 |
 
 ### Saturday Walk-in Screening
-
-Every Saturday from 8:00 to 10:00 am, you can get a free 15-minute injury screen. No appointment needed.
+Saturday Walk-in Screening runs from 8:00 to 10:00, within our Saturday hours. These are free 15-minute injury screens, and you do not need an appointment.
 
 ### Getting here
-
 We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.
 
-### What we treat in Summit
-
+### Services at this clinic
 - [Sports Injury Rehabilitation](/services/sports-injury/)
 - [Pelvic Floor Therapy](/services/pelvic-floor/)
 - [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)
-- Vestibular and balance therapy
 
-You see the same therapist from evaluation to discharge. We accept most commercial insurance plans, and self-pay is $145 per visit.
+Most commercial plans are accepted. Self-pay is $145 per visit.
 
 <!-- section: areas-served -->
 ## Serving Summit and Nearby Towns
 
-Patients come to us from Summit and the towns around it.
+Summit is home to the clinic. People also come to us from nearby towns.
 
-- **Summit:** home of the clinic.
-- **New Providence:** many of our post-surgical patients come from here.
-- **Chatham:** runners and youth athletes.
-- **Berkeley Heights:** older adults, and our balance program.
-- **Madison:** pelvic floor referrals.
+### New Providence
+Many of our post-surgical patients come from New Providence.
+
+### Chatham
+We see runners and youth athletes from Chatham.
+
+### Berkeley Heights
+We see older adults from Berkeley Heights, and the clinic runs a balance program.
+
+### Madison
+Madison sends us pelvic floor referrals.
 
 <!-- section: cta -->
-## Book Your First Visit
+## Book a Visit in Summit
 
-Most patients come to us from an orthopaedic surgeon or a primary care doctor. Call us or [contact the clinic](/contact/) to book a one-on-one visit.
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, location-details (with the Saturday Walk-in Screening), areas-served, cta.
-- Decisions: H1 is the bare primary_location "Summit". Hours reformatted to 12-hour times from the spec. Walk-in screening given its own sub-heading so the Saturday hours stay clear.
-- Open: Records give no landmarks beyond Summit train station, and no ZIP codes beyond the clinic's own.
+- Completed: hero, location-details, areas-served, cta.
+- Decisions: Added the Saturday Walk-in Screening (8:00 to 10:00, free 15-minute injury screens, no appointment) to the Saturday hours using the spec's saturday_walk_in line. The hero H1 is the spec's primary_location, "Summit". Area notes are restated from the spec's area_notes, with no added claims. Voice follows brand/voice.md.
+- Open: The records give no ZIP codes or years of local service beyond the 2014 founding year, so none are stated.

@@ -69,7 +69,7 @@
       "--root",
       "website/hollow-brook-site"
     ],
-    "stdout": "09:22:31 [types] Generated 52ms\n09:22:31 [build] output: \"static\"\n09:22:31 [build] mode: \"static\"\n09:22:31 [build] directory: <consumer>/website/hollow-brook-site/dist/\n09:22:31 [build] Collecting build info...\n09:22:31 [build] ✓ Completed in 62ms.\n09:22:31 [build] Building static entrypoints...\n09:22:31 [vite] ✓ built in 47ms\n09:22:31 [vite] ✓ built in 16ms\n09:22:31 [build] Rearranging server assets...\n\n generating static routes \n09:22:31   ├─ /locations/summit/index.html (+4ms) \n09:22:31   ├─ /pages/contact/index.html (+0ms) \n09:22:31   ├─ /pages/homepage/index.html (+0ms) \n09:22:31   ├─ /services/pelvic-floor/index.html (+0ms) \n09:22:31   ├─ /services/post-surgical-rehab/index.html (+0ms) \n09:22:31   ├─ /services/sports-injury/index.html (+0ms) \n09:22:31 ✓ Completed in 19ms.\n\n09:22:31 [build] ✓ Completed in 99ms.\n09:22:31 [build] 6 page(s) built in 161ms\n09:22:31 [build] Complete!\n"
+    "stdout": "10:04:53 [types] Generated 64ms\n10:04:53 [build] output: \"static\"\n10:04:53 [build] mode: \"static\"\n10:04:53 [build] directory: <consumer>/website/hollow-brook-site/dist/\n10:04:53 [build] Collecting build info...\n10:04:53 [build] ✓ Completed in 77ms.\n10:04:53 [build] Building static entrypoints...\n10:04:53 [vite] ✓ built in 56ms\n10:04:53 [vite] ✓ built in 18ms\n10:04:53 [build] Rearranging server assets...\n\n generating static routes \n10:04:53   ├─ /locations/summit/index.html (+5ms) \n10:04:53   ├─ /pages/contact/index.html (+1ms) \n10:04:53   ├─ /pages/homepage/index.html (+0ms) \n10:04:53   ├─ /services/pelvic-floor/index.html (+0ms) \n10:04:53   ├─ /services/post-surgical-rehab/index.html (+0ms) \n10:04:53   ├─ /services/sports-injury/index.html (+0ms) \n10:04:53 ✓ Completed in 21ms.\n\n10:04:53 [build] ✓ Completed in 113ms.\n10:04:53 [build] 6 page(s) built in 190ms\n10:04:53 [build] Complete!\n"
   },
   {
     "label": "batch-lane rewrite",
@@ -95,7 +95,9 @@
     "argv": [
       ".claude/skills/_shared/scripts/batch-lane.ts",
       "sync",
-      "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml"
+      "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+      "--units",
+      "sports-injury,summit"
     ],
     "stdout": "6 complete\n"
   },
@@ -140,7 +142,9 @@
     "argv": [
       ".claude/skills/_shared/scripts/batch-lane.ts",
       "sync",
-      "/website/hollow-brook-site/manifest.yaml"
+      "/website/hollow-brook-site/manifest.yaml",
+      "--units",
+      "services-sports-injury,locations-summit"
     ],
     "stdout": "6 complete\n"
   },
@@ -162,6 +166,6 @@
       "--root",
       "website/hollow-brook-site"
     ],
-    "stdout": "09:25:15 [types] Generated 21ms\n09:25:15 [build] output: \"static\"\n09:25:15 [build] mode: \"static\"\n09:25:15 [build] directory: <consumer>/website/hollow-brook-site/dist/\n09:25:15 [build] Collecting build info...\n09:25:15 [build] ✓ Completed in 31ms.\n09:25:15 [build] Building static entrypoints...\n09:25:16 [vite] ✓ built in 60ms\n09:25:16 [vite] ✓ built in 16ms\n09:25:16 [build] Rearranging server assets...\n\n generating static routes \n09:25:16   ├─ /locations/summit/index.html (+4ms) \n09:25:16   ├─ /pages/contact/index.html (+0ms) \n09:25:16   ├─ /pages/homepage/index.html (+0ms) \n09:25:16   ├─ /services/pelvic-floor/index.html (+0ms) \n09:25:16   ├─ /services/post-surgical-rehab/index.html (+0ms) \n09:25:16   ├─ /services/sports-injury/index.html (+0ms) \n09:25:16 ✓ Completed in 18ms.\n\n09:25:16 [build] ✓ Completed in 110ms.\n09:25:16 [build] 6 page(s) built in 142ms\n09:25:16 [build] Complete!\n"
+    "stdout": "10:08:01 [types] Generated 23ms\n10:08:01 [build] output: \"static\"\n10:08:01 [build] mode: \"static\"\n10:08:01 [build] directory: <consumer>/website/hollow-brook-site/dist/\n10:08:01 [build] Collecting build info...\n10:08:01 [build] ✓ Completed in 33ms.\n10:08:01 [build] Building static entrypoints...\n10:08:01 [vite] ✓ built in 67ms\n10:08:01 [vite] ✓ built in 18ms\n10:08:01 [build] Rearranging server assets...\n\n generating static routes \n10:08:01   ├─ /locations/summit/index.html (+6ms) \n10:08:01   ├─ /pages/contact/index.html (+1ms) \n10:08:01   ├─ /pages/homepage/index.html (+1ms) \n10:08:01   ├─ /services/pelvic-floor/index.html (+0ms) \n10:08:01   ├─ /services/post-surgical-rehab/index.html (+0ms) \n10:08:01   ├─ /services/sports-injury/index.html (+0ms) \n10:08:01 ✓ Completed in 22ms.\n\n10:08:01 [build] ✓ Completed in 124ms.\n10:08:01 [build] 6 page(s) built in 158ms\n10:08:01 [build] Complete!\n"
   }
 ]

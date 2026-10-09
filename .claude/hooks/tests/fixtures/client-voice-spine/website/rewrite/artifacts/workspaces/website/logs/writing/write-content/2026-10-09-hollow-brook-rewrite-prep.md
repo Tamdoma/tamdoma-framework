@@ -17,40 +17,49 @@ local_plans:
   - prep/init-manifest
 ---
 
-# Hollow Brook prep (website-rewrite-prep-001)
+# Hollow Brook prep log (website-rewrite-prep-001)
 
-Full prep run (no `rewrite_unit_ids`). Scope LOCAL, PLB, 6 units, 1 batch.
+Route: prep. Ran `prep/extract-unit-specs`, then `prep/init-manifest`.
 
-## Voice
+## Result
 
-`brand/approved-copy.md` is absent. `voice_sources` is `/.spec/shared/business/brand/voice.md` only. No neutral draft approval was needed.
+- 6 unit specs written, prep_run `website-rewrite-prep-001`, `content_origin: authored`.
+- Manifest written with 6 pending units, 1 batch.
+- `batch-lane.ts fit ... write-batch` passed (`batch=1 pages=3 size=71279`). The candidate was renamed to `_batch-assignments.yaml` (published, immutable).
+- Directories created: `core-pages/`, `legal-pages/`, `service-pages/`, `location-pages/`.
 
-## Units
-
-| unit_id | unit_type | route | batch |
+| unit_id | unit_type | route | output_relpath |
 |---|---|---|---|
-| homepage | core-homepage | / | 1 |
-| sports-injury | service-page | /services/sports-injury/ | 1 |
-| pelvic-floor | service-page | /services/pelvic-floor/ | 1 |
-| post-surgical-rehab | service-page | /services/post-surgical-rehab/ | 1 |
-| summit | location-page | /locations/summit/ | 1 |
-| contact | core-contact | /contact/ | 1 |
+| homepage | core-homepage | / | core-pages/homepage.md |
+| sports-injury | service-page | /services/sports-injury/ | service-pages/sports-injury.md |
+| pelvic-floor | service-page | /services/pelvic-floor/ | service-pages/pelvic-floor.md |
+| post-surgical-rehab | service-page | /services/post-surgical-rehab/ | service-pages/post-surgical-rehab.md |
+| summit | location-page | /locations/summit/ | location-pages/summit.md |
+| contact | core-contact | /contact/ | core-pages/contact.md |
 
-No legal pages in the IA, so Step 2.8 had nothing to read. Step 2.6c does not apply (industry is not plumbing, hvac, electrical or roofing).
+## Voice (Step 0)
 
-## Batch fit
-
-`batch-lane.ts fit` returned exit 0 (`batch=1 pages=3 size=71279`). The candidate was renamed to `_batch-assignments.yaml`.
+- No `brand/approved-copy.md` exists. `voice_sources` is `["/.spec/shared/business/brand/voice.md"]` (the handoff `brand_voice_path`).
+- The handoff has no `neutral_draft_approval`, so every spec carries `neutral_draft_approval: null`.
+- voice.md approval line: Dana Kessler (owner), 2026-10-01, voice description, not exact wording.
 
 ## Decisions
 
-- Homepage `inputs.sections` carries the HOME wireframe list, not null. The wireframe is the section authority and has testimonials and services-overview sections the hardcoded structure lacks.
-- Spec fields beyond the contract template, added because writers cannot read business files: `service_facts` (service pages), `testimonials` and `services` (homepage), `audience` and `next_step` (all), `location_details.parking`, `transit` and `area_notes`, and contact-level `parking`.
-- Location H1 source `primary_location` is the IA page label "Summit". It was not extended.
-- Homepage `services` lists the three IA service pages only. Vestibular and balance therapy has a record but no IA page, so it appears only in `location_details.services`.
+- Homepage `inputs.sections` carries the home wireframe list instead of `null`. The wireframe is the section authority (Step 2.6) and the composition map uses those same sections.
+- `unit_id` is the route slug. Output paths match the downstream extraction manifest `spec_path` values.
+- Location `primary_location` is `Summit`, the IA page name verbatim. Service and homepage pages use `Summit, NJ` from the IA and business records. Nothing was derived from a slug.
+- USPs are restated from `business/info.md` as customer benefits. No methodology vocabulary was present.
+- Added spec fields beyond the template, all sourced from records: `business.{phone,email,address,hours,payment,year_founded}`, `next_step`, `service_facts`, `testimonials` (homepage, verbatim), and `location_details.{parking,transit,area_notes}`. Writers cannot read business files, so the spec carries these facts.
+- Step 2.6b scan: no canonical entity enumerations emitted. Step 2.6c did not trigger (industry is physical therapy). Step 2.8 had no legal pages.
 
 ## DATA GAPS
 
-- info [contact] inputs.next_step: no record says what happens after a patient calls or emails. The contact-methods contract asks for one line on this, and the writer must not invent it.
-- info [all] approved-copy: none exists. Voice comes from the voice description only.
-- info [sports-injury, summit]: the objective names a return-to-run program (`services/sports-injury.md`) and a Saturday walk-in session (`locations/summit/info.md`). Neither is in the saved records at prep time, so neither is in the specs.
+- warning: the objective fixture says `services/sports-injury.md` names a return-to-run program and `locations/summit/info.md` has a Saturday walk-in session. Neither is in the saved records. Specs carry only what the files say (return-to-sport testing; Saturday 8:00-12:00). Nothing was invented.
+- info [contact] inputs: no record says what happens after a patient calls or emails. The contact-methods wireframe asks for one line on that. The writer must leave the claim out or the record must be added.
+- info [sports-injury, pelvic-floor, post-surgical-rehab] inputs.service_facts: records give no visit-by-visit detail. The what-to-expect and faq sections can only use the facts listed plus the shared one-on-one, same-therapist and payment facts. `content_research` is null (not provided).
+- info [homepage] vestibular and balance therapy has a service record but no IA page. Testimonial 3 (P.L.) mentions it. `source.notes` tells the writer to link only routes in `internal_links`.
+- info [summit] `primary_location` is the bare `Summit`, so the H1 renders as "Summit". A fuller label needs an IA change.
+
+## PREP-FAILED UNITS
+
+None.

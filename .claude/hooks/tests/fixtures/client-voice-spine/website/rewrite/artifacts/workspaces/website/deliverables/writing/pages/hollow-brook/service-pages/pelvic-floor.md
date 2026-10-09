@@ -3,75 +3,68 @@ created: 2026-10-09
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "service"
+page_type: service
 slug: "pelvic-floor"
 route: "/services/pelvic-floor/"
-target_location: "Summit"
+target_location: "Summit, NJ"
 ---
 
 <!-- section: hero -->
 # Pelvic Floor Therapy
 
-Pelvic floor care in a private room, with the same therapist at every visit.
+Care for your pelvic floor, in a private room.
 
-In Summit, Maya Ortiz, PT, DPT, helps with postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery.
+Pelvic floor therapy in Summit, NJ for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, one-on-one.
 
 [Book a one-on-one visit](/contact/)
 
 <!-- section: service-intro -->
 ## What Is Pelvic Floor Therapy?
 
-Pelvic floor therapy is physical therapy for pelvic problems. At our clinic in [Summit](/locations/summit/), we help with:
+Your pelvic floor is the group of muscles at the base of your pelvis. Pelvic floor therapy is physical therapy for problems with those muscles.
 
-- Postpartum recovery
-- Incontinence (leaking urine)
-- Pelvic pain
-- Post-prostatectomy recovery (recovery after prostate surgery)
-
-Maya Ortiz, PT, DPT, sees every pelvic floor patient in a private treatment room.
+We see people for postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery. Maya Ortiz, PT, DPT, treats pelvic floor problems in a private treatment room at [our Summit clinic](/locations/summit/).
 
 <!-- section: what-to-expect -->
-## What to Expect at Your Visits
+## What to Expect
 
-### A private treatment room
-You are seen by Maya Ortiz in a private treatment room.
+**1. An evaluation**
+You start with Maya in a private treatment room. We tell you what is going on and what it will take.
 
-### One-on-one for the full hour
-Every visit is with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist is not double-booked.
+**2. One-on-one treatment**
+Every visit is the full hour with a licensed physical therapist. No aides run your exercises and no one is double-booked.
 
-### The same therapist every time
+**3. The same therapist, start to finish**
 You see the same therapist from evaluation to discharge.
-
-### A plain explanation
-We tell you what is going on and what it will take. If a term is unfamiliar, ask, and we will put it in plain words.
 
 <!-- section: faq -->
 ## Common Questions About Pelvic Floor Therapy
 
 **What do you treat?**
-Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery (recovery after prostate surgery).
+Postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery.
 
 **Who will I see?**
-Maya Ortiz, PT, DPT. Patients are seen by Maya in a private treatment room.
+Maya Ortiz, PT, DPT.
 
-**Will I see the same therapist each time?**
-Yes. You see the same licensed physical therapist from evaluation to discharge.
+**Will my visit be private?**
+Yes. You are seen in a private treatment room.
 
-**Do you accept insurance?**
-We accept most commercial insurance plans. Self-pay is $145 per visit. Call (908) 555-0142 to check your plan.
-
-**Where is the clinic?**
-We are in [Summit](/locations/summit/), NJ.
+**What does it cost in Summit?**
+Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk can answer insurance questions.
 
 <!-- section: cta -->
-## Book a One-on-One Visit
+## Book Your Visit
 
-[Contact](/contact/) the clinic to book. If you are also recovering from an operation, see [Post-Surgical Rehabilitation](/services/post-surgical-rehab/). We also offer [Sports Injury Rehabilitation](/services/sports-injury/).
+Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.
+
+[Contact Hollow Brook Physical Therapy](/contact/)
+
+Also see [Sports Injury Rehabilitation](/services/sports-injury/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: Only facts from the spec. Plain words added next to incontinence and post-prostatectomy. No timeline or outcome promises.
-- Open: typical plan length for pelvic floor care is not in the records.
+- Decisions: Plain words sit next to clinical terms (incontinence, pelvic floor). No techniques named, no timeline claimed, since the records have neither.
+- Open: add a typical timeline if the owner supplies one.
