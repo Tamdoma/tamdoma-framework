@@ -1,0 +1,18 @@
+{
+  "session_id": "d141a1d1-1a97-43da-835f-1a00bf102f95",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-build-opus-5-5-medium-reuse-opus-5-5-medium-refresh-opus-5-5-medium-consumer/d141a1d1-1a97-43da-835f-1a00bf102f95.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "697fc675-42ce-437f-9293-e76061c3f74d",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a046d7c8bfac264ae",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-build-opus-5-5-medium-reuse-opus-5-5-medium-refresh-opus-5-5-medium-consumer/d141a1d1-1a97-43da-835f-1a00bf102f95/subagents/agent-a046d7c8bfac264ae.jsonl",
+  "last_assistant_message": "I kept the existing customer-words file (`reuse`) and wrote nothing to the business folder. Its saved offer, audience and market still match the business folder, and the handoff did not ask for a refresh.\n\n- **Offer:** the same four services (post-surgical, sports injury, pelvic floor, vestibular and balance), one-on-one with a licensed PT for the full hour.\n- **Audience:** adults 35-75 in Summit and nearby towns, mostly referred by a doctor.\n- **Market:** Summit, NJ plus New Providence, Chatham, Berkeley Heights and Madison.\n\n`/.spec/shared/business/voc/research.md` still holds its 42 entries and 19 sources tried from the earlier build. No sources were searched, no draft was made and no browser pages were opened. The check script did not run because a reuse makes no draft to check.\n\nThe log is at `/.spec/workspaces/website/logs/writing/write-research-voc/2026-10-09-hollow-brook-reuse.md`. It records `research_decision: reuse`, the reason, `result: DONE` and `coverage: complete`.\n\nThe Gmail and Google Calendar connectors need sign-in through the claude.ai connector settings before they can be used. This run did not need them.",
+  "background_tasks": [],
+  "session_crons": []
+}

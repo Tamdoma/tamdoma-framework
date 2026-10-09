@@ -1,0 +1,31 @@
+{
+  "case": "refresh",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts --case build+reuse+refresh",
+  "source_revision": "08b34eb08072370e4f5c5f69ec67e7925c603587",
+  "recorded_at": "2026-10-09T08:00:06.621Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "blueprint": "local-business-website",
+  "phase": "info-gathering-research",
+  "workspace": "website",
+  "project": "hollow-brook",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 320256,
+  "sessions": [
+    {
+      "label": "research",
+      "skill": "write-research-voc",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/research-refresh-001.json",
+      "session_id": "e68b8531-45b5-4515-88c9-60954dccc20a",
+      "wall_ms": 320143,
+      "total_cost_usd": 1.5020409000000001,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}
