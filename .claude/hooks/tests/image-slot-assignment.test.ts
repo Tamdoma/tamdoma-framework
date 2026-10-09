@@ -529,3 +529,23 @@ test('a missing photo map is an empty pool for assignment and slot checking', ()
     cleanup(f);
   }
 });
+
+test('reviewed custom pages may reuse a photo in compositions and wired data', () => {
+  const f = makeFixture([]);
+  try {
+    const data = path.join(f.root, 'data');
+    for (const page of ['about', 'contact']) {
+      writeJson(path.join(f.compositions, 'custom', page + '.json'), {
+        page: '/' + page + '/',
+        sections: [{ content_source: 'hero', images: [{ slot: 'hero', media_path: photoPath('hero.jpg') }] }],
+      });
+      writeJson(path.join(data, 'pages', page + '.json'), {
+        sections: { hero: { component: 'comp-hero', images: [{ slot: 'hero', src: '/images/shared.webp' }] } },
+      });
+    }
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data });
+    expect(gaps.filter((g) => g.page === 'about' || g.page === 'contact' || g.page === '/about/' || g.page === '/contact/')).toEqual([]);
+  } finally {
+    cleanup(f);
+  }
+});
