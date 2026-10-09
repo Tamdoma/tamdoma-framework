@@ -11,10 +11,13 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, describe, expect, test } from 'bun:test';
+import * as yaml from 'js-yaml';
 
 const repoRoot: string = path.resolve(__dirname, '../../..');
 const script: string = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
-const skillMd: string = path.join(repoRoot, '.claude/skills/write-draft-landing-copy/SKILL.md');
+const skillDir: string = path.join(repoRoot, '.claude/skills/write-draft-landing-copy');
+const skillMd: string = path.join(skillDir, 'SKILL.md');
+const discoveryMd: string = path.join(repoRoot, '.claude/skills/_shared/business-data-discovery.md');
 const skillName = 'write-draft-landing-copy';
 const tmpDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'landing-writer-context-'));
 
@@ -108,5 +111,49 @@ describe('write-draft-landing-copy injector context', () => {
       (s) => s.startsWith('## Library: ') && /joanna-wiebe-methodology/i.test(s.split('\n')[0]),
     );
     expect(library, 'execution stdout has a joanna-wiebe-methodology library section').toBeUndefined();
+  });
+});
+
+interface InputDecl { key: string }
+interface SkillFrontmatter { inputs: { required: InputDecl[]; optional: InputDecl[] } }
+
+const skillFiles: string[] = fs.readdirSync(skillDir, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => path.join(entry.parentPath, entry.name));
+
+// Backticks are dropped so a code-quoted key (`voc_data` NOT provided) still matches.
+const filesContaining = (token: string): string[] =>
+  skillFiles.filter((file) => fs.readFileSync(file, 'utf8').replaceAll('`', '').includes(token)).map((file) => path.relative(repoRoot, file));
+
+const skillText: string = fs.readFileSync(skillMd, 'utf8');
+const frontmatter = yaml.load(skillText.split(/^---$/m)[1]) as SkillFrontmatter;
+const step2: string = skillText.split(/^### /m).find((s) => s.startsWith('Step 2:')) ?? '';
+
+describe('write-draft-landing-copy customer words come from the research file', () => {
+  test('voc_research_path is required and no_customer_words_approval is optional', () => {
+    expect(frontmatter.inputs.required.map((i) => i.key)).toContain('voc_research_path');
+    expect(frontmatter.inputs.optional.map((i) => i.key)).toContain('no_customer_words_approval');
+  });
+
+  for (const token of [
+    'voc_data',
+    'infer from context',
+    'voc_data NOT provided',
+    'based on inferred VOC data',
+    'inferred VOC',
+    'voc/testimonials.md',
+  ]) {
+    test(`no "${token}" in the skill folder`, () => {
+      expect(filesContaining(token)).toEqual([]);
+    });
+  }
+
+  test('Step 2 names NO_CUSTOMER_WORDS and the check script', () => {
+    expect(step2).toContain('NO_CUSTOMER_WORDS');
+    expect(step2).toContain('write-research-voc/scripts/check-voc-research.ts');
+  });
+
+  test('business data discovery lists the voc/research.md row', () => {
+    expect(fs.readFileSync(discoveryMd, 'utf8')).toMatch(/\|\s*VOC research\s*\|\s*`<business_data_path>\/voc\/research\.md`\s*\|/);
   });
 });
