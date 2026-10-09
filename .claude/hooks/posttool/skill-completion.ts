@@ -70,6 +70,7 @@ import type {
 } from '../infrastructure/effort-evidence';
 import type { EvidenceStatus } from '../infrastructure/effort-guard';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
+import type { DeliverableVerificationResult } from '../infrastructure/deliverable-verification';
 import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionLeaseScope } from './posttool-core';
@@ -289,18 +290,26 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
+  let verification: DeliverableVerificationResult | null = null;
   if (logPath && failureEvidence === null) {
     if (effortEligible) {
       const leaseScope: ProgressionLeaseScope | undefined = dispatch
         ? { sessionId: dispatch.session_id, leaseScoped: isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
         : undefined;
-      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);
+      verification = processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);
     }
   }
 
   recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName, originCtx);
 
-  finalizeDispatchRecord(dispatch, logPath, skillName);
+  const verificationFailure = verification !== null && !verification.passed
+    ? {
+        phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
+        skill: skillName,
+        verification
+      }
+    : null;
+  finalizeDispatchRecord(dispatch, logPath, skillName, verificationFailure);
 }
 
 interface CommitPosition {
@@ -748,13 +757,19 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   return { status: record.status, dispatchId, handoffPath, guarded };
 }
 
-function finalizeDispatchRecord(dispatch: SkillDispatch | null, logPath: string | null, skillName: string): void {
+interface VerificationFailureNotice {
+  phase: string;
+  skill: string;
+  verification: DeliverableVerificationResult;
+}
+
+function finalizeDispatchRecord(dispatch: SkillDispatch | null, logPath: string | null, skillName: string, verificationFailure: VerificationFailureNotice | null = null): void {
   if (!dispatch) {
     return;
   }
   if (dispatch.agent_id) {
     const noticePath = logPath ?? (dispatch.log_path !== '' ? dispatch.log_path : null);
-    finalizeDispatch(dispatch.window_key, { notice_line: formatBackgroundNoticeLine(skillName, noticePath) });
+    finalizeDispatch(dispatch.window_key, { notice_line: formatBackgroundNoticeLine(skillName, noticePath, verificationFailure) });
   } else {
     finalizeDispatch(dispatch.window_key);
   }
@@ -763,12 +778,19 @@ function finalizeDispatchRecord(dispatch: SkillDispatch | null, logPath: string 
   }
 }
 
-function formatBackgroundNoticeLine(skillName: string, logPath: string | null): string {
-  if (!logPath) {
-    return `Batch ${skillName} complete`;
+function formatBackgroundNoticeLine(skillName: string, logPath: string | null, verificationFailure: VerificationFailureNotice | null = null): string {
+  const label = logPath ? logPath.replace(/\\/g, '/').split('/').pop()!.replace(/\.md$/i, '') : skillName;
+  if (verificationFailure === null) {
+    return logPath ? `Batch ${label} complete \u2014 log: ${logPath}` : `Batch ${skillName} complete`;
   }
-  const label = logPath.replace(/\\/g, '/').split('/').pop()!.replace(/\.md$/i, '');
-  return `Batch ${label} complete \u2014 log: ${logPath}`;
+  const names = [
+    ...verificationFailure.verification.failed.map((item) => item.path),
+    ...verificationFailure.verification.unknown.map((item) => item.reason)
+  ];
+  if (names.length === 0) {
+    names.push(...verificationFailure.verification.checks.filter((check) => !check.passed).map((check) => `${check.name}: ${check.detail}`));
+  }
+  return `Batch ${label} verification failed \u2014 phase ${verificationFailure.phase} skill ${verificationFailure.skill}: ${names.join('; ')}. Evidence: ${logPath ?? 'none'}`;
 }
 
 function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
@@ -805,7 +827,7 @@ interface SkillCompletionInput {
   commitArgsPath: string;
 }
 
-function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): void {
+function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): DeliverableVerificationResult | null {
   const verificationResult = evaluateVerificationDisposition({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
@@ -832,12 +854,12 @@ function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: 
     opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
   }, leaseScope);
+  return verificationResult.verification ?? null;
 }
 
-function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): void {
+function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): DeliverableVerificationResult | null {
   if (input.handoff?.mode !== 'blueprint') {
-    processDirectSkillCompletion(input, leaseScope);
-    return;
+    return processDirectSkillCompletion(input, leaseScope);
   }
   const phaseRead = readEffectivePhaseSnapshot();
   const verificationResult = evaluateVerificationDisposition({
@@ -848,7 +870,7 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
     phaseResolution: phaseRead.resolution
   });
   if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
-    return;
+    return verificationResult.verification ?? null;
   }
   // F1: a blocked disposition commits nothing and leaves the key unmarked;
   // position resolves from the same snapshot inside the fail-open boundary.
@@ -871,8 +893,10 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
     phaseSnapshot: phaseRead.snapshot,
     phaseStateContent: phaseRead.content,
     opened_at: input.opened_at,
-    verificationDisposition: verificationResult.disposition
+    verificationDisposition: verificationResult.disposition,
+    verificationFailed: verificationResult.verification !== undefined && !verificationResult.verification.passed
   }, leaseScope);
+  return verificationResult.verification ?? null;
 }
 
 function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: EffectivePhasesResult): CommitPosition | null {

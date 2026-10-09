@@ -459,11 +459,13 @@ test('content-writing closes through the parallelizable branch with the manifest
 test('content-verify closes through the repairs_with branch with the gate handoff', () => {
   resetAll();
   blueprintState(BP_CLOSE, 'content-verify', 1);
+  const gateDir = path.join(TEST_SPEC_ROOT, 'testing/gates/verify-1');
+  fs.mkdirSync(gateDir, { recursive: true });
   const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE, {
     reportDir: '/.spec/testing/gates/verify-1'
   });
   const gateId = (gate.handoff as { id: string }).id;
-  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/verify-1'), gateId, []);
+  writeRepairs(gateDir, gateId, []);
   const close = advance(['--from', 'content-verify', '--gate-handoff', specRef(gate.abs)]);
   expect(close.status, close.stderr + close.stdout).toBe(0);
   expect(close.stdout).toContain('content-verify -> done');

@@ -262,11 +262,13 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
    When verification FAILED:
    ```
    Verification found issues. Would you like to:
-   A) Approve anyway and continue to next phase
+   A) Recheck and approve after repair or scoped acceptance
    B) Review the deliverables (I'll show contents)
    C) Re-run the phase to fix issues
    D) Stop here for now
    ```
+
+   A remains blocked while deliverable failures are unresolved. Repair the outputs or record a scoped answer for each acceptable problem through [residue-triage.md](./residue-triage.md) before approval. Unknown checks must run before approval and cannot be accepted.
 
 5. **WAIT for explicit user response**
 
@@ -277,7 +279,7 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
    - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
 
    The user's response is detected by the UserPromptSubmit hook:
-   - `A` or `Approve` -> Gate cleared, next phase proceeds
+   - `A` or `Approve` -> Gate cleared, next phase proceeds, unless deliverable verification failures are still open for the phase: then the hook refuses with a plain reply naming the phase and failed checks, and the phase stays put until the failure clears on rechecked evidence or scoped acceptance
    - `B` or `Review` -> Gate stays active (status: reviewing)
    - `C` or `Changes` -> Gate stays active (status: changes_requested)
    - `D` or `Stop` -> Gate stays active (status: stopped)

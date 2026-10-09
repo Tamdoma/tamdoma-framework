@@ -4,25 +4,57 @@
  * Deterministic local checks that run after skill phase completion.
  * Shared mechanical foundation for phase progression and shared-output promotion.
  *
- * Checks:
+ * Checks (all from declared obligations, never from log prose):
  * 1. Log file exists and is non-empty
  * 2. Legacy top-level deliverable_dir exists and is non-empty if specified
- * 3. Output paths from handoff exist on disk
- * 4. Canonical deliverables from outputs.* and the execution log exist on disk
- * 5. Canonical deliverables do not contain placeholder text
+ * 3. Output paths from handoff.outputs exist on disk
+ * 4. Resolved route outputs_written, work.items[].output_path, and log-facts
+ *    unit outputs plus inventory exist on disk (a directory obligation proves
+ *    the directory, not its contents)
+ * 5. Existing obligation files do not contain placeholder text
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
-import * as path from 'path';
 import { resolveInRepo, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
+import { resolveHandoffRouteEntries } from './handoff-route';
+import {
+  declaredOutputShape,
+  loadSubroutineOutputsWrittenResult,
+  normalizeDeclaredOutputPath,
+  substituteTemplateSegments
+} from './subroutine-registry';
+import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from './log-facts';
+import {
+  buildTriageProblems,
+  residueDisposition,
+  saveTriageProblems
+} from './residue-triage';
+import type { DispositionFreshness } from './residue-triage';
+import { mutateHookStateStrict } from './hook-state-core';
+import type { HookStateData, TriageProblem } from './hook-state-core';
+
+export interface ObligationFailure {
+  path: string;
+  source: string;
+}
+
+export interface ObligationUnknown {
+  reason: string;
+}
 
 export interface DeliverableVerificationResult {
   passed: boolean;
   checks: { name: string; passed: boolean; detail: string }[];
+  failed: ObligationFailure[];
+  unknown: ObligationUnknown[];
 }
 
-const MAX_DELIVERABLE_SCAN_FILES = 20;
+export const DELIVERABLE_GATE_ID = 'deliverable-verification';
+const CHECKER_LOCATION_PREFIX = `checker:${DELIVERABLE_GATE_ID}:`;
+const UNKNOWN_LOCATION_PREFIX = `unknown:${DELIVERABLE_GATE_ID}:`;
+
 const MAX_PLACEHOLDER_SCAN_LINES = 200;
 
 export function resolveRepoRelativePath(inputPath: string): string {
@@ -33,95 +65,115 @@ export function resolveRepoRelativePath(inputPath: string): string {
   return resolveInRepo(inputPath.replace(/^[/\\]+/, ''));
 }
 
-function extractDeliverablePathFromListItem(item: string): string | null {
-  let candidate = item.trim();
-
-  for (const separator of [' — ', ' - ']) {
-    const separatorIndex = candidate.indexOf(separator);
-    if (separatorIndex >= 0) {
-      candidate = candidate.slice(0, separatorIndex).trim();
-      break;
-    }
-  }
-
-  if (candidate.startsWith('`') && candidate.endsWith('`') && candidate.length > 1) {
-    candidate = candidate.slice(1, -1).trim();
-  }
-
-  return candidate.length > 0 ? candidate : null;
+interface DeclaredObligation {
+  path: string;
+  source: string;
+  directory: boolean;
 }
 
-function readDeliverablesCreatedPaths(logPath: string | null): string[] {
-  if (!logPath) {
-    return [];
-  }
-
-  try {
-    const resolvedLogPath = resolveRepoRelativePath(logPath);
-    if (!fs.existsSync(resolvedLogPath)) {
-      return [];
+function collectRouteObligations(
+  handoff: Record<string, unknown> | null | undefined,
+  skillName: string
+): { obligations: DeclaredObligation[]; unknown: ObligationUnknown[] } {
+  const obligations: DeclaredObligation[] = [];
+  const unknown: ObligationUnknown[] = [];
+  const { route, entries } = resolveHandoffRouteEntries(
+    handoff as { mode?: string; blueprint?: string; phase?: string; scope?: string; skill?: string; route?: string } | null,
+    skillName
+  );
+  const inputs = (handoff !== null && typeof handoff === 'object' && handoff.inputs !== null && typeof handoff.inputs === 'object' && !Array.isArray(handoff.inputs)
+    ? handoff.inputs as Record<string, unknown>
+    : null);
+  for (const entry of entries) {
+    const result = loadSubroutineOutputsWrittenResult(skillName, entry);
+    if (result.status === 'file-missing' || result.status === 'absent') {
+      continue;
     }
-
-    const logLines = fs.readFileSync(resolvedLogPath, 'utf8').split(/\r?\n/);
-    const deliverablesHeadingIndex = logLines.findIndex((line) => line.trim().startsWith('## Deliverables Created'));
-    if (deliverablesHeadingIndex < 0) {
-      return [];
+    if (result.status === 'frontmatter-unparseable') {
+      unknown.push({ reason: `${skillName}/${entry} outputs_written unreadable: ${result.error}` });
+      continue;
     }
-
-    const loggedPaths: string[] = [];
-    for (let index = deliverablesHeadingIndex + 1; index < logLines.length; index++) {
-      const trimmedLine = logLines[index].trim();
-      if (trimmedLine.startsWith('## ')) {
-        break;
-      }
-      if (!trimmedLine.startsWith('- ')) {
+    for (const declared of result.entries) {
+      if (typeof declared.path !== 'string' || declared.path.trim() === '') {
+        unknown.push({ reason: `${skillName}/${entry} outputs_written has an empty path` });
         continue;
       }
-
-      const extractedPath = extractDeliverablePathFromListItem(trimmedLine.slice(2));
-      if (extractedPath) {
-        loggedPaths.push(resolveRepoRelativePath(extractedPath));
+      const substituted = substituteTemplateSegments(declared.path, inputs);
+      if (/\[[^\]]+\]/.test(substituted)) {
+        unknown.push({ reason: `${skillName}/${entry} outputs_written has unresolved template: ${substituted}` });
+        continue;
       }
+      obligations.push({
+        path: substituted,
+        source: `route ${route ?? '?'} entry ${entry}`,
+        directory: declaredOutputShape(substituted) === 'directory'
+      });
     }
-
-    return loggedPaths;
-  } catch {
-    return [];
   }
+  return { obligations, unknown };
 }
 
-function collectDeliverablePaths(
-  logPath: string | null,
-  handoff?: Record<string, unknown> | null
-): string[] {
-  const deliverablePaths = new Set<string>();
-  const outputs = handoff?.outputs && typeof handoff.outputs === 'object'
-    ? handoff.outputs as Record<string, unknown>
-    : null;
-
-  const deliverableDir = outputs?.deliverable_dir;
-  if (typeof deliverableDir === 'string') {
-    try {
-      const resolvedDir = resolveRepoRelativePath(deliverableDir);
-      if (fs.existsSync(resolvedDir) && fs.statSync(resolvedDir).isDirectory()) {
-        const files = fs.readdirSync(resolvedDir, { withFileTypes: true })
-          .filter((entry) => entry.isFile())
-          .slice(0, MAX_DELIVERABLE_SCAN_FILES);
-
-        for (const file of files) {
-          deliverablePaths.add(path.join(resolvedDir, file.name));
-        }
-      }
-    } catch {
-      // Directory existence is already covered by the legacy checks.
+function collectUnitObligations(handoff: Record<string, unknown> | null | undefined): DeclaredObligation[] {
+  const obligations: DeclaredObligation[] = [];
+  const work: unknown = handoff !== null && typeof handoff === 'object' ? handoff.work : undefined;
+  const items: unknown = typeof work === 'object' && work !== null && !Array.isArray(work)
+    ? (work as Record<string, unknown>).items
+    : undefined;
+  if (!Array.isArray(items)) {
+    return obligations;
+  }
+  items.forEach((item: unknown, index: number) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      return;
     }
-  }
+    const record = item as Record<string, unknown>;
+    if (typeof record.output_path !== 'string' || record.output_path === '') {
+      return;
+    }
+    const unitId = typeof record.unit_id === 'string' && record.unit_id !== '' ? record.unit_id : `#${index}`;
+    obligations.push({
+      path: record.output_path,
+      source: `unit ${unitId} output_path`,
+      directory: declaredOutputShape(record.output_path) === 'directory'
+    });
+  });
+  return obligations;
+}
 
-  for (const loggedPath of readDeliverablesCreatedPaths(logPath)) {
-    deliverablePaths.add(loggedPath);
+function collectLogFactsObligations(
+  logPath: string | null,
+  handoff: Record<string, unknown> | null | undefined,
+  skillName: string
+): { obligations: DeclaredObligation[]; unknown: ObligationUnknown[] } {
+  if (!logPath) {
+    return { obligations: [], unknown: [] };
   }
-
-  return Array.from(deliverablePaths);
+  try {
+    const facts = readLogFacts(
+      logPath,
+      handoff !== null && typeof handoff === 'object'
+        ? contextFromHandoff(handoff as unknown as Parameters<typeof contextFromHandoff>[0], skillName)
+        : null
+    );
+    const obligations: DeclaredObligation[] = [
+      ...facts.units.flatMap((unit) => unit.outputs.map((output) => ({
+        path: output,
+        source: `unit ${unit.unit_id} log output`,
+        directory: declaredOutputShape(output) === 'directory'
+      }))),
+      ...facts.inventory.map((output) => ({
+        path: output,
+        source: 'log inventory',
+        directory: declaredOutputShape(output) === 'directory'
+      }))
+    ];
+    return { obligations, unknown: [] };
+  } catch (error) {
+    if (error instanceof UnresolvedLogFacts) {
+      return { obligations: [], unknown: [{ reason: `log facts unresolved: ${error.repair}` }] };
+    }
+    return { obligations: [], unknown: [{ reason: `log facts unreadable: ${(error as Error).message}` }] };
+  }
 }
 
 function findPlaceholderPattern(content: string): string | null {
@@ -140,19 +192,31 @@ function findPlaceholderPattern(content: string): string | null {
   return null;
 }
 
+function obligationSatisfied(obligation: DeclaredObligation): boolean {
+  const resolved = resolveRepoRelativePath(normalizeDeclaredOutputPath(obligation.path));
+  if (!fs.existsSync(resolved)) {
+    return false;
+  }
+  return obligation.directory ? fs.statSync(resolved).isDirectory() : true;
+}
+
 /**
  * Run deliverable verification checks for a phase completion.
  *
  * @param logPath - Path to the execution log
- * @param handoff - The handoff object (may contain deliverable_dir, outputs)
- * @returns Result with pass/fail and individual check details
+ * @param handoff - The handoff object (may contain deliverable_dir, outputs, work, route)
+ * @param skillName - The completing skill, resolving route entries and log-facts context
+ * @returns Result with pass/fail, individual check details, and structured failures
  */
 export function runDeliverableVerification(
   logPath: string | null,
-  handoff?: Record<string, unknown> | null
+  handoff: Record<string, unknown> | null | undefined,
+  skillName: string
 ): DeliverableVerificationResult {
   const checks: DeliverableVerificationResult['checks'] = [];
-  const deliverablePaths = collectDeliverablePaths(logPath, handoff);
+  const failed: ObligationFailure[] = [];
+  const unknown: ObligationUnknown[] = [];
+  const skill = skillName;
 
   // Check 1: Log file exists and is non-empty
   if (logPath) {
@@ -164,12 +228,15 @@ export function runDeliverableVerification(
           checks.push({ name: 'log_exists', passed: true, detail: `Log exists (${stat.size} bytes)` });
         } else {
           checks.push({ name: 'log_exists', passed: false, detail: 'Log file is empty' });
+          failed.push({ path: logPath, source: 'log file is empty' });
         }
       } else {
         checks.push({ name: 'log_exists', passed: false, detail: `Log not found: ${logPath}` });
+        failed.push({ path: logPath, source: 'log file not found' });
       }
     } catch (e) {
       checks.push({ name: 'log_exists', passed: false, detail: `Log check error: ${(e as Error).message}` });
+      failed.push({ path: logPath, source: `log check error: ${(e as Error).message}` });
     }
   }
 
@@ -183,12 +250,15 @@ export function runDeliverableVerification(
           checks.push({ name: 'deliverable_dir', passed: true, detail: `Directory has ${files.length} file(s)` });
         } else {
           checks.push({ name: 'deliverable_dir', passed: false, detail: 'Deliverable directory is empty' });
+          failed.push({ path: handoff.deliverable_dir, source: 'deliverable directory is empty' });
         }
       } else {
         checks.push({ name: 'deliverable_dir', passed: false, detail: `Directory not found: ${handoff.deliverable_dir}` });
+        failed.push({ path: handoff.deliverable_dir, source: 'deliverable directory not found' });
       }
     } catch (e) {
       checks.push({ name: 'deliverable_dir', passed: false, detail: `Directory check error: ${(e as Error).message}` });
+      failed.push({ path: handoff.deliverable_dir, source: `directory check error: ${(e as Error).message}` });
     }
   }
 
@@ -206,6 +276,7 @@ export function runDeliverableVerification(
             checks.push({ name: `output.${key}`, passed: true, detail: 'Output exists' });
           } else {
             checks.push({ name: `output.${key}`, passed: false, detail: `Output not found: ${value}` });
+            failed.push({ path: value, source: `handoff outputs.${key}` });
           }
         } catch {
           // Skip non-path outputs
@@ -214,26 +285,54 @@ export function runDeliverableVerification(
     }
   }
 
-  // Check 4: canonical deliverables from outputs.* and the log exist
-  for (const deliverablePath of deliverablePaths) {
-    const deliverableExists = fs.existsSync(deliverablePath);
+  // Check 4: resolved route, unit, and log-facts obligations exist
+  const route = collectRouteObligations(handoff, skill);
+  const dynamics = collectLogFactsObligations(logPath, handoff, skill);
+  unknown.push(...route.unknown, ...dynamics.unknown);
+  const seen = new Set<string>();
+  for (const obligation of [...route.obligations, ...collectUnitObligations(handoff), ...dynamics.obligations]) {
+    const key = normalizeDeclaredOutputPath(obligation.path);
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    let satisfied = false;
+    try {
+      satisfied = obligationSatisfied(obligation);
+    } catch (error) {
+      checks.push({
+        name: 'obligation',
+        passed: false,
+        detail: `Obligation check error for ${obligation.path}: ${(error as Error).message}`
+      });
+      failed.push({ path: obligation.path, source: obligation.source });
+      continue;
+    }
     checks.push({
-      name: 'log_deliverable',
-      passed: deliverableExists,
-      detail: deliverableExists
-        ? `Deliverable exists: ${deliverablePath}`
-        : `Deliverable not found: ${deliverablePath}`
+      name: 'obligation',
+      passed: satisfied,
+      detail: satisfied
+        ? `Obligation exists (${obligation.source}): ${obligation.path}`
+        : `Obligation not found (${obligation.source}): ${obligation.path}`
     });
+    if (!satisfied) {
+      failed.push({ path: obligation.path, source: obligation.source });
+    }
   }
 
-  // Check 5: canonical deliverables do not contain placeholder content
-  for (const deliverablePath of deliverablePaths) {
-    if (!fs.existsSync(deliverablePath) || !fs.statSync(deliverablePath).isFile()) {
+  for (const item of unknown) {
+    checks.push({ name: 'unknown', passed: false, detail: item.reason });
+  }
+
+  // Check 5: existing obligation files do not contain placeholder content
+  for (const key of seen) {
+    const resolved = resolveRepoRelativePath(key);
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
       continue;
     }
 
     try {
-      const limitedContent = fs.readFileSync(deliverablePath, 'utf8')
+      const limitedContent = fs.readFileSync(resolved, 'utf8')
         .split(/\r?\n/)
         .slice(0, MAX_PLACEHOLDER_SCAN_LINES)
         .join('\n');
@@ -242,15 +341,19 @@ export function runDeliverableVerification(
         name: 'placeholder',
         passed: placeholderPattern === null,
         detail: placeholderPattern === null
-          ? `No placeholder text in ${deliverablePath}`
-          : `Placeholder text found in ${deliverablePath}: ${placeholderPattern}`
+          ? `No placeholder text in ${resolved}`
+          : `Placeholder text found in ${resolved}: ${placeholderPattern}`
       });
+      if (placeholderPattern !== null) {
+        failed.push({ path: key, source: `placeholder text ${placeholderPattern}` });
+      }
     } catch (error) {
       checks.push({
         name: 'placeholder',
         passed: false,
-        detail: `Placeholder scan error for ${deliverablePath}: ${(error as Error).message}`
+        detail: `Placeholder scan error for ${resolved}: ${(error as Error).message}`
       });
+      failed.push({ path: key, source: `placeholder scan error: ${(error as Error).message}` });
     }
   }
 
@@ -265,5 +368,116 @@ export function runDeliverableVerification(
       `Deliverable verification passed (${checks.length} checks)`);
   }
 
-  return { passed, checks };
+  return { passed, checks, failed, unknown };
+}
+
+function deliverableFindingId(dispatchKey: string | null, path: string): string {
+  return crypto.createHash('sha256')
+    .update([DELIVERABLE_GATE_ID, dispatchKey ?? '', path].join('|'))
+    .digest('hex')
+    .slice(0, 16);
+}
+
+export function isDeliverableProblem(problem: TriageProblem): boolean {
+  return problem.location.startsWith(CHECKER_LOCATION_PREFIX)
+    || problem.location.startsWith(UNKNOWN_LOCATION_PREFIX);
+}
+
+export interface DeliverableOutcomeInput {
+  phase: string;
+  dispatchKey: string | null;
+  skill: string;
+  logPath: string | null;
+  failed: ObligationFailure[];
+  unknown: ObligationUnknown[];
+}
+
+/**
+ * Record one verification outcome in the triage store. Failed checks save one
+ * acceptable checker problem each; unknown checks save unrun problems; a pass
+ * (or a narrower failure) drops this dispatch's records that no longer apply.
+ * Deterministic ids make re-recording the same outcome idempotent.
+ */
+export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
+  const problems = buildTriageProblems({
+    leftovers: [],
+    gateFindings: input.failed.map((item) => {
+      const findingId = deliverableFindingId(input.dispatchKey, item.path);
+      return {
+        gateId: DELIVERABLE_GATE_ID,
+        finding_id: findingId,
+        skill: input.skill,
+        location: `${CHECKER_LOCATION_PREFIX}${findingId}`,
+        obligation: item.path,
+        effect: `verification failed (${item.source}): ${item.path}`,
+        evidence: `verification of ${input.logPath ?? 'log'} failed (${item.source}): ${item.path}`,
+        uncertainty: '',
+        evidence_revision: findingId
+      };
+    }),
+    unrunChecks: input.unknown.map((item) => {
+      const findingId: string = deliverableFindingId(input.dispatchKey, item.reason);
+      return {
+        gateId: DELIVERABLE_GATE_ID,
+        location: `${UNKNOWN_LOCATION_PREFIX}${findingId}`,
+        obligation: input.phase,
+        evidence_revision: findingId,
+        detail: item.reason
+      };
+    }),
+    hardBreaks: []
+  }, { phase: input.phase });
+  for (const problem of problems) {
+    problem.dispatch = input.dispatchKey;
+    problem.skill = input.skill;
+  }
+  if (problems.length > 0) {
+    saveTriageProblems(problems);
+  }
+  const currentIds = new Set(problems.map((problem) => problem.problem_id));
+  mutateHookStateStrict((state) => {
+    for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+      if (isDeliverableProblem(problem) && problem.dispatch === input.dispatchKey && !currentIds.has(id)) {
+        delete state.triage_problems![id];
+        if (state.residue_acceptances) {
+          delete state.residue_acceptances[id];
+        }
+      }
+    }
+    if (state.triage_problems && Object.keys(state.triage_problems).length === 0) {
+      delete state.triage_problems;
+    }
+    if (state.residue_acceptances && Object.keys(state.residue_acceptances).length === 0) {
+      delete state.residue_acceptances;
+    }
+  });
+}
+
+export interface DeliverableProblemFilter {
+  phase: string;
+  skill?: string;
+  dispatch?: string | null;
+}
+
+/**
+ * Open deliverable problems for the filter: blocking means any disposition
+ * other than accepted (open, fix, or voided acceptance).
+ */
+export function openDeliverableProblems(
+  state: HookStateData,
+  filter: DeliverableProblemFilter,
+  fresh?: DispositionFreshness
+): TriageProblem[] {
+  return Object.values(state.triage_problems ?? {}).filter((problem) => {
+    if (!isDeliverableProblem(problem) || problem.phase !== filter.phase) {
+      return false;
+    }
+    if (filter.skill !== undefined && problem.skill !== filter.skill) {
+      return false;
+    }
+    if (filter.dispatch !== undefined && problem.dispatch !== filter.dispatch) {
+      return false;
+    }
+    return residueDisposition(state, problem.problem_id, fresh).status !== 'accepted';
+  });
 }

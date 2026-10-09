@@ -75,8 +75,8 @@ Enforcement-bearing Write/Edit and Skill adapters use the required stdin reader 
 
 After a skill completes, hooks perform deterministic verification before progression:
 - execution log exists and is non-empty
-- declared outputs exist on disk
-- deliverables listed in the log resolve on disk
+- handoff output paths exist on disk
+- resolved route and unit obligations, plus structured log-facts outputs and inventory, exist on disk
 - shared outputs promote successfully before phase advancement
 
 Placeholder wording in deliverables is not a hook check; unfinished authored content is judged by `test-audit-deliverable`.

@@ -4,22 +4,26 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { runDeliverableVerification, resolveRepoRelativePath } from '../infrastructure/deliverable-verification';
+import {
+  openDeliverableProblems,
+  recordDeliverableOutcome,
+  resolveRepoRelativePath,
+  runDeliverableVerification
+} from '../infrastructure/deliverable-verification';
+import { recordAnswer } from '../infrastructure/residue-triage';
+import { readHookState } from '../infrastructure/hook-state';
 import { evaluateVerificationDisposition } from '../posttool/posttool-core';
 import { resolveInRepo, setTestSpecRoot, resetTestSpecRoot } from '../infrastructure/paths';
 
 import { afterAll, expect, test } from 'bun:test';
 
-function assertTrue(actual: boolean, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected true, got false`);
-  }
-}
-
 const TEST_ROOT = path.join(process.cwd(), '.tmp');
 fs.mkdirSync(TEST_ROOT, { recursive: true });
 const TEMP_ROOT = fs.mkdtempSync(path.join(TEST_ROOT, 'deliverable-verification-'));
 const origSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+
+const FILE_SKILL = 'design-create-design-system';
+const DIR_SKILL = 'design-bootstrap-image-slots';
 
 function writeTempFile(relativePath: string, content: string): string {
   const fullPath = path.join(TEMP_ROOT, relativePath);
@@ -32,76 +36,215 @@ function repoStylePath(fullPath: string): string {
   return path.relative(process.cwd(), fullPath).replaceAll('\\', '/');
 }
 
+function writeFactsLog(
+  name: string,
+  opts: { skill: string; units?: Array<{ unit_id: string; result: string; outputs?: string[] }>; inventory?: string[]; body?: string }
+): string {
+  const units = opts.units ?? [];
+  const unitsYaml = units.length === 0
+    ? 'units: []'
+    : ['units:', ...units.map((unit) => `  - unit_id: ${unit.unit_id}\n    result: ${unit.result}\n    outputs: [${(unit.outputs ?? []).join(', ')}]`)].join('\n');
+  const inventoryYaml = (opts.inventory ?? []).join(', ');
+  const fullPath = writeTempFile(
+    `logs/${name}.md`,
+    ['---', `skill: ${opts.skill}`, 'result: DONE', 'coverage: complete', unitsYaml, `inventory: [${inventoryYaml}]`, '---', '', '# Log', '', opts.body ?? '## Summary', '', 'worked'].join('\n')
+  );
+  return repoStylePath(fullPath);
+}
+
+function routeHandoff(skill: string, route: string, inputs: Record<string, string>, logPath: string): Record<string, unknown> {
+  return { skill, mode: 'direct', route, inputs, outputs: { log_path: logPath } };
+}
+
 console.log('Deliverable Verification Lifecycle Tests');
 console.log('==================================================\n');
 
-test('runDeliverableVerification passes when log and deliverable exist', () => {
-  const deliverablePath = writeTempFile('deliverables/output.md', '# Real content\n');
-  const logPath = writeTempFile(
-    'logs/run.md',
-    ['# Log', '## Deliverables Created', `- ${repoStylePath(deliverablePath)}`].join('\n')
-  );
+const LOG_130_BODY = [
+  '## Deliverables Created',
+  '- `.spec/workspaces/website/deliverables/design/mockups/stopsol/final.html` (round 1 output, byte-identical to the base)',
+  '- `.spec/workspaces/website/deliverables/design/mockups/stopsol/_applied-annotations.json` (new, round 1 block)',
+  '- No writer deliverable touched.'
+].join('\n');
 
-  const result = runDeliverableVerification(repoStylePath(logPath), {
-    outputs: {
-      deliverable_path: repoStylePath(deliverablePath)
-    }
-  });
+const LOG_182_BODY = [
+  '## Deliverables Created',
+  '- Unchanged: `notes.md`, `other.json`',
+  '- Not written: `outputs.json` (no API results on the declined branch)'
+].join('\n');
 
-  assertTrue(result.passed, 'verification should pass');
+test('exact #130 log with a missing declared output fails naming that path', () => {
+  const missing = repoStylePath(path.join(TEMP_ROOT, 'missing', 'tokens.yaml'));
+  const logPath = writeFactsLog('run-130', { skill: FILE_SKILL, body: LOG_130_BODY });
+
+  const result = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: missing }, logPath), FILE_SKILL);
+
+  expect(result.passed).toBe(false);
+  expect(result.failed.map((item) => item.path)).toContain(missing);
 });
 
-test('runDeliverableVerification fails when placeholder text is present', () => {
-  const deliverablePath = writeTempFile('deliverables/placeholder.md', '# [TODO]\n');
-  const logPath = writeTempFile(
-    'logs/placeholder.md',
-    ['# Log', '## Deliverables Created', `- ${repoStylePath(deliverablePath)}`].join('\n')
-  );
-
-  const result = runDeliverableVerification(repoStylePath(logPath), {
-    outputs: {
-      deliverable_path: repoStylePath(deliverablePath)
-    }
+test('deliverable bullet format changes nothing about the verdict', () => {
+  const missing = repoStylePath(path.join(TEMP_ROOT, 'missing', 'invariant.yaml'));
+  const bodies = [LOG_130_BODY, LOG_182_BODY, '## Summary\n\nworked'];
+  const failedSets = bodies.map((body, index) => {
+    const logPath = writeFactsLog(`invariant-${index}`, { skill: FILE_SKILL, body });
+    const result = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: missing }, logPath), FILE_SKILL);
+    expect(result.passed).toBe(false);
+    return result.failed.map((item) => item.path);
   });
-
-  expect(result.passed, 'verification should fail').toBe(false);
+  expect(failedSets[1]).toEqual(failedSets[0]);
+  expect(failedSets[2]).toEqual(failedSets[0]);
 });
 
-test('evaluateVerificationDisposition blocks shared outputs when handoff path is missing', () => {
-  const deliverablePath = writeTempFile('shared/tokens.md', '# Tokens\n');
-  const logPath = writeTempFile(
-    'logs/shared.md',
-    ['# Log', '## Deliverables Created', `- ${repoStylePath(deliverablePath)}`].join('\n')
-  );
+test('#182 bare backticked names pass when every obligation exists', () => {
+  const deliverablePath = writeTempFile('deliverables/real.md', '# Real content\n');
+  const rel = repoStylePath(deliverablePath);
+  const logPath = writeFactsLog('run-182', { skill: FILE_SKILL, body: LOG_182_BODY });
 
-  const result = evaluateVerificationDisposition({
-    skillName: 'design-create-design-system',
-    logPath: repoStylePath(logPath),
-    handoff: {
-      skill: 'design-create-design-system',
-      inputs: {},
-      outputs: {
-        log_path: repoStylePath(logPath),
-        deliverable_path: repoStylePath(deliverablePath),
-        ownership: 'shared'
-      }
-    },
-    handoffPath: null
-  });
+  const result = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: rel }, logPath), FILE_SKILL);
 
-  expect(result.disposition, 'shared outputs should block without handoff path').toBe('blocked');
+  expect(result.passed).toBe(true);
 });
 
-test('runDeliverableVerification resolves .spec deliverable via test spec root', () => {
+test('missing file obligation fails; created file passes', () => {
+  const target = path.join(TEMP_ROOT, 'deliverables', 'late.md');
+  const rel = repoStylePath(target);
+  const logPath = writeFactsLog('late', { skill: FILE_SKILL });
+
+  const before = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: rel }, logPath), FILE_SKILL);
+  expect(before.passed).toBe(false);
+  expect(before.failed.map((item) => item.path)).toContain(rel);
+
+  writeTempFile('deliverables/late.md', '# Late\n');
+  const after = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: rel }, logPath), FILE_SKILL);
+  expect(after.passed).toBe(true);
+});
+
+test('log-only batch passes only when every unit output exists', () => {
+  const p1 = repoStylePath(writeTempFile('batch/u1.md', '# u1\n'));
+  const p2 = repoStylePath(path.join(TEMP_ROOT, 'batch', 'u2.md'));
+  const handoff: Record<string, unknown> = {
+    skill: 'test-check-batch',
+    mode: 'direct',
+    inputs: {},
+    outputs: {},
+    work: { items: [{ unit_id: 'u1', output_path: p1 }, { unit_id: 'u2', output_path: p2 }] }
+  };
+  const logPath = writeFactsLog('batch', {
+    skill: 'test-check-batch',
+    units: [
+      { unit_id: 'u1', result: 'done', outputs: [p1] },
+      { unit_id: 'u2', result: 'done', outputs: [p2] }
+    ]
+  });
+
+  const before = runDeliverableVerification(logPath, { ...handoff, outputs: { log_path: logPath } }, 'test-check-batch');
+  expect(before.passed).toBe(false);
+  expect(before.failed.map((item) => item.path)).toContain(p2);
+
+  writeTempFile('batch/u2.md', '# u2\n');
+  const after = runDeliverableVerification(logPath, { ...handoff, outputs: { log_path: logPath } }, 'test-check-batch');
+  expect(after.passed).toBe(true);
+});
+
+test('directory obligation proves the directory, not its contents', () => {
+  const outDir = path.join(TEMP_ROOT, 'brandpack');
+  const handoff = (logPath: string): Record<string, unknown> =>
+    routeHandoff(DIR_SKILL, 'manifest-only', { output_path: repoStylePath(outDir) }, logPath);
+  const logPath = writeFactsLog('dirprobe', { skill: DIR_SKILL });
+
+  const before = runDeliverableVerification(logPath, handoff(logPath), DIR_SKILL);
+  expect(before.passed).toBe(false);
+  expect(before.failed.length).toBe(3);
+
+  fs.mkdirSync(path.join(outDir, '06-images', 'pages'), { recursive: true });
+  fs.writeFileSync(path.join(outDir, '06-images', 'image-manifest.json'), '{}\n');
+  fs.writeFileSync(path.join(outDir, '06-images', 'helper-prompt.md'), '# Helper\n');
+  const after = runDeliverableVerification(logPath, handoff(logPath), DIR_SKILL);
+  expect(after.passed).toBe(true);
+});
+
+test('nested declared output resolves as stated', () => {
+  const rel = repoStylePath(path.join(TEMP_ROOT, 'nested', 'a', 'b', 'deep.md'));
+  const logPath = writeFactsLog('nested', { skill: FILE_SKILL });
+
+  const before = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: rel }, logPath), FILE_SKILL);
+  expect(before.passed).toBe(false);
+  expect(before.failed.map((item) => item.path)).toContain(rel);
+
+  writeTempFile('nested/a/b/deep.md', '# Deep\n');
+  const after = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: rel }, logPath), FILE_SKILL);
+  expect(after.passed).toBe(true);
+});
+
+test('unresolved template obligation is unknown and fails', () => {
+  const logPath = writeFactsLog('unresolved', { skill: FILE_SKILL });
+
+  const result = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', {}, logPath), FILE_SKILL);
+
+  expect(result.passed).toBe(false);
+  expect(result.unknown.length).toBeGreaterThan(0);
+});
+
+test('unreadable log facts are unknown and fail', () => {
+  const fullPath = writeTempFile('logs/badfacts.md', '---\nskill: x\nresult: BOGUS\ncoverage: complete\n---\n\n# Log\n');
+  const logPath = repoStylePath(fullPath);
+
+  const result = runDeliverableVerification(logPath, { skill: 'x', mode: 'direct', inputs: {}, outputs: { log_path: logPath } }, 'x');
+
+  expect(result.passed).toBe(false);
+  expect(result.unknown.length).toBeGreaterThan(0);
+});
+
+test('placeholder text in an existing obligation still fails', () => {
+  const rel = repoStylePath(writeTempFile('deliverables/todo.md', '# [TODO]\n'));
+  const logPath = writeFactsLog('todo', { skill: FILE_SKILL });
+
+  const result = runDeliverableVerification(logPath, routeHandoff(FILE_SKILL, 'default', { output_path: rel }, logPath), FILE_SKILL);
+
+  expect(result.passed).toBe(false);
+  expect(result.checks.some((check) => check.name === 'placeholder' && !check.passed)).toBe(true);
+});
+
+test('missing handoff output is a structured failure', () => {
+  const missing = repoStylePath(path.join(TEMP_ROOT, 'missing', 'handoff-out.md'));
+  const logPath = writeFactsLog('handoff-out', { skill: 'x' });
+
+  const result = runDeliverableVerification(
+    logPath,
+    { skill: 'x', mode: 'direct', inputs: {}, outputs: { log_path: logPath, deliverable_path: missing } },
+    'x'
+  );
+
+  expect(result.passed).toBe(false);
+  expect(result.failed).toContainEqual({ path: missing, source: 'handoff outputs.deliverable_path' });
+});
+
+test('empty log and legacy directory checks retain their failed paths', () => {
+  const logPath: string = repoStylePath(writeTempFile('logs/empty.md', ''));
+  const directory: string = path.join(TEMP_ROOT, 'empty-legacy');
+  fs.mkdirSync(directory);
+  const directoryPath: string = repoStylePath(directory);
+
+  const result: ReturnType<typeof runDeliverableVerification> = runDeliverableVerification(
+    logPath, { skill: 'x', mode: 'direct', deliverable_dir: directoryPath, outputs: {} }, 'x'
+  );
+
+  expect(result.passed).toBe(false);
+  expect(result.failed.map((failure) => failure.path)).toContain(logPath);
+  expect(result.failed.map((failure) => failure.path)).toContain(directoryPath);
+});
+
+test('runDeliverableVerification resolves .spec obligation via test spec root', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
   setTestSpecRoot(specRoot);
   writeTempFile('spec-root/deliverables/spec-root-probe.md', '# Probe\n');
-  const logPath = writeTempFile(
-    'logs/spec-root.md',
-    ['# Log', '## Deliverables Created', '- .spec/deliverables/spec-root-probe.md'].join('\n')
-  );
+  const logPath = writeFactsLog('spec-root', { skill: FILE_SKILL });
 
-  const result = runDeliverableVerification(repoStylePath(logPath), {});
+  const result = runDeliverableVerification(
+    logPath,
+    routeHandoff(FILE_SKILL, 'default', { output_path: '.spec/deliverables/spec-root-probe.md' }, logPath),
+    FILE_SKILL
+  );
 
   expect(result.passed).toBe(true);
 });
@@ -119,6 +262,106 @@ test('resolveRepoRelativePath routes .spec through test spec root', () => {
   }
 });
 
+test('evaluateVerificationDisposition blocks shared outputs when handoff path is missing', () => {
+  const deliverablePath = writeTempFile('shared/tokens.md', '# Tokens\n');
+  const logPath = writeFactsLog('shared', { skill: FILE_SKILL });
+
+  const result = evaluateVerificationDisposition({
+    skillName: 'design-create-design-system',
+    logPath,
+    handoff: {
+      skill: 'design-create-design-system',
+      inputs: {},
+      outputs: {
+        log_path: logPath,
+        deliverable_path: repoStylePath(deliverablePath),
+        ownership: 'shared'
+      }
+    },
+    handoffPath: null
+  });
+
+  expect(result.disposition, 'shared outputs should block without handoff path').toBe('blocked');
+});
+
+test('two failed attempts leave two records; scoped recheck clears only its own', () => {
+  const failedPath = repoStylePath(path.join(TEMP_ROOT, 'two', 'attempts.md'));
+  recordDeliverableOutcome({
+    phase: 'two-attempts', dispatchKey: 'two/d1.json', skill: 's', logPath: 'logs/d1.md',
+    failed: [{ path: failedPath, source: 'unit u1' }], unknown: []
+  });
+  recordDeliverableOutcome({
+    phase: 'two-attempts', dispatchKey: 'two/d2.json', skill: 's', logPath: 'logs/d2.md',
+    failed: [{ path: failedPath, source: 'unit u1' }], unknown: []
+  });
+
+  const both = openDeliverableProblems(readHookState(), { phase: 'two-attempts' });
+  expect(both.length).toBe(2);
+  expect(new Set(both.map((problem) => problem.evidence_revision)).size).toBe(2);
+
+  recordDeliverableOutcome({
+    phase: 'two-attempts', dispatchKey: 'two/d2.json', skill: 's', logPath: 'logs/d2.md',
+    failed: [], unknown: []
+  });
+
+  const remaining = openDeliverableProblems(readHookState(), { phase: 'two-attempts' });
+  expect(remaining.length).toBe(1);
+  expect(remaining[0].dispatch).toBe('two/d1.json');
+
+  recordDeliverableOutcome({
+    phase: 'two-attempts', dispatchKey: 'two/d1.json', skill: 's', logPath: 'logs/d1.md',
+    failed: [{ path: failedPath, source: 'unit u1' }], unknown: []
+  });
+  expect(openDeliverableProblems(readHookState(), { phase: 'two-attempts' }).length).toBe(1);
+});
+
+test('openDeliverableProblems filters by dispatch and skips accepted', () => {
+  recordDeliverableOutcome({
+    phase: 'filter-probe', dispatchKey: 'filter/d1.json', skill: 'filter-skill', logPath: 'logs/f.md',
+    failed: [{ path: 'filter/a.md', source: 'unit u1' }], unknown: []
+  });
+  recordDeliverableOutcome({
+    phase: 'filter-probe', dispatchKey: 'filter/d2.json', skill: 'filter-skill', logPath: 'logs/f.md',
+    failed: [{ path: 'filter/b.md', source: 'unit u2' }], unknown: []
+  });
+
+  const scoped = openDeliverableProblems(readHookState(), { phase: 'filter-probe', dispatch: 'filter/d1.json' });
+  expect(scoped.length).toBe(1);
+  expect(scoped[0].obligation).toBe('filter/a.md');
+
+  recordAnswer(scoped[0].problem_id, 'good enough', 'accepted for probe', 'operator', { phase: 'filter-probe', enteredAt: null });
+  expect(openDeliverableProblems(readHookState(), { phase: 'filter-probe' }).length).toBe(1);
+});
+
+test('unknown checks retain each finding and attempt through a scoped recheck', () => {
+  const logPath: string = repoStylePath(writeTempFile('logs/unknown-attempts.md',
+    `---\nskill: ${FILE_SKILL}\nresult: BOGUS\ncoverage: complete\nunits: []\ninventory: []\n---\n# Log\n`));
+  const verification: ReturnType<typeof runDeliverableVerification> = runDeliverableVerification(
+    logPath, routeHandoff(FILE_SKILL, 'default', {}, logPath), FILE_SKILL
+  );
+  expect(verification.unknown).toHaveLength(2);
+
+  const first: Parameters<typeof recordDeliverableOutcome>[0] = {
+    phase: 'unknown-attempts', dispatchKey: 'unknown/d1.json', skill: FILE_SKILL, logPath,
+    failed: verification.failed, unknown: verification.unknown
+  };
+  recordDeliverableOutcome(first);
+  recordDeliverableOutcome(first);
+  const original: ReturnType<typeof openDeliverableProblems> = openDeliverableProblems(readHookState(), { phase: first.phase });
+  expect(original).toHaveLength(2);
+  expect(original.every((problem) => problem.kind === 'unknown' && !problem.acceptable)).toBe(true);
+
+  recordDeliverableOutcome({ ...first, dispatchKey: 'unknown/d2.json' });
+  const both: ReturnType<typeof openDeliverableProblems> = openDeliverableProblems(readHookState(), { phase: first.phase });
+  expect(both).toHaveLength(4);
+  expect(new Set(both.map((problem) => problem.evidence_revision)).size).toBe(4);
+
+  recordDeliverableOutcome({ ...first, dispatchKey: 'unknown/d2.json', failed: [], unknown: [] });
+  const remaining: ReturnType<typeof openDeliverableProblems> = openDeliverableProblems(readHookState(), { phase: first.phase });
+  expect(remaining.map((problem) => problem.problem_id).sort()).toEqual(original.map((problem) => problem.problem_id).sort());
+  expect(remaining.every((problem) => problem.dispatch === first.dispatchKey)).toBe(true);
+});
+
 afterAll(() => {
   if (origSpecRoot !== undefined) {
     setTestSpecRoot(origSpecRoot);
@@ -127,4 +370,3 @@ afterAll(() => {
   }
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 });
-

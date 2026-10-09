@@ -843,6 +843,9 @@ test('r3: failed gate record refuses close; superseding gate with clean repairs.
   writeLogFor(g2.handoff);
   forkedReceipt(g2Agent, 'test-pa-worker', g2.abs, g2Tu);
   expect(stopAgent(g1Agent).status).toBe(0); // late old stop
+  // The worker produces its declared report dir before returning DONE; a
+  // completion-time failure would otherwise persist as a triage record.
+  fs.mkdirSync(path.join(TEST_SPEC_ROOT, 'testing/gates/g2'), { recursive: true });
   expect(stopAgent(g2Agent).status).toBe(0);
 
   // Stale repairs.json bound to g1 does not satisfy the g2 close.
