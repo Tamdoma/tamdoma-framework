@@ -18,7 +18,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
 2. **Structural discovery** (Glob/Read) - for known folder patterns:
    | Category | Path Pattern | Method |
    |----------|-------------|--------|
-   | Photos/media | `<business_data_path>/media/photos/**/*` | Glob |
+   | Photos/media | `<business_data_path>/media/web/photos/**/*` | Glob |
    | Media index | `<business_data_path>/media/MEDIA-INDEX.md` | Read |
    | Brand guidelines | `<business_data_path>/brand/guidelines.md` | Read |
    | Brand voice | `<business_data_path>/brand/voice.md` | Read |
@@ -27,7 +27,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
    | Team | `<business_data_path>/team/overview.md` | Read |
    | Legal text | `<business_data_path>/legal/<unit_id>.md` | Read |
    | Privacy/consent record | `<business_data_path>/legal/privacy-context.yaml` | Read |
-   | Logos | `<business_data_path>/media/photos/logos/*` | Glob |
+   | Logos | `<business_data_path>/media/web/photos/logos/*` | Glob |
    | Goals | `<business_data_path>/goals/` | Glob `*.md` |
    | Solutions | `<business_data_path>/solutions/` | Glob `*.md` |
    | Industries | `<business_data_path>/industries/` | Glob `*.md` |
@@ -43,6 +43,8 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
 3. **Semantic discovery** - when structural paths return nothing for a category, invoke
    `discovery/semantic-search` with the category's query keywords from the templates table.
    Read: `/.claude/skills/_shared/subroutines/discovery/semantic-search.md`
+
+Photo rows above point at the optimizer's managed tree; `<business_data_path>/media/web/photo-map.json` beside it maps each derivative to its source file.
 
 The privacy/consent record is the authority for confirmed consent regions and the Clarity on/off choice. Its shape:
 

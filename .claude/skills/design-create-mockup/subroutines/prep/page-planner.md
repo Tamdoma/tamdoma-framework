@@ -112,7 +112,7 @@ These values are immutable for all page mockups — they define the visual consi
 
 Read `media_path` from master handoff inputs. When present (`media_path` points at the managed tree `/.spec/shared/business/media/web/photos/`):
 1. Glob `media_path` for image files — build a photo inventory
-2. Read `README.md` from `media_path` for "Best For" mappings (if exists); resolve each named original filename to its derivative by matching the source basename in `/.spec/shared/business/media/web/photo-map.json` entries, then use that entry's `output_path`
+2. Read `README.md` from the source intake dir (`/.spec/shared/business/media/photos/README.md`) for "Best For" mappings (if exists); the managed tree carries derivatives only, never the README. Resolve each named original filename to its derivative by matching the source basename in `/.spec/shared/business/media/web/photo-map.json` entries, then use that entry's `output_path`
 3. Include `media_path` and photo inventory summary in `_page-assignments.yaml` shared context
 
 This enables page-builder agents to select image variant components when appropriate photos are available.

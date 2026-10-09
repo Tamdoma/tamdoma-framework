@@ -147,9 +147,9 @@ Orchestrator: "The project-local design system was not found. I resolved shared 
 
 For skills with optional `media_path` input (`design-create-design-system`, `arch-create-wireframe`, `design-create-mockup`, `design-create-components`, `dev-build-astro`):
 
-1. Glob `/.spec/shared/business/media/photos/` for image files (`*.jpg`, `*.jpeg`, `*.png`, `*.webp`, `*.avif`)
-2. If directory exists and contains at least one image file:
-   - Set `media_path = "/.spec/shared/business/media/photos/"` in the handoff inputs
+1. Glob the managed tree `/.spec/shared/business/media/web/photos/` for image files (managed derivatives are `*.webp`; `logos/` holds byte-identical originals). The source-to-derivative record is `/.spec/shared/business/media/web/photo-map.json`.
+2. If the managed directory exists and contains at least one image file:
+   - Set `media_path = "/.spec/shared/business/media/web/photos/"` in the handoff inputs
 3. If directory doesn't exist or is empty:
    - Leave `media_path` unset (null) -- the skill gracefully degrades to no-photo behavior
 
