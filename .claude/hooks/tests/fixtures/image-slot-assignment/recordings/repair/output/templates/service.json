@@ -24,12 +24,6 @@
         "content_mapping": "hero",
         "consumer": "hero",
         "shape": "hero",
-        "images": [
-          {
-            "slot": "image",
-            "media_path": ".spec/shared/business/media/photos/team-c.jpg"
-          }
-        ],
         "background": "",
         "decorations": [],
         "wrapper": null

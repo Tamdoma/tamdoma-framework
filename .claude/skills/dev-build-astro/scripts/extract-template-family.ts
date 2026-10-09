@@ -17,7 +17,7 @@
  * CUSTOM N:1 slicing is out of scope.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import yaml from 'js-yaml';
 import { loadWriterManifest, type WriterManifest } from '../../_shared/scripts/family-membership';
 import {
@@ -496,12 +496,37 @@ function isWriterBoundProp(section: CompositionSection, key: string): boolean {
   return !!value && typeof value === 'object' && 'ref' in value && !('literal' in value);
 }
 
+// Assignment manifest slots key '<member>|<consumer>|<slot>' -> assigned
+// source_identity. A template section's own media_path is an inert shared
+// placeholder (image-slot-assignment: no sample fans out across members), so
+// media_path enters member data only through the manifest binding.
+function loadAssignments(compositionPath: string): Map<string, string> {
+  const parent = dirname(resolve(compositionPath));
+  const compositionsDir = basename(parent) === 'templates' ? dirname(parent) : parent;
+  const file = join(compositionsDir, 'assignment-manifest.json');
+  const map = new Map<string, string>();
+  if (!existsSync(file)) return map;
+  const manifest = JSON.parse(readFileSync(file, 'utf8')) as { slots?: unknown[] };
+  for (const slot of Array.isArray(manifest.slots) ? manifest.slots : []) {
+    if (typeof slot !== 'object' || slot === null) continue;
+    const s = slot as { page?: unknown; section?: unknown; slot?: unknown; assigned?: unknown };
+    const assigned = typeof s.assigned === 'object' && s.assigned !== null
+      ? (s.assigned as { source_identity?: unknown }).source_identity
+      : undefined;
+    if (typeof s.page !== 'string' || typeof s.section !== 'string' || typeof s.slot !== 'string'
+      || typeof assigned !== 'string' || assigned === '') continue;
+    map.set(`${s.page}|${s.section}|${s.slot}`, assigned);
+  }
+  return map;
+}
+
 function applyCompositionExtras(
   section: CompositionSection,
   entry: Record<string, unknown>,
   cid: string,
   slug: string,
-  roles: string[]
+  roles: string[],
+  assignments: Map<string, string>
 ): void {
   const imageCount = Array.isArray(section.images) ? section.images.length : 0;
   let propCount = 0;
@@ -520,7 +545,23 @@ function applyCompositionExtras(
       propCount += 1;
     }
   }
-  if (Array.isArray(section.images)) entry.images = section.images;
+  const declared: Record<string, unknown>[] = Array.isArray(section.images)
+    ? section.images.flatMap((item) => {
+        if (typeof item !== 'object' || item === null) return [];
+        const image = { ...(item as Record<string, unknown>) };
+        delete image.media_path;
+        return [image];
+      })
+    : isRecord(section.image) || section.variant === 'image'
+      ? [{ slot: 'image' }]
+      : [];
+  for (const image of declared) {
+    const slot = typeof image.slot === 'string' && image.slot !== '' ? image.slot : 'image';
+    image.slot = slot;
+    const bound = assignments.get(`${slug}|${cid}|${slot}`);
+    if (bound !== undefined) image.media_path = bound;
+  }
+  if (Array.isArray(section.images) || declared.length > 0) entry.images = declared;
   if (propCount > 0 || imageCount > 0) {
     console.log(
       `COMPOSITION_OVERRIDE: Section ${cid} on ${slug} - ${propCount} prop overrides, ${imageCount} image slots preserved.`
@@ -580,10 +621,14 @@ function resolveSharedSourceSlices(
   return bindings;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 function extractPage(
   page: WriterPage,
   sections: CompositionSection[],
-  metaLookup: Record<string, unknown> | null
+  metaLookup: Record<string, unknown> | null,
+  assignments: Map<string, string>
 ): Record<string, unknown> {
   const parsed = parseSections(page.body, page.slug);
   const heroHeading = page.body.match(/^#\s+(.+)$/m)?.[1].trim() ?? '';
@@ -677,7 +722,7 @@ function extractPage(
         component: section.component,
         blocks: [],
       };
-      applyCompositionExtras(section, entry, cid, page.slug, roles);
+      applyCompositionExtras(section, entry, cid, page.slug, roles, assignments);
       const errors: Array<{ role: string; field: string }> = propsOnlyFieldErrors(section, entry);
       if (errors.length > 0) halt('SECTION_FIELD_EMPTY', `${page.slug}/${cid}:${errors.map(({ role, field }) => `${role}:${field}`).join(', ')}`);
       entries[cid] = entry;
@@ -711,7 +756,7 @@ function extractPage(
       mergeProjectedGroup(entry, group, cid, page.slug);
     }
 
-    applyCompositionExtras(section, entry, cid, page.slug, roles);
+    applyCompositionExtras(section, entry, cid, page.slug, roles, assignments);
     checkRequiredFields(roles, section.binding?.shown ?? [], entry, cid, page.slug);
     entries[cid] = entry;
     structuredCount++;
@@ -811,9 +856,10 @@ function main(): void {
   }
   pages.sort((a, b) => a.slug.localeCompare(b.slug));
 
+  const assignments = loadAssignments(args.composition);
   const outDir = join(args.out, 'src', 'data', args.family);
   for (const page of pages) {
-    const data = extractPage(page, sections, metaLookup);
+    const data = extractPage(page, sections, metaLookup, assignments);
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, `${page.slug}.json`), `${JSON.stringify(data, null, 2)}\n`);
     console.log(`EXTRACTED ${args.family}/${page.slug}`);

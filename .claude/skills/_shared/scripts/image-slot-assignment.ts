@@ -290,6 +290,10 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
   // 'image', media_path}] written back to the composition file. A suggestion-
   // only image produces no images[] entry and stays as authored.
   for (const doc of docs) {
+    // Custom singular image with media_path normalizes into images[] on disk.
+    // Template sections are shared across entities, so a media_path there is
+    // inert placeholder data and is left untouched rather than normalized in.
+    if (doc.templateType !== null) continue;
     let changed = false;
     for (const section of doc.sections) {
       const image = isRecord(section.image) ? section.image : null;
@@ -319,7 +323,7 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
           const dedupeKey = page + '|' + sectionId + '|' + decl.slot;
           if (seen.has(dedupeKey)) continue;
           seen.add(dedupeKey);
-          if (decl.fill !== null) {
+          if (decl.fill !== null && doc.templateType === null) {
             // Reviewed assignment: media_path verbatim, real bytes hashed.
             const bytes = resolveMediaBytes(decl.fill, compositionsDir);
             const rel = decl.fill.startsWith('/') ? decl.fill.slice(1) : decl.fill;
@@ -388,10 +392,23 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
               fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
             }
           }
-          // A manifest entry proposes an assignment; it never satisfies the
-          // composition fill. Only a media_path on the slot itself does.
+          if (doc.templateType !== null) {
+            // Template slots are per-entity: the assignment manifest is the
+            // binding. A media_path authored on the shared template section
+            // is a placeholder, never a fill (C3: no sample fan-out).
+            if (manifestEntry === undefined) {
+              const code: SlotGapCode =
+                poolEligible === 0 ? 'empty_pool'
+                : decl.hasSuggestion ? 'suggestion_only'
+                : 'missing';
+              gaps.push({ page, section: sectionId, slot: decl.slot, code });
+            }
+            continue;
+          }
+          // Custom slots: a manifest entry proposes an assignment; it never
+          // satisfies the composition fill. Only media_path on the slot does.
           if (decl.fill !== null && manifestEntry !== undefined) continue;
-          if (decl.fill !== null && doc.templateType === null) continue;
+          if (decl.fill !== null) continue;
           const code: SlotGapCode =
             poolEligible === 0 ? 'empty_pool'
             : decl.hasSuggestion ? 'suggestion_only'

@@ -273,13 +273,13 @@ describe('media intake spine', () => {
     expect(assigned, 'manifest covers the repaired slot ' + item).toBeDefined();
 
     const repaired = JSON.parse(fs.readFileSync(path.join(rec, 'output', 'templates', 'service.json'), 'utf8')) as {
-      contentArea: { sections: { consumer?: string; images?: { slot: string; media_path: string }[] }[] };
+      contentArea: { sections: { consumer?: string; images?: { slot: string; media_path?: string }[] }[] };
     };
     const section = repaired.contentArea.sections.find((s) => s.consumer === m![2]);
     expect(section, 'repaired composition keeps section ' + m![2]).toBeDefined();
-    expect(section!.images).toEqual([
-      { slot: m![3], media_path: assigned!.assigned.source_identity },
-    ]);
+    // C3: a template repair never writes one entity's media_path into the
+    // shared section — the manifest entry binds each member (missing-slots.md).
+    expect((section!.images ?? []).every((im) => im.media_path === undefined)).toBe(true);
 
     // Provenance: the recorded session is a real claude -p launch with the
     // capture contract (skipPermissions false, Skill-only parent).
@@ -375,67 +375,237 @@ describe('media intake spine', () => {
   });
 });
 
+const ISA_EXTRACT = path.join(REPO_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
+
+// Runs the real template extraction: members carry per-entity images[]
+// resolved from the assignment manifest; the shared template composition
+// never contributes a media_path.
+const runExtract = (args: {
+  family: string; composition: string; membersFile: string;
+  writerManifest: string; writer: string; out: string;
+}): { code: number; output: string } => {
+  const proc = Bun.spawnSync(
+    ['bun', ISA_EXTRACT, '--family', args.family, '--composition', args.composition,
+      '--members', args.membersFile, '--writer-manifest', args.writerManifest,
+      '--writer', args.writer, '--out', args.out],
+    { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+  );
+  return { code: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
+};
+
+// Emulates the image-prop-wiring translation (media_path -> public src) so the
+// extracted member data reaches the wired shape the pre-assembly check audits.
+const wireExtractedImages = (project: string, family: string, page: string,
+  sectionId: string, mediaPath: string): { image: { slot: string; src: string; alt: string; source: string }; asset: string } => {
+  const asset = path.join(project, 'public', 'images', page + '.jpg');
+  fs.mkdirSync(path.dirname(asset), { recursive: true });
+  fs.copyFileSync(mediaPath, asset);
+  const dataPath = path.join(project, 'src', 'data', family, page + '.json');
+  const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images?: { slot: string; media_path?: string }[]; component?: string }>;
+  const images = data[sectionId]!.images!.map((im) => ({
+    slot: im.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition',
+  }));
+  data[sectionId]!.images = images;
+  data[sectionId]!.image = images[0];
+  fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
+  return { image: images[0]!, asset };
+};
+
 test('recorded template repair passes pre-assembly only with its assigned slot and bytes', async () => {
   const rec = path.join(ISA_DIR, 'recordings', 'repair');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-repair-recheck-'));
   try {
     const compositions = path.join(tmp, 'compositions');
     const project = path.join(tmp, 'project');
+    const writerDir = path.join(tmp, 'writer');
     fs.mkdirSync(path.join(compositions, 'templates'), { recursive: true });
     fs.copyFileSync(path.join(rec, 'output', 'templates', 'service.json'), path.join(compositions, 'templates', 'service.json'));
     const repaired = JSON.parse(fs.readFileSync(path.join(compositions, 'templates', 'service.json'), 'utf8')) as {
       pages: string[];
-      contentArea: { sections: { consumer: string; component: string; images: { slot: string; media_path: string }[] }[] };
+      contentArea: { sections: { consumer: string; component: string; images?: { slot: string; media_path?: string }[] }[] };
     };
+    // C3: the repaired shared template section never carries one entity's
+    // media_path; member bindings live only in the assignment manifest.
+    const section = repaired.contentArea.sections[0]!;
+    expect((section.images ?? []).every((im) => im.media_path === undefined)).toBe(true);
     const manifest = JSON.parse(fs.readFileSync(path.join(rec, 'inputs', 'assignment-manifest.json'), 'utf8')) as {
-      revision: string;
-      pool_revision: string;
       slots: { page: string; section: string; slot: string; assigned: { source_identity: string } }[];
     };
     fs.writeFileSync(path.join(compositions, 'assignment-manifest.json'), JSON.stringify({
-      ...manifest, slots: manifest.slots.filter((slot) => repaired.pages.includes(slot.page)),
+      slots: manifest.slots.filter((slot) => repaired.pages.includes(slot.page)),
     }));
-    fs.mkdirSync(project, { recursive: true });
-    fs.copyFileSync(path.join(rec, 'inputs', 'component-map.json'), path.join(project, '_component-map.json'));
     const page = repaired.pages[0]!;
-    const section = repaired.contentArea.sections[0]!;
     const assigned = manifest.slots.find((slot) => slot.page === page && slot.section === section.consumer)!;
-    expect(section.images[0]!.media_path).toBe(assigned.assigned.source_identity);
+    // Real extraction resolves the member's images[] from the manifest.
+    fs.mkdirSync(path.join(writerDir, 'pages'), { recursive: true });
+    fs.writeFileSync(path.join(writerDir, 'pages', page + '.md'),
+      '# ' + page + '\n\n<!-- section: ' + section.consumer + ' -->\nService copy.\n');
+    const writerManifest = path.join(writerDir, 'manifest.yaml');
+    fs.writeFileSync(writerManifest, 'units:\n  - unit_id: ' + page + '\n    unit_type: service-page\n    path: pages/' + page + '.md\n    route: /' + page + '/\n    status: complete\n');
+    const membersFile = path.join(writerDir, 'members.json');
+    fs.writeFileSync(membersFile, JSON.stringify([page]));
+    const extracted = runExtract({
+      family: 'services', composition: path.join(compositions, 'templates', 'service.json'),
+      membersFile, writerManifest, writer: writerDir, out: project,
+    });
+    expect(extracted.code, extracted.output).toBe(0);
+    const memberData = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', page + '.json'), 'utf8')) as Record<string, { images?: { slot: string; media_path?: string }[] }>;
+    expect(memberData[section.consumer]!.images).toEqual([{ slot: assigned.slot, media_path: assigned.assigned.source_identity }]);
     const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#112233' } }).jpeg().toBuffer();
     const source = path.join(tmp, assigned.assigned.source_identity);
-    const asset = path.join(project, 'public', 'images', page + '.jpg');
     fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.mkdirSync(path.dirname(asset), { recursive: true });
     fs.writeFileSync(source, bytes);
-    fs.copyFileSync(source, asset);
-    const image = { slot: assigned.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition' };
+    const { asset } = wireExtractedImages(project, 'services', page, section.consumer, source);
+    fs.mkdirSync(project, { recursive: true });
+    fs.copyFileSync(path.join(rec, 'inputs', 'component-map.json'), path.join(project, '_component-map.json'));
     const dataPath = path.join(project, 'src', 'data', 'services', page + '.json');
-    fs.mkdirSync(path.dirname(dataPath), { recursive: true });
-    const writeData = (images: typeof image[]): void => {
-      fs.writeFileSync(dataPath, JSON.stringify({
-        [section.consumer]: {
-          sectionId: section.consumer, parseStatus: 'structured', component: section.component, heading: 'Plumbing',
-          blocks: [], images, ...(images.length === 1 ? { image: images[0] } : {}),
-        },
-      }));
+    const writeData = (images: { slot: string; src: string; alt: string; source: string }[]): void => {
+      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images?: unknown[]; image?: unknown }>;
+      data[section.consumer]!.images = images;
+      data[section.consumer]!.image = images.length === 1 ? images[0] : undefined;
+      if (images.length !== 1) delete data[section.consumer]!.image;
+      fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
     };
+    const wired = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images: { slot: string; src: string; alt: string; source: string }[] }>;
     const verify = (): { exitCode: number; output: string } => {
       const proc = Bun.spawnSync(['node', path.join(REPO_ROOT, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'),
         '--project-path', project, '--composition-maps-path', compositions], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
       return { exitCode: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
     };
-    writeData([image]);
     const complete = verify();
     expect(complete.exitCode, complete.output).toBe(0);
     writeData([]);
     const missingSlot = verify();
     expect(missingSlot.exitCode).toBe(1);
     expect(missingSlot.output).toContain('IMAGE_SLOT_UNASSIGNED');
-    writeData([image]);
+    writeData(wired[section.consumer]!.images);
     fs.unlinkSync(asset);
     const missingBytes = verify();
     expect(missingBytes.exitCode).toBe(1);
     expect(missingBytes.output).toContain('IMAGE_PROP_ASSET_MISSING');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// C3 + C7: two template members carry distinct manifest picks end to end —
+// assign, documented repair output, real extraction, wired recheck, then a
+// second audit where the shared sample can never become two reviewed entries.
+test('two-member template family binds distinct picks through assignment, repair, extraction and re-audit', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-two-member-'));
+  try {
+    const compositions = path.join(tmp, 'compositions');
+    const writerDir = path.join(tmp, 'content');
+    fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), compositions, { recursive: true });
+    fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), writerDir, { recursive: true });
+    // Grow the family to two members and the pool to cover every pick.
+    const service = path.join(compositions, 'templates', 'service.json');
+    const template = JSON.parse(fs.readFileSync(service, 'utf8')) as { pages: string[] };
+    template.pages = ['heating', 'plumbing'];
+    fs.writeFileSync(service, JSON.stringify(template, null, 2));
+    for (const member of ['plumbing', 'heating']) {
+      fs.writeFileSync(path.join(writerDir, 'pages', member + '.md'),
+        '# ' + member + '\n\n<!-- section: hero -->\nService copy for ' + member + '.\n');
+    }
+    const manifestYaml = [
+      'units:',
+      ...['about', 'home'].flatMap((id) => [
+        `  - unit_id: ${id}`, '    unit_type: core-page', `    path: pages/${id}.md`, `    route: /${id}/`, '    status: complete', '    page_type: custom',
+      ]),
+      ...['plumbing', 'heating'].flatMap((id) => [
+        `  - unit_id: ${id}`, '    unit_type: service-page', `    path: pages/${id}.md`, `    route: /${id}/`, '    status: complete', '    page_type: service',
+      ]),
+    ].join('\n') + '\n';
+    fs.writeFileSync(path.join(writerDir, 'manifest.yaml'), manifestYaml);
+    const poolMap = path.join(tmp, 'photo-map.json');
+    fs.writeFileSync(poolMap, JSON.stringify({
+      revision: 'isa-pool-r2',
+      recipe_version: '1',
+      entries: ['a', 'b', 'c', 'd'].map((n) => ({
+        source_path: `.spec/shared/business/media/photos/${n}.jpg`,
+        source_hash: `sh-${n}`,
+        output_path: `.spec/shared/business/media/web/photos/${n}.webp`,
+        output_hash: `oh-${n}`,
+        width: 10, height: 10, bytes: 10, kind: 'photo',
+      })),
+      excluded: [],
+    }));
+    const secondary = path.join(ISA_DIR, 'pack', 'secondary.txt');
+    const assign = Bun.spawnSync(
+      ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
+        '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
+        '--secondary', secondary, '--pool-map', poolMap],
+      { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+    );
+    expect(assign.exitCode, 'assign failed: ' + assign.stderr.toString()).toBe(0);
+    const manifest = JSON.parse(fs.readFileSync(path.join(compositions, 'assignment-manifest.json'), 'utf8')) as {
+      slots: { page: string; section: string; slot: string; assigned: { source_identity: string; pool_revision: string } }[];
+    };
+    const entitySlots = manifest.slots.filter((s) => s.page === 'plumbing' || s.page === 'heating');
+    expect(entitySlots).toHaveLength(2);
+    const identities = new Set(entitySlots.map((s) => s.assigned.source_identity));
+    expect(identities.size).toBe(2);
+    expect(entitySlots.every((s) => s.assigned.pool_revision === 'isa-pool-r2')).toBe(true);
+    // Documented repair contract: the shared template section gains no
+    // media_path (missing-slots.md TEMPLATE rule); the manifest is the fill.
+    const repaired = JSON.parse(fs.readFileSync(service, 'utf8')) as {
+      contentArea: { sections: { images?: { media_path?: string }[] }[] };
+    };
+    expect(repaired.contentArea.sections.every((s) => (s.images ?? []).every((im) => im.media_path === undefined))).toBe(true);
+    // Real extraction carries each member's own assignment.
+    const project = path.join(tmp, 'project');
+    const membersFile = path.join(writerDir, 'members.json');
+    fs.writeFileSync(membersFile, JSON.stringify(['heating', 'plumbing']));
+    const extracted = runExtract({
+      family: 'services', composition: service, membersFile,
+      writerManifest: path.join(writerDir, 'manifest.yaml'), writer: writerDir, out: project,
+    });
+    expect(extracted.code, extracted.output).toBe(0);
+    for (const member of ['plumbing', 'heating']) {
+      const slot = entitySlots.find((s) => s.page === member)!;
+      const data = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), 'utf8')) as Record<string, { images?: { slot: string; media_path?: string }[] }>;
+      expect(data[slot.section]!.images).toEqual([{ slot: slot.slot, media_path: slot.assigned.source_identity }]);
+    }
+    // Wired shape reaches the pre-assembly check clean and distinct.
+    for (const member of ['plumbing', 'heating']) {
+      const slot = entitySlots.find((s) => s.page === member)!;
+      const asset = path.join(project, 'public', 'images', member + '.jpg');
+      fs.mkdirSync(path.dirname(asset), { recursive: true });
+      fs.writeFileSync(asset, 'bytes-' + member);
+      const dataPath = path.join(project, 'src', 'data', 'services', member + '.json');
+      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images: { slot: string; media_path?: string }[] }>;
+      data[slot.section]!.images = [{ slot: slot.slot, src: '/images/' + member + '.jpg', alt: member, source: 'composition' }];
+      data[slot.section]!.image = data[slot.section]!.images[0];
+      fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
+    }
+    const recheck = Bun.spawnSync(
+      ['bun', ISA_SCRIPT, 'check', '--compositions', compositions, '--data', path.join(project, 'src', 'data'), '--pool-map', poolMap],
+      { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+    );
+    const recheckGaps = JSON.parse(recheck.stdout.toString()) as { page: string; code: string }[];
+    expect(recheckGaps.filter((g) => g.page === 'plumbing' || g.page === 'heating')).toEqual([]);
+    // Re-entered audit: assign again on the same tree; the members still hold
+    // distinct picks, and no shared sample converts into reviewed entries.
+    const secondAssign = Bun.spawnSync(
+      ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
+        '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
+        '--secondary', secondary, '--pool-map', poolMap],
+      { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+    );
+    expect(secondAssign.exitCode, 're-assign failed: ' + secondAssign.stderr.toString()).toBe(0);
+    const audit = Bun.spawnSync(
+      ['bun', ISA_SCRIPT, 'check', '--compositions', compositions, '--data', path.join(project, 'src', 'data'), '--pool-map', poolMap],
+      { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+    );
+    const auditGaps = JSON.parse(audit.stdout.toString()) as { page: string; section: string; code: string }[];
+    const entityGaps = auditGaps.filter((g) => g.page === 'plumbing' || g.page === 'heating');
+    expect(entityGaps).toEqual([]);
+    const reManifest = JSON.parse(fs.readFileSync(path.join(compositions, 'assignment-manifest.json'), 'utf8')) as {
+      slots: { page: string; assigned: { source_identity: string; pool_revision: string } }[];
+    };
+    const reEntity = reManifest.slots.filter((s) => s.page === 'plumbing' || s.page === 'heating');
+    expect(new Set(reEntity.map((s) => s.assigned.source_identity)).size).toBe(2);
+    expect(reEntity.every((s) => s.assigned.pool_revision === 'isa-pool-r2')).toBe(true);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

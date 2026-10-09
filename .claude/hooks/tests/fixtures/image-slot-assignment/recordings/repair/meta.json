@@ -2,9 +2,9 @@
   "stage": "repair",
   "skill": "design-compose-batch",
   "capture_command": "bun .claude/hooks/tests/fixtures/image-slot-assignment/scripts/capture.ts repair",
-  "captured_at": "2026-10-09T10:48:40.646Z",
+  "captured_at": "2026-10-09T11:16:00.480Z",
   "claude_version": "2.1.294 (Claude Code)",
-  "revision_hint": "ff1f023403208678e77162055a6178691b195f6e",
+  "revision_hint": "854e7a009f9b3e20bb441785256db89248cf0caf",
   "launch": {
     "model": "claude-sonnet-5-5",
     "effort": "medium",
