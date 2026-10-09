@@ -115,6 +115,21 @@ async function main() {
   }
   const traces = findTraces(path.join(here, 'test-results'));
   console.log('action-activation: trace artifacts: ' + (traces.length > 0 ? traces.join(', ') : 'none'));
+  const reportDir = path.join(here, 'test-results');
+  fs.mkdirSync(reportDir, { recursive: true });
+  const reportPath = path.join(reportDir, 'action-activation-report.json');
+  fs.writeFileSync(reportPath, JSON.stringify({
+    leaf: 'action-function-checks',
+    status: code === 0 ? 'pass' : 'fail',
+    delivery: 'delivery-unverified',
+    delivery_note: 'fixture forms.yaml declares the provider action; no provider call was made and every request to forms.example.test was intercepted in-browser — delivery stays unproven by design (Gate 13 semantics)',
+    provider_host: 'forms.example.test',
+    base_url: baseUrl,
+    traces,
+    report: reportPath,
+    captured_at: new Date().toISOString(),
+  }, null, 2) + '\n');
+  console.log('action-activation: report ' + reportPath);
   if (code !== 0) process.exit(1);
   if (traces.length === 0) { console.error('action-activation: no trace.zip produced'); process.exit(1); }
 }

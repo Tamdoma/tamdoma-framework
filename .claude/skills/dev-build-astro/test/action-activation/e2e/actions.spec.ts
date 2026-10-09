@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SITE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "site");
 
 // bun test also matches *.spec.ts; the Playwright API cannot register
 // under Bun, so the suite below is skipped there.
@@ -39,20 +44,36 @@ test("link activation navigates to /contact/", async ({ page }) => {
 test("fragment activation scrolls to the details anchor", async ({ page }) => {
   const hits = await countExternalRequests(page);
   await page.goto("/", { waitUntil: "load" });
+  const before = await page.evaluate(() => window.scrollY);
   await page.getByTestId("cta-details").click();
   await page.waitForURL("**/#details");
   const hash = await page.evaluate(() => window.location.hash);
+  const after = await page.evaluate(() => window.scrollY);
   expect(hash).toBe("#details");
+  expect(after).toBeGreaterThan(before);
+  await expect(page.locator("#details")).toBeInViewport();
   expect(hits).toEqual([]);
 });
 
-test("form activation blocks invalid submit and focuses the first invalid field", async ({ page }) => {
+test("form structure and focus order follow the document", async ({ page }) => {
   const hits = await countExternalRequests(page);
   await page.goto("/", { waitUntil: "load" });
   const form = page.getByTestId("lead-form");
-  await expect(form).toHaveAttribute("action", `https://${PROVIDER_HOST}/abc123`);
+  await expect(form).toHaveAttribute("method", "post");
+  await expect(page.getByTestId("field-name")).toHaveAttribute("required", "");
+  await expect(page.getByTestId("field-email")).toHaveAttribute("required", "");
+  await expect(page.getByTestId("field-email")).toHaveAttribute("type", "email");
+  // Empty submit focuses the first required field (document order).
   await page.getByTestId("form-submit").click();
   await expect(page.getByTestId("field-name")).toBeFocused();
+  // Fill the first field only: focus order advances to the next invalid field.
+  await page.getByTestId("field-name").fill("Fixture User");
+  await page.getByTestId("form-submit").click();
+  await expect(page.getByTestId("field-email")).toBeFocused();
+  // An invalid email is still blocked: focus stays on the email field.
+  await page.getByTestId("field-email").fill("not-an-email");
+  await page.getByTestId("form-submit").click();
+  await expect(page.getByTestId("field-email")).toBeFocused();
   await expect(page).toHaveURL(/\/$/, { timeout: 3000 });
   expect(hits).toEqual([]);
 });
@@ -65,6 +86,17 @@ test("form submit with valid fields is intercepted and never reaches the provide
   await page.getByTestId("form-submit").click();
   await page.waitForTimeout(300);
   expect(hits.some((url) => url.includes(PROVIDER_HOST))).toBe(true);
+});
+
+test("rendered form action matches the fixture forms.yaml declaration", async ({ page }) => {
+  const hits = await countExternalRequests(page);
+  const formsYaml = fs.readFileSync(path.join(SITE_DIR, "forms.yaml"), "utf8");
+  const declared = /action:\s*"([^"]+)"/.exec(formsYaml);
+  expect(declared).not.toBeNull();
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.getByTestId("lead-form")).toHaveAttribute("action", declared![1]);
+  expect(new URL(declared![1]).host).toBe(PROVIDER_HOST);
+  expect(hits).toEqual([]);
 });
 
 test("tel and mailto actions carry the business contact values", async ({ page }) => {
