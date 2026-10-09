@@ -94,6 +94,7 @@
 | write-draft-landing-copy | no_libraries | 0 | 0 | - |
 | write-draft-pitch-copy | no_libraries | 0 | 0 | - |
 | write-network-link-plan | no_libraries | 0 | 0 | - |
+| write-research-voc | conditional | 1 | 0 | always: ../_shared/libraries/r0-intel-method/voc-mining.md |
 | write-satellite-batch | no_libraries | 0 | 0 | - |
 | write-satellite-content | no_libraries | 0 | 0 | - |
 | write-satellite-publish-cadence | no_libraries | 0 | 0 | - |
