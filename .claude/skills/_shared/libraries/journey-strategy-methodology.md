@@ -13,7 +13,7 @@ Read the pack in the order the methodology runs, lens first:
 3. **The sequence** — `journey-strategy-canon.md` (the fixed R0→R7 journey order, thresholds, checkpoints, and operating laws).
 4. **R0 — intel** — `r0-intel-method/INDEX.md` and its seven component docs (brief intake → harvest → VOC/distillation → recon → sources → keyword opportunity → fork-seeds).
 5. **R1–R7 — execution** — `r1-r7-execution-method.md` (the per-stage method, artifact schemas, scope variants, and the four report fan-in laws).
-6. **The report** — `report-build-method.md` (input→section synthesis method) and `report-structure.md` (the 17-section conversion-first spine and craft), supported by the universal craft layer: `conversion-copy.md`, `seo-conversion-manual.md`, `usability-readability.md`.
+6. **The report** — `report-build-method.md` (input→section synthesis method) and `report-structure.md` (the 17-section conversion-first spine and craft), supported by the universal craft layer: `conversion-copy.md`, `usability-readability.md`.
 
 ## Per-doc roles
 
@@ -24,12 +24,11 @@ Read the pack in the order the methodology runs, lens first:
 | `ocean/ocean.md` | reference | The OCEAN measurement primitive: lexicon, scoring rubric, output shape, the Neuroticism affect-only rule. The substrate invokes it; it is the owner. |
 | `journey-strategy-canon.md` | canon | The fixed R0→R7 sequence, per-stage customer thresholds, scope lenses, checkpoint model, dependency order, and operating laws. |
 | `r0-intel-method/` (INDEX + 7 components) | methodology | The R0 intelligence method: brief → harvest → VOC/distillation → recon → sources → keyword opportunity → fork-seeds. Applies the brain-layer and OCEAN models; does not define them. |
-| `r1-r7-execution-method.md` | methodology | The R1 Reach → R7 Reality per-stage method, named artifact schemas, scope variants, the web-copy obligation, and the four report fan-in laws. Kept as a single file (verified to read cleanly). |
+| `r1-r7-execution-method.md` | methodology | The R1 Reach → R7 Reality per-stage method, named artifact schemas, scope variants, and the four report fan-in laws. Kept as a single file (verified to read cleanly). |
 | `report-build-method.md` | methodology | The report synthesis method: input→section map, services-catalog doctrine, report-language rule. |
 | `report-structure.md` | reference | The 17-section conversion-first report spine: section order, the two-layer headline rule, the report-render prescription projection, trust placement, the `.foryou` footer, form & craft. |
 | `conversion-copy.md` | reference | Conversion-copywriting discipline for the report: Rule of One, VOC mirrors, awareness→depth calibration, the Seven Sweeps edit. |
-| `seo-conversion-manual.md` | reference | Semantic-SEO + conversion mechanics for rank-targeted copy: the 12 principles, the master formula, the 7-point paragraph check. |
-| `usability-readability.md` | reference | The universal readability/usability layer for all output text: readability limits, scannability, usability heuristics. |
+| `usability-readability.md` | reference | Analysis lenses for scannability and usability heuristics. |
 
 ## Ownership seams
 

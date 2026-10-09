@@ -66,7 +66,8 @@ Writes the about page with company story, team background, and trust-building co
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
@@ -76,7 +77,7 @@ Writes the about page with company story, team background, and trust-building co
 | Business info files | It should be in `inputs.business.*` |
 | Team overview | It should be in `inputs.team.*` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 
 ### Failure Mode
 
@@ -97,7 +98,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.company_history`: Founding story, years in business (optional)
 - `inputs.team_info`: Owner/team background (optional)
 - `inputs.certifications`: Licenses, certifications (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 ## Process
 
@@ -107,15 +108,13 @@ Verify `unit_type` is `core-about`. Check all required `inputs.*` fields present
 **If missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only for manifest; batch workers fail the unit in the batch log).
 Update manifest to `in_progress` (direct dispatch only; batch workers skip manifest updates).
 
-### Step 1.5: Apply Brand Voice (If Present)
+### Step 1.5: Apply Voice Sources
 
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-If `inputs.voice` is null, use professional neutral tone.
+Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 
 ### Step 2: Write Hero Section
-
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
 
 ```markdown
 <!-- section: hero -->
@@ -139,32 +138,13 @@ Team background with credentials and local ties. Use only names, credentials, an
 
 Certifications, licenses, awards with specific details.
 
-### Step 5a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 5b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 6: Generate SEO Evidence
-
-All 12 principles with quoted evidence.
 
 ### Step 7: Write and Update Manifest (manifest update is direct dispatch only)
 

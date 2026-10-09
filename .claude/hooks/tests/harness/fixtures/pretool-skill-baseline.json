@@ -150,7 +150,8 @@
                 {
                   "unit_id": "u1",
                   "unit_type": "service-page",
-                  "spec_path": "/.spec/orchestrator/handoffs/allowed_slot_dispatch_writes_record-spec.md"
+                  "spec_path": "/.spec/orchestrator/handoffs/allowed_slot_dispatch_writes_record-spec.md",
+                  "source_paths": []
                 }
               ]
             },

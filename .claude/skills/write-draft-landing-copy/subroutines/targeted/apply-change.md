@@ -9,6 +9,10 @@ inputs:
     - key: landing_copy_path
       type: path
       description: "Existing landing-page copy artifact to modify"
+  optional:
+    - key: applied_annotations_path
+      type: path
+      description: "Mockup refine _applied-annotations.json whose latest round block's applied_content entries this run writes into landing_copy_path"
 outputs:
   - key: affected_files
     type: array
@@ -22,6 +26,13 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 ## Domain Notes
 
 - Follow the Writer brief in SKILL.md.
-- Read `_principles/principles-write.md` before editing.
 - Preserve the one offer, audience, CTA goal and wireframe section contract.
 - Do not introduce a competing offer, audience, or primary action.
+
+## Refine sync
+
+When `applied_annotations_path` is present, the change is every `applied_content` entry of its latest round block, written into the `landing_copy_path` page. The handoff objective only names the round.
+
+1. For each entry, find its `edit_evidence.absent` literal on the page. Inside that literal, replace `replaced_text` with `applied_text`, byte for byte. Text around `replaced_text` stays as it is. Never rephrase `applied_text`.
+2. When an entry's `absent` literal is not on the page, change nothing for that entry and list it in the log's `## Handoff Notes`.
+3. Change nothing else.

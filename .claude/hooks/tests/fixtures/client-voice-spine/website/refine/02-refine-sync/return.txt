@@ -1,0 +1,9 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-refine-sync.md
+
+Both round 1 entries are now in `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md`.
+
+- **hb-a1 (hero):** The hero paragraph now reads the applied text. It sits in an own-line approved marker (client, hb-a1, 2026-10-09).
+- **hb-a2 (what-makes-us-different):** `Self-pay is $145 per visit` became `Self-pay is $145 per visit, including your first evaluation`. It sits in an inline approved marker (client, hb-a2, 2026-10-09). The sentence after it is unchanged.
+
+Both `absent` literals were on the page, so nothing was skipped. I made no other changes.

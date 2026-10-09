@@ -287,6 +287,7 @@ export interface DeclaredOutputWindow {
   exact_paths: string[];
   directory_roots: string[];
   business_paths?: string[];
+  read_business_paths?: string[];
   opened_at: number;
   expires_at: number;
 }

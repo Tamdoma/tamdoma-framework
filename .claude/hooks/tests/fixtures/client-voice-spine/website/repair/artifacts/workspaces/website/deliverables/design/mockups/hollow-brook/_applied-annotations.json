@@ -1,0 +1,42 @@
+{
+  "$schema": "applied-annotations-v1",
+  "rounds": [
+    {
+      "round": 1,
+      "base_file": "variant-01-plain.html",
+      "snapshot_pulled_at": "2026-10-09T00:00:00.000Z",
+      "page_scope": "homepage",
+      "entries": [
+        {
+          "id": "hb-a1",
+          "fingerprint": "bb8c00ec6e74106ba1423370f835be5815bc80f3de8f56c67cd24ce7b4c83b0c",
+          "disposition": "applied_content",
+          "approved": true,
+          "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
+          "replaced_text": "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge.",
+          "section_ids": ["hero"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
+            "absent": ["One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge."]
+          }
+        },
+        {
+          "id": "hb-a2",
+          "fingerprint": "9e40a1e1008e43efa6f6cceef87ae435fe38ab86676a6a88faa925db06ef87ba",
+          "disposition": "applied_content",
+          "approved": true,
+          "applied_text": "Self-pay is $145 per visit, including your first evaluation",
+          "replaced_text": "Self-pay is $145 per visit",
+          "section_ids": ["what-makes-us-different"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["Self-pay is $145 per visit, including your first evaluation"],
+            "absent": ["Self-pay is $145 per visit. Sam Whitfield"]
+          }
+        }
+      ],
+      "touched_files": ["final.html", "core-pages/homepage.md"]
+    }
+  ]
+}

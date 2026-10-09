@@ -21,9 +21,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { resolveInRepo } from '../infrastructure/paths';
-import { updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
+import { businessReadDecision, updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
 import { emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
+import { resolveBusinessRealPath } from '../validation/business-write-gate';
+import type { BusinessRealPathResult } from '../validation/business-write-gate';
 
 // R4: File size thresholds for artifact reads
 const MAX_ARTIFACT_BYTES: number = Number(process.env.TAMDOMA_MAX_ARTIFACT_READ_BYTES ?? 12000);
@@ -52,20 +54,30 @@ async function main(): Promise<void> {
     try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
   }
 
+  const { toolName, toolInput } = hookData;
+
+  if (toolName !== 'Read') {
+    exitAllow();
+  }
+
+  const readInput = toolInput as ReadToolInput;
+  const filePath: string = readInput.file_path || readInput.path || '';
+
+  if (!filePath) {
+    exitAllow();
+  }
+
+  // D10: a subagent reads only the business files a live source_paths window declares.
+  if (hookData.agentId !== null) {
+    const businessPath: BusinessRealPathResult = resolveBusinessRealPath(filePath);
+    if (businessPath.status !== 'outside-root' && businessReadDecision(businessPath.normalized) === 'undeclared') {
+      // The path rides in the message because kv() truncates meta values at 80 chars.
+      emit('BLOCK', 'business-read-undeclared', 'Subagent business read is outside the declared source_paths path=' + filePath);
+      exitBlock();
+    }
+  }
+
   try {
-    const { toolName, toolInput } = hookData;
-
-    if (toolName !== 'Read') {
-      exitAllow();
-    }
-
-    const readInput = toolInput as ReadToolInput;
-    const filePath: string = readInput.file_path || readInput.path || '';
-
-    if (!filePath) {
-      exitAllow();
-    }
-
     // Increment tool call counter for pending log enforcement
     updateToolCallCount();
 

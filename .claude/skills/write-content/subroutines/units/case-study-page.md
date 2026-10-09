@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single customer case study page based on a pre-generated unit spec. Follows the challenge-solution-result narrative arc with mandatory measurable metrics. Produces one markdown file with all required sections and SEO evidence.
+Writes a single customer case study page based on a pre-generated unit spec. Follows the challenge-solution-result narrative arc with mandatory measurable metrics. Produces one markdown file with all required sections.
 
 ## When to Use
 
@@ -74,7 +74,8 @@ Writes a single customer case study page based on a pre-generated unit spec. Fol
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,7 +85,7 @@ Writes a single customer case study page based on a pre-generated unit spec. Fol
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 | Team overview | It should be in `inputs.team.*` when named people, credentials, or affiliations are used |
 
@@ -122,11 +123,10 @@ If required data is missing from unit spec:
 - `inputs.results`: Measurable outcomes (at least 2 metrics required)
 - `inputs.customer_quote`: Customer testimonial (optional)
 - `inputs.implementation_details`: Timeline, team size, rollout notes (optional)
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Case study page skeleton
 
@@ -171,23 +171,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on social proof optimization
-- Note case study keyword patterns
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization requirements
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use professional neutral tone with storytelling elements.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Hero Section
 
@@ -196,17 +184,12 @@ If `inputs.voice` is null, use professional neutral tone with storytelling eleme
 
 # How [Customer Name] [Achieved Headline Result] with [Brand]
 
-[Impact summary: 1-2 sentences with key metric and industry context]
+[Impact summary with key metric and industry context]
 
 [Quick stats bar: 2-3 headline metrics]
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Context Injection (specific customer scenario)
-- Entity Anchoring (brand + customer in H1)
-- Information Gain (specific metric in hero)
 
 ### Step 5: Write Challenge Section
 
@@ -222,11 +205,6 @@ If `inputs.voice` is null, use professional neutral tone with storytelling eleme
 [Stakes: what was at risk if the problem persisted]
 ```
 
-**Apply:**
-- Trojan Horse (emotion wrapping logical problem statement)
-- SPO Integrity (clear subject-verb-object per problem described)
-- Context Injection (specific scenario, not abstract)
-
 ### Step 6: Write Solution Section
 
 ```markdown
@@ -240,11 +218,6 @@ If `inputs.voice` is null, use professional neutral tone with storytelling eleme
 
 [Key capabilities used: specific features or configurations]
 ```
-
-**Apply:**
-- Russian Doll (challenge → evaluation → selection → implementation chain)
-- Entity Anchoring (brand throughout solution narrative)
-- Information Gain (specific product features named)
 
 ### Step 7: Write Results Section
 
@@ -261,11 +234,6 @@ If `inputs.voice` is null, use professional neutral tone with storytelling eleme
 
 [Additional qualitative outcomes]
 ```
-
-**Apply:**
-- Citation Nugget (factual result statement, 40-60 words)
-- Double Duty (metrics serve SEO featured snippets + reader persuasion)
-- Conversion Patterns (social proof driving action)
 
 **Requirement:** At least 2 measurable metrics with specific numbers.
 
@@ -309,10 +277,6 @@ If `inputs.customer_quote` is not provided, omit this section entirely. Do not f
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- CTA Vectorization (action + solution + social proof callback)
-- Conversion Patterns (reader can achieve similar results)
-
 ### Step 11: Add Internal Links
 
 Insert links from `inputs.internal_links`:
@@ -321,58 +285,20 @@ Insert links from `inputs.internal_links`:
 - Related case studies
 - Minimum 2 internal links
 
-### Step 11a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 11b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 12: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 13: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence, metrics count]
+- Completed: [sections written, metrics count]
 - Decisions: [narrative angle, metric emphasis, quote placement]
 - Open: [missing customer approval, suggested follow-ups]
 ```
@@ -380,13 +306,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] Customer name in first 100 words
-- [ ] Brand re-anchored every 3 sentences
-- [ ] Exactly 1 Citation Nugget
 - [ ] At least 2 measurable metrics with specific numbers
-- [ ] CTAs vectorized with solution + social proof
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] No fabricated quotes (only use provided quote or omit)
 
 ### Step 15: Write Output File
@@ -405,8 +325,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] At least 2 measurable metrics included
@@ -415,8 +333,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Load full library only if quickref insufficient
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- SEO targets: "[customer name] case study", social proof signals
 - Must include at least 2 measurable metrics
 - Never fabricate customer quotes — use provided or omit

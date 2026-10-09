@@ -12,9 +12,6 @@ argument-kind: handoff
 output-type: log
 batch:
   parent: write-content
-  libraries:
-    - ../_shared/libraries/humanizer-contract/INDEX.md
-    - libraries/humanizer-seo-reconciliation.md
   units:
     buying-guide: units/buying-guide
     case-study-page: units/case-study-page
@@ -37,8 +34,8 @@ batch:
     rendered_review: targeted/rendered-review
     violations: targeted/violations
   reads:
-    create: [spec_path]
-    review: [spec_path, path]
+    create: [spec_path, source_paths]
+    review: [spec_path, path, source_paths]
     repair: [spec_path, path]
 ---
 
@@ -70,11 +67,11 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 1.** Read every path named by the `batch.reads` keys for each unit's mode in one message (one Read call per path, all in parallel). Mode per item: `repair` field present -> repair; `review_only: true` -> review; else create. Read string fields and every entry of list fields, skipping `null`. `path` is read only for review and repair units; for create units it is the future output, not an input.
 
-**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
+**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the writer brief. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. When a repair item flags text inside an approved marker or an approved-copy exact-wording line on the page, leave that text byte-identical and add a `## Approved-text conflicts` section to the log naming the unit, the passage, the flagged item and the approval source. No verification re-read.
 
-Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, in order, and they are the only business-folder files you read. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. Leave `local_plans` out: the injected unit and repair sections belong to write-content, not to write-batch subroutines.
 
 Reply with exactly:
 
@@ -83,4 +80,6 @@ DONE | PARTIAL | FAILED
 Log: [outputs.log_path]
 Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
+
+When the log has approved-text conflicts, end the reply with one `APPROVED_TEXT_CONFLICT <unit_id>` line per conflicting unit.
 

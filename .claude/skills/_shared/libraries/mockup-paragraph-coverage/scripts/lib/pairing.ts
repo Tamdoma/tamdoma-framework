@@ -9,10 +9,19 @@ export function detectMockupMode(handoff: DesignMockupHandoff): MockupMode {
   const subroutines = handoff.subroutines ?? [];
   if (subroutines.includes('phases/whole-skill-page-mockups') || subroutines.includes('prep/page-planner')) return 'per-page-mockup';
   if (handoff.inputs.chosen_variant_path !== undefined && handoff.inputs.composition_maps_path !== undefined) return 'per-page-mockup';
+  if (handoff.inputs.chosen_variant_path !== undefined && handoff.inputs.annotations_path !== undefined) return 'mockup-refine';
   return 'variant-fan-out';
 }
 
 export function pairMockups(deliverableDir: string, writers: WriterFile[], mode: MockupMode, pages?: string[], artifacts?: ActiveArtifact[]): CoveragePair[] {
+  if (mode === 'mockup-refine') {
+    const finalFile = join(deliverableDir, 'final.html');
+    if (!existsSync(finalFile)) {
+      throw new CoverageHalt('PAIRING_UNMATCHED_FILE', 'final.html is missing for mockup-refine mode');
+    }
+    return [{ mockup_file: finalFile, writer_files: writers }];
+  }
+
   if (mode === 'variant-fan-out' && artifacts !== undefined) {
     return artifacts.map((artifact) => {
       const file = join(deliverableDir, artifact.path);

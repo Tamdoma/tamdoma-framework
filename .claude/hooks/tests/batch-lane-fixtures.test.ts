@@ -130,16 +130,19 @@ units:
   unit_type: service-page
   path: service-pages/u1.md
   spec_path: ${rootRef('wb/specs/u1.yaml')}
+  source_paths: []
   status: pending
 - unit_id: wb2
   unit_type: legal-page
   path: legal-pages/u2.md
   spec_path: ${rootRef('wb/specs/u2.yaml')}
+  source_paths: []
   status: pending
 - unit_id: wb3
   unit_type: service-page
   path: service-pages/u3.md
   spec_path: ${rootRef('wb/specs/u3.yaml')}
+  source_paths: []
   review_only: true
   status: pending
 `);

@@ -11,6 +11,12 @@
  * assemble-page.ts, finalize-network.ts and verify-network.ts run locally.
  * A missing recording file fails the case; nothing here is skipped.
  *
+ * Stage 3 and stage 4 website lane: replay the committed happy recording under
+ * fixtures/client-voice-spine/website/happy/ (scripts/capture-website.ts):
+ * prep at claude-sonnet-5-5/high, the real batch-lane create, check-batch-reads
+ * and pretool-read run locally on its outputs, then the write-batch slot worker
+ * and the content-writing-verify run.
+ *
  * Stage 4 pitch lane: replays the committed 'claude -p' recordings written by
  * fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts. A missing
  * recording directory or file fails the case; it never skips.
@@ -22,9 +28,25 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { caseDir, childEntries, PROJECT_REL, readText, recordedSession, tierOf } from './fixtures/client-voice-spine/replay';
-import { createTempProjectRoot } from './harness/temp-project-root';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import * as yaml from 'js-yaml';
+import {
+  caseDir,
+  childEntries,
+  PROJECT_REL,
+  readText,
+  recordedSession,
+  RETIRED_NAMES,
+  RETIRED_PATH_TOKENS,
+  RETIRED_WORD_CAP,
+  sessionAt,
+  tierOf,
+  websiteCaseDir,
+  websiteRoot,
+} from './fixtures/client-voice-spine/replay';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import type { ParsedHandoff } from '../types';
+import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-content-quality/scripts/proper-noun-core';
 import { resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SessionRecord, SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
@@ -287,16 +309,307 @@ describe('stage 1: research write gate', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Website lane (website-writing-brief): replays the committed happy recording
+// under fixtures/client-voice-spine/website/happy/, written by
+// scripts/capture-website.ts. Scripts and hooks run for real; model output is
+// replayed. A missing recording file fails the case.
+// ---------------------------------------------------------------------------
+
+const WEB_HAPPY: string = websiteCaseDir('happy');
+const WEB_WS: string = path.join(WEB_HAPPY, 'artifacts', 'workspaces', 'website');
+const WEB_WS_REL = '.spec/workspaces/website';
+const WEB_SPEC_DIR = 'context/writing/hollow-brook/unit-specs';
+const WEB_CONTENT_DIR = 'deliverables/writing/pages/hollow-brook';
+const WEB_HANDOFF_DIR = 'orchestrator/handoffs';
+const WEB_BATCH_HANDOFF = 'website-writing-r1-b1.json';
+const WEB_VOICE = '/.spec/shared/business/brand/voice.md';
+const WEB_UNDECLARED = '.spec/shared/business/business/info.md';
+const WEB_BUSINESS_PREFIX = '/.spec/shared/business/';
+const WEB_BUSINESS_FIXTURE: string = path.join(websiteRoot, 'business');
+const WEB_WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
+const WEB_VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
+const WEB_RETIRED_VOICE_KEYS: readonly string[] = ['core_theme', 'tone', 'sample_phrases', 'vocabulary'];
+const BATCH_LANE: string = path.join(repoRoot, SKILLS, '_shared/scripts/batch-lane.ts');
+const CHECK_BATCH_READS: string = path.join(repoRoot, SKILLS, '_shared/scripts/check-batch-reads.ts');
+
+interface WebUnit { unit_id: string; path: string; spec_path: string; source_paths: string[]; route: string }
+interface WebManifest { units: WebUnit[] }
+interface WebSpec { unit_id: string; inputs: { voice: { [key: string]: Json }; sections: string[] } }
+interface WebWorkItem { unit_id: string; source_paths: string[] }
+interface WebBatchHandoff { work: { items: WebWorkItem[] } }
+
+const webRecorded = (...rel: string[]): string => {
+  const file: string = path.join(WEB_WS, ...rel);
+  expect(fs.existsSync(file), 'missing website recording file: ' + path.relative(repoRoot, file)).toBe(true);
+  return file;
+};
+const loadYamlFile = <T>(file: string): T => yaml.load(fs.readFileSync(file, 'utf8')) as T;
+const webManifest = (): WebManifest => loadYamlFile<WebManifest>(webRecorded(WEB_CONTENT_DIR, 'manifest.yaml'));
+const webSpec = (unit: WebUnit): WebSpec => loadYamlFile<WebSpec>(webRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)));
+const sourcePathsByUnit = (items: readonly WebWorkItem[]): Record<string, string[]> =>
+  Object.fromEntries(items.map((item): [string, string[]] => [item.unit_id, item.source_paths]));
+
 describe('stage 2: research', () => {
   test.todo('stage 2 research: blocked until voc-research-step, local-area-facts merge');
 });
 
 describe('stage 3: prep', () => {
-  test.todo('stage 3 prep: blocked until website-writing-brief, voc-research-step, local-area-facts, selected-page-rewrite merge');
+  test.todo('stage 3 prep: blocked until voc-research-step, local-area-facts, selected-page-rewrite merge');
+
+  describe('website lane (replayed happy prep)', () => {
+    const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
+    const { buildDeclaredOutputAuthority, closeDeclaredOutputWindow, openDeclaredOutputWindow } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+    const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+    const handoffRel = '/' + WEB_WS_REL + '/' + WEB_HANDOFF_DIR + '/' + WEB_BATCH_HANDOFF;
+    let project: TempProjectRoot;
+    let created: RunResult;
+
+    const root = (): string => project.root;
+    const createdHandoff = (): WebBatchHandoff & ParsedHandoff => readJson<WebBatchHandoff & ParsedHandoff>(path.join(root(), handoffRel));
+
+    function copyInto(src: string, rel: string): void {
+      fs.mkdirSync(path.dirname(path.join(root(), rel)), { recursive: true });
+      fs.cpSync(src, path.join(root(), rel), { recursive: true });
+    }
+
+    // A temp git repo carrying the repo's .claude and node_modules, the fixture
+    // business folder and the recorded prep outputs, then the real batch-lane create.
+    beforeAll(() => {
+      project = createTempProjectRoot('client-voice-spine-website-');
+      Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root() });
+      fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(root(), '.claude'));
+      fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root(), 'node_modules'));
+      copyInto(WEB_BUSINESS_FIXTURE, '.spec/shared/business');
+      copyInto(webRecorded(WEB_SPEC_DIR), WEB_WS_REL + '/' + WEB_SPEC_DIR);
+      copyInto(webRecorded(WEB_CONTENT_DIR, 'manifest.yaml'), WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/manifest.yaml');
+      copyInto(path.join(websiteRoot, 'inputs', 'writer-objective.md'), '.temp/website-inputs/writer-objective.md');
+      writeText(path.join(root(), '.spec', 'config.md'), '---\nmode: blueprint\n---\n');
+      writeText(path.join(root(), '.spec', 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
+      resetWorkspaceCache();
+      created = runScript(root(), BATCH_LANE, [
+        'create',
+        '/' + WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/manifest.yaml',
+        '/' + WEB_WS_REL + '/' + WEB_SPEC_DIR + '/_batch-assignments.yaml',
+        '/' + WEB_WS_REL + '/' + WEB_HANDOFF_DIR,
+        'website-writing',
+        '1',
+        '/.temp/website-inputs/writer-objective.md',
+        '/' + WEB_WS_REL + '/logs/writing/write-batch',
+        'content-writing',
+        'write-batch',
+      ]);
+    });
+
+    afterAll(() => {
+      resetWorkspaceCache();
+      project.cleanup();
+    });
+
+    function runRead(filePath: string) {
+      return runCliHook(
+        'pretool/pretool-read.ts',
+        { tool_name: 'Read', tool_input: { file_path: filePath }, cwd: root(), agent_id: 'spine-website-agent' },
+        { cwd: root(), env: { CLAUDE_PROJECT_DIR: root(), TAMDOMA_TEST_SPEC_ROOT: path.join(root(), '.spec') } }
+      );
+    }
+
+    function checkReads(items: readonly WebWorkItem[]): RunResult {
+      const itemsFile: string = path.join(root(), '.temp', 'items-' + tmpRoots.length + '-' + Date.now() + '.json');
+      writeText(itemsFile, JSON.stringify(items));
+      return runScript(root(), CHECK_BATCH_READS, ['write-batch', itemsFile]);
+    }
+
+    test('checkChildTier passes on the prep dispatch at claude-sonnet-5-5/high', () => {
+      const prep = sessionAt(WEB_HAPPY, '01-prep');
+      expect(prep.session.dispatches.length).toBe(1);
+      expect(prep.session.dispatches[0].skill).toBe('write-content');
+      expect(prep.expectedChild).toEqual(WEB_WRITER_PIN);
+      expect(tierOf(prep, prep.expectedChild)).toEqual({ pass: true, failure: null });
+    });
+
+    test('every spec names exactly the voice file and carries no retired voice key or neutral default', () => {
+      const units: WebUnit[] = webManifest().units;
+      expect(units.map((unit) => unit.unit_id).sort()).toEqual(['contact', 'homepage', 'sports-injury', 'summit']);
+      for (const unit of units) {
+        const spec: WebSpec = webSpec(unit);
+        expect(spec.inputs.voice.sources, unit.unit_id).toEqual([WEB_VOICE]);
+        expect(Object.keys(spec.inputs.voice).filter((key) => WEB_RETIRED_VOICE_KEYS.includes(key)), unit.unit_id).toEqual([]);
+        expect(fs.readFileSync(webRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)), 'utf8')).not.toMatch(/professional\s+neutral/i);
+      }
+    });
+
+    test('real batch-lane create on the recorded prep outputs emits the recorded source_paths', () => {
+      expectOk(created, 'batch-lane create');
+      const recordedItems: WebWorkItem[] = readJson<WebBatchHandoff>(webRecorded(WEB_HANDOFF_DIR, WEB_BATCH_HANDOFF)).work.items;
+      const fromCreate: Record<string, string[]> = sourcePathsByUnit(createdHandoff().work.items);
+      expect(Object.keys(fromCreate).length).toBe(4);
+      expect(fromCreate).toEqual(sourcePathsByUnit(recordedItems));
+      expect(fromCreate).toEqual(Object.fromEntries(webManifest().units.map((unit): [string, string[]] => [unit.unit_id, unit.source_paths])));
+    });
+
+    test('check-batch-reads passes on the created items and fails when a source path is missing', () => {
+      const items: WebWorkItem[] = createdHandoff().work.items;
+      expectOk(checkReads(items), 'check-batch-reads');
+      const missing = '/.spec/shared/business/brand/missing-voice.md';
+      const broken: RunResult = checkReads(items.map((item, i) => (i === 0 ? { ...item, source_paths: [missing] } : item)));
+      expect(broken.code).toBe(1);
+      expect(broken.stderr).toContain('path not found: ' + missing);
+    });
+
+    test('pretool-read allows the declared voice file and refuses business/info.md under the batch window', () => {
+      openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, createdHandoff()));
+      try {
+        const allowed = runRead(WEB_VOICE.slice(1));
+        expect(allowed.exitCode, 'voice read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
+        const refused = runRead(WEB_UNDECLARED);
+        expect(refused.exitCode).toBe(2);
+        expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
+      } finally {
+        closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
+      }
+    }, { timeout: 60000 });
+  });
 });
 
 describe('stage 4: write', () => {
-  test.todo('stage 4 write, website lane: blocked until website-writing-brief merge');
+  describe('website lane (replayed happy write-batch slot and content-writing-verify)', () => {
+    interface WebEntry extends TranscriptEntry {
+      attachment?: { type?: string; stderr?: string };
+      message?: { content?: string | ToolUseBlock[] };
+    }
+
+    interface ToolUseBlock { type?: string; name?: string; input?: { file_path?: string; path?: string; pattern?: string; command?: string } }
+
+    // The fields that name what a tool touches, never written content.
+    const toolTarget = (block: ToolUseBlock): string =>
+      [block.input?.file_path, block.input?.path, block.input?.pattern, block.input?.command].filter((v): v is string => typeof v === 'string').join('\n');
+
+    const escapeWebToken = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+    const webForbidden: { label: string; pattern: RegExp }[] = [
+      ...RETIRED_PATH_TOKENS.map((t) => ({ label: t, pattern: new RegExp(escapeWebToken(t), 'i') })),
+      ...RETIRED_NAMES.map((t) => ({ label: t, pattern: new RegExp(`(?<![\\w])${escapeWebToken(t)}(?![\\w])`, 'i') })),
+      { label: 'word cap', pattern: RETIRED_WORD_CAP },
+    ];
+
+    const writeEntries = (): WebEntry[] => childEntries(sessionAt(WEB_HAPPY, '02-write-1')) as WebEntry[];
+    const batchItems = (): WebWorkItem[] => readJson<WebBatchHandoff>(path.join(sessionAt(WEB_HAPPY, '02-write-1').dir, 'handoff.json')).work.items;
+    const pageFile = (unit: WebUnit): string => webRecorded(WEB_CONTENT_DIR, unit.path);
+    const businessRecord = (label: string): string => {
+      const match = new RegExp(`^- ${label}:\\s*(.+)$`, 'm').exec(fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, 'business', 'info.md'), 'utf8'));
+      if (match === null) throw new Error('fixture business/info.md has no ' + label + ' record');
+      return match[1].trim();
+    };
+
+    function sectionBody(page: string, id: string): string {
+      const start: number = page.indexOf(`<!-- section: ${id} -->`);
+      expect(start, 'section marker ' + id).toBeGreaterThanOrEqual(0);
+      const rest: string = page.slice(start).split('\n').slice(1).join('\n');
+      const next: number = rest.search(/^<!-- (section: |METADATA)/m);
+      return next === -1 ? rest : rest.slice(0, next);
+    }
+
+    test('checkChildTier passes on the slot worker at claude-sonnet-5-5/high and on verify at claude-opus-5-5/medium', () => {
+      const write = sessionAt(WEB_HAPPY, '02-write-1');
+      const verify = sessionAt(WEB_HAPPY, '03-verify');
+      expect(write.session.dispatches.length).toBe(1);
+      expect(write.session.dispatches[0].skill).toBe(EXPECTED_SLOT);
+      expect(write.expectedChild).toEqual(WEB_WRITER_PIN);
+      expect(verify.session.dispatches.length).toBe(1);
+      expect(verify.session.dispatches[0].skill).toBe('test-verify');
+      expect(verify.expectedChild).toEqual(WEB_VERIFY_PIN);
+      for (const rec of [write, verify]) expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+    });
+
+    test('the worker context and assistant text carry no retired name, path or word cap', () => {
+      // Writer context is what the skill and its hooks put in front of the worker
+      // (user entries: the slot prompt, injected context, tool results; hook
+      // attachments) plus what it wrote (assistant entries). Other attachment kinds
+      // are harness context (CLAUDE.md files, skill and tool listings, tool schemas).
+      // validate-paragraph-rhythm messages are excluded by entry kind: that hook and
+      // its wording belong to copy-gates-cleanup, not to this lane.
+      const isRhythmHook = (entry: WebEntry): boolean =>
+        entry.type === 'attachment' && (entry.attachment?.type ?? '').startsWith('hook_') && (entry.attachment?.stderr ?? '').includes('[paragraph-rhythm]');
+      const inScope = (entry: WebEntry): boolean =>
+        entry.type === 'user' || entry.type === 'assistant' || (entry.type === 'attachment' && (entry.attachment?.type ?? '').startsWith('hook_'));
+      const text: string = writeEntries().filter((entry) => inScope(entry) && !isRhythmHook(entry)).map((entry) => JSON.stringify(entry)).join('\n');
+      expect(text).toContain('Website Writer Brief');
+      const leaks: string[] = webForbidden.flatMap(({ label, pattern }) => {
+        const match = pattern.exec(text);
+        return match ? [`"${label}" in the write-batch worker transcript: "${match[0]}"`] : [];
+      });
+      expect(leaks).toEqual([]);
+    });
+
+    test('the worker read exactly the declared business source_paths', () => {
+      const businessTouches = writeEntries()
+        .filter((entry) => entry.type === 'assistant' && Array.isArray(entry.message?.content))
+        .flatMap((entry) => entry.message?.content as ToolUseBlock[])
+        .filter((block) => block.type === 'tool_use' && toolTarget(block).includes(WEB_BUSINESS_PREFIX));
+      expect(businessTouches.map((block) => block.name).filter((name) => name !== 'Read')).toEqual([]);
+      const reads: string[] = [...new Set(businessTouches.map((block) => (block.input?.file_path ?? '').replace(/^<consumer>/, '')))].sort();
+      const declared: string[] = [...new Set(batchItems().flatMap((item) => item.source_paths))].sort();
+      expect(declared).toEqual([WEB_VOICE]);
+      expect(reads).toEqual(declared);
+    });
+
+    test('every page carries frontmatter, spec-ordered section markers, METADATA, a full hero and only known link targets', () => {
+      const units: WebUnit[] = webManifest().units;
+      const routes = new Set<string>(units.map((unit) => unit.route));
+      const phoneDigits: string = businessRecord('Phone').replace(/\D/g, '');
+      const email: string = businessRecord('Email');
+      const knownTarget = (target: string): boolean =>
+        routes.has(target)
+        || (target.startsWith('tel:') && [phoneDigits, '1' + phoneDigits].includes(target.replace(/\D/g, '')))
+        || target === 'mailto:' + email;
+      for (const unit of units) {
+        const page: string = fs.readFileSync(pageFile(unit), 'utf8');
+        const front = yaml.load(page.split(/^---$/m)[1]) as { page_type?: unknown; slug?: unknown; route?: unknown };
+        expect(typeof front.page_type === 'string' && front.page_type !== '', unit.unit_id + ' page_type').toBe(true);
+        expect(typeof front.slug === 'string' && front.slug !== '', unit.unit_id + ' slug').toBe(true);
+        expect(front.route, unit.unit_id + ' route').toBe(unit.route);
+        const markers: string[] = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((m) => m[1]);
+        expect(markers, unit.unit_id + ' section markers').toEqual(webSpec(unit).inputs.sections);
+        const metadataAt: number = page.indexOf('<!-- METADATA -->');
+        expect(metadataAt, unit.unit_id + ' METADATA').toBeGreaterThan(page.lastIndexOf('<!-- section: '));
+        const hero: string = sectionBody(page, 'hero');
+        expect(hero, unit.unit_id + ' hero H1').toMatch(/^# \S/m);
+        const prose: string[] = hero.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#') && !/^\[[^\]]+\]\([^)]+\)$/.test(line.trim()));
+        expect(prose.length, unit.unit_id + ' hero hook paragraph').toBeGreaterThan(0);
+        expect(hero, unit.unit_id + ' hero CTA link').toMatch(/\[[^\]]+\]\([^)\s]+\)/);
+        const targets: string[] = [...page.slice(0, metadataAt).matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+        expect(targets.length, unit.unit_id + ' links').toBeGreaterThan(0);
+        expect(targets.filter((target) => !knownTarget(target)), unit.unit_id + ' unknown link targets').toEqual([]);
+      }
+    });
+
+    test('proper-noun-core passes on the pages and flags a planted unsourced credentialed name', () => {
+      const allowlist = buildProperNounAllowlist(WEB_BUSINESS_FIXTURE);
+      // Proper-noun family only (plan criterion 6.5). Its spec index comes from
+      // content-depth-core, which still requires the retired inputs.voice.vocabulary
+      // (an N4 check), so an empty index scopes the pages by their unit folders.
+      const specIndex: Parameters<typeof validateProperNounSources>[3] = new Map();
+      const contentRoot: string = webRecorded(WEB_CONTENT_DIR);
+      expect(allowlist.length).toBeGreaterThan(0);
+      for (const unit of webManifest().units) {
+        expect(validateProperNounSources(pageFile(unit), contentRoot, allowlist, specIndex), unit.unit_id).toEqual([]);
+      }
+      const plantedRoot: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-website-nouns-')));
+      tmpRoots.push(plantedRoot);
+      fs.cpSync(contentRoot, plantedRoot, { recursive: true });
+      const home: WebUnit = webManifest().units.find((unit) => unit.route === '/') as WebUnit;
+      const planted: string = path.join(plantedRoot, home.path);
+      fs.writeFileSync(planted, fs.readFileSync(planted, 'utf8').replace('<!-- METADATA -->', 'Alan Reyes, MD reviews every plan.\n\n<!-- METADATA -->'));
+      expect(validateProperNounSources(planted, plantedRoot, allowlist, specIndex).length).toBeGreaterThan(0);
+    });
+
+    test('the recorded content-writing-verify run reports PASS', () => {
+      const log: string = fs.readFileSync(webRecorded('logs', 'testing', 'test-verify', '2026-10-09-hollow-brook-content-writing-verify.md'), 'utf8');
+      expect(log).toMatch(/^## Final Verdict\s+PASS\b/m);
+      expect(readJson<{ verdict: string }>(webRecorded('logs', 'testing', 'test-verify', 'website-happy-verify-001', 'findings.json')).verdict).toBe('pass');
+      expect(sessionAt(WEB_HAPPY, '03-verify').returnText.trimStart()).toMatch(/^PASS\b/);
+    });
+  });
 
   describe('satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed)', () => {
     test('(a) real prepare-briefs on the seed reproduces the recorded briefs', () => {

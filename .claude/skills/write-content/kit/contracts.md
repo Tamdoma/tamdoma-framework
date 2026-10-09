@@ -32,7 +32,8 @@ These are FILE READS (tool calls). Libraries are injected separately and always 
 
 | Read | Purpose | Required |
 |------|---------|----------|
-| Unit spec YAML | All page-specific data (including voice) | Yes |
+| Unit spec YAML | All page-specific data | Yes |
+| `source_paths` entries | Voice sources, read whole and in order | Yes, when the list is not empty |
 | Run manifest (direct dispatch only) | Status tracking | Yes |
 | Existing artifact | Rewrites only | If rewriting |
 
@@ -45,7 +46,7 @@ Do NOT make Read tool calls to these files. Their data should already be in the 
 | IA deliverable | Contains ALL pages; extract target page into spec | Prep phase |
 | meta-mapping.md | Contains ALL SEO data; extract target row into spec | Prep phase |
 | Content research | Structure for page types; extract sections into spec | Prep phase |
-| Brand voice file | Voice data extracted once; embed in spec as `inputs.voice` | Prep phase |
+| Business-folder files outside `source_paths` | Facts are extracted into the spec; voice arrives through `source_paths` | Prep phase |
 | Other unit specs | Cross-unit data; handle in Finalize | Finalize phase |
 
 ### Failure Mode
@@ -72,14 +73,9 @@ inputs:
     title: string            # SEO title
     description: string      # Meta description
     keywords: [string]       # Target keywords
-  voice:                     # Optional: from brand voice file (null if not provided)
-    core_theme: string       # Core tagline/message
-    tone: [string]           # Tone descriptors (e.g., elevated, serene)
-    sample_phrases: [string] # Approved brand phrases (max 5)
-    page_guidance: string    # Page-type specific notes
-    vocabulary:
-      use: [string]          # Approved words (max 10)
-      avoid: [string]        # Words to avoid (max 10)
+  voice:                     # Required: resolved by prep Step 0 (extract-unit-specs)
+    sources: [string]        # Voice files in read order: approved-copy.md, then voice.md; [] only with an approval
+    neutral_draft_approval: string | null  # Operator approval for a neutral draft, copied from the handoff
   sections: [string] | null   # Required: from wireframes (null for core-homepage)
   internal_links:            # Required: from IA
     - to_route: string
@@ -276,7 +272,6 @@ page_type: "[type]"          # Required: service | location | core | legal | sol
 slug: "[page-slug]"          # Required: path-safe identifier
 route: "/[path]/"            # Required: final route with trailing slash
 target_location: "[Location]" # Required for service/location pages
-target_word_count: [number]  # Optional: from competitor analysis
 ```
 
 ### Required Sections (All Pages)
@@ -286,8 +281,7 @@ Every page MUST include these sections in order:
 1. **Section markers** — `<!-- section: {id} -->` before each section (see below)
 2. **Content sections** — Section heading (H2) + content blocks (H3/H4)
 3. **`<!-- METADATA -->`** delimiter (REQUIRED — hard boundary between content and metadata)
-4. **SEO Principles Applied** - `## SEO Principles Applied` with 12-row table
-5. **Handoff Notes** - `## Handoff Notes` with Completed, Decisions, Open
+4. **Handoff Notes** - `## Handoff Notes` with Completed, Decisions, Open
 
 > **Note:** The `<!-- METADATA -->` delimiter is a parser contract. Everything after this line is writer-internal metadata and MUST NOT appear in rendered pages.
 
@@ -445,122 +439,10 @@ Batch status is DERIVED from manifest unit statuses (not stored in `_batch-assig
 
 ---
 
-## Paragraph Structure Rules
-
-**See `libraries/seo-conversion-blueprint.md` §12 "Paragraph Structure & Readability (The Chunking Protocol)"** for comprehensive rules including:
-- Hard limits (45 words, max 1 long sentence, max 3 sentences)
-- Breaking signals (when to start new paragraphs)
-- Reconciliation strategies (SEO density + paragraph limits)
-- Priority order (paragraph structure takes precedence)
-
----
-
-## Post-Writing Validation Contract
-
-After completing all content sections and before outputting the `<!-- METADATA -->` delimiter, every unit subroutine MUST apply `structure/paragraph-validation` with `fix_mode: true` to all written content.
-
-This is a separate restructuring pass — not a self-check within the Validate Output step. The restructuring pass uses SEO Blueprint §12.3 reconciliation strategies to split violations while preserving meaning and SEO principles 1-11.
-
-**Timing:** After the last content-writing step (internal links, cross-references), before `<!-- METADATA -->`.
-
-**Ownership:** The unit subroutine owns this step. The batch writer inherits it through inline execution.
-
----
-
-## SEO Evidence Contract
-
-### Required Table Format
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[Quoted example]" |
-| 2. Vector Space & Semantic Clustering | "[Quoted example]" |
-| 3. SPO Integrity | "[Quoted example]" |
-| 4. Trojan Horse Strategy | "[Quoted example]" |
-| 5. Entity Anchoring | "[Quoted example]" |
-| 6. Russian Doll Logic | "[Quoted example]" |
-| 7. Information Gain & Density | "[Quoted example]" |
-| 8. Citation Nugget | "[Quoted example]" |
-| 9. Double Duty Rule | "[Quoted example]" |
-| 10. Conversion Pattern Integration | "[Quoted example]" |
-| 11. Technical Hygiene | "[Quoted example]" |
-| 12. Paragraph Structure & Readability | "[Quoted example]" |
-```
-
-### Evidence Rules
-
-- Quotes MUST be actual text from the written content
-- Each quote: 1-2 sentences maximum
-- ALL 12 principles MUST have evidence
-- No generic examples - only quotes from this specific page
-
----
-
-## CTA Vectorization Contract
-
-### Transformation Rules
-
-| Generic (Forbidden) | Vectorized (Required) |
-|---------------------|----------------------|
-| "Contact us" | "Schedule your [service] consultation in [location]" |
-| "Learn more" | "Explore our [service] options for [area] homes" |
-| "Get started" | "Book your free [service] estimate in [location]" |
-| "Call now" | "Call [Brand] for emergency [service] in [location]" |
-
-### National CTA Patterns
-
-| Generic (Forbidden) | Vectorized (Required) |
-|---------------------|----------------------|
-| "Request a demo" | "See how [Solution] works for [industry] teams" |
-| "Start free trial" | "Try [Solution] free for 14 days" |
-| "Contact sales" | "Talk to a [Solution] specialist about [use case]" |
-| "Download now" | "Get the [Topic] guide for [industry] leaders" |
-
-### E-commerce CTA Patterns
-
-| Generic (Forbidden) | Vectorized (Required) |
-|---------------------|----------------------|
-| "Add to cart" | "Add [Product] to cart — ships free" |
-| "Buy now" | "Buy [Product] — [trust signal]" |
-| "Compare" | "Compare [Product A] vs [Product B]" |
-| "Read more" | "Read the [Category] buying guide" |
-
-### CTA Requirements
-
-- MUST include service keyword (local) or solution/product keyword (national/ecommerce)
-- MUST include location keyword
-- MUST include brand name for homepage CTAs
-- National: MUST include value proposition or social proof signal
-- E-commerce: SHOULD include trust signal (free shipping, return policy, etc.)
-
----
-
 ## Brand Voice Application Rules
 
-When `inputs.voice` is present (not null), apply these rules throughout content writing:
-
-1. **Tone guidance:** Use `voice.tone` descriptors to guide vocabulary choices
-2. **Sample phrases:** Reference `voice.sample_phrases` for approved patterns and rhythms
-3. **Page guidance:** Apply `voice.page_guidance` for page-type emphasis
-4. **Vocabulary check:** Use words from `voice.vocabulary.use`, avoid words in `voice.vocabulary.avoid`
-5. **Core theme:** Ensure `voice.core_theme` resonates in hero and CTA copy
-
-**If `inputs.voice` is null:** Use professional neutral tone. No voice-specific adjustments needed.
-
-### Expected Voice File Format
-
-When users create a brand voice file at `/.spec/shared/business/brand/voice.md`, it should follow this structure:
-
-| Section | Format | Required |
-|---------|--------|----------|
-| Core Theme | Single quoted tagline | Yes |
-| Tone Descriptors | Bulleted list with explanations | Yes |
-| Vocabulary Palette | USE: / AVOID: word lists | Yes |
-| Sample Phrases | Bulleted quotes | Optional |
-| Application by Page Type | Table with page type → emphasis | Optional |
+Voice, customer words and approved text follow `libraries/writer-brief.md`.
+`inputs.voice` carries `sources` (voice files read whole, in order) and `neutral_draft_approval`; see Required Unit Spec Fields.
 
 ---
 
@@ -580,30 +462,9 @@ Renderable body prose, `inputs.seo.title`, and `inputs.seo.description` use cust
 
 **Section lists come from the wireframe deliverable**, not from this file. The wireframe defines which sections appear on each template type and in what order. Writers fill those sections with content.
 
-### Content Requirements by Scope
+### Structural Requirements by Page Type
 
-These are content quality requirements — not section lists. The wireframe determines structure; these requirements ensure content quality within that structure.
-
-- Location in first 100 words of every page
-
-#### Local Scope
-- Service-specific terminology
-- Neighborhood names and local landmarks on location pages
-- At least 2 internal links per page
-
-#### National Scope
-- Solution-specific terminology on solution pages
-- Feature-benefit mapping
-- At least 2 internal links to related pages (industry, resource)
-- Case studies: at least 2 measurable metrics
 - Resource pages: pillar-spoke linking (pillar → all spokes, spoke → pillar)
-
-#### E-commerce Scope
-- Unique product descriptions (not manufacturer copy)
-- At least 3 product specifications per product page
-- Schema markup guidance (Product, Offer)
-- Cross-sell/upsell product links
-- Buying guides: links to at least 3 product pages with genuine pros/cons
 
 #### Legal Pages (All Scopes)
 - Business name and address
@@ -616,7 +477,6 @@ These are content quality requirements — not section lists. The wireframe dete
 - **Account**: welcome message, section labels
 - **Wishlist**: empty state, sharing prompt
 - **Order Tracking**: status labels, support info
-- Focus: conversion and trust signals (minimal SEO)
 
 ---
 

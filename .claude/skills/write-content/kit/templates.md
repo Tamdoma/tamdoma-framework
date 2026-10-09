@@ -1,6 +1,6 @@
 # Write Content Templates
 
-Unit skeletons for `write-content`. Copy structure, fill with vectorized content.
+Unit skeletons for `write-content`. Copy the structure and write the content per `libraries/writer-brief.md`.
 
 ---
 
@@ -16,18 +16,11 @@ page_type: service
 slug: [service-slug]
 route: /services/[service-slug]/
 target_location: [Primary Location]
-target_word_count: [number|null]
 ---
 
 # [Service Name] in [Location]
 
 <!-- section: hero -->
-
-[Emotional hook with location context - 2-3 sentences]
-
-[Value proposition with brand anchor]
-
-[CTA: "Schedule your [service] consultation in [location]"]
 
 ---
 
@@ -36,13 +29,10 @@ target_word_count: [number|null]
 ## What Is [Service]?
 
 ### Service Definition
-[Citation Nugget - 40-60 words, purely factual definition]
 
 ### What We Do
-[SPO paragraph explaining the service - what it does, who needs it]
 
 ### Key Benefits
-[Benefits paragraph with entity anchoring]
 
 ---
 
@@ -52,15 +42,9 @@ target_word_count: [number|null]
 
 ### [Step Name]
 
-[Step description with specific details - 2-3 sentences]
-
 **2. [Step Name]**
 
-[Step description - Russian Doll logic from previous step]
-
 **3. [Step Name]**
-
-[Step description - conclude with benefit]
 
 ---
 
@@ -70,11 +54,7 @@ target_word_count: [number|null]
 
 ### [Benefit Title]
 
-[Benefit explanation with Trojan Horse pattern]
-
 ### [Benefit Title]
-
-[Benefit with token proximity - brand within 5-7 words of outcome]
 
 ---
 
@@ -84,36 +64,15 @@ target_word_count: [number|null]
 
 **[Question with service keyword]?**
 
-[Answer with SPO integrity - 2-3 sentences]
-
 **[Question with location context]?**
-
-[Answer with local specifics]
 
 ---
 
 <!-- METADATA -->
 
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[quote]" |
-| 2. Vector Space & Semantic Clustering | "[quote]" |
-| 3. SPO Integrity | "[quote]" |
-| 4. Trojan Horse Strategy | "[quote]" |
-| 5. Entity Anchoring | "[quote]" |
-| 6. Russian Doll Logic | "[quote]" |
-| 7. Information Gain & Density | "[quote]" |
-| 8. Citation Nugget | "[quote]" |
-| 9. Double Duty Rule | "[quote]" |
-| 10. Conversion Pattern Integration | "[quote]" |
-| 11. Technical Hygiene | "[quote]" |
-| 12. Paragraph Structure & Readability | "[quote]" |
-
 ## Handoff Notes
 
-- Completed: [pages written, word count, SEO elements]
+- Completed: [pages written]
 - Decisions: [voice choices, emphasis decisions]
 - Open: [missing info, suggested improvements]
 ```
@@ -132,30 +91,17 @@ page_type: location
 slug: [location-slug]
 route: /locations/[location-slug]/
 target_location: [Location Name]
-target_word_count: [number|null]
 ---
 
 # [Business Name] Serving [Location]
 
 <!-- section: hero -->
 
-[Location-first hook - mention city/neighborhood immediately]
-
-[Services available statement with brand anchor]
-
-[CTA: "Call [Brand] for [service category] in [location]"]
-
 ---
 
 <!-- section: location-intro -->
 
 ## Serving [Location] and Surrounding Areas
-
-[Neighborhood context - specific areas, landmarks, ZIP codes]
-
-[Service area boundaries - what's included]
-
-[Local expertise statement with trust signals]
 
 ---
 
@@ -165,11 +111,7 @@ target_word_count: [number|null]
 
 ### [Service Category 1]
 
-[Brief service description with location-specific note]
-
 ### [Service Category 2]
-
-[Brief service description with local context]
 
 ---
 
@@ -182,24 +124,13 @@ target_word_count: [number|null]
 | [Specific offering] | [Local benefit] |
 | [Specific offering] | [Local benefit] |
 
-[Community involvement or local awards paragraph]
-
 ---
 
 <!-- METADATA -->
 
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[quote]" |
-| ... | ... |
-| 11. Technical Hygiene | "[quote]" |
-| 12. Paragraph Structure & Readability | "[quote]" |
-
 ## Handoff Notes
 
-- Completed: [pages written, word count, SEO elements]
+- Completed: [pages written]
 - Decisions: [voice choices, emphasis decisions]
 - Open: [missing info, suggested improvements]
 ```
@@ -218,18 +149,11 @@ page_type: core
 slug: homepage
 route: /
 target_location: [Primary Location]
-target_word_count: [number|null]
 ---
 
 # [Business Name] - [Primary Service] in [Location]
 
 <!-- section: hero -->
-
-[Brand-first hook with primary value proposition]
-
-[Service overview with location context]
-
-[Primary CTA: "Get your free [service] estimate in [location]"]
 
 ---
 
@@ -237,13 +161,9 @@ target_word_count: [number|null]
 
 ## Our [Service Category] Services
 
-[Brief overview of service categories - 2-3 sentences]
-
 ### [Service 1]
-[One-paragraph description with internal link]
 
 ### [Service 2]
-[One-paragraph description with internal link]
 
 ---
 
@@ -251,33 +171,19 @@ target_word_count: [number|null]
 
 ## Why [Location] Chooses [Brand]
 
-[Trust signals - years in business, certifications, local awards]
-
-[Differentiators with SPO integrity]
-
 ---
 
 <!-- section: service-area -->
 
 ## Serving [Region]
 
-[Service area description with neighborhood mentions]
-
-[Internal links to location pages]
-
 ---
 
 <!-- METADATA -->
 
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
-
 ## Handoff Notes
 
-- Completed: [pages written, word count, SEO elements]
+- Completed: [pages written]
 - Decisions: [voice choices, emphasis decisions]
 - Open: [missing info, suggested improvements]
 ```
@@ -392,7 +298,6 @@ canonical_section_props:
 ```markdown
 **[Question with keyword]?**
 
-[Answer paragraph - 2-3 sentences with SPO integrity]
 ```
 
 ### Process Block
@@ -400,7 +305,6 @@ canonical_section_props:
 ```markdown
 **[Step Number]. [Step Name]**
 
-[Step description - 2-3 sentences with specific details]
 ```
 
 ### Benefits Block
@@ -408,7 +312,6 @@ canonical_section_props:
 ```markdown
 ### [Benefit Title]
 
-[Benefit explanation - Trojan Horse pattern: emotion + logic + outcome]
 ```
 
 ### Trust Signals Block
@@ -430,12 +333,10 @@ Use `<!-- section: {id} -->` markers with kebab-case IDs from the wireframe. Pla
 ```markdown
 <!-- section: hero -->
 ## [Page Title]
-[Hero content...]
 
 <!-- section: service-intro -->
 ## [Section Heading]
 ### [Content Block]
-[Content...]
 ```
 
 Section IDs are defined by the wireframe deliverable. See `/.claude/skills/_shared/constants/section-markers.json` for the formal specification.
@@ -448,7 +349,6 @@ Section IDs are defined by the wireframe deliverable. See `/.claude/skills/_shar
 
 ### Metadata Delimiter (All Scopes)
 - `<!-- METADATA -->` *(delimiter — hard boundary between page content and writer metadata)*
-- `## SEO Principles Applied`
 - `## Handoff Notes`
 
 ---
@@ -472,19 +372,11 @@ route: /solutions/[solution-slug]/
 
 <!-- section: hero -->
 
-[Value proposition with target persona pain point]
-
-[CTA: "Request a demo of [Solution]" or "Start your free trial"]
-
 ---
 
 <!-- section: solution-overview -->
 
 ## What Is [Solution]?
-
-[Citation Nugget — 40-60 words, factual definition]
-
-[SPO explanation of how the solution works]
 
 ---
 
@@ -493,10 +385,8 @@ route: /solutions/[solution-slug]/
 ## [Solution] Capabilities
 
 ### [Feature 1]
-[Feature description with benefit — Trojan Horse pattern]
 
 ### [Feature 2]
-[Feature description with benefit]
 
 ---
 
@@ -504,17 +394,11 @@ route: /solutions/[solution-slug]/
 
 ## How Teams Use [Solution]
 
-[Use case descriptions with specific outcomes]
-
 ---
 
 <!-- section: social-proof -->
 
 ## Trusted by [Industry] Teams
-
-[Case study highlight with metrics]
-
-[Customer quote]
 
 ---
 
@@ -523,23 +407,14 @@ route: /solutions/[solution-slug]/
 ## Common Questions
 
 **[Question]?**
-[Answer]
 
 ---
 
 <!-- section: cta -->
 
-[CTA: "See [Solution] in action — request a demo"]
-
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 
@@ -565,17 +440,11 @@ route: /industries/[industry-slug]/
 
 <!-- section: hero -->
 
-[Industry-specific pain point + solution fit]
-
-[CTA: "See how [Solution] works for [Industry]"]
-
 ---
 
 <!-- section: industry-challenges -->
 
 ## Challenges Facing [Industry] Teams
-
-[3-5 industry-specific pain points with terminology]
 
 ---
 
@@ -583,31 +452,19 @@ route: /industries/[industry-slug]/
 
 ## How [Solution] Solves [Industry] Problems
 
-[Pain point to feature mapping]
-
 ---
 
 <!-- section: case-study-highlight -->
 
 ## [Customer Name] Results
 
-[Challenge → Solution → Metrics → Quote]
-
 ---
 
 <!-- section: cta -->
 
-[CTA: "Talk to a [Industry] specialist"]
-
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 
@@ -633,15 +490,11 @@ route: /resources/[pillar]/[slug]/ or /blog/[slug]/
 
 <!-- section: hero -->
 
-[Topic introduction with search intent alignment]
-
 ---
 
 <!-- section: main-content -->
 
 ## [H2 Topic]
-
-[Educational content — value-first, no hard sell]
 
 ---
 
@@ -649,31 +502,19 @@ route: /resources/[pillar]/[slug]/ or /blog/[slug]/
 
 ## Key Takeaways
 
-[Bulleted summary of main points]
-
 ---
 
 <!-- section: related-resources -->
 
 ## Related Reading
 
-[Links to pillar page (if spoke) or spoke articles (if pillar)]
-
 ---
 
 <!-- section: cta -->
 
-[Soft CTA: newsletter signup, download, related content]
-
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 
@@ -703,10 +544,6 @@ route: /products/[product-slug]/
 
 <!-- section: product-description -->
 
-[Compelling product description — unique, not manufacturer copy]
-
-[Key selling points with benefit framing]
-
 ---
 
 <!-- section: specifications -->
@@ -725,7 +562,6 @@ route: /products/[product-slug]/
 ## Features & Benefits
 
 ### [Feature 1]
-[Feature with benefit explanation]
 
 ---
 
@@ -734,7 +570,6 @@ route: /products/[product-slug]/
 ## Common Questions
 
 **[Product question]?**
-[Answer]
 
 ---
 
@@ -742,17 +577,9 @@ route: /products/[product-slug]/
 
 ## You May Also Like
 
-[Related product recommendations]
-
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 
@@ -780,19 +607,9 @@ route: /shop/[dept]/[category-slug]/
 
 ## Shop [Category Name]
 
-[SEO-optimized category description — 150-300 words, unique per category]
-
-[What to look for when shopping this category]
-
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 
@@ -818,15 +635,11 @@ route: /guides/[guide-slug]/
 
 <!-- section: hero -->
 
-[Introduction — what this guide covers and who it's for]
-
 ---
 
 <!-- section: comparison-criteria -->
 
 ## What to Look For
-
-[Factors that matter when choosing, with explanations]
 
 ---
 
@@ -835,10 +648,8 @@ route: /guides/[guide-slug]/
 ## Our Top Picks
 
 ### [Product 1] — Best Overall
-[Product description with pros/cons and link]
 
 ### [Product 2] — Best Value
-[Product description with pros/cons and link]
 
 ---
 
@@ -847,17 +658,10 @@ route: /guides/[guide-slug]/
 ## Common Questions
 
 **[Buying question]?**
-[Answer with product recommendations]
 
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 
@@ -883,8 +687,6 @@ route: /compare/[comparison-slug]/
 
 <!-- section: quick-verdict -->
 
-[1-2 sentence verdict — which is better for what]
-
 ---
 
 <!-- section: comparison-table -->
@@ -902,11 +704,7 @@ route: /compare/[comparison-slug]/
 
 ## [Product A] — In Detail
 
-[Detailed review with pros/cons]
-
 ## [Product B] — In Detail
-
-[Detailed review with pros/cons]
 
 ---
 
@@ -914,17 +712,9 @@ route: /compare/[comparison-slug]/
 
 ## Our Recommendation
 
-[Final verdict with links to both product pages]
-
 ---
 
 <!-- METADATA -->
-
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| ... | ... |
 
 ## Handoff Notes
 

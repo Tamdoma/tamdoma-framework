@@ -4,7 +4,7 @@ parent_skill: write-content
 version: "1.0.0"
 description: |
   Writes location page content. Accepts unit spec, produces single page file.
-  Emphasizes geographical vectors and local trust signals.
+  Emphasizes local details and local trust signals.
 inputs:
   required:
   - key: output_path
@@ -55,7 +55,7 @@ inputs:
 
 ## Purpose
 
-Writes a single location page based on a pre-generated unit spec. Emphasizes geographical entity vectors, local landmarks, and service area details.
+Writes a single location page based on a pre-generated unit spec. Emphasizes local landmarks and service area details from the records.
 
 ## When to Use
 
@@ -73,7 +73,8 @@ Writes a single location page based on a pre-generated unit spec. Emphasizes geo
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
@@ -83,7 +84,7 @@ Writes a single location page based on a pre-generated unit spec. Emphasizes geo
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Business info files | It should be in `inputs.business.*` and `inputs.location_details.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Team overview | It should be in `inputs.team.*` |
 
 ### Failure Mode
@@ -115,11 +116,10 @@ If required data is missing from unit spec:
 - `inputs.location_details.neighborhoods`: Neighborhoods in service area
 - `inputs.location_details.landmarks`: Local landmarks (optional)
 - `inputs.location_details.services`: Services available at this location
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Location page skeleton
 
@@ -142,18 +142,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-Focus on geographical vectors:
-- Primary: City, county, state
-- Secondary: Neighborhoods, landmarks, ZIP codes
-- Patterns: "near [landmark]", "[service] in [location]"
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
+### Step 3.5: Apply Voice Sources
 
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use professional neutral tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Hero Section
 
@@ -162,20 +155,16 @@ If `inputs.voice` is null, use professional neutral tone.
 
 # [Location]
 
-[Location-first hook - city name in first sentence]
+[Location-first hook]
 
-[Services available statement with brand anchor]
+[Services available statement]
 
-[Vectorized CTA: "Call [Brand] for [service category] in [location]"]
+[CTA line: the spec's next step, as the button label]
 ```
 
 **Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
 
 **Display-line mapping:** the hook paragraph is the display line, the services-available statement the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
-
-**Apply:**
-- Context Injection (specific location details)
-- Entity Anchoring (brand + location)
 
 ### Step 5: Write Location Intro Section
 
@@ -192,10 +181,6 @@ If `inputs.voice` is null, use professional neutral tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Vector Space (geographical semantic neighbors)
-- Information Gain (specific neighborhood names)
 
 ### Step 6: Write Services Available Section
 
@@ -215,10 +200,6 @@ If `inputs.voice` is null, use professional neutral tone.
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Token Proximity (service + location close together)
-- Technical Hygiene (entity-based headers)
-
 ### Step 7: Write Local Trust Section
 
 ```markdown
@@ -236,42 +217,19 @@ If `inputs.voice` is null, use professional neutral tone.
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Double Duty (trust signals serve SEO + conversion)
-- Conversion Patterns (local social proof)
-
 ### Step 8: Add Internal Links
 
 - Link to all service pages
 - Link to adjacent location pages
 - Minimum 3 internal links
 
-### Step 8a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 8b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 9: Generate SEO Evidence Table
-
-All 12 principles with quoted evidence from THIS page.
 
 ### Step 10: Add Handoff Notes
 
@@ -279,11 +237,9 @@ Standard format with local-specific decisions noted.
 
 ### Step 11: Validate Output
 
-- [ ] Location in first 50 words
 - [ ] Neighborhood names included
 - [ ] Service links present
 - [ ] Local trust signals included
-- [ ] All 12 principles evidenced
 
 ### Step 12: Write Output File
 
@@ -301,7 +257,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] Geographical vectors prominent
 - [ ] Internal links to services
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
@@ -309,5 +264,4 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Emphasize geographical over topical vectors
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)

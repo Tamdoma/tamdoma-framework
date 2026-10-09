@@ -212,7 +212,7 @@ execution_log_entry:
 | Photo path containment | Compute photo paths relative to output files and verify they resolve under `media_path`. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
-| Refine shared-string parity | Every applied content edit writes one shared replacement string into both the HTML and the paired writer deliverable in the same step. | `phases/whole-skill-mockup-refine` |
+| Refine shared-string parity | Refine writes one shared replacement string into the HTML and records it in the round block. The writer applies that string to the paired writer deliverable after refine returns. Refine never writes the writer deliverable. | `phases/whole-skill-mockup-refine` |
 | Reference site binds only on reskin | The reference site's section inventory and order bind the mockup only when `reskin: true`; otherwise the reference is inspiration or absent. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-page-mockups` |
 
 ## Prohibited Operations

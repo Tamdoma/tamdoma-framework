@@ -2,7 +2,7 @@
 name: write-content
 version: "4.0.0"
 _schema_version: "3.0.1"
-description: Writes website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
+description: Writes website copy in the client's own voice for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce — using customers' sourced words and facts from business records. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
 model: claude-sonnet-5-5
 effort: high
 tools: Read, Write, Glob, Grep, Bash, WebSearch
@@ -48,6 +48,9 @@ inputs:
     - key: unit_spec_path
       type: path
       description: "Path to unit spec YAML (for unit execution mode)"
+    - key: neutral_draft_approval
+      type: string
+      description: "Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it"
   variants:
     - when:
         subroutines: ["units/service-page"]
@@ -127,46 +130,38 @@ kit:
   templates: kit/templates.md
 libraries:
   required:
-    - { path: libraries/seo-conversion-blueprint.md }
-    - { path: ../_shared/libraries/humanizer-contract/INDEX.md }
-    - { path: libraries/humanizer-seo-reconciliation.md }
+    - { path: libraries/writer-brief.md }
   optional:
     - libraries/press-release/INDEX.md
 context_loading:
   mode: conditional
-  always: { libraries: [] }
+  always: { libraries: [libraries/writer-brief.md] }
   targets:
-    full: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+    full: { libraries: [] }
     subroutines:
-      conversion/cta-vectorization: { libraries: [libraries/seo-conversion-blueprint.md] }
       finalize/sync-manifest: { libraries: [] }
       prep/extract-unit-specs: { libraries: [] }
       prep/init-manifest: { libraries: [] }
-      research/competitor-analysis: { libraries: [] }
-      research/entity-extraction: { libraries: [libraries/seo-conversion-blueprint.md] }
-      research/page-section-intelligence: { libraries: [libraries/seo-conversion-blueprint.md] }
-      seo/blueprint-application: { libraries: [libraries/seo-conversion-blueprint.md] }
-      structure/paragraph-validation: { libraries: [libraries/seo-conversion-blueprint.md] }
-      targeted/apply-change: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      targeted/missing-sections: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      targeted/rendered-review: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      targeted/violations: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/buying-guide: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/case-study-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/category-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/commerce-functional: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/comparison-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/core-about: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/core-contact: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/core-homepage: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/core-pricing: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/industry-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/legal-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/location-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/product-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/resource-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/service-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
-      units/solution-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      targeted/apply-change: { libraries: [] }
+      targeted/missing-sections: { libraries: [] }
+      targeted/rendered-review: { libraries: [] }
+      targeted/violations: { libraries: [] }
+      units/buying-guide: { libraries: [] }
+      units/case-study-page: { libraries: [] }
+      units/category-page: { libraries: [] }
+      units/commerce-functional: { libraries: [] }
+      units/comparison-page: { libraries: [] }
+      units/core-about: { libraries: [] }
+      units/core-contact: { libraries: [] }
+      units/core-homepage: { libraries: [] }
+      units/core-pricing: { libraries: [] }
+      units/industry-page: { libraries: [] }
+      units/legal-page: { libraries: [] }
+      units/location-page: { libraries: [] }
+      units/product-page: { libraries: [] }
+      units/resource-page: { libraries: [] }
+      units/service-page: { libraries: [] }
+      units/solution-page: { libraries: [] }
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
@@ -198,7 +193,7 @@ parallel_notes: |
   Multiple pages can be written concurrently with shared context.
   Recommended: 5 pages per wave for optimal performance.
 routes:
-  default: [research/page-section-intelligence, prep/extract-unit-specs, prep/init-manifest, research/competitor-analysis, research/entity-extraction, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
+  default: [prep/extract-unit-specs, prep/init-manifest]
   prep: [prep/extract-unit-specs, prep/init-manifest]
   finalize: [finalize/sync-manifest]
   apply-change: [targeted/apply-change]
@@ -221,15 +216,9 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `conversion/cta-vectorization` | Transform generic CTAs into SEO-optimized, vectorized versions that include service and location keywords. | Invoke during Step 4 (Apply Draft-Time Writing Contracts) of write-content, for every CTA in the content. | yes | cta_text, service, location, business_name | Returns transformed CTA: original: "Contact us today" |
 | `finalize/sync-manifest` | Reconcile `manifest.yaml` unit statuses against files actually written to disk. | Finalize phase of write-content, after all parallel unit writers finish. | yes | manifest_path | Updated manifest.yaml with per-unit status counts |
 | `prep/extract-unit-specs` | Transforms IA deliverable and business data into deterministic YAML unit spec files. Each spec defines one... | Prep phase of content writing execution - Before spawning parallel page writer Tasks | yes | ia_path, business_data_path, spec_output_path, output_path, meta_mapping_path | Unit spec files at `[spec_output_path]/[unit_id].yaml` - Internal links map at `[spec_output_path]/internal... |
 | `prep/init-manifest` | Creates the `manifest.yaml` file that tracks page completion status. Enables verification, progress trackin... | After `prep/extract-unit-specs` completes - Before spawning parallel page writer Tasks | yes | spec_path, output_path, project, batch_assignments_path, manifest | Manifest file at `[output_path]/manifest.yaml` - Output directories created |
-| `research/competitor-analysis` | Research target word counts by analyzing competitor content. Uses WebSearch to find organic results and cal... | Invoke during Step 3 (Dispatch) of write-content, after `prep/init-manifest` and before writing content. | yes | pages_to_write, locations, services, keywords, competitor_urls | Returns word count targets per page type: word_count_targets: |
-| `research/entity-extraction` | Extract geographical and topical entity vectors from location and service data. Builds the semantic vocabul... | Invoke during Step 3 (Dispatch) of write-content, after `research/competitor-analysis` and before writing content. | yes | locations, services, user_files_path | Returns entity vector maps: geographical_vectors: |
-| `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert... | Invoke during Step 0.7 of write-content, after Business Data Discovery (Step 0.5) and before Input Validati... | yes | business_type, page_types, ia_pages, business_data_path, industry | Write `_content-research.yaml` to the content output directory: research_status: complete / degraded / doma... |
-| `seo/blueprint-application` | Apply the 12 SEO conversion principles from the blueprint during content writing. Ensures every section dem... | Invoke during Step 4a (Apply SEO Blueprint) of write-content, while writing each section. | yes | section_content, business_name, geographical_vectors, topical_vectors | Returns: - Written content with principles applied |
-| `structure/paragraph-validation` | Enforce paragraph structure patterns for readability and token proximity. Validates sentence length, paragr... | Invoke during the Paragraph Validation Pass step of each unit writer subroutine, after content co... | yes | content, fix_mode | Returns validation report: validation_result: PASS / FAIL |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing website-copy artifact edits. | A bounded copy change is requested without rerunning unit extraction, page writing, or batch execution. | yes | content_path | affected_files |
 | `targeted/missing-sections` | Repair a written page that a gate flagged for missing spec sections; changes only the flagged parts. | A repair unit carries `repair.kind: missing_sections`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
 | `targeted/violations` | Repair a written page that a gate flagged for contract violations; changes only the flagged parts. | A repair unit carries `repair.kind: violations`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
@@ -245,7 +234,7 @@ routes:
 | `units/core-pricing` | Writes a pricing page with tier comparison, feature matrix, and conversion-focused content. Prioritizes cla... | Unit dispatch through `write-batch` work.items with `unit_type: core-pricing` - Unit spec has `unit_type: core-pricing` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/pricing-pages/pricing.md` - Updated manifest entry (direct dispatch only) |
 | `units/industry-page` | Writes a single industry vertical page based on a pre-generated unit spec. Targets "[solution] for [industr... | Unit dispatch through `write-batch` work.items with `unit_type: industry-page` - Unit spec has `unit_type: industry-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/industry-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
 | `units/legal-page` | Writes legal pages with standard legal content customized for the business. --- |  | yes | unit_id, inputs.seo.title, inputs.business.name, inputs.business_address, inputs.contact_email | `[output_path]/legal-pages/[unit_id].md` - Updated manifest (direct dispatch only) |
-| `units/location-page` | Writes a single location page based on a pre-generated unit spec. Emphasizes geographical entity vectors, l... | Unit dispatch through `write-batch` work.items with `unit_type: location-page` - Unit spec has `unit_type: location-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/location-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
+| `units/location-page` | Writes a single location page based on a pre-generated unit spec. Emphasizes local landmarks and service area d... | Unit dispatch through `write-batch` work.items with `unit_type: location-page` - Unit spec has `unit_type: location-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/location-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
 | `units/product-page` | Writes a single product page based on a pre-generated unit spec. Produces one markdown file with compelling... | Unit dispatch through `write-batch` work.items with `unit_type: product-page` - Unit spec has `unit_type: product-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/product-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
 | `units/resource-page` | Writes a single resource page (pillar or spoke article) based on a pre-generated unit spec. Produces one ma... | Unit dispatch through `write-batch` work.items with `unit_type: resource-page` - Unit spec has `unit_type: resource-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/resource-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
 | `units/service-page` | Writes a single service page based on a pre-generated unit spec. Produces one markdown file with all requir... | Unit dispatch through `write-batch` work.items with `unit_type: service-page` - Unit spec has `unit_type: service-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/service-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
@@ -272,7 +261,7 @@ execution_log_entry:
 
 ## Purpose
 
-Creates ready-to-use markdown website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce — optimizing for both topical entity vectors (services, expertise) and geographical entity vectors (locations, service areas) where the scope calls for them. Produces content that ranks in search while converting visitors through emotionally resonant copy.
+Creates ready-to-use markdown website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce — in the client's own voice, using customers' sourced words and facts from business records. Each page does the job its unit spec names.
 
 ## Scaling
 
@@ -309,7 +298,7 @@ If the resolved route carries no entries, local-plan from the objective and reso
 
 ### Step 0.5: Business Data Discovery — *Required so written content uses real business voice, testimonials, and service details instead of generic copy*
 
-Steps 0.5 and 0.7 run for prep and whole-skill routes only. A `write-batch` worker dispatch skips both: the unit specs already carry the business data and section structure, and the writer must not read `business_data_path`.
+Step 0.5 runs for prep and whole-skill routes only. A `write-batch` worker dispatch skips it: the unit specs already carry the business data and section structure, and the worker reads only its `source_paths` from the business folder.
 
 For in-scope content types (`homepage`, `about`, `service-page`, `location-page`, `solution-page`, `industry-page`, `case-study-page`, `resource-page`), `business_data_path` is mandatory. HALT with `MISSING_BUSINESS_DATA` when the handoff omits it.
 
@@ -321,25 +310,13 @@ For in-scope content types, `business` and `team` are mandatory discovery catego
 
 Skip any categories already provided via explicit handoff inputs.
 
-### Step 0.7: Page Section Intelligence — *Research-informed content structure*
-
-Execute `research/page-section-intelligence` subroutine to produce `_content-research.yaml`.
-
-**Input:** page types from IA, user data path, business type, industry.
-**Output:** `_content-research.yaml` at the output directory — consumed by unit writers as optional context for research-informed section structure and content depth.
-
-This step uses WebSearch plus `connectors/browser-automation` for competitive analysis. If external research fails, the subroutine degrades gracefully to domain-only mode (user data + expert methodology).
-
 ### 1. Input Validation (BLOCKING)
 
 Verify required inputs exist. HALT if missing: "HALT: MISSING_INPUT: [list]"
 
-### 2. Load Kit Context
+### 2. Writer Brief
 
-Load `kit/quickref.md` (default context). Required write-time libraries are injected at spawn time:
-- `libraries/seo-conversion-blueprint.md`
-- `../_shared/libraries/humanizer-contract/INDEX.md`
-- `libraries/humanizer-seo-reconciliation.md`
+Follow `libraries/writer-brief.md`. It is injected at spawn time and defines voice, truth, page job and the structural outputs.
 
 ### 3. Dispatch Based on Subroutine
 
@@ -351,44 +328,7 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 - `write-batch` routes each unit in `work.items` to `units/[unit-type]` and writes one page per unit
 - The writer never touches the manifest. After the round the orchestrator runs `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>`, which marks a unit complete from the recorded unit outcome and pending otherwise
 
-### 4. Apply Draft-Time Writing Contracts
-
-Compose under the SEO blueprint and humanizer contract at draft time. Use `libraries/humanizer-seo-reconciliation.md` for the narrow SEO/humanizer conflict carve-outs.
-
-#### 4a: Apply SEO Blueprint
-
-All content applies 12 principles from `libraries/seo-conversion-blueprint.md`:
-1. Context Injection & Simulated Specificity
-2. Vector Space & Semantic Clustering
-3. SPO Integrity
-4. Trojan Horse Strategy
-5. Entity Anchoring
-6. Russian Doll Logic
-7. Information Gain & Density
-8. Citation Nugget
-9. Double Duty Rule
-10. Conversion Pattern Integration
-11. Technical Hygiene
-12. Paragraph Structure & Readability
-
-#### 4b: Apply Humanizer Contract
-
-All content applies pass-1 and pass-2 rule IDs from `../_shared/libraries/humanizer-contract/INDEX.md`:
-1. `chatbot-artifacts`
-2. `knowledge-cutoff`
-3. `em-dash`
-4. `banned-words`
-5. `formulaic-sentences`
-6. `promotional-tone`
-7. `vague-attribution`
-8. `hedging`
-9. `formatting-tells`
-10. `filler-substitutions`
-11. `voice-and-rhythm`
-
-Evidence table required in every page output.
-
-### 5. Write Execution Log
+### 4. Write Execution Log
 
 Write log exactly to: `handoff.outputs.log_path`
 
@@ -441,7 +381,6 @@ See `kit/templates.md` for skeletons. Every page includes:
 - YAML frontmatter with page_type, slug, route
 - Required sections per page type
 - `<!-- METADATA -->` delimiter (REQUIRED — hard boundary between content and metadata)
-- `## SEO Principles Applied` evidence table
 - `## Handoff Notes`
 
 > **Parser contract:** Everything after `<!-- METADATA -->` is writer-internal metadata. Downstream consumers truncate at this delimiter per the [deliverable metadata boundary convention](../_shared/subroutines/conventions/deliverable-metadata-boundary.md). Content after it MUST NOT appear in rendered pages.
@@ -473,18 +412,8 @@ To accept one known exception, place `<!-- pv-skip: <reason> -->` on the standal
 - [ ] All units have corresponding files
 
 ### Content Quality
-- [ ] SEO evidence table has all 12 principles
-- [ ] Humanizer pass-1 hard-fail rules (`chatbot-artifacts`, `knowledge-cutoff`) have zero matches
-- [ ] Humanizer pass-1 density-capped rules (`em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, `formatting-tells`) comply with cumulative-signal thresholds
-- [ ] Paragraph structure per `kit/contracts.md`
-- [ ] CTAs vectorized with service + location
+- [ ] Follows `libraries/writer-brief.md`
 - [ ] No placeholder text remains
-
-## Quality Criteria
-
-**Strong content:** Location in first 100 words, vectorized CTAs, brand re-anchoring every 3 sentences, humanizer compliant, evidence table complete.
-
-**Weak content:** Generic CTAs, pronoun drift, missing geographical vectors, AI-tell clusters, citation nuggets on every H2.
 
 ## Handoff Requirements
 

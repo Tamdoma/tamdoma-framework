@@ -74,7 +74,8 @@ Writes a single resource page (pillar or spoke article) based on a pre-generated
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,7 +85,7 @@ Writes a single resource page (pillar or spoke article) based on a pre-generated
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -117,11 +118,10 @@ If required data is missing from unit spec:
 - `inputs.pillar_ref`: Pillar page slug this spoke belongs to (optional; spoke only)
 - `inputs.spoke_refs`: Spoke page slugs this pillar links to (optional; pillar only)
 - `inputs.key_takeaways`: Main points the reader should learn (optional)
-- `inputs.target_word_count`: Word count target (optional; pillar default 2000-4000, spoke default 800-1500)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Resource page skeleton
 
@@ -157,27 +157,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on informational intent optimization
-- Note pillar-spoke linking strategy
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply soft CTA requirements (not hard-sell)
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-**Word count guidance by type:**
-- Pillar: 2000-4000 words (comprehensive coverage)
-- Spoke: 800-1500 words (focused subtopic)
-
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use authoritative educational tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Hero Section
 
@@ -196,10 +180,6 @@ If `inputs.voice` is null, use authoritative educational tone.
 
 **Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
 
-**Apply:**
-- Context Injection (specific scenario the reader faces)
-- Information Gain (promise of concrete takeaways)
-
 ### Step 5: Write Introduction Section
 
 ```markdown
@@ -207,17 +187,12 @@ If `inputs.voice` is null, use authoritative educational tone.
 
 ## [Topic Introduction or "What Is [Topic]?"]
 
-[Citation Nugget - 40-60 words, purely factual definition or context]
+[Plain factual definition or context]
 
 [Why this matters - connect to reader's situation]
 
 [Road map of what the article covers]
 ```
-
-**Apply:**
-- Citation Nugget (exactly one, factual)
-- SPO Integrity (clear subject-verb-object)
-- Russian Doll (setup → context → promise chain)
 
 ### Step 6: Write Main Content Sections
 
@@ -226,7 +201,7 @@ If `inputs.voice` is null, use authoritative educational tone.
 <!-- section: main-content-pillar -->
 
 ## [Subtopic 1 Heading]
-[Comprehensive coverage - 300-600 words per subtopic]
+[Coverage of the subtopic]
 [Link to spoke article for deeper dive]
 
 ## [Subtopic 2 Heading]
@@ -243,18 +218,12 @@ If `inputs.voice` is null, use authoritative educational tone.
 <!-- section: main-content-spoke -->
 
 ## [Focused Subtopic Heading]
-[Deep dive into single aspect - 400-800 words]
+[Deep dive into a single aspect]
 [Practical examples and actionable advice]
 
 ## [Supporting Section]
 [Additional context or how-to steps]
 ```
-
-**Apply:**
-- Information Gain & Density (specific nouns, data, examples)
-- Russian Doll (section-to-section chaining)
-- Vector Space (topical semantic neighbors)
-- Trojan Horse (engaging narrative wrapping useful information)
 
 ### Step 7: Write Key Takeaways Section
 
@@ -267,10 +236,6 @@ If `inputs.voice` is null, use authoritative educational tone.
 - [Takeaway 2 - actionable, specific]
 - [Takeaway 3 - actionable, specific]
 ```
-
-**Apply:**
-- Double Duty (summary serves scanners + reinforces SEO topics)
-- Technical Hygiene (clean list format)
 
 ### Step 8: Write Related Resources Section
 
@@ -297,10 +262,6 @@ If `inputs.voice` is null, use authoritative educational tone.
 [Optional: light product mention if naturally relevant]
 ```
 
-**Apply:**
-- Conversion Patterns (soft, value-exchange CTA)
-- Entity Anchoring (brand in CTA context)
-
 ### Step 10: Add Internal Links
 
 Insert links from `inputs.internal_links`:
@@ -309,58 +270,20 @@ Insert links from `inputs.internal_links`:
 - Related solution/product pages where natural
 - Minimum 3 internal links per spoke, 5+ per pillar
 
-### Step 10a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 10b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 11: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 12: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence, resource type]
+- Completed: [sections written, resource type]
 - Decisions: [pillar/spoke scope, tone choices, CTA approach]
 - Open: [spoke articles not yet written, suggested follow-ups]
 ```
@@ -368,14 +291,9 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 13: Validate Output
 
 Run validation shortcuts:
-- [ ] Topic in first 100 words
 - [ ] Brand mentioned but not dominant (educational tone)
-- [ ] Exactly 1 Citation Nugget
 - [ ] CTA is soft (not hard-sell)
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] Pillar links to all spokes / Spoke links back to pillar
-- [ ] Word count within range (pillar: 2000-4000, spoke: 800-1500)
 
 ### Step 14: Write Output File
 
@@ -393,8 +311,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] Pillar-spoke linking correct for resource type
@@ -402,7 +318,5 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Pillar pages are comprehensive (2000-4000 words), link to all spokes
-- Spoke articles are focused (800-1500 words), link back to pillar
 - Educational tone takes priority over promotional messaging
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)

@@ -74,7 +74,8 @@ Writes a single industry vertical page based on a pre-generated unit spec. Targe
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,7 +85,7 @@ Writes a single industry vertical page based on a pre-generated unit spec. Targe
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -119,11 +120,10 @@ If required data is missing from unit spec:
 - `inputs.case_study_ref`: At least one case study reference (customer, result, metric)
 - `inputs.industry_features`: Industry-specific features or configurations (optional)
 - `inputs.compliance_notes`: Compliance, regulatory, or integration requirements (optional)
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Industry page skeleton
 
@@ -162,23 +162,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on industry-specific terminology as semantic vectors
-- Note "[solution] for [industry]" keyword patterns
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization requirements
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use professional neutral tone appropriate to the industry.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Industry Hero Section
 
@@ -187,21 +175,16 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 
 # [Industry]
 
-[Industry-first hook - name the industry and its core challenge in first sentence]
+[Industry-first hook]
 
 [Value proposition: how [Brand] solves this for [industry] teams]
 
-[Vectorized CTA: "See how [Brand] works for [industry]" or "Talk to an [industry] specialist"]
+[CTA line: the spec's next step, as the button label]
 ```
 
 **Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
 
 **Display-line mapping:** the hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
-
-**Apply:**
-- Context Injection (industry-specific scenario, not generic)
-- Token Proximity (brand + industry within 7 words)
-- Entity Anchoring (brand in hero)
 
 ### Step 5: Write Industry Challenges Section
 
@@ -222,11 +205,6 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Information Gain (industry-specific terms, not generic problems)
-- Trojan Horse (empathy wrapping logic)
-- Vector Space (industry terminology as semantic neighbors)
-
 ### Step 6: Write Solution Fit Section
 
 ```markdown
@@ -243,11 +221,6 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Russian Doll (challenge → solution → outcome chain)
-- SPO Integrity (clear subject-verb-object per claim)
-- Double Duty (algorithm targets + reader persuasion)
-
 ### Step 7: Write Case Study Highlight Section
 
 ```markdown
@@ -255,9 +228,9 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 
 ## [Customer Name] Achieves [Key Result] with [Brand]
 
-[Challenge: what the customer faced - 2-3 sentences]
+[Challenge: what the customer faced]
 
-[Solution: how they implemented [Brand] - 2-3 sentences]
+[Solution: how they implemented [Brand]]
 
 [Result: measurable metric + qualitative outcome]
 
@@ -265,11 +238,6 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Conversion Patterns (social proof, specific metrics)
-- Entity Anchoring (brand + customer in same section)
-- Citation Nugget (factual result statement)
 
 **Requirement:** At least one case study reference with at least one measurable metric.
 
@@ -288,10 +256,6 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Technical Hygiene (structured feature list)
-- Information Gain (specific feature names, not vague)
 
 ### Step 9: Write Compliance/Integration Section (If Applicable)
 
@@ -332,58 +296,20 @@ Insert links from `inputs.internal_links`:
 - Resource pages relevant to the industry
 - Minimum 3 internal links per page
 
-### Step 11a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 11b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 12: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 13: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence]
+- Completed: [sections written]
 - Decisions: [industry tone, terminology choices, case study emphasis]
 - Open: [any missing compliance details, suggested follow-ups]
 ```
@@ -391,12 +317,6 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] Industry name in first 100 words
-- [ ] Brand re-anchored every 3 sentences
-- [ ] Exactly 1 Citation Nugget
-- [ ] CTAs vectorized with industry + solution
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] At least 1 case study reference with measurable metric
 - [ ] Industry terminology used throughout (not generic language)
 
@@ -416,8 +336,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] Case study reference present with metric
@@ -426,7 +344,5 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Load full library only if quickref insufficient
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Keyword pattern targets: "[solution] for [industry]", "[industry] [solution category]"
 - Must include at least one case study reference

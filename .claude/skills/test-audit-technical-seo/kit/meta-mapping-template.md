@@ -70,16 +70,11 @@ This document provides a page-by-page mapping of current title tags and meta des
 
 ## Title Tag Guidelines Used
 
-Recommendations follow these principles:
+The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
 
-1. **Length:** 50-60 characters (optimal for SERP display)
-2. **Primary keyword:** Near the beginning
-3. **Brand:** Included at end with separator (| or -)
-4. **Uniqueness:** Each page has distinct title
-5. **Accuracy:** Title matches page content
-
-**Format Template:**
-`[Primary Keyword] - [Secondary Descriptor] | [Brand Name]`
+- **Brand:** Included at end with separator (| or -)
+- **Uniqueness:** Each page has distinct title
+- **Accuracy:** Title matches page content
 
 ---
 

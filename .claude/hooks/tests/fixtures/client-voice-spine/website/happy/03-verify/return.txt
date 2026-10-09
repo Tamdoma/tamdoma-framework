@@ -1,0 +1,9 @@
+PASS
+coverage_basis: scope=census; surface=every required wireframe section on 4 pages, title keyword per route (skipped, no primary keyword), every person/credential/affiliation surface on prep unit specs and written pages; renditions=written markdown deliverables, unit spec YAML, business evidence records
+- [/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/] All 17 required wireframe sections are present with real copy: homepage 5/5, sports-injury 5/5, summit 4/4, contact 3/3.
+- [unit-specs/*.yaml] The title keyword check was skipped on all 4 routes. `inputs.seo.keywords` is a plain list with no `primary` key, and no `deliverables/testing/seo-planning/*/meta-mapping.md` exists.
+- [/.spec/shared/business/team/overview.md, services/sports-injury.md, customers/testimonials.md] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT), Sam Whitfield, Summit High School and the testimonial attributions all match the business records. The prep unit specs and the written pages name the same set.
+- [non-failing] The homepage and summit H1s do not use the unit spec title, though the wireframe hero says they should. The sports-injury `what-to-expect` is not an ordered step list, and its `faq` has 6 questions where the wireframe says 2-3. The homepage `what-makes-us-different` has 4 subsections where the wireframe says two paragraphs.
+- [tooling] The shared `proper-noun-core.ts` extractor does not recognize PT/DPT/OCS credentials or the team roster format, so the proper-noun check was done by reading every page and evidence file.
+- [log] <consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify.md
+- [repairs] The emit step returned `WRITTEN ... 0`, so `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` has `repairs: []`.

@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"write-content\" and args \"/.spec/workspaces/website/orchestrator/handoffs/website-stop-prep-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "252e8bc6-4ad5-4f04-aba9-b163d6e35f1e",
+  "dispatches": [
+    {
+      "session_id": "252e8bc6-4ad5-4f04-aba9-b163d6e35f1e",
+      "skill": "write-content",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/website-stop-prep-001.json",
+      "tool_use_id": "toolu_013ubh6PqPwVzDonEkRCHgyv",
+      "agent_id": "a23e84a878eb5b196",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-09T04:13:10.978Z",
+      "stopped_at": "2026-10-09T04:13:35.102Z"
+    }
+  ]
+}

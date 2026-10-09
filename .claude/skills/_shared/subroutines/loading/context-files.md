@@ -41,8 +41,8 @@ Confirm all required context files were loaded:
 
 ```yaml
 context-files:
-  - path: libraries/seo-conversion-blueprint.md
-    purpose: SEO copywriting patterns
+  - path: libraries/writer-brief.md
+    purpose: Website writer brief
   - path: libraries/brand/voice.md
     purpose: Brand voice guidelines
 ```
@@ -67,14 +67,14 @@ CONTEXT LOADED (Kit/Libraries)
 ============================
 [checkmark] kit/quickref.md (80/20 guidance)
 [checkmark] kit/contracts.md (Schemas and rules)
-[info] libraries/seo-conversion-blueprint.md (On-demand)
+[info] libraries/writer-brief.md (On-demand)
 ```
 
 **Legacy skill:**
 ```
 CONTEXT LOADED (Legacy)
 =======================
-[checkmark] libraries/seo-conversion-blueprint.md (SEO patterns)
+[checkmark] libraries/writer-brief.md (Writer brief)
 [checkmark] /.spec/shared/business/brand/voice.md (Brand guidelines)
 [x] libraries/missing.md - NOT FOUND
 ```
@@ -90,7 +90,7 @@ Kit files loaded by default:
 - `kit/contracts.md` - Schemas and rules
 
 Libraries on-demand:
-- `libraries/seo-conversion-blueprint.md` - Load only if quickref insufficient
+- `libraries/writer-brief.md` - Load only if quickref insufficient
 ```
 
 **Legacy skills** use context-files:
@@ -98,7 +98,7 @@ Libraries on-demand:
 ### Step 1: Load Context
 
 Load context files from frontmatter:
-- `libraries/seo-conversion-blueprint.md` - SEO patterns for content
+- `libraries/writer-brief.md` - Writer brief for content
 - `libraries/brand/voice.md` - Brand voice guidelines
 ```
 

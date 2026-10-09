@@ -53,7 +53,7 @@ The report is expert and dense; a premium client must still understand it withou
 - **2–4 plain sentences** restating the section in everyday language (expert terms may stay, but each is explained inline in parentheses on the spot — this layer **adds** explanation, it never removes the expert content; plain language saves expert readers effort too, it never talks down (Nielsen Norman Group, "Plain Language Is for Everyone, Even Experts")),
 - a bold **action line** ("Konkretno sada: …" / "In practice: …") — what it means for the client + the next step.
 
-This is a **communication layer added on top** — it must not change any data, finding, chart, or number (the recon/intel analysis is untouched). No padding: each footer is either a plain translation or a concrete action. Honor readability limits and the report language; no foreign words. Place it just before each section's close, after the section's existing content (the data/charts come first, the plain takeaway lands last).
+This is a **communication layer added on top** — it must not change any data, finding, chart, or number (the recon/intel analysis is untouched). No padding: each footer is either a plain translation or a concrete action. Honor the report language; no foreign words. Place it just before each section's close, after the section's existing content (the data/charts come first, the plain takeaway lands last).
 
 Adapt: strong existing brand → shorten recognition, lengthen the playbook; thin intel → say so (honor confidence tags), don't invent. SEO findings live inside the R1/R7 rows — never let them become the whole report.
 

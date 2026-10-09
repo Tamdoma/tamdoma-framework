@@ -74,7 +74,8 @@ Writes micro-copy and supporting content for functional commerce pages based on 
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,7 +85,7 @@ Writes micro-copy and supporting content for functional commerce pages based on 
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -119,10 +120,10 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.shipping_info`: Shipping policy summary (optional)
 - `inputs.return_policy`: Return/refund policy summary (optional)
 - `inputs.payment_methods`: Accepted payment methods (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 
 ## Process
@@ -162,23 +163,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review SEO principles summary (apply lightly -- these pages are noindex or thin SEO)
-- Focus on conversion optimization over keyword density
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules, but **lightly**:
-- Focus on tone consistency and vocabulary
-- Clarity and trust take precedence over brand personality
-
-If `inputs.voice` is null, use clear, reassuring, professional tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Page Content by Function Type
 
@@ -332,51 +321,13 @@ Insert links from `inputs.internal_links`:
 - Shipping info page
 - Minimum 2 internal links
 
-### Step 6a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 6b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 7: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 8: Add Handoff Notes
 
@@ -397,7 +348,6 @@ Run validation shortcuts:
 - [ ] Support contact info present
 - [ ] Empty/default states addressed (where applicable)
 - [ ] CTAs clear and action-oriented
-- [ ] No paragraph > 45 words
 - [ ] At least 2 internal links
 - [ ] Tone is reassuring and clear
 
@@ -417,8 +367,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections for page function present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] Trust signals present
@@ -428,7 +376,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- These pages are noindex or thin SEO -- focus on conversion and trust, not keyword density
 - Content is lighter than product or category pages -- mostly UI micro-copy and guidance
 - Trust signals are the highest priority for checkout and cart pages
 - Empty states must be addressed with encouraging messaging and clear CTAs

@@ -74,7 +74,8 @@ Writes a single buying guide page ("Best X for Y" or "How to choose X") based on
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -85,7 +86,7 @@ Writes a single buying guide page ("Best X for Y" or "How to choose X") based on
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Product catalog | It should be in `inputs.top_picks` and `inputs.comparison_criteria` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -119,11 +120,10 @@ If required data is missing from unit spec:
 - `inputs.top_picks`: Product recommendations (at least 3), each with name, route, key strengths, and key weaknesses
 - `inputs.verdict`: Overall recommendation summary
 - `inputs.faq_items`: FAQ items about the topic (optional)
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Buying guide skeleton
 
@@ -167,23 +167,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on blended informational + transactional intent
-- Note buying guide keyword patterns
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization (shop now, view product)
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Hero Section
 
@@ -199,10 +187,6 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Context Injection (specific buyer scenario)
-- Information Gain (promise of actionable recommendations)
-
 ### Step 5: Write Introduction Section
 
 ```markdown
@@ -210,7 +194,7 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 
 ## What to Look For in [Product Type]
 
-[Citation Nugget — 40-60 words, factual overview of the product category]
+[Factual overview of the product category]
 
 [Why this guide exists: the buying decision is complex, here is how to simplify it]
 
@@ -218,11 +202,6 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Citation Nugget (exactly one, factual)
-- SPO Integrity (clear explanation of the guide's purpose)
-- Russian Doll (problem → criteria → picks chain)
 
 ### Step 6: Write Comparison Criteria Section
 
@@ -232,21 +211,16 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 ## What Matters Most When Choosing [Product Type]
 
 ### [Criterion 1: e.g. Durability]
-[Why this matters for [target audience] — 2-3 sentences]
+[Why this matters for [target audience]]
 
 ### [Criterion 2: e.g. Price/Value]
-[Why this matters — 2-3 sentences]
+[Why this matters]
 
 ### [Criterion 3: e.g. Comfort]
-[Why this matters — 2-3 sentences]
+[Why this matters]
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Information Gain & Density (specific criteria, not vague "quality")
-- Vector Space (criteria as semantic neighbors to the category)
-- Trojan Horse (education wrapping buying motivation)
 
 ### Step 7: Write Top Picks Section
 
@@ -256,24 +230,19 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 ## Our Top Picks
 
 ### 1. [Product Name] — Best Overall
-[Why it is the top pick — 2-3 sentences]
+[Why it is the top pick]
 [Link to product page]
 
 ### 2. [Product Name] — Best for [Use Case]
-[Why it excels at this use case — 2-3 sentences]
+[Why it excels at this use case]
 [Link to product page]
 
 ### 3. [Product Name] — Best Value
-[Why it is the best value — 2-3 sentences]
+[Why it is the best value]
 [Link to product page]
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Entity Anchoring (brand/store in pick context)
-- Token Proximity (product name + benefit close together)
-- Conversion Patterns (clear recommendation framing)
 
 ### Step 8: Write Detailed Reviews Section
 
@@ -291,7 +260,7 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 - [Con 1]
 - [Con 2]
 
-**Our Take:** [Summary assessment — 2-3 sentences]
+**Our Take:** [Summary assessment]
 [Link to product page]
 
 ### [Product Name 2]
@@ -302,11 +271,6 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Double Duty (reviews serve SEO comparison terms + buyer decision)
-- Information Gain (specific pros/cons, not generic)
-- Technical Hygiene (consistent review structure)
 
 ### Step 9: Write Verdict/Recommendation Section
 
@@ -323,10 +287,6 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Conversion Patterns (clear path from decision to action)
-- SPO Integrity (unambiguous recommendations)
 
 ### Step 10: Write FAQ Section (If Applicable)
 
@@ -350,58 +310,20 @@ Insert links from `inputs.internal_links`:
 - Related buying guides
 - Minimum 4 internal links (3 products + 1 category)
 
-### Step 11a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 11b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 12: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 13: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence, picks count]
+- Completed: [sections written, picks count]
 - Decisions: [ranking rationale, criteria weighting, verdict framing]
 - Open: [product availability, pricing updates needed, suggested follow-ups]
 ```
@@ -409,13 +331,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] Guide topic in first 100 words
-- [ ] Brand anchored as the store/recommender
-- [ ] Exactly 1 Citation Nugget
 - [ ] At least 3 product pages linked
 - [ ] Each pick has genuine pros AND cons
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] Blends informational + transactional intent
 
 ### Step 15: Write Output File
@@ -434,8 +351,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] At least 3 product pages linked
@@ -444,8 +359,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Load full library only if quickref insufficient
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
 - Must link to at least 3 product pages
 - Blends informational + transactional intent
-- Keyword targets: "best [category] for [use case]", "how to choose [product type]"

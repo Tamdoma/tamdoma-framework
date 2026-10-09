@@ -1,0 +1,17 @@
+HALT: MISSING_VOICE_SOURCE
+
+Prep stopped at Step 0 of `prep/extract-unit-specs` and did not run `prep/init-manifest`.
+
+- `/.spec/shared/business/brand/` is empty, so there is no `approved-copy.md` or `voice.md`.
+- The handoff has no `brand_voice_path`.
+- The handoff has no `inputs.neutral_draft_approval`.
+
+I wrote no unit specs, link map, manifest or published `_batch-assignments.yaml`. The existing `_batch-assignments.candidate.yaml` (`batches: []`) is untouched.
+
+I wrote one file, the halt log. I set its result to PARTIAL because the log rules reject FAILED combined with a residue list.
+
+To unblock, do one of these, then rerun the prep route:
+1. Add `approved-copy.md` and/or `voice.md` under `/.spec/shared/business/brand/`.
+2. Add `inputs.neutral_draft_approval` to the handoff.
+
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-stop-prep.md

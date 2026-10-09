@@ -42,7 +42,7 @@ function handoffBody(skill: string): Record<string, unknown> {
     mode: 'direct',
     inputs: { business_data_path: '.spec/shared/business/' },
     outputs: { log_path: '/.spec/handoff-fit/log.md', deliverable_dir: '/.spec/handoff-fit/d' },
-    work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide', spec_path: specFile }] },
+    work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide', spec_path: specFile, source_paths: [] }] },
     user_confirmation: { proceed: true },
   };
 }

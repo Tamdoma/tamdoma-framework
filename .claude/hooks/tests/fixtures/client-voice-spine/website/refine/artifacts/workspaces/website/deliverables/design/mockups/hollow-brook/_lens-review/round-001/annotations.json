@@ -1,0 +1,55 @@
+{
+  "pulledAtMs": 1791504000000,
+  "pulledAtIso": "2026-10-09T00:00:00.000Z",
+  "profile": "fixture",
+  "source": {
+    "apiBaseUrl": "https://lens.example.com"
+  },
+  "project": {
+    "id": "proj-hollow-brook-fixture",
+    "name": "Hollow Brook Physical Therapy",
+    "primaryHost": "hollowbrookpt.example",
+    "openCount": 2,
+    "annotationsUpdatedAt": 1791503900000
+  },
+  "filters": {
+    "status": "open",
+    "url": null
+  },
+  "annotations": [
+    {
+      "id": "hb-a1",
+      "pageUrl": "https://hollowbrookpt.example/",
+      "pageTitle": "Physical Therapy in Summit, NJ",
+      "targetType": "text",
+      "target": {
+        "kind": "text",
+        "exact": "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge.",
+        "prefix": "Your therapist stays with you for the whole hour.",
+        "suffix": "Contact the clinic"
+      },
+      "comment": "Replace this line with exactly: One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
+      "status": "open",
+      "createdAt": 1791503800000,
+      "updatedAt": 1791503800000,
+      "resolvedAt": null
+    },
+    {
+      "id": "hb-a2",
+      "pageUrl": "https://hollowbrookpt.example/",
+      "pageTitle": "Physical Therapy in Summit, NJ",
+      "targetType": "text",
+      "target": {
+        "kind": "text",
+        "exact": "Self-pay is $145 per visit",
+        "prefix": "We accept most commercial plans. ",
+        "suffix": ". Sam Whitfield at the front desk"
+      },
+      "comment": "Extend this line to exactly: Self-pay is $145 per visit, including your first evaluation",
+      "status": "open",
+      "createdAt": 1791503850000,
+      "updatedAt": 1791503850000,
+      "resolvedAt": null
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "session_id": "dec5ea39-518c-4c5c-bd3a-9f4de9c5bc61",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief--temp-client-voice-website-writing-brief-happy-sonnet-5-5-high-consumer/dec5ea39-518c-4c5c-bd3a-9f4de9c5bc61.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "ec4305bf-750b-48a7-92c1-589fa79c2186",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ad43824a7c05cac87",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief--temp-client-voice-website-writing-brief-happy-sonnet-5-5-high-consumer/dec5ea39-518c-4c5c-bd3a-9f4de9c5bc61/subagents/agent-ad43824a7c05cac87.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-10-09-website-writing-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

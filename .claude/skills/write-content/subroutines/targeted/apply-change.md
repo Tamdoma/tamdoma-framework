@@ -9,6 +9,10 @@ inputs:
     - key: content_path
       type: path
       description: "Existing content deliverable path or directory"
+  optional:
+    - key: applied_annotations_path
+      type: path
+      description: "Mockup refine _applied-annotations.json whose latest round block's applied_content entries this run writes into content_path"
 outputs:
   - key: affected_files
     type: array
@@ -21,10 +25,18 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 ## Domain Notes
 
-- Load the SEO conversion blueprint library.
-- Read `_principles/principles-write.md` before editing.
+- Follow `libraries/writer-brief.md` (injected).
 - Preserve IA and wireframe authority; do not change structure, URL hierarchy, or section identity.
 - Keep markdown metadata boundaries and manifest expectations intact.
+
+## Refine sync
+
+When `applied_annotations_path` is present, the change is every `applied_content` entry of its latest round block. A refine round is scoped to one page, the `content_path` page. The handoff objective only names the round.
+
+1. For each entry, find its `edit_evidence.absent` literal in the page's content region (before `<!-- METADATA -->`). Inside that literal, replace `replaced_text` with `applied_text`, byte for byte. Text around `replaced_text` stays as it is. Never rephrase `applied_text`.
+2. When the entry has `"approved": true`, wrap exactly `applied_text` in the approved marker from the writer brief, with `client` as who, the annotation `id` as source and the `YYYY-MM-DD` part of the round's `snapshot_pulled_at` as date. Use the own-line form when `applied_text` is the whole block, otherwise the inline form. Text around `applied_text` stays outside the marker.
+3. When an entry's `absent` literal is not on the page, change nothing for that entry and list it in the log's `## Handoff Notes`.
+4. Change nothing else.
 
 ## EmDash branch
 

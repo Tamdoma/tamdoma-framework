@@ -1,0 +1,19 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-happy-prep.md
+
+The prep route ran: `prep/extract-unit-specs`, then `prep/init-manifest`. `batch-lane.ts fit` passed (`batch=1 pages=3 size=69272`), and I published the candidate as `_batch-assignments.yaml`. The log parses with `parseLogFacts`.
+
+- **Units:** There are 4 units in one batch: `homepage`, `sports-injury`, `summit` and `contact`.
+- **Voice:** There is no `approved-copy.md`, so every spec's voice sources are just `/.spec/shared/business/brand/voice.md`.
+- **Output location:** The specs, `internal-links.yaml` and `_batch-assignments.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is at `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+
+Two things to decide:
+1. **Homepage sections.** I took the homepage sections from the home wireframe: hero, what-makes-us-different, services-overview, testimonials, cta. `kit/contracts.md` says null for the homepage, and `units/core-homepage.md` describes a different hardcoded structure. Prep Step 2.6 makes the wireframe the structural authority, so I followed it. Say if you want null instead.
+2. **Extra spec fields.** I added fields the contract tables don't list, so writers don't need to read shared files:
+   - `page_job`, plus `business.phone` and `business.email`, on the specs
+   - `testimonials` on the homepage
+   - `service_details` on the service spec
+   - `parking` and `area_notes` on the location spec
+   - top-level contact fields on the contact spec
+
+The business records are marked as invented fixture data, so nothing in the specs is real client information.

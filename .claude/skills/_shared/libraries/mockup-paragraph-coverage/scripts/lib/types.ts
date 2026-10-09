@@ -1,5 +1,5 @@
 export type CoverageStatus = 'pass' | 'fail';
-export type MockupMode = 'variant-fan-out' | 'per-page-mockup';
+export type MockupMode = 'variant-fan-out' | 'per-page-mockup' | 'mockup-refine';
 export type SentenceStatus = 'MATCHED' | 'MISSING' | 'SKIPPED:BELOW_MIN_PROSE_CHARS' | 'SKIPPED:MOCKUP_SKIP';
 export type HaltCode = 'MARKER_EMPTY_REASON' | 'MARKER_NO_TARGET' | 'PAIRING_UNMATCHED_FILE' | 'MANIFEST_SHAPE_MISMATCH' | 'MISSING_INPUT';
 
@@ -87,6 +87,7 @@ export interface DesignMockupHandoff {
     output_path: string;
     chosen_variant_path?: string;
     composition_maps_path?: string;
+    annotations_path?: string;
     pages?: string[];
     assignments_path?: string;
     state_path?: string;

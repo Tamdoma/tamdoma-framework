@@ -1,0 +1,18 @@
+{
+  "session_id": "252e8bc6-4ad5-4f04-aba9-b163d6e35f1e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief-u5--temp-client-voice-website-writing-brief-stop-sonnet-5-5-high-consumer/252e8bc6-4ad5-4f04-aba9-b163d6e35f1e.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "fe93afb3-b00e-44af-9b21-6695a59316b0",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a23e84a878eb5b196",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief-u5--temp-client-voice-website-writing-brief-stop-sonnet-5-5-high-consumer/252e8bc6-4ad5-4f04-aba9-b163d6e35f1e/subagents/agent-a23e84a878eb5b196.jsonl",
+  "last_assistant_message": "HALT: MISSING_VOICE_SOURCE\n\nPrep stopped at Step 0 of `prep/extract-unit-specs` and did not run `prep/init-manifest`.\n\n- `/.spec/shared/business/brand/` is empty, so there is no `approved-copy.md` or `voice.md`.\n- The handoff has no `brand_voice_path`.\n- The handoff has no `inputs.neutral_draft_approval`.\n\nI wrote no unit specs, link map, manifest or published `_batch-assignments.yaml`. The existing `_batch-assignments.candidate.yaml` (`batches: []`) is untouched.\n\nI wrote one file, the halt log. I set its result to PARTIAL because the log rules reject FAILED combined with a residue list.\n\nTo unblock, do one of these, then rerun the prep route:\n1. Add `approved-copy.md` and/or `voice.md` under `/.spec/shared/business/brand/`.\n2. Add `inputs.neutral_draft_approval` to the handoff.\n\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-stop-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

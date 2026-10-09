@@ -1,0 +1,17 @@
+{
+  "session_id": "0a46087a-941d-4e76-8864-a3a33ab8f9d0",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief--temp-client-voice-website-writing-brief-refine-opus-5-5-medium-repair-sonnet-5-5-high-consumer/0a46087a-941d-4e76-8864-a3a33ab8f9d0.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "c7f16e6d-6d4a-4fcd-bc64-97cc401604f3",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-refine-sync-001.json"
+  },
+  "tool_use_id": "toolu_012k1ccwHvMQMPkEZEe3UDj2"
+}

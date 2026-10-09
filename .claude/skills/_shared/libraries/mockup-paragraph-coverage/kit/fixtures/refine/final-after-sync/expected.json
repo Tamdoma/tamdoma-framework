@@ -1,0 +1,11 @@
+{
+  "status": "pass",
+  "mode": "mockup-refine",
+  "checked_files": [
+    "final.html"
+  ],
+  "producer_inputs": {
+    "chosen_variant_path": "variant-01-alpha.html",
+    "annotations_path": "_lens-review/round-001/annotations.json"
+  }
+}
