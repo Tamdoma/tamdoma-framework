@@ -458,6 +458,28 @@ describe('video intake optimizer', () => {
     }
   }, { timeout: 300000 });
 
+  test('B-F3: a source replacement cannot overwrite the published revision before the map switch', async () => {
+    const specRoot: string = makeSpecRoot();
+    try {
+      const use = { use_id: 'published', source_path: SOURCE_VIDEOS_REL + '/published.mp4', role: 'background', captions: [], text_alternative: 'Published' };
+      writeSource(specRoot, 'published.mp4', genSilentH264(24));
+      writeUses(specRoot, [use]);
+      const published: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+      writeSource(specRoot, 'published.mp4', genSilentH264(25));
+      let observedHash: string = '';
+      await expect(runVideoIntake(specRoot, { judge: (): QualityJudgment => {
+        expect(readMap(specRoot).revision).toBe(published.revision);
+        observedHash = sha256Hex(fs.readFileSync(path.join(specRoot, published.uses[0].output_path)));
+        throw new Error('comparison interrupted');
+      } })).rejects.toThrow('comparison interrupted');
+      expect(observedHash).toBe(published.uses[0].output_hash);
+      expect(readMap(specRoot)).toEqual(published);
+      expect(sha256Hex(fs.readFileSync(path.join(specRoot, published.uses[0].output_path)))).toBe(published.uses[0].output_hash);
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
   test('C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file', async () => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'cap.mp4', genSilentH264(25));
