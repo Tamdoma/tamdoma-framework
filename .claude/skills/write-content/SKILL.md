@@ -54,6 +54,9 @@ inputs:
     - key: rewrite_unit_ids
       type: array
       description: "Unit ids for a prep rewrite: re-spec only these units and mark the manifest, leaving other specs, units[] and batch assignments untouched"
+    - key: no_customer_words_approval
+      type: string
+      description: "Who approved drafting without customer words, when and why, as the operator recorded it"
   variants:
     - when:
         subroutines: ["units/service-page"]

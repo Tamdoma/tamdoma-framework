@@ -130,6 +130,24 @@ inputs:
 
 The files themselves are the voice. Writers read them whole through the manifest's `source_paths`. Prep never digests them into tone, theme, phrase or vocabulary fields.
 
+### Step 0b: Resolve Customer Words (BLOCKING)
+
+Run this right after Step 0, before any spec, link map or batch candidate is written.
+
+1. Run `bun "$(git rev-parse --show-toplevel)/.claude/skills/write-research-voc/scripts/check-voc-research.ts" <business_data_path>/voc/research.md`.
+2. stdout `usable`: every spec gets `inputs.voc.research_path: "<business_data_path>/voc/research.md"`, in the same path form as the `voice.sources` entries, and `inputs.voc.no_customer_words_approval: null`.
+3. stdout `empty`, or exit 1 with `FILE_MISSING`: if the handoff has no `inputs.no_customer_words_approval`, `HALT: NO_CUSTOMER_WORDS`. Write nothing. If it has one, continue with `inputs.voc.research_path: null` and `inputs.voc.no_customer_words_approval: "<inputs.no_customer_words_approval>"`, and record the approval string in the execution log. An empty research file is never customer words.
+4. Any other exit 1 means the file is invalid: HALT with the script's error text. Write nothing.
+
+```yaml
+inputs:
+  voc:
+    research_path: "<business_data_path>/voc/research.md"   # null only with an approval
+    no_customer_words_approval: null                        # "<inputs.no_customer_words_approval>" when research_path is null
+```
+
+Writers read the research file whole through the manifest's `source_paths`, after the voice sources. Prep never summarises it into spec fields.
+
 ### Step 1: Read IA Deliverable
 
 Read IA from `ia_path` and extract:
@@ -226,7 +244,7 @@ Before writing unit specs, derive canonical entity sets from the IA at `ia_path`
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `internal_links[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -348,6 +366,11 @@ inputs:
     sources: ["[approved-copy.md path]", "[voice file path]"]
     neutral_draft_approval: null
 
+  # Customer words (from Step 0b)
+  voc:
+    research_path: "[voc/research.md path]"
+    no_customer_words_approval: null
+
   # Page structure (from wireframes)
   sections:
     - "hero"
@@ -433,6 +456,11 @@ inputs:
   voice:
     sources: ["[approved-copy.md path]", "[voice file path]"]
     neutral_draft_approval: null
+
+  # Customer words (from Step 0b)
+  voc:
+    research_path: "[voc/research.md path]"
+    no_customer_words_approval: null
 
   # Page structure (from wireframes)
   sections:
@@ -534,6 +562,11 @@ inputs:
   voice:
     sources: ["[approved-copy.md path]", "[voice file path]"]
     neutral_draft_approval: null
+
+  # Customer words (from Step 0b)
+  voc:
+    research_path: "[voc/research.md path]"
+    no_customer_words_approval: null
 
   # Page structure (from wireframes)
   sections:

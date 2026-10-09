@@ -99,7 +99,7 @@ units:
     unit_type: core-homepage
     path: core-pages/homepage.md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
-    source_paths: ["[spec inputs.voice.sources, in order]"]
+    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
     route: /
     title: "[Business] - [Service] in [Location]"
     status: pending
@@ -109,7 +109,7 @@ units:
     unit_type: core-about
     path: core-pages/about.md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
-    source_paths: ["[spec inputs.voice.sources, in order]"]
+    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
     route: /about/
     title: "About [Business]"
     status: pending
@@ -119,7 +119,7 @@ units:
     unit_type: service-page
     path: service-pages/[slug].md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
-    source_paths: ["[spec inputs.voice.sources, in order]"]
+    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
     route: /services/[slug]/
     title: "[Service] in [Location]"
     status: pending
@@ -130,7 +130,7 @@ units:
 
 `spec_path` is the repo-rooted path to the unit's spec YAML under the `spec_path` input directory. Consumed by the `write-batch` turn-1 read and the `units/*.md` `unit_spec_path` input.
 
-`source_paths` is written on every unit and equals that unit's spec `inputs.voice.sources`, in the same order. It is `[]` for a neutral draft. The `write-batch` turn-1 read loads every entry whole.
+`source_paths` is written on every unit. It lists that unit's spec `inputs.voice.sources` in the same order, then `inputs.voc.research_path` when it is not null. When the operator approved writing without customer words, `voc.research_path` is null and `source_paths` holds only the voice sources. It is `[]` only when both the neutral draft and the no-customer-words approvals apply. The `write-batch` turn-1 read loads every entry whole.
 
 ### Step 3: Create Output Directories
 

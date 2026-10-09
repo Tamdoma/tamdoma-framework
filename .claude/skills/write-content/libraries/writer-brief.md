@@ -4,7 +4,7 @@ This brief is the website lane's one definition of voice, truth and page job. Ev
 
 ## 1. Voice
 
-Read `<business_data_path>/brand/approved-copy.md` whole first. Then read the voice file whole: `brand_voice_path` when the handoff gives one, else `<business_data_path>/brand/voice.md`. In a batch, these are the `source_paths` entries, in order.
+Read `<business_data_path>/brand/approved-copy.md` whole first. Then read the voice file whole: `brand_voice_path` when the handoff gives one, else `<business_data_path>/brand/voice.md`. In a batch, these are the first `source_paths` entries, in order.
 
 Approved copy wins on tone. A line marked exact wording is used word for word when it is used. The approval line at the top of each file names the approver, the date, the scope and the kind (tone example or exact wording). Newer owner direction supersedes older direction. Intake forms never count as approved. Approved page text becomes a voice example only when the owner says so.
 

@@ -33,7 +33,7 @@ These are FILE READS (tool calls). Libraries are injected separately and always 
 | Read | Purpose | Required |
 |------|---------|----------|
 | Unit spec YAML | All page-specific data | Yes |
-| `source_paths` entries | Voice sources, read whole and in order | Yes, when the list is not empty |
+| `source_paths` entries | Voice sources, then customer-words research, read whole and in order | Yes, when the list is not empty |
 | Run manifest (direct dispatch only) | Status tracking | Yes |
 | Existing artifact | Rewrites only | If rewriting |
 
