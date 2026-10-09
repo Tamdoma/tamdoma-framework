@@ -116,6 +116,41 @@ const hasPngAnimation = (bytes: Buffer): boolean => {
   return false;
 };
 
+interface PublishPaths {
+  managedDir: string;
+  mapPath: string;
+  stagingDir: string;
+  stagingMapPath: string;
+  prevDir: string;
+  prevPhotosDir: string;
+  prevMapPath: string;
+}
+
+// B-F1 recovery: a rerun first restores the previous completed revision to
+// live (or completes an interrupted move-in) before converting anything, so
+// a kill during conversion always leaves previous-complete live.
+function recoverInterruptedRun(p: PublishPaths): void {
+  const stagingMapExists = fs.existsSync(p.stagingMapPath);
+  const stagingExists = fs.existsSync(p.stagingDir);
+  const prevExists = fs.existsSync(p.prevDir);
+  const liveMapExists = fs.existsSync(p.mapPath);
+  if (stagingMapExists && !stagingExists && prevExists && !liveMapExists) {
+    // Killed between tree swap-in and map swap-in: complete the publish.
+    fs.renameSync(p.stagingMapPath, p.mapPath);
+    fs.rmSync(p.prevDir, { recursive: true, force: true });
+    return;
+  }
+  fs.rmSync(p.stagingDir, { recursive: true, force: true });
+  fs.rmSync(p.stagingMapPath, { force: true });
+  if (!fs.existsSync(p.managedDir) && fs.existsSync(p.prevPhotosDir)) {
+    fs.renameSync(p.prevPhotosDir, p.managedDir);
+  }
+  if (!fs.existsSync(p.mapPath) && fs.existsSync(p.prevMapPath)) {
+    fs.renameSync(p.prevMapPath, p.mapPath);
+  }
+  fs.rmSync(p.prevDir, { recursive: true, force: true });
+}
+
 export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResult> {
   const root = path.resolve(specRoot);
   const sourceDir = path.join(root, SOURCE_PHOTOS_REL);
@@ -125,16 +160,10 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
   const stagingDir = path.join(webDir, STAGING_DIR_NAME);
   const stagingMapPath = path.join(webDir, STAGING_MAP_NAME);
   const prevDir = path.join(webDir, PREV_DIR_NAME);
+  const prevPhotosDir = path.join(prevDir, 'photos');
+  const prevMapPath = path.join(prevDir, 'photo-map.json');
 
-  // Recovery from an interrupted run: clear stale staging; restore the
-  // previous revision when the swap died between renames.
-  fs.rmSync(stagingDir, { recursive: true, force: true });
-  fs.rmSync(stagingMapPath, { force: true });
-  if (!fs.existsSync(managedDir) && fs.existsSync(prevDir)) {
-    fs.renameSync(prevDir, managedDir);
-  } else {
-    fs.rmSync(prevDir, { recursive: true, force: true });
-  }
+  recoverInterruptedRun({ managedDir, mapPath, stagingDir, stagingMapPath, prevDir, prevPhotosDir, prevMapPath });
 
   const entries: PhotoEntry[] = [];
   const excluded: ExcludedEntry[] = [];
@@ -240,8 +269,15 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
   fs.mkdirSync(webDir, { recursive: true });
   fs.writeFileSync(stagingMapPath, JSON.stringify(map, null, 2) + '\n', 'utf8');
 
-  // D5 swap: previous revision stays live until the new tree is complete.
-  if (fs.existsSync(managedDir)) fs.renameSync(managedDir, prevDir);
+  // B-F1: one completed-revision switch. The live tree and map move away to
+  // a complete prev revision before the staged revision moves in, so the old
+  // map is never live alongside a non-old tree. Every observable live state
+  // is the previous complete revision (validator passes), a missing part
+  // (validator refuses), or the new complete revision.
+  fs.rmSync(prevDir, { recursive: true, force: true });
+  fs.mkdirSync(prevDir, { recursive: true });
+  if (fs.existsSync(managedDir)) fs.renameSync(managedDir, prevPhotosDir);
+  if (fs.existsSync(mapPath)) fs.renameSync(mapPath, prevMapPath);
   fs.renameSync(stagingDir, managedDir);
   fs.renameSync(stagingMapPath, mapPath);
   fs.rmSync(prevDir, { recursive: true, force: true });
