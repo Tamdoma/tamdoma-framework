@@ -65,6 +65,7 @@ import {
 } from '../validation/validate-handoff-schema';
 import {
   backupFile,
+  blueprintPhaseIndex,
   invalidSelectionEffectivePhases,
   resolvedEffectivePhases,
   restoreFile,
@@ -2960,7 +2961,7 @@ function writeBlueprintState(): void {
 mode: blueprint
 blueprint: website/local-business-website
 phase: seo-planning
-current_phase_index: 4
+current_phase_index: ${blueprintPhaseIndex('website/local-business-website', 'seo-planning')}
 selected_extension_ids: []
 ---
 `, 'utf8');

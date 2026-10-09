@@ -181,6 +181,37 @@ export function restoreFile(handle: BackupHandle): void {
   handle[restoreHandle]();
 }
 
+function blueprintPhaseNames(blueprint: string): string[] {
+  // Required at call time so the blueprint resolves under the project root
+  // the test has already set, like resetWorkspaceCache below.
+  const phaseActor = require('../../infrastructure/phase-actor') as typeof import('../../infrastructure/phase-actor');
+  const phases = phaseActor.parseBlueprintPhases(blueprint);
+  if (phases === null) {
+    throw new Error(`Blueprint "${blueprint}" has no readable phases`);
+  }
+  return phases.map((phase) => phase.name);
+}
+
+export function blueprintPhaseCount(blueprint: string): number {
+  return blueprintPhaseNames(blueprint).length;
+}
+
+export function blueprintPhaseIndex(blueprint: string, phase: string): number {
+  const index = blueprintPhaseNames(blueprint).indexOf(phase);
+  if (index === -1) {
+    throw new Error(`Blueprint "${blueprint}" has no phase "${phase}"`);
+  }
+  return index;
+}
+
+export function blueprintPhaseAfter(blueprint: string, phase: string): string {
+  const next = blueprintPhaseNames(blueprint)[blueprintPhaseIndex(blueprint, phase) + 1];
+  if (next === undefined) {
+    throw new Error(`Blueprint "${blueprint}" has no phase after "${phase}"`);
+  }
+  return next;
+}
+
 export function resetWorkspaceCache(): void {
   // Required at call time so cache-reset always reaches the same module
   // instance the test just exercised, even after require-cache surgery.

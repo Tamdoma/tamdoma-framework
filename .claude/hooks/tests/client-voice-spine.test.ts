@@ -47,7 +47,7 @@ import {
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import type { ParsedHandoff } from '../types';
 import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-content-quality/scripts/proper-noun-core';
-import { resetWorkspaceCache } from './harness/state-fixtures';
+import { blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SessionRecord, SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import {
@@ -240,7 +240,7 @@ describe('stage 1: research write gate', () => {
     fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
     fs.writeFileSync(
       WORKSPACE_STATE_PATH,
-      '---\nmode: blueprint\nblueprint: local-business-website\ncurrent_phase_index: 2\nphase: information-architecture\n---\n',
+      `---\nmode: blueprint\nblueprint: local-business-website\ncurrent_phase_index: ${blueprintPhaseIndex('local-business-website', 'information-architecture')}\nphase: information-architecture\n---\n`,
       'utf8'
     );
     resetWorkspaceCache();

@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import { beforeAll, beforeEach, expect, test } from 'bun:test';
 import sharp from 'sharp';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { blueprintPhaseAfter, blueprintPhaseIndex } from './harness/state-fixtures';
 import { runPhotoIntake } from '../../skills/_shared/scripts/photo-intake-optimizer';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
@@ -66,12 +67,12 @@ function activateWorkspace(ws: string, blueprint: string): void {
   fs.writeFileSync(rootStatePath(), `---\nmode: blueprint\nworkspace: ${ws}\n---\n`, 'utf8');
   const wsp = wsStatePath(ws);
   fs.mkdirSync(path.dirname(wsp), { recursive: true });
-  fs.writeFileSync(wsp, `---\nmode: blueprint\nblueprint: ${blueprint}\nphase: info-gathering\ncurrent_phase_index: 1\nphase_entered_at: ${ENTERED_AT}\nactive_skill: \nblocked: false\n---\n`, 'utf8');
+  fs.writeFileSync(wsp, `---\nmode: blueprint\nblueprint: ${blueprint}\nphase: info-gathering\ncurrent_phase_index: ${blueprintPhaseIndex(blueprint, 'info-gathering')}\nphase_entered_at: ${ENTERED_AT}\nactive_skill: \nblocked: false\n---\n`, 'utf8');
   resetCaches();
 }
 
 function armInfoGate(blueprint: string): void {
-  hookState.setCheckpointGate({ blueprint, phase: 'info-gathering', phaseIndex: 1, skill: 'manual' });
+  hookState.setCheckpointGate({ blueprint, phase: 'info-gathering', phaseIndex: blueprintPhaseIndex(blueprint, 'info-gathering'), skill: 'manual' });
 }
 
 const solidPng = (seed: number): Promise<Buffer> =>
@@ -155,7 +156,7 @@ test('C4: current result approves and advances', async () => {
   expect(result.status).toBe('resolved');
   expect(hookState.getCheckpointGate()).toBeNull();
   const fm = fs.readFileSync(wsStatePath('website'), 'utf8');
-  expect(fm).toMatch(/phase: information-architecture/);
+  expect(fm).toContain(`phase: ${blueprintPhaseAfter('local-business-website', 'info-gathering')}`);
 }, { timeout: 120000 });
 
 test('C4: explicit no-photo result approves an empty intake', async () => {

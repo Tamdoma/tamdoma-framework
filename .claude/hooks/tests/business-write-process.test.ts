@@ -16,7 +16,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, test, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
-import { resetWorkspaceCache } from './harness/state-fixtures';
+import { blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('business-write-process-');
@@ -133,11 +133,11 @@ activateWebsiteWorkspace();
 ensureBusinessDir('media/photos');
 
 test('AC2 Write allows during info-gathering, denies in information-architecture', () => {
-  setPhase('local-business-website', 1, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'info-gathering'), 'info-gathering');
   expect(getResolvedPhase(), 'resolved info-gathering').toBe('info-gathering');
   expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'Write info');
 
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   expect(getResolvedPhase(), 'resolved information-architecture').toBe('information-architecture');
   expectBusinessDeny(
     runWrite('.spec/shared/business/brand/voice.md', '# hello'),
@@ -147,12 +147,12 @@ test('AC2 Write allows during info-gathering, denies in information-architecture
 });
 
 test('AC2 Edit allows during info-gathering, denies in information-architecture', () => {
-  setPhase('local-business-website', 1, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'info-gathering'), 'info-gathering');
   expect(getResolvedPhase(), 'resolved info-gathering').toBe('info-gathering');
   ensureBusinessFile('brand/edit-probe.md', 'old content');
   expectAllow(runEdit('.spec/shared/business/brand/edit-probe.md', 'old', 'new'), 'Edit info');
 
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   expect(getResolvedPhase(), 'resolved information-architecture').toBe('information-architecture');
   ensureBusinessFile('brand/edit-probe.md', 'old content');
   expectBusinessDeny(
@@ -163,14 +163,14 @@ test('AC2 Edit allows during info-gathering, denies in information-architecture'
 });
 
 test('AC4 project-init blank Write to missing allows', () => {
-  setPhase('local-business-website', 0, 'project-init');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'project-init'), 'project-init');
   expect(getResolvedPhase(), 'resolved project-init').toBe('project-init');
   removeBusinessPath('brand/blank-allow.md');
   expectAllow(runWrite('.spec/shared/business/brand/blank-allow.md', ''), 'blank missing');
 });
 
 test('AC4 project-init populated, overwrite, Edit, and from-client deny', () => {
-  setPhase('local-business-website', 0, 'project-init');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'project-init'), 'project-init');
   expect(getResolvedPhase(), 'resolved project-init').toBe('project-init');
 
   removeBusinessPath('brand/populated-new.md');
@@ -243,7 +243,7 @@ function dispatchBusinessSkill(): void {
 
 
 function withDeclaredWindow(body: () => void): void {
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   dispatchBusinessSkill();
   try {
     body();
@@ -290,7 +290,7 @@ test('declared business output: a symlinked parent created after dispatch is ref
 });
 
 test('declared business output: from-client stays refused even when the window lists it', () => {
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   const key = 'business-from-client';
   openDeclaredOutputWindow(key, {
     handoff_path: '/.spec/orchestrator/handoffs/from-client.json',
@@ -367,9 +367,9 @@ function dispatchPhotoSkill(): void {
 }
 
 function withPhotoWindow(body: () => void): void {
-  setPhase('local-business-website', 2, 'information-architecture');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'information-architecture'), 'information-architecture');
   dispatchPhotoSkill();
-  setPhase('local-business-website', 1, 'info-gathering');
+  setPhase('local-business-website', blueprintPhaseIndex('local-business-website', 'info-gathering'), 'info-gathering');
   try {
     body();
   } finally {
