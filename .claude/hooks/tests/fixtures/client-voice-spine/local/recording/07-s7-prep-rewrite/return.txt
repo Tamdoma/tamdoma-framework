@@ -1,0 +1,9 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-local-prep-rewrite.md
+
+- **Spec:** I re-specced `services-sports-injury` only, at `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services-sports-injury.yaml`. Its `prep_run` is now `local-prep-rewrite-002`. The SEO, business, team, sections, links and labels were re-checked against their sources and did not change. The unit keeps its existing `batch:` block.
+- **Voice sources:** Voice comes from `voice.md` only, because no `approved-copy.md` exists. Customer words came back `usable`, so no approvals were needed.
+- **Area facts:** The allocator gave the unit 2 research rows, `summit-01` and `new-providence-03`. Facts held by the other specs were not reassigned. There were no `EXHAUSTED` or `UNRESEARCHED` lines.
+- **Manifest:** I added `rewrite: { unit_ids: [services-sports-injury], prep_run: local-prep-rewrite-002 }` to `manifest.yaml`. `units[]` and `batching` are unchanged. The spec's voice sources match the voice part of the manifest row's `source_paths`.
+- **Left alone:** The other specs, `internal-links.yaml`, `_batch-assignments.yaml` and the batch candidate were not touched.
+- **Verification:** The only check I ran on the written manifest was loading it as YAML. I didn't run `batch-lane.ts`.

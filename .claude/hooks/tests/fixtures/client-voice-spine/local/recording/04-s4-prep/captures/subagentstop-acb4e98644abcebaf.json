@@ -1,0 +1,18 @@
+{
+  "session_id": "48373280-7641-4d18-a8ab-0391d3b8d771",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-local-area-facts--temp-client-voice-local-area-facts-local-opus55-medium-consumer/48373280-7641-4d18-a8ab-0391d3b8d771.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "4c007ad1-357d-419f-84b1-6fac584568ca",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "acb4e98644abcebaf",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-local-area-facts--temp-client-voice-local-area-facts-local-opus55-medium-consumer/48373280-7641-4d18-a8ab-0391d3b8d771/subagents/agent-acb4e98644abcebaf.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-local-prep.md\n\nI ran the prep route: unit specs, then the manifest. The batch-fit check passed with `batch=1 pages=3 size=73917`, and `_batch-assignments.yaml` is published. I did not run any writer or later phase.\n\n- **Units:** there are 6, all in one batch: `homepage`, `services-sports-injury`, `services-pelvic-floor`, `services-post-surgical-rehab`, `locations-summit` and `contact`. The IA has no About or legal pages, so there are none of those units.\n- **Voice and customer words:** the voice source is `voice.md` only, because there is no `approved-copy.md`. The customer-words check came back `usable`.\n- **Area facts:** the three service pages and the location page got area facts. The homepage and contact page did not, because their wireframes ask for none. The three service pages got 2 research rows each. `locations-summit` got 5 research rows plus an owner-text row for Quillmere Hollow, which has no outside facts.\n- **Chatham:** the owner's 1927 incorporation claim conflicts with the Congressional Record (1897). It is not in any spec. Chatham reaches the location page only as a geography fact.\n- **Homepage sections:** the homepage uses the wireframe sections instead of `null`, because a HOME wireframe exists.\n- **Extra spec fields:** I added fields the contract doesn't list, so writers don't need to read business files. They are phone and email, `service_details`, homepage `services` and `testimonials`, and parking and transit. The log lists them all.\n- **Gaps for you:**\n  - The location H1 will be just \"Summit\", taken from the IA page name.\n  - The testimonials file is marked \"Never publish\".\n  - Vestibular and balance therapy has no IA page, so nothing links to it.\n\nFiles are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` (6 specs, `internal-links.yaml`, `_batch-assignments.yaml`) and `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.",
+  "background_tasks": [],
+  "session_crons": []
+}

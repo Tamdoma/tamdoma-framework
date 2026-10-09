@@ -1,0 +1,17 @@
+{
+  "session_id": "8d8aa1c2-34f1-4a6e-a32d-c5a08b14c853",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-local-area-facts--temp-client-voice-local-area-facts-local-opus55-medium-consumer/8d8aa1c2-34f1-4a6e-a32d-c5a08b14c853.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "139a9dfa-4924-483f-933b-2abfe803fd0e",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json"
+  },
+  "tool_use_id": "toolu_01LqMHfpMjKJsQothUYdYTag"
+}

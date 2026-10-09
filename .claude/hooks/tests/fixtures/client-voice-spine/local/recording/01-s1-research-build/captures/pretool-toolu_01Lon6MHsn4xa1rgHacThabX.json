@@ -1,0 +1,17 @@
+{
+  "session_id": "6acbf2b9-ab36-4f5f-b247-5004e17bdd2d",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-local-area-facts--temp-client-voice-local-area-facts-local-opus55-medium-consumer/6acbf2b9-ab36-4f5f-b247-5004e17bdd2d.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "7f0007f6-df76-42a2-9907-1208e9dbd4c5",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+  },
+  "tool_use_id": "toolu_01Lon6MHsn4xa1rgHacThabX"
+}

@@ -1,0 +1,25 @@
+{
+  "session_id": "261f5457-b01f-4058-b216-48efbbb74cb9",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-local-area-facts--temp-client-voice-local-area-facts-local-opus55-medium-consumer/261f5457-b01f-4058-b216-48efbbb74cb9.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "64241c06-2159-41f3-b3b3-283910e81f15",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-prep-rewrite-002.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "af47c159a33ea41ec",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-local-prep-rewrite.md\n\n- **Spec:** I re-specced `services-sports-injury` only, at `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services-sports-injury.yaml`. Its `prep_run` is now `local-prep-rewrite-002`. The SEO, business, team, sections, links and labels were re-checked against their sources and did not change. The unit keeps its existing `batch:` block.\n- **Voice sources:** Voice comes from `voice.md` only, because no `approved-copy.md` exists. Customer words came back `usable`, so no approvals were needed.\n- **Area facts:** The allocator gave the unit 2 research rows, `summit-01` and `new-providence-03`. Facts held by the other specs were not reassigned. There were no `EXHAUSTED` or `UNRESEARCHED` lines.\n- **Manifest:** I added `rewrite: { unit_ids: [services-sports-injury], prep_run: local-prep-rewrite-002 }` to `manifest.yaml`. `units[]` and `batching` are unchanged. The spec's voice sources match the voice part of the manifest row's `source_paths`.\n- **Left alone:** The other specs, `internal-links.yaml`, `_batch-assignments.yaml` and the batch candidate were not touched.\n- **Verification:** The only check I ran on the written manifest was loading it as YAML. I didn't run `batch-lane.ts`."
+  },
+  "tool_use_id": "toolu_01419Sy78myHgp53UZRhPjrz",
+  "duration_ms": 44519
+}

@@ -1,0 +1,25 @@
+{
+  "session_id": "e5ef6def-6779-428b-b6d6-b25087e01550",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-local-area-facts--temp-client-voice-local-area-facts-local-opus55-medium-consumer/e5ef6def-6779-428b-b6d6-b25087e01550.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9f579530-08a3-4b3a-a5a5-f4f04b0518a2",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-review-copy",
+    "status": "forked",
+    "agentId": "a68d20e07907e053e",
+    "result": "I reviewed all 6 hollow-brook pages and fixed 23 defects across 5 of them. The homepage needed no changes. The structure check passes (exit 0).\n\n**Wrong facts fixed:**\n1. **Pelvic floor page:** it said \"Self-pay is $165 per visit.\" The record says $145, and the page already gave the correct price elsewhere. I removed the line.\n2. **Summit location page:** a line gave the New Providence balcony collapse as 1766. The area fact says 1759, and the page already had a correct line about it. I removed the wrong one.\n3. **Pelvic floor page:** \"many people put off asking for help\" has no record behind it. I narrowed it to the customer-research point that these concerns are personal and can be hard to talk about.\n4. **Post-surgical page:** it said progress notes go \"to your surgeon\", but the record doesn't name who gets them. That sentence also repeated the intro, so I removed it.\n\n**Other fixes:**\n1. **Contact page H1:** changed from \"Contact Hollow Brook Physical Therapy\" to \"Hollow Brook Physical Therapy\". The H1 rules say a contact page's H1 is the business name.\n2. **Quillmere Hollow:** the owner's internal note \"FIXTURE invented place\" was printed as page text. I replaced it with \"We also see patients from Quillmere Hollow.\", which the areas-served record supports.\n3. **Repeats on the three service pages:** the FAQs mostly restated the hero or the What to Expect copy, so I removed the second copy each time. This leaves the pelvic floor and post-surgical FAQs with one question each.\n\n**Decisions:**\n- **Kept on every page:** facts each page needs, like the phone number, the $145 / insurance line and the one-on-one full-hour promise. I treated them as page essentials, not as repeats to remove across sibling pages.\n- **Chatham year:** the owner's 1927 date for Chatham conflicts with the outside record (1897). It doesn't appear on any page.\n- **Writer's notes left unchanged:** the notes at the bottom of each page are after the metadata marker, which must stay byte-identical. Two of them now describe text I removed.\n\n**Open items for the owner:**\n- Confirm Quillmere Hollow before publishing. The records mark it as an invented test place.\n- The two one-question FAQs could get new questions based on the customer research, such as insurance cover for postpartum visits.\n- The homepage and contact page say Sam handles scheduling. His record only says \"front desk and insurance\", so that needs confirming.\n\nThere were no approved-text conflicts. No `brand/approved-copy.md` exists and no pages have approved markers.\n\nDONE\nLog: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md"
+  },
+  "tool_use_id": "toolu_01Tqr16ty23SBA4ddmvwS3ph",
+  "duration_ms": 192398
+}

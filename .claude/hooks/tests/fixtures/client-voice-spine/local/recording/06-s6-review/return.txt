@@ -1,0 +1,27 @@
+I reviewed all 6 hollow-brook pages and fixed 23 defects across 5 of them. The homepage needed no changes. The structure check passes (exit 0).
+
+**Wrong facts fixed:**
+1. **Pelvic floor page:** it said "Self-pay is $165 per visit." The record says $145, and the page already gave the correct price elsewhere. I removed the line.
+2. **Summit location page:** a line gave the New Providence balcony collapse as 1766. The area fact says 1759, and the page already had a correct line about it. I removed the wrong one.
+3. **Pelvic floor page:** "many people put off asking for help" has no record behind it. I narrowed it to the customer-research point that these concerns are personal and can be hard to talk about.
+4. **Post-surgical page:** it said progress notes go "to your surgeon", but the record doesn't name who gets them. That sentence also repeated the intro, so I removed it.
+
+**Other fixes:**
+1. **Contact page H1:** changed from "Contact Hollow Brook Physical Therapy" to "Hollow Brook Physical Therapy". The H1 rules say a contact page's H1 is the business name.
+2. **Quillmere Hollow:** the owner's internal note "FIXTURE invented place" was printed as page text. I replaced it with "We also see patients from Quillmere Hollow.", which the areas-served record supports.
+3. **Repeats on the three service pages:** the FAQs mostly restated the hero or the What to Expect copy, so I removed the second copy each time. This leaves the pelvic floor and post-surgical FAQs with one question each.
+
+**Decisions:**
+- **Kept on every page:** facts each page needs, like the phone number, the $145 / insurance line and the one-on-one full-hour promise. I treated them as page essentials, not as repeats to remove across sibling pages.
+- **Chatham year:** the owner's 1927 date for Chatham conflicts with the outside record (1897). It doesn't appear on any page.
+- **Writer's notes left unchanged:** the notes at the bottom of each page are after the metadata marker, which must stay byte-identical. Two of them now describe text I removed.
+
+**Open items for the owner:**
+- Confirm Quillmere Hollow before publishing. The records mark it as an invented test place.
+- The two one-question FAQs could get new questions based on the customer research, such as insurance cover for postpartum visits.
+- The homepage and contact page say Sam handles scheduling. His record only says "front desk and insurance", so that needs confirming.
+
+There were no approved-text conflicts. No `brand/approved-copy.md` exists and no pages have approved markers.
+
+DONE
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md
