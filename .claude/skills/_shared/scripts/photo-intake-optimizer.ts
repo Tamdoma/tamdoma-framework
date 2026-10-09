@@ -159,6 +159,7 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
 
   const entries: PhotoEntry[] = [];
   const excluded: ExcludedEntry[] = [];
+  const pendingLogos: { tmpAbs: string; destAbs: string }[] = [];
   let converted = 0;
   let copied = 0;
   fs.mkdirSync(managedDir, { recursive: true });
@@ -175,13 +176,13 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
       const destAbs = path.join(root, destRel);
       const tmpAbs = path.join(path.dirname(destAbs), PARTIAL_PREFIX + path.basename(destAbs));
       fs.mkdirSync(path.dirname(destAbs), { recursive: true });
-      // Temp plus atomic rename: readers see the old bytes or the new bytes,
-      // never a partial file. Logos keep exact names, so a changed logo
-      // flips under the old map (validator refuses) until the map switch.
+      // B-F1 logos: stage to temp only. Logos keep exact names, so placing
+      // new bytes during prepare would destroy the old revision's readable
+      // bytes; placement happens after the map switch instead.
       fs.copyFileSync(sourceAbs, tmpAbs);
-      fs.renameSync(tmpAbs, destAbs);
+      pendingLogos.push({ tmpAbs, destAbs });
       const sourceBytes = fs.readFileSync(sourceAbs);
-      const copiedBytes = fs.readFileSync(destAbs);
+      const copiedBytes = fs.readFileSync(tmpAbs);
       let logoWidth = 0;
       let logoHeight = 0;
       try {
@@ -270,6 +271,12 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
   // see the old complete map or the new complete map, never a mix.
   fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\n', 'utf8');
   fs.renameSync(newMapPath, mapPath);
+  // Deferred logo placement: exact-name bytes flip only once the new map is
+  // live. A kill before this leaves old bytes (validator refuses the new
+  // map's hash); a kill during leaves old or new bytes per atomic rename.
+  for (const pending of pendingLogos) {
+    fs.renameSync(pending.tmpAbs, pending.destAbs);
+  }
   // Retire outputs the new revision no longer lists, plus any temp litter.
   const listed = new Set(entries.map((e) => e.output_path));
   for (const abs of walkFiles(managedDir)) {
