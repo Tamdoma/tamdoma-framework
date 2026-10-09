@@ -55,5 +55,10 @@
     ".claude/skills/dev-cf-workers-deploy/",
     ".claude/skills/admin-satellite-network-decommission/"
   ],
-  "test:data-led-pr-campaign": ".claude/workspaces/seo/data-led-pr-campaign/"
+  "test:data-led-pr-campaign": ".claude/workspaces/seo/data-led-pr-campaign/",
+  "test:file-route": ".claude/skills/_shared/libraries/file-route/",
+  "test:variant-review": [
+    ".claude/skills/test-audit-design-impeccable/",
+    ".claude/skills/design-create-mockup/"
+  ]
 }
