@@ -17,6 +17,7 @@ import {
   MANAGED_PHOTOS_REL,
   PHOTO_MAP_REL,
   SOURCE_PHOTOS_REL,
+  resolveMappedOutput,
   runPhotoIntake,
   type PhotoMap
 } from '../../skills/_shared/scripts/photo-intake-optimizer';
@@ -287,6 +288,26 @@ describe('photo intake optimizer', () => {
     expect(entry.output_path).toBe(`${MANAGED_PHOTOS_REL}/logos/brand.png`);
     expect(sha256Hex(fs.readFileSync(path.join(specRoot, entry.output_path)))).toBe(sha256Hex(brand));
     expect(entry.output_hash).toBe(sha256Hex(brand));
+  }, { timeout: 120000 });
+
+  test('B-F2: supplied README mapping stays readable and resolves to the derivative', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'team.png', await solidPng(20, 20, 1, 1, 1, 1));
+    writeSource(specRoot, 'README.md', Buffer.from('# Best For\nteam.png: team hero\n'));
+    await runPhotoIntake(specRoot);
+    // The source README is readable after the run (originals untouched).
+    const readme = fs.readFileSync(path.join(specRoot, SOURCE_PHOTOS_REL, 'README.md'), 'utf8');
+    expect(readme.includes('team.png')).toBe(true);
+    // The named original resolves through the map to an existing derivative.
+    const map = readMap(specRoot);
+    const resolved = resolveMappedOutput(map, 'team.png');
+    expect(resolved).toBe(map.entries[0].output_path);
+    expect(fs.existsSync(path.join(specRoot, resolved!))).toBe(true);
+    // Unknown and ambiguous names resolve to null (semantic-search fallback).
+    expect(resolveMappedOutput(map, 'nobody.png')).toBeNull();
+    // The consumed inventory holds exactly the map-listed set (B-F3).
+    expect(walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL))).toEqual(
+      map.entries.map((e) => path.posix.relative(MANAGED_PHOTOS_REL, e.output_path)));
   }, { timeout: 120000 });
 
   test('non-image files are ignored, not triaged', async () => {

@@ -98,6 +98,14 @@ export function isLogoPath(sourceRel: string): boolean {
   return sourceRel.split('/').includes('logos');
 }
 
+/** B-F2/D12: resolve a README-named original filename to its derivative.
+ * Returns the entry's output_path on exactly one basename match, else null
+ * (unknown or ambiguous names fall back to semantic search). */
+export function resolveMappedOutput(map: PhotoMap, sourceBasename: string): string | null {
+  const matches = map.entries.filter((e) => path.posix.basename(e.source_path) === sourceBasename);
+  return matches.length === 1 ? matches[0].output_path : null;
+}
+
 const computeRevision = (entries: PhotoEntry[], excluded: ExcludedEntry[]): string => {
   const canonical = JSON.stringify({
     recipe_version: RECIPE_VERSION,
