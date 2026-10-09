@@ -1,0 +1,6 @@
+{
+  "components": {
+    "comp-section-contact": { "astroComponent": "../../components/CompSectionContact.astro" },
+    "comp-section-body": { "astroComponent": "../../components/CompSectionBody.astro" }
+  }
+}
