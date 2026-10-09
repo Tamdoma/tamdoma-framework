@@ -415,13 +415,16 @@ export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
         evidence_revision: findingId
       };
     }),
-    unrunChecks: input.unknown.map((item) => ({
-      gateId: DELIVERABLE_GATE_ID,
-      location: `${UNKNOWN_LOCATION_PREFIX}${input.phase}`,
-      obligation: input.phase,
-      evidence_revision: `unrun:${DELIVERABLE_GATE_ID}:${input.phase}`,
-      detail: item.reason
-    })),
+    unrunChecks: input.unknown.map((item) => {
+      const findingId: string = deliverableFindingId(input.dispatchKey, item.reason);
+      return {
+        gateId: DELIVERABLE_GATE_ID,
+        location: `${UNKNOWN_LOCATION_PREFIX}${findingId}`,
+        obligation: input.phase,
+        evidence_revision: findingId,
+        detail: item.reason
+      };
+    }),
     hardBreaks: []
   }, { phase: input.phase });
   for (const problem of problems) {
