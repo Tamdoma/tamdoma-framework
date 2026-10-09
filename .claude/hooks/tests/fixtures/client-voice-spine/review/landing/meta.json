@@ -1,11 +1,11 @@
 {
   "lane": "landing",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record",
-  "source_revision": "d9c16922dcbb0fe85c4ffd41ae66ac828dbbd26f",
-  "recorded_at": "2026-10-09T08:48:42.344Z",
+  "source_revision": "396a1630bbb1470a3f5387fc11d0e8b3b818d573",
+  "recorded_at": "2026-10-09T11:16:04.760Z",
   "pin": {
     "model": "claude-opus-5-5",
-    "effort": "high"
+    "effort": "medium"
   },
   "parent": {
     "model": "claude-sonnet-5-5",
@@ -17,17 +17,17 @@
       "label": "review",
       "skill": "write-review-copy",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json",
-      "session_id": "f8f70ab3-ee08-4571-9d88-f2fc45da0e30",
-      "wall_ms": 78581,
-      "total_cost_usd": 0.5663286,
+      "session_id": "53b458c5-97a2-4767-8e25-786777b7fe4e",
+      "wall_ms": 64043,
+      "total_cost_usd": 0.5103798,
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 604,
-          "cacheReadInputTokens": 43829,
-          "cacheCreationInputTokens": 20740,
+          "outputTokens": 705,
+          "cacheReadInputTokens": 44611,
+          "cacheCreationInputTokens": 21409,
           "webSearchRequests": 0,
-          "costUSD": 0.09777380000000001,
+          "costUSD": 0.1016162,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
@@ -36,15 +36,15 @@
           "costBasis": "list"
         },
         "claude-opus-5-5": {
-          "inputTokens": 20,
-          "outputTokens": 8323,
-          "cacheReadInputTokens": 371274,
-          "cacheCreationInputTokens": 45552,
+          "inputTokens": 16,
+          "outputTokens": 5960,
+          "cacheReadInputTokens": 310473,
+          "cacheCreationInputTokens": 45481,
           "webSearchRequests": 0,
-          "costUSD": 0.46855480000000005,
+          "costUSD": 0.4087636,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1973,
+          "thinkingTokens": 1648,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
@@ -52,24 +52,24 @@
       },
       "expected_child": {
         "model": "claude-opus-5-5",
-        "effort": "high"
+        "effort": "medium"
       }
     },
     {
       "label": "verify",
       "skill": "test-verify",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json",
-      "session_id": "850e45f6-9daa-474c-869a-f9b4095c2f84",
-      "wall_ms": 54586,
-      "total_cost_usd": 0.5071556,
+      "session_id": "c9f72fbe-260b-4c61-a697-402abf283be4",
+      "wall_ms": 82440,
+      "total_cost_usd": 0.5544312,
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 410,
-          "cacheReadInputTokens": 43830,
-          "cacheCreationInputTokens": 20566,
+          "outputTokens": 296,
+          "cacheReadInputTokens": 44612,
+          "cacheCreationInputTokens": 21422,
           "webSearchRequests": 0,
-          "costUSD": 0.09513800000000001,
+          "costUSD": 0.0975784,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
@@ -78,15 +78,15 @@
           "costBasis": "list"
         },
         "claude-opus-5-5": {
-          "inputTokens": 18,
-          "outputTokens": 5404,
-          "cacheReadInputTokens": 362203,
-          "cacheCreationInputTokens": 46285,
+          "inputTokens": 16,
+          "outputTokens": 6932,
+          "cacheReadInputTokens": 330219,
+          "cacheCreationInputTokens": 50421,
           "webSearchRequests": 0,
-          "costUSD": 0.41201760000000004,
+          "costUSD": 0.4568528,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 728,
+          "thinkingTokens": 2062,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"

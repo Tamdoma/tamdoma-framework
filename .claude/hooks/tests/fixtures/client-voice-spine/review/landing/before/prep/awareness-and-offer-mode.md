@@ -1,7 +1,11 @@
 ## Awareness Classification
 
-**Stage:** Pain Aware
+**Stage:** Solution Aware
 **Offer commitment:** Medium
 **Recommended copy mode:** Long
-**Reasoning trace:** The campaign brief names a reader who already feels the problem: books done on Sunday nights and no real food cost or labor percentages until April. Nothing in the brief says this reader knows that a restaurant-only outsourced bookkeeper or a close review exists, so the stage is Pain Aware, not Solution Aware. The CTA is a four-field form (name, restaurant, POS system, email) for a free offer. That is a short form with no payment, so commitment is Medium. Pain Aware gives Long. Medium keeps the base mode, so the result stays Long.
-**Context note:** The input `/.spec/shared/business/goals/conversion.md` does not exist. CTA friction was read from `cta_goal` in the handoff and the campaign brief. Stage rests on the campaign brief and `/.spec/shared/business/goals/audience.md` only. No VOC research supports the stage call beyond the two testimonials.
+**Reasoning trace:**
+- Campaign brief: the audience is an owner-operator who feels the pain (no real food cost or labor percentages until April) and already does the books on Sunday nights. Audience notes: they do their own books or pay a general bookkeeper. The VOC shows owners comparing bookkeepers, accountants and software. They know the category of fix but do not know Ledgerline, so Solution Aware fits. Not Product Aware: Ledgerline has no public reviews and no stated brand recognition.
+- Offer commitment: the CTA is a four-field form (name, restaurant, POS system, email) for a free review. That is a short form with no payment, so Medium. The stage is separate from this. A free offer does not make the reader more aware.
+- Copy mode: Solution Aware gives Long. Medium keeps the base mode.
+
+**Context note:** `/.spec/shared/business/goals/conversion.md` does not exist. CTA friction and commitment came from `cta_goal` in the handoff and the campaign brief. The brief does not state a traffic source, so the stage was set from audience notes and VOC.

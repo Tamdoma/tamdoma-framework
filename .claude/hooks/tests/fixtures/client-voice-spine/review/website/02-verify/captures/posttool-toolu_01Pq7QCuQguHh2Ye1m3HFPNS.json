@@ -1,0 +1,25 @@
+{
+  "session_id": "caffadb1-47c7-4ff5-98bf-212a94d1a12e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copy-review-step--temp-client-voice-copy-review-step-record-opus55-medium-consumer/caffadb1-47c7-4ff5-98bf-212a94d1a12e.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d5fdcd35-cd72-482b-85d2-234814ffb9f9",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "a9d21f920400647c0",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required wireframe section on all 4 reviewed pages, all 4 routes checked for a resolvable primary keyword (none resolvable), every person/credential/affiliation surface in the 4 pages, 4 unit specs and the review edit log; renditions=written markdown deliverables after review, unit specs, review log, business evidence records\n- [core-pages/homepage.md L11-70] All 5 HOME sections are present with real copy.\n- [service-pages/sports-injury.md L12-72] All 5 SERVICE sections are present with real copy.\n- [location-pages/summit.md L12-64] All 4 LOCATION sections are present with real copy.\n- [core-pages/contact.md L11-50] All 3 CONTACT sections are present with real copy.\n- [/.spec/shared/business/team/overview.md:3-5] Dana Kessler, Maya Ortiz and Sam Whitfield show up in both phases, and their credentials match the business records. The review changed the pelvic floor credit (homepage L45) from \"Sam Whitfield, PT, DPT\" to Maya Ortiz, and that fix is still in place.\n- The title keyword check was skipped on all 4 routes. No unit spec has `seo.keywords.primary`, and there is no `deliverables/testing/seo-planning/*/meta-mapping.md` to fall back on.\n- There were no findings, so no sanctions lookup ran. The repairs step wrote `findings.json` with verdict `pass`, and emit exited 0 with `repairs.json` holding 0 units.\n\nThese observations sit outside this check's pass/fail rules and are recorded in the log:\n- The review changed the contact page H1 (L12) to \"Hollow Brook Physical Therapy\", citing `contracts.md:253`. `wireframes/contact.md:17` says the H1 should come from the unit spec title, so the two sources disagree.\n- The homepage approved text (L33) gives self-pay as $135. The business records and the other pages say $145. The owner still needs to confirm the price.\n- `/.spec/shared/business/voc/research.md` is listed in every unit's `source_paths`, but the file does not exist.\n\nFiles:\n- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify-reviewed.md`\n- Findings and repairs: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/{findings,repairs}.json`"
+  },
+  "tool_use_id": "toolu_01Pq7QCuQguHh2Ye1m3HFPNS",
+  "duration_ms": 67273
+}

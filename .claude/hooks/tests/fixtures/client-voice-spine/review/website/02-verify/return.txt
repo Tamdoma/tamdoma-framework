@@ -1,8 +1,18 @@
 PASS
-coverage_basis: scope=census; surface=every required wireframe section on 4 reviewed pages, title keyword per route (skipped, no primary keyword), every person/credential/affiliation surface on unit specs and reviewed pages; renditions=written markdown deliverables, unit spec YAML, business evidence records
-- [content-writing-coverage] All 17 required sections are present with real copy: homepage.md:11,20,35,44,59, sports-injury.md:12,21,35,50,71, summit.md:12,21,43,60 and contact.md:11,20,32. Section ids match the review's before.json, so the review dropped no section.
-- [content-writing-coverage] The title keyword check was skipped on all 4 routes. The unit specs have no `seo.keywords.primary`, and there is no `deliverables/testing/seo-planning/*/meta-mapping.md`.
-- [proper-noun-consistency] These keys match between the unit specs and the reviewed pages, and all of them resolve to `/.spec/shared/business/`: kessler,dana (PT, DPT, OCS, with the OCS expansion taken from business/info.md:13), ortiz,maya (PT, DPT), whitfield,sam (no credentials), Summit High School, and the testimonial attributions R.M., J.T. and P.L. The review's earlier wrong-person fix (Sam to Maya, homepage.md:42) holds.
-- [observation, no finding] homepage.md:30 has an approved span that says self-pay is $135. business/info.md:24 and every other page say $145. The review already flagged this for the owner to confirm. Neither subroutine checks prices, so it does not affect the verdict.
-- [log] <consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify-reviewed.md
-- [repairs] Emit exited 0 and wrote findings.json and repairs.json with `repairs: []` in .../logs/testing/test-verify/review-website-verify-001/
+coverage_basis: scope=census; surface=every required wireframe section on all 4 reviewed pages, all 4 routes checked for a resolvable primary keyword (none resolvable), every person/credential/affiliation surface in the 4 pages, 4 unit specs and the review edit log; renditions=written markdown deliverables after review, unit specs, review log, business evidence records
+- [core-pages/homepage.md L11-70] All 5 HOME sections are present with real copy.
+- [service-pages/sports-injury.md L12-72] All 5 SERVICE sections are present with real copy.
+- [location-pages/summit.md L12-64] All 4 LOCATION sections are present with real copy.
+- [core-pages/contact.md L11-50] All 3 CONTACT sections are present with real copy.
+- [/.spec/shared/business/team/overview.md:3-5] Dana Kessler, Maya Ortiz and Sam Whitfield show up in both phases, and their credentials match the business records. The review changed the pelvic floor credit (homepage L45) from "Sam Whitfield, PT, DPT" to Maya Ortiz, and that fix is still in place.
+- The title keyword check was skipped on all 4 routes. No unit spec has `seo.keywords.primary`, and there is no `deliverables/testing/seo-planning/*/meta-mapping.md` to fall back on.
+- There were no findings, so no sanctions lookup ran. The repairs step wrote `findings.json` with verdict `pass`, and emit exited 0 with `repairs.json` holding 0 units.
+
+These observations sit outside this check's pass/fail rules and are recorded in the log:
+- The review changed the contact page H1 (L12) to "Hollow Brook Physical Therapy", citing `contracts.md:253`. `wireframes/contact.md:17` says the H1 should come from the unit spec title, so the two sources disagree.
+- The homepage approved text (L33) gives self-pay as $135. The business records and the other pages say $145. The owner still needs to confirm the price.
+- `/.spec/shared/business/voc/research.md` is listed in every unit's `source_paths`, but the file does not exist.
+
+Files:
+- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify-reviewed.md`
+- Findings and repairs: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/{findings,repairs}.json`

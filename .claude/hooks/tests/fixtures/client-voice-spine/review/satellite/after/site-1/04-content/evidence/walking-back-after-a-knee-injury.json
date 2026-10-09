@@ -12,16 +12,16 @@
       "target_url": "https://www.cdc.gov/falls/",
       "verdict": "YES",
       "rationale": "Anchor matches the CDC falls page title and the sentence about reading it with a clinician.",
-      "session_id": "review-satellite-001",
-      "tool_use_id": "write-review-copy:walking-back-after-a-knee-injury"
+      "session_id": "content-summit-notes-2026-q4-r1-b1",
+      "tool_use_id": "write-satellite-batch:walking-back-after-a-knee-injury"
     }
   ],
-  "anchor_judgments_body_sha256": "1b6f4438e8d5e6db166edeb65ccba61d6c0d34b9134261e9401f6798ce93c24c",
+  "anchor_judgments_body_sha256": "fa36a435dab1dd18de373534af501c995e34c7eda48819be9c6cfb0611fbcf86",
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "review-satellite-001",
     "tool_use_id": "write-review-copy:walking-back-after-a-knee-injury",
-    "body_sha256": "1b6f4438e8d5e6db166edeb65ccba61d6c0d34b9134261e9401f6798ce93c24c"
+    "body_sha256": "fa36a435dab1dd18de373534af501c995e34c7eda48819be9c6cfb0611fbcf86"
   }
 }

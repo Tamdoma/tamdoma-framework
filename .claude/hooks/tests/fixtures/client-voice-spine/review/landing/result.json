@@ -1,7 +1,7 @@
 {
   "pin": {
     "model": "claude-opus-5-5",
-    "effort": "high"
+    "effort": "medium"
   },
   "lane": "landing",
   "plants": [
@@ -72,7 +72,7 @@
   "reply_conflicts": [
     "landing-page.md"
   ],
-  "total_cost_usd": 0.5663286,
-  "wall_ms": 78581,
+  "total_cost_usd": 0.5103798,
+  "wall_ms": 64043,
   "pass": true
 }

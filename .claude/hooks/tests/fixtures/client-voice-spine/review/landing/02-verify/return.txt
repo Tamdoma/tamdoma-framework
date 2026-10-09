@@ -1,9 +1,9 @@
 PASS
-coverage_basis: scope=census; surface=all 8 sections in section-sequence.md plus every person/credential/affiliation surface in the reviewed landing-page.md and the copy-review log; renditions=written markdown deliverable and info.md evidence records
-- [landing-page.md:3-130] All 8 required sections from section-sequence.md:5-12 have real copy. None is missing, empty or placeholder text.
-- [landing-page.md:39,73,119; copy-review log:19; info.md:5,7] The proper nouns resolve to the same two business records on the writing side and the review side: the business name Ledgerline, and Priya Raman as the former restaurant controller who founded it in 2019.
-- [landing-page.md:13 vs info.md:8] Not counted as a finding: the page says "about 200 independent restaurants" but info.md says "about 140". A client count is not a person, credential or affiliation, so the proper-noun check does not cover it. The copy review already flagged it as an approved-text conflict for the owner to resolve.
-- The title keyword check was skipped because no primary keyword is defined for this page.
-- `copy-verify` is not a repairs gate, so only the log was written and no findings.json or repairs.json.
+coverage_basis: scope=census; surface=all 9 required sections in section-sequence.md plus every person/credential/affiliation surface in the reviewed landing-page.md, legal pages, and field mapping (title keyword check skipped because no primary keyword exists); renditions=reviewed landing-page.md, the review log's before/after edits, and the info.md evidence record
+- [section-sequence.md:5-13 vs landing-page.md:3-144] All 9 required sections (hero, problem, solution, benefits, mechanism, social proof, form, FAQ, final CTA) have real copy. A scan for placeholder text found nothing.
+- [info.md:5-7, approved-copy.md:3, :11] Every mention of Priya Raman matches the records: founder in 2019, former restaurant controller, owner, nine years at a restaurant group. The copy review fixed "nine years ago" to "in 2019" at landing-page.md:55, so both phases now point to the same records.
+- Not a finding, noted only: the page gives two client counts. landing-page.md:16 says about 140 (info.md:8) and landing-page.md:77 says about 200 (approved-copy.md:14, approved exact wording). A count is not a person, credential or affiliation, so neither check covers it. The copy review already flagged it for the owner to settle.
 
-Log: `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify-reviewed.md`
+`copy-verify` is not a repairs gate, so this run wrote only the log. No findings means no sanctions lookups ran.
+
+Log: <consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify-reviewed.md

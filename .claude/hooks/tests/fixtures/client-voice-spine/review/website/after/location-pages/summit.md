@@ -12,62 +12,61 @@ target_location: "Summit"
 <!-- section: hero -->
 # Summit
 
-Two blocks from the Summit train station, with free parking out back.
+Two blocks from Summit train station, with free parking behind the building.
 
-Our clinic offers post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy and vestibular (inner ear and balance) therapy.
+Hollow Brook Physical Therapy is at 41 Maple Street in Summit. Every visit is one-on-one with a licensed physical therapist for the full hour.
 
-[Contact the clinic](/contact/)
+[Contact us](/contact/)
 
 <!-- section: location-details -->
-## Find Us at 41 Maple Street
+## Find Our Summit Clinic
 
-Hollow Brook Physical Therapy is at 41 Maple Street, Suite 2, Summit, NJ 07901. The Summit train station is two blocks away.
-
-### Parking
-There is a free lot behind the building. The entrance is on Maple Street.
+### Address
+41 Maple Street, Suite 2, Summit, NJ 07901
 
 ### Hours
 - Monday to Thursday: 7:00 am to 7:00 pm
 - Friday: 7:00 am to 3:00 pm
 - Saturday: 8:00 am to 12:00 pm
 
-### Phone
-[(908) 555-0142](tel:+19085550142)
+### Getting here
+We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.
+
+### Phone and email
+[(908) 555-0142](tel:+19085550142) or [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
 ### What we treat here
 - Post-surgical rehabilitation
-- [Sports Injury Rehabilitation](/services/sports-injury/)
+- [Sports injury rehabilitation](/services/sports-injury/)
 - Pelvic floor therapy
 - Vestibular and balance therapy
 
 <!-- section: areas-served -->
-## Serving Summit and Nearby Towns
+## Patients From Nearby Towns
 
-Patients come to our Summit clinic from the towns around it.
+Our patients come from Summit and the towns around it.
 
 ### New Providence
-Many of our post-surgical patients come from New Providence.
+We see many post-surgical patients from New Providence.
 
 ### Chatham
-We see runners and youth athletes from Chatham.
+Runners and youth athletes come to us from Chatham.
 
 ### Berkeley Heights
-Older adults come from Berkeley Heights for our balance program.
+We see older adults from Berkeley Heights, including through our balance program.
 
 ### Madison
-Pelvic floor referrals come to us from Madison.
+Madison sends us pelvic floor referrals.
 
 <!-- section: cta -->
-## Book a Visit
+## Book a Visit in Summit
 
-Every visit is one-on-one with the same licensed therapist for the full hour.
-
-[Contact the clinic](/contact/) or call [(908) 555-0142](tel:+19085550142).
+[Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142). Most commercial plans are accepted. Self-pay is $145 per visit.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, location-details, areas-served, cta.
-- Decisions: H1 is the primary location label "Summit", the canonical source for location pages. Hours are shown in 12-hour time. Area notes are rewritten as plain sentences and stay within what the notes say. Sunday is not mentioned because the records are silent.
-- Open: the spec carries only one service page and no adjacent location pages, so the page has two internal routes (service and contact) plus the tel link. The 3-link minimum is met only by repeating those routes and the phone link. Add links when more pages exist. Post-surgical, pelvic floor and vestibular services have no pages to link.
+- Decisions: H1 uses primary_location verbatim ("Summit"). Area notes are restated closely from the spec and nothing is added about each town.
+- Open: Sunday hours are not in the records, so none are stated. No links to other location pages exist in the spec.

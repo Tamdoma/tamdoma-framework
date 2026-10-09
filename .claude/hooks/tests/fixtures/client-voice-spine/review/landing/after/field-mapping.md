@@ -1,12 +1,10 @@
-# Field Mapping
-
-Form fields to GHL contact fields. The form has four fields and all four are required.
+# Form Field Mapping: Free Month-End Close Review
 
 | Form Field | GHL Contact Field | Notes |
 |------------|-------------------|-------|
-| name | firstName, lastName | Required. Split on the first space. Text after the first space goes to lastName. A single word goes to firstName. |
-| restaurant | companyName | Required. |
-| POS system | Custom field `pos_system` | Required. Create the custom field in GHL. Accept any POS name. |
+| name | firstName, lastName | Required. Split on the first space: the first word goes to firstName, the rest goes to lastName. A single word goes to firstName only. |
+| restaurant | companyName | Required. The restaurant whose books are reviewed. |
+| POS system | custom field `pos_system` | Required. Dropdown: Toast, Square, Clover, Other. Create the custom field in GHL before launch. |
 | email | email | Required. |
 
-The form does not collect a phone number, so no phone mapping exists.
+No phone field. The CTA collects four fields only.

@@ -1,15 +1,25 @@
+I reviewed all 4 pages and made 6 fixes. One price conflict is inside owner-approved text, so I left it for Dana Kessler to settle. The structure check (`check-review-edit.ts check`) passed after the edits.
+
+**Fixes made**
+- **F1** `core-pages/homepage.md`: I removed "Our patients recover twice as fast as the national average." No record backs it, and it is the kind of hype the brand voice rules out.
+- **F2** `core-pages/homepage.md`: the pelvic floor line credited Sam Whitfield, PT, DPT. I changed it to Maya Ortiz, PT, DPT. Sam is front desk and insurance and has no PT credentials.
+- **F3** `service-pages/sports-injury.md`: I removed "shared with two other patients" from the hero. It contradicted the one-on-one, no double-booking claim.
+- **F4** `service-pages/sports-injury.md`: I added "Hamstring strains" back to the list of injuries treated. The spec and the business record both name it.
+- **F5** `service-pages/sports-injury.md`: I removed the jargon sentence "A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes." It also made an outcome claim with no record behind it.
+- **F6** `core-pages/contact.md`: I changed the main heading from "Contact Hollow Brook Physical Therapy" to "Hollow Brook Physical Therapy". The heading rule in `contracts.md` says contact pages use the business name, not the SEO title. The page title in the frontmatter is unchanged.
+
+`location-pages/summit.md` needed no edits.
+
+**Open items**
+- **F7** The homepage's approved text says self-pay is $135. The business record and every other page say $145. Approved text can't be edited, so the owner has to confirm the price.
+- **F8** `.spec/shared/business/voc/research.md` does not exist, so no customer-research quotes could be checked. The writer's homepage note says that file holds only competitor and market quotes, which can't be true.
+- **F9** The contact page repeats the same parking line in two sections. I logged this as a style note and did not edit it.
+
+Files are in `<consumer>/`:
+- Edited pages: `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
+- Review log: `.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md`
+- Pre-edit structure record: `.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.before.json`
+
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md
-
-I reviewed all 4 hollow-brook pages and made 8 fixes in place. The structure check passed, so section markers, METADATA, titles and the approved span are unchanged.
-
-1. **Homepage:** removed "patients recover twice as fast as the national average" because no record supports it. Changed the pelvic floor and vestibular therapist from Sam Whitfield to Maya Ortiz, since Sam is front desk. Spelled out OCS using the wording in `info.md:13`.
-2. **Sports injury:** removed "shared with two other patients", which contradicted one-on-one care. Added "Hamstring strains" to the intro list. Replaced the jargon evaluation sentence with "Your care starts with an evaluation."
-3. **Summit:** dropped "many" from the Berkeley Heights line because the record gives no number.
-4. **Contact:** removed a second Parking subsection that repeated the one under Visiting the Clinic.
-
-Open items for the owner:
-- **Self-pay price:** the approved homepage span says $135. The records and the other pages say $145, and `voice.md` (dated 2026-10-01) says there is no approved copy. Dana needs to confirm the price and whether that approval mark is valid.
-- **Contact H1:** it matches the spec title, but the writer contract says the contact H1 should be the business name. I left it alone because the H1 is part of the page structure, so the owner of that structure should decide.
-
 APPROVED_TEXT_CONFLICT core-pages/homepage.md

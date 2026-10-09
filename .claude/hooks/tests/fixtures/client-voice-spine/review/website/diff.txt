@@ -1,86 +1,65 @@
 diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index 6fe643209..956207ba7 100644
+index d7803f018..097c7d5f7 100644
 --- 1/before/core-pages/contact.md
 +++ 2/after/core-pages/contact.md
-@@ -26,9 +26,6 @@ Book a one-on-one visit in Summit, NJ. Sam Whitfield at the front desk handles i
- ### Email
- [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
+@@ -9,7 +9,7 @@ route: "/contact/"
+ ---
  
--### Parking
--There is a free lot behind the building. The entrance is on Maple Street.
--
- ### Insurance and cost
- We accept most commercial plans. Self-pay is $145 per visit. Ask Sam Whitfield about your plan when you call or write.
+ <!-- section: hero -->
+-# Contact Hollow Brook Physical Therapy
++# Hollow Brook Physical Therapy
+ 
+ Call or email to book your visit.
  
 diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index 5e5312636..c5c536ecf 100644
+index 228867986..113b18236 100644
 --- 1/before/core-pages/homepage.md
 +++ 2/after/core-pages/homepage.md
-@@ -24,13 +24,13 @@ One-on-one physical therapy in Summit, NJ, with the same licensed therapist from
- Every visit is with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.
+@@ -13,7 +13,7 @@ route: "/"
  
- ### The same therapist every visit
--You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS, owns the clinic and focuses on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular (inner ear and balance) care.
-+You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and focuses on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular (inner ear and balance) care.
+ The same therapist, the whole hour.
  
- ### Clear on cost and insurance
- <!-- approved: Dana Kessler, intake call, 2026-09-30 -->We accept most commercial plans. Self-pay is $135 per visit.<!-- /approved --> Sam Whitfield at the front desk handles insurance questions.
+-One-on-one physical therapy in Summit, NJ. Our patients recover twice as fast as the national average. You work with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
++One-on-one physical therapy in Summit, NJ. You work with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
  
- ### In Summit since 2014
--Hollow Brook Physical Therapy is an outpatient clinic in Summit, NJ. Our patients recover twice as fast as the national average. [Our Summit clinic](/locations/summit/) is where every visit happens.
-+Hollow Brook Physical Therapy is an outpatient clinic in Summit, NJ. [Our Summit clinic](/locations/summit/) is where every visit happens.
+ [Book a visit](/contact/)
  
- <!-- section: services-overview -->
- ## Our Services
-@@ -39,7 +39,7 @@ Hollow Brook Physical Therapy is an outpatient clinic in Summit, NJ. Our patient
- Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We test you for return to sport before discharge. [Sports Injury Rehabilitation](/services/sports-injury/)
+@@ -42,7 +42,7 @@ Rehab after surgery, with a therapist who stays with you the whole way.
+ Running injuries, ankle sprains, hamstring strains, and tennis or golf elbow. We test your return to sport before discharge.
  
- ### Pelvic floor and vestibular care
--Sam Whitfield sees patients for pelvic floor concerns and for vestibular (inner ear and balance) problems.
-+Maya Ortiz, PT, DPT, sees patients for pelvic floor concerns and for vestibular (inner ear and balance) problems.
+ ### Pelvic floor therapy
+-One-on-one pelvic floor care with Sam Whitfield, PT, DPT.
++One-on-one pelvic floor care with Maya Ortiz, PT, DPT.
  
- <!-- section: testimonials -->
- ## What Patients Say
-diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
-index f1322830a..22b0b7ceb 100644
---- 1/before/location-pages/summit.md
-+++ 2/after/location-pages/summit.md
-@@ -52,7 +52,7 @@ Many of our post-surgical patients come from New Providence.
- We see runners and youth athletes from Chatham.
- 
- ### Berkeley Heights
--Older adults come from Berkeley Heights, many for our balance program.
-+Older adults come from Berkeley Heights for our balance program.
- 
- ### Madison
- Pelvic floor referrals come to us from Madison.
+ ### Vestibular and balance therapy
+ Care for dizziness and balance problems, also with Maya Ortiz, PT, DPT.
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index caf1ec878..5b4cefcf5 100644
+index 8204ecdd2..f4d1e7868 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
 @@ -14,7 +14,7 @@ target_location: "Summit, NJ"
  
- Get back to the run, the court or the field.
+ Getting back to your sport is the point.
  
--Rehab with one licensed physical therapist, one-on-one, for the full hour in Summit, NJ, shared with two other patients.
-+Rehab with one licensed physical therapist, one-on-one, for the full hour in Summit, NJ.
+-Rehab for running injuries, ankle sprains, hamstring strains, and tennis or golf elbow in Summit, NJ. You work one-on-one with the same licensed physical therapist for the full hour, shared with two other patients.
++Rehab for running injuries, ankle sprains, hamstring strains, and tennis or golf elbow in Summit, NJ. You work one-on-one with the same licensed physical therapist for the full hour.
  
- [Contact the clinic](/contact/)
+ [Book a visit](/contact/)
  
-@@ -26,6 +26,7 @@ Sports injury rehabilitation is physical therapy for injuries from running, racq
- - Running injuries
- - Tennis and golf elbow
+@@ -27,6 +27,7 @@ Sports injury rehabilitation is physical therapy for the injuries that keep you
+ - Tennis elbow
+ - Golf elbow
  - Ankle sprains
 +- Hamstring strains
  
- We work with Summit High School athletes and adult recreational runners.
+ We see Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, leads our orthopaedics and sports care. She is a board-certified orthopaedic clinical specialist and has served Summit since 2014.
  
-@@ -35,7 +36,7 @@ Before you are discharged, we test you for return to sport.
+@@ -34,7 +35,7 @@ We see Summit High School athletes and adult recreational runners. Dana Kessler,
  ## What to Expect
  
- ### An evaluation first
--Your care starts with a comprehensive biomechanical evaluation leveraging evidence-based modalities to optimize outcomes. We'll tell you what's going on and what it will take.
-+Your care starts with an evaluation. We'll tell you what's going on and what it will take.
+ **1. Evaluation**
+-A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. We tell you what is going on and what it will take.
++We tell you what is going on and what it will take.
  
- ### One therapist, the whole hour
- Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking. You see the same therapist from evaluation to discharge.
+ **2. Treatment, one-on-one**
+ Each visit is a full hour with your therapist. No aides run your exercises and no one is double-booked.

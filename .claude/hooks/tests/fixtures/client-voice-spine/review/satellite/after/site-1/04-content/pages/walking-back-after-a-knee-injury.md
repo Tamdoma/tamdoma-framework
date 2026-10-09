@@ -21,7 +21,7 @@ Before you pick a route, ask whoever is treating your knee what walking you can 
 
 ## Ask how to tell soreness from a warning sign
 
-Ask your clinician where the line is between ordinary soreness and a sign to stop. Ask them to describe it in plain words, and ask what to do if you cross it.
+Ask whoever is treating your knee where ordinary soreness ends and a warning sign begins. Ask them to describe that line in plain words, and ask what to do if you cross it.
 
 ## Check the route before you go
 
@@ -46,6 +46,6 @@ There is a page on [preventing falls among older adults](https://www.cdc.gov/fal
 
 Get your clinician's limits in writing, pick a route you have checked, and note how each walk feels. That is what I would do, and it is as far as I can honestly take you.
 
-## Send me a route
+## Next step
 
-If there is a route in Summit you would like me to walk and check, use the contact page.
+If you have a route in Summit you would like me to walk, or a question from your own recovery, use the contact page.

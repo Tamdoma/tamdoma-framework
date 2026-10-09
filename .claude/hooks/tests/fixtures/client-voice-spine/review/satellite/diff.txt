@@ -1,18 +1,18 @@
 diff --git 1/before/_content-manifest.yaml 2/after/_content-manifest.yaml
-index cab573049..a46a55559 100644
+index f2ded6fe4..11b5a40d5 100644
 --- 1/before/_content-manifest.yaml
 +++ 2/after/_content-manifest.yaml
 @@ -1,7 +1,7 @@
  blueprint: satellite-network-v2
  output_dir: /seo/satellite-network/summit-notes-2026-q4
  units_per_batch: 8
--updated: '2026-10-09T08:50:13Z'
-+updated: '2026-10-09T08:51:34Z'
+-updated: '2026-10-09T11:17:16Z'
++updated: '2026-10-09T11:18:05Z'
  units:
  - unit_id: site-1/home
    unit_type: home
 diff --git 1/before/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md 2/after/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
-index 425620c05..caf64231c 100644
+index 425620c05..163a0160e 100644
 --- 1/before/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
 +++ 2/after/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
 @@ -1,6 +1,6 @@
@@ -28,7 +28,7 @@ index 425620c05..caf64231c 100644
  ## Ask how to tell soreness from a warning sign
  
 -Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it.
-+Ask your clinician where the line is between ordinary soreness and a sign to stop. Ask them to describe it in plain words, and ask what to do if you cross it.
++Ask whoever is treating your knee where ordinary soreness ends and a warning sign begins. Ask them to describe that line in plain words, and ask what to do if you cross it.
  
  ## Check the route before you go
  
@@ -51,11 +51,11 @@ index 425620c05..caf64231c 100644
  
  Get your clinician's limits in writing, pick a route you have checked, and note how each walk feels. That is what I would do, and it is as far as I can honestly take you.
 +
-+## Send me a route
++## Next step
 +
-+If there is a route in Summit you would like me to walk and check, use the contact page.
++If you have a route in Summit you would like me to walk, or a question from your own recovery, use the contact page.
 diff --git 1/before/site-1/04-content/evidence/walking-back-after-a-knee-injury.json 2/after/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
-index a0a4c06c8..5205bc889 100644
+index a0a4c06c8..eedbead19 100644
 --- 1/before/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
 +++ 2/after/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
 @@ -3,8 +3,8 @@
@@ -69,18 +69,12 @@ index a0a4c06c8..5205bc889 100644
    "claim_bindings": [],
    "anchor_judgments": [
      {
-@@ -12,16 +12,16 @@
-       "target_url": "https://www.cdc.gov/falls/",
-       "verdict": "YES",
-       "rationale": "Anchor matches the CDC falls page title and the sentence about reading it with a clinician.",
--      "session_id": "content-summit-notes-2026-q4-r1-b1",
--      "tool_use_id": "write-satellite-batch:walking-back-after-a-knee-injury"
-+      "session_id": "review-satellite-001",
-+      "tool_use_id": "write-review-copy:walking-back-after-a-knee-injury"
+@@ -16,12 +16,12 @@
+       "tool_use_id": "write-satellite-batch:walking-back-after-a-knee-injury"
      }
    ],
 -  "anchor_judgments_body_sha256": "ac5ff15e8b91a6fbb7ad968b36d59e2524edff43323a6949a81a3b49da886519",
-+  "anchor_judgments_body_sha256": "1b6f4438e8d5e6db166edeb65ccba61d6c0d34b9134261e9401f6798ce93c24c",
++  "anchor_judgments_body_sha256": "fa36a435dab1dd18de373534af501c995e34c7eda48819be9c6cfb0611fbcf86",
    "refusals": [],
    "generation": {
      "source": "session",
@@ -89,11 +83,11 @@ index a0a4c06c8..5205bc889 100644
 -    "body_sha256": "ac5ff15e8b91a6fbb7ad968b36d59e2524edff43323a6949a81a3b49da886519"
 +    "session_id": "review-satellite-001",
 +    "tool_use_id": "write-review-copy:walking-back-after-a-knee-injury",
-+    "body_sha256": "1b6f4438e8d5e6db166edeb65ccba61d6c0d34b9134261e9401f6798ce93c24c"
++    "body_sha256": "fa36a435dab1dd18de373534af501c995e34c7eda48819be9c6cfb0611fbcf86"
    }
  }
 diff --git 1/before/site-1/04-content/pages/walking-back-after-a-knee-injury.md 2/after/site-1/04-content/pages/walking-back-after-a-knee-injury.md
-index f54ff2697..ac398b241 100644
+index f54ff2697..c857014f4 100644
 --- 1/before/site-1/04-content/pages/walking-back-after-a-knee-injury.md
 +++ 2/after/site-1/04-content/pages/walking-back-after-a-knee-injury.md
 @@ -13,7 +13,7 @@ url_path: /walking-back-after-a-knee-injury
@@ -110,7 +104,7 @@ index f54ff2697..ac398b241 100644
  ## Ask how to tell soreness from a warning sign
  
 -Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it.
-+Ask your clinician where the line is between ordinary soreness and a sign to stop. Ask them to describe it in plain words, and ask what to do if you cross it.
++Ask whoever is treating your knee where ordinary soreness ends and a warning sign begins. Ask them to describe that line in plain words, and ask what to do if you cross it.
  
  ## Check the route before you go
  
@@ -133,37 +127,37 @@ index f54ff2697..ac398b241 100644
  
  Get your clinician's limits in writing, pick a route you have checked, and note how each walk feels. That is what I would do, and it is as far as I can honestly take you.
 +
-+## Send me a route
++## Next step
 +
-+If there is a route in Summit you would like me to walk and check, use the contact page.
++If you have a route in Summit you would like me to walk, or a question from your own recovery, use the contact page.
 diff --git 1/before/site-1/04-content/refusals.json 2/after/site-1/04-content/refusals.json
-index 063a6bd0b..0771000f1 100644
+index 1537adde7..fd6250666 100644
 --- 1/before/site-1/04-content/refusals.json
 +++ 2/after/site-1/04-content/refusals.json
 @@ -1,5 +1,5 @@
  {
    "_schema_version": "1.0.0",
--  "iso_timestamp": "2026-10-09T08:50:13.072Z",
-+  "iso_timestamp": "2026-10-09T08:51:34.819Z",
+-  "iso_timestamp": "2026-10-09T11:17:16.103Z",
++  "iso_timestamp": "2026-10-09T11:18:05.432Z",
    "refusals": []
  }
 diff --git 1/before/site-1/04-content/weave-manifest.json 2/after/site-1/04-content/weave-manifest.json
-index 6ec309c2a..7dc0e837f 100644
+index 2cda3d376..ceaa4dc66 100644
 --- 1/before/site-1/04-content/weave-manifest.json
 +++ 2/after/site-1/04-content/weave-manifest.json
 @@ -6,13 +6,13 @@
        "site_id": "site-1",
        "page_slug": "about",
        "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
--      "iso_timestamp": "2026-10-09T08:50:13.072Z"
-+      "iso_timestamp": "2026-10-09T08:51:34.819Z"
+-      "iso_timestamp": "2026-10-09T11:17:16.103Z"
++      "iso_timestamp": "2026-10-09T11:18:05.432Z"
      },
      {
        "site_id": "site-1",
        "page_slug": "walking-back-after-a-knee-injury",
        "url": "https://www.cdc.gov/falls/",
--      "iso_timestamp": "2026-10-09T08:50:13.072Z"
-+      "iso_timestamp": "2026-10-09T08:51:34.819Z"
+-      "iso_timestamp": "2026-10-09T11:17:16.103Z"
++      "iso_timestamp": "2026-10-09T11:18:05.432Z"
      }
    ],
    "pages": [
@@ -176,26 +170,16 @@ index 6ec309c2a..7dc0e837f 100644
 -        "body_sha256": "ac5ff15e8b91a6fbb7ad968b36d59e2524edff43323a6949a81a3b49da886519"
 +        "session_id": "review-satellite-001",
 +        "tool_use_id": "write-review-copy:walking-back-after-a-knee-injury",
-+        "body_sha256": "1b6f4438e8d5e6db166edeb65ccba61d6c0d34b9134261e9401f6798ce93c24c"
++        "body_sha256": "fa36a435dab1dd18de373534af501c995e34c7eda48819be9c6cfb0611fbcf86"
        },
        "links": [
          {
-@@ -94,15 +94,15 @@
+@@ -94,7 +94,7 @@
            "position": "dilutor"
          }
        ],
 -      "anchor_judgments_body_sha256": "ac5ff15e8b91a6fbb7ad968b36d59e2524edff43323a6949a81a3b49da886519",
-+      "anchor_judgments_body_sha256": "1b6f4438e8d5e6db166edeb65ccba61d6c0d34b9134261e9401f6798ce93c24c",
++      "anchor_judgments_body_sha256": "fa36a435dab1dd18de373534af501c995e34c7eda48819be9c6cfb0611fbcf86",
        "anchor_judgments": [
          {
            "anchor_text": "preventing falls among older adults",
-           "target_url": "https://www.cdc.gov/falls/",
-           "verdict": "YES",
-           "rationale": "Anchor matches the CDC falls page title and the sentence about reading it with a clinician.",
--          "session_id": "content-summit-notes-2026-q4-r1-b1",
--          "tool_use_id": "write-satellite-batch:walking-back-after-a-knee-injury"
-+          "session_id": "review-satellite-001",
-+          "tool_use_id": "write-review-copy:walking-back-after-a-knee-injury"
-         }
-       ]
-     },

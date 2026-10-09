@@ -1,0 +1,17 @@
+{
+  "session_id": "caffadb1-47c7-4ff5-98bf-212a94d1a12e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copy-review-step--temp-client-voice-copy-review-step-record-opus55-medium-consumer/caffadb1-47c7-4ff5-98bf-212a94d1a12e.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d5fdcd35-cd72-482b-85d2-234814ffb9f9",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_01Pq7QCuQguHh2Ye1m3HFPNS"
+}
