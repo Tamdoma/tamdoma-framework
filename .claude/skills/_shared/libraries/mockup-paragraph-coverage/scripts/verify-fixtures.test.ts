@@ -22,7 +22,7 @@ interface ExpectedCorpusOccurrence {
 
 interface ExpectedFixture {
   status: 'pass' | 'fail' | 'halt';
-  mode: 'variant-fan-out' | 'per-page-mockup';
+  mode: 'variant-fan-out' | 'per-page-mockup' | 'mockup-refine';
   failed_files?: string[];
   halt_code?: string;
   skipped_statuses?: string[];
