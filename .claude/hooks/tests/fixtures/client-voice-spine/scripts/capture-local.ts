@@ -113,6 +113,10 @@ export const CONFLICT_ROW_SEEDED =
 export const GAP_PLACE = 'Quillmere Hollow';
 export const GAP_ROW = '| ' + GAP_PLACE + ' | FIXTURE invented place |';
 
+/** FIXTURE place added after S3 and before S4: no research pass sees it, so prep must report it UNRESEARCHED. */
+export const LATE_PLACE = 'Larkspur Glen';
+export const LATE_ROW = '| ' + LATE_PLACE + ' | FIXTURE invented place added after research |';
+
 /** S6 plants: an area-fact year shifted by YEAR_SHIFT, and the self-pay price. */
 export const YEAR_SHIFT = 7;
 export const RECORD_PRICE = '$145';
@@ -327,6 +331,9 @@ async function researchGap(state: RunState): Promise<void> {
 
 async function prepCreate(state: RunState): Promise<void> {
   const root = state.consumer.root;
+  const geo = path.join(root, GEO_AREAS_REL);
+  fs.writeFileSync(geo, fs.readFileSync(geo, 'utf8').replace(/\n*$/, '\n') + LATE_ROW + '\n');
+  state.scripts.push(editStep('s4 fixture place row', GEO_AREAS_REL, '', LATE_ROW));
   fs.mkdirSync(path.join(root, CONTENT_REL), { recursive: true });
   // Route-required forward input: extract-unit-specs overwrites the stub.
   writeText(path.join(root, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');

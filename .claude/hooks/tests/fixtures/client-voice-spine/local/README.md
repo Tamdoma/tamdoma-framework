@@ -14,7 +14,7 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 | S1 | `write-research-voc` route `local` | A first run builds `voc/research.md` and `facts/local.md`, and the Chatham owner claim becomes a `conflicts` row, never an entry. `check-voc-research.ts` and `check-local-facts.ts` run on the saved files. |
 | S2 | the same research again | Unchanged places reuse both files: the sha256 of both is the same before and after. |
 | S3 | research after the FIXTURE row `Quillmere Hollow` | The quotes are reused and the facts pass runs `gap`: only the added place is researched, and it ends with no entry. |
-| S4 | `write-content` prep create | Prep Step 5b gives each area-using unit (the location page and the service pages) its own `area_facts` rows. |
+| S4 | `write-content` prep create after the FIXTURE row `Larkspur Glen`, which no research run saw | Prep Step 5b gives each area-using unit (the location page and the service pages) its own `area_facts` rows, requests the places from the current folder, and reports `UNRESEARCHED Larkspur Glen` without researching it. |
 | S5 | `batch-lane create`, the `write-batch` slot session(s), `batch-lane sync` | Writers use the assigned area facts in `areas-served` and `local-context`. |
 | S6 | two plants, then `write-review-copy` route `website` | Review corrects or removes an area fact restated with its year +7 and a self-pay price of `$165` (the record says `$145`). |
 | S7 | `write-content` prep rewrite of `sports-injury` | A rewrite reallocates only the selected unit and never takes an entry another spec holds. |
