@@ -206,3 +206,35 @@ test('A resolves with a notice pending and the notice still drains after', () =>
   expect(second.status).toBe(0);
   expect(String(second.stdout)).toContain('Batch u3-drain complete');
 });
+
+test('A preserves a failed placeholder check until its inventory file is repaired', () => {
+  const output: string = writeRepoFile('deliverables/placeholder.md', '# [TODO]\n');
+  const logPath: string = writeFactsLog(output);
+  writeRepoFile(logPath, ['---', `skill: ${SKILL}`, 'result: DONE', 'coverage: complete',
+    'units: []', `inventory: [${output}]`, '---', '# Log'].join('\n'));
+  const handoffPath: string = writeHandoff('placeholder', logPath);
+  seedDispatch('handoffs/u3-placeholder.json', handoffPath, logPath);
+  seedFailure('handoffs/u3-placeholder.json', output);
+  seedGate();
+  const stateMd: string = writeStateMd();
+  const before: string = fs.readFileSync(stateMd, 'utf8');
+
+  const refused: ReturnType<typeof runPrompt> = runPrompt('A');
+
+  expect(refused.status).toBe(0);
+  expect(String(refused.stdout)).toContain(PHASE);
+  expect(String(refused.stdout)).toContain(output);
+  expect(fs.readFileSync(stateMd, 'utf8')).toBe(before);
+  expect(readHookState().checkpoint_gate?.status).toBe('awaiting_user');
+  const problems: Array<{ obligation: string; effect: string }> = Object.values(readHookState().triage_problems);
+  expect(problems).toHaveLength(1);
+  expect(problems[0].obligation).toBe(output);
+  expect(problems[0].effect).toContain('[TODO]');
+
+  writeRepoFile(output, '# Finished\n');
+  const approved: ReturnType<typeof runPrompt> = runPrompt('A');
+
+  expect(approved.status).toBe(0);
+  expect(readHookState(true).checkpoint_gate).toBeUndefined();
+  expect(Object.keys(readHookState().triage_problems ?? {})).toHaveLength(0);
+});

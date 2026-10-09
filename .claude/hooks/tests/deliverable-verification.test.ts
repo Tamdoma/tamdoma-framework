@@ -219,6 +219,21 @@ test('missing handoff output is a structured failure', () => {
   expect(result.failed).toContainEqual({ path: missing, source: 'handoff outputs.deliverable_path' });
 });
 
+test('empty log and legacy directory checks retain their failed paths', () => {
+  const logPath: string = repoStylePath(writeTempFile('logs/empty.md', ''));
+  const directory: string = path.join(TEMP_ROOT, 'empty-legacy');
+  fs.mkdirSync(directory);
+  const directoryPath: string = repoStylePath(directory);
+
+  const result: ReturnType<typeof runDeliverableVerification> = runDeliverableVerification(
+    logPath, { skill: 'x', mode: 'direct', deliverable_dir: directoryPath, outputs: {} }, 'x'
+  );
+
+  expect(result.passed).toBe(false);
+  expect(result.failed.map((failure) => failure.path)).toContain(logPath);
+  expect(result.failed.map((failure) => failure.path)).toContain(directoryPath);
+});
+
 test('runDeliverableVerification resolves .spec obligation via test spec root', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
   setTestSpecRoot(specRoot);
