@@ -1,0 +1,10 @@
+{
+  "name": "writer-email-match",
+  "ia": null,
+  "flags": {
+    "email": "hello@business.test"
+  },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}
