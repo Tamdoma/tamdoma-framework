@@ -1,25 +1,13 @@
-The check passed, but the homepage gives a self-pay price that contradicts the business records. Neither check tests prices, so the gate doesn't catch it.
-
-```text
 PASS
-coverage_basis: scope=census; surface=every required IA/wireframe section on all 4 manifest pages plus every page checked by check-writing-pages.ts, and every person/credential/affiliation surface in the 4 pages and 4 unit specs; renditions=written markdown deliverables, unit specs, business evidence records
-- [core-pages/homepage.md L11-70] 5 of 5 HOME sections present
-- [service-pages/sports-injury.md L12-70] 5 of 5 SERVICE sections present
-- [location-pages/summit.md L12-64] 4 of 4 LOCATION sections present
-- [core-pages/contact.md L11-47] 3 of 3 CONTACT sections present
-- [check-writing-pages.ts] {"findings":[]}, exit 0
-- [/.spec/shared/business/team/overview.md] Dana Kessler, Maya Ortiz, Sam Whitfield resolve on both phases with matching credentials
-```
+coverage_basis: scope=census; surface=every required IA/wireframe section in the 4 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the writing and review phases; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] printed `{"findings":[]}` and exited 0 across all 4 pages (homepage, sports-injury, summit, contact).
+- [unit-specs/*.yaml `inputs.sections`] All 17 required sections are there, in spec order, with real copy and no placeholders.
+- [shared/business/team/overview.md] The names and credentials on the pages match the records: Dana Kessler, PT, DPT, OCS (homepage.md:30, sports-injury.md:32), Maya Ortiz, PT, DPT (homepage.md:45, 48) and Sam Whitfield (contact.md:30). Summit High School matches services/sports-injury.md:3. The review phase edits these same files, so both phases have the same names and credentials.
 
-I ran two checks: section coverage and proper names. Every name and credential on the pages matches the business records. With no findings, `repairs.json` was written with an empty repairs list.
+Two problems outside these two checks (they don't count as findings):
+1. homepage.md:33 says "Self-pay is $135 per visit" inside an `approved: Dana Kessler` marker. The records (business/info.md:24), the homepage spec and the other three pages all say $145. The review step should have flagged this conflict.
+2. The review log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md` does not exist.
 
-Problems outside the checks, recorded in the log for the page owner:
-
-- **F1 (most important):** `homepage.md` L33 says self-pay is $135. It sits inside an "approved" note that cites Dana Kessler's intake call on 2026-09-30. The records list that same call as $145, and the other pages say $145. The writer's log says no approved notes existed, so this was added later. The review step should have left a log explaining the edit, but that log doesn't exist.
-- **F2:** On `summit.md`, the location details section (L21-42) leaves out parking and transit, which the page layout requires. Both appear only at the top of the page.
-- **F3:** On `summit.md`, `homepage.md` and `contact.md`, the main heading isn't the page title, which the layout requires. The writer's notes in `contact.md` (L54) describe a heading the page doesn't have. Its contact section also has no "what happens next" line.
-- **F4:** A writer's note in `homepage.md` (L78) says no treatment timelines exist, but L39 states one. The records support L39, so only the note is wrong.
-
-Files:
+There were no findings, so the sanctions step didn't run. The run planned its own route with both checks, `verify/content-writing-coverage` and `verify/proper-noun-consistency`. Files written:
 - Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify-stage-6.md`
-- Findings and repairs: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/{findings,repairs}.json`
+- Findings and repairs (`repairs: []`, 0 units): `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/findings.json` and `repairs.json`
