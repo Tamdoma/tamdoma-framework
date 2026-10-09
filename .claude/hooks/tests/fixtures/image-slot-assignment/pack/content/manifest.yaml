@@ -1,0 +1,19 @@
+units:
+  - unit_id: about
+    unit_type: core-page
+    path: pages/about.md
+    route: /about/
+    status: complete
+    page_type: custom
+  - unit_id: home
+    unit_type: core-page
+    path: pages/home.md
+    route: /
+    status: complete
+    page_type: custom
+  - unit_id: plumbing
+    unit_type: service-page
+    path: pages/plumbing.md
+    route: /plumbing/
+    status: complete
+    page_type: service

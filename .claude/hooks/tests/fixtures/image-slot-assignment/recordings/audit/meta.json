@@ -1,0 +1,26 @@
+{
+  "stage": "audit",
+  "skill": "test-audit-design-impeccable",
+  "capture_command": "bun .claude/hooks/tests/fixtures/image-slot-assignment/scripts/capture.ts audit",
+  "captured_at": "2026-10-09T09:39:57.975Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "revision_hint": "3b1cc7969b99b69e3fe6df4ff077c5f1c1556aa5",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"test-audit-design-impeccable\" and args \"/.spec/workspaces/isa/orchestrator/handoffs/isa-audit.json\". Then stop."
+  },
+  "child": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "tier_checks": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "pass": true,
+      "failure": null
+    }
+  ]
+}

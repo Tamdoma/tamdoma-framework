@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-design-impeccable\" and args \"/.spec/workspaces/isa/orchestrator/handoffs/isa-audit.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot",
+  "session_id": "737acc3f-ad65-427f-a845-7e856b5b2590",
+  "dispatches": [
+    {
+      "session_id": "737acc3f-ad65-427f-a845-7e856b5b2590",
+      "skill": "test-audit-design-impeccable",
+      "handoff_path": "/.spec/workspaces/isa/orchestrator/handoffs/isa-audit.json",
+      "tool_use_id": "toolu_01S6u9TLDnBMxZe72PwK8Nfc",
+      "agent_id": "abf158e61ee06222b",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/737acc3f-ad65-427f-a845-7e856b5b2590/subagents/agent-abf158e61ee06222b.jsonl",
+      "dispatched_at": "2026-10-09T09:39:07.750Z",
+      "stopped_at": "2026-10-09T09:39:55.046Z"
+    }
+  ]
+}

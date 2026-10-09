@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"design-compose-batch\" and args \"/.spec/workspaces/isa/orchestrator/handoffs/isa-repair-b1.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot",
+  "session_id": "81cd4fdf-b8fd-40f1-bd6f-ddf3a36fc915",
+  "dispatches": [
+    {
+      "session_id": "81cd4fdf-b8fd-40f1-bd6f-ddf3a36fc915",
+      "skill": "design-compose-batch",
+      "handoff_path": "/.spec/workspaces/isa/orchestrator/handoffs/isa-repair-b1.json",
+      "tool_use_id": "toolu_01WrFgpxKTL3FJj1BTBQqkDH",
+      "agent_id": "a4a591c118acfba03",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/81cd4fdf-b8fd-40f1-bd6f-ddf3a36fc915/subagents/agent-a4a591c118acfba03.jsonl",
+      "dispatched_at": "2026-10-09T10:03:23.042Z",
+      "stopped_at": "2026-10-09T10:03:41.545Z"
+    }
+  ]
+}

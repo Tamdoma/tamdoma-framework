@@ -1,0 +1,16 @@
+{
+  "revision": "f1d06e0aee584363",
+  "pool_revision": "isa-pool-r1",
+  "slots": [
+    {
+      "page": "about",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/team.jpg",
+        "derivative_hash": "oh-team",
+        "pool_revision": "isa-pool-r1"
+      }
+    }
+  ]
+}

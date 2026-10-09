@@ -1,0 +1,39 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pageCount": 1,
+  "bodyBackground": "base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "pages": [
+    "plumbing"
+  ],
+  "chrome": {
+    "header": "comp-header-main",
+    "footer": "comp-footer-main",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-service",
+        "variant": "image",
+        "rationale": "Every service page opens on a service-specific photo hero.",
+        "content_mapping": "hero",
+        "consumer": "hero",
+        "shape": "hero",
+        "images": [
+          {
+            "slot": "image",
+            "media_path": ".spec/shared/business/media/photos/team-c.jpg"
+          }
+        ],
+        "background": "",
+        "decorations": [],
+        "wrapper": null
+      }
+    ]
+  }
+}

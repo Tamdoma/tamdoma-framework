@@ -16,8 +16,8 @@
  *   | 6. Site publisher: assignment manifest and pool to `public/`, then a fixture Astro build that consumes the URLs | site-media-publisher | real |
  *
  * Stages 1-2 run real here (photo-intake-optimizer, video-intake-optimizer);
- * stages 3-6 are labelled hand-written stand-ins until each owner leaf lands
- * and replaces its own.
+ * stage 3 replays the assignment recordings and runs assign/check real.
+ * Stages 4-6 remain labelled hand-written stand-ins.
  */
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -27,6 +27,8 @@ import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import sharp from 'sharp';
+import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
+import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import {
   MANAGED_PHOTOS_REL,
   PHOTO_MAP_REL,
@@ -47,6 +49,10 @@ import {
 } from '../../skills/_shared/scripts/video-intake-optimizer';
 
 const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
+const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
+const ISA_DIR = path.resolve(import.meta.dir, 'fixtures', 'image-slot-assignment');
+const ISA_SCRIPT = path.join(REPO_ROOT, '.claude', 'skills', '_shared', 'scripts', 'image-slot-assignment.ts');
+const ISA_SESSION_TRACE = path.join(REPO_ROOT, '.claude', 'workflow', 'scripts', 'lib', 'session-trace.ts');
 
 const require_ = createRequire(import.meta.url);
 const FFMPEG = require_('ffmpeg-static') as string;
@@ -57,7 +63,6 @@ const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
 const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
 
 const STANDINS: { file: string; owner: string }[] = [
-  { file: 'stage-3-assignment.standin.json', owner: 'image-slot-assignment' },
   { file: 'stage-4-mockup-bundle.standin.json', owner: 'mockup-asset-bundle' },
   { file: 'stage-5-video-group.standin.json', owner: 'mockup-video-delivery' },
   { file: 'stage-6-site-publisher.standin.json', owner: 'site-media-publisher' }
@@ -171,13 +176,198 @@ describe('media intake spine', () => {
     expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
   }, { timeout: 120000 });
 
-  test('C9 stages 3-6: labelled hand-written stand-ins await their owners', () => {
+  test('C9 stages 4-6: labelled hand-written stand-ins await their owners', () => {
     for (const { file, owner } of STANDINS) {
       const abs = path.join(FIXTURE_DIR, file);
       expect(fs.existsSync(abs), `${file} committed`).toBe(true);
       const standin = JSON.parse(fs.readFileSync(abs, 'utf8')) as Record<string, unknown>;
       expect(standin['standin'], `${file} labelled`).toBe('hand-written');
       expect(standin['owner'], `${file} owned`).toBe(owner);
+    }
+  });
+
+  // ---------------------------------------------------------------------
+  // Stage 3 (image-slot-assignment, D8+D9): 3a replays the committed audit and
+  // repair recordings through the real checker; 3b runs assign + check real
+  // on a temp copy of the fixture pack.
+  // ---------------------------------------------------------------------
+
+  interface RecordedGap { page: string; section: string; slot: string; code: string }
+
+  const runSlotCheck = (compositionsDir: string, poolMapPath: string): { gaps: RecordedGap[]; exitCode: number } => {
+    const proc = Bun.spawnSync(
+      ['bun', ISA_SCRIPT, 'check', '--compositions', compositionsDir, '--pool-map', poolMapPath],
+      { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+    );
+    return {
+      gaps: JSON.parse(proc.stdout.toString()) as RecordedGap[],
+      exitCode: proc.exitCode,
+    };
+  };
+
+  // Findings items carry 'page <p> section <s> slot <t>: <code>' strings;
+  // compare the parsed set against the real checker on the recorded inputs.
+  const parseGapItems = (items: unknown[]): RecordedGap[] => {
+    const gaps: RecordedGap[] = [];
+    for (const item of items) {
+      const m = /^page (\S+) section (\S+) slot (\S+): (\w+)$/.exec(String(item));
+      expect(m, 'gap item shape: ' + String(item)).not.toBeNull();
+      gaps.push({ page: m![1]!, section: m![2]!, slot: m![3]!, code: m![4]! });
+    }
+    return gaps;
+  };
+
+  test('stage 3a audit: recorded findings replay through the real checker to the same gaps', () => {
+    const rec = path.join(ISA_DIR, 'recordings', 'audit');
+    const findings = JSON.parse(fs.readFileSync(path.join(rec, 'output', 'findings.json'), 'utf8')) as {
+      verdict: string;
+      route: string;
+      findings: { unit_id: string; kind: string; items: string[]; assignment_manifest_path?: string }[];
+    };
+    expect(findings.verdict).toBe('fail');
+    expect(findings.route).toBe('composition-maps-impeccable-audit');
+
+    const recorded = parseGapItems(findings.findings.flatMap((f) => f.items));
+    const { gaps, exitCode } = runSlotCheck(
+      path.join(rec, 'inputs', 'compositions'),
+      path.join(rec, 'inputs', 'pool', 'photo-map.json'),
+    );
+    expect(exitCode).toBe(1);
+    const key = (g: RecordedGap) => g.page + '|' + g.section + '|' + g.slot + '|' + g.code;
+    expect([...recorded].map(key).sort()).toEqual([...gaps].map(key).sort());
+    expect(new Set(gaps.map((g) => g.code))).toEqual(new Set(['suggestion_only', 'empty_plural', 'missing']));
+
+    const repairs = JSON.parse(fs.readFileSync(path.join(rec, 'output', 'repairs.json'), 'utf8')) as {
+      gate_handoff_id: string;
+      repairs: { unit_id: string; repair?: unknown; kind?: string; assignment_manifest_path?: string; path?: string }[];
+    };
+    expect(repairs.gate_handoff_id).toBe(
+      (JSON.parse(fs.readFileSync(path.join(rec, 'handoff.json'), 'utf8')) as { id: string }).id,
+    );
+    expect(repairs.repairs.length).toBeGreaterThan(0);
+    for (const unit of repairs.repairs) {
+      expect(unit.kind, 'repair unit kind').toBe('missing_slots');
+      expect(typeof unit.assignment_manifest_path === 'string' && unit.assignment_manifest_path.length > 0,
+        'repair unit ' + unit.unit_id + ' carries assignment_manifest_path').toBe(true);
+    }
+  });
+
+  test('stage 3a repair: recorded composition holds the manifest-assigned identity', () => {
+    const rec = path.join(ISA_DIR, 'recordings', 'repair');
+    const manifest = JSON.parse(fs.readFileSync(path.join(rec, 'inputs', 'assignment-manifest.json'), 'utf8')) as {
+      slots: { page: string; section: string; slot: string; assigned: { source_identity: string } }[];
+    };
+    const handoff = JSON.parse(fs.readFileSync(path.join(rec, 'handoff.json'), 'utf8')) as {
+      work: { items: { repair?: { kind: string; items: string[] }; assignment_manifest_path?: string }[] };
+    };
+    const unit = handoff.work.items[0]!;
+    expect(unit.repair?.kind).toBe('missing_slots');
+    expect(unit.assignment_manifest_path, 'repair unit reads the assignment manifest').toBeDefined();
+
+    const item = unit.repair!.items[0]!;
+    const m = /^page (\S+) section (\S+) slot (\S+): \w+$/.exec(item);
+    expect(m, 'repair item shape').not.toBeNull();
+    const assigned = manifest.slots.find(
+      (s) => s.page === m![1] && s.section === m![2] && s.slot === m![3],
+    );
+    expect(assigned, 'manifest covers the repaired slot ' + item).toBeDefined();
+
+    const repaired = JSON.parse(fs.readFileSync(path.join(rec, 'output', 'templates', 'service.json'), 'utf8')) as {
+      contentArea: { sections: { consumer?: string; images?: { slot: string; media_path: string }[] }[] };
+    };
+    const section = repaired.contentArea.sections.find((s) => s.consumer === m![2]);
+    expect(section, 'repaired composition keeps section ' + m![2]).toBeDefined();
+    expect(section!.images).toEqual([
+      { slot: m![3], media_path: assigned!.assigned.source_identity },
+    ]);
+
+    // Provenance: the recorded session is a real claude -p launch with the
+    // capture contract (skipPermissions false, Skill-only parent).
+    const session = JSON.parse(fs.readFileSync(path.join(rec, 'session.json'), 'utf8')) as { argv: string[] };
+    expect(session.argv).toContain('--allowedTools');
+    expect(session.argv).not.toContain('--dangerously-skip-permissions');
+  });
+
+  test('stage 3a provenance: recordings carry model/date/revision/command and child tier replays', () => {
+    for (const name of ['audit', 'repair']) {
+      const rec = path.join(ISA_DIR, 'recordings', name);
+      const meta = JSON.parse(fs.readFileSync(path.join(rec, 'meta.json'), 'utf8')) as {
+        launch: { model: string; effort: string; skipPermissions: boolean };
+        child: { model: string; effort: string };
+        tier_checks: { model: string; effort: string; pass: boolean; failure: string | null }[];
+        captured_at: string;
+        revision_hint: string;
+        capture_command: string;
+      };
+      expect(meta.launch.model).toBe('claude-sonnet-5-5');
+      expect(meta.launch.skipPermissions).toBe(false);
+      expect(typeof meta.captured_at).toBe('string');
+      expect(meta.revision_hint).toMatch(/^[0-9a-f]{40}$/);
+      expect(meta.capture_command).toContain('capture.ts ' + name);
+
+      const session = JSON.parse(fs.readFileSync(path.join(rec, 'session.json'), 'utf8')) as {
+        dispatches: SkillDispatchRecord[];
+      };
+      const transcriptPath = path.join(rec, 'transcript-child.jsonl');
+      const entries = fs.readFileSync(transcriptPath, 'utf8')
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => JSON.parse(line) as TranscriptEntry);
+      expect(entries.filter((e) => e.type === 'assistant').length).toBeGreaterThan(0);
+      for (const [i, dispatch] of session.dispatches.entries()) {
+        const result = checkChildTier(
+          { ...dispatch, child_transcript_path: transcriptPath },
+          { path: transcriptPath, entries },
+          { model: meta.tier_checks[i]!.model, effort: meta.tier_checks[i]!.effort },
+        );
+        expect(result, name + ' tier check').toEqual({ pass: true, failure: null });
+        expect(meta.tier_checks[i]!.pass).toBe(true);
+      }
+    }
+  });
+
+  test('stage 3b: assign + check run real on the fixture pack', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-stage3-'));
+    try {
+      fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), path.join(tmp, 'compositions'), { recursive: true });
+      fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), path.join(tmp, 'content'), { recursive: true });
+      const poolMap = path.join(ISA_DIR, 'pack', 'pool', 'photo-map.json');
+      const secondary = path.join(ISA_DIR, 'pack', 'secondary.txt');
+      const compositions = path.join(tmp, 'compositions');
+
+      const assign = Bun.spawnSync(
+        ['bun', ISA_SCRIPT, 'assign',
+          '--compositions', compositions,
+          '--writer-manifest', path.join(tmp, 'content', 'manifest.yaml'),
+          '--secondary', secondary,
+          '--pool-map', poolMap],
+        { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
+      );
+      expect(assign.exitCode, 'assign failed: ' + assign.stderr.toString()).toBe(0);
+      const assignOut = JSON.parse(assign.stdout.toString()) as { manifest_path: string; assigned: number; gaps: number };
+      expect(assignOut.assigned).toBeGreaterThan(0);
+      const manifest = JSON.parse(fs.readFileSync(assignOut.manifest_path, 'utf8')) as {
+        revision: string;
+        pool_revision: string;
+        slots: { page: string; section: string; slot: string; assigned: { source_identity: string; derivative_hash: string; pool_revision: string } }[];
+      };
+      expect(manifest.revision.length).toBeGreaterThan(0);
+      expect(manifest.pool_revision).toBe('isa-pool-r1');
+      for (const s of manifest.slots) {
+        expect(s.assigned.source_identity.length).toBeGreaterThan(0);
+        expect(s.assigned.pool_revision).toBe('isa-pool-r1');
+      }
+
+      const { gaps, exitCode } = runSlotCheck(compositions, poolMap);
+      expect(exitCode).toBe(1);
+      const key = (g: RecordedGap) => g.page + '|' + g.section + '|' + g.slot + '|' + g.code;
+      expect(gaps.map(key)).toEqual([
+        'home|feature|image|suggestion_only',
+        'home|gallery|image|empty_plural',
+        'plumbing|hero|image|missing',
+      ]);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });

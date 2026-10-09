@@ -1,0 +1,28 @@
+{
+  "$schema": "composition-v1",
+  "slug": "about",
+  "page": "/about/",
+  "pageType": "CUSTOM",
+  "title": "About the Studio",
+  "bodyBackground": "base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero-service",
+      "variant": "image",
+      "rationale": "The about page opens on a studio photo hero.",
+      "content_source": "intro",
+      "consumer": "hero",
+      "shape": "hero",
+      "image": {
+        "slot": "image",
+        "suggestion": "studio team photo"
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

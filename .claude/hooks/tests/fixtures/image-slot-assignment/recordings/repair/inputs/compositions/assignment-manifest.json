@@ -1,0 +1,36 @@
+{
+  "revision": "41dc5cd7f82c9154",
+  "pool_revision": "isa-pool-r2",
+  "slots": [
+    {
+      "page": "about",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/team.jpg",
+        "derivative_hash": "oh-team",
+        "pool_revision": "isa-pool-r2"
+      }
+    },
+    {
+      "page": "home",
+      "section": "feature",
+      "slot": "image",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/team-b.jpg",
+        "derivative_hash": "oh-team-b",
+        "pool_revision": "isa-pool-r2"
+      }
+    },
+    {
+      "page": "plumbing",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/team-c.jpg",
+        "derivative_hash": "oh-team-c",
+        "pool_revision": "isa-pool-r2"
+      }
+    }
+  ]
+}

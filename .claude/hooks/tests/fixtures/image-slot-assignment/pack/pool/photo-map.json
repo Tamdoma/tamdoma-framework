@@ -1,0 +1,17 @@
+{
+  "revision": "isa-pool-r1",
+  "recipe_version": "1",
+  "entries": [
+    {
+      "source_path": ".spec/shared/business/media/photos/team.jpg",
+      "source_hash": "sh-team",
+      "output_path": ".spec/shared/business/media/web/photos/team.webp",
+      "output_hash": "oh-team",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 100,
+      "kind": "photo"
+    }
+  ],
+  "excluded": []
+}

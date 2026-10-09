@@ -1,0 +1,17 @@
+{
+  "session_id": "737acc3f-ad65-427f-a845-7e856b5b2590",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/737acc3f-ad65-427f-a845-7e856b5b2590.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot",
+  "prompt_id": "e6b6f35b-90f6-424a-a918-a4f979c7f9a3",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-design-impeccable",
+    "args": "/.spec/workspaces/isa/orchestrator/handoffs/isa-audit.json"
+  },
+  "tool_use_id": "toolu_01S6u9TLDnBMxZe72PwK8Nfc"
+}
