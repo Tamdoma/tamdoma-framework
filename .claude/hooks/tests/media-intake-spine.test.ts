@@ -626,6 +626,9 @@ test('two-member template family binds distinct picks through assignment, repair
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
+});
+
+describe('media intake spine', () => {
   // Stage 4 (mockup bundle): the four recorded sessions replay as evidence —
   // dispatch skill, declared-skill tier pin, no binary Write/Edit in a
   // design-variant-batch lane — and the recorded delivery replays through the
