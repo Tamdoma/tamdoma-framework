@@ -623,7 +623,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Skill:** design-create-mockup (`phases/whole-skill-mockup-refine`)
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus page-scoped content write-back.
+- **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus the content edits recorded for the writer.
 
 **Input:**
 - `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
@@ -652,7 +652,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 
 **Output:**
 - `final.html` written into the directory of `chosen_variant_path` — the exact path downstream phases consume
-- Page-scoped content write-back into the writer deliverable
+- Content edits recorded in `_applied-annotations.json`. Refine never writes the writer deliverable.
 - One appended round block in `_applied-annotations.json` beside `final.html`
 
 **Verification:** The subroutine re-runs `verify/mockup-content-coverage` as an internal BLOCKING step; no separate verification phase follows.

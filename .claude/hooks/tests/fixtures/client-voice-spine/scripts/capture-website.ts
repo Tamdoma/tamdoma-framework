@@ -11,7 +11,8 @@
  *            batch-lane sync, test-verify route writing
  *   stop     prep without brand/voice.md (expects MISSING_VOICE_SOURCE)
  *   neutral  prep without brand/voice.md, with neutral_draft_approval
- *   refine   design-create-mockup mockup-refine on the recorded happy homepage
+ *   refine   design-create-mockup mockup-refine on the recorded happy homepage,
+ *            then the write-content apply-change writer sync of its content edits
  *   repair   gate-repairs emit + batch-lane repair from a FIXTURE finding inside
  *            the refine approved block, then a write-batch slot dispatch
  *
@@ -371,7 +372,7 @@ function verifyHandoff(batchHandoffRel: string, prepHandoffRel: string): JsonObj
   };
 }
 
-interface ManifestUnit { unit_id: string; route?: string; path?: string }
+interface ManifestUnit { unit_id: string; route: string; path: string }
 
 function homepageUnit(consumer: string): ManifestUnit {
   const manifest = yaml.load(fs.readFileSync(path.join(consumer, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units?: ManifestUnit[] };
@@ -411,6 +412,33 @@ function refineHandoff(consumer: string): JsonObject {
     outputs: {
       deliverable_dir: mockups,
       log_path: abs(WS_REL) + '/logs/design/design-create-mockup/' + today() + '-' + PROJECT + '-refine.md',
+    },
+  };
+}
+
+interface RoundBlock { entries: { disposition: string }[] }
+
+// The blueprint's writer sync: one direct apply-change per refined writer page.
+function refineSyncHandoff(consumer: string): JsonObject {
+  const applied = abs(MOCKUPS_REL) + '/_applied-annotations.json';
+  const rounds = JSON.parse(fs.readFileSync(path.join(consumer, applied.slice(1)), 'utf8')) as RoundBlock[];
+  if (!rounds.at(-1)?.entries.some((e) => e.disposition === 'applied_content')) fail('refine recorded no applied_content entry in ' + applied);
+  return {
+    $schema: 'handoff-v1',
+    id: 'website-refine-sync-001',
+    mode: 'direct',
+    skill: 'write-content',
+    phase: 'content-writing-finalize',
+    route: 'apply-change',
+    objective: 'Write the applied_content entries of refine round 1 into the homepage writer page.',
+    inputs: {
+      content_path: abs(CONTENT_REL) + '/' + homepageUnit(consumer).path,
+      applied_annotations_path: applied,
+    },
+    verified_inputs: ['content_path', 'applied_annotations_path'],
+    outputs: {
+      deliverable_dir: abs(CONTENT_REL) + '/',
+      log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-refine-sync.md',
     },
   };
 }
@@ -579,6 +607,14 @@ async function runRefine(run: CaseRun): Promise<void> {
     phase: 'mockups-refine',
     handoffRel: HANDOFF_DIR_REL + '/website-refine-001.json',
     handoff: refineHandoff(root),
+  }));
+  run.outcomes.push(await runSession(run.consumer, {
+    label: 'refine-sync',
+    skill: 'write-content',
+    pinSkill: 'write-content',
+    phase: 'mockups-refine',
+    handoffRel: HANDOFF_DIR_REL + '/website-refine-sync-001.json',
+    handoff: refineSyncHandoff(root),
   }));
 }
 

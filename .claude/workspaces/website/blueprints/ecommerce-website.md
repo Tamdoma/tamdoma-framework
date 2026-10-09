@@ -843,7 +843,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** design-create-mockup (`phases/whole-skill-mockup-refine`)
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus page-scoped content write-back
+- **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus the content edits the writer syncs into the writer deliverable
 
 **Input:**
 - `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
@@ -872,8 +872,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Output:**
 - `final.html` written into the directory of `chosen_variant_path` — the exact path downstream phases consume
-- Page-scoped content write-back into the writer deliverable
+- Content edits recorded for the writer sync below
 - One appended round block in `_applied-annotations.json` beside `final.html`
+
+**Writer sync:** When the new round block has `applied_content` entries, the orchestrator dispatches `write-content` once per writer page those entries name, with `mode: direct`, `route: apply-change` and `phase: content-writing-finalize` on the handoff — an earlier-phase dispatch, legal while this gate is pending. `inputs.content_path` is the writer page, `inputs.applied_annotations_path` is the `_applied-annotations.json` beside `final.html`, and `outputs.deliverable_dir` is the writer pages directory. The writer applies each entry's `applied_text` and wraps approved literals in the approved marker. Refine never writes the writer page.
 
 **Verification:** The subroutine re-runs `verify/mockup-content-coverage` as an internal BLOCKING step; no separate verification phase follows.
 

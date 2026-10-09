@@ -55,12 +55,12 @@ outputs:
 
 ## Purpose
 
-Run the full mockup refine path when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Turn the chosen variant plus the pulled Lens annotation snapshot into the canonical `final.html`, a page-scoped content write-back, and an appended `_applied-annotations.json` round block. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through the Skill lane.
+Run the full mockup refine path when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Turn the chosen variant plus the pulled Lens annotation snapshot into the canonical `final.html`, the content edits the writer applies, and an appended `_applied-annotations.json` round block. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through the Skill lane.
 
 Prohibition-level rules for this contract:
 
 - **Layout identity**: the refined page keeps the same section inventory in the same order as its base. Refine never redesigns layout.
-- **One-shared-string parity**: every applied content edit derives exactly one accepted replacement string and writes that same string into both the HTML and the paired writer deliverable in the same step. No later pass rewrites either surface without re-syncing both.
+- **One-shared-string parity**: every applied content edit derives exactly one accepted replacement string, writes it into the HTML and records it in the round block. `write-content` route `apply-change` writes that same string into the paired writer deliverable. Refine never writes the writer deliverable.
 - **Never re-apply on changed fingerprint**: a known annotation id whose fingerprint changed routes to `needs_operator`; it is never re-applied.
 - **Never silently drop an annotation**: every annotation in the snapshot receives a recorded disposition.
 
@@ -72,7 +72,7 @@ Documentation only; execute the process below inline.
 2. Normalize annotations, load prior manifest rounds, compute fingerprints.
 3. Filter to page scope and diff against prior rounds.
 4. Classify each remaining annotation.
-5. Apply design edits, then content edits with dual write-back.
+5. Apply design edits, then content edits to the HTML.
 6. Write `final.html`, append the manifest round block.
 7. Render the operator checkpoint list and re-run content coverage.
 8. Write execution log.
@@ -173,7 +173,7 @@ Keep every base variant `<style>` and `<script>` block and the local files they 
 
 When a design edit changes a font family, face, source, or loading tag, update the working copy's `<script id="font-delivery">` note (families, faces, sources, files, embed URLs) to match before writing `final.html`. Downstream gates run `bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<dir>"`; a stale note halts publish with `HALT: FONT_NOTE_STALE`.
 
-### Step 7: Apply Content Edits (Dual Write-Back)
+### Step 7: Apply Content Edits To The HTML
 
 For each `content` annotation:
 
@@ -181,17 +181,9 @@ For each `content` annotation:
 2. Derive ONE accepted replacement string for the edit:
    - **Approved literal.** When the comment gives the exact new wording, that wording is a client-approved replacement. Lens snapshots carry no author identity, so every annotation in the round counts as the client's. The accepted string is that literal, byte for byte. Never paraphrase it.
    - **Derived edit.** When the comment asks for a change without giving the exact wording, derive the string under the writer brief (`.claude/skills/write-content/libraries/writer-brief.md`). A derived edit gets no approved marker.
-3. Write that same string into the HTML working copy and into the writer deliverable's content region — before the `<!-- METADATA -->` delimiter — in the same step. In the writer deliverable, wrap an approved literal in the approved marker, each marker on its own line. The date is the `YYYY-MM-DD` part of the snapshot `pulledAtIso`. The HTML working copy gets the literal without the marker.
+3. Write that string into the HTML working copy. Record it as the entry's `applied_text` in Step 8, with the replaced writer-deliverable literal as its `absent` evidence. Read the writer deliverable to find that literal. Never write it.
 
-   ```
-   <!-- approved: client, <annotation id>, <YYYY-MM-DD> -->
-   <approved literal>
-   <!-- /approved -->
-   ```
-
-4. Preserve the writer file's frontmatter, `<!-- section: {id} -->` markers, heading hierarchy, and section order.
-
-**PROHIBITED**: any pass that rewrites either surface afterward without re-syncing both from the shared string.
+**PROHIBITED**: writing the writer deliverable. `write-content` route `apply-change` writes every `applied_content` entry of the round into it after this subroutine returns, wrapping approved literals in the approved marker.
 
 ### Step 8: Write final.html And Append The Manifest Round Block
 
@@ -225,7 +217,7 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
 }
 ```
 
-An `applied_content` entry whose string is an approved literal (Step 7) also records `"approved": true`. Derived content edits and the other dispositions omit the key.
+An `applied_content` entry whose string is an approved literal (Step 7) also records `"approved": true`. Derived content edits and the other dispositions omit the key. The writer deliverable path in `edit_evidence.paths` and `touched_files` is the file the writer sync changes. Lens resolve checks the evidence after that sync.
 
 Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
 
@@ -256,7 +248,7 @@ Write log exactly to: `handoff.outputs.log_path`
 
 Log must include:
 - **Summary**: Round number, base file, annotation counts per disposition
-- **Deliverables Created**: Paths to `final.html`, `_applied-annotations.json`, and any touched writer deliverable
+- **Deliverables Created**: Paths to `final.html` and `_applied-annotations.json`, plus each writer deliverable waiting on the writer sync
 - **Decisions**: Classification calls, ambiguity routing, locator failures
 - **Handoff Notes**: Open `needs_operator` items for the next round
 
