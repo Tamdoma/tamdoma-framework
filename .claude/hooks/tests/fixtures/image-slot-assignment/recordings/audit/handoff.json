@@ -1,0 +1,23 @@
+{
+  "$schema": "handoff-v1",
+  "id": "isa-audit",
+  "mode": "blueprint",
+  "skill": "test-audit-design-impeccable",
+  "blueprint": "local-business-website",
+  "phase": "composition-maps-impeccable-audit",
+  "route": "composition-slots",
+  "objective": "Audit the image-slot-assignment fixture compositions for unfilled slots and emit missing_slots repairs.",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/isa/orchestrator/handoffs/isa-finalize.json"
+  },
+  "verified_inputs": [
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/isa/deliverables/design/composition-slot-audit/",
+    "log_path": "/.spec/workspaces/isa/logs/testing/test-audit-design-impeccable/isa-audit.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

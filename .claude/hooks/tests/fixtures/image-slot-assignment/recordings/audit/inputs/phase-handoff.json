@@ -1,0 +1,31 @@
+{
+  "$schema": "handoff-v1",
+  "id": "isa-finalize",
+  "mode": "blueprint",
+  "skill": "design-create-compositions",
+  "blueprint": "local-business-website",
+  "phase": "composition-maps-finalize",
+  "objective": "Finalize composition maps for the image-slot-assignment fixture family.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/isa/deliverables/design/compositions/",
+    "component_map": "/.spec/workspaces/isa/deliverables/design/component-library/_component-map.json",
+    "component_library_path": "/.spec/workspaces/isa/deliverables/design/component-library",
+    "content_path": "/.spec/workspaces/isa/deliverables/content",
+    "secondary_path": "/.temp/proof-34b/isa/secondary.txt",
+    "unit_specs_path": "/.spec/workspaces/isa/context/writing/isa/unit-specs",
+    "ia_path": "/.spec/workspaces/isa/deliverables/architecture/ia.md",
+    "design_system_path": "/.spec/workspaces/isa/deliverables/design/design-system"
+  },
+  "verified_inputs": [
+    "output_path",
+    "component_map",
+    "content_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/isa/deliverables/design/compositions/",
+    "log_path": "/.spec/workspaces/isa/logs/design/design-create-compositions/isa-finalize.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

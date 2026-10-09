@@ -1,0 +1,26 @@
+{
+  "stage": "repair",
+  "skill": "design-compose-batch",
+  "capture_command": "bun .claude/hooks/tests/fixtures/image-slot-assignment/scripts/capture.ts repair",
+  "captured_at": "2026-10-09T11:16:00.480Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "revision_hint": "854e7a009f9b3e20bb441785256db89248cf0caf",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"design-compose-batch\" and args \"/.spec/workspaces/isa/orchestrator/handoffs/isa-repair-b1.json\". Then stop."
+  },
+  "child": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "tier_checks": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "pass": true,
+      "failure": null
+    }
+  ]
+}

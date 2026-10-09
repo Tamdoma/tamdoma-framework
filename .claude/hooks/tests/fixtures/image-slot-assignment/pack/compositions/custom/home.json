@@ -1,0 +1,41 @@
+{
+  "$schema": "composition-v1",
+  "slug": "home",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Home",
+  "bodyBackground": "base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Feature copy with an inline illustration.",
+      "content_source": "feature",
+      "consumer": "feature",
+      "shape": "body-prose",
+      "image": {
+        "slot": "image",
+        "suggestion": "workshop interior photo"
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 2,
+      "component": "comp-gallery",
+      "variant": "base",
+      "rationale": "A gallery band the copy does not yet fill.",
+      "content_source": "gallery",
+      "consumer": "gallery",
+      "shape": "gallery",
+      "images": [],
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

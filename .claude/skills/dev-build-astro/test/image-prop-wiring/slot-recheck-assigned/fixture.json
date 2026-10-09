@@ -1,0 +1,63 @@
+{
+  "kind": "custom",
+  "slug": "recheck-assigned",
+  "expectStatus": "pass",
+  "publicAssets": [
+    "/images/pages/recheck-assigned/hero.webp"
+  ],
+  "assignmentManifest": {
+    "revision": "rev1",
+    "pool_revision": "rev1",
+    "slots": [
+      {
+        "page": "recheck-assigned",
+        "section": "hero",
+        "slot": "hero",
+        "assigned": {
+          "source_identity": "photos/hero-b.jpg",
+          "derivative_hash": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "pool_revision": "rev1"
+        }
+      }
+    ]
+  },
+  "components": {
+    "comp-hero-plain": {}
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/recheck-assigned/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-plain",
+        "content_source": "hero"
+      }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-plain",
+        "blocks": [],
+        "images": [
+          {
+            "slot": "hero",
+            "src": "/images/pages/recheck-assigned/hero.webp",
+            "alt": "Assigned hero",
+            "source": "composition"
+          }
+        ],
+        "image": {
+          "slot": "hero",
+          "src": "/images/pages/recheck-assigned/hero.webp",
+          "alt": "Assigned hero",
+          "source": "composition"
+        }
+      }
+    }
+  }
+}

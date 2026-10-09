@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 // IMAGE-PROP WIRING PREDICATE:
 // For every CUSTOM data.sections[key] entry and every TEMPLATE data[key] entry where
@@ -17,6 +18,19 @@ const path = require('path');
 // emits UNVERIFIABLE_IMAGE_PROP_WIRING. Strict mode treats this as a violation;
 // non-strict mode downgrades to a warning. Counts append to
 // .render-coverage-report.json under report.renderCoverage.imagePropWiring.
+//
+// IMAGE-SLOT RECHECK (image-slot-assignment leaf, plan D6):
+// When <compositionMapsPath>/assignment-manifest.json exists, runImageSlotRecheck
+// shells out to the shared checker
+//   bun .claude/skills/_shared/scripts/image-slot-assignment.ts check
+//     --compositions <compositionMapsPath> --data <projectPath>/src/data
+// and maps every returned SlotGap onto the wiring halt table:
+//   missing / suggestion_only / empty_plural / empty_pool -> IMAGE_SLOT_UNASSIGNED
+//   shared_identity -> IMAGE_SLOT_SHARED_IDENTITY
+// The recheck verifies manifest-declared slots independent of requiresImage;
+// requiresImage stays the skip rule only for slots the manifest never declared.
+// Absent manifest = pre-assignment run, the recheck is skipped and the
+// IMAGE_PROP_* coverage above applies unchanged.
 const IMAGE_SOURCES = new Set(['composition', 'media-manifest-v1', 'image-manifest-v1']);
 
 function hasUnsafeImagePath(src) {
@@ -128,4 +142,57 @@ function validateImagePropWiring({
   if (requiresImage && !entryHasViolation) imagePropWiring.filledRequiredSlots++;
 }
 
-module.exports = { validateImagePropWiring };
+const SLOT_CHECK_CLI = path.resolve(__dirname, '..', '..', '..', '..', '_shared', 'scripts', 'image-slot-assignment.ts');
+
+// One whole-src/data pass: verify-composition-coverage invokes this once after
+// both the CUSTOM sections and TEMPLATE flat-key loops complete.
+function runImageSlotRecheck({ compositionMapsPath, projectPath, strict, violations, warnings }) {
+  if (!fs.existsSync(path.join(compositionMapsPath, 'assignment-manifest.json'))) return;
+
+  const result = spawnSync('bun', [
+    SLOT_CHECK_CLI,
+    'check',
+    '--compositions',
+    compositionMapsPath,
+    '--data',
+    path.join(projectPath, 'src', 'data')
+  ], { encoding: 'utf8' });
+
+  if (result.error) {
+    recordImageMessage('IMAGE_SLOT_RECHECK_FAILED - checker spawn failed: ' + result.error.message, strict, violations, warnings);
+    return;
+  }
+  if (result.status !== 0 && result.status !== 1) {
+    const detail = (result.stderr || '').trim() || 'exit ' + result.status;
+    recordImageMessage('IMAGE_SLOT_RECHECK_FAILED - checker ' + detail, strict, violations, warnings);
+    return;
+  }
+
+  let gaps;
+  try {
+    gaps = JSON.parse(result.stdout || '[]');
+  } catch (e) {
+    const detail = (result.stderr || '').trim() || e.message;
+    recordImageMessage('IMAGE_SLOT_RECHECK_FAILED - checker output unparseable: ' + detail, strict, violations, warnings);
+    return;
+  }
+  if (!Array.isArray(gaps)) {
+    recordImageMessage('IMAGE_SLOT_RECHECK_FAILED - checker output is not a SlotGap[] array', strict, violations, warnings);
+    return;
+  }
+
+  for (const gap of gaps) {
+    if (!gap || typeof gap.page !== 'string' || typeof gap.section !== 'string' || typeof gap.slot !== 'string' || typeof gap.code !== 'string') {
+      recordImageMessage('IMAGE_SLOT_RECHECK_FAILED - malformed SlotGap: ' + JSON.stringify(gap), strict, violations, warnings);
+      continue;
+    }
+    const label = 'page ' + gap.page + ' section ' + gap.section + ' slot ' + gap.slot;
+    if (gap.code === 'shared_identity') {
+      recordImageMessage('IMAGE_SLOT_SHARED_IDENTITY: ' + label, strict, violations, warnings);
+    } else {
+      recordImageMessage('IMAGE_SLOT_UNASSIGNED: ' + label + ': ' + gap.code, strict, violations, warnings);
+    }
+  }
+}
+
+module.exports = { validateImagePropWiring, runImageSlotRecheck };

@@ -1,0 +1,40 @@
+blueprint: local-business-website
+skill: design-create-compositions
+status: in_progress
+units:
+  - unit_id: about
+    unit_type: custom
+    path: custom/about.json
+    content_files:
+      - /.spec/workspaces/isa/deliverables/content/pages/about.md
+    members: null
+    component_map_path: /.spec/workspaces/isa/deliverables/design/component-library/_component-map.json
+    tokens_path: /.spec/workspaces/isa/deliverables/design/design-system/tokens.yaml
+    wireframe_path: /.spec/workspaces/isa/deliverables/architecture/wireframes/custom.md
+    mockup_path: null
+    status: pending
+  - unit_id: home
+    unit_type: custom
+    path: custom/home.json
+    content_files:
+      - /.spec/workspaces/isa/deliverables/content/pages/home.md
+    members: null
+    component_map_path: /.spec/workspaces/isa/deliverables/design/component-library/_component-map.json
+    tokens_path: /.spec/workspaces/isa/deliverables/design/design-system/tokens.yaml
+    wireframe_path: /.spec/workspaces/isa/deliverables/architecture/wireframes/custom.md
+    mockup_path: null
+    status: pending
+  - unit_id: service
+    unit_type: template
+    path: templates/service.json
+    content_files:
+      - /.spec/workspaces/isa/deliverables/content/pages/plumbing.md
+    members:
+      - unit_id: plumbing
+        route: /plumbing/
+        source_ref: /.spec/workspaces/isa/deliverables/content/pages/plumbing.md
+    component_map_path: /.spec/workspaces/isa/deliverables/design/component-library/_component-map.json
+    tokens_path: /.spec/workspaces/isa/deliverables/design/design-system/tokens.yaml
+    wireframe_path: /.spec/workspaces/isa/deliverables/architecture/wireframes/service.md
+    mockup_path: null
+    status: pending

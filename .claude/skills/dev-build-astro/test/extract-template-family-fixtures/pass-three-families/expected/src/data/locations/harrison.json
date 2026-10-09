@@ -58,11 +58,11 @@
     "images": [
       {
         "slot": "card-1",
-        "media_path": "/.spec/shared/business/media/photos/harrison-1.jpg"
+        "media_path": ".spec/shared/business/media/photos/harrison-card-a.jpg"
       },
       {
         "slot": "card-2",
-        "media_path": "/.spec/shared/business/media/photos/harrison-2.jpg"
+        "media_path": ".spec/shared/business/media/photos/harrison-card-b.jpg"
       }
     ]
   }

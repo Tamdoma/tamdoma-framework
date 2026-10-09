@@ -1,0 +1,49 @@
+{
+  "kind": "custom",
+  "slug": "recheck-unassigned",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "IMAGE_SLOT_UNASSIGNED: page recheck-unassigned section hero slot hero: missing"
+  ],
+  "assignmentManifest": {
+    "revision": "rev1",
+    "pool_revision": "rev1",
+    "slots": [
+      {
+        "page": "recheck-unassigned",
+        "section": "hero",
+        "slot": "hero",
+        "assigned": {
+          "source_identity": "photos/hero-a.jpg",
+          "derivative_hash": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "pool_revision": "rev1"
+        }
+      }
+    ]
+  },
+  "components": {
+    "comp-hero-plain": {}
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/recheck-unassigned/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-plain",
+        "content_source": "hero"
+      }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-plain",
+        "blocks": []
+      }
+    }
+  }
+}

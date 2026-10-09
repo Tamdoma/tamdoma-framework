@@ -1,0 +1,18 @@
+{
+  "recordings": [
+    {
+      "recording": "audit",
+      "skill": "test-audit-design-impeccable",
+      "route": "composition-slots",
+      "capture_command": "bun .claude/hooks/tests/fixtures/image-slot-assignment/scripts/capture.ts audit",
+      "expected": "three-gap-findings"
+    },
+    {
+      "recording": "repair",
+      "skill": "design-compose-batch",
+      "kind": "missing_slots",
+      "capture_command": "bun .claude/hooks/tests/fixtures/image-slot-assignment/scripts/capture.ts repair",
+      "expected": "slot-filled-from-assignment-manifest"
+    }
+  ]
+}

@@ -50,6 +50,10 @@ The phase handoff is the `composition-maps-finalize` handoff, which carries the 
 | `compositions_dir` | The phase handoff's `inputs.output_path`: the composition deliverables directory holding `custom/<slug>.json`, `templates/<type>.json`, and the planner files. |
 | `manifest_path` | `<compositions_dir>/manifest.yaml`, the planner-written unit manifest. |
 | `batch_assignments_path` | `<compositions_dir>/_batch-assignments.yaml`. |
+| `assignment_manifest_path` | `<compositions_dir>/assignment-manifest.json`, written by the assign step (Step 0) and attached to every mapped `missing_slots` unit. |
+| `writer_manifest_path` | `<content_path>/manifest.yaml` where `content_path` is the phase handoff's `inputs.content_path`; resolves only when `content_path` is declared and the file exists. |
+| `secondary_path` | The phase handoff's `inputs.secondary_path` when declared and the file exists. |
+| `pool_map_path` | `<repo root>/.spec/shared/business/media/web/photo-map.json`; `compositions_dir` sits under `.spec/`, so the repo root is the `.spec` parent reached by walking up from `compositions_dir`. |
 | `component_map_path` | The phase handoff's `inputs.component_map` when declared, else `<inputs.component_library_path>/_component-map.json`. |
 | `unit_specs_path` | The phase handoff's optional `inputs.unit_specs_path`: writer unit specs at `<unit_specs_path>/<unit_id>.yaml`. |
 
@@ -64,11 +68,18 @@ Apply the slot rules from `kit/contracts.md` to every `custom/*.json` and `templ
 | Content authority | `composition-v1` section | none of `content_source` (single ID, ordered ID list, or the `"props"` marker) or `dataSource` present — the `"props"` marker is a filled authority slot |
 | Content authority | `template-composition-v1` content-area section | neither `content_mapping` (same three forms) nor `dataSource` present — the `"props"` marker is a filled authority slot |
 | Content authority conflict | any content-area section | not a slot — two authority branches declared on one section (`content_source`/`content_mapping` plus `dataSource`, or both keys) is a `conflicting` source finding, distinct from `missing`, and unmappable (shape finding) |
-| Image slot | section with `variant: "image"` | neither `image` nor `images` present |
-| Image media | `images[]` entry | entry lacks `media_path` |
+| Image slots | every composition file | each `SlotGap` the shared `check` reports for an instantiated page |
 | Sections | whole composition | `sections` (custom) or `contentArea.sections` (template) absent or empty |
 
-Each unfilled slot is one `missing_slots` finding for the owning composition file. The `items` entries name the missing slot with its section, for example `section 3 (comp-hero): content authority` or `section 1 image slot: media_path`.
+Each unfilled slot is one `missing_slots` finding for the owning composition file. The `items` entries name the missing slot with its section, for example `section 3 (comp-hero): content authority`.
+
+Image slot findings come from the shared stage, not the table rules:
+
+```bash
+bun .claude/skills/_shared/scripts/image-slot-assignment.ts check --compositions <compositions_dir> --pool-map <pool_map_path>
+```
+
+`check` prints the `SlotGap` list (`{page, section, slot, code}`) and exits 0 on empty, 1 when gaps exist. Every printed gap is one `missing_slots` item on the file that owns the section — the `custom/<page>.json` file, or the `templates/<type>.json` file whose `pages` lists the page — naming `page`, `section` and `slot` verbatim as `page <page> section <section> slot <slot>: <code>`; each gap is its own item. A `check` exit 1 that prints no gap list is a blocked input: HALT `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>`.
 
 Unmappable findings (`kind: unmappable`, fail verdict, no repairs file):
 
@@ -80,19 +91,25 @@ Unmappable findings (`kind: unmappable`, fail verdict, no repairs file):
 
 Each composition file is one batch unit. `unit_id` is the file stem: the page slug for `custom/<slug>.json`, the lowercase template type for `templates/<type>.json`. Match the unit on `manifest.yaml` `units[].unit_id` (or the stem of the unit's `path`), preferring the unit whose `path` equals the file's `compositions_dir`-relative path when both match.
 
-A mapped `missing_slots` finding carries the design-compose-batch repair reads: `unit_id`, `kind`, `items`, `unit_type` and `path` from the manifest unit (with `path` relative to `compositions_dir`), plus `content_files`, `component_map_path`, `tokens_path`, and `wireframe_path` copied verbatim from the manifest unit (null `wireframe_path` is preserved as null). `spec_path` resolves first to the writer unit spec `<unit_specs_path>/<unit_id>.yaml` when `unit_specs_path` is declared and the file exists, else to the unit's non-null `wireframe_path`; a unit with neither is unmappable.
+A mapped `missing_slots` finding carries the design-compose-batch repair reads: `unit_id`, `kind`, `items`, `unit_type` and `path` from the manifest unit (with `path` relative to `compositions_dir`), plus `content_files`, `component_map_path`, `tokens_path`, and `wireframe_path` copied verbatim from the manifest unit (null `wireframe_path` is preserved as null), plus `assignment_manifest_path` carrying the resolved `<compositions_dir>/assignment-manifest.json` path. `spec_path` resolves first to the writer unit spec `<unit_specs_path>/<unit_id>.yaml` when `unit_specs_path` is declared and the file exists, else to the unit's non-null `wireframe_path`; a unit with neither is unmappable.
 
 ## Process
 
-### Step 1: Resolve Inputs
+### Step 0: Resolve Assignments
 
-Run the startup contract, mint the run directory, and resolve the inputs table. The composition files are the audit targets; the manifest supplies the repair unit fields.
+Run the startup contract, mint the run directory, and resolve the inputs table. The composition files are the audit targets; the manifest supplies the repair unit fields. Then resolve every declared image slot through the shared stage:
 
-### Step 2: Run the Checklist
+```bash
+bun .claude/skills/_shared/scripts/image-slot-assignment.ts assign --compositions <compositions_dir> --pool-map <pool_map_path>
+```
+
+Append `--writer-manifest <writer_manifest_path>` and `--secondary <secondary_path>` only when the input resolves; when neither resolves, call `assign` without them — template slots then surface as gaps through `check`, never fabricated. `assign` writes the manifest to `assignment_manifest_path` and prints `{manifest_path, assigned, gaps}`; exit 0 always. An exit 1 (unreadable input) halts `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>`. The audit proceeds on this output: `check` (the checklist's Image slots row) reads the written manifest.
+
+### Step 1: Run the Checklist
 
 Read each composition JSON and apply the checklist table. Collect every finding with its unit derivation; unmappable findings carry `kind: unmappable` with `unit_id` and `path` filled from the file stem and relative path.
 
-### Step 3: Verdict and Findings Record
+### Step 2: Verdict and Findings Record
 
 - No findings: verdict `pass`.
 - Any finding (mappable or unmappable): verdict `fail`.
@@ -119,7 +136,7 @@ bun .claude/skills/_shared/scripts/gate-repairs.ts emit <run_dir>/findings.json 
 
 Exit 0 prints `WRITTEN <path> <unit-count>` and writes the repairs envelope (`repairs: []` on pass). Exit 1 prints `UNMAPPABLE_FINDING:<route>:<code>:<unit>` or a `gate-repairs:` schema error: the FAIL verdict stands, no `repairs.json` is written, and the emit error is recorded in the log. Exit 2 is usage. A `halt` verdict never reaches this step: HALT paths write neither file and leave any prior `repairs.json` untouched.
 
-### Step 4: Verdict and Log
+### Step 3: Verdict and Log
 
 - `VALIDATION_OK: anti-ai-design-smell` when the checklist found nothing (emit wrote `repairs: []`).
 - `HALT: VALIDATION_FAIL: anti-ai-design-smell` when any finding exists, including when emit exits 1 on an unmappable finding.

@@ -1,0 +1,26 @@
+{
+  "revision": "fix-manifest-1",
+  "pool_revision": "fix-pool-1",
+  "slots": [
+    {
+      "page": "harrison",
+      "section": "gallery",
+      "slot": "card-1",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/harrison-card-a.jpg",
+        "derivative_hash": "oh-a",
+        "pool_revision": "fix-pool-1"
+      }
+    },
+    {
+      "page": "harrison",
+      "section": "gallery",
+      "slot": "card-2",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/harrison-card-b.jpg",
+        "derivative_hash": "oh-b",
+        "pool_revision": "fix-pool-1"
+      }
+    }
+  ]
+}

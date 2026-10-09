@@ -1,0 +1,51 @@
+{
+  "$schema": "handoff-v1",
+  "id": "isa-repair-b1",
+  "mode": "blueprint",
+  "skill": "design-compose-batch",
+  "blueprint": "local-business-website",
+  "phase": "composition-maps",
+  "objective": "Repair the composition-maps-impeccable-audit missing_slots findings: fill each named image slot from the assignment manifest, never from suggestion text.",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.temp/proof-34b/isa/repairs.json",
+    "batch_assignments_path": "/.spec/workspaces/isa/deliverables/design/compositions/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/isa/deliverables/design/compositions/"
+  },
+  "verified_inputs": [
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/isa/deliverables/design/compositions/",
+    "log_path": "/.spec/workspaces/isa/user/isa-repair-b1-log.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 1,
+    "items": [
+      {
+        "unit_id": "service",
+        "unit_type": "template",
+        "path": "/.spec/workspaces/isa/deliverables/design/compositions/templates/service.json",
+        "content_files": [
+          "/.spec/workspaces/isa/deliverables/content/pages/plumbing.md"
+        ],
+        "component_map_path": "/.spec/workspaces/isa/deliverables/design/component-library/_component-map.json",
+        "tokens_path": "/.spec/workspaces/isa/deliverables/design/design-system/tokens.yaml",
+        "wireframe_path": "/.spec/workspaces/isa/deliverables/architecture/wireframes/service.md",
+        "assignment_manifest_path": "/.spec/workspaces/isa/deliverables/design/compositions/assignment-manifest.json",
+        "spec_path": "/.spec/workspaces/isa/context/writing/isa/unit-specs/service.yaml",
+        "repair": {
+          "kind": "missing_slots",
+          "items": [
+            "page plumbing section hero slot image: missing"
+          ]
+        },
+        "output_path": "/.spec/workspaces/isa/deliverables/design/compositions/templates/service.json"
+      }
+    ]
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
