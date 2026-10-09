@@ -1,0 +1,17 @@
+{
+  "session_id": "4eec2e31-5475-4996-bb12-e7647bccf269",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copy-review-step--temp-client-voice-copy-review-step-record-sonnet55-medium-consumer/4eec2e31-5475-4996-bb12-e7647bccf269.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "0be5e32c-d831-42db-a87e-9dba20ba003e",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01QaUt78SHMhiMa56v38Gx37"
+}

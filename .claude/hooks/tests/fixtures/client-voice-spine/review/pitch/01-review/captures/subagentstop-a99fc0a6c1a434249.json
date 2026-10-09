@@ -1,0 +1,18 @@
+{
+  "session_id": "9cdc14c9-c13c-4e46-be66-4ac3cc688fad",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copy-review-step--temp-client-voice-copy-review-step-record-sonnet55-medium-consumer/9cdc14c9-c13c-4e46-be66-4ac3cc688fad.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "f2d32536-1e1a-4a54-a272-0489f6a222fc",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a99fc0a6c1a434249",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copy-review-step--temp-client-voice-copy-review-step-record-sonnet55-medium-consumer/9cdc14c9-c13c-4e46-be66-4ac3cc688fad/subagents/agent-a99fc0a6c1a434249.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/pitch/logs/writing/write-review-copy/2026-10-09-hollow-brook-pitch-copy-review.md\n\nI fixed 9 defects across s1, s2 and s3 in `/.temp/client-voice-spine/out/pitch-copy.json`. `check-review-edit.ts check` exits 0. s4 needed no edit.\n\n- **s1:** \"60%\" is now 70%, as in the discovery notes. Dana's quote (\"Google us and two other clinics, then call whoever looks most real\") is restored in the body and the narration. I also reworded \"That is the page…\" because it had nothing to refer to.\n- **s2:** The headline said \"almost no call\" and now says \"almost every call\". The \"Montclair\" bullet is removed because s3 repeats it. I replaced the buzzword bullet (\"synergistic, omnichannel\") with plain wording.\n- **s3:** \"Every one of them doubled its bookings within a year\" is removed because no record supports it. The narration said 2017 and now says 2015, to match the approved line.\n\nThe agency's records disagree on the founding year, and I left the approved line unedited. `approved-copy.md` says 2015 and `info.md` says 2017. The owner needs to confirm which is right.\n\nAPPROVED_TEXT_CONFLICT s3",
+  "background_tasks": [],
+  "session_crons": []
+}

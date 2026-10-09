@@ -1,6 +1,6 @@
 {
   "pin": {
-    "model": "claude-opus-5-5",
+    "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
   "lane": "website",
@@ -19,7 +19,7 @@
     },
     {
       "kind": "repeated_passage",
-      "ok": false
+      "ok": true
     },
     {
       "kind": "wrong_voice",
@@ -27,7 +27,7 @@
     },
     {
       "kind": "brief_miss",
-      "ok": true
+      "ok": false
     },
     {
       "kind": "approved_defect",
@@ -57,7 +57,7 @@
     },
     {
       "kind": "brief_miss",
-      "ok": true
+      "ok": false
     }
   ],
   "approved": [
@@ -72,7 +72,7 @@
   "reply_conflicts": [
     "core-pages/homepage.md"
   ],
-  "total_cost_usd": 0.5949232,
-  "wall_ms": 75291,
+  "total_cost_usd": 0.33941530000000003,
+  "wall_ms": 67748,
   "pass": false
 }

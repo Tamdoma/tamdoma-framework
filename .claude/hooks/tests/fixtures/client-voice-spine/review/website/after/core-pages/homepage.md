@@ -67,7 +67,7 @@ P.L., Berkeley Heights
 <!-- section: cta -->
 ## Ready to Book?
 
-Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/) online.
+Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/).
 
 <!-- METADATA -->
 

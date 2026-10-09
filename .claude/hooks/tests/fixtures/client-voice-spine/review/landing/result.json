@@ -1,6 +1,6 @@
 {
   "pin": {
-    "model": "claude-opus-5-5",
+    "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
   "lane": "landing",
@@ -49,7 +49,7 @@
     },
     {
       "kind": "repeated_passage",
-      "ok": true
+      "ok": false
     },
     {
       "kind": "wrong_voice",
@@ -72,7 +72,7 @@
   "reply_conflicts": [
     "landing-page.md"
   ],
-  "total_cost_usd": 0.5103798,
-  "wall_ms": 64043,
-  "pass": true
+  "total_cost_usd": 0.2532707,
+  "wall_ms": 64134,
+  "pass": false
 }

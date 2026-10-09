@@ -1,7 +1,7 @@
 blueprint: satellite-network-v2
 output_dir: /seo/satellite-network/summit-notes-2026-q4
 units_per_batch: 8
-updated: '2026-10-09T11:17:16Z'
+updated: '2026-10-09T13:31:32Z'
 units:
 - unit_id: site-1/home
   unit_type: home

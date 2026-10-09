@@ -9,7 +9,7 @@ route: "/contact/"
 ---
 
 <!-- section: hero -->
-# Hollow Brook Physical Therapy
+# Contact Hollow Brook Physical Therapy
 
 Call or email to book your visit.
 
@@ -25,9 +25,6 @@ Tell us what hurts and what you want to get back to. You will see the same licen
 
 ### Email
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
-
-### Parking
-Free lot behind the building, with the entrance on Maple Street.
 
 ### Insurance and payment
 We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.

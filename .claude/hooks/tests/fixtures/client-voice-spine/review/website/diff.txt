@@ -1,18 +1,19 @@
 diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index d7803f018..097c7d5f7 100644
+index d7803f018..06ce7a79b 100644
 --- 1/before/core-pages/contact.md
 +++ 2/after/core-pages/contact.md
-@@ -9,7 +9,7 @@ route: "/contact/"
- ---
+@@ -26,9 +26,6 @@ Tell us what hurts and what you want to get back to. You will see the same licen
+ ### Email
+ [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
  
- <!-- section: hero -->
--# Contact Hollow Brook Physical Therapy
-+# Hollow Brook Physical Therapy
- 
- Call or email to book your visit.
+-### Parking
+-Free lot behind the building, with the entrance on Maple Street.
+-
+ ### Insurance and payment
+ We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
  
 diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index 228867986..113b18236 100644
+index 228867986..6c2821a49 100644
 --- 1/before/core-pages/homepage.md
 +++ 2/after/core-pages/homepage.md
 @@ -13,7 +13,7 @@ route: "/"
@@ -33,11 +34,20 @@ index 228867986..113b18236 100644
  
  ### Vestibular and balance therapy
  Care for dizziness and balance problems, also with Maya Ortiz, PT, DPT.
+@@ -67,7 +67,7 @@ P.L., Berkeley Heights
+ <!-- section: cta -->
+ ## Ready to Book?
+ 
+-Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/) online.
++Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact us](/contact/).
+ 
+ <!-- METADATA -->
+ 
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 8204ecdd2..f4d1e7868 100644
+index 8204ecdd2..4d54677a5 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
-@@ -14,7 +14,7 @@ target_location: "Summit, NJ"
+@@ -14,19 +14,14 @@ target_location: "Summit, NJ"
  
  Getting back to your sport is the point.
  
@@ -46,20 +56,34 @@ index 8204ecdd2..f4d1e7868 100644
  
  [Book a visit](/contact/)
  
-@@ -27,6 +27,7 @@ Sports injury rehabilitation is physical therapy for the injuries that keep you
- - Tennis elbow
- - Golf elbow
- - Ankle sprains
-+- Hamstring strains
+ <!-- section: service-intro -->
+ ## What Is Sports Injury Rehabilitation?
+ 
+-Sports injury rehabilitation is physical therapy for the injuries that keep you from running, playing or training. We treat:
+-
+-- Running injuries
+-- Tennis elbow
+-- Golf elbow
+-- Ankle sprains
++Sports injury rehabilitation is physical therapy for the injuries that keep you from running, playing or training.
  
  We see Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, leads our orthopaedics and sports care. She is a board-certified orthopaedic clinical specialist and has served Summit since 2014.
  
-@@ -34,7 +35,7 @@ We see Summit High School athletes and adult recreational runners. Dana Kessler,
+@@ -34,7 +29,7 @@ We see Summit High School athletes and adult recreational runners. Dana Kessler,
  ## What to Expect
  
  **1. Evaluation**
 -A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. We tell you what is going on and what it will take.
-+We tell you what is going on and what it will take.
++Your therapist evaluates you first. We tell you what is going on and what it will take.
  
  **2. Treatment, one-on-one**
  Each visit is a full hour with your therapist. No aides run your exercises and no one is double-booked.
+@@ -42,8 +37,6 @@ Each visit is a full hour with your therapist. No aides run your exercises and n
+ **3. Return-to-sport testing**
+ Before discharge, we test your return to sport. Your therapist is the same one who evaluated you.
+ 
+-Most commercial plans are accepted. Self-pay is $145 per visit.
+-
+ <!-- section: faq -->
+ ## Common Questions About Sports Injury Rehabilitation
+ 

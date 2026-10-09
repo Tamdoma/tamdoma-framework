@@ -24,9 +24,9 @@ It's Sunday night. You run one or two restaurants, and you're back in the books.
 
 Then you wait. Your real food cost and labor percentages don't show up until the accountant calls in April.
 
-By then it's too late to do anything about them. A report that says food cost was too high doesn't help you three weeks into the next month.
+By then the month is long over, and there is nothing left to fix.
 
-Maybe your bookkeeper isn't a restaurant person. Something big was off, and nobody caught it. Food and labor cost creep up a point at a time, and you only see it when the year is already gone.
+Maybe your bookkeeper isn't a restaurant person, and nobody who reads your books knows what food and labor cost should look like.
 
 ---
 
@@ -35,7 +35,6 @@ Maybe your bookkeeper isn't a restaurant person. Something big was off, and nobo
 ### Solution Statement
 The free month-end close review shows you one month of your own books, checked by a team that works only with restaurants.
 
-You pick one past month. Ledgerline reconciles it. You get back a one-page list of what was wrong and what it cost.
 
 ---
 
@@ -45,18 +44,13 @@ You pick one past month. Ledgerline reconciles it. You get back a one-page list 
 **Headline:** See what was wrong, and what it cost
 **Supporting copy:** The review comes back as one page. The list shows what was wrong in your books for that month and what it cost you.
 
-> "First time in six years I knew my prime cost before the month was over."
-> — owner, taqueria, Austin TX
->
-> One Ledgerline owner's words. They are not a promise of what your review will show.
-
 ### Benefit 2
 **Headline:** Your books, read by people who only do restaurants
 **Supporting copy:** Ledgerline works with restaurants only. Our founder, Priya Raman, was a restaurant controller before she started the company in 2019.
 
 ### Benefit 3
 **Headline:** A look at how Ledgerline works, on your own numbers
-**Supporting copy:** Ledgerline reconciles one past month of your own books, so you see its work on your restaurant's numbers. The review itself is free.
+**Supporting copy:** See how Ledgerline works with your own books. The review itself is free.
 
 ---
 
@@ -104,7 +98,7 @@ Get your free month-end close review
 1. Name - so we know who the review is for
 2. Restaurant - the restaurant whose books Ledgerline reviews
 3. POS system - Toast, Square, Clover or other, so we know what your sales data looks like
-4. Email - so we can reach you about your review
+4. Email - where we send your one-page review
 
 ### Submit Button
 **Button:** Get my free review
@@ -136,9 +130,6 @@ Get your free month-end close review
 ### Headline
 Get one month of your books checked, free.
 
-> "I got my Sundays back."
-> — owner, two-location cafe, Portland OR
-
 ### CTA
 **Button:** Get my free review
 **Click Trigger:** Free. Four fields: name, restaurant, POS system, email.
@@ -165,7 +156,6 @@ Get one month of your books checked, free.
 ## Notes for Designer/Developer
 
 - Hero button and final button both anchor to the form section.
-- The two testimonial blockquotes in Benefits and Final CTA repeat the Social Proof testimonials on purpose. Keep them visually light (pull quotes).
 - Set the "Your books, closed by the 10th. Every month." line apart in the Social Proof block as the service line. It is exact wording.
 - Founder Note is exact wording from approved copy. Do not edit it.
 - Render the "one past month" and "one-page list" phrases with emphasis. They are the offer.

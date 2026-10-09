@@ -2,13 +2,6 @@
 skill: write-review-copy
 result: DONE
 coverage: complete
-local_plans:
-  - lanes/satellite
-inventory:
-  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
-  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
-  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/pages/walking-back-after-a-knee-injury.md
-  - /seo/satellite-network/summit-notes-2026-q4/site-1/04-content/weave-manifest.json
 ---
 
 # Copy review: summit-notes-2026-q4 satellite
@@ -17,12 +10,11 @@ inventory:
 
 | page | lens | before | after | source | reason |
 |---|---|---|---|---|---|
-| site-1/bodies/walking-back-after-a-knee-injury | record | I started reading physical therapy research after my own hip surgery. | I started reading physical therapy research after my own knee surgery. | site-1/04-content/briefs/walking-back-after-a-knee-injury.json `supplied_facts.background` | The record says knee surgery. Hip contradicts it. |
-| site-1/bodies/walking-back-after-a-knee-injury | voice | Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it. | Ask whoever is treating your knee where ordinary soreness ends and a warning sign begins. Ask them to describe that line in plain words, and ask what to do if you cross it. | brief `editorial_identity.voice`, writer brief "Writing brief" | "Our clinical team" speaks as a clinic, not the neighbour-walker publication, and "it" had no clear referent. |
-| site-1/bodies/walking-back-after-a-knee-injury | sense | Before each walk, write the date, the place, how long you were out, and how the knee felt afterward. | After each walk, write the date, the place, how long you were out, and how the knee felt afterward. | writer brief "Writing brief" (plain and clear) | You cannot log how the knee felt afterward before the walk. |
-| site-1/bodies/walking-back-after-a-knee-injury | record | It gives you something specific to show your clinician. Walking through mild pain makes a knee heal faster. | It gives you something specific to show your clinician. | writer brief "Writing brief" (no general claims about outcomes) | No record backs a healing-outcome claim. Removed. |
-| site-1/bodies/walking-back-after-a-knee-injury | sense | I read the town or county parks page for every route I research. There is a page on [preventing falls among older adults](https://www.cdc.gov/falls/) worth reading. | There is a page on [preventing falls among older adults](https://www.cdc.gov/falls/) worth reading. | writer brief "Writing brief" | The parks-page sentence repeats the route section and does not belong in the falls section. |
-| site-1/bodies/walking-back-after-a-knee-injury | brief | (no `cta` section) | ## Next step / If you have a route in Summit you would like me to walk, or a question from your own recovery, use the contact page. | .claude/skills/write-satellite-content/subroutines/targeted/page-kind-blog_post.md `required_sections` | `cta` is required and the body lacked it. Restored as its own section. |
+| site-1/pages/walking-back-after-a-knee-injury.md | record | "after my own hip surgery" | "after my own knee surgery" | site-1/04-content/briefs/walking-back-after-a-knee-injury.json supplied_facts.background | Record says knee surgery. |
+| site-1/pages/walking-back-after-a-knee-injury.md | voice | "Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it." | "I do not know where that line sits for your knee. Ask your clinician to describe it in plain words, and ask what to do if you cross it." | editorial_identity.voice in the page brief | Clinic voice and an unbacked claim; the publication is a neighbour who says what she does not know. |
+| site-1/pages/walking-back-after-a-knee-injury.md | record | "Walking through mild pain makes a knee heal faster." | (removed) | Writing brief, Facts bullets | Causal health claim no record supports. |
+| site-1/pages/walking-back-after-a-knee-injury.md | sense | "I read the town or county parks page for every route I research." (second occurrence, under Read about falls) | (removed) | Step 4 repeated passage rule | Verbatim repeat of the sentence under Check the route; also off-topic for falls. |
+| site-1/pages/walking-back-after-a-knee-injury.md | brief | (no cta section) | "## Next step\n\nIf you have a route you want me to know about, use the contact page." | page-kind-blog_post.md required_sections | Required `cta` section was missing. |
 
 ## Approved-text conflicts
 
@@ -31,6 +23,6 @@ inventory:
 
 ## Handoff Notes
 
-- Completed: Reviewed all 4 site-1 pages (home, about, contact, walking-back-after-a-knee-injury). 6 edits, all in the blog post body. Updated its evidence draft (`session_id`, `tool_use_id`, `anchor_judgments_body_sha256`), assembled to `ASSEMBLY_OK walking-back-after-a-knee-injury fa36a435...`, ran `finalize-network.ts summit-notes-2026-q4` to rebind `weave-manifest.json`, and `check-review-edit.ts check` exits 0.
-- Decisions: The CDC anchor sentence is unchanged, so its `anchor_judgments` entry kept its verdict and original session ids. Only the top-level draft ids took this review's ids. Home, about and contact had no concrete defects and were not edited. No title was touched.
-- Open: Home says "I have not stopped" reading research. It is a fair reading of the voice but not a supplied fact. Left as taste.
+- Completed: Reviewed home, about, contact and walking-back-after-a-knee-injury. Edited the blog post body, updated its evidence draft (hashes, session_id, tool_use_id), reassembled (ASSEMBLY_OK) and ran finalize-network.
+- Decisions: Home, about and contact had no defects against their briefs and page kinds. Blog post conclusion hosts no client link because its brief has no client_link.
+- Open: The blog post conclusion heading and the new "Next step" are plain; no taste edits made. finalize-network printed "4 pending" with no finding lines.

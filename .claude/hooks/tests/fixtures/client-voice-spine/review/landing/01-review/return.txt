@@ -1,19 +1,16 @@
 DONE
 Log: /.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-09-month-end-close-review-copy-review.md
 
-I made six fixes directly in `landing-page.md`. The structure check passes with exit 0. I did not touch the page title, the Founder Note or the "closed by the 10th" line.
+I reviewed `landing-page.md` and made 11 edits. The structure check (`check-review-edit.ts check`) exits 0. Titles, the three exact-wording lines and all `##` headings are unchanged.
 
-1. **Problem section:** removed a clause that made no sense, "so you can still fix them before they happen".
-2. **Benefit 1:** deleted a paragraph that appeared twice in a row.
-3. **Benefit 2:** "started the company nine years ago" now reads "in 2019". The business info says it was founded in 2019, and "nine years" is how long Priya worked for the restaurant group.
-4. **Benefit 3:** replaced the hype line ("Unlock game-changing… profitability journey!") with a plain description of what the review does.
-5. **How It Works:** removed "within 48 hours". No record gives a turnaround time.
-6. **Form Fields:** added Email. The campaign brief asks for four fields, but the list only had three.
+- **Contradiction:** I fixed a Problem sentence that contradicted itself.
+- **Unsupported claims:** I removed "within 48 hours" and "Something big was off". I also removed the claim that food and labor cost creep up a point at a time. None has a backing record.
+- **Founder dates:** I corrected "nine years ago" to "in 2019" in Benefit 2. Nine years is her time at the restaurant group, not time since founding.
+- **Repeats:** I removed the duplicated Benefit 1 paragraph, the repeated Solution sentence, and the repeated testimonial pull quotes in Benefits and Final CTA.
+- **Voice and brief:** I replaced the hype line in Benefit 3 with plain wording. I also added the missing fourth form field (email).
 
-**Needs the owner's decision:** the approved line "Ledgerline keeps the books for about 200 independent restaurants" doesn't match `info.md`, which says about 140. The hero on the same page also says about 140, so the page now gives two client counts. I flagged the line instead of editing it because approved wording can't be changed here.
+I did not review `disclaimer.md`, `privacy-policy.md` or `field-mapping.md`. `voc/research.md` and `brand/voice.md` are missing from the business records, so the VOC-derived phrasing could not be checked against sources.
 
-**Other open items:**
-- `/.spec/shared/business/voc/research.md` and `voice.md` are missing from this tree, but the writer's log says it read `research.md`. No customer quote on the page depends on it.
-- `testimonials.md` and `info.md` are marked as invented test data that must never be published.
+The approved coverage line says "about 200 independent restaurants", but `info.md` says about 140. I left the approved line alone, and the hero line says 140. The owner needs to decide which number is right.
 
 APPROVED_TEXT_CONFLICT landing-page.md
