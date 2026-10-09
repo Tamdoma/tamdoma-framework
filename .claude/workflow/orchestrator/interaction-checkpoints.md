@@ -262,11 +262,13 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
    When verification FAILED:
    ```
    Verification found issues. Would you like to:
-   A) Approve anyway and continue to next phase
+   A) Recheck and approve after repair or scoped acceptance
    B) Review the deliverables (I'll show contents)
    C) Re-run the phase to fix issues
    D) Stop here for now
    ```
+
+   A remains blocked while deliverable failures are unresolved. Repair the outputs or record a scoped answer for each acceptable problem through [residue-triage.md](./residue-triage.md) before approval. Unknown checks must run before approval and cannot be accepted.
 
 5. **WAIT for explicit user response**
 
