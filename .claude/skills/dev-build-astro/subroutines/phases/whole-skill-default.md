@@ -58,13 +58,12 @@ inputs:
   - key: media_manifest_mode
     type: enum
     values:
-    - auto
     - require
     - skip
-    description: Controls behavior when media_manifest_path is absent. 'auto' (default) generates manifest from photos via shared resolver; 'require' halts; 'skip' allows build without photos
+    description: Controls behavior when media_manifest_path is absent. 'require' halts; 'skip' (default) allows build without photos
   - key: media_path
     type: path
-    description: Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by auto-mode manifest generation in Phase 4D.
+    description: Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by image variant selection in Phase 4D.
   - key: image_slots_path
     type: path
     description: 'Satellite-network only: path to the project''s 06-images/ directory for image-manifest-v1 slot wiring.'
@@ -605,7 +604,7 @@ After parsing and creating data files:
 
 ### Phase 4D: Media Asset Integration
 
-**Input:** `media_manifest_path` (optional), `media_manifest_mode` (enum: `auto` | `require` | `skip`, default: `auto`), `media_path` (optional, required for auto mode)
+**Input:** `media_manifest_path` (optional), `media_manifest_mode` (enum: `require` | `skip`, default: `skip`), `media_path` (optional, used for image variant selection)
 
 **Condition check (fail-closed):**
 
@@ -613,9 +612,8 @@ After parsing and creating data files:
 |------------------------|-----------------------|----------|
 | Present + valid file | any | Proceed to validation |
 | Present but missing/invalid | any | **HALT: INVALID_INPUT: media_manifest_path** |
-| Absent/null | `auto` (default) | Invoke `../../../_shared/subroutines/media/resolve-assets.md` to generate manifest from `media_path`, then proceed. If no photos -> graceful no-op. |
-| Absent/null | `require` | **HALT: MISSING_INPUT: media_manifest_path** -- set `media_manifest_mode: auto` to generate, or `skip` to proceed without photos |
-| Absent/null | `skip` | **No-op** + `INFO: media_manifest_mode=skip` |
+| Absent/null | `require` | **HALT: MISSING_INPUT: media_manifest_path** -- set `media_manifest_mode: skip` to proceed without photos |
+| Absent/null | `skip` (default) | **No-op** + `INFO: media_manifest_mode=skip` |
 
 **When present, execute:**
 
@@ -627,7 +625,7 @@ After parsing and creating data files:
 2. **Security validation (BLOCKING)**
    - Scan ALL `src`, `hero`, and `alt` values in the manifest
    - **HALT** if any value matches: `https?:`, `//`, `data:`, `javascript:`, `../`
-   - Only safe local paths (e.g., `/images/services/...`) are permitted
+   - Only safe local identity strings are permitted (pool `source_path`, bundle `delivered_path`, or composition `media_path` values)
    - Validation command: `grep -E '"(hero|src|alt)"\s*:\s*"(https?:|//|data:|javascript:|\.\./)"' <manifest_path>` must return empty
 
 2B. **Semantic safety validation**
@@ -648,9 +646,8 @@ After parsing and creating data files:
      - Add facility gallery images from manifest
    - Apply `manifest.shared.facility` photos as fallback for locations without specific entries
 
-5. **Asset existence validation (BLOCKING)**
-   - Verify every `src` and `hero` path in the manifest exists in `public/` (excluding `needs_photography` entries)
-   - **HALT** if any referenced file is missing -- emit list of missing paths and suggest running `prep/media-asset-preparation`
+5. **Provenance review**
+   - If manifest-owned identity strings contain non-specific provenance tokens such as `placeholder`, `stock`, or `generic`, emit a WARN for review. Destination existence is owned by `phases/site-media-publish`.
 
 6. **Validation report**
    - Emit structured report: matched/category-only/needs-photography counts, warnings, errors, overall status
@@ -659,19 +656,29 @@ After parsing and creating data files:
 
 ---
 
+### Phase 4D.4: Site Media Publish
+
+Execute `phases/site-media-publish` after media asset integration and before image prop wiring. It recomputes the media plan written by `phases/site-media-map` during prep, hash-verifies staged sources, copies owned destinations under `public/media/`, rewrites data-file identity values to mapped `url`s, and sweeps only owned destinations. Requires the committed `site-media-map.json`; a missing or stale map halts (`SITE_MEDIA_MAP_MISSING`, `SITE_MEDIA_MAP_STALE`).
+
+**Inputs:** `output_path`, `site_media_map_path`, plus optional `bundle_path`, `composition_maps_path`, `offer_slug`, and `data_files_path`.
+
+**Reference:** `phases/site-media-publish.md`
+
+---
+
 ### Phase 4D.5: Image Prop Wiring
 
-Execute `phases/image-prop-wiring` after media asset integration has finished and before page assembly can read section props.
+Execute `phases/image-prop-wiring` after site media publish has finished and before page assembly can read section props.
 
 This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage` and `imageTreatment`; it does not depend on Phase 7 component file generation or Phase 7C plugin dependency setup.
 
-**Inputs:** `data_files_path` (`src/data/`), `component_map`, `composition_maps_path`, plus optional `media_manifest_path`, `media_path`, and `image_slots_path`.
+**Inputs:** `data_files_path` (`src/data/`), `component_map`, `composition_maps_path`, plus optional `media_manifest_path`, `site_media_map_path`, and `image_slots_path`.
 
 **Responsibilities:**
 
 1. Normalize image-bearing section entries to `images: SectionImage[]`.
 2. Derive `image = images[0]` only when exactly one image exists.
-3. Translate composition `.spec/...` and satellite `06-images/...` sources to staged public-rooted paths.
+3. Resolve composition `.spec/...` and manifest-derived source identities to committed `site-media-map.json` `url`s; satellite `06-images/...` sources stage under `public/images/` by the local satellite adapter.
 4. Consume Step 3C media treatment output verbatim; do not recompute treatment precedence.
 5. HALT on `IMAGE_PROP_SOURCE_MISSING`, `IMAGE_PROP_COMPONENT_NOT_FOUND`, `IMAGE_PROP_ASSET_MISSING`, `IMAGE_PROP_UNSAFE_PATH`, and `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH`.
 6. Append image-prop wiring counts to `.render-coverage-report.json`.
@@ -706,7 +713,7 @@ This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage
 3. **Safe path check on imageSrc (BLOCKING)**
    - Scan ALL `imageSrc` values in the team data
    - **HALT** if any value matches: `https?:`, `//`, `data:`, `javascript:`, `../`
-   - Only safe local paths (e.g., `/images/team/...`) are permitted
+   - Only safe local paths (e.g., `/media/photos/team/...`) are permitted
 
 4. **Map providers to location data files**
    - For each location in the project:

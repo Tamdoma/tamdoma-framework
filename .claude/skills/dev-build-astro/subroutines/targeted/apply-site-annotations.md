@@ -109,8 +109,8 @@ A scripted image replacement on its owning file:
   "disposition": "applied_design",
   "edit_evidence": {
     "paths": ["src/components/Hero.astro"],
-    "present": ["src=\"/images/hero-v2.jpg\""],
-    "absent": ["src=\"/images/hero-v1.jpg\""]
+    "present": ["src=\"/media/photos/hero-v2.jpg\""],
+    "absent": ["src=\"/media/photos/hero-v1.jpg\""]
   }
 }
 ```

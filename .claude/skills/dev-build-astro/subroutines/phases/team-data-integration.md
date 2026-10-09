@@ -151,7 +151,7 @@ Scan ALL `imageSrc` values in the team data.
 - `javascript:` (script injection)
 - `../` (path traversal)
 
-Only safe local paths (e.g., `/images/team/...`) are permitted.
+Only safe local paths (e.g., `/media/photos/team/...`) are permitted.
 
 **Validation command:**
 ```bash

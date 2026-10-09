@@ -15,7 +15,7 @@ Never use raw `<img>` tags without explicit width/height:
 ```astro
 <!-- PROHIBITED -->
 <img src={image.src} alt="Photo" />
-<img src="/images/photo.jpg" alt="Photo" />
+<img src="/media/photos/photo.jpg" alt="Photo" />
 
 <!-- ALLOWED: Astro Image with dimensions -->
 <Image src={photo} alt="Photo" width={800} height={600} />

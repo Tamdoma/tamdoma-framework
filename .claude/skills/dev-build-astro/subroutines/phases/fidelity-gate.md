@@ -20,6 +20,9 @@ inputs:
   - key: composition_maps_path
     type: path
     description: "Path to composition maps directory (custom/ and templates/ JSON files from design-create-compositions)."
+  - key: site_media_map_path
+    type: path
+    description: "Path to the committed site-media-map.json; when bound, Gate 1 runs the site-media URL provenance check."
 outputs:
   - key: fidelity_report
     type: object
@@ -44,6 +47,7 @@ Invoke on the component-build route after phases/component-build and phases/isla
 | `chosen_variant_path` | string | No | Path to client-chosen mockup variant |
 | `component_library_path` | string | No | Path to design component library HTML |
 | `composition_maps_path` | string | No | Path to composition maps directory |
+| `site_media_map_path` | string | No | Path to committed `site-media-map.json` for the media URL provenance check |
 
 ## Process
 
@@ -59,6 +63,15 @@ For each component derived from mockup:
 **If blocking mismatch:** fix the component, or HALT. Blocking failures name the component file and the missing section, content or binding.
 
 **Non-blocking:** form differences — class string order, attribute order, element order, tag choice on non-section elements, paraphrase preserving meaning — are recorded as review findings in `fidelity_report`, not fixed and not halted.
+
+**Media URL rule** (when `site_media_map_path` is bound):
+- [ ] Every local asset URL literal in `src/` is a proven `site-media-map.json` `url`; an unproven local URL change fails the gate
+
+```bash
+bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts check --project-path <project> --map-path <map>
+```
+
+A non-zero exit reports `SITE_MEDIA_URL_UNPROVEN:<file>:<url>` per offending literal and fails Gate 1.
 
 **Automated check** (when `mockup_path` provided):
 ```bash

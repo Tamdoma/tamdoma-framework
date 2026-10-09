@@ -66,7 +66,7 @@ title: "My First Post"
 description: "An introduction to our blog"
 pubDate: 2025-01-15
 author: "Jane Doe"
-heroImage: "/images/blog/first-post.jpg"
+heroImage: "/media/photos/blog/first-post.jpg"
 tags: ["astro", "web development"]
 ---
 

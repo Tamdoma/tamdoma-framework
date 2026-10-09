@@ -4,8 +4,9 @@ parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
   Normalize section entries to SectionImage[] and derive image = images[0]
-  when exactly one image is present. Translate composition .spec/... and
-  satellite 06-images/... references to public/... paths, and HALT on missing
+  when exactly one image is present. Resolve media-path and manifest-derived
+  values to site-media-map.json urls, stage satellite 06-images/... slot files
+  under public/images/, and HALT on missing
   required-slot sources, missing staged files, unsafe paths, schema-version
   major-version drift, and component lookup misses.
 inputs:
@@ -23,6 +24,9 @@ inputs:
     - key: media_manifest_path
       type: path
       description: "Path to media-manifest-v1 consumed by phases/media-asset-integration"
+    - key: site_media_map_path
+      type: path
+      description: "Path to the committed site-media-map.json; media_path and manifest-derived values resolve to its url entries. Default <project>/public/site-media-map.json."
     - key: image_slots_path
       type: path
       description: "Satellite-network: project 06-images/ directory"
@@ -42,7 +46,7 @@ outputs:
 
 ## Purpose
 
-Run after `phases/media-asset-integration` and before `phases/page-assembly`. This phase turns preserved composition image slots, media-manifest assignments, and satellite `06-images/` slot manifests into the `SectionImage[]` data shape consumed by components.
+Run after `phases/site-media-publish` (which owns media bytes and map `url`s) and before `phases/page-assembly`. This phase turns preserved composition image slots, media-manifest assignments, and satellite `06-images/` slot manifests into the `SectionImage[]` data shape consumed by components.
 
 The phase does not create a top-level skill and does not call sibling subroutines. It is a leaf executor inside `dev-build-astro`.
 
@@ -81,12 +85,9 @@ Resolve sources in this order:
 
 #### Website And Landing-Page Adapter
 
-For composition paths under `.spec/shared/business/media/`, compose the existing shared media chain:
+Composition `media_path` values and manifest-derived fields (`heroImage`, `backgroundImage`, `galleryImages`) are source identities. Resolve each to its published URL by lookup in the committed `site-media-map.json` (`site_media_map_path`, default `<project>/public/site-media-map.json`): a `.spec/shared/business/media/…` or pool `source_path` matches `entries[identity]`, a bundle `delivered_path` matches `entries[identity]`, and a video `use_id` matches `video_groups[use_id]`. The resolved `src` is that entry's `url`; never a hand-derived `/images/` or `assets/` literal. An identity absent from the map is unresolved: treat it as no resolved source for the Step 4 predicate.
 
-- `_shared/subroutines/media/resolve-assets`
-- `_shared/subroutines/prep/media-asset-preparation`
-
-Do not duplicate their copy logic and do not widen `prep/media-asset-preparation` beyond `.spec/shared/business/media/`. For manifest-derived fields, staging is already owned by `phases/media-asset-integration`; translation is a no-op because those fields are already public-rooted.
+Bytes and map entries are owned by `phases/site-media-map`/`phases/site-media-publish`; this adapter performs lookup only and never copies files.
 
 #### Satellite Adapter
 
@@ -120,7 +121,7 @@ Build each image as:
 ```json
 {
   "slot": "hero",
-  "src": "/images/pages/home/hero.webp",
+  "src": "/media/photos/pages/home/hero.webp",
   "alt": "Descriptive alt text",
   "source": "composition",
   "treatment": {}
@@ -129,6 +130,7 @@ Build each image as:
 
 Rules:
 
+- `src` for composition and media-manifest sources is the `site-media-map.json` `url` resolved in Step 3 (`/media/…` or `/offers/<slug>/media/…`); satellite sources keep their `public/images/` staged path.
 - `source` is one of `"composition"`, `"media-manifest-v1"`, `"image-manifest-v1"`.
 - `alt` is a non-empty string. Empty decorative alt text is not part of this contract without a future explicit decorative-image flag.
 - `treatment` is copied verbatim from Step 3C output for manifest-derived sources.
@@ -188,7 +190,7 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 
 ## HALT Codes
 
-`IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by this phase. `phases/media-asset-integration` Step 3 and Step 6 continue to own manifest path security and `MISSING_ASSET` for media-manifest paths.
+`IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by this phase. `phases/media-asset-integration` Step 3 owns manifest identity safety; media destination existence is owned by `phases/site-media-publish` (`SITE_MEDIA_DERIVATIVE_MISSING`).
 
 | Code | Meaning |
 |---|---|
