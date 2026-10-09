@@ -111,6 +111,7 @@ export function openDeclaredOutputWindow(
       if (dispatch.tool_use_id !== undefined) {
         record.tool_use_id = dispatch.tool_use_id;
       }
+      if (existing !== undefined) preserveAttemptRecord(state, normalizedHandoffPath, existing);
       state.skill_dispatches[normalizedHandoffPath] = record;
     }
   });
@@ -352,6 +353,7 @@ export function bindDispatchAgent(
       if (pin !== undefined) {
         replacement.expected_pin = pin;
       }
+      preserveAttemptRecord(state, windowKey, target);
       state.skill_dispatches[windowKey] = replacement;
       return { status: 'bound', record: replacement };
     }

@@ -225,7 +225,7 @@ test('same-handoff admission preserves both attempts after close cleanup', () =>
   expect(state.attempt_records![key + ':1000'].completed_at).toBe(2000);
   expect(state.attempt_records![key + ':1000'].termination!.task_id).toBe('task-first');
   expect(state.attempt_records![key + ':3000'].completed_at).toBe(4000);
-  expect(state.skill_dispatches![key]).toBeUndefined();
+  expect(state.skill_dispatches).toBeUndefined();
 });
 
 test('same-args direct receipt preserves the replaced attempt through TTL cleanup', () => {
