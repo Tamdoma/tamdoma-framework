@@ -149,3 +149,11 @@ test('CLI carries the agency business path into the pitch-copy-review handoff', 
   expect(report.draft_handoff.inputs?.business_data_path).toBe('/.spec/shared/business/');
   expect(report.missing_fields.some((field) => field.key === 'business_data_path')).toBe(false);
 }, { timeout: 120000 });
+
+for (const placement of PLACEMENTS.filter((candidate) => ['website', 'landing'].includes(candidate.route))) {
+  test(`CLI omits absent optional VOC research for ${placement.blueprint} review`, () => {
+    const report: ResolverReport = draftReviewHandoff(placement.blueprint, placement.review);
+
+    expect(report.draft_handoff.inputs?.voc_research_path).toBeUndefined();
+  }, { timeout: 120000 });
+}
