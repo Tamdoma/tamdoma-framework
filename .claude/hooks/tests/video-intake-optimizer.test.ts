@@ -554,6 +554,28 @@ describe('video intake CLI and binary resolution', () => {
     }
   }, { timeout: 120000 });
 
+  test('B-F5: a CLI judgment cannot approve a replacement source', async () => {
+    const specRoot: string = makeSpecRoot();
+    const judgments: string = fs.mkdtempSync(path.join(os.tmpdir(), 'video-judgment-'));
+    try {
+      writeSource(specRoot, 'replacement.mp4', genSilentH264(24));
+      writeUses(specRoot, [{ use_id: 'replacement', source_path: SOURCE_VIDEOS_REL + '/replacement.mp4', role: 'background', captions: [], text_alternative: 'Replacement' }]);
+      const initial: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+      fs.writeFileSync(path.join(judgments, 'replacement.json'), JSON.stringify({ verdict: 'acceptable', reasons: ['rendered comparison'], recording: 'initial-review', compared: { source: { sha256: initial.uses[0].source_hash }, output: { sha256: initial.uses[0].output_hash } } }));
+      const first = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot, '--judgments', judgments], { encoding: 'utf8' });
+      expect(first.status, first.stderr).toBe(0);
+      expect(readMap(specRoot).uses).toHaveLength(1);
+      writeSource(specRoot, 'replacement.mp4', genSilentH264(25));
+      const replacement = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot, '--judgments', judgments], { encoding: 'utf8' });
+      expect(replacement.status, replacement.stderr).toBe(0);
+      expect(readMap(specRoot).uses).toHaveLength(0);
+      expect(readMap(specRoot).holds).toHaveLength(1);
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+      fs.rmSync(judgments, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
   test('C9 CLI: --judgments dir supplies verdicts; absent judgment holds the use', async () => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'cli.mp4', genSilentH264(24));
