@@ -51,13 +51,9 @@ import '../styles/app.css';
 
 ### Required Token Precondition
 
-`tokens.yaml` must provide the complete closed `semantic.colors.<scheme>.surface_foreground` map for every scheme declared by `meta.theme_mode`. If any surface or foreground-role mapping is missing, halt instead of inventing a pair.
+`tokens.yaml` must provide the complete `semantic.colors.<scheme>.surface_foreground` map keyed by the declared background names for every scheme declared by `meta.theme_mode`. If any surface or foreground-role mapping is missing, halt instead of inventing a pair.
 
-Closed surface vocabulary:
-
-- `bg-surface-base`
-- `bg-surface-card`
-- `bg-surface-elevated`
+Surface vocabulary: one `bg-surface-<name>` utility per background the design system declares.
 
 Closed foreground-role vocabulary:
 
@@ -71,10 +67,11 @@ Every text-bearing wrapper carries exactly one surface class. Text descendants u
 
 ### Runtime Binding
 
-Generate explicit surface utilities. Each surface sets its background and all five inherited role variables; each `text-role-*` utility reads the nearest surface's variable. Do not emit independent raw foreground/background pairings.
+Generate explicit surface utilities, one per declared background. Each surface sets its background and all five inherited role variables; each `text-role-*` utility reads the nearest surface's variable. Do not emit independent raw foreground/background pairings.
 
 ```css
 @layer utilities {
+  /* One rule per declared <name>: binds --surface-<name> plus the five --surface-<name>-* roles */
   .bg-surface-base {
     background-color: var(--surface-base);
     --role-body: var(--surface-base-body);
@@ -83,8 +80,6 @@ Generate explicit surface utilities. Each surface sets its background and all fi
     --role-link: var(--surface-base-link);
     --role-inverse: var(--surface-base-inverse);
   }
-  .bg-surface-card { /* same five bindings from --surface-card-* */ }
-  .bg-surface-elevated { /* same five bindings from --surface-elevated-* */ }
   .text-role-body { color: var(--role-body); }
   .text-role-heading { color: var(--role-heading); }
   .text-role-muted { color: var(--role-muted); }
@@ -93,7 +88,7 @@ Generate explicit surface utilities. Each surface sets its background and all fi
 }
 ```
 
-Substitute values from `tokens.yaml`; never copy illustrative values from documentation. The satellite audit validates all 15 surface/role pairs in every declared scheme at 4.5:1.
+Substitute values from `tokens.yaml`; never copy illustrative values from documentation. Website development-render-verify measures the rendered pairs at the text threshold. The satellite audit retains its separate carrier contract.
 
 ### Theme Mode
 
@@ -116,7 +111,7 @@ Do not use `dark:bg-*` and `dark:text-*` as independent pairing paths. A `both` 
   <a class="text-role-link" href="/contact/">Contact</a>
 </section>
 
-<article class="bg-surface-card text-role-body">
+<article class="bg-surface-linen text-role-body">
   <p class="text-role-muted">Supporting copy</p>
 </article>
 ```
@@ -139,7 +134,7 @@ Tailwind v4 preview still uses the pinned v3 browser runtime because the v4 brow
 
 - Build with zero errors and inspect compiled CSS coverage.
 - Run the architecture verifier; it rejects external font `@import url()`, scoped global stylesheet imports, and missing plugin registration.
-- Verify every composition surface and prose role comes from the closed vocabulary.
+- Verify every composition surface resolves to a `bg-surface-<name>` for a declared background, and every prose role comes from the closed role vocabulary.
 - For satellite builds, run `check-rendered-contrast`; do not bypass or replace its semantic carrier.
 
 ## Detailed Reference

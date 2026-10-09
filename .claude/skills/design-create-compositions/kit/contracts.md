@@ -16,7 +16,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
   "page": "/url-path/",
   "pageType": "CUSTOM",
   "title": "Page Title",
-  "bodyBackground": "bg-surface-base",
+  "bodyBackground": "base",
   "svgSymbols": ["leaf-1", "petal-cluster"],
   "globalDecorations": ["linen-texture-overlay"],
   "sections": [
@@ -42,7 +42,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
           "media_path": "/.spec/shared/business/media/photos/[path]"
         }
       ],
-      "background": "bg-surface-base | bg-surface-card | bg-surface-elevated",
+      "background": "undefined | \"\" | \"<declared-name>\" | { \"component_owned\": { \"component\": \"<comp-*>\", \"variant\": \"<variant>\" } }",
       "decorations": ["accent-line-left", "gradient-overlay", ...],
       "wrapper": "grid-3col | carousel | null"
     }
@@ -58,7 +58,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `sections`: Ordered array of section entries
 
 ### Optional Fields (page-level)
-- `bodyBackground`: One semantic surface class for the page body/outermost wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`
+- `bodyBackground`: One declared background name for the page body/outermost wrapper; must match a background the design system declares (emitted as `bg-surface-<name>`)
 - `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
 - `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
 
@@ -78,7 +78,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `image`: Image assignment object (only for `variant: image`)
 - `props`: Free-form JSON object of component-facing prop decisions. Each key is a component prop name; each value is the approved literal value. Present when `mockup_path` provided visual decisions. Stores explicit approved decisions - omission means "no prop decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`), not section IDs. On `comp-section-service-area-grid`, literal `eyebrow`, `headline`, `subhead`, and `cta` keys are forbidden — framing props bind through `propsSource` with no literal escape; other `props` keys remain legal.
 - `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
-- `background`: Exactly one closed semantic surface class for this text-bearing section wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`. Do not use raw palette, image, or gradient classes as the contrast carrier; an image/gradient decoration needs a deterministic scrim beneath text.
+- `background`: `undefined | "" | "<declared-name>" | { "component_owned": { "component": "<comp-*>", "variant": "<variant>" } }`. Omitted or empty string inherits the page surface. A string must name a background the design system declares; the build emits `bg-surface-<name>` (legacy `bg-surface-base|card|elevated` values resolve by name match to declared backgrounds `base|card|elevated`; an unmatched string is a validation error). `component_owned` records the painting component and variant; the build adds no background. Do not use raw palette, image, or gradient classes as the contrast carrier; an image/gradient decoration needs a deterministic scrim beneath text.
 - `decorations`: Array of decoration identifiers
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
 - `overflow`: Boolean — controls overflow behavior for this section. Trigger precedence: `false` forces overflow off (no overflow regardless of content length); `true` forces overflow on (always overflow regardless of content length); when omitted, overflow activates automatically if content exceeds `contentArea.maxParagraphs`. When overflow is active, the dev skill applies the resolved strategy (see `overflowStrategy`).
@@ -94,7 +94,7 @@ Used for named template types — shared structure for all pages of that type.
   "$schema": "template-composition-v1",
   "templateType": "SERVICE",
   "pageCount": 8,
-  "bodyBackground": "bg-surface-base",
+  "bodyBackground": "base",
   "svgSymbols": [],
   "globalDecorations": [],
   "pages": ["plumbing-services", "electrical-services", "hvac-services"],
@@ -117,7 +117,6 @@ Used for named template types — shared structure for all pages of that type.
           "slot": "hero",
           "suggestion": "service-specific photo"
         },
-        "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -134,7 +133,7 @@ Used for named template types — shared structure for all pages of that type.
           { "role": "body-prose", "atom": "comp-section-content-body", "condition": "always" },
           { "role": "callout", "atom": "comp-block-callout-box", "condition": "when_present" }
         ],
-        "background": "bg-surface-card",
+        "background": { "component_owned": { "component": "comp-section-specialty-body", "variant": "base" } },
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -156,7 +155,7 @@ Used for named template types — shared structure for all pages of that type.
           "variant": "service-detail"
         },
         "rationale": "The section renders the IA-owned city inventory with writer-owned framing resolved from the unit spec",
-        "background": "bg-surface-elevated",
+        "background": "elevated",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -175,7 +174,7 @@ Used for named template types — shared structure for all pages of that type.
 - `contentArea`: Content area with ordered sections
 
 ### Optional Fields (template-level)
-- `bodyBackground`: Exactly one closed semantic surface class for the page body/outermost wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`
+- `bodyBackground`: Exactly one declared background name for the page body/outermost wrapper; must match a background the design system declares (emitted as `bg-surface-<name>`)
 - `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
 - `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
 
@@ -355,5 +354,4 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 17. **CTA-terminal:** The highest-`order` content-area section of every composition must be a non-conditional CTA — declared role `cta` via `shape` or a `content_atoms[]` entry.
 18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — a scalar `content_mapping`/`content_source` value or any entry in its ordered list (conditional sections count). A declared writer source with no matching marker is the reverse failure.
-20. **Background parity:** Adjacent sections sharing the same `background` class are a validation error, not a warning.
 21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.

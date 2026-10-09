@@ -42,7 +42,7 @@ For a legacy v3 project, keep `tailwind.config.mjs`, scan `src/**/*.{astro,html,
 
 ## Semantic Surface Implementation
 
-The design-system carrier is a cross-product of three surfaces and five foreground roles. This complete example shows the wiring shape only; replace every value from `tokens.yaml`.
+The design-system carrier is a cross-product of the declared backgrounds and five foreground roles. This complete example uses the conventional `base`/`card`/`elevated` names and shows the wiring shape only; replace every value from `tokens.yaml`.
 
 ```css
 :root {

@@ -1364,6 +1364,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-component-foundation-barrier` | development-component-build | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
 | `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `landing-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LAND-027 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
+| `landing-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-LAND-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
 | `landing-image-prop-wiring` | composition-maps | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `section-shape-alignment` | composition-maps | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LAND-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `landing-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LAND-001 | .claude/hooks/validation/validate-parallel-execution.ts |
@@ -1372,7 +1373,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-section-markdown-piping` | development-page-assembly-finalize | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
-Upkeep owner for the canonical data-source and image coverage rows: `meta-update-skill-subroutines`.
+Upkeep owner for the canonical data-source, image coverage, and text contrast measurement rows: `meta-update-skill-subroutines`.
 Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-subroutines`.
 Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 

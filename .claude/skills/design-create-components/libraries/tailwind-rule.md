@@ -24,7 +24,7 @@ All visual properties must be expressed as Tailwind utility classes in HTML `cla
 
 **Arbitrary values:** Use `text-[1.375rem]`, `max-w-[780px]`, `p-[2.5rem]` when no standard utility matches.
 **Foreground roles:** Use only `text-role-body`, `text-role-heading`, `text-role-muted`, `text-role-link`, or `text-role-inverse`; do not add opacity modifiers that escape the closed role vocabulary.
-**Surface tokens:** Use only `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated` for text-bearing surfaces. Typography tokens such as `font-heading` remain valid.
+**Surface tokens:** For text-bearing surfaces use the `bg-surface-<name>` class of a background the design system declares; component-owned sections paint their own surface. Typography tokens such as `font-heading` remain valid.
 
 **Required Tailwind Plugins:** Always load the pinned Tailwind v3 preview script tag `https://cdn.tailwindcss.com/3.4.17?plugins=typography` (preview/prototyping only -- production uses pinned local dependencies). The Content Specimen section is always present and requires `prose` styling. All `contentArea.proseClasses` specifications also depend on this plugin.
 

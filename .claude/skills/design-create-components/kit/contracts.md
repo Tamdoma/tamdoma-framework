@@ -176,7 +176,7 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
   },
   "pageComposition": {
     "[template-type]": {
-      "bodyBackground": "bg-surface-base",
+      "bodyBackground": "base",
       "svgSymbols": ["leaf-1", "petal-cluster"],
       "globalDecorations": ["linen-texture-overlay"],
       "pages": ["homepage"],
@@ -372,7 +372,7 @@ Section-level components that render writer markdown as **intentional long-form 
     "proseClasses": "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link",
     "maxParagraphs": 4,
     "overflow": {
-      "wrapperClasses": "bg-surface-card text-role-body py-16",
+      "wrapperClasses": "bg-surface-linen text-role-body py-16",
       "containerClasses": "max-w-6xl mx-auto px-6",
       "contentClasses": "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link"
     },
@@ -386,7 +386,7 @@ Section-level components that render writer markdown as **intentional long-form 
 | `proseClasses` | string | Yes (when `contentArea` present) | Tailwind classes for the `<div set:html={md(...)}>` container -- typography, width, and only the paired semantic roles allowed by its wrapper surface (`text-role-body`, `prose-headings:text-role-heading`, `prose-a:text-role-link`, with `text-role-muted` or `text-role-inverse` only when the surface map permits them). Requires `@tailwindcss/typography` plugin (loaded via the pinned preview CDN `https://cdn.tailwindcss.com/3.4.17?plugins=typography`) |
 | `maxParagraphs` | number | No | Maximum paragraph count before overflow treatment activates. When content exceeds this threshold, the dev skill must apply overflow strategy. Default: no limit (render all content inline) |
 | `overflow` | object | No | Overflow subsection treatment. When present, the dev skill uses these exact classes instead of inventing its own |
-| `overflow.wrapperClasses` | string | Yes (when `overflow` present) | Outer wrapper classes -- exactly one closed semantic surface class, its paired body role, and layout utilities. The surface must differ from the parent section surface |
+| `overflow.wrapperClasses` | string | Yes (when `overflow` present) | Outer wrapper classes -- exactly one declared `bg-surface-<name>` class, its paired body role, and layout utilities. The surface must differ from the parent section surface |
 | `overflow.containerClasses` | string | Yes (when `overflow` present) | Container classes -- max-width, horizontal centering, horizontal padding |
 | `overflow.contentClasses` | string | Yes (when `overflow` present) | Content area classes within the overflow subsection -- prose typography plus only foreground roles permitted by `overflow.wrapperClasses`' semantic surface |
 | `overflowStrategies` | string[] | No | Ordered list of overflow handling strategies. First strategy is default. Values: `"subsection"` (new visual block with `overflow` classes), `"accordion"` (collapsible `<details>` regions), `"readmore"` (truncate with "Read more" toggle). When absent, defaults to `["subsection"]` |
@@ -429,15 +429,15 @@ Structured page-assembly specs that tell the dev skill how to compose components
 {
   "pageComposition": {
     "homepage": {
-      "bodyBackground": "bg-surface-base",
+      "bodyBackground": "base",
       "svgSymbols": ["leaf-1", "petal-cluster"],
       "globalDecorations": ["linen-texture-overlay"],
       "pages": ["homepage"],
       "sections": [
-        { "component": "comp-hero-home-image", "background": "bg-surface-base", "decorations": ["bg-blob-1"], "wrapper": null },
-        { "component": "comp-section-services", "background": "bg-surface-card", "decorations": [], "wrapper": null },
-        { "component": "comp-section-about-preview", "background": "bg-surface-base", "decorations": ["leaf-accent-right"], "wrapper": null },
-        { "component": "comp-cta-banner", "background": "bg-surface-elevated", "decorations": [], "wrapper": null }
+        { "component": "comp-hero-home-image", "background": "", "decorations": ["bg-blob-1"], "wrapper": null },
+        { "component": "comp-section-services", "background": "linen", "decorations": [], "wrapper": null },
+        { "component": "comp-section-about-preview", "background": { "component_owned": { "component": "comp-section-about-preview", "variant": "banded" } }, "decorations": ["leaf-accent-right"], "wrapper": null },
+        { "component": "comp-cta-banner", "background": "forest", "decorations": [], "wrapper": null }
       ]
     }
   }
@@ -448,7 +448,7 @@ Structured page-assembly specs that tell the dev skill how to compose components
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `bodyBackground` | string | Yes | Exactly one of `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated` for the page `<body>` or outermost wrapper |
+| `bodyBackground` | string | Yes | A background name the design system declares (emitted as `bg-surface-<name>`) for the page `<body>` or outermost wrapper |
 | `svgSymbols` | string[] | No | SVG symbol IDs that must be included in the page's `<svg>` sprite block |
 | `globalDecorations` | string[] | No | Page-level decorative elements applied outside any section (texture overlays, grain filters) |
 | `pages` | string[] | Yes | Page slugs that use this template composition (e.g., `["homepage"]`, `["about", "team"]`) |
@@ -459,11 +459,11 @@ Structured page-assembly specs that tell the dev skill how to compose components
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `component` | string | Yes | `comp-*` ID referencing a component in the `components` map |
-| `background` | string | No | Exactly one of `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated` for this section's wrapper (empty string inherits the body's single semantic surface) |
+| `background` | string \| object | No | Three states: omitted or `""` inherits the body surface; `"<name>"` applies the `bg-surface-<name>` class of a background the design system declares; `{"component_owned": {"component": "<comp-*>", "variant": "<variant>"}}` records the component and variant that paint the section's surface -- the build adds nothing |
 | `decorations` | string[] | No | Decoration identifiers adjacent to or overlaying this section |
 | `wrapper` | string | No | Wrapper pattern if section uses one (e.g., `"grid-3col"`, `"carousel"`, `null` for none) |
 
-**Eligibility:** Every IA template type should have one `pageComposition` entry. Homepage composition is extracted from the variant HTML section order. Non-homepage compositions are derived from content shape / IA section contracts combined with the variant's aesthetic rhythm (alternating backgrounds, decoration density). In website blueprint flows, `design-create-compositions` produces expanded composition maps that supersede these entries.
+**Eligibility:** Every IA template type should have one `pageComposition` entry. Homepage composition is extracted from the variant HTML section order. Non-homepage compositions are derived from content shape / IA section contracts combined with the variant's aesthetic rhythm (the background rhythm chosen by the design, decoration density). In website blueprint flows, `design-create-compositions` produces expanded composition maps that supersede these entries.
 
 ## Naming Convention
 

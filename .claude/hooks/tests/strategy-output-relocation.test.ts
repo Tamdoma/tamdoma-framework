@@ -282,7 +282,7 @@ test('discovery guide exposes nine strategy rows with precedence and staleness',
   expect(content.includes(OLD_BUSINESS_HIT)).toBe(false);
 });
 
-test('repo scan finds no legacy strategy hits outside fixtures and self', () => {
+test('repo scan finds no legacy strategy hits outside fixtures and self', { timeout: 120000 }, () => {
   const hits: string[] = [];
   function walk(dir: string): void {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

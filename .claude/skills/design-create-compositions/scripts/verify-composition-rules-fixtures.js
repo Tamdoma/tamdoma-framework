@@ -174,13 +174,32 @@ function validateSourceMarkers(fixture) {
   return null;
 }
 
-function validateBackgroundParity(composition) {
-  const sections = sectionsOf(composition);
-  for (let index = 1; index < sections.length; index += 1) {
-    const previous = sections[index - 1];
-    const current = sections[index];
-    if (previous.background && previous.background === current.background) {
-      return `BACKGROUND_PARITY: ${pageLabel(composition)}, ${previous.component},${current.component}`;
+function backgroundNameDeclares(value, declared) {
+  const name = value.replace(/^bg-surface-/, '');
+  return declared.has(name);
+}
+
+function validateBackgrounds(fixture) {
+  const declared = new Set(
+    fixture.declaredBackgrounds || ['base', 'card', 'elevated'],
+  );
+  for (const composition of Object.values(fixture.compositions)) {
+    if (
+      typeof composition.bodyBackground === 'string' &&
+      composition.bodyBackground !== '' &&
+      !backgroundNameDeclares(composition.bodyBackground, declared)
+    ) {
+      return `BACKGROUND_UNDECLARED: ${pageLabel(composition)}, bodyBackground ${composition.bodyBackground}`;
+    }
+    for (const section of sectionsOf(composition)) {
+      const background = section.background;
+      if (
+        typeof background === 'string' &&
+        background !== '' &&
+        !backgroundNameDeclares(background, declared)
+      ) {
+        return `BACKGROUND_UNDECLARED: ${pageLabel(composition)}, ${section.component}, ${background}`;
+      }
     }
   }
   return null;
@@ -220,10 +239,8 @@ function validateCompositionRules(fixture) {
   const sourceHalt = validateSourceMarkers(fixture);
   if (sourceHalt) return sourceHalt;
 
-  for (const composition of Object.values(fixture.compositions)) {
-    const halt = validateBackgroundParity(composition);
-    if (halt) return halt;
-  }
+  const backgroundHalt = validateBackgrounds(fixture);
+  if (backgroundHalt) return backgroundHalt;
 
   return null;
 }
@@ -254,7 +271,7 @@ for (const code of [
   'CTA_TERMINAL_MISSING',
   'GEO_SURFACE_MULTIPLE',
   'ORPHAN_SECTION',
-  'BACKGROUND_PARITY',
+  'BACKGROUND_UNDECLARED',
   'CONTENT_AUTHORITY_AMBIGUOUS',
   'CONTENT_SOURCE_UNKNOWN',
 ]) {
@@ -272,6 +289,8 @@ for (const name of [
   'geo-surface-multiple-negative',
   'orphan-section-negative',
   'background-parity-negative',
+  'background-component-owned-positive',
+  'background-undeclared-negative',
   'multi-source-positive',
   'content-source-duplicate-negative',
   'content-source-empty-list-negative',

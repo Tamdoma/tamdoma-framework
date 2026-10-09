@@ -14,7 +14,7 @@
           "variant": "base",
           "shape": "hero",
           "content_source": "hero",
-          "background": "bg-surface-base"
+          "background": "base"
         },
         {
           "order": 2,
@@ -28,7 +28,7 @@
             "projection": "county-grouped-cities",
             "variant": "default"
           },
-          "background": "bg-surface-card"
+          "background": "card"
         },
         {
           "order": 3,
@@ -36,7 +36,7 @@
           "variant": "base",
           "shape": "cta",
           "content_source": "cta",
-          "background": "bg-surface-elevated"
+          "background": "elevated"
         }
       ]
     }

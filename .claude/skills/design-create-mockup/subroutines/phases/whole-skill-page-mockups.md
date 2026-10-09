@@ -143,7 +143,7 @@ Read `tokens.yaml` from `design_system_path` and inject ALL tokens into the Tail
 - Brand colors (primary, secondary, accent -- full 50-950 scales)
 - Neutral scale (full 50-950)
 - Semantic colors (success, warning, error, info -- light/DEFAULT/dark)
-- Surface colors (base, card, elevated)
+- Surface colors (every declared background name and its paired foreground roles from surface_foreground)
 - Typography colors (primary, secondary, muted, inverse)
 - Border colors (default, subtle)
 - Font families (heading, body, mono)

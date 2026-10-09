@@ -140,9 +140,9 @@ semantic:
     # -------------------------------------------------------------------------
     light:
       surface:
-        base: ""
-        card: ""
-        elevated: ""
+        # one entry per named background the design declares; emitted as bg-surface-<name>
+        canvas: ""
+        raised: ""
       text:
         primary: ""
         secondary: ""
@@ -156,18 +156,17 @@ semantic:
         accentHover: ""
         onAccent: ""
       surface_foreground:
-        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
-        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
-        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        # same declared names as surface; every background maps all five roles
+        canvas: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        raised: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
 
     # -------------------------------------------------------------------------
     # Dark Mode (if theme_mode includes dark)
     # -------------------------------------------------------------------------
     dark:
       surface:
-        base: ""
-        card: ""
-        elevated: ""
+        canvas: ""
+        raised: ""
       text:
         primary: ""
         secondary: ""
@@ -181,9 +180,8 @@ semantic:
         accentHover: ""
         onAccent: ""
       surface_foreground:
-        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
-        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
-        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        canvas: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        raised: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
 
 # =============================================================================
 # ACCESSIBILITY

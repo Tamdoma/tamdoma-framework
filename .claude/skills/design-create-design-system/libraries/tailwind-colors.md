@@ -97,18 +97,16 @@ Choose based on brand feel:
 
 ## Usage Patterns
 
-### Light Mode Surfaces
+### Light Mode Surfaces (declared-name example)
 ```
-surface-base:     neutral-50 or white
-surface-card:     neutral-100 or white
-surface-elevated: white
+surface-canvas:   neutral-50 or white
+surface-raised:   neutral-100 or white
 ```
 
-### Dark Mode Surfaces
+### Dark Mode Surfaces (declared-name example)
 ```
-surface-base:     neutral-950 or neutral-900
-surface-card:     neutral-900 or neutral-800
-surface-elevated: neutral-800 or neutral-700
+surface-canvas:   neutral-950 or neutral-900
+surface-raised:   neutral-900 or neutral-800
 ```
 
 ### Text Roles on Light Surfaces
@@ -142,15 +140,13 @@ Never use raw brand color scales directly in components. Instead, define semanti
 
 | Token | Purpose | Contrast Requirement |
 |-------|---------|---------------------|
-| `brand.accent` | Link-role source and decorative accent | ≥4.5:1 on every mapped semantic surface |
+| `brand.accent` | Link-role source and decorative accent | ≥4.5:1 on backgrounds whose map resolves `link` to it |
 | `brand.tint` | Subtle backgrounds, decorative | No minimum (decorative only) |
 | `brand.onAccent` | Text on accent backgrounds | Usually `#FFFFFF` |
 
 ### How to Choose `brand.accent`
 
-The accent color must pass contrast both ways:
-1. `brand.accent` text on white background ≥ 4.5:1
-2. White text on `brand.accent` background ≥ 4.5:1
+The accent must reach AA on every declared background whose foreground map resolves `link` to `brand.accent`. Verify the filled-button pair (`onAccent` text on `accent`) separately when the design uses filled accent buttons.
 
 **Safe choices from any brand palette:**
 - Use `-600` or darker only where it passes AA on white — `blue-600` and `red-600` pass at -600; `green`, `amber`, `cyan`, `teal`, and `emerald` need `-700` or darker
@@ -183,12 +179,12 @@ The accent color must pass contrast both ways:
 ### PROHIBITED: Direct Scale Usage
 
 ```astro
-<!-- BAD: bypassing the semantic surface and foreground-role carrier -->
+<!-- BAD: bypassing the declared background and foreground-role carrier -->
 <button class="raw-brand-background raw-brand-foreground">Submit</button>
 <span class="raw-brand-text">Featured</span>
 
-<!-- GOOD: using the closed semantic carrier; CSS variables select the scheme-specific values -->
-<button class="bg-surface-elevated text-role-inverse">Submit</button>
+<!-- GOOD: declared background + role classes; CSS variables select the scheme-specific values -->
+<button class="bg-surface-canvas text-role-inverse">Submit</button>
 <span class="text-role-link">Featured</span>
 ```
 

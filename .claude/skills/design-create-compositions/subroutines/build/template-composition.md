@@ -270,5 +270,4 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
 - [ ] The highest-`order` content-area section is a non-conditional CTA
 - [ ] At most one geo surface per page
-- [ ] Background rhythm is consistent with CUSTOM page compositions
 

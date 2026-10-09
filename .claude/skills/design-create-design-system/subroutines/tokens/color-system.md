@@ -29,9 +29,8 @@ Invoke during Step 3 of design-create-design-system.
 - Full 50-950 scale
 
 **3. Surface Colors:**
-- Base (main background)
-- Card (elevated surface)
-- Elevated (modals, dropdowns)
+- Named backgrounds, one per surface the approved design uses (any count)
+- Each declared background carries a full foreground role map (body, heading, muted, link, inverse)
 
 **4. Typography Colors:**
 - Primary (main text)
@@ -50,7 +49,7 @@ Invoke during Step 3 of design-create-design-system.
 - Subtle
 
 **7. Brand Semantic Tokens:**
-- Accent (accessible dark shade for text-on-white AND white-on-accent)
+- Accent (foreground source for the link role; must reach AA on every background that maps it)
 - AccentHover
 - OnAccent (text color on accent backgrounds)
 
@@ -58,10 +57,11 @@ Invoke during Step 3 of design-create-design-system.
 
 All text colors must pass:
 - Body text: 4.5:1 contrast ratio (AA)
-- Large text (at least 18px normal or 14px at weight 700+): 3:1 contrast ratio
-- Interactive elements: 3:1 contrast ratio
+- Large text (at least 18pt normal or 14pt at weight 700+): 3:1 contrast ratio
+- Link and button text: the text thresholds (4.5:1, or 3:1 only at 18pt+/14pt bold)
+- Non-text UI indicators (focus rings, icons): 3:1 contrast ratio
 
-Verify the complete reachable cross-product for each emitted scheme: every `base`, `card`, and `elevated` surface paired with `body`, `heading`, `muted`, `link`, and `inverse`. Write those references under `semantic.colors.<scheme>.surface_foreground`; missing schemes, surfaces, roles, or token references are invalid. Image and gradient surfaces require a deterministic scrim and worst-case-composite proof.
+Validate the complete role map for each emitted scheme: every declared background maps the five foreground roles `body`, `heading`, `muted`, `link`, and `inverse`. Write those references under `semantic.colors.<scheme>.surface_foreground` keyed by the declared background names; missing schemes, backgrounds, roles, or token references are invalid. Validate every color reference at token time. Measure only pairs the design renders, using their actual font sizes and weights, in development-render-verify; token pairs are not held to universal 4.5:1 before rendering. Image and gradient surfaces require numeric pixel evidence or a solid backing layer before they can pass.
 
 ## Output
 
@@ -71,9 +71,8 @@ Returns complete color token structure for both tokens.yaml and design-system.md
 
 - [ ] Brand colors have full 50-950 scales
 - [ ] Neutral scale aligned with chosen Tailwind scale
-- [ ] Surfaces include base, card, elevated
+- [ ] Every declared background has a full surface_foreground role map
 - [ ] Typography includes primary, secondary, muted, inverse
 - [ ] Semantic colors include success, warning, error, info (each with light/DEFAULT/dark)
 - [ ] All text colors meet WCAG AA (4.5:1 body, 3:1 large)
-- [ ] Brand accent is accessible for both text-on-white and white-on-accent
 - [ ] If dark mode: both theme color mappings complete

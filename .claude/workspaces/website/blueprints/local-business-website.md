@@ -1558,6 +1558,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-nav-render-coverage` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-908 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
 | `local-business-nav-closure` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
 | `local-business-meta-slice-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-909 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
+| `local-business-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-LBW-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
 | `local-business-canonical-data-source-coverage` | composition-maps-finalize | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LBW-907 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-canonical-section-coverage` | design-components | composition-maps-prep | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
@@ -1568,7 +1569,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-section-markdown-piping` | development-page-assembly-finalize | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
-Upkeep owner for the canonical data-source, nav render coverage, nav closure, and image coverage rows: `meta-update-skill-subroutines`.
+Upkeep owner for the canonical data-source, nav render coverage, nav closure, image coverage, and text contrast measurement rows: `meta-update-skill-subroutines`.
 Upkeep owner for the canonical section coverage row: `meta-update-skill-subroutines`.
 Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-subroutines`.
 Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.

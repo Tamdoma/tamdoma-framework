@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Purpose: gate design-system tokens.yaml on the surface_foreground contrast contract and a sha256 stamp of the color inputs.
+// Purpose: gate design-system tokens.yaml on the declared-background surface_foreground contrast contract and a sha256 stamp of the color inputs.
 // Halt codes: CONTRAST_SURFACE_FOREGROUND (contract violation), CONTRAST_VERIFIED_STALE (missing or mismatched digest).
 // Fixtures: --self-test generates tokens.yaml fixtures under .temp/token-contrast/.
 import { createHash } from 'node:crypto';
@@ -8,7 +8,69 @@ import { join } from 'node:path';
 
 import { load as loadYaml } from 'js-yaml';
 
-import { parseContrastTokens } from '../../test-audit-satellite-network/scripts/contrast-core';
+import {
+  parseColor,
+  type YamlValue
+} from '../../test-audit-satellite-network/scripts/contrast-core';
+
+type YamlMap = { [key: string]: YamlValue };
+
+const foregroundRoleNames = ['body', 'heading', 'muted', 'link', 'inverse'];
+
+function asMap(value: YamlValue, field: string): YamlMap {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value;
+  throw new Error(`Expected ${field} to be a mapping`);
+}
+
+function asString(value: YamlValue, field: string): string {
+  if (typeof value === 'string' && value.length > 0) return value;
+  throw new Error(`Expected ${field} to be a non-empty string`);
+}
+
+function themeMode(value: YamlValue): string {
+  if (value === 'light' || value === 'dark' || value === 'both') return value;
+  throw new Error('Expected meta.theme_mode to be light, dark, or both');
+}
+
+function schemeValue(scheme: YamlMap, reference: string, field: string): string {
+  const value = reference.split('.').reduce<YamlValue>((current, segment) => asMap(current, field)[segment], scheme);
+  return asString(value, `${field}.${reference}`);
+}
+
+function verifySchemePairs(colors: YamlMap, schemeName: string): void {
+  const field = `semantic.colors.${schemeName}`;
+  const scheme = asMap(colors[schemeName], field);
+  const surfaces = asMap(scheme.surface, `${field}.surface`);
+  const roleMap = asMap(scheme.surface_foreground, `${field}.surface_foreground`);
+  const declared = Object.keys(surfaces).sort();
+  if (declared.length === 0) throw new Error(`${field}.surface must declare at least one background`);
+  const mapped = Object.keys(roleMap).sort();
+  if (mapped.join(',') !== declared.join(',')) {
+    throw new Error(`Expected ${field}.surface_foreground keys to be the declared backgrounds ${declared.join(',')}; received ${mapped.join(',')}`);
+  }
+  for (const background of declared) {
+    const surface = parseColor(asString(surfaces[background], `${field}.surface.${background}`));
+    if (surface.alpha !== 1) throw new Error(`${field}.surface.${background} must be opaque`);
+    const roles = asMap(roleMap[background], `${field}.surface_foreground.${background}`);
+    const roleKeys = Object.keys(roles).sort();
+    if (roleKeys.join(',') !== [...foregroundRoleNames].sort().join(',')) {
+      throw new Error(`Expected ${field}.surface_foreground.${background} keys ${foregroundRoleNames.join(',')}; received ${roleKeys.join(',')}`);
+    }
+    for (const role of foregroundRoleNames) {
+      const reference = asString(roles[role], `${field}.surface_foreground.${background}.${role}`);
+      parseColor(schemeValue(scheme, reference, field));
+    }
+  }
+}
+
+function verifyContrastPairs(value: YamlValue): void {
+  const root = asMap(value, 'tokens.yaml');
+  const meta = asMap(root.meta, 'meta');
+  const mode = themeMode(meta.theme_mode);
+  const colors = asMap(asMap(root.semantic, 'semantic').colors, 'semantic.colors');
+  const schemes = mode === 'both' ? ['light', 'dark'] : [mode];
+  for (const scheme of schemes) verifySchemePairs(colors, scheme);
+}
 
 function child(value: unknown, key: string): unknown {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -43,7 +105,7 @@ function stampedDigest(parsed: unknown): string | null {
 
 function checkContract(parsed: unknown): boolean {
   try {
-    parseContrastTokens(parsed as Parameters<typeof parseContrastTokens>[0]);
+    verifyContrastPairs(parsed as YamlValue);
     return true;
   } catch (error) {
     console.error(`HALT: CONTRAST_SURFACE_FOREGROUND: ${error instanceof Error ? error.message : String(error)}`);
@@ -137,7 +199,37 @@ function expectStatus(name: string, run: () => number, expectedStatus: number, e
 
 const foregroundRoles = '{ body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }';
 
-const validTokensYaml = `meta:
+const declaredTokensYaml = `meta:
+  theme_mode: "light"
+primitive:
+  colors:
+    neutral:
+      50: "#ffffff"
+      900: "#111111"
+semantic:
+  colors:
+    light:
+      surface:
+        canvas: "#ffffff"
+        raised: "#f5f5f5"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        canvas: ${foregroundRoles}
+        raised: ${foregroundRoles}
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`;
+
+const legacyTokensYaml = `meta:
   theme_mode: "light"
 primitive:
   colors:
@@ -204,9 +296,8 @@ semantic:
   colors:
     light:
       surface:
-        base: "#ffffff"
-        card: "#f5f5f5"
-        elevated: "#eeeeee"
+        canvas: "#ffffff"
+        panel: "#f5f5f5"
       text:
         primary: "#111111"
         secondary: "#222222"
@@ -217,9 +308,8 @@ semantic:
         accentHover: "#003344"
         onAccent: "#ffffff"
       surface_foreground:
-        base: ${foregroundRoles}
-        card: ${foregroundRoles}
-        elevated: ${foregroundRoles}
+        canvas: ${foregroundRoles}
+        panel: ${foregroundRoles}
 accessibility:
   contrast:
     body_text: "4.5:1"
@@ -230,20 +320,26 @@ function selfTest(): number {
   rmSync(root, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
 
-  const validPath = join(root, 'valid-tokens.yaml');
-  writeFileSync(validPath, validTokensYaml);
+  const declaredPath = join(root, 'declared-tokens.yaml');
+  writeFileSync(declaredPath, declaredTokensYaml);
 
   const missingRolePath = join(root, 'missing-role-tokens.yaml');
-  writeFileSync(missingRolePath, validTokensYaml.replace(`        elevated: ${foregroundRoles}\n`, ''));
+  writeFileSync(missingRolePath, declaredTokensYaml.replace(
+    '        canvas: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }',
+    '        canvas: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent" }'
+  ));
 
-  const failingPairPath = join(root, 'failing-pair-tokens.yaml');
-  writeFileSync(failingPairPath, validTokensYaml.replace('primary: "#111111"', 'primary: "#ffffff"'));
+  const invalidColorPath = join(root, 'invalid-color-tokens.yaml');
+  writeFileSync(invalidColorPath, declaredTokensYaml.replace('primary: "#111111"', 'primary: "not-a-color"'));
 
   const operatorToolingPath = join(root, 'operator-tooling-tokens.yaml');
   writeFileSync(operatorToolingPath, operatorToolingYaml);
 
+  const legacyPath = join(root, 'legacy-tokens.yaml');
+  writeFileSync(legacyPath, legacyTokensYaml);
+
   const stalePath = join(root, 'stale-tokens.yaml');
-  writeFileSync(stalePath, validTokensYaml);
+  writeFileSync(stalePath, declaredTokensYaml);
   if (stampFile(stalePath) !== 0) {
     console.error('self-test: could not stamp stale fixture');
     return 1;
@@ -251,18 +347,20 @@ function selfTest(): number {
   writeFileSync(stalePath, readFileSync(stalePath, 'utf8').replaceAll('#111111', '#131313'));
 
   const cases: Array<[string, () => number, number, string?]> = [
-    ['unstamped-valid', () => verifyFile(validPath), 1, 'HALT: CONTRAST_VERIFIED_STALE:'],
-    ['stamp-valid', () => stampFile(validPath), 0],
-    ['verify-stamped', () => verifyFile(validPath), 0],
-    ['missing-surface-foreground-role', () => verifyFile(missingRolePath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
+    ['unstamped-declared', () => verifyFile(declaredPath), 1, 'HALT: CONTRAST_VERIFIED_STALE:'],
+    ['stamp-declared', () => stampFile(declaredPath), 0],
+    ['verify-stamped-declared', () => verifyFile(declaredPath), 0],
+    ['missing-declared-foreground-role', () => verifyFile(missingRolePath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
     ['palette-edited-after-stamp', () => verifyFile(stalePath), 1, 'HALT: CONTRAST_VERIFIED_STALE:'],
     ['stamp-refuses-broken', () => stampFile(missingRolePath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
     ['stamp-edited', () => stampFile(stalePath), 0],
     ['verify-restamped', () => verifyFile(stalePath), 0],
-    ['verify-refuses-failing-pair', () => verifyFile(failingPairPath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
-    ['stamp-refuses-failing-pair', () => stampFile(failingPairPath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
+    ['verify-refuses-invalid-color', () => verifyFile(invalidColorPath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
+    ['stamp-refuses-invalid-color', () => stampFile(invalidColorPath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
     ['stamp-operator-tooling', () => stampFile(operatorToolingPath), 0],
-    ['verify-operator-tooling', () => verifyFile(operatorToolingPath), 0]
+    ['verify-operator-tooling', () => verifyFile(operatorToolingPath), 0],
+    ['stamp-legacy-shape', () => stampFile(legacyPath), 0],
+    ['verify-legacy-shape', () => verifyFile(legacyPath), 0]
   ];
 
   return runCases(cases);

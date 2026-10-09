@@ -1,0 +1,14 @@
+{
+  "stage": "design-system",
+  "skill": "design-create-design-system",
+  "captured_at": "2026-10-07T22:50:55.869Z",
+  "claude_version": "2.1.293 (Claude Code)",
+  "revision_hint": "ccfe9dff47cd292c1fb189a527d62faf29eaeac5",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"design-create-design-system\" and args \".temp/proof-34b/declared-surfaces/handoffs/design-system.json\". Then stop."
+  },
+  "capture_command": "bun .claude/hooks/tests/fixtures/declared-surfaces/scripts/capture.ts --stage design-system"
+}

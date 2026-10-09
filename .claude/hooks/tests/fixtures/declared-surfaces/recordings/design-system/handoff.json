@@ -1,0 +1,35 @@
+{
+  "$schema": "handoff-v1",
+  "id": "ds-declared-surfaces",
+  "skill": "design-create-design-system",
+  "mode": "direct",
+  "route": "default",
+  "objective": "Produce the brand design system for Northlight Painting Co per the brief at .claude/hooks/tests/fixtures/declared-surfaces/family/brief.yaml. The approved design declares exactly four named backgrounds, emitted as bg-surface-<name>: \"canvas\" (default page surface, near-white), \"paper\" (warm tinted card surface), \"ink\" (deep dark surface for contrast sections; light foreground roles), and \"hero\" (saturated brand surface for banner sections; light foreground roles). Declare all four in semantic.colors.<scheme>.surface and give each a complete surface_foreground role map (body, heading, muted, link, inverse) that passes WCAG AA 4.5:1 -- dark backgrounds pair light roles. Stamp tokens.yaml with verify-token-contrast.ts --stamp and write design-system.md beside it.",
+  "inputs": {
+    "output_path": ".temp/proof-34b/declared-surfaces/out-design-system",
+    "business_name": "Northlight Painting Co",
+    "business_type": "painting contractor",
+    "brand_colors": {
+      "primary": "#1E5B8E",
+      "secondary": "#3D7A5F",
+      "accent": "#D97706"
+    },
+    "logo": "text logo",
+    "brief_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/brief.yaml"
+  },
+  "verified_inputs": [
+    "output_path",
+    "business_name",
+    "business_type",
+    "brand_colors",
+    "logo",
+    "brief_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/declared-surfaces/out-design-system/",
+    "log_path": ".temp/proof-34b/declared-surfaces/logs/design-system.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

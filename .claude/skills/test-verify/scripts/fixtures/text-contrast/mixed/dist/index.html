@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head><title>contrast fixture</title>
+<style>
+body { background: #ffffff; color: #111111; margin: 0; font-family: sans-serif; }
+.dim { color: #777777; }
+.lede { font-size: 24px; color: #8f8f8f; }
+.veil { background: linear-gradient(90deg, #000000, #ffffff); padding: 1rem; }
+.marked::after { content: ""; display: block; width: 10px; height: 10px; background: #ff0000; }
+@media (prefers-color-scheme: dark) {
+  body { background: #111111; color: #eeeeee; }
+  .veil { color: #ffffff; }
+}
+</style>
+</head>
+<body>
+<section data-section="hero">
+  <p class="ok">Readable hero copy passes.</p>
+  <p class="dim">Dim hero copy fails.</p>
+  <div class="veil"><p>Gradient-covered copy is unresolved.</p></div>
+</section>
+<main>
+  <p class="lede">Large low-ratio copy passes the large-text threshold.</p>
+  <p class="marked">Pseudo-decorated copy is unresolved.</p>
+</main>
+</body>
+</html>

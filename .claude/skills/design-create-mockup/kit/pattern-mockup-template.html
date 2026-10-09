@@ -48,9 +48,8 @@
             neutral: { /* full 50-950 scale */ },
             // Surface colors (from semantic.colors.light.surface)
             surface: {
-              base: '[tokens.semantic.colors.light.surface.base]',
-              card: '[tokens.semantic.colors.light.surface.card]',
-              elevated: '[tokens.semantic.colors.light.surface.elevated]',
+              // Repeat for every background name the design declares.
+              '[DECLARED_BACKGROUND_NAME]': '[tokens.semantic.colors.light.surface.<name>]',
             },
             // Typography colors (from semantic.colors.light.text)
             typography: {
@@ -111,6 +110,20 @@
   <!-- Tier 3: <script src="https://cdn.jsdelivr.net/npm/motion@11/dist/motion.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->
 
   <style>
+    /* Repeat this binding for every declared background, resolving its role references. */
+    .bg-surface-[DECLARED_BACKGROUND_NAME] {
+      --role-body: [resolved surface_foreground.<name>.body];
+      --role-heading: [resolved surface_foreground.<name>.heading];
+      --role-muted: [resolved surface_foreground.<name>.muted];
+      --role-link: [resolved surface_foreground.<name>.link];
+      --role-inverse: [resolved surface_foreground.<name>.inverse];
+    }
+    .text-role-body { color: var(--role-body); }
+    .text-role-heading { color: var(--role-heading); }
+    .text-role-muted { color: var(--role-muted); }
+    .text-role-link { color: var(--role-link); }
+    .text-role-inverse { color: var(--role-inverse); }
+
     /* Base styles */
     body {
       font-family: theme('fontFamily.body');
@@ -142,7 +155,7 @@
   </style>
 </head>
 
-<body class="bg-surface-base text-typography-primary">
+<body class="bg-surface-[DECLARED_BACKGROUND_NAME] text-role-body">
 
   <!-- ============================================
        HEADER / NAVIGATION

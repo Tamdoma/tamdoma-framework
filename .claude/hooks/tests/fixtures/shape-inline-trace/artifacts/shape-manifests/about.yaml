@@ -1,11 +1,10 @@
-page_slug: /about/
+page_slug: about
 page_type: CUSTOM
+stem_source: frontmatter_pageType
 sections:
   - id: story
-    block_count: 1
-    blocks:
-      - type: story
-        heading: null
-        word_count: 0
-        position: first
-        sample: ""
+    block_count: 0
+    word_count: 0
+    section_shape: story
+    blocks: []
+    note: "Page body holds only the section marker. No content units to classify; section-level shape taken from the marker id."

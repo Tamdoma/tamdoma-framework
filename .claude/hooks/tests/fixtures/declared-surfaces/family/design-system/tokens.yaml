@@ -1,0 +1,172 @@
+# =============================================================================
+# DESIGN TOKENS (SLIM — Brand Identity Only)
+# =============================================================================
+# Project: "Northlight Painting Co Website"
+# System: "Harbor Light"
+# Generated: "2026-10-08"
+# Skill: design-create-design-system v3.0.0
+# =============================================================================
+# NOTE: This token file contains brand identity only.
+# Spacing, shadows, border radius, z-index, blur, animations, font size scale,
+# and component specs are intentionally omitted — those are creative decisions
+# made per-variant by the mockup skill using the Design DNA library.
+# =============================================================================
+
+meta:
+  name: "Harbor Light"
+  project: "Northlight Painting Co Website"
+  business_type: "painting contractor"
+  version: "1.0.0"
+  scale: "single"
+  theme_mode: "light"
+
+# =============================================================================
+# PRIMITIVE TOKENS - Raw values, no semantic meaning
+# =============================================================================
+primitive:
+
+  # ---------------------------------------------------------------------------
+  # Colors
+  # ---------------------------------------------------------------------------
+  colors:
+    brand:
+      primary:
+        50: "#F4F7F9"
+        100: "#E4EBF1"
+        200: "#C7D6E3"
+        300: "#A1BAD0"
+        400: "#668FB2"
+        500: "#1E5B8E"  # Client primary
+        600: "#1A4D79"
+        700: "#154063"
+        800: "#11324E"
+        900: "#0C2439"
+        950: "#081724"
+
+      secondary:
+        50: "#F5F8F7"
+        100: "#E8EFEC"
+        200: "#CFDED7"
+        300: "#AEC7BC"
+        400: "#7BA592"
+        500: "#3D7A5F"  # Client secondary
+        600: "#346851"
+        700: "#2B5543"
+        800: "#224334"
+        900: "#183126"
+        950: "#0F1F18"
+
+      accent:
+        50: "#FDF8F3"
+        100: "#FAEFE1"
+        200: "#F6DDC1"
+        300: "#EFC696"
+        400: "#E5A356"
+        500: "#D97706"  # Client accent
+        600: "#B86505"
+        700: "#985304"
+        800: "#774103"
+        900: "#573002"
+        950: "#361E02"
+
+    neutral:  # Tailwind slate
+      50: "#F8FAFC"
+      100: "#F1F5F9"
+      200: "#E2E8F0"
+      300: "#CBD5E1"
+      400: "#94A3B8"
+      500: "#64748B"
+      600: "#475569"
+      700: "#334155"
+      800: "#1E293B"
+      900: "#0F172A"
+      950: "#020617"
+
+    semantic:
+      success:
+        light: "#DCFCE7"
+        DEFAULT: "#15803D"
+        dark: "#166534"
+      warning:
+        light: "#FEF3C7"
+        DEFAULT: "#B45309"
+        dark: "#92400E"
+      error:
+        light: "#FEE2E2"
+        DEFAULT: "#DC2626"
+        dark: "#991B1B"
+      info:
+        light: "#DBEAFE"
+        DEFAULT: "#2563EB"
+        dark: "#1E40AF"
+
+  # ---------------------------------------------------------------------------
+  # Typography
+  # ---------------------------------------------------------------------------
+  typography:
+    font_family:
+      heading: ""  # Client supplied no heading font
+      body: ""  # Client supplied no body font
+      mono: ""
+    client_fonts:
+      assets_root: ""
+      fonts: []
+
+# =============================================================================
+# SEMANTIC TOKENS - Contextual meaning, references primitives
+# =============================================================================
+semantic:
+  colors:
+    # -------------------------------------------------------------------------
+    # Light Mode (theme_mode: light — the only emitted scheme)
+    # -------------------------------------------------------------------------
+    light:
+      surface:
+        # Declared backgrounds, emitted as bg-surface-<name>
+        canvas: "#F8FAFC"  # neutral.50 — default page surface
+        paper: "#FAEFE1"   # brand.accent.100 — warm tinted card surface
+        ink: "#0F172A"     # neutral.900 — deep dark contrast sections
+        hero: "#1E5B8E"    # brand.primary.500 — saturated banner sections
+      text:
+        # Foreground sources for light backgrounds (canvas, paper)
+        primary: "#0F172A"    # neutral.900
+        secondary: "#334155"  # neutral.700
+        muted: "#475569"      # neutral.600
+        inverse: "#020617"    # neutral.950 — max-emphasis role on light backgrounds
+      text_on_dark:
+        # Foreground sources for dark backgrounds (ink, hero)
+        primary: "#F8FAFC"    # neutral.50
+        secondary: "#E2E8F0"  # neutral.200
+        muted: "#CBD5E1"      # neutral.300
+        inverse: "#FFFFFF"    # max-emphasis role on dark backgrounds
+      border:
+        default: "#CBD5E1"  # neutral.300
+        subtle: "#E2E8F0"   # neutral.200
+      brand:
+        accent: "#985304"       # brand.accent.700 — link role on light backgrounds
+        accentHover: "#774103"  # brand.accent.800
+        onAccent: "#FFFFFF"     # text on filled accent (5.88:1)
+        accentOnDark: "#F6DDC1" # brand.accent.200 — link role on dark backgrounds
+      surface_foreground:
+        canvas: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        paper: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        ink: { body: "text_on_dark.primary", heading: "text_on_dark.primary", muted: "text_on_dark.muted", link: "brand.accentOnDark", inverse: "text_on_dark.inverse" }
+        hero: { body: "text_on_dark.primary", heading: "text_on_dark.primary", muted: "text_on_dark.muted", link: "brand.accentOnDark", inverse: "text_on_dark.inverse" }
+
+# =============================================================================
+# ACCESSIBILITY
+# =============================================================================
+accessibility:
+  contrast_verified: "sha256:4f9b94646d47da1280b6ac5fd75fd1360eeaa9af2f7c42f24fc5e1c7844db5ee"
+  contrast:
+    body_text: "4.5:1"
+    large_text: "3:1"
+    ui_components: "3:1"
+  focus:
+    ring_width: "2px"
+    ring_offset: "2px"
+  touch_target:
+    min_size: "44px"
+  reduced_motion:
+    duration: "0.01ms"
+    transform: "none"

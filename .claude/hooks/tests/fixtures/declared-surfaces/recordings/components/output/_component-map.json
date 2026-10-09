@@ -1,0 +1,99 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-block-stat": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "content-blocks",
+      "consumes_shape": ["stats"],
+      "notes": "One stat callout (value + label) from the variant's <dl> rows. Rendered once per stats item by comp-section-stats. Inherits the owning section's foreground; inside the banded stats section that is text-white on the component-owned gradient."
+    },
+    "comp-section-content": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "content-blocks",
+      "consumes_shape": ["body-prose"],
+      "markdownFields": ["body"],
+      "notes": "Variant data-section=\"body\" (How We Work). Single narrative paragraph, so it takes the prose path. Carries no surface class; background comes from composition (inherit or a declared name). Not image-eligible: process summary where a photo would not change the layout.",
+      "contentArea": {
+        "proseClasses": "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link"
+      }
+    },
+    "comp-section-cta": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "content-blocks",
+      "consumes_shape": ["cta"],
+      "markdownFields": ["body"],
+      "notes": "Variant data-section=\"cta\". Writer content adds the H3 subheading and the /contact/ link, both rendered. The link uses text-role-link with border-current so it stays within the closed role vocabulary on any declared surface. Not image-eligible: action block, a photo would not change the layout."
+    },
+    "comp-hero-home": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "heroes-banners",
+      "consumes_shape": ["hero"],
+      "markdownFields": ["body"],
+      "imageVariant": "comp-hero-home-image",
+      "notes": "Variant data-section=\"hero\". Base variant: enlarged headline typography plus an accent rule, no image well. Inherits the page surface."
+    },
+    "comp-hero-home-image": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "heroes-banners",
+      "consumes_shape": ["hero"],
+      "markdownFields": ["body"],
+      "imageVariantOf": "comp-hero-home",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "4/3",
+        "cropGravity": "center"
+      },
+      "notes": "Two-column split: text cell plus photo cell. Removing the photo leaves an empty grid column. Library uses a placeholder photo because no media_path was supplied."
+    },
+    "comp-header": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "navigation",
+      "notes": "Flat nav (Services, About, Contact). IA declares no dropdown or mega-menu, so no standalone dropdown or mobile-nav components are required."
+    },
+    "comp-footer": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "navigation",
+      "notes": "Single-line business identity footer."
+    },
+    "comp-section-stats": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant",
+      "category": "data-display",
+      "consumes_shape": ["stats"],
+      "variants": ["banded"],
+      "notes": "Component paints its own surface. The banded variant carries the variant's inline linear-gradient(135deg, #16324f 0%, #1e5b8e 100%) and text-white verbatim and has no bg-surface-* class. Compositions must record its background as {\"component_owned\": {\"component\": \"comp-section-stats\", \"variant\": \"banded\"}} and the build adds no surface class. Contrast: white on the lightest gradient stop #1E5B8E is 7.14:1. Renders comp-block-stat per item."
+    }
+  },
+  "pageComposition": {
+    "custom": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [],
+      "globalDecorations": [],
+      "pages": ["home"],
+      "sections": [
+        { "component": "comp-hero-home", "background": "", "decorations": [], "wrapper": null },
+        { "component": "comp-section-stats", "background": { "component_owned": { "component": "comp-section-stats", "variant": "banded" } }, "decorations": [], "wrapper": "grid-3col" },
+        { "component": "comp-section-content", "background": "", "decorations": [], "wrapper": null },
+        { "component": "comp-section-cta", "background": "", "decorations": [], "wrapper": null }
+      ]
+    }
+  }
+}

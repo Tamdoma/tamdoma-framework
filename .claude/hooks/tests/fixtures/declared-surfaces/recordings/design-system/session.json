@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"design-create-design-system\" and args \".temp/proof-34b/declared-surfaces/handoffs/design-system.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-declared-surfaces",
+  "session_id": "bf1cbe20-ecde-49ed-9275-07abdab1bb39",
+  "dispatches": [
+    {
+      "session_id": "bf1cbe20-ecde-49ed-9275-07abdab1bb39",
+      "skill": "design-create-design-system",
+      "handoff_path": ".temp/proof-34b/declared-surfaces/handoffs/design-system.json",
+      "tool_use_id": "toolu_01U7ybwCiFG1iV9rTxLrNVir",
+      "agent_id": "a1b2b1b3c51b886d5",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/bf1cbe20-ecde-49ed-9275-07abdab1bb39/subagents/agent-a1b2b1b3c51b886d5.jsonl",
+      "dispatched_at": "2026-10-07T22:48:56.053Z",
+      "stopped_at": "2026-10-07T22:50:54.251Z"
+    }
+  ]
+}

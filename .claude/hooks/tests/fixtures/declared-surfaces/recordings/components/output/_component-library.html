@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Northlight Painting Co -- Component Library</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17?plugins=typography"></script>
+    <script>
+      const surfaces = {
+        canvas: { bg: "#F8FAFC", body: "#0F172A", heading: "#0F172A", muted: "#475569", link: "#985304", inverse: "#020617" },
+        paper: { bg: "#FAEFE1", body: "#0F172A", heading: "#0F172A", muted: "#475569", link: "#985304", inverse: "#020617" },
+        ink: { bg: "#0F172A", body: "#F8FAFC", heading: "#F8FAFC", muted: "#CBD5E1", link: "#F6DDC1", inverse: "#FFFFFF" },
+        hero: { bg: "#1E5B8E", body: "#F8FAFC", heading: "#F8FAFC", muted: "#CBD5E1", link: "#F6DDC1", inverse: "#FFFFFF" }
+      };
+      const roles = ["body", "heading", "muted", "link", "inverse"];
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                primary: { 50: "#F4F7F9", 100: "#E4EBF1", 200: "#C7D6E3", 300: "#A1BAD0", 400: "#668FB2", 500: "#1E5B8E", 600: "#1A4D79", 700: "#154063", 800: "#11324E", 900: "#0C2439", 950: "#081724" },
+                secondary: { 50: "#F5F8F7", 100: "#E8EFEC", 200: "#CFDED7", 300: "#AEC7BC", 400: "#7BA592", 500: "#3D7A5F", 600: "#346851", 700: "#2B5543", 800: "#224334", 900: "#183126", 950: "#0F1F18" },
+                accent: { 50: "#FDF8F3", 100: "#FAEFE1", 200: "#F6DDC1", 300: "#EFC696", 400: "#E5A356", 500: "#D97706", 600: "#B86505", 700: "#985304", 800: "#774103", 900: "#573002", 950: "#361E02" }
+              },
+              success: { light: "#DCFCE7", DEFAULT: "#15803D", dark: "#166534" },
+              warning: { light: "#FEF3C7", DEFAULT: "#B45309", dark: "#92400E" },
+              error: { light: "#FEE2E2", DEFAULT: "#DC2626", dark: "#991B1B" },
+              info: { light: "#DBEAFE", DEFAULT: "#2563EB", dark: "#1E40AF" },
+              border: { DEFAULT: "#CBD5E1", subtle: "#E2E8F0" }
+            }
+          }
+        },
+        plugins: [
+          function ({ addUtilities }) {
+            const surfaceUtilities = Object.fromEntries(
+              Object.entries(surfaces).map(([name, s]) => [
+                `.bg-surface-${name}`,
+                Object.assign({ backgroundColor: s.bg }, ...roles.map((role) => ({ [`--role-${role}`]: s[role] })))
+              ])
+            );
+            const roleUtilities = Object.fromEntries(roles.map((role) => [`.text-role-${role}`, { color: `var(--role-${role})` }]));
+            addUtilities({ ...surfaceUtilities, ...roleUtilities });
+          }
+        ]
+      };
+    </script>
+  </head>
+  <body class="bg-surface-canvas text-role-body antialiased">
+
+    <!-- 2. Content Blocks -->
+    <div id="comp-block-stat" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Stat -- content-blocks</div>
+      <dl class="px-6 py-10 text-white" style="background: linear-gradient(135deg, #16324f 0%, #1e5b8e 100%)">
+        <div data-section="stat" class="flex flex-col gap-2 border-t-2 border-white pt-6"><dt class="text-5xl font-bold tracking-tight md:text-6xl">14</dt><dd class="text-lg">years serving Duluth</dd></div>
+      </dl>
+    </div>
+
+    <div id="comp-section-content" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Content (How We Work) -- content-blocks</div>
+      <section data-section="content" class="px-6 py-20 md:py-24">
+        <div class="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_2fr] md:gap-16">
+          <h2 class="text-3xl font-bold tracking-tight text-role-heading md:text-4xl">How We Work</h2>
+          <div class="prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link">
+            <p>Color consult, written quote, protected surfaces, and a walkthrough before we call it done.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="comp-section-cta" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">CTA (Book Your Estimate) -- content-blocks</div>
+      <section data-section="cta" class="px-6 py-20 md:py-28">
+        <div class="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div class="flex max-w-2xl flex-col gap-4">
+            <h2 class="text-4xl font-bold tracking-tight text-role-heading md:text-5xl">Book Your Estimate</h2>
+            <h3 class="text-xl font-semibold text-role-heading">Get a Written Quote This Week</h3>
+            <p class="text-lg text-role-body">Call or send photos for a same-week estimate in Duluth.</p>
+          </div>
+          <a href="/contact/" class="inline-flex min-h-[44px] items-center justify-center self-start border-2 border-current px-8 py-3 text-lg font-semibold text-role-link underline-offset-4 transition duration-200 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current md:self-auto">Get a quote</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- 5. Heroes & Banners -->
+    <div id="comp-hero-home" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Hero Home (base) -- heroes-banners</div>
+      <section data-section="hero-home" class="px-6 py-24 md:py-36">
+        <div class="mx-auto flex max-w-6xl flex-col gap-8">
+          <span class="block h-1.5 w-24 bg-brand-accent-500" aria-hidden="true"></span>
+          <h1 class="max-w-5xl text-5xl font-extrabold leading-[1.05] tracking-tight text-role-heading md:text-7xl">Interior and Exterior Painting Done Right</h1>
+          <p class="max-w-2xl text-xl leading-relaxed text-role-body md:text-2xl">Northlight Painting Co serves Duluth homes and storefronts with careful prep and clean finishes.</p>
+        </div>
+      </section>
+    </div>
+
+    <div id="comp-hero-home-image" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Hero Home (image) -- heroes-banners</div>
+      <section data-section="hero-home-image" class="px-6 py-16 md:py-20">
+        <div class="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2 md:gap-16">
+          <div class="flex flex-col gap-6">
+            <h1 class="text-4xl font-extrabold leading-tight tracking-tight text-role-heading md:text-5xl">Interior and Exterior Painting Done Right</h1>
+            <p class="text-lg leading-relaxed text-role-body md:text-xl">Northlight Painting Co serves Duluth homes and storefronts with careful prep and clean finishes.</p>
+          </div>
+          <figure class="overflow-hidden rounded-sm">
+            <img src="https://picsum.photos/seed/northlight-hero/1200/900" alt="Placeholder photo for the hero image slot" class="aspect-[4/3] h-full w-full object-cover object-center" width="1200" height="900" loading="eager">
+          </figure>
+        </div>
+      </section>
+    </div>
+
+    <!-- 6. Navigation -->
+    <div id="comp-header" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Header -- navigation</div>
+      <header data-section="header" class="flex flex-col gap-4 border-b border-border-subtle px-6 py-5 md:flex-row md:items-center md:justify-between">
+        <a href="/" class="inline-flex min-h-[44px] items-center text-xl font-bold tracking-tight text-role-heading focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">Northlight Painting Co</a>
+        <nav class="flex flex-wrap gap-2 md:gap-6">
+          <a href="/services/" class="inline-flex min-h-[44px] items-center px-2 font-medium text-role-heading underline-offset-4 transition duration-200 hover:text-role-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">Services</a>
+          <a href="/about/" class="inline-flex min-h-[44px] items-center px-2 font-medium text-role-heading underline-offset-4 transition duration-200 hover:text-role-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">About</a>
+          <a href="/contact/" class="inline-flex min-h-[44px] items-center px-2 font-medium text-role-heading underline-offset-4 transition duration-200 hover:text-role-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">Contact</a>
+        </nav>
+      </header>
+    </div>
+
+    <div id="comp-footer" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Footer -- navigation</div>
+      <footer data-section="footer" class="border-t border-border-subtle px-6 py-10">
+        <p class="mx-auto max-w-6xl text-sm text-role-muted">Northlight Painting Co, Duluth MN</p>
+      </footer>
+    </div>
+
+    <!-- 8. Data Display -->
+    <div id="comp-section-stats" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Stats (banded, component-owned surface) -- data-display</div>
+      <section data-section="stats" data-variant="banded" class="text-white px-6 py-20 md:py-24" style="background: linear-gradient(135deg, #16324f 0%, #1e5b8e 100%)">
+        <div class="mx-auto flex max-w-6xl flex-col gap-12">
+          <h2 class="text-3xl font-bold tracking-tight md:text-4xl">Numbers That Matter</h2>
+          <dl class="grid gap-10 md:grid-cols-3 md:gap-12">
+            <div class="flex flex-col gap-2 border-t-2 border-white pt-6"><dt class="text-5xl font-bold tracking-tight md:text-6xl">14</dt><dd class="text-lg">years serving Duluth</dd></div>
+            <div class="flex flex-col gap-2 border-t-2 border-white pt-6"><dt class="text-5xl font-bold tracking-tight md:text-6xl">620</dt><dd class="text-lg">projects completed</dd></div>
+            <div class="flex flex-col gap-2 border-t-2 border-white pt-6"><dt class="text-5xl font-bold tracking-tight md:text-6xl">98%</dt><dd class="text-lg">referral rate</dd></div>
+          </dl>
+        </div>
+      </section>
+    </div>
+
+    <!-- 11. Content Specimen (md() element reference) -->
+    <div id="content-specimen" class="py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold uppercase tracking-wider text-role-muted">Content Specimen -- md() element reference</div>
+      <section class="px-6 py-16">
+        <div class="prose prose-lg mx-auto max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link">
+          <h3>How We Work</h3>
+          <p>Color consult, <strong>written quote</strong>, protected surfaces, and a walkthrough before we call it done.</p>
+          <p>Call or send photos for a same-week estimate in Duluth. <a href="/contact/">Get a quote</a>.</p>
+          <details class="not-prose mt-8 border border-border px-6 py-4">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-semibold text-role-heading">Full element reference</summary>
+            <div class="prose prose-lg mt-4 max-w-none text-role-body prose-headings:text-role-heading prose-a:text-role-link">
+              <h4>Numbers That Matter</h4>
+              <ul>
+                <li>14 years serving Duluth</li>
+                <li>620 projects completed</li>
+                <li>98% referral rate</li>
+              </ul>
+              <ol>
+                <li>Color consult</li>
+                <li>Written quote</li>
+                <li>Protected surfaces</li>
+                <li>Walkthrough before we call it done</li>
+              </ol>
+              <blockquote><p>Interior and Exterior Painting Done Right</p></blockquote>
+              <table>
+                <thead><tr><th>Stat</th><th>Value</th></tr></thead>
+                <tbody>
+                  <tr><td>Years serving Duluth</td><td>14</td></tr>
+                  <tr><td>Projects completed</td><td>620</td></tr>
+                  <tr><td>Referral rate</td><td>98%</td></tr>
+                </tbody>
+              </table>
+              <hr>
+              <p><strong>Northlight Painting Co</strong>, Duluth MN. <a href="/contact/">Book your estimate</a>.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+
+  </body>
+</html>

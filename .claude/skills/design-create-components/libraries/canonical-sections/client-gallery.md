@@ -60,7 +60,7 @@ Hover and focus treatments may reveal captions, tags, or a view affordance. The 
     "kind": "manifest",
     "manifest_path": "/.spec/shared/business/media/client-gallery/manifest.json"
   },
-  "background": "bg-surface-base",
+  "background": "linen",
   "decorations": []
 }
 ```

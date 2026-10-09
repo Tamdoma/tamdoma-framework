@@ -21,6 +21,7 @@
     "test:e2e:satellite-live-replay": "playwright test .claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs --trace=on --output=\"${SATELLITE_REPLAY_EVIDENCE_DIR:?SATELLITE_REPLAY_EVIDENCE_DIR is required}/e2e\"",
     "test:e2e:satellite-update-replay": "playwright test .claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs --trace=on --output=\"${SATELLITE_UPDATE_REPLAY_EVIDENCE_DIR:?SATELLITE_UPDATE_REPLAY_EVIDENCE_DIR is required}/e2e\"",
     "test:e2e:emdash-kit": "playwright test .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts --trace=on --output=.claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence",
+    "test:e2e:declared-surfaces": "playwright test .claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts --trace=on --output=.claude/skills/dev-build-astro/test/declared-surfaces/.e2e-evidence",
     "test:e2e:emdash-conversion": "playwright test .claude/skills/dev-build-emdash/test/e2e.spec.ts --trace=on --output=.claude/skills/dev-build-emdash/test/.e2e-evidence",
     "test:audit-design-impeccable": "bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-design-impeccable/test/",
     "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",

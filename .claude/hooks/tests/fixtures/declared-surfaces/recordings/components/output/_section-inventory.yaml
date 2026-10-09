@@ -1,0 +1,47 @@
+version: 1
+total_shapes: 4
+total_unique: 4
+shapes:
+  - type: hero
+    frequency: 1
+    page_types: [CUSTOM]
+    section_ids: [hero]
+    variant_match: comp-hero-home
+    status: matched
+    best_sample:
+      from_page: home
+      heading: "Interior and Exterior Painting Done Right"
+      paragraphs: 1
+  - type: stat-callouts
+    frequency: 1
+    page_types: [CUSTOM]
+    section_ids: [stats]
+    variant_match: comp-section-stats
+    status: matched
+    best_sample:
+      from_page: home
+      heading: "Numbers That Matter"
+      stats: ["14 years serving Duluth", "620 projects completed", "98% referral rate"]
+  - type: heading-plus-prose
+    frequency: 1
+    page_types: [CUSTOM]
+    section_ids: [body]
+    variant_match: comp-section-content
+    status: matched
+    best_sample:
+      from_page: home
+      heading: "How We Work"
+      paragraphs: 1
+  - type: cta-block
+    frequency: 1
+    page_types: [CUSTOM]
+    section_ids: [cta]
+    variant_match: comp-section-cta
+    status: matched
+    best_sample:
+      from_page: home
+      heading: "Book Your Estimate"
+      subheading: "Get a Written Quote This Week"
+      paragraphs: 1
+      link: { text: "Get a quote", href: "/contact/" }
+content_only_sections: []
