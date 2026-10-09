@@ -371,3 +371,69 @@ describe('media intake spine', () => {
     }
   });
 });
+
+test('recorded template repair passes pre-assembly only with its assigned slot and bytes', async () => {
+  const rec = path.join(ISA_DIR, 'recordings', 'repair');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-repair-recheck-'));
+  try {
+    const compositions = path.join(tmp, 'compositions');
+    const project = path.join(tmp, 'project');
+    fs.mkdirSync(path.join(compositions, 'templates'), { recursive: true });
+    fs.copyFileSync(path.join(rec, 'output', 'templates', 'service.json'), path.join(compositions, 'templates', 'service.json'));
+    const repaired = JSON.parse(fs.readFileSync(path.join(compositions, 'templates', 'service.json'), 'utf8')) as {
+      pages: string[];
+      contentArea: { sections: { consumer: string; component: string; images: { slot: string; media_path: string }[] }[] };
+    };
+    const manifest = JSON.parse(fs.readFileSync(path.join(rec, 'inputs', 'assignment-manifest.json'), 'utf8')) as {
+      revision: string;
+      pool_revision: string;
+      slots: { page: string; section: string; slot: string; assigned: { source_identity: string } }[];
+    };
+    fs.writeFileSync(path.join(compositions, 'assignment-manifest.json'), JSON.stringify({
+      ...manifest, slots: manifest.slots.filter((slot) => repaired.pages.includes(slot.page)),
+    }));
+    fs.mkdirSync(project, { recursive: true });
+    fs.copyFileSync(path.join(rec, 'inputs', 'component-map.json'), path.join(project, '_component-map.json'));
+    const page = repaired.pages[0]!;
+    const section = repaired.contentArea.sections[0]!;
+    const assigned = manifest.slots.find((slot) => slot.page === page && slot.section === section.consumer)!;
+    expect(section.images[0]!.media_path).toBe(assigned.assigned.source_identity);
+    const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#112233' } }).jpeg().toBuffer();
+    const source = path.join(tmp, assigned.assigned.source_identity);
+    const asset = path.join(project, 'public', 'images', page + '.jpg');
+    fs.mkdirSync(path.dirname(source), { recursive: true });
+    fs.mkdirSync(path.dirname(asset), { recursive: true });
+    fs.writeFileSync(source, bytes);
+    fs.copyFileSync(source, asset);
+    const image = { slot: assigned.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition' };
+    const dataPath = path.join(project, 'src', 'data', 'services', page + '.json');
+    fs.mkdirSync(path.dirname(dataPath), { recursive: true });
+    const writeData = (images: typeof image[]): void => {
+      fs.writeFileSync(dataPath, JSON.stringify({
+        [section.consumer]: {
+          sectionId: section.consumer, parseStatus: 'structured', component: section.component, heading: 'Plumbing',
+          blocks: [], images, ...(images.length === 1 ? { image: images[0] } : {}),
+        },
+      }));
+    };
+    const verify = (): { exitCode: number; output: string } => {
+      const proc = Bun.spawnSync(['node', path.join(REPO_ROOT, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'),
+        '--project-path', project, '--composition-maps-path', compositions], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+      return { exitCode: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
+    };
+    writeData([image]);
+    const complete = verify();
+    expect(complete.exitCode, complete.output).toBe(0);
+    writeData([]);
+    const missingSlot = verify();
+    expect(missingSlot.exitCode).toBe(1);
+    expect(missingSlot.output).toContain('IMAGE_SLOT_UNASSIGNED');
+    writeData([image]);
+    fs.unlinkSync(asset);
+    const missingBytes = verify();
+    expect(missingBytes.exitCode).toBe(1);
+    expect(missingBytes.output).toContain('IMAGE_PROP_ASSET_MISSING');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
