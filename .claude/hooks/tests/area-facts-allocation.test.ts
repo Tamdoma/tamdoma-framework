@@ -177,6 +177,20 @@ describe('allocate-area-facts exhaustion', () => {
   });
 });
 
+describe('allocate-area-facts location page with an entry-less place', () => {
+  const { facts, specDir } = setup('entry-less', ENTRIES.filter((row) => (row as { place: string }).place !== 'Chatham'));
+  const run = allocate(facts, specDir, [{ unit_id: 'summit', places: ['Summit', 'Chatham'] }]);
+
+  test('takes no second entry from another place and gives the empty place a folder row', () => {
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout).toEqual(['ALLOCATED summit 1', 'EXHAUSTED summit Chatham']);
+    expect(rows(specDir, 'summit')).toEqual([
+      expect.objectContaining({ origin: 'research', place: 'Summit' }),
+      { origin: 'folder', place: 'Chatham', text: 'runners and youth athletes', source_path: 'locations/summit/geo-areas.md' }
+    ]);
+  });
+});
+
 describe('allocate-area-facts rewrite run', () => {
   const { facts, specDir } = setup('rewrite', ENTRIES);
   const first = allocate(facts, specDir, REQUEST);

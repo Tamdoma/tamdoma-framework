@@ -39,7 +39,8 @@ export function allocateAreaFacts(facts: LocalFacts, units: AreaRequest[], held:
   const known: ReadonlySet<string> = new Set(facts.scope.places.map((row) => row.place));
   const unresearched: string[] = [...new Set(units.flatMap((unit) => unit.places.filter((place) => !known.has(place))))];
   const covered: string[][] = units.map((unit) => [...new Set(unit.places.filter((place) => known.has(place)))]);
-  const wanted: number[] = units.map((unit, i) => (unitTypes.get(unit.unit_id) === 'location-page' ? covered[i].length : 2));
+  const perPlace: boolean[] = units.map((unit) => unitTypes.get(unit.unit_id) === 'location-page');
+  const wanted: number[] = units.map((unit, i) => (perPlace[i] ? covered[i].length : 2));
   const picked: AreaEntry[][] = units.map(() => []);
   const taken = new Set<string>(held);
   const score = (entry: AreaEntry, index: number, mine: AreaEntry[]): number[] => [
@@ -55,7 +56,8 @@ export function allocateAreaFacts(facts: LocalFacts, units: AreaRequest[], held:
       if (mine.length >= wanted[i]) continue;
       const best = facts.entries
         .map((entry, index) => ({ entry, score: score(entry, index, mine) }))
-        .filter(({ entry }) => !taken.has(entry.id) && covered[i].includes(entry.place))
+        .filter(({ entry }) => !taken.has(entry.id) && covered[i].includes(entry.place)
+          && !(perPlace[i] && mine.some((row) => row.place === entry.place)))
         .sort((a, b) => compareScores(a.score, b.score))[0];
       if (best === undefined) continue;
       mine.push(best.entry);
