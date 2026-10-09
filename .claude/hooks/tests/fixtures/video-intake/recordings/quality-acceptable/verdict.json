@@ -1,0 +1,1 @@
+{"verdict": "acceptable", "reasons": ["At timestamps 0, 1, 2s the output frames match the source: flat color bars are clean with no banding, the noisy checkerboard detail and small moving markers are preserved, the gradient stripe is smooth, and the timecode overlay is sharp. No visible blockiness, smearing, or color shift."]}

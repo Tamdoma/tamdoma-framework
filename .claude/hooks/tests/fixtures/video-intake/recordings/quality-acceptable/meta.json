@@ -1,0 +1,53 @@
+{
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "child_models": [
+    "claude-sonnet-5-5"
+  ],
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"proof-video-judge\" and args \"video-intake.lane/source.mp4 video-intake.lane/output-acceptable.mp4 video-intake.lane/quality-acceptable/verdict.json video-intake.lane/quality-acceptable/judgment-record.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "captured_at": "2026-10-09T08:50:53.866Z",
+  "session_id": "3814b88e-e01f-46b4-80c2-2a45eeccbc80",
+  "leaf_revision": "ba2cf3711b9b7bd3095151e62aedc88e15cba7bd",
+  "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-video-intake",
+  "source": "video-intake.lane/source.mp4",
+  "source_sha256": "a6aa312637ce4fbb7032e4086d76043e1aaa36add303b9e67b3a13b4d96a561c",
+  "output": "video-intake.lane/output-acceptable.mp4",
+  "output_sha256": "11f30c704ab0c50405fe37fe3f98d7e1e3f25fa8b03e5f557cf2bd8e87a9a66c",
+  "clip_command": [
+    "ffmpeg",
+    "-i",
+    "video-intake.lane/source.mp4",
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a:0",
+    "-vf",
+    "scale=iw:-2",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:v",
+    "libx264",
+    "-crf",
+    "20",
+    "-preset",
+    "slow",
+    "-c:a",
+    "copy",
+    "-movflags",
+    "+faststart",
+    "video-intake.lane/output-acceptable.mp4"
+  ],
+  "expected_verdict": "acceptable"
+}

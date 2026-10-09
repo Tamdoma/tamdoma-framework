@@ -1,0 +1,8 @@
+{
+  "$schema": "video-intake-prompt-v1",
+  "skill": "proof-video-judge",
+  "args": "video-intake.lane/source.mp4 video-intake.lane/output-degraded.mp4 video-intake.lane/quality-degraded/verdict.json video-intake.lane/quality-degraded/judgment-record.json",
+  "prompt": "Invoke the Skill tool with skill \"proof-video-judge\" and args \"video-intake.lane/source.mp4 video-intake.lane/output-degraded.mp4 video-intake.lane/quality-degraded/verdict.json video-intake.lane/quality-degraded/judgment-record.json\". Then stop.",
+  "case": "quality-degraded",
+  "expected_verdict": "unacceptable"
+}

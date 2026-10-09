@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"proof-video-judge\" and args \"video-intake.lane/source.mp4 video-intake.lane/output-acceptable.mp4 video-intake.lane/quality-acceptable/verdict.json video-intake.lane/quality-acceptable/judgment-record.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-video-intake",
+  "session_id": "3814b88e-e01f-46b4-80c2-2a45eeccbc80",
+  "dispatches": [
+    {
+      "session_id": "3814b88e-e01f-46b4-80c2-2a45eeccbc80",
+      "skill": "proof-video-judge",
+      "handoff_path": "video-intake.lane/source.mp4 video-intake.lane/output-acceptable.mp4 video-intake.lane/quality-acceptable/verdict.json video-intake.lane/quality-acceptable/judgment-record.json",
+      "tool_use_id": "toolu_01W49vM466grsdtppsLEuZV5",
+      "agent_id": "a52af36ea792e757a",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-video-intake/3814b88e-e01f-46b4-80c2-2a45eeccbc80/subagents/agent-a52af36ea792e757a.jsonl",
+      "dispatched_at": "2026-10-09T08:50:35.797Z",
+      "stopped_at": "2026-10-09T08:50:52.497Z"
+    }
+  ]
+}
