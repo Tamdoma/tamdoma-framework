@@ -33,7 +33,7 @@ inputs:
     description: 'Per-section asset metadata: dimensions, aspect ratios, prominence, design notes. When present, enforces content-first layout decisions.'
   - key: media_path
     type: path
-    description: Path to user-provided photos directory. When present, variants use real photos and photo treatment decisions are documented in _photo-treatments.yaml.
+    description: Declared photo pool root for prep staging (managed tree `/.spec/shared/business/media/web/photos/`). Prep stages the pool into the delivery folder; when present, variants use real photos and photo treatment decisions are documented in _photo-treatments.yaml.
   - key: variant_styles
     type: array
     items_type: string
@@ -149,7 +149,7 @@ This check uses the deterministic mapping produced by page-planner — no fuzzy 
 
 ### Step 4.5: Select Image or Base Variant Per Section
 
-When `media_context` is present in assignments (indicating client photography is available):
+When `media_context` is present in assignments (indicating client photography was staged into the delivery folder):
 1. For each section that has an image-eligible component, decide whether to use the base or image variant:
    - Use image variant (e.g., `comp-section-{root}-image`) when an available photo genuinely fits the section's content and purpose
    - Use base variant (e.g., `comp-section-{root}`) when no suitable photo exists, or the section works better without imagery
@@ -157,13 +157,7 @@ When `media_context` is present in assignments (indicating client photography is
 3. When no suitable client photo exists for a section, fall back to the base variant (e.g., `comp-section-{root}`) which uses CSS gradient backgrounds. Do NOT use external stock photo URLs (unsplash.com, pexels.com, placeholder.com, etc.) — the same no-external-images policy applies in both variant and page flows
 4. Document which variant was chosen and why for each section (used by page-assembler notes)
 
-**Photo Path Resolution:** When inserting `<img src>` for media files, compute the correct relative path from the HTML file's directory to the photo file:
-1. Both `output_path` and `media_context.media_path` are relative to the project root.
-2. Find the longest common directory prefix shared by both paths.
-3. Count the remaining directory segments in `output_path` after the common prefix — each becomes one `../`.
-4. Append the remaining segments of the media file's path after the common prefix.
-- Example: `output_path` = `.spec/workspaces/[workspace]/deliverables/design/page-mockups/acme/`, `media_path` = `.spec/shared/business/media/photos/` -> common prefix `.spec/`, 4 remaining output segments -> `<img src="../../../../shared/business/media/photos/[file]">`
-- Do not traverse past the output depth and then re-enter `.spec/shared/business/` after leaving `.spec/`.
+**Photo Path Resolution:** Photos come only from the staged `asset_paths`/`media_context` entries in the assignments — `media_context.media_path` names the staged bundle root (`assets/`) and `media_context.provenance_path` its `assets/provenance.json`. Reference a photo by its staged `assets/photos/…` path relative to the HTML file (for example `<img src="assets/photos/hero.jpg">`). Every `<img src>` resolves inside the delivery folder. The worker never writes a binary file.
 
 When `media_context` is absent, use base variants for all sections.
 

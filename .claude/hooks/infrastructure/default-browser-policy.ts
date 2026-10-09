@@ -44,9 +44,11 @@ const ALLOWLIST_PATHS = [
   '.claude/skills/dev-build-astro/libraries/testing-setup.md',
   '.claude/hooks/infrastructure/pack-registry.ts',
   // Sanctioned Playwright entrypoints: the package.json test:e2e:satellite-*
-  // allowance covers these specs at runtime.
+  // allowance covers the satellite specs at runtime; mockup-bundle.spec.mjs is
+  // the mockup-asset-bundle criterion-1 proof driven by record-mockup-bundle.ts.
   '.claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs',
   '.claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs',
+  '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs',
 ];
 const ALLOWLIST_PREFIXES = [
   '.claude/hooks/tests/fixtures/',

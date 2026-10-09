@@ -16,8 +16,9 @@
  *   | 6. Site publisher: assignment manifest and pool to `public/`, then a fixture Astro build that consumes the URLs | site-media-publisher | real |
  *
  * Stages 1-2 run real here (photo-intake-optimizer, video-intake-optimizer);
- * stage 3 replays the assignment recordings and runs assign/check real.
- * Stages 4-6 remain labelled hand-written stand-ins.
+ * stage 3 replays assignment recordings and runs assign/check real, and
+ * stage 4 replays mockup recordings with real staging and the adapter.
+ * Stages 5-6 remain labelled hand-written stand-ins.
  */
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -27,8 +28,6 @@ import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import sharp from 'sharp';
-import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
-import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import {
   MANAGED_PHOTOS_REL,
   PHOTO_MAP_REL,
@@ -47,6 +46,10 @@ import {
   type QualityJudgment,
   type VideoMap
 } from '../../skills/_shared/scripts/video-intake-optimizer';
+import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry } from '../../skills/_shared/scripts/mockup-bundle';
+import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
 
 const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
@@ -62,8 +65,21 @@ const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
  * written against them for pass two, mirroring the real review cycle. */
 const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
 
+
+const MOCKUP_FIXTURE = path.resolve(import.meta.dir, 'fixtures', 'mockup-bundle');
+const MOCKUP_RECORDINGS = path.join(MOCKUP_FIXTURE, 'recordings');
+const MOCKUP_EVIDENCE = path.join(MOCKUP_FIXTURE, 'evidence', 'mockup-bundle');
+const MOCKUP_DELIVERY = path.join(MOCKUP_FIXTURE, 'delivery');
+const RECORDED_PROVENANCE = 'provenance.recorded.json';
+const CLAUDE_DIR = path.resolve(import.meta.dir, '..', '..');
+
+const writeSourceFile = (specRoot: string, rel: string, bytes: Buffer): void => {
+  const abs = path.join(specRoot, SOURCE_PHOTOS_REL, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, bytes);
+};
+
 const STANDINS: { file: string; owner: string }[] = [
-  { file: 'stage-4-mockup-bundle.standin.json', owner: 'mockup-asset-bundle' },
   { file: 'stage-5-video-group.standin.json', owner: 'mockup-video-delivery' },
   { file: 'stage-6-site-publisher.standin.json', owner: 'site-media-publisher' }
 ];
@@ -176,7 +192,7 @@ describe('media intake spine', () => {
     expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
   }, { timeout: 120000 });
 
-  test('C9 stages 4-6: labelled hand-written stand-ins await their owners', () => {
+  test('C9 unowned stages: labelled hand-written stand-ins await their owners', () => {
     for (const { file, owner } of STANDINS) {
       const abs = path.join(FIXTURE_DIR, file);
       expect(fs.existsSync(abs), `${file} committed`).toBe(true);
@@ -609,4 +625,319 @@ test('two-member template family binds distinct picks through assignment, repair
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+
+});
+
+describe('media intake spine', () => {
+  // Stage 4 (mockup bundle): the four recorded sessions replay as evidence —
+  // dispatch skill, declared-skill tier pin, no binary Write/Edit in a
+  // design-variant-batch lane — and the recorded delivery replays through the
+  // real chain: recorded sources feed runPhotoIntake, the recorded assets
+  // tree feeds stageMockupBundle, the adapter verifies staged bytes, and the
+  // recorded pages' asset references are validated against the bundle.
+  interface MockupSession {
+    session_id: string;
+    dispatch: {
+      session_id: string;
+      skill: string;
+      handoff_path: string;
+      tool_use_id: string;
+      agent_id: string;
+      child_transcript_path: string;
+      dispatched_at: string;
+      stopped_at: string;
+    };
+    tier_check: { pass: boolean; failure: string | null; model: string | null; effort: string | null };
+  }
+
+  interface WalkJson {
+    stages: { name: string; session_id: string; skill: string }[];
+    folders: { name: string; page: string; staged_files: string[] }[];
+    all_tier_pass: boolean;
+  }
+
+  const STAGE4_SESSIONS: { dir: string; skill: string; binaryScan: boolean }[] = [
+    { dir: 'mockups-prep', skill: 'design-create-mockup', binaryScan: false },
+    { dir: 'mockups-b1', skill: 'design-variant-batch', binaryScan: true },
+    { dir: 'mockups-b2', skill: 'design-variant-batch', binaryScan: true },
+    { dir: 'mockups-finalize', skill: 'design-create-mockup', binaryScan: false }
+  ];
+
+  const readMockupSession = (dir: string): MockupSession =>
+    JSON.parse(fs.readFileSync(path.join(MOCKUP_RECORDINGS, dir, 'session.json'), 'utf8')) as MockupSession;
+
+  const readMockupTranscript = (dir: string): TranscriptEntry[] =>
+    fs.readFileSync(path.join(MOCKUP_RECORDINGS, dir, 'transcript.jsonl'), 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line) as TranscriptEntry);
+
+  // F2: the required child pin is what each dispatched skill declares in its
+  // SKILL.md frontmatter (same skillPin idiom as composition-spine.test.ts),
+  // never a value derived from the transcript under test.
+  const skillPin = (skill: string): { model: string; effort: string } => {
+    const md = fs.readFileSync(path.join(CLAUDE_DIR, 'skills', skill, 'SKILL.md'), 'utf8');
+    const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+    return { model: fm.model ?? '', effort: fm.effort ?? '' };
+  };
+
+  const copyDirContents = (src: string, dest: string): void => {
+    fs.mkdirSync(dest, { recursive: true });
+    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+      const from = path.join(src, entry.name);
+      const to = path.join(dest, entry.name);
+      if (entry.isDirectory()) copyDirContents(from, to);
+      else if (entry.isFile()) fs.copyFileSync(from, to);
+    }
+  };
+
+  const copyInto = (src: string, dest: string): void => {
+    if (fs.statSync(src).isDirectory()) {
+      copyDirContents(src, dest);
+      return;
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  };
+
+  // Every local asset reference in a page: src/href/poster/action attrs,
+  // srcset candidates, url(...) — remote, data, tel/mailto and pure-fragment
+  // refs excluded, query/hash stripped.
+  const pageAssetRefs = (html: string): string[] => {
+    const refs = new Set<string>();
+    for (const m of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
+    for (const m of html.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
+      for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
+    }
+    for (const m of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(m[1]);
+    return [...refs]
+      .filter((ref) => !/^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref))
+      .map((ref) => ref.split(/[?#]/)[0])
+      .filter((ref) => ref !== '');
+  };
+
+  // Connected check (F1): every local reference resolves inside the bundle,
+  // and every assets/… reference names a provenance delivered_path whose
+  // bytes the adapter already verified.
+  const pageRefViolations = (html: string, htmlDir: string, bundleDir: string, deliveredPaths: Set<string>): string[] => {
+    const violations: string[] = [];
+    for (const ref of pageAssetRefs(html)) {
+      const abs = path.resolve(htmlDir, ref);
+      if (abs !== bundleDir && !abs.startsWith(bundleDir + path.sep)) {
+        violations.push(ref + ' escapes the bundle');
+        continue;
+      }
+      const rel = path.relative(bundleDir, abs).split(path.sep).join('/');
+      if (rel.startsWith('assets/')) {
+        if (!deliveredPaths.has(rel)) violations.push(ref + ' is not provenance-bound in the bundle');
+      } else if (!fs.existsSync(abs)) {
+        violations.push(ref + ' does not resolve inside the bundle');
+      }
+    }
+    return violations;
+  };
+
+  // The recorded delivery staged into a fresh bundle: intake runs real over
+  // the committed source pool, the committed shared assets tree is the
+  // pre-staged input, and the adapter verifies the result.
+  const stageRecordedDelivery = async (specRoot: string): Promise<{ bundleDir: string; provenanceFiles: BundleFileEntry[]; recorded: { files: BundleFileEntry[] } }> => {
+    const recorded = JSON.parse(fs.readFileSync(path.join(MOCKUP_DELIVERY, 'assets', RECORDED_PROVENANCE), 'utf8')) as { files: BundleFileEntry[] };
+    copyDirContents(path.join(MOCKUP_DELIVERY, 'sources'), path.join(specRoot, SOURCE_PHOTOS_REL));
+    await runPhotoIntake(specRoot);
+    const bundleDir = path.join(specRoot, 'mockups', 'recorded-delivery');
+    for (const name of fs.readdirSync(path.join(MOCKUP_DELIVERY, 'assets'))) {
+      if (name === RECORDED_PROVENANCE) continue;
+      copyInto(path.join(MOCKUP_DELIVERY, 'assets', name), path.join(bundleDir, 'assets', name));
+    }
+    await stageMockupBundle(specRoot, bundleDir);
+    const provenance = JSON.parse(fs.readFileSync(path.join(bundleDir, 'assets', 'provenance.json'), 'utf8')) as { files: BundleFileEntry[] };
+    return { bundleDir, provenanceFiles: provenance.files, recorded };
+  };
+
+  const verifyRecordedPool = (liveMap: PhotoMap, recordedFiles: BundleFileEntry[]): void => {
+    const poolFiles: BundleFileEntry[] = recordedFiles.filter((file) => file.kind === 'photo' || file.kind === 'logo');
+    expect(liveMap.entries).toHaveLength(poolFiles.length);
+    for (const entry of liveMap.entries) {
+      const deliveredPath: string = 'assets/photos/' + path.posix.relative(MANAGED_PHOTOS_REL, entry.output_path);
+      const provEntry: BundleFileEntry | undefined = poolFiles.find((file) => file.delivered_path === deliveredPath);
+      expect(provEntry, entry.output_path + ' reproduced in recorded provenance').toBeDefined();
+      expect(provEntry!.derivative_hash).toBe(entry.output_hash);
+    }
+  };
+
+  // Same extension contract record-mockup-bundle.ts scans with: every staged
+  // type minus text types, plus .svg (binary-shaped to the write gate).
+  const BINARY_WRITE_EXTS = new Set(
+    Object.keys(LENS_MOCKUP_CONTENT_TYPES)
+      .filter((ext) => !['.html', '.css', '.js', '.mjs', '.json', '.vtt'].includes(ext))
+      .concat(['.svg'])
+  );
+
+  const binaryWriteHits = (dir: string): string[] => {
+    const hits: string[] = [];
+    for (const entry of readMockupTranscript(dir)) {
+      if (entry.type !== 'assistant') continue;
+      const content = (entry.message as { content?: unknown } | undefined)?.content;
+      if (!Array.isArray(content)) continue;
+      for (const block of content) {
+        if (typeof block !== 'object' || block === null) continue;
+        const b = block as { type?: unknown; name?: unknown; input?: unknown };
+        if (b.type !== 'tool_use' || (b.name !== 'Write' && b.name !== 'Edit' && b.name !== 'NotebookEdit')) continue;
+        const filePath = (b.input as { file_path?: unknown } | undefined)?.file_path;
+        if (typeof filePath !== 'string') continue;
+        const ext = path.posix.extname(filePath.split('?')[0]).toLowerCase();
+        if (BINARY_WRITE_EXTS.has(ext)) hits.push(String(b.name) + ' ' + filePath);
+      }
+    }
+    return hits;
+  };
+
+  describe('stage 4: mockup bundle', () => {
+    const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(s.dir)]));
+    const walk = JSON.parse(fs.readFileSync(path.join(MOCKUP_EVIDENCE, 'walk.json'), 'utf8')) as WalkJson;
+
+    test('each recorded session parses, dispatched the stage skill, and passes its tier pin', () => {
+      for (const { dir, skill } of STAGE4_SESSIONS) {
+        const session = sessions.get(dir)!;
+        expect(session.dispatch.skill, dir + ' dispatch skill').toBe(skill);
+        const entries = readMockupTranscript(dir);
+        const assistants = entries.filter((entry) => entry.type === 'assistant');
+        expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
+        // Declared pin (F2): the skill's SKILL.md frontmatter model/effort is
+        // the required tier; the stored tier_check row stays capture evidence.
+        const pin = skillPin(session.dispatch.skill);
+        expect(pin.model, dir + ' declared model').not.toBe('');
+        expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
+        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
+        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
+        const tier = checkChildTier(
+          session.dispatch,
+          { path: session.dispatch.child_transcript_path, entries },
+          pin
+        );
+        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
+      }
+      expect(walk.all_tier_pass).toBe(true);
+      expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
+      for (const stage of walk.stages) {
+        const session = sessions.get(stage.name)!;
+        expect(stage.session_id).toBe(session.session_id);
+        expect(stage.skill).toBe(session.dispatch.skill);
+      }
+    });
+
+    test('no Write/Edit in a design-variant-batch transcript targets a binary extension', () => {
+      for (const { dir, binaryScan } of STAGE4_SESSIONS) {
+        if (!binaryScan) continue;
+        expect(binaryWriteHits(dir), dir + ' binary write calls').toEqual([]);
+      }
+    });
+
+    test('connected replay: recorded sources and assets reproduce the recorded delivery; recorded pages resolve inside it', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-'));
+      const { bundleDir, provenanceFiles, recorded } = await stageRecordedDelivery(specRoot);
+
+      // Stage 1 reproduces the recorded pool: each map output basename lands
+      // in the recorded provenance with the same derivative hash.
+      const liveMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
+      verifyRecordedPool(liveMap, recorded.files);
+
+      const recordedPoolFiles: BundleFileEntry[] = recorded.files.filter((file) => file.kind === 'photo' || file.kind === 'logo');
+      const poolPaths: Set<string> = new Set(recordedPoolFiles.map((file) => file.delivered_path));
+      const fixtureAssets: string = path.join(MOCKUP_DELIVERY, 'assets');
+      const assetEntries: BundleFileEntry[] = fs.readdirSync(fixtureAssets, { recursive: true })
+        .map((entry) => 'assets/' + String(entry).split(path.sep).join('/'))
+        .filter((rel) => rel !== 'assets/' + RECORDED_PROVENANCE && !poolPaths.has(rel)
+          && fs.statSync(path.join(MOCKUP_DELIVERY, rel)).isFile())
+        .map((rel) => ({
+          delivered_path: rel,
+          source_path: rel,
+          derivative_hash: createHash('sha256').update(fs.readFileSync(path.join(MOCKUP_DELIVERY, rel))).digest('hex'),
+          kind: 'asset',
+        }));
+      const expected: BundleFileEntry[] = [...recordedPoolFiles, ...assetEntries];
+      const byPath = (files: BundleFileEntry[]): Map<string, BundleFileEntry> => new Map(files.map((file) => [file.delivered_path, file]));
+      const stagedByPath: Map<string, BundleFileEntry> = byPath(provenanceFiles);
+      expect(stagedByPath).toEqual(byPath(expected));
+      for (const file of recorded.files) expect(stagedByPath.get(file.delivered_path)).toEqual(file);
+
+      // Provenance covers every file under assets/ (except provenance.json).
+      const stagedFiles = fs.readdirSync(path.join(bundleDir, 'assets'), { recursive: true })
+        .map((entry) => 'assets/' + String(entry).split(path.sep).join('/'))
+        .filter((rel) => rel !== 'assets/provenance.json' && fs.statSync(path.join(bundleDir, rel)).isFile());
+      expect(new Set(provenanceFiles.map((f) => f.delivered_path))).toEqual(new Set(stagedFiles));
+
+      // The adapter verifies every staged byte and returns them.
+      const resolved = resolveReviewedBundle(bundleDir);
+      const verified = new Map(resolved.files.map((f) => [f.delivered_path, f.bytes]));
+      expect([...verified.keys()].sort()).toEqual(provenanceFiles.map((f) => f.delivered_path).sort());
+      for (const f of resolved.files) {
+        expect(f.bytes).toEqual(fs.readFileSync(path.join(bundleDir, f.delivered_path)));
+      }
+
+      // Each recorded page's local refs resolve inside the bundle; every
+      // assets/… ref names a provenance-bound delivered_path.
+      const deliveredPaths = new Set(verified.keys());
+      for (const page of fs.readdirSync(path.join(MOCKUP_DELIVERY, 'pages')).filter((n) => n.endsWith('.html'))) {
+        const html = fs.readFileSync(path.join(MOCKUP_DELIVERY, 'pages', page), 'utf8');
+        const dest = path.join(bundleDir, page);
+        fs.writeFileSync(dest, html);
+        expect(pageAssetRefs(html).length, page + ' carries local refs').toBeGreaterThan(0);
+        expect(pageRefViolations(html, bundleDir, bundleDir, deliveredPaths), page + ' violations').toEqual([]);
+      }
+    }, { timeout: 120000 });
+
+    test('F4: a fresh capture map includes the brand logo beside its pool entries', async () => {
+      const specRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-fresh-capture-'));
+      try {
+        const { provenanceFiles } = await stageRecordedDelivery(specRoot);
+        const liveMap: PhotoMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
+        expect(provenanceFiles.some((file) => file.delivered_path === 'assets/logo.svg' && file.kind === 'asset')).toBe(true);
+        verifyRecordedPool(liveMap, provenanceFiles);
+      } finally {
+        fs.rmSync(specRoot, { recursive: true, force: true });
+      }
+    }, { timeout: 120000 });
+
+    test('connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-broken-'));
+      const { bundleDir, provenanceFiles } = await stageRecordedDelivery(specRoot);
+      const verified = new Set(resolveReviewedBundle(bundleDir).files.map((f) => f.delivered_path));
+      const page = 'variant-01-harbor-ledger.html';
+      const original = fs.readFileSync(path.join(MOCKUP_DELIVERY, 'pages', page), 'utf8');
+      const photoRef = provenanceFiles.find((f) => f.kind === 'photo')!.delivered_path;
+      const mutated = original.replace(photoRef, 'assets/photos/does-not-exist.webp');
+      expect(mutated).not.toBe(original);
+      const dest = path.join(bundleDir, 'broken-' + page);
+      fs.writeFileSync(dest, mutated);
+      const violations = pageRefViolations(mutated, bundleDir, bundleDir, verified);
+      expect(violations.some((v) => v.includes('assets/photos/does-not-exist.webp'))).toBe(true);
+    }, { timeout: 120000 });
+
+    test('recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix', () => {
+      expect(walk.folders.length).toBeGreaterThan(0);
+      for (const folder of walk.folders) {
+        expect(folder.staged_files.length).toBeGreaterThan(0);
+        for (const rel of folder.staged_files) {
+          expect(rel.startsWith('assets/'), folder.name + ' staged ' + rel).toBe(true);
+        }
+        const logAbs = path.join(MOCKUP_EVIDENCE, 'server-logs', folder.name + '.json');
+        expect(fs.existsSync(logAbs), folder.name + ' server log committed').toBe(true);
+        const log = JSON.parse(fs.readFileSync(logAbs, 'utf8')) as {
+          folder: string;
+          mounts: { mount: string; page: string; requests: { path: string; status: number }[] }[];
+        };
+        expect(log.folder).toBe(folder.name);
+        expect(log.mounts.map((m) => m.mount).sort()).toEqual(['prefixed', 'root']);
+        for (const mount of log.mounts) {
+          const prefix = mount.page.slice(0, mount.page.length - path.posix.basename(mount.page).length);
+          expect(prefix.endsWith('/' + folder.name + '/'), mount.mount + ' prefix ' + prefix).toBe(true);
+          for (const request of mount.requests) {
+            if (path.posix.basename(request.path) === 'favicon.ico') continue;
+            expect(request.path.startsWith(prefix), mount.mount + ' escape ' + request.path).toBe(true);
+          }
+        }
+      }
+    });
+  });
 });

@@ -26,10 +26,13 @@ Generates 3 diverse homepage variant mockups for client choice.
 | `reference_site_path` | path | At most one of path/url |
 | `reference_url` | string | At most one of path/url |
 
+`media_path` is the declared photo pool root: prep stages it into `[output_path]/assets/` via `mockup-bundle.ts stage`; workers reference staged `assets/…` paths only and never write binaries.
+
 ## Output
 ```
 [output_path]/
 ├── variant-01-[style].html ... variant-N-[style].html
+├── assets/                  # Staged logo, fonts, photos/ + provenance.json (when media_path set)
 ├── _variant-notes.md        # Comparison table
 └── _mockup-notes.md         # Design source, trends, deployment
 ```

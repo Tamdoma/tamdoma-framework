@@ -31,6 +31,7 @@
 
 import { emit } from '../infrastructure/hook-logger';
 import * as fs from 'fs';
+import * as path from 'path';
 import {
   formatInvalidSelection,
   getCurrentPhaseActor,
@@ -340,6 +341,15 @@ function formatRetiredDispatchBlock(handoffPath: string | null, retiredPath: str
 // Main Validator
 // ============================================================================
 
+// LENS_MOCKUP_CONTENT_TYPES keys minus text-serializable types, plus staged
+// asset types outside that map (.svg and .ico stay in: a worker references
+// them, it never emits them; same for staged extras like .heic or .avif).
+const WORKER_BINARY_EXTS: ReadonlySet<string> = new Set([
+  '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico',
+  '.mp4', '.webm', '.woff', '.woff2', '.ttf',
+  '.heic', '.heif', '.tif', '.tiff', '.avif', '.bmp', '.pdf'
+]);
+
 function isOrchestratorOwnedPath(normalizedPath: string): boolean {
   return matchesSpecPath(normalizedPath, '.spec/orchestrator/', { workspaceAware: true }) ||
     matchesSpecPath(normalizedPath, '.spec/patches/') ||
@@ -369,6 +379,16 @@ function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Wr
           caller: caller.agentId
         });
         return { allowed: false, type: 'unconfirmed-termination', message };
+      }
+      const extension = path.posix.extname(normalizeRepoRelative(filePath)).toLowerCase();
+      if (WORKER_BINARY_EXTS.has(extension)) {
+        const message = '[tamdoma][BLOCK][worker-binary-write] Workers deliver paths, not binary bytes; stage the file through mockup prep path=' + filePath;
+        emit('BLOCK', 'worker-binary-write', 'Worker tried to write a binary bundle asset under a declared output window', {
+          path: filePath,
+          extension: extension,
+          caller: caller.agentId
+        });
+        return { allowed: false, type: 'worker-binary-write', message };
       }
       return { allowed: true };
     }

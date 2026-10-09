@@ -40,7 +40,7 @@ outputs:
     description: "_mockup-notes.md — design source, research findings, deployment notes"
   - key: photo_treatments
     type: path
-    description: "_photo-treatments.yaml — per-section photo treatment decisions (when media_path present)"
+    description: "_photo-treatments.yaml — per-section photo treatment decisions keyed by provenance delivered_path (when media_path present)"
   - key: execution_log
     type: path
     description: "Full execution summary with validation results, written to outputs.log_path"
@@ -149,8 +149,8 @@ The CLI must exit 0 for every variant. Record its pass/fail and emitted finding 
 | Content coverage | `data-section=` | Count of `data-section` attributes >= number of content sections from `content_path` |
 | Paragraph census (advisory) | Count `<p>` per `data-section` vs source content paragraph count for early detection. | Logged for early detection only; authoritative check is `test-verify/verify/mockup-content-coverage`. |
 | Asset references (when `asset_map` present) | Filenames and YouTube IDs from `asset_map` | Each `prominence: "primary"` asset referenced in variant HTML |
-| Photo sources (when `media_path` present) | `<img.*src=` | Image `src` attributes reference local paths (from `media_path`), not external URLs |
-| Photo path correctness (when `media_path` present) | `<img.*src=` | For each `<img src>` with a relative path: (1) resolve the path from the HTML file's directory to get an absolute project path, (2) verify the resolved path falls under `media_path` (starts with `media_path` after normalization), (3) verify the path does not re-enter a shared prefix after traversing past it (e.g., `../../../../../../.spec/...` when both paths share `.spec/` is WRONG — this indicates over-traversal). Record resolved paths and pass/fail per image in the execution log. |
+| Photo sources (when `media_path` present) | `<img.*src=` | Image `src` attributes reference staged `assets/…` paths (a `delivered_path` in `assets/provenance.json` or a staged logo/font), not external URLs |
+| Photo path correctness (when `media_path` present) | `<img.*src=` | For each `<img src>` with a relative path: (1) resolve the path from the HTML file's directory, (2) verify the resolved target lands inside the delivery folder (`assets/…`) and exists, (3) verify it matches a `delivered_path` in `assets/provenance.json` when the target is a photo. Record resolved paths and pass/fail per image in the execution log. |
 | No stock URLs | `unsplash\.com\|pexels\.com\|placeholder\.com\|placehold\.co\|picsum\.photos` | Zero matches — no external stock/placeholder image services |
 | No gradient-only heroes (when `media_path` provides hero image) | `data-section="hero"` section content | Hero section contains an `<img>` tag with a local photo source, not only a CSS gradient background |
 
@@ -158,18 +158,20 @@ For each variant, Grep each legacy pattern against the file, run the motion cove
 
 ### Step 6.5: Write Photo Treatments (when `media_path` present)
 
-When the master handoff includes `media_path`, extract photo treatment decisions from the chosen variant (or all variants for comparison) and write `_photo-treatments.yaml` to `output_path`:
+When the master handoff includes `media_path`, extract photo treatment decisions from the chosen variant (or all variants for comparison) and write `_photo-treatments.yaml` to `output_path`. Photos are named by their staged `delivered_path` (`assets/photos/…`) — never a path under the declared `media_path` pool:
 
 ```yaml
 # Photo treatment decisions per section type
 sections:
   hero:
+    deliveredPath: "assets/photos/hero/hero.jpg"
     objectFit: "cover"
     overlay: "rgba(0,0,0,0.3)"
     filter: "contrast(1.05)"
     aspectRatio: "16/9"
     cropGravity: "center"
   about:
+    deliveredPath: "assets/photos/about/about.jpg"
     objectFit: "cover"
     overlay: "none"
     filter: "none"
@@ -206,7 +208,7 @@ Write execution log to `outputs.log_path` with:
 |------|----------|-------------|
 | `_variant-notes.md` | `output_path` | Comparison table: variant x brief x rationale |
 | `_mockup-notes.md` | `output_path` | Design source, research findings, deployment notes |
-| `_photo-treatments.yaml` | `output_path` | Per-section photo treatment decisions (when `media_path` present) |
+| `_photo-treatments.yaml` | `output_path` | Per-section photo treatment decisions keyed by staged `delivered_path` (when `media_path` present) |
 | Execution log | `outputs.log_path` | Full execution summary with validation results |
 
 ## Validation

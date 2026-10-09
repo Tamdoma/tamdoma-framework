@@ -39,6 +39,9 @@ inputs:
       nonempty: true
       max_items_from: variant_count
       description: "Operator-supplied brief files; each becomes one verbatim unit spec"
+    - key: media_path
+      type: path
+      description: "Declared photo pool root for prep staging (managed tree `/.spec/shared/business/media/web/photos/`); staged into the delivery folder when present"
   one_of:
     - mode: at_most_one
       keys: [reference_site_path, reference_url]
@@ -93,6 +96,7 @@ The prep agent reads expensive shared context once. Each build agent reads only 
 | `landing` | boolean | No | True for landing jobs; planner writes meta.landing and the landing data block. |
 | `variant_count` | integer | No | Designs to build; absent resolves to the manifest default 3. Bounds enforced by the manifest. |
 | `supplied_briefs` | array of paths | No | Operator-supplied brief files; each becomes one verbatim unit spec. Bounds enforced by the manifest. |
+| `media_path` | path | No | Declared photo pool root for prep staging (managed tree `/.spec/shared/business/media/web/photos/`); staged into the delivery folder when present. |
 
 ## Process
 
@@ -219,11 +223,25 @@ Create `[output_path]/assets/` and copy into it:
 - The client logo (from `brand_assets_path` or the tokens asset reference)
 - Client font files
 
-The manifest `asset_paths` lists only these copies. A copied client font file keeps its path under the tokens `assets_root`, so the variant note can use `assets_root: "assets"` with the same `files[].path`.
+The manifest `asset_paths` lists these copies plus the staged `assets/photos/…` paths from Step 10.5 when `media_path` is present. A copied client font file keeps its path under the tokens `assets_root`, so the variant note can use `assets_root: "assets"` with the same `files[].path`.
 
 Allowed asset types: exactly the keys of `LENS_MOCKUP_CONTENT_TYPES` in `integrations/lens/mockup-types.ts` (Lens revision recorded there), each file at most 25 MiB (26,214,400 bytes).
 
 A client font delivered as `.otf` cannot be used: end `HALT: MISSING_INPUT` naming a `.woff2` or `.ttf` build of that font, with the client as owner.
+
+### Step 10.5: Stage the Photo Pool (when `media_path` present)
+
+Run once before assignments and manifest writes:
+
+```bash
+bun .claude/skills/_shared/scripts/mockup-bundle.ts stage --spec-root <repo root> --output-path <output_path>
+```
+
+The script stages the declared pool into `<output_path>/assets/photos/` (pool subdirectory shape preserved) and writes `<output_path>/assets/provenance.json` as `{files: [{delivered_path, source_path, derivative_hash, kind}]}`. Provenance also covers every file already under `assets/` when staging runs (the Step 10 logo and font copies, which is why Step 10 precedes this step) as `kind: 'asset'` entries with `source_path` equal to `delivered_path`. It reruns the optimizer itself when the pool result is stale; when the result still is not current, the script fails staging — end `HALT: PHOTO_STAGING_FAILED` and route the job back to photo-intake-optimizer instead of building.
+
+Read `media/photos/README.md` "Best For" mappings when present; resolve each README basename to its staged `assets/photos/…` path through `provenance.json` (`source_path` basename → `delivered_path`), never through `media_path`.
+
+Every staged `delivered_path` joins each unit's `asset_paths` beside the logo and font copies; `media_context` (assignments block below) carries the staged bundle root plus `provenance_path`.
 
 ### Step 11: Write Variant Assignments
 
@@ -267,6 +285,10 @@ conflicts:  # present only when a supplied brief contradicts a hard_requirements
     requirement: "req-N"
     note: "[what the supplied brief says vs the requirement]"
 
+media_context:  # present only when media_path is provided and Step 10.5 staged the pool
+  media_path: "[output_path]/assets/"  # staged bundle root, not the pool
+  provenance_path: "[output_path]/assets/provenance.json"
+
 variants:
   - id: variant-01
     slug: "[kebab-case-name]"
@@ -309,7 +331,7 @@ units:
     tokens_path: [design_system_path]/tokens.yaml
     content_files: [repo-relative content files for the pages]
     ia_path: [ia_path or null]
-    asset_paths: [copies under output_path/assets/]
+    asset_paths: [copies under output_path/assets/ plus staged assets/photos/… delivered_paths]
     reference_path: [reference path or URL when reskin: true, else null]
     status: pending
   # ... one unit per variant, N total, all 10 keys each
@@ -413,6 +435,7 @@ The prep handoff follows the explicit-route contract: `route: variant-planner` s
 - [ ] Supplied-brief conflicts with `hard_requirements[]` recorded in `conflicts[]` and the prep log, never rewritten
 - [ ] `meta.count_source` is `explicit` or `default`; every variant carries `provenance`, and supplied variants carry `supplied_source`
 - [ ] Logo and client fonts copied to `[output_path]/assets/`; `.otf` halted for a `.woff2`/`.ttf` build
+- [ ] `media_path` present: Step 10.5 staging ran, `<output_path>/assets/provenance.json` exists, every `delivered_path` joined `asset_paths`, and `media_context` carries the staged bundle root plus `provenance_path`
 - [ ] `reskin: true` without a reference halted; reference without reskin left `reference_path: null`
 - [ ] `landing` copied to `meta.landing`; when true, the `landing` block carries all five non-empty keys and one shared repo-relative `approved_copy_path`
 - [ ] `_variant-assignments.yaml` written to unit-specs path

@@ -11,7 +11,7 @@
 
 import { describe, expect, test } from 'bun:test';
 
-const PINNED_REVISION_PREFIX = 'bd599f5af';
+const PINNED_REVISION_PREFIX = '620b50f6a';
 
 // Child script from upstream test/js/bun/spawn/spawnsync-isolated-event-loop.test.ts at 13a98b0.
 const REPRO = `

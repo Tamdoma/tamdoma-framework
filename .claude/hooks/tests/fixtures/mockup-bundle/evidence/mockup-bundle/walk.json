@@ -1,0 +1,103 @@
+{
+  "generated_at_utc": "2026-10-09T12:03:20.986Z",
+  "source_repo": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-asset-bundle",
+  "source_revision": "fb535e3ade16f2523cc234549e372251789c0206",
+  "consumer_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "client_slug": "mockup-bundle",
+  "design": "homepage-mockups",
+  "prefix": "/mockup-bundle/homepage-mockups/",
+  "stage_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/mockup-bundle/e2e-stage",
+  "folders": [
+    {
+      "name": "variant-01-harbor-ledger",
+      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-01-harbor-ledger",
+      "page": "variant-01-harbor-ledger.html",
+      "staged_files": [
+        "assets/photos/home/bathroom-renovation-8f9a74e1.webp",
+        "assets/photos/home/team-at-work-ad96558a.webp",
+        "assets/photos/home/van-exterior-4b69f879.webp",
+        "assets/photos/logos/logo-54d079bb.png",
+        "assets/logo.svg"
+      ]
+    },
+    {
+      "name": "variant-02-harbor-dispatch",
+      "dir_abs": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/mockup/deliverables/design/mockups/mockup/variant-02-harbor-dispatch",
+      "page": "variant-02-harbor-dispatch.html",
+      "staged_files": [
+        "assets/photos/home/bathroom-renovation-8f9a74e1.webp",
+        "assets/photos/home/team-at-work-ad96558a.webp",
+        "assets/photos/home/van-exterior-4b69f879.webp",
+        "assets/photos/logos/logo-54d079bb.png",
+        "assets/logo.svg"
+      ]
+    }
+  ],
+  "media_pool_paths": [
+    "home/bathroom-renovation-8f9a74e1.webp",
+    "home/team-at-work-ad96558a.webp",
+    "home/van-exterior-4b69f879.webp",
+    "logos/logo-54d079bb.png"
+  ],
+  "stages": [
+    {
+      "name": "mockups-prep",
+      "session_id": "4d24d994-9bc4-4b1b-bc53-624970f785c4",
+      "dispatch_id": "a7839978080218611",
+      "skill": "design-create-mockup",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-bundle-prep.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "name": "mockups-b1",
+      "session_id": "b18d13de-603e-4062-af08-4bd108c6f1c1",
+      "dispatch_id": "ac5b51a28f046cf34",
+      "skill": "design-variant-batch",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-bundle-mockups-r1-b1.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "name": "mockups-b2",
+      "session_id": "ed6fd65e-746b-4161-948c-e16de713cc61",
+      "dispatch_id": "ae068b0c3ec42330c",
+      "skill": "design-variant-batch",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-bundle-mockups-r1-b2.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "name": "mockups-finalize",
+      "session_id": "4117a897-47e8-4c02-8c9a-27ba7a1da8c8",
+      "dispatch_id": "a06aa333fa858f202",
+      "skill": "design-create-mockup",
+      "handoff_path": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-bundle-finalize.json",
+      "tier": {
+        "pass": true,
+        "failure": null,
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ],
+  "launch": {
+    "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skip_permissions": false
+  },
+  "all_tier_pass": true
+}

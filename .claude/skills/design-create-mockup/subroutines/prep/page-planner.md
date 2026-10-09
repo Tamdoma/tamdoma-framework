@@ -108,14 +108,14 @@ Read the chosen variant HTML from `chosen_variant_path`. Extract the locked aest
 
 These values are immutable for all page mockups — they define the visual consistency across the site.
 
-### Step 4.5: Load Media Context (when `media_path` available)
+### Step 4.5: Stage Media Context (when `media_path` available)
 
-Read `media_path` from master handoff inputs. When present (`media_path` points at the managed tree `/.spec/shared/business/media/web/photos/`):
-1. Glob `media_path` for image files — build a photo inventory
-2. Read `README.md` from the source intake dir (`/.spec/shared/business/media/photos/README.md`) for "Best For" mappings (if exists); the managed tree carries derivatives only, never the README. Resolve each named original filename to its derivative by matching the source basename in `/.spec/shared/business/media/web/photo-map.json` entries, then use that entry's `output_path`
-3. Include `media_path` and photo inventory summary in `_page-assignments.yaml` shared context
+Read `media_path` from master handoff inputs. When present (`media_path` declares the pool root at the managed tree `/.spec/shared/business/media/web/photos/`):
+1. Run `bun .claude/skills/_shared/scripts/mockup-bundle.ts stage --spec-root <repo root> --output-path <output_path>` once before writing assignments — it stages the pool into `<output_path>/assets/photos/` (pool subdirectory shape preserved) and writes `<output_path>/assets/provenance.json` as `{files: [{delivered_path, source_path, derivative_hash, kind}]}`, covering every file already under `assets/` at staging time (logo and font copies) as `kind: 'asset'` entries beside the pool entries. The script reruns the optimizer itself when the pool result is stale; when the result still is not current, staging fails — end `HALT: PHOTO_STAGING_FAILED` and route the job back to photo-intake-optimizer instead of building.
+2. Read `README.md` from the source intake dir (`/.spec/shared/business/media/photos/README.md`) for "Best For" mappings (if exists); the managed tree carries derivatives only, never the README, and `/.spec/shared/business/media/web/photo-map.json` maps each source to its derivative. Resolve each README basename to its staged `assets/photos/…` path through `provenance.json` (`source_path` basename → `delivered_path`), never through `media_path`.
+3. Record `media_context` and `asset_paths` in `_page-assignments.yaml`: `media_context` carries the staged bundle root and `provenance_path`; `asset_paths` lists the staged files (logo and font entries plus every `assets/photos/…` `delivered_path`).
 
-This enables page-builder agents to select image variant components when appropriate photos are available.
+This enables page-builder agents to select image variant components from the staged photos.
 
 ### Step 5: Load Design System Tokens
 
@@ -171,10 +171,16 @@ available_components:
     imageVariant: "comp-section-{root}-image"  # present for image-eligible components
   # ... all extracted comp-* classes
 
-media_context:  # present only when media_path provided
-  media_path: "[media_path]"
+media_context:  # present only when media_path provided and Step 4.5 staged the pool
+  media_path: "[output_path]/assets/"  # staged bundle root, not the pool
+  provenance_path: "[output_path]/assets/provenance.json"
   photo_count: [N]
-  categories: ["hero", "team", "service", ...]  # discovered photo categories
+  categories: ["hero", "team", "service", ...]  # staged photo categories
+
+asset_paths:  # staged delivery files; present only when Step 4.5 staged the pool
+  - "assets/logo.svg"
+  - "assets/photos/[subdir]/[name]"
+  # ... every provenance delivered_path
 
 shared_context:
   tokens_path: "[design_system_path]/tokens.yaml"

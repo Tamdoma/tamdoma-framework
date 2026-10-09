@@ -105,8 +105,8 @@ For each page HTML, verify locked aesthetic values are applied consistently:
 | Font delivery | `@font-face\|<link` | Loading matches `_font-delivery.json` (`system` source needs no markup) |
 | data-section | `data-section=` | All section elements have attribute |
 | Paragraph census (advisory) | Count `<p>` per `data-section` vs source content paragraph count for early detection. | Logged for early detection only; authoritative check is `test-verify/verify/mockup-content-coverage`. |
-| Photo sources (when `media_context` present) | `<img.*src=` | Image `src` attributes reference local relative paths (from `media_path`), not external URLs |
-| Photo path correctness (when `media_context` present) | `<img.*src=` | For each `<img src>`, resolve the relative path from the HTML file's directory. The resolved target must exist under `media_path` and must not escape it. Paths must not traverse to the project root and re-enter a shared prefix (e.g., `../../../../../../.spec/...` when both paths share `.spec/` is WRONG). |
+| Photo sources (when `media_context` present) | `<img.*src=` | Image `src` attributes reference staged `assets/…` paths under `media_context.media_path` (the staged bundle root), not external URLs |
+| Photo path correctness (when `media_context` present) | `<img.*src=` | For each `<img src>`, resolve the relative path from the HTML file's directory. The resolved target must sit inside the delivery folder (`assets/…`), exist, and match a `delivered_path` in `assets/provenance.json` when the target is a photo. |
 | No stock URLs | `unsplash\.com\|pexels\.com\|placeholder\.com\|placehold\.co\|picsum\.photos` | Zero matches — no external stock/placeholder image services |
 | CDN resilience (Tier 2/3 only) | `revealAllAnimatedElements\|typeof gsap\|typeof Motion\|_cdnFallbackDone\|clearTimeout\|onerror` | **Executable** (non-commented) guard pattern present: (1) `revealAllAnimatedElements` function definition on a non-comment line, (2) `typeof` guard on a non-comment line, (3) `clearTimeout` on a non-comment line, (4) `onerror` attribute on CDN script tags. Commented-out snippets do NOT satisfy this check. |
 
@@ -138,7 +138,7 @@ Write `_page-mockup-notes.md` to `output_path`:
 - Components used across all pages: [N]
 - Unused components: [list]
 
-## Image Variant Decisions (when media_path present)
+## Image Variant Decisions (when `media_context` present)
 
 | Page | Section | Variant Used | Rationale |
 |------|---------|-------------|-----------|
@@ -202,7 +202,7 @@ This uses the deterministic mapping from page-planner — no fuzzy matching. It 
 - [ ] Locked aesthetic consistently applied across all pages
 - [ ] `_page-mockup-notes.md` written with inventory table and component coverage
 - [ ] Execution log written with per-page validation results
-- [ ] Photo path correctness (when `media_context` present): every `<img src>` resolves from the HTML directory to a file under `media_path`; no external stock/placeholder URLs; no over-traversal past shared prefix
+- [ ] Photo path correctness (when `media_context` present): every `<img src>` resolves from the HTML directory to a file inside the delivery folder (`assets/…`) matching a provenance `delivered_path`; no external stock/placeholder URLs
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] Mockup coverage gate passed: `run-coverage.ts --handoff <master_handoff_path>` exited 0 (Step 6.5)
 - [ ] Motion reuse: pages reuse the chosen variant's own motion code; when that code loads an engine from a CDN, its resilience guard is preserved verbatim (`typeof` guard, reveal fallback, timeout, `onerror`, try/catch). Commented-out snippets do NOT satisfy this check.

@@ -43,7 +43,7 @@ inputs:
       description: "Per-section asset metadata: dimensions, aspect ratios, prominence, design notes. When present, enforces content-first layout decisions."
     - key: media_path
       type: path
-      description: "Path to user-provided photos directory. When present, variants use real photos and photo treatment decisions are documented in _photo-treatments.yaml."
+      description: "Declared photo pool root for prep staging (managed tree `/.spec/shared/business/media/web/photos/`). Prep stages the pool into the delivery folder; when present, variants use real photos and photo treatment decisions are documented in _photo-treatments.yaml."
     - key: reskin
       type: boolean
       description: "True only when the job re-skins the reference; reference binds only then."
@@ -209,7 +209,7 @@ execution_log_entry:
 | Brief ownership | Read `client_direction`, research the industry frame, and write N briefs that each own one variant's direction and section order. | `prep/variant-planner` |
 | All-token injection | Inject all tokens from `tokens.yaml`, not only colors. | `build/variant-builder`, `build/page-builder` |
 | Content completeness | Use real content verbatim and pass paragraph census before completion. | `test-verify/verify/mockup-content-coverage` |
-| Photo path containment | Compute photo paths relative to output files and verify they resolve under `media_path`. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
+| Delivery folder containment | Every `<img src>` resolves inside the delivery folder (`assets/…` relative to the HTML file); workers never write binaries. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
 | Refine shared-string parity | Refine writes one shared replacement string into the HTML and records it in the round block. The writer applies that string to the paired writer deliverable after refine returns. Refine never writes the writer deliverable. | `phases/whole-skill-mockup-refine` |

@@ -173,11 +173,10 @@
     <!-- HERO SECTION -->
     <section data-section="hero">
       <!-- Variant-specific hero layout and styling -->
-      <!-- When media_path is present, use real photos with relative paths:
-           Compute relative path from THIS file's directory (output_path) to media_path.
-           Find common prefix, use ../ for each remaining output_path segment, then append media subpath.
-           Example: <img src="../../../../shared/business/media/photos/hero.jpg" alt="[descriptive alt]" class="w-full h-full object-cover">
-           DO NOT traverse to project root and re-enter shared prefix. -->
+      <!-- When media_path is present, use real photos from the staged bundle:
+           Reference the staged assets/photos/… path relative to THIS file; every src resolves inside this delivery folder.
+           Example: <img src="assets/photos/hero.jpg" alt="[descriptive alt]" class="w-full h-full object-cover">
+           Never write or copy a binary file here. -->
     </section>
 
     <!-- [ADD SECTIONS BASED ON CONTENT STRUCTURE] -->

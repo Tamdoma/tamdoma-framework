@@ -103,7 +103,7 @@ When `reference_path` is non-null the reference binds: apply `kit/contracts.md` 
 
 - Client families from `primitive.typography.client_fonts` are fixed; copy them into the note with `chosen_by: client`.
 - A variant-chosen font may use `google`, `system`, or a licensed local file or hosted kit only when the brief lists it as available; record `chosen_by: variant`.
-- Never stage binaries: local font files are referenced from `assets/` exactly as `asset_paths` lists them; `files[].path` is relative to `assets_root`.
+- Never stage binaries: local font files are referenced from `assets/` exactly as `asset_paths` lists them; `files[].path` is relative to `assets_root`. The worker never writes a binary file.
 - A needed font that is not available is written with `access.status: missing` and its `owner`. The run stops at the font check: the assembler's font-delivery gate halts on the recorded missing input. Never substitute silently.
 
 Embed the note in the variant `<head>`:
@@ -132,7 +132,7 @@ Every `font-family` name used in the file must be declared in the note; undeclar
 2. **Content:** Use the copy in `content_files` verbatim — never lorem ipsum, never paraphrase.
 3. **Navigation:** From `ia_path` when present, else derive from the content pages.
 4. **Sections:** Follow the brief's section order; every `<header>`, `<section>`, `<footer>` gets a `data-section` attribute.
-5. **Assets:** Reference staged files from `asset_paths` relatively (for example `assets/logo.svg`). Never external stock or placeholder URLs.
+5. **Assets:** Reference staged files from `asset_paths` relatively (for example `assets/logo.svg`, `assets/photos/hero.jpg`). Every `<img src>` resolves inside the delivery folder; the staged paths in `asset_paths` and `media_context` are the only photo sources. Never external stock or placeholder URLs; never write a binary file.
 6. **Motion:** Inline `<style>` and `<script>` only. Choose the native path by capability (for example `CSS.supports('animation-timeline: view()')`) with a JS path otherwise. At most one JS animation engine per page, and only when the design needs what the platform cannot do; a CDN-loaded engine keeps its reveal guard (fallback defined before the CDN tags, `onerror` on each tag, `typeof` check plus timeout and try/catch at init). Nothing hides content unless JS has run; `prefers-reduced-motion: reduce` leaves every element in its final visible state.
 7. **Responsive and accessible:** breakpoints at 375px, 768px, 1024px, 1440px; touch targets at least 44px; visible focus styles.
 

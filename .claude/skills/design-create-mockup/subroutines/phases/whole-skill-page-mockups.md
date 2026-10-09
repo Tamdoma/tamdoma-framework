@@ -34,7 +34,7 @@ inputs:
       description: "Path to IA deliverable"
     - key: media_path
       type: path
-      description: "Path to user-provided photos directory"
+      description: "Declared photo pool root for prep staging (managed tree `/.spec/shared/business/media/web/photos/`); staged into the delivery folder when present"
     - key: reference_site_path
       type: path
       description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
@@ -150,6 +150,16 @@ Read `tokens.yaml` from `design_system_path` and inject ALL tokens into the Tail
 - Font loading from `_font-delivery.json` beside `_component-map.json`
 - Accessibility settings (contrast, focus, touch target, reduced motion)
 
+### Step 5.5: Stage Media Context (when `media_path` available)
+
+When `media_path` is present, run once before writing assignments:
+
+```bash
+bun .claude/skills/_shared/scripts/mockup-bundle.ts stage --spec-root <repo root> --output-path <output_path>
+```
+
+This stages the declared pool into `<output_path>/assets/photos/` and writes `<output_path>/assets/provenance.json` covering the pool entries plus every file already under `assets/` (as `kind: 'asset'` entries); the script reruns the optimizer itself when the pool result is stale, and prep fails to stage when the result still is not current. Record `media_context` in `_page-assignments.yaml` with `media_path` naming the staged bundle root and `provenance_path` pointing at `assets/provenance.json`; every staged `delivered_path` joins the page `asset_paths`.
+
 ### Step 6: Write _page-assignments.yaml
 
 Write `_page-assignments.yaml` into `output_path` with:
@@ -162,6 +172,10 @@ meta:
   tokens_path: "[design_system_path]/tokens.yaml"
   content_path: "[content_path]"
   composition_maps_path: "[composition_maps_path]"
+media_context:  # present only when media_path provided and Step 5.5 staged the pool
+  media_path: "[output_path]/assets/"  # staged bundle root, not the pool
+  provenance_path: "[output_path]/assets/provenance.json"
+asset_paths: ["assets/…"]  # staged delivery files; present only when Step 5.5 ran
 pages:
   - page_type: "homepage"
     composition_path: "[composition_maps_path]/custom/homepage.json or null"
@@ -212,7 +226,7 @@ Validate every generated page:
 - Tailwind config includes all token categories
 - Responsive behavior works at 375px, 768px, 1024px, and 1440px
 - Reduced-motion behavior respects accessibility tokens
-- When `media_path` is present, photo paths resolve relative to each HTML file's directory and remain under `media_path`
+- When `media_path` is present, every photo `src` resolves relative to the HTML file's directory to a staged file inside the delivery folder (`assets/…`)
 - [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ### Step 9: Write _page-mockup-notes.md
