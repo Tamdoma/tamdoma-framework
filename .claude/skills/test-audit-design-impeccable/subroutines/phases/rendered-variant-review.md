@@ -90,6 +90,30 @@ Inventory comes from the variant's own markup plus the plan's `section_ids`, `ha
 
 Then rerun the Step 1 command — it reruns measure plus probe in one pass — and read `variant-NN-probe.json` beside `variant-NN.json`. A single-artifact review without a probe map leaves the motion requirement unevidenced: treat that like `PLAN_REQUIREMENTS_MISSING`, never a vacuous pass. The probe records statuses only (`visible | not_visible | control_no_effect | unknown`); judgment stays here. Probe coverage is declared reveals and mapped widgets only — undeclared motion the agent did not map is not probed.
 
+### Step 1.6: Playback probe
+
+The playback probe covers `<video>` behavior per the playback markup contract (data-video-role rules: background autoplays muted inline only when on screen and motion is allowed, a visitor pause persists across scroll, reduced motion never binds the source so no video request fires and the poster shows, autoplay denial keeps poster plus a play control; content never autoplays, plays with sound on user start, seeks, and exposes caption cues). When rendered markup carries `data-video-role`, author one playback map per artifact in the active set at `[output_path]/_variant-review/playback-probe-map-variant-NN.json` (schema `playback-probe-map-v1`):
+
+```json
+{
+  "schema": "playback-probe-map-v1",
+  "artifact": { "path": "variant-NN-<slug>.html", "sha256": "<sha256 of the artifact file bytes>" },
+  "items": [
+    {
+      "id": "short-id",
+      "use_id": "<the element's data-use-id>",
+      "role": "background | content",
+      "selector": "<CSS selector of the <video> element>"
+    },
+    { "id": "short-id", "use_id": "...", "unmapped": true, "next_action": "what an operator must do" }
+  ]
+}
+```
+
+Inventory is every `<video data-use-id>` element in the artifact: one item each, `role` from its `data-video-role` (`uncertain` markup renders as `content`, so map it `content`), `use_id` from `data-use-id`, `selector` a stable selector for the element. A `<video data-use-id>` element with no map item leaves that use unevidenced: treat that like `PLAN_REQUIREMENTS_MISSING`, never a vacuous pass. If a video use cannot be expressed as a selector, map it `unmapped: true` with a concrete `next_action`; unmapped items record `unknown` and never count as pass evidence.
+
+Then rerun the Step 1 command — it reruns measure plus both probes in one pass — and read `variant-NN-playback.json` beside `variant-NN.json`. The record holds `playback-probe-v1` items with status `measured` or `unknown` and per-check fields that are booleans or `unknown` (never fabricated pass). This is a separate map file and a separate record from the motion probe; do not mix them.
+
 ### Step 2: Judge P1 (functional, per variant)
 
 Judge each variant from its `variant-NN.json` at both viewports. Inspect the screenshots and the variant HTML source when the measured fields are not enough for a judgment.
@@ -111,6 +135,9 @@ P1 fails a variant on any of:
 - `motion_observed` empty when the variant's brief promises signature motion.
 - A `probe`-recorded item that must be visible in its reachable state (`scrolled`, `controlled`, or `initial` as the map declares) but records `not_visible` — for example a scroll reveal that never appears or a drawer that stays hidden after its control runs.
 - A probe item recording `control_no_effect` or `unknown`. These are judged, never silently passed; name them in the variant's findings items (an `unmapped` item with an actionable `next_action` is a coverage gap to record, not an automatic P1 fail; a `control_no_effect` on a required control is a P1 fail).
+- A `playback_probe`-recorded item whose required role state is measured `false`: for `background` — `reduced_motion.video_requests > 0` or `reduced_motion.poster_visible` false, `autoplayed_on_screen` false when the contract requires autoplay on screen, `paused_persists` false, or `attrs` contradicting the contract markup (`muted`/`playsinline`/`loop`/`preload` absent); for `content` — `no_autoplay` false, `controls_present` false, `plays` false, `muted_false` false, `seeked` false, or `caption_cues.cue_count` 0 / `active_cue_seen` false when the staged group declares captions.
+- A playback item recording `decode_failure: true` (broken media bytes) or `autoplay_denied: true` without the contract's fallback (poster plus controls). These are named distinctly — decode failure is a media fix, autoplay denial is a markup/policy judgment — never silently passed.
+- A playback item recording `status: unknown` (unmapped, or no video element matched the selector). Judged and named in findings like motion `unknown` items: a coverage gap to record when `next_action` is actionable, a P1 fail when a contract-required use is unevidenced.
 
 ### Step 2b: Judge landing (only when the plan has `meta.landing: true`)
 
@@ -156,14 +183,15 @@ Write `[output_path]/_variant-review/summary.json`:
       "p2": "distinct|converged|not_applicable",
       "repair": "none|pending|repaired|halted",
       "evidence": "[output_path]/_variant-review/variant-NN.json",
-      "probe": "variant-NN-probe.json | null"
+      "probe": "variant-NN-probe.json | null",
+      "playback_probe": "variant-NN-playback.json | null"
     }
   ],
   "recheck": { "repaired": null, "p1": [], "p2": [] }
 }
 ```
 
-`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `probe` is the probe record filename from the variant's `motion_probe` evidence field, or `null` when no probe map was authored. `accepted` is true only when every variant has `p1: pass` and `p2` is not `converged` (`distinct` on a multi-artifact set, `not_applicable` on a single-artifact set). A variant awaiting repair is `repair: pending`.
+`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `probe` is the probe record filename from the variant's `motion_probe` evidence field, or `null` when no probe map was authored; `playback_probe` likewise copies `playback_probe` from the evidence, or `null`. `accepted` is true only when every variant has `p1: pass` and `p2` is not `converged` (`distinct` on a multi-artifact set, `not_applicable` on a single-artifact set). A variant awaiting repair is `repair: pending`.
 
 Validate the written summary with `bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --summary [output_path]/_variant-review/summary.json`; a non-zero exit means the summary violates the state rules and must be corrected before the verdict stands.
 

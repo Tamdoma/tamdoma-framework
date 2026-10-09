@@ -70,6 +70,23 @@ test("serves copy MIME types for vtt, mp4 and ttf", async () => {
   expect((await fetch(`${server.origin}/tool.exe`)).headers.get("content-type")).toBe("application/octet-stream");
 });
 
+test("single byte range returns 206 with content-range", async () => {
+  const server = await serve(makeRoot());
+  const response = await fetch(`${server.origin}/asset.txt`, { headers: { range: "bytes=0-4" } });
+  expect(response.status).toBe(206);
+  expect(response.headers.get("content-range")).toBe("bytes 0-4/17");
+  expect(await response.text()).toBe("exact");
+  const suffix = await fetch(`${server.origin}/asset.txt`, { headers: { range: "bytes=-3" } });
+  expect(suffix.status).toBe(206);
+  expect(await suffix.text()).toBe("end");
+});
+
+test("unsatisfiable range returns 416", async () => {
+  const server = await serve(makeRoot());
+  const response = await fetch(`${server.origin}/asset.txt`, { headers: { range: "bytes=99-120" } });
+  expect(response.status).toBe(416);
+});
+
 test("transform applies to served html only", async () => {
   const server = await serveStatic(makeRoot(), (html) => html.replace("</html>", "<!--x--></html>"));
   servers.push(server);

@@ -1,0 +1,15 @@
+{
+  "schema": "playback-probe-map-v1",
+  "artifact": {
+    "path": "variant-01-bg.html",
+    "sha256": "0e433f129dfdbea63e042131da96b1a5afb1bd19c61008b46768730eb2a85275"
+  },
+  "items": [
+    {
+      "id": "hero-loop",
+      "use_id": "hero-loop",
+      "role": "background",
+      "selector": "#bg-video"
+    }
+  ]
+}

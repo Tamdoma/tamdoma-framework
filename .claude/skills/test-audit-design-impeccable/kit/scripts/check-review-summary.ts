@@ -20,6 +20,9 @@ interface SummaryVariant {
   // Optional rendered motion-probe record name (variant-NN-probe.json);
   // absent or null when no probe map was authored for the artifact.
   probe?: string | null;
+  // Optional rendered playback-probe record name (variant-NN-playback.json);
+  // absent or null when no playback probe map was authored for the artifact.
+  playback_probe?: string | null;
 }
 
 interface ReviewSummary {
@@ -75,6 +78,9 @@ function checkSummary(raw: unknown): string[] {
     if (entry.probe !== undefined && entry.probe !== null && !isNonEmptyString(entry.probe)) {
       violations.push(`${label}: probe must be a non-empty string or null`);
     }
+    if (entry.playback_probe !== undefined && entry.playback_probe !== null && !isNonEmptyString(entry.playback_probe)) {
+      violations.push(`${label}: playback_probe must be a non-empty string or null`);
+    }
   }
   if (violations.length > 0) return violations;
 
@@ -113,7 +119,7 @@ function checkSummary(raw: unknown): string[] {
   return violations;
 }
 
-const variant = (id: string, p1: 'pass' | 'fail', p2: SummaryVariant['p2'], repair: SummaryVariant['repair'], probe?: string | null): SummaryVariant => ({
+const variant = (id: string, p1: 'pass' | 'fail', p2: SummaryVariant['p2'], repair: SummaryVariant['repair'], probe?: string | null, playbackProbe?: string | null): SummaryVariant => ({
   id,
   file: `${id}-fixture.html`,
   files: [{ path: `${id}-fixture.html`, sha256: '0'.repeat(64) }],
@@ -121,7 +127,8 @@ const variant = (id: string, p1: 'pass' | 'fail', p2: SummaryVariant['p2'], repa
   p2,
   repair,
   evidence: `_variant-review/${id}.json`,
-  ...(probe !== undefined ? { probe } : {})
+  ...(probe !== undefined ? { probe } : {}),
+  ...(playbackProbe !== undefined ? { playback_probe: playbackProbe } : {})
 });
 
 const summary = (accepted: boolean, variants: SummaryVariant[], recheck: ReviewSummary['recheck']): ReviewSummary => ({
@@ -187,6 +194,21 @@ const SELF_TEST_CASES: Array<{ name: string; summary: ReviewSummary; expectValid
   {
     name: 'probe-empty-string-rejected',
     summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', '')], { repaired: null, p1: [], p2: [] }),
+    expectValid: false
+  },
+  {
+    name: 'playback-probe-null-accepted',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', undefined, null)], { repaired: null, p1: [], p2: [] }),
+    expectValid: true
+  },
+  {
+    name: 'playback-probe-path-accepted',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', undefined, 'variant-01-playback.json')], { repaired: null, p1: [], p2: [] }),
+    expectValid: true
+  },
+  {
+    name: 'playback-probe-empty-string-rejected',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none', undefined, '')], { repaired: null, p1: [], p2: [] }),
     expectValid: false
   },
   {

@@ -1,0 +1,15 @@
+{
+  "schema": "playback-probe-map-v1",
+  "artifact": {
+    "path": "variant-01-corrupt.html",
+    "sha256": "a65a026e367d2b34befa6188cc73f37475d100d55e998a3e42525bf91a0128b7"
+  },
+  "items": [
+    {
+      "id": "corrupt-loop",
+      "use_id": "corrupt-loop",
+      "role": "background",
+      "selector": "#bg-video"
+    }
+  ]
+}

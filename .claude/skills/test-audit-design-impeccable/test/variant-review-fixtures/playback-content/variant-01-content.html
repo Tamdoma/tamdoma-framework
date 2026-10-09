@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Content video fixture</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #fff; }
+  .spacer { height: 1600px; background: #f0f0f0; }
+  video { display: block; width: 320px; }
+  section { padding: 2rem; }
+</style></head><body>
+  <section data-section="hero"><h1>Content video fixture</h1><p>Static content above the fold.</p></section>
+  <div class="spacer"></div>
+  <section data-section="services">
+    <video id="content-video" data-video-role="content" data-use-id="demo-content"
+           controls preload="metadata"
+           poster="assets/poster.png"
+           src="assets/content.mp4">
+      <track kind="captions" src="assets/captions.vtt" srclang="en" label="English">
+    </video>
+  </section>
+  <section data-section="contact"><p>Contact: fixture@example.test</p></section>
+</body></html>

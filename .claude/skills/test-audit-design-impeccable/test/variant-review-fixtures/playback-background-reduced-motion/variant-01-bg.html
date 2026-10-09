@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Background video fixture</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #fff; }
+  .spacer { height: 1600px; background: #f0f0f0; }
+  video { display: block; width: 320px; }
+  section { padding: 2rem; }
+</style></head><body>
+  <section data-section="hero"><h1>Background video fixture</h1><p>Static content above the fold.</p></section>
+  <div class="spacer"></div>
+  <video id="bg-video" data-video-role="background" data-use-id="hero-loop"
+         muted playsinline loop preload="none"
+         poster="assets/poster.png"
+         data-src="assets/background.mp4"></video>
+  <section data-section="contact"><p>Contact: fixture@example.test</p></section>
+<script>
+  (function () {
+    var userPaused = false;
+    var bg = document.getElementById('bg-video');
+    bg.addEventListener('pause', function () { userPaused = true; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (userPaused) return;
+        var el = e.target;
+        if (!el.getAttribute('src') && el.dataset.src) { el.src = el.dataset.src; el.load(); }
+        var p = el.play();
+        if (p && p.catch) p.catch(function () { el.setAttribute('controls', ''); });
+      });
+    });
+    io.observe(bg);
+  })();
+</script>
+</body></html>

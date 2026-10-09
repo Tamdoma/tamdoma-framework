@@ -4,6 +4,10 @@
 // Missing route -> <root>/404.html with status 404 (plain body when no 404.html).
 // Resolved paths outside root -> 403. Requests are logged in .requests for
 // consumers that report failed subresource loads (review-variants).
+// Range: a single bytes=A-B / A- / -N range is honored with 206 so media
+// elements expose a real seekable range, matching real static hosts (Lens
+// serves ranges). Malformed or unsatisfiable ranges get 416; multi-range
+// requests fall through to a plain 200.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -43,9 +47,31 @@ export function serveStatic(root, transform) {
       return;
     }
     const ext = extname(file).toLowerCase();
-    requests.push({ path: pathname, status: 200 });
-    res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream' });
     const bytes = readFileSync(file);
+    const mime = MIME[ext] || 'application/octet-stream';
+    const rangeHeader = req.headers.range;
+    const m = typeof rangeHeader === 'string' ? /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim()) : null;
+    if (m && (m[1] !== '' || m[2] !== '')) {
+      const start = m[1] === '' ? Math.max(0, bytes.length - Number(m[2])) : Number(m[1]);
+      const end = m[2] === '' || m[1] === '' ? bytes.length - 1 : Math.min(Number(m[2]), bytes.length - 1);
+      if (start >= bytes.length || start > end) {
+        requests.push({ path: pathname, status: 416 });
+        res.writeHead(416, { 'content-range': 'bytes */' + bytes.length });
+        res.end();
+        return;
+      }
+      requests.push({ path: pathname, status: 206 });
+      res.writeHead(206, {
+        'content-type': mime,
+        'accept-ranges': 'bytes',
+        'content-range': 'bytes ' + start + '-' + end + '/' + bytes.length,
+        'content-length': end - start + 1,
+      });
+      res.end(bytes.subarray(start, end + 1));
+      return;
+    }
+    requests.push({ path: pathname, status: 200 });
+    res.writeHead(200, { 'content-type': mime, 'accept-ranges': 'bytes' });
     res.end(ext === '.html' && transform !== null ? transform(bytes.toString('utf8')) : bytes);
   });
   return new Promise((resolvePromise, rejectPromise) => {

@@ -1,0 +1,15 @@
+{
+  "schema": "playback-probe-map-v1",
+  "artifact": {
+    "path": "variant-01-content.html",
+    "sha256": "4dac691b4ddded7d54e45907cb38106392349d4cc37ac6a067629e1494b43555"
+  },
+  "items": [
+    {
+      "id": "demo-content",
+      "use_id": "demo-content",
+      "role": "content",
+      "selector": "#content-video"
+    }
+  ]
+}
