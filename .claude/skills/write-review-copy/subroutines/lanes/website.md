@@ -21,6 +21,7 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
    - the single `<!-- METADATA -->` delimiter and everything the brief places after it
    - every approved span, in both block and inline form, including its markers
 4. Never edit the page title in frontmatter or in the meta mapping.
+5. A hero H1 is correct when it equals its source field under "Hero H1 canonical sources" in `.claude/skills/write-content/kit/contracts.md`. The unit spec's `seo.title` is never the H1 source.
 
 ## Exit
 
