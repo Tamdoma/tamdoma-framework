@@ -41,6 +41,7 @@ import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { buildArgv, launchSkillSession, type SessionRecord, type SkillDispatchRecord, type SkillLaunch } from './lib/session-trace';
 import { CONSUMER_ROOT, createAcceptanceConsumer } from './lib/context-acceptance-consumer';
+import { parseBlueprintPhases } from '../../hooks/infrastructure/phase-actor';
 
 const LEAF_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 // Dedicated consumer beside the shared one: sibling lanes rebuild the shared
@@ -51,6 +52,7 @@ const EVIDENCE_DEFAULT = path.join(LEAF_ROOT, '.temp', 'variant-count-proofs', '
 const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 const BLUEPRINT = 'local-business-website';
+const phaseIndex = (name: string): number => parseBlueprintPhases('website/' + BLUEPRINT)!.findIndex((phase) => phase?.name === name);
 const CASE_NAMES = ['one-design', 'mini-blueprint', 'targeted', 'conflict'] as const;
 const today = (): string => new Date().toISOString().slice(0, 10);
 type CaseName = (typeof CASE_NAMES)[number];
@@ -247,14 +249,14 @@ function seedWorkspace(blueprintWalk: boolean): void {
     '---', '_schema_version: "1.0.0"', '_created_with: "vcb-proof"',
     `last_updated: "${nowIso}"`,
     `workspace: ${WS}`,
-    ...(blueprintWalk ? ['mode: blueprint', `blueprint: ${BLUEPRINT}`, 'phase: mockups-prep', 'current_phase_index: 12', 'workflow_state: ready', 'active_agent: null', 'blocked: false', 'blocked_reason: null', 'resume_state_path: null', 'pending_units: []', 'failed_units: []', 'selected_extension_ids: []', 'phase_entered_at: 0'] : []),
+    ...(blueprintWalk ? ['mode: blueprint', `blueprint: ${BLUEPRINT}`, 'phase: mockups-prep', 'current_phase_index: ' + phaseIndex('mockups-prep'), 'workflow_state: ready', 'active_agent: null', 'blocked: false', 'blocked_reason: null', 'resume_state_path: null', 'pending_units: []', 'failed_units: []', 'selected_extension_ids: []', 'phase_entered_at: 0'] : []),
     '---', '', '# Orchestrator State', '',
   ];
   writeText(path.join(CONSUMER, '.spec', 'orchestrator', 'state.md'), rootState.join('\n'));
   writeText(path.join(CONSUMER, WS_REL, 'orchestrator', 'state.md'), [
     '---', '_schema_version: "1.0.0"', '_created_with: "vcb-proof"', 'workflow_state: ready',
     'mode: blueprint', `blueprint: ${BLUEPRINT}`, 'phase: mockups-prep',
-    'current_phase_index: 12', 'phase_entered_at: 0', 'active_agent: null', 'blocked: false', 'blocked_reason: null',
+    'current_phase_index: ' + phaseIndex('mockups-prep'), 'phase_entered_at: 0', 'active_agent: null', 'blocked: false', 'blocked_reason: null',
     'resume_state_path: null', 'pending_units: []', 'failed_units: []', 'selected_extension_ids: []',
     `last_updated: "${nowIso}"`, '---', '', '# Workspace State', '',
   ].join('\n'));

@@ -1,0 +1,25 @@
+{
+  "$schema": "handoff-v1",
+  "id": "review-satellite-001",
+  "mode": "blueprint",
+  "skill": "write-review-copy",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-review",
+  "route": "satellite",
+  "objective": "Review the finished satellite copy for summit-notes-2026-q4 and fix concrete defects in place.",
+  "inputs": {
+    "writer_brief_path": "/.claude/skills/write-satellite-content/kit/quickref.md",
+    "writer_brief_section": "Writing brief",
+    "previous_phase_handoff_path": "/.spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json",
+    "phase_handoff_path": "/.spec/workspaces/seo/orchestrator/handoffs/review-satellite-001.json"
+  },
+  "verified_inputs": [
+    "writer_brief_path",
+    "previous_phase_handoff_path",
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/summit-notes-2026-q4/",
+    "log_path": "/.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-09-summit-notes-2026-q4-content-review.md"
+  }
+}

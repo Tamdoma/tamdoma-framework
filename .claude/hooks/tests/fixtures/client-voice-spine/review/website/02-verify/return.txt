@@ -1,0 +1,17 @@
+PASS
+coverage_basis: scope=census; surface=every required wireframe section on all 4 reviewed pages, all 4 routes checked for a resolvable primary keyword (none found), every person/credential/affiliation surface in the 4 reviewed pages, 4 unit specs and the review log; renditions=written markdown deliverables, unit specs, review log, business evidence records
+- [core-pages/homepage.md L11-70] All 5 HOME sections are present with real copy.
+- [service-pages/sports-injury.md L12-70] All 5 SERVICE sections are present with real copy.
+- [location-pages/summit.md L12-64] All 4 LOCATION sections are present with real copy.
+- [core-pages/contact.md L11-47] All 3 CONTACT sections are present with real copy.
+- [/.spec/shared/business/team/overview.md:3-5] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT) and Sam Whitfield (no credentials) match the business records in both phases. The review fixed the old "Sam Whitfield, PT, DPT" line on the pelvic floor service, and no mismatch is left.
+- The title keyword check was skipped for all 4 routes. No unit spec sets `keywords.primary`, and there is no `meta-mapping.md` under `deliverables/testing/seo-planning/`.
+
+Two problems fall outside the pass/fail rules, so they don't change the verdict. The log records both for the owner:
+1. `homepage.md` L33 has an approved block that says self-pay is $135. The records and the other three pages say $145. The review log already flagged this conflict.
+2. `homepage.md` L78 has a handoff note saying there is "no record of rehab timelines". That is now wrong, because the review added the timeline from the records at L39.
+
+There were no findings, so no sanctions were checked. Both gate files were written with verdict `pass`, and `repairs.json` has 0 units. Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
+- `2026-10-09-hollow-brook-content-writing-verify-reviewed.md` (the log)
+- `review-website-verify-001/findings.json`
+- `review-website-verify-001/repairs.json`

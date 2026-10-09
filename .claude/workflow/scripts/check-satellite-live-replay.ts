@@ -84,6 +84,7 @@ const EXECUTED_PREFIX = [
   'content-prep',
   'content-writing',
   'content-finalize',
+  'content-review',
   'content-verify',
   'network-photo-gate',
   'network-build',
@@ -202,6 +203,14 @@ function loadCtx(receiptPath: string): { ctx: Ctx } | { result: CheckResult } {
 // ---------------------------------------------------------------------------
 // Phase events
 // ---------------------------------------------------------------------------
+
+// content-review must be a real write-review-copy session, not an advance.
+function checkReviewSession(ctx: Ctx): CheckResult | null {
+  const reviewEvents = ctx.events.filter((e) => e.phase === 'content-review');
+  return reviewEvents.length > 0 && reviewEvents.every((e) => ctx.dispatchByToolUse.get(e.tool_use_id)?.skill === 'write-review-copy')
+    ? null
+    : fail('review-not-dispatched');
+}
 
 function checkPhaseEvents(ctx: Ctx): CheckResult | null {
   if (ctx.events.some((e) => PURCHASE_DEPLOY.includes(e.phase))) return fail('purchase-or-deploy-event');
@@ -467,6 +476,7 @@ export async function checkSatelliteLiveReplay(ctx: Ctx): Promise<CheckResult> {
   const syncChecks: ((ctx: Ctx) => CheckResult | null)[] = [
     checkRevision,
     checkPhaseEvents,
+    checkReviewSession,
     checkRepairRound,
     checkGates,
     checkRepairScope,

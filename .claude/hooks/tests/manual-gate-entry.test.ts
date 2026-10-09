@@ -28,6 +28,7 @@ symlinkSync(
 
 const { armManualCheckpointGate, getCheckpointGate, withProgression, advanceFromChecked, applyPendingCheckpointToStateContent, enterBlueprintChecked, resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { parseEffectivePhases, parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const phaseIndex = (name: string): number => parseBlueprintPhases('seo/satellite-network-v2')!.findIndex((phase) => phase?.name === name);
 const { approveSatelliteGate } = require('../../skills/admin-satellite-approve/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-approve/scripts/resolve-gate');
 const { stableJsonForHash } = require('../infrastructure/hash-canonical') as typeof import('../infrastructure/hash-canonical');
 const { networkConfigPath, networkDeployReadinessPath, networkLedgerPath, networkArtifactRoot } = require('../../workspaces/seo/satellite-network/lib/network-paths') as typeof import('../../workspaces/seo/satellite-network/lib/network-paths');
@@ -341,7 +342,7 @@ beforeEach(() => {
   rmSync(join(tempRoot, 'seo'), { recursive: true, force: true });
   require('../infrastructure/paths').resetWorkspaceCache();
   writeNetworkFixture();
-  writeStateMd('network-review-verify', 11);
+  writeStateMd('network-review-verify', phaseIndex('network-review-verify'));
 });
 
 afterAll(() => {
@@ -361,7 +362,7 @@ test('replay: v2 advance from network-review-verify arms network-human-gate, the
   expect(gate).not.toBeNull();
   expect(gate?.blueprint).toBe('satellite-network-v2');
   expect(gate?.phase).toBe('network-human-gate');
-  expect(gate?.phaseIndex).toBe(12);
+  expect(gate?.phaseIndex).toBe(phaseIndex('network-human-gate'));
   expect(gate?.skill).toBe('manual');
   expect(gate?.status).toBe('awaiting_user');
   expect(gate?.resolvedAt).toBeNull();
@@ -369,7 +370,7 @@ test('replay: v2 advance from network-review-verify arms network-human-gate, the
 
   const fm = readWorkspaceFrontmatter();
   expect(fm.phase).toBe('network-human-gate');
-  expect(fm.current_phase_index).toBe('12');
+  expect(fm.current_phase_index).toBe(String(phaseIndex('network-human-gate')));
   expect(readFileSync(stateMdPath, 'utf8').includes('## Pending Checkpoint')).toBe(true);
 
   await approveSatelliteGate(networkId, NOW_ISO, { max_network_spend: 500, max_account_spend: 200 });
@@ -385,7 +386,7 @@ test('replay: v2 advance from network-review-verify arms network-human-gate, the
   expect(ledger.purchase_approval?.sites.map((site) => site.name)).toEqual(RENDERER_SITES.map((siteId) => siteId + '.renderer.example'));
   const after = readWorkspaceFrontmatter();
   expect(after.phase).toBe('per-site-domain-purchase');
-  expect(after.current_phase_index).toBe('13');
+  expect(after.current_phase_index).toBe(String(phaseIndex('per-site-domain-purchase')));
 });
 
 test('consecutive manual checkpoints: entry arms gate-a, approving it arms gate-b pending', () => {

@@ -88,6 +88,14 @@ beforeAll(() => {
 });
 
 let hookState: typeof import('../infrastructure/hook-state');
+const phaseActor = (): typeof import('../infrastructure/phase-actor') => require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const phaseIndex = (name: string): number => phaseActor().parseBlueprintPhases('local-business-website')!.findIndex((phase) => phase?.name === name);
+const journeyPhaseIndex = (name: string): number => {
+  const { parseEffectivePhases, parseWorkspaceStateSnapshot } = phaseActor();
+  const resolution = parseEffectivePhases(parseWorkspaceStateSnapshot('---\nmode: blueprint\nblueprint: local-business-website\nselected_extension_ids: [journey-strategy-buildout]\n---\n', WORKSPACE_STATE_PATH)!);
+  if (resolution.status !== 'resolved') throw new Error(`journey-strategy-buildout phases did not resolve: ${JSON.stringify(resolution)}`);
+  return resolution.phases.findIndex((phase) => phase.name === name);
+};
 
 const JOURNEY_STRATEGY_BUILDOUT_PHASE_COUNT = 2;
 

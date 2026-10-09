@@ -1,0 +1,101 @@
+{
+  "lane": "website",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record",
+  "source_revision": "008953085d53debe2384bf161e596edf7c974058",
+  "recorded_at": "2026-10-09T13:53:32.498Z",
+  "pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "claude_version": "2.1.295 (Claude Code)",
+  "sessions": [
+    {
+      "label": "review",
+      "skill": "write-review-copy",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/review-website-001.json",
+      "session_id": "0af49cbf-6fb2-401e-9485-264781a5cca4",
+      "wall_ms": 191858,
+      "total_cost_usd": 0.9760358000000002,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 724,
+          "cacheReadInputTokens": 44665,
+          "cacheCreationInputTokens": 21549,
+          "webSearchRequests": 0,
+          "costUSD": 0.102377,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 26,
+          "outputTokens": 17640,
+          "cacheReadInputTokens": 652349,
+          "cacheCreationInputTokens": 78057,
+          "webSearchRequests": 0,
+          "costUSD": 0.8736588000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4717,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "label": "verify",
+      "skill": "test-verify",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json",
+      "session_id": "848a6a98-cd5d-48b3-972c-175bec39de28",
+      "wall_ms": 77427,
+      "total_cost_usd": 0.6542302000000001,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 334,
+          "cacheReadInputTokens": 44666,
+          "cacheCreationInputTokens": 21685,
+          "webSearchRequests": 0,
+          "costUSD": 0.0990212,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 20,
+          "outputTokens": 7263,
+          "cacheReadInputTokens": 505095,
+          "cacheCreationInputTokens": 61770,
+          "webSearchRequests": 0,
+          "costUSD": 0.555209,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 752,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

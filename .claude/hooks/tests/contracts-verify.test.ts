@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind, type Effort, type ExpectedAssignment, type ExpectedModel } from '../../workflow/scripts/contracts-verify';
+import { collectEffortOracleFindings, toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind, type Effort, type ExpectedAssignment, type ExpectedModel } from '../../workflow/scripts/contracts-verify';
 import { renderLogFactsContract } from '../infrastructure/log-facts';
 import { afterAll, expect, test } from 'bun:test';
 
@@ -475,7 +475,8 @@ function effortFixture(
   oracle: Record<string, ExpectedAssignment>,
   operatorList: Record<string, Effort>,
   extra: FixtureTree = {},
-  operator29List?: Record<string, { model: ExpectedModel; effort: Effort }>
+  operator29List?: Record<string, { model: ExpectedModel; effort: Effort }>,
+  operator1007List?: Record<string, { model: ExpectedModel; effort: Effort }>
 ): ContractsReport {
   const tree: FixtureTree = { ...baseTree(contracts([validBlocking])) };
   for (const [name, content] of Object.entries(skills)) {
@@ -483,9 +484,12 @@ function effortFixture(
   }
   Object.assign(tree, extra);
   const { root } = setupFixture(tree);
-  const overrides: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }> } = { effortOracle: oracle, operatorList };
+  const overrides: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }>; operator1007List?: Record<string, { model: ExpectedModel; effort: Effort }> } = { effortOracle: oracle, operatorList };
   if (operator29List !== undefined) {
     overrides.operator29List = operator29List;
+  }
+  if (operator1007List !== undefined) {
+    overrides.operator1007List = operator1007List;
   }
   return verifyContracts(root, overrides);
 }
@@ -693,6 +697,23 @@ test('T50 tree without the moved-skill oracle entry fails', () => {
   );
   expectSkillFinding(report, 'effort-mismatch');
   expectSkillFinding(report, 'non-medium-without-basis');
+});
+
+test('T67 operator-2026-10-07 entry not in the frozen list fires unknown-operator-basis', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'medium') },
+    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } } },
+    {},
+    {},
+    undefined,
+    {}
+  );
+  expectSkillFinding(report, 'unknown-operator-basis');
+});
+
+test('T68 live tree yields no effort oracle finding', () => {
+  const findings = collectEffortOracleFindings(path.resolve(import.meta.dir, '..', '..', '..'));
+  expect(findings, `Expected no oracle findings, got ${JSON.stringify(findings)}`).toEqual([]);
 });
 test('T51 worker pin differing from a slot of its own group fires slot-worker-pin-mismatch', () => {
   const report = effortFixture(

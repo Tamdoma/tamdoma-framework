@@ -6,7 +6,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { createFixture, treeDigest, type DiscardFixture } from './fixture';
+import { createFixture, GATE_PHASE_INDEX, treeDigest, v2PhaseIndex, type DiscardFixture } from './fixture';
 
 // Post-reject state: site-1 already discarded, site-2 still open carrying the
 // cycle's rebuilt bytes. Mirrors the concrete scenario: intent recorded at
@@ -170,7 +170,7 @@ describe('approve --from-recorded-intent', () => {
       // Simulate the crash window: approve deleted the gate file, the run
       // advanced past the gate, intent still recorded.
       rmSync(fix.hookStatePath(), { force: true });
-      fix.writeGatePhase({ phaseIndex: 13, phase: 'per-site-domain-purchase', enteredAtMs: Date.now() });
+      fix.writeGatePhase({ phaseIndex: v2PhaseIndex('per-site-domain-purchase'), phase: 'per-site-domain-purchase', enteredAtMs: Date.now() });
       const result = fix.runApproveIntent();
       expect(result.code).toBe(0);
       expect(intentOf(fix)).toBeNull();
@@ -189,7 +189,7 @@ describe('approve --from-recorded-intent', () => {
       // Gate file deleted but state.md never advanced past the gate, so the
       // consume step cannot prove this approval cycle completed.
       rmSync(fix.hookStatePath(), { force: true });
-      fix.writeGatePhase({ phaseIndex: 12, phase: 'network-human-gate', enteredAtMs: 1 });
+      fix.writeGatePhase({ phaseIndex: GATE_PHASE_INDEX, phase: 'network-human-gate', enteredAtMs: 1 });
       const result = fix.runApproveIntent();
       expect(result.code).not.toBe(0);
       expect(result.stderr).toContain('INTENT_CONSUME_BLOCKED');

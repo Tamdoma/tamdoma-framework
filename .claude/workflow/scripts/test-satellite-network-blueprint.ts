@@ -58,6 +58,7 @@ const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'content-prep', skill: 'write-satellite-content', route: 'prep', checkpoint: false },
   { name: 'content-writing', skill: 'write-satellite-batch', checkpoint: false, parallelizable: true },
   { name: 'content-finalize', skill: 'write-satellite-content', route: 'finalize', checkpoint: false },
+  { name: 'content-review', skill: 'write-review-copy', route: 'satellite', checkpoint: false, inputs: { writer_brief_path: '/.claude/skills/write-satellite-content/kit/quickref.md', writer_brief_section: 'Writing brief' } },
   { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch' },
   { name: 'network-photo-gate', skill: 'dev-render-satellite', route: 'photo-gate', checkpoint: false },
   { name: 'network-build', skill: 'dev-render-satellite', route: 'default', checkpoint: false },
@@ -74,6 +75,7 @@ const satelliteV2SkillNames = [
   'arch-discover-providers',
   'write-satellite-content',
   'write-satellite-batch',
+  'write-review-copy',
   'dev-render-satellite',
   'test-audit-satellite-network',
   'test-rendered-satellite-batch',
@@ -295,7 +297,7 @@ function validateBlueprintV2(): Result {
   const workflowText = workflowMatch === null ? '' : workflowMatch[1].trim();
   const workflowCovers = workflowText === expectedPhasesV2.map((phase) => phase.name).join(' -> ');
   const absent = V2_ABSENT_TOKENS.filter((token) => content.includes(token));
-  const postGate = phases.slice(12).map((phase) => phase.name);
+  const postGate = phases.slice(phases.findIndex((phase) => phase.name === 'network-human-gate')).map((phase) => phase.name);
   const valid = frontmatter.name === 'satellite-network-v2'
     && frontmatter.type === 'blueprint'
     && frontmatter.version === '2.0.0'
@@ -321,10 +323,12 @@ function pinLines(content: string): string {
   return content.split('\n').filter((line) => /^(model|effort):\s/.test(line)).join('|');
 }
 
-// write-satellite-content moved to Sonnet/high under operator-2026-09-29; the
-// other v2 skills must keep their AKROGON_BASE pins.
+// write-satellite-content moved to Sonnet/high under operator-2026-09-29, and
+// write-review-copy is new since AKROGON_BASE with its operator-2026-10-07 pin;
+// the other v2 skills must keep their AKROGON_BASE pins.
 const V2_MOVED_PIN_LINES: Record<string, string> = {
-  'write-satellite-content': 'model: claude-sonnet-5-5|effort: high'
+  'write-satellite-content': 'model: claude-sonnet-5-5|effort: high',
+  'write-review-copy': 'model: claude-opus-5-5|effort: medium'
 };
 
 function validateV2SkillPins(): Result {

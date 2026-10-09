@@ -1,0 +1,25 @@
+{
+  "lane": "landing",
+  "pages": {
+    "landing-page.md": {
+      "kind": "landing",
+      "headings": [
+        "## Hero Section",
+        "## Problem Section",
+        "## Solution Section",
+        "## Benefits Section",
+        "## Mechanism Section",
+        "## Social Proof Section",
+        "## Form Section",
+        "## Objection Handling / FAQ",
+        "## Final CTA Section",
+        "## Footer Links",
+        "## VOC Sources Used",
+        "## Notes for Designer/Developer"
+      ],
+      "page_titles": [
+        "Free Month-End Close Review for Independent Restaurants | Ledgerline"
+      ]
+    }
+  }
+}

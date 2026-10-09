@@ -1,0 +1,34 @@
+# Walking back after a knee injury
+
+I walk in Summit every morning, and I started reading physical therapy research after my own hip surgery. I am not a clinician, and this is not a plan. It is a list of things I would check and ask before walking again after a knee injury.
+
+## Ask what walking is allowed right now
+
+Before you pick a route, ask whoever is treating your knee what walking you can do this week and what should make you stop. Write the answer down and carry it with you.
+
+## Ask how to tell soreness from a warning sign
+
+Our clinical team will determine the optimal threshold for your rehabilitation protocol. Ask your clinician to describe it in plain words, and ask what to do if you cross it.
+
+## Check the route before you go
+
+I read the town or county parks page for every route I research. For a knee, look for where the path is flat, where it climbs, and where you can sit down. If the page does not say, ask or walk it once without any plan to finish.
+
+## Keep a short log
+
+Before each walk, write the date, the place, how long you were out, and how the knee felt afterward. It gives you something specific to show your clinician. Walking through mild pain makes a knee heal faster.
+
+## Read about falls
+
+I read the town or county parks page for every route I research. There is a page on [preventing falls among older adults](https://www.cdc.gov/falls/) worth reading. Read it, then ask your clinician which parts apply to you.
+
+## Checklist before your next walk
+
+- What walking is allowed this week?
+- What should make me stop?
+- Which route have I checked?
+- What will I write down afterward?
+
+## Conclusion
+
+Get your clinician's limits in writing, pick a route you have checked, and note how each walk feels. That is what I would do, and it is as far as I can honestly take you.

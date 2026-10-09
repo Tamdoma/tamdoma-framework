@@ -66,6 +66,7 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 **write/** — copy and content
 - `write-content` — Write website copy for all page types (does NOT create IA)
 - `write-draft-landing-copy` — Write conversion-focused landing page copy
+- `write-review-copy` — Review finished copy in place for sense, truth, voice and brief misses
 
 **dev/** — code implementation
 - `dev-build-astro` — Build a production-ready Astro website from mockups and content

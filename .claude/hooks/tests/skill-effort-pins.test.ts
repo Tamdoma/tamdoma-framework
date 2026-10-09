@@ -3,49 +3,9 @@ import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
+import { DEFAULT_EFFORT, EFFORT_ORACLE, EXPECTED_MODEL, type Effort, type ExpectedModel } from '../../workflow/scripts/contracts-verify';
 
-type Effort = 'high' | 'low' | 'medium';
-
-const SONNET_HIGH: ReadonlySet<string> = new Set([
-  'dev-extract-batch',
-  'arch-create-analytics-config',
-  'test-meta-tag-batch',
-  'write-batch',
-  'write-content',
-  'write-draft-landing-copy',
-  'write-draft-pitch-copy',
-  'write-network-link-plan',
-  'write-satellite-batch',
-  'write-satellite-content',
-  'write-satellite-publish-cadence',
-  'meta-batch-slot-6',
-  'meta-batch-slot-7',
-  'meta-batch-slot-8',
-  'meta-batch-slot-9',
-  'meta-batch-slot-10'
-]);
-
-const SONNET_MEDIUM: ReadonlySet<string> = new Set([
-  'test-audit-deliverable'
-]);
-
-const EXPECTED_HIGH: ReadonlySet<string> = new Set([
-  'admin-design-mini-blueprint',
-  'arch-create-ia',
-  'arch-create-wireframe',
-  'test-audit-journey-strategy',
-  'test-audit-technical-seo'
-]);
-
-const EXPECTED_LOW: ReadonlySet<string> = new Set([
-  'admin-satellite-help',
-  'arch-define-entity',
-  'test-content-quality',
-  'arch-differentiate-satellite-anatomy'
-]);
-
-const EXPECTED_MODEL = 'claude-opus-5-5';
-const EXPECTED_SONNET_MODEL = 'claude-sonnet-5-5';
+const EXPECTED_SONNET_MODEL: ExpectedModel = 'claude-sonnet-5-5';
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 
 const cleanupPaths: string[] = [];
@@ -62,14 +22,12 @@ interface SkillPin {
   effort: string | null;
 }
 
-function expectedModel(name: string): string {
-  return SONNET_HIGH.has(name) || SONNET_MEDIUM.has(name) ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL;
+function expectedModel(name: string): ExpectedModel {
+  return EFFORT_ORACLE[name]?.model ?? EXPECTED_MODEL;
 }
 
 function expectedEffort(name: string): Effort {
-  if (SONNET_HIGH.has(name) || EXPECTED_HIGH.has(name)) return 'high';
-  if (EXPECTED_LOW.has(name)) return 'low';
-  return 'medium';
+  return EFFORT_ORACLE[name]?.effort ?? DEFAULT_EFFORT;
 }
 
 function pinField(content: string, field: 'model'): string;
@@ -142,21 +100,10 @@ test('assertion rejects a wrong model pin in a fixture tree', () => {
   expect(() => assertSkillPins(fixture)).toThrow('write-satellite-content: model claude-opus-5-5, expected claude-sonnet-5-5');
 });
 
-test('live pins match the design table', () => {
+test('live pins match the effort oracle', () => {
   const pins = assertSkillPins(REPO_ROOT);
-  const sonnet = pins
-    .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
-    .map((pin) => pin.name)
-    .sort();
-  expect(sonnet).toEqual([...SONNET_HIGH, ...SONNET_MEDIUM].sort());
-  for (const name of [...SONNET_MEDIUM]) {
-    const pin = pins.find((entry) => entry.name === name);
-    expect(pin?.effort).toBe('medium');
-  }
-  for (const name of [...SONNET_HIGH]) {
-    const pin = pins.find((entry) => entry.name === name);
-    expect(pin?.effort).toBe('high');
-  }
+  const names = new Set(pins.map((pin) => pin.name));
+  expect(Object.keys(EFFORT_ORACLE).filter((name) => !names.has(name))).toEqual([]);
   for (const name of [
     'meta-batch-slot-6',
     'meta-batch-slot-7',
@@ -231,9 +178,8 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
     const regenerated = fs.readFileSync(path.join(temp, rel));
     const committed = fs.readFileSync(path.join(REPO_ROOT, rel));
     const content = regenerated.toString('utf8');
-    const sonnetGroup = SONNET_HIGH.has(name);
-    expect(pinField(content, 'model')).toBe(sonnetGroup ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL);
-    expect(pinField(content, 'effort')).toBe(sonnetGroup ? 'high' : 'medium');
+    expect(pinField(content, 'model')).toBe(expectedModel(name));
+    expect(pinField(content, 'effort')).toBe(expectedEffort(name));
     expect(regenerated.equals(committed)).toBe(true);
   }
 });

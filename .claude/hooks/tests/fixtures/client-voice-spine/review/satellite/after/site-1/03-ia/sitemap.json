@@ -1,0 +1,46 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-1",
+  "site_type": "info_or_blog",
+  "niche": "physical therapy",
+  "geography": {
+    "city": "Summit",
+    "region": "NJ",
+    "country": "US"
+  },
+  "seed": "summit-notes-seed",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Summit Movement Notes",
+      "depth": 0
+    },
+    {
+      "url_path": "/about",
+      "slug": "about",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "About",
+      "depth": 1
+    },
+    {
+      "url_path": "/walking-back-after-a-knee-injury",
+      "slug": "walking-back-after-a-knee-injury",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "display_title": "Walking back after a knee injury",
+      "depth": 1
+    },
+    {
+      "url_path": "/contact",
+      "slug": "contact",
+      "page_kind": "contact",
+      "parent_url_path": "/",
+      "display_title": "Contact",
+      "depth": 1
+    }
+  ]
+}

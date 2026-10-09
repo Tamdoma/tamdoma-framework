@@ -33,6 +33,13 @@ phases:
     checkpoint: false
     scope: execution
     route: execution
+  - name: copy-review
+    skill: write-review-copy
+    checkpoint: false
+    inputs:
+      writer_brief_path: /.claude/skills/write-draft-landing-copy/SKILL.md
+      writer_brief_section: Writer brief
+    route: landing
   - name: copy-verify
     skill: test-verify
     checkpoint: false
@@ -224,7 +231,7 @@ End-to-end workflow for building an ad-driven landing page package: one conversi
 ## Metadata
 - **Name:** advertising-landing-page
 - **Version:** 2.0.0
-- **Complexity:** 30 executable phases across 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
+- **Complexity:** 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
 - **Characteristics:** one scroll conversion page, static delivery, form-provider integration, client-voice copy system, A/B-ready route variants, post-deploy analytics activation
 
 ## Workflow Diagram
@@ -248,6 +255,9 @@ COPY GROUP
         |
         v
   2b Copy Execution
+        |
+        v
+  2c Copy Review (write-review-copy)
         |
         v
 DESIGN GROUP
@@ -349,46 +359,47 @@ Every skill phase receives deterministic deliverable verification before the orc
 
 ### Phase Index
 
-| # | YAML Name | Skill | Type | Checkpoint | Parallelizable |
-|---|---|---|---|---|---|
-| 0 | `project-init` | manual | system | No | No |
-| 1 | `info-gathering` | manual | user | Yes | No |
-| 1r | `info-gathering-research` | write-research-voc | skill | Yes | No |
-| 2 | `copy-prep` | write-draft-landing-copy | prep | No | No |
-| 3 | `copy-execution` | write-draft-landing-copy | execution | No | No |
-| 4 | `copy-verify` | test-verify | verification | No | No |
-| 5 | `design-system` | design-create-design-system | skill | No | No |
-| 6 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 7 | `mockups-prep` | design-create-mockup | prep | No | No |
-| 8 | `mockups` | design-variant-batch | execution | No | Yes |
-| 9 | `mockups-finalize` | design-create-mockup | finalize | No | No |
-| 10 | `mockups-content-verify` | test-verify | verification | No | No |
-| 11 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 12 | `lens-client-review` | dev-lens-connector | skill | Yes | No |
-| 13 | `mockups-refine` | design-create-mockup | skill | Yes | No |
-| 14 | `design-components` | design-create-components | skill | No | No |
-| 15 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 16 | `composition-maps` | design-create-compositions | skill | No | No |
-| 17 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 18 | `analytics-config` | arch-create-analytics-config | plan | No | No |
-| 19 | `development-data-extraction-prep` | dev-build-astro | offer-data-extraction-prep | No | No |
-| 20 | `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
-| 21 | `development-component-build` | dev-build-astro | component-build | No | Yes |
-| 22 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
-| 23 | `development-foundation-data-verify` | test-verify | verification | No | No |
-| 24 | `development-foundation-component-verify` | test-verify | verification | No | No |
-| 25 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
-| 26 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
-| 27 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
-| 28 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
-| 29 | `development-render-verify` | test-verify | verification | No | No |
-| 30 | `pre-deploy-validation` | internal | system | Yes | No |
-| 31 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 32 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| 33 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
-| 34 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
-| 35 | `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
-| 36 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+| YAML Name | Skill | Type | Checkpoint | Parallelizable |
+|---|---|---|---|---|
+| `project-init` | manual | system | No | No |
+| `info-gathering` | manual | user | Yes | No |
+| `info-gathering-research` | write-research-voc | skill | Yes | No |
+| `copy-prep` | write-draft-landing-copy | prep | No | No |
+| `copy-execution` | write-draft-landing-copy | execution | No | No |
+| `copy-review` | write-review-copy | review | No | No |
+| `copy-verify` | test-verify | verification | No | No |
+| `design-system` | design-create-design-system | skill | No | No |
+| `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| `mockups-prep` | design-create-mockup | prep | No | No |
+| `mockups` | design-variant-batch | execution | No | Yes |
+| `mockups-finalize` | design-create-mockup | finalize | No | No |
+| `mockups-content-verify` | test-verify | verification | No | No |
+| `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| `lens-client-review` | dev-lens-connector | skill | Yes | No |
+| `mockups-refine` | design-create-mockup | skill | Yes | No |
+| `design-components` | design-create-components | skill | No | No |
+| `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| `composition-maps` | design-create-compositions | skill | No | No |
+| `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| `analytics-config` | arch-create-analytics-config | plan | No | No |
+| `development-data-extraction-prep` | dev-build-astro | offer-data-extraction-prep | No | No |
+| `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
+| `development-component-build` | dev-build-astro | component-build | No | Yes |
+| `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
+| `development-foundation-data-verify` | test-verify | verification | No | No |
+| `development-foundation-component-verify` | test-verify | verification | No | No |
+| `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
+| `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
+| `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
+| `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
+| `development-render-verify` | test-verify | verification | No | No |
+| `pre-deploy-validation` | internal | system | Yes | No |
+| `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
+| `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
+| `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+| `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
+| `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `analytics-apply-verify`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
@@ -483,7 +494,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 
 **Empty result:** When no customer words are found, the file is saved with empty `entries` and every source tried with its reason. Writing then stops for the operator: `copy-prep` (write-draft-landing-copy) halts `NO_CUSTOMER_WORDS` unless its handoff carries `no_customer_words_approval`. The phase checkpoint shows the operator the saved quotes or the empty result before copy prep starts.
 
-### Copy Group (Phases 2a-2b)
+### Copy Group (Phases 2a-2c)
 
 Landing pages do not use a separate wireframing phase. Copy prep produces the section sequence and trust map that design consumes directly.
 
@@ -557,6 +568,12 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 3. Produce 2-3 validated headline variants and 2-3 CTA variants in `landing-page-variants.md`.
 4. Write disclaimer and privacy-policy copy for the required legal pages.
 5. Document form labels, helper text, confirmation text, and field names in `field-mapping.md`.
+
+#### Phase 2c: Copy Review
+- **YAML:** `copy-review`
+- **Skill:** write-review-copy (route `landing`)
+- **Checkpoint:** No
+- **Purpose:** Review the finished landing copy against the `## Writer brief` section of write-draft-landing-copy and fix concrete defects in place before `copy-verify`
 
 ### Design Group (Phases 3a-3e)
 
@@ -1045,6 +1062,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | 1r | write-research-voc | artifact | `/.spec/shared/business/voc/research.md` |
 | 2a | write-draft-landing-copy (`prep`) | artifact | copy prep packet |
 | 2b | write-draft-landing-copy (`execution`) | artifact | landing copy package |
+| 2c | write-review-copy (`landing`) | log | landing copy edited in place + edit log |
 | 3a | design-create-design-system | artifact | `/.spec/workspaces/[workspace]/deliverables/design/systems/` |
 | 3a-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3b | design-create-mockup | artifact | `/.spec/workspaces/[workspace]/deliverables/design/mockups/` |
@@ -1117,8 +1135,9 @@ These three phases are a continuous post-build handoff. Preflight records the of
 
 **Failure action:** retry
 
-### Handoff 4: Phase 2b -> Phase 3a
+### Handoff 4: Phase 2b -> Phase 2c -> Phase 3a
 **Context to pass:**
+- `copy-review` gets the execution handoff as `previous_phase_handoff_path` and the writer brief as `writer_brief_path`
 - Landing-page copy
 - Variant headline and CTA set
 - Legal-page copy
@@ -1377,7 +1396,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-info-research-handoff` | info-gathering | info-gathering-research | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-002A | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-research-copy-prep-handoff` | info-gathering-research | copy-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-002 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-copy-prep-execution-handoff` | copy-prep | copy-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-003 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-copy-execution-verify-handoff` | copy-execution | copy-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-copy-execution-review-handoff` | copy-execution | copy-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-copy-review-verify-handoff` | copy-review | copy-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-033 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-copy-verify-design-system-handoff` | copy-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-005 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-007 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1506,6 +1526,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 |---|---|---|
 | `write-research-voc` | Exists | customer quotes in `info-gathering-research` |
 | `write-draft-landing-copy` | Exists | repeated across `copy-prep` and `copy-execution` |
+| `write-review-copy` | Exists | route `landing`, phase `copy-review` |
 | `design-create-design-system` | Exists | design-system generation |
 | `design-create-mockup` | Exists | mockup generation; repeated across `mockups-prep`, `mockups-finalize`, and `mockups-refine` |
 | `dev-lens-connector` | Exists | Lens client review publish/pull/resolve |

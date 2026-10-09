@@ -1330,7 +1330,8 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
   );
 
   runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
-  advanceOrdinary(ctx, 'content-finalize', 'content-verify');
+  advanceOrdinary(ctx, 'content-finalize', 'content-review');
+  advanceOrdinary(ctx, 'content-review', 'content-verify');
 
   // Chromium is needed by the contrast measurement and review-prep
   // captures; install before the first browser use.
@@ -1766,7 +1767,8 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
       'content-finalize',
     );
     runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
-    advanceOrdinary(ctx, 'content-finalize', 'content-verify');
+    advanceOrdinary(ctx, 'content-finalize', 'content-review');
+    advanceOrdinary(ctx, 'content-review', 'content-verify');
     const install = runNpm(ctx, ['exec', '--', 'playwright', 'install', 'chromium'], {});
     if (install.code !== 0) {
       throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));

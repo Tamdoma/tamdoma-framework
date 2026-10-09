@@ -1,0 +1,33 @@
+blueprint: satellite-network-v2
+output_dir: /seo/satellite-network/summit-notes-2026-q4
+units_per_batch: 8
+updated: '2026-10-09T13:57:29Z'
+units:
+- unit_id: site-1/home
+  unit_type: home
+  group: site-1
+  path: site-1/04-content/pages/home.md
+  spec_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/home.json
+  evidence_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/home.json
+  status: pending
+- unit_id: site-1/about
+  unit_type: about
+  group: site-1
+  path: site-1/04-content/pages/about.md
+  spec_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/about.json
+  evidence_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/about.json
+  status: pending
+- unit_id: site-1/walking-back-after-a-knee-injury
+  unit_type: blog_post
+  group: site-1
+  path: site-1/04-content/pages/walking-back-after-a-knee-injury.md
+  spec_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/walking-back-after-a-knee-injury.json
+  evidence_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
+  status: pending
+- unit_id: site-1/contact
+  unit_type: contact
+  group: site-1
+  path: site-1/04-content/pages/contact.md
+  spec_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/contact.json
+  evidence_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/contact.json
+  status: pending

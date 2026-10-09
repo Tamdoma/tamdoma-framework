@@ -1,0 +1,39 @@
+# Subroutine: lanes/satellite
+
+## Purpose
+
+Map write-satellite-content output into the review, then rebind the page hashes so verification still passes.
+
+## Input
+
+- Target: `network_root` from the previous phase handoff. Each site's copy is under `<site>/04-content/`.
+- Rule: `writer_brief_path` is `.claude/skills/write-satellite-content/kit/quickref.md`, section `## Writing brief`.
+- Page job: `.claude/skills/write-satellite-content/subroutines/targeted/page-kind-<page_kind>.md`, with `page_kind` from the page brief. A `required_sections` entry the body lacks is a brief miss: restore it as its own section.
+- Voice: each page brief's `editorial_identity` in `<site>/04-content/briefs/<slug>.json`. It is the publication's voice, never the client's.
+- Facts: the brief and dossier facts bound through the evidence draft's `claim_bindings` in `<site>/04-content/evidence/<slug>.json`.
+
+## Process
+
+Pages under `pages/` are assembled output bound by hash to their evidence and the weave manifest. Never edit them directly. Per edited page:
+
+1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every dilutor link target.
+2. Update the evidence draft: `claim_bindings` for any changed number, and every `anchor_judgments` entry whose link sentence changed. Set `session_id` and `tool_use_id` to this review session's own.
+3. Assemble until it prints `ASSEMBLY_OK`. The draft is read from `<site>/04-content/evidence/<slug>.json` by convention.
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <brief_path> <body_path>
+```
+
+   An edited body first reports `anchor_judgment_body_mismatch: judgments cover <old> body hashes to <new>`. Once step 2's judgments match the edited body, set the draft's `anchor_judgments_body_sha256` to `<new>` and rerun. Fix any other `ASSEMBLY_FINDING` in the body or draft.
+
+Never edit the frontmatter `title`. After all pages, finalize once so `weave-manifest.json` rebinds:
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_id>
+```
+
+## Exit
+
+```bash
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check satellite <network_root> <log_path stem>.before.json
+```

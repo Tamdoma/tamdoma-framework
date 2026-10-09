@@ -46,6 +46,12 @@ phases:
     checkpoint: false
     scope: finalize
     route: finalize
+  - name: content-writing-review
+    skill: write-review-copy
+    checkpoint: false
+    inputs:
+      writer_brief_path: /.claude/skills/write-content/libraries/writer-brief.md
+    route: website
   - name: content-writing-verify
     skill: test-verify
     checkpoint: false
@@ -275,7 +281,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 ## Metadata
 - **Name:** ecommerce-website
 - **Version:** 2.0.0
-- **Complexity:** 44 phases (sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail)
+- **Complexity:** Sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail
 - **E-commerce Models:** B2C, DTC, Marketplace, B2B Commerce
 
 ## Workflow Diagram
@@ -358,6 +364,13 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 │  │  PHASE 4b-f: CONTENT-WRITING-FINALIZE                             │  │
 │  │  • Skill: write-content (scope: finalize)                         │  │
 │  │  • Syncs manifest from disk                                       │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                              │                                          │
+│                              ▼                                          │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 4b-r: CONTENT-WRITING-REVIEW                               │  │
+│  │  • Skill: write-review-copy (route: website)                      │  │
+│  │  • Fixes copy defects in place and logs each edit                 │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
                               │
@@ -492,6 +505,7 @@ Content quality insertion:
 ```text
 content-writing (no checkpoint)
   -> content-writing-finalize (manifest sync)
+  -> content-writing-review (write-review-copy, no checkpoint)
   -> content-writing-verify (deterministic coverage)
   -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
@@ -510,6 +524,7 @@ content-writing (no checkpoint)
 | 4 | content-writing-prep | write-content (prep) | single dispatch | deliverable | No |
 | 4b | content-writing | write-batch (execution) | lifecycle | deliverable + verification | No |
 | 4b-f | content-writing-finalize | write-content (finalize) | single dispatch | deliverable | No |
+| 4b-r | content-writing-review | write-review-copy (website) | review | deliverable | No |
 | 4b-v | content-writing-verify | test-verify | verification | deliverable verification | No |
 | 4c | content-quality-check | test-content-quality | verification | deliverable | No |
 | 4d | design-system | design-create-design-system | — | deliverable | No |
@@ -745,14 +760,14 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4: Content Writing (3 sub-phases)
+### Phase 4: Content Writing
 - **Skill:** write-content (prep/finalize) + write-batch (execution)
 - **Scope:** ECOMMERCE
 - **Type:** artifact
 - **Checkpoint:** No
 - **Purpose:** Write copy for all pages — product pages, category pages, buying guides, comparisons, commerce functional, core pages
 
-**Sub-phases:** `content-writing-prep` (route `prep`, unit specs + batch assignments) → `content-writing` (write-batch, parallelizable) → `content-writing-finalize` (route `finalize`, manifest sync).
+**Sub-phases:** `content-writing-prep` (route `prep`, unit specs + batch assignments) → `content-writing` (write-batch, parallelizable) → `content-writing-finalize` (route `finalize`, manifest sync) → `content-writing-review` (write-review-copy, route `website`, reviews the finished pages against the writer brief and fixes concrete defects in place).
 
 **Input:**
 - IA deliverable (keywords, page list, catalog taxonomy)
@@ -1188,6 +1203,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | 4 | write-content (prep) | artifact | Content plan + batch assignments |
 | 4b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
 | 4b-f | write-content (finalize) | artifact | Manifest sync |
+| 4b-r | write-review-copy (website) | log | Pages edited in place + edit log |
 | 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4d | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
@@ -1283,6 +1299,12 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - All pages have template assignments
 - meta-mapping.md exists from Phase 2b
 - schema-recommendations.md exists from Phase 2b
+
+**Failure action:** retry
+
+### Phase 4b-f → Phase 4b-r (Copy Review) → Phase 4b-v
+**Context to pass:**
+- `content-writing-review` gets the finalize handoff as `previous_phase_handoff_path` and the writer brief as `writer_brief_path`
 
 **Failure action:** retry
 
@@ -1472,7 +1494,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | `ecommerce-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-005 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-content-execution-verify-handoff` | content-writing-finalize | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-finalize-review-handoff` | content-writing-finalize | content-writing-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-review-verify-handoff` | content-writing-review | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-043 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-010 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1575,6 +1598,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |
 | write-research-voc | Exists | writing | Customer quotes before IA |
 | write-content | Exists | writing | Running in ECOMMERCE scope |
+| write-review-copy | Exists | writing | Route `website`, phase `content-writing-review` |
 | design-create-design-system | Exists | design | Scope-agnostic |
 | design-create-mockup | Exists | design | Scope-agnostic |
 | dev-lens-connector | Exists | development | Scope-agnostic |
