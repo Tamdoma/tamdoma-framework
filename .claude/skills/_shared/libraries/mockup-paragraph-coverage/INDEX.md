@@ -37,7 +37,8 @@ The runner never writes `outputs.log_path`; the skill run owns the log.
 6. Normalize writer sentences and mockup HTML text by stripping markdown (`[text](url)` → `text`, `![alt](src)` → `alt`, inline `` ` ``/`*`/`_` removed, leading `>` and table `|` removed), collapsing whitespace, lowercasing, and trimming outer punctuation.
 7. For `variant-fan-out` mode, compare the full writer sentence set against the active set — the artifacts declared in `_variant-assignments.yaml` (`variants[].path`, plan order), resolved through `_shared/scripts/active-set.ts`. The directory is never censused: stray `.html` files are ignored, a declared artifact with no output file halts with `PAIRING_UNMATCHED_FILE`, and a recorded selection (`selected_artifact_path` in the workspace `state.md`) narrows the set to the selected artifact. Planned artifact names must match `variant-\d+-*.html`; admitted operator artifacts use their recorded filenames and pair with the same writer requirements. An absent assignments file halts with `MISSING_INPUT`.
 8. For `per-page-mockup` mode, pair each `<page-id>.html` file with the matching manifest unit. An HTML file or writer unit without a counterpart halts with `PAIRING_UNMATCHED_FILE`.
-9. PASS only when every non-skipped writer sentence is contained in every paired mockup corpus.
+9. For `mockup-refine` mode (a producer handoff with `chosen_variant_path` and `annotations_path` and no `composition_maps_path`), compare the full writer sentence set against `final.html` only. A missing `final.html` halts with `PAIRING_UNMATCHED_FILE`.
+10. PASS only when every non-skipped writer sentence is contained in every paired mockup corpus.
 
 ## Invented Sentences
 
