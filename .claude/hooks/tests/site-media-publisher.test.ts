@@ -344,7 +344,8 @@ test('publish copies each destination once, rewrites data files and sweeps only 
     const res = run(['publish', ...cliArgs(f.proj, f.spec, ['--bundle-root', f.bundle, '--compositions', f.comps])]);
     expect(res.code).toBe(0);
     const result = JSON.parse(res.stdout) as { copied: string[]; removed: string[]; rewritten: { from: string }[] };
-    expect(result.removed).toEqual(['media/stale.webp']);
+    expect(result.removed).toEqual([]);
+    expect(fs.readFileSync(path.join(f.proj, 'public/media/stale.webp'), 'utf8')).toBe('stale');
     expect(fs.existsSync(path.join(f.proj, 'public/images/untouched.webp'))).toBe(true);
     const hero = JSON.parse(fs.readFileSync(path.join(f.proj, 'src/data/hero.json'), 'utf8')) as { heroImage: string };
     expect(hero.heroImage).toBe('/media/photos/card-1111aaaa.webp');
@@ -617,6 +618,23 @@ test('publish retains unowned files and removes only retired published destinati
     expect(JSON.parse(rerun.stdout).removed).toEqual(['media/photos/card-1111aaaa.webp']);
     expect(fs.existsSync(path.join(f.proj, 'public/media/photos/card-1111aaaa.webp'))).toBe(false);
     expect(fs.readFileSync(path.join(f.proj, 'public/media/retained-migration.webp'), 'utf8')).toBe('consumer-owned');
+  } finally {
+    cleanup(f.root);
+  }
+});
+
+test('publish rejects an ownership record that escapes its media root before copying', () => {
+  const f = baseFixture();
+  try {
+    const args: string[] = cliArgs(f.proj, f.spec, ['--bundle-root', f.bundle]);
+    expect(run(['map', ...args]).code).toBe(0);
+    writeJson(f.proj, 'public/site-media-map.json.published.json', ['media/../images/retained.webp']);
+    writeFile(f.proj, 'public/images/retained.webp', 'consumer-owned');
+    const rejected: RunResult = run(['publish', ...args]);
+    expect(rejected.code).toBe(1);
+    expect(rejected.stderr).toContain('SITE_MEDIA_OWNERSHIP_INVALID');
+    expect(fs.readFileSync(path.join(f.proj, 'public/images/retained.webp'), 'utf8')).toBe('consumer-owned');
+    expect(fs.existsSync(path.join(f.proj, 'public/media'))).toBe(false);
   } finally {
     cleanup(f.root);
   }

@@ -29,6 +29,7 @@
  *     [--offer-slug <slug>] [--map-path <file>]
  */
 import { createHash } from 'node:crypto';
+import Ajv, { type ValidateFunction } from 'ajv';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
@@ -542,6 +543,24 @@ export function publishMedia(input: PublisherInput): PublishResult {
   const mediaRootRel = input.offerSlug !== undefined
     ? 'offers/' + input.offerSlug + '/media'
     : 'media';
+  const publishedFile: string = mapFile + '.published.json';
+  const validatePublished: ValidateFunction<string[]> = new Ajv().compile<string[]>({
+    type: 'array',
+    uniqueItems: true,
+    items: {
+      type: 'string',
+      allOf: [
+        { pattern: '^' + mediaRootRel + '/[^\\\\]+$' },
+        { not: { pattern: '(^|/)\\.\\.?(/|$)' } },
+      ],
+    },
+  });
+  const previous: string[] = fs.existsSync(publishedFile)
+    ? JSON.parse(fs.readFileSync(publishedFile, 'utf8')) as string[]
+    : [];
+  if (!validatePublished(previous)) {
+    throw new Error('SITE_MEDIA_OWNERSHIP_INVALID:' + publishedFile + ' ' + JSON.stringify(validatePublished.errors));
+  }
   const keep = new Set(plan.map.files.map((f) => f.url_path));
   const copied: string[] = [];
   for (const file of plan.map.files) {
@@ -555,34 +574,17 @@ export function publishMedia(input: PublisherInput): PublishResult {
   }
 
   const removed: string[] = [];
-  const mediaAbs = path.join(projectPath, 'public', mediaRootRel);
-  for (const rel of walkRel(mediaAbs, mediaAbs)) {
-    const urlPath = mediaRootRel + '/' + rel;
+  for (const urlPath of previous) {
     if (!keep.has(urlPath)) {
-      fs.rmSync(path.join(mediaAbs, rel), { force: true });
+      fs.rmSync(path.join(projectPath, 'public', urlPath), { force: true });
       removed.push(urlPath);
     }
-  }
-  // Prune directories emptied by the sweep, deepest first.
-  const dirs: string[] = [];
-  const walkDirs = (d: string): void => {
-    if (!fs.existsSync(d)) return;
-    for (const name of fs.readdirSync(d)) {
-      const abs = path.join(d, name);
-      if (fs.statSync(abs).isDirectory()) {
-        walkDirs(abs);
-        dirs.push(abs);
-      }
-    }
-  };
-  walkDirs(mediaAbs);
-  for (const dir of dirs) {
-    if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
   }
 
   fs.mkdirSync(path.dirname(mapFile), { recursive: true });
   fs.writeFileSync(mapFile, serializeMap(plan.map), 'utf8');
   const rewritten = rewriteDataFiles(projectPath, plan.map, input.offerSlug);
+  fs.writeFileSync(publishedFile, JSON.stringify([...keep].sort(), null, 2) + '\n', 'utf8');
   return { copied: copied.sort(), removed: removed.sort(), map_path: mapFile, rewritten, warnings: plan.warnings };
 }
 
