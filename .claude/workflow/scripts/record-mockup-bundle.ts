@@ -8,7 +8,7 @@
  * batch-lane fit + create over the published manifest/assignments, dispatch
  * one design-variant-batch worker per emitted handoff, then dispatch
  * design-create-mockup finalize (route variant-finalize). Per-dispatch:
- * observed-pin tier check (AC3) plus the deliverable assertions — emitted
+ * declared-pin tier check (skill frontmatter model/effort, F2) plus the deliverable assertions — emitted
  * files only under output_path (AC5), a staged + hashed assets/ bundle with
  * provenance.json, at least two photo-map-bound photo files, and variants
  * referencing only assets/…-relative staged files (AC4). The deliverable dir
@@ -41,6 +41,7 @@ import {
   CONSUMER_ROOT,
   createAcceptanceConsumer,
 } from './lib/context-acceptance-consumer';
+import { extractFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
 import { MANAGED_PHOTOS_REL, PHOTO_MAP_REL, type PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
 import { localAssetRefs } from '../../skills/dev-lens-connector/scripts/stage-publish-set';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
@@ -64,7 +65,8 @@ const IA_SOURCE = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spin
 const MEDIA_REL = '.spec/shared/business/media';
 const SEEDED_PHOTOS_REL = MEDIA_REL + '/photos';
 
-// Sonnet 5.5 medium: the pinned launch tier every dispatched stage must run.
+// Sonnet 5.5 medium pins the 'claude -p' parent launch only. Each dispatched
+// child skill carries its own declared tier pin (see skillPin below).
 const LAUNCH_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' } as const;
 
 const CHAR_NL = '\n';
@@ -270,18 +272,21 @@ function readTranscript(transcriptPath: string): TranscriptEntry[] {
     .map((line) => JSON.parse(line) as TranscriptEntry);
 }
 
-// The pin the tier check expects is what the child actually ran: derive it
-// from the transcript assistant entries, then re-verify with checkChildTier.
+// The required child tier is the dispatched skill's own declared pin: the
+// model/effort pair in .claude/skills/<skill>/SKILL.md frontmatter (same
+// skillPin idiom as composition-spine.test.ts), never the transcript under
+// test.
+function skillPin(skill: string): { model: string; effort: string } {
+  const md = fs.readFileSync(path.join(ROOT, '.claude', 'skills', skill, 'SKILL.md'), 'utf8');
+  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+}
+
 function tierCheck(dispatch: SkillDispatchRecord): TierResult {
+  const pin = skillPin(dispatch.skill);
   const entries = readTranscript(dispatch.child_transcript_path);
-  const assistant = entries.filter((e) => e.type === 'assistant');
-  const model = assistant.find((e) => typeof e.message?.model === 'string')?.message?.model ?? null;
-  const effort = assistant.find((e) => typeof e.effort === 'string')?.effort ?? null;
-  if (model === null || effort === null) {
-    return { pass: false, failure: 'no-observed-pin', model, effort };
-  }
-  const verdict = checkChildTier(dispatch, { path: dispatch.child_transcript_path, entries }, { model, effort });
-  return { pass: verdict.pass, failure: verdict.failure, model, effort };
+  const verdict = checkChildTier(dispatch, { path: dispatch.child_transcript_path, entries }, pin);
+  return { pass: verdict.pass, failure: verdict.failure, model: pin.model, effort: pin.effort };
 }
 
 function findDispatch(record: SessionRecord, label: string): SkillDispatchRecord {
@@ -351,7 +356,9 @@ async function dispatchStage(
   copyFile(dispatch.child_transcript_path, path.join(stageDir, 'transcript.jsonl'));
   copyCapture(dispatch, stageDir);
   writeSessionJson(stageDir, session, dispatch, tier);
-  if (!tier.pass) log(label + ': tier check failed: ' + tier.failure);
+  // A tier mismatch fails the stage outright (F2): evidence is written first,
+  // then the capture refuses to claim success.
+  if (!tier.pass) fail(label + ': tier check failed: ' + tier.failure + ' (declared pin ' + tier.model + '/' + tier.effort + ')');
   return { capture: { session, dispatch }, tier };
 }
 
@@ -764,6 +771,24 @@ function buildDeliveryFolders(outDir: string, stageDir: string): { folders: { na
     assertVariantPhotoRefs(path.join(folderAbs, file), stagedSet);
     copyFile(path.join(outDir, 'assets', 'provenance.json'), path.join(stageDir, 'artifacts', name + '.provenance.json'));
   }
+
+  // U6 (F1): the stage-4 replay consumes the recorded delivery: the seeded
+  // source pool verbatim, the staged shared assets tree (provenance kept as
+  // provenance.recorded.json so a live re-stage never collides), and the
+  // per-folder page HTML. Committed under fixtures/mockup-bundle/delivery/.
+  const deliveryRoot = path.join(RECORDINGS_ROOT, 'delivery');
+  copyDir(path.join(CONSUMER, SEEDED_PHOTOS_REL), path.join(deliveryRoot, 'sources'));
+  fs.mkdirSync(path.join(deliveryRoot, 'assets'), { recursive: true });
+  for (const entry of fs.readdirSync(path.join(outDir, 'assets'), { withFileTypes: true })) {
+    const name = entry.name === 'provenance.json' ? 'provenance.recorded.json' : entry.name;
+    const src = path.join(outDir, 'assets', entry.name);
+    if (entry.isDirectory()) copyDir(src, path.join(deliveryRoot, 'assets', name));
+    else if (entry.isFile()) copyFile(src, path.join(deliveryRoot, 'assets', name));
+  }
+  for (const folder of folders) {
+    copyFile(path.join(folder.dir_abs, folder.page), path.join(deliveryRoot, 'pages', folder.page));
+  }
+
   return { folders, stageRoot };
 }
 
@@ -795,6 +820,7 @@ async function runWalk(): Promise<WalkResult> {
   // Clear stale stage dirs so a rerun never mixes recordings across runs.
   fs.rmSync(path.join(RECORDINGS_ROOT, 'recordings'), { recursive: true, force: true });
   fs.rmSync(path.join(RECORDINGS_ROOT, 'evidence'), { recursive: true, force: true });
+  fs.rmSync(path.join(RECORDINGS_ROOT, 'delivery'), { recursive: true, force: true });
   const stages: WalkResult['stages'] = [];
 
   // --- prep: design-create-mockup route=variant-planner ---
@@ -948,6 +974,14 @@ async function main(): Promise<void> {
     'Spec contract: evidence/mockup-bundle/walk.json; run via',
     'MOCKUP_BUNDLE_PROOF_DIR + MOCKUP_BUNDLE_WALK_JSON and',
     'npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs.',
+    '',
+    'delivery/: the recorded delivery the stage-4 replay consumes — sources/ is a',
+    'verbatim copy of the recorded consumer .spec/shared/business/media/photos',
+    'tree, assets/ the recorded staged assets tree (recorded provenance kept as',
+    'assets/provenance.recorded.json so a live re-stage never collides), pages/',
+    'the recorded per-folder variant HTML. Contents are self-authenticating:',
+    'every provenance-covered file under assets/ hashes to its recorded',
+    'derivative_hash. A re-record overwrites it.',
     '',
   ].join(CHAR_NL));
 

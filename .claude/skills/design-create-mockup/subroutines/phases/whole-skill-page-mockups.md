@@ -158,7 +158,7 @@ When `media_path` is present, run once before writing assignments:
 bun .claude/skills/_shared/scripts/mockup-bundle.ts stage --spec-root <repo root> --output-path <output_path>
 ```
 
-This stages the declared pool into `<output_path>/assets/photos/` and writes `<output_path>/assets/provenance.json`; the script reruns the optimizer itself when the pool result is stale, and prep fails to stage when the result still is not current. Record `media_context` in `_page-assignments.yaml` with `media_path` naming the staged bundle root and `provenance_path` pointing at `assets/provenance.json`; every staged `delivered_path` joins the page `asset_paths`.
+This stages the declared pool into `<output_path>/assets/photos/` and writes `<output_path>/assets/provenance.json` covering the pool entries plus every file already under `assets/` (as `kind: 'asset'` entries); the script reruns the optimizer itself when the pool result is stale, and prep fails to stage when the result still is not current. Record `media_context` in `_page-assignments.yaml` with `media_path` naming the staged bundle root and `provenance_path` pointing at `assets/provenance.json`; every staged `delivered_path` joins the page `asset_paths`.
 
 ### Step 6: Write _page-assignments.yaml
 

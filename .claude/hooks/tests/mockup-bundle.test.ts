@@ -145,6 +145,73 @@ describe('mockup bundle', () => {
     expect(fs.existsSync(path.join(badRoot, PHOTO_MAP_REL))).toBe(false);
   }, { timeout: 120000 });
 
+  test('AC1/AC2 (F3): files already under assets/ at staging join provenance as kind asset; the adapter verifies them', async () => {
+    const { root } = await seedSpec();
+    const out = path.join(root, 'bundle');
+    // Prep's asset copies (Step 10: logo, fonts) land before staging runs.
+    const logoSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>\n');
+    const font = Buffer.from([1, 2, 3, 4]);
+    for (const [rel, bytes] of [['assets/logo.svg', logoSvg], ['assets/fonts/brand.woff2', font]] as [string, Buffer][]) {
+      const abs = path.join(out, rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, bytes);
+    }
+
+    const result = await stageMockupBundle(root, out);
+    expect(result.staged).toBe(4); // 2 map entries + 2 absorbed assets
+    const prov = readProvenance(out);
+    expect(prov.files).toHaveLength(4);
+    const byPath = new Map(prov.files.map((f) => [f.delivered_path, f]));
+
+    for (const rel of ['assets/logo.svg', 'assets/fonts/brand.woff2']) {
+      const entry = byPath.get(rel);
+      expect(entry, rel + ' covered by provenance').toBeDefined();
+      expect(entry!.kind).toBe('asset');
+      expect(entry!.source_path).toBe(rel);
+      expect(entry!.derivative_hash).toBe(sha256Hex(fs.readFileSync(path.join(out, rel))));
+    }
+    // Map entries keep their fields: kind photo|logo, source_path into the intake pool.
+    for (const f of prov.files) {
+      if (f.kind === 'asset') continue;
+      expect(f.delivered_path.startsWith('assets/photos/')).toBe(true);
+      expect(f.source_path.startsWith(SOURCE_PHOTOS_REL + '/')).toBe(true);
+    }
+    // provenance.json itself is never an entry.
+    expect(byPath.has('assets/provenance.json')).toBe(false);
+
+    // The adapter verifies 'asset' entries exactly like photo entries.
+    const resolved = resolveReviewedBundle(out);
+    expect(resolved.files.map((f) => f.delivered_path).sort())
+      .toEqual(prov.files.map((f) => f.delivered_path).sort());
+    const resolvedLogo = resolved.files.find((f) => f.delivered_path === 'assets/logo.svg')!;
+    expect(resolvedLogo.bytes).toEqual(logoSvg);
+    expect(resolvedLogo.kind).toBe('asset');
+
+    // A deleted staged asset fails the adapter, naming the path.
+    fs.rmSync(path.join(out, 'assets', 'logo.svg'));
+    let err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain('assets/logo.svg');
+
+    // A byte-flipped staged asset fails the same way.
+    fs.writeFileSync(path.join(out, 'assets', 'logo.svg'), Buffer.from([0xde, 0xad]));
+    err = thrown(() => resolveReviewedBundle(out));
+    expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
+    expect(err.message).toContain('assets/logo.svg');
+  }, { timeout: 120000 });
+
+  test('AC1 (F3): re-staging an already-staged bundle produces identical provenance', async () => {
+    const { root } = await seedSpec();
+    const out = path.join(root, 'bundle');
+    fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(out, 'assets', 'logo.svg'), Buffer.from('<svg/>\n'));
+    await stageMockupBundle(root, out);
+    const first = fs.readFileSync(path.join(out, PROVENANCE_REL), 'utf8');
+    const second = await stageMockupBundle(root, out);
+    expect(fs.readFileSync(path.join(out, PROVENANCE_REL), 'utf8')).toBe(first);
+    expect(second.staged).toBe(3);
+  }, { timeout: 120000 });
+
   test('AC3: ignored sources never stale the pool and are never staged', async () => {
     const { root } = await seedSpec();
     await stageMockupBundle(root, path.join(root, 'b1'));

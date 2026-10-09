@@ -4,8 +4,11 @@
  * stageMockupBundle copies the current managed photo pool (media/web/photos,
  * per photo-map.json) into a self-contained delivery tree under
  * <outputPath>/assets/photos/ plus assets/provenance.json binding each staged
- * file to its source and derivative hash. A stale pool first triggers one
- * optimizer rerun; failures propagate, staging never builds on a stale pool.
+ * file to its source and derivative hash. Files already under assets/ when
+ * staging runs (prep's logo/font copies) join provenance as kind 'asset'
+ * entries with source_path = delivered_path, so every staged file is
+ * hash-bound. A stale pool first triggers one optimizer rerun; failures
+ * propagate, staging never builds on a stale pool.
  *
  * resolveReviewedBundle is the bundle-to-build adapter: it reads the reviewed
  * bundle only, verifies every delivered file against its provenance hash, and
@@ -112,7 +115,10 @@ const runOptimizer = (root: string): void => {
  * (absolute or specRoot-relative). Every map entry lands under
  * assets/photos/ keeping its subdirectory shape below media/web/photos/;
  * logos keep original bytes and extension. Each staged file is re-hashed
- * against the map before provenance.json is written.
+ * against the map before provenance.json is written. provenance.json lists
+ * map entries in map order, then every other file already under assets/
+ * sorted by delivered_path as kind 'asset' (provenance.json itself excluded),
+ * and re-running over a staged bundle reproduces the same file.
  */
 export async function stageMockupBundle(specRoot: string, outputPath: string): Promise<BundleResult> {
   const root = path.resolve(specRoot);
@@ -140,6 +146,15 @@ export async function stageMockupBundle(specRoot: string, outputPath: string): P
       throw new Error(DERIVATIVE_MISSING + ': staged file ' + delivered + ' hashes ' + stagedHash + ', expected ' + entry.output_hash);
     }
     files.push({ delivered_path: delivered, source_path: entry.source_path, derivative_hash: entry.output_hash, kind: entry.kind });
+  }
+  // Files prep copied into assets/ before staging (brand logo, client fonts)
+  // are delivered bytes too: bind each to its staged hash as kind 'asset'.
+  // Entries already covered by the map (assets/photos/**) are skipped, so a
+  // re-stage is idempotent.
+  const covered = new Set(files.map((f) => f.delivered_path));
+  for (const rel of walkRel(path.join(bundleDir, 'assets'), bundleDir)) {
+    if (rel === PROVENANCE_REL_POSIX || covered.has(rel)) continue;
+    files.push({ delivered_path: rel, source_path: rel, derivative_hash: sha256Hex(fs.readFileSync(path.join(bundleDir, rel))), kind: 'asset' });
   }
   const provenancePath = path.join(bundleDir, PROVENANCE_REL_POSIX);
   fs.mkdirSync(path.dirname(provenancePath), { recursive: true });

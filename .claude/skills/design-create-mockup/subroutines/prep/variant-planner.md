@@ -237,7 +237,7 @@ Run once before assignments and manifest writes:
 bun .claude/skills/_shared/scripts/mockup-bundle.ts stage --spec-root <repo root> --output-path <output_path>
 ```
 
-The script stages the declared pool into `<output_path>/assets/photos/` (pool subdirectory shape preserved) and writes `<output_path>/assets/provenance.json` as `{files: [{delivered_path, source_path, derivative_hash, kind}]}`. It reruns the optimizer itself when the pool result is stale; when the result still is not current, the script fails staging — end `HALT: PHOTO_STAGING_FAILED` and route the job back to photo-intake-optimizer instead of building.
+The script stages the declared pool into `<output_path>/assets/photos/` (pool subdirectory shape preserved) and writes `<output_path>/assets/provenance.json` as `{files: [{delivered_path, source_path, derivative_hash, kind}]}`. Provenance also covers every file already under `assets/` when staging runs (the Step 10 logo and font copies, which is why Step 10 precedes this step) as `kind: 'asset'` entries with `source_path` equal to `delivered_path`. It reruns the optimizer itself when the pool result is stale; when the result still is not current, the script fails staging — end `HALT: PHOTO_STAGING_FAILED` and route the job back to photo-intake-optimizer instead of building.
 
 Read `media/photos/README.md` "Best For" mappings when present; resolve each README basename to its staged `assets/photos/…` path through `provenance.json` (`source_path` basename → `delivered_path`), never through `media_path`.
 

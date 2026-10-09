@@ -46,6 +46,10 @@ import {
   type QualityJudgment,
   type VideoMap
 } from '../../skills/_shared/scripts/video-intake-optimizer';
+import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry } from '../../skills/_shared/scripts/mockup-bundle';
+import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
 
 const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
@@ -61,13 +65,13 @@ const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
  * written against them for pass two, mirroring the real review cycle. */
 const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
 
-import { resolveReviewedBundle, stageMockupBundle } from '../../skills/_shared/scripts/mockup-bundle';
-import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
-import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
 
 const MOCKUP_FIXTURE = path.resolve(import.meta.dir, 'fixtures', 'mockup-bundle');
 const MOCKUP_RECORDINGS = path.join(MOCKUP_FIXTURE, 'recordings');
 const MOCKUP_EVIDENCE = path.join(MOCKUP_FIXTURE, 'evidence', 'mockup-bundle');
+const MOCKUP_DELIVERY = path.join(MOCKUP_FIXTURE, 'delivery');
+const RECORDED_PROVENANCE = 'provenance.recorded.json';
+const CLAUDE_DIR = path.resolve(import.meta.dir, '..', '..');
 
 const writeSourceFile = (specRoot: string, rel: string, bytes: Buffer): void => {
   const abs = path.join(specRoot, SOURCE_PHOTOS_REL, rel);
@@ -623,9 +627,11 @@ test('two-member template family binds distinct picks through assignment, repair
   }
 
   // Stage 4 (mockup bundle): the four recorded sessions replay as evidence —
-  // dispatch skill, transcript-derived tier pin, no binary Write/Edit in a
-  // design-variant-batch lane — while staging and the adapter run real over a
-  // fresh one-photo-one-logo pool.
+  // dispatch skill, declared-skill tier pin, no binary Write/Edit in a
+  // design-variant-batch lane — and the recorded delivery replays through the
+  // real chain: recorded sources feed runPhotoIntake, the recorded assets
+  // tree feeds stageMockupBundle, the adapter verifies staged bytes, and the
+  // recorded pages' asset references are validated against the bundle.
   interface MockupSession {
     session_id: string;
     dispatch: {
@@ -662,6 +668,88 @@ test('two-member template family binds distinct picks through assignment, repair
       .split('\n')
       .filter((line) => line.trim() !== '')
       .map((line) => JSON.parse(line) as TranscriptEntry);
+
+  // F2: the required child pin is what each dispatched skill declares in its
+  // SKILL.md frontmatter (same skillPin idiom as composition-spine.test.ts),
+  // never a value derived from the transcript under test.
+  const skillPin = (skill: string): { model: string; effort: string } => {
+    const md = fs.readFileSync(path.join(CLAUDE_DIR, 'skills', skill, 'SKILL.md'), 'utf8');
+    const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+    return { model: fm.model ?? '', effort: fm.effort ?? '' };
+  };
+
+  const copyDirContents = (src: string, dest: string): void => {
+    fs.mkdirSync(dest, { recursive: true });
+    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+      const from = path.join(src, entry.name);
+      const to = path.join(dest, entry.name);
+      if (entry.isDirectory()) copyDirContents(from, to);
+      else if (entry.isFile()) fs.copyFileSync(from, to);
+    }
+  };
+
+  const copyInto = (src: string, dest: string): void => {
+    if (fs.statSync(src).isDirectory()) {
+      copyDirContents(src, dest);
+      return;
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  };
+
+  // Every local asset reference in a page: src/href/poster/action attrs,
+  // srcset candidates, url(...) — remote, data, tel/mailto and pure-fragment
+  // refs excluded, query/hash stripped.
+  const pageAssetRefs = (html: string): string[] => {
+    const refs = new Set<string>();
+    for (const m of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
+    for (const m of html.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
+      for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
+    }
+    for (const m of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(m[1]);
+    return [...refs]
+      .filter((ref) => !/^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref))
+      .map((ref) => ref.split(/[?#]/)[0])
+      .filter((ref) => ref !== '');
+  };
+
+  // Connected check (F1): every local reference resolves inside the bundle,
+  // and every assets/… reference names a provenance delivered_path whose
+  // bytes the adapter already verified.
+  const pageRefViolations = (html: string, htmlDir: string, bundleDir: string, deliveredPaths: Set<string>): string[] => {
+    const violations: string[] = [];
+    for (const ref of pageAssetRefs(html)) {
+      const abs = path.resolve(htmlDir, ref);
+      if (abs !== bundleDir && !abs.startsWith(bundleDir + path.sep)) {
+        violations.push(ref + ' escapes the bundle');
+        continue;
+      }
+      const rel = path.relative(bundleDir, abs).split(path.sep).join('/');
+      if (rel.startsWith('assets/')) {
+        if (!deliveredPaths.has(rel)) violations.push(ref + ' is not provenance-bound in the bundle');
+      } else if (!fs.existsSync(abs)) {
+        violations.push(ref + ' does not resolve inside the bundle');
+      }
+    }
+    return violations;
+  };
+
+  // The recorded delivery staged into a fresh bundle: intake runs real over
+  // the committed source pool, the committed shared assets tree is the
+  // pre-staged input, and the adapter verifies the result.
+  const stageRecordedDelivery = async (specRoot: string): Promise<{ bundleDir: string; provenanceFiles: BundleFileEntry[]; recorded: { files: BundleFileEntry[] } }> => {
+    const recorded = JSON.parse(fs.readFileSync(path.join(MOCKUP_DELIVERY, 'assets', RECORDED_PROVENANCE), 'utf8')) as { files: BundleFileEntry[] };
+    copyDirContents(path.join(MOCKUP_DELIVERY, 'sources'), path.join(specRoot, SOURCE_PHOTOS_REL));
+    await runPhotoIntake(specRoot);
+    const bundleDir = path.join(specRoot, 'mockups', 'recorded-delivery');
+    for (const name of fs.readdirSync(path.join(MOCKUP_DELIVERY, 'assets'))) {
+      if (name === RECORDED_PROVENANCE) continue;
+      copyInto(path.join(MOCKUP_DELIVERY, 'assets', name), path.join(bundleDir, 'assets', name));
+    }
+    await stageMockupBundle(specRoot, bundleDir);
+    const provenance = JSON.parse(fs.readFileSync(path.join(bundleDir, 'assets', 'provenance.json'), 'utf8')) as { files: BundleFileEntry[] };
+    return { bundleDir, provenanceFiles: provenance.files, recorded };
+  };
 
   // Same extension contract record-mockup-bundle.ts scans with: every staged
   // type minus text types, plus .svg (binary-shaped to the write gate).
@@ -701,19 +789,19 @@ test('two-member template family binds distinct picks through assignment, repair
         const entries = readMockupTranscript(dir);
         const assistants = entries.filter((entry) => entry.type === 'assistant');
         expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
-        // Transcript-derived observed pin (record-mockup-bundle.ts idiom):
-        // the child transcript's own assistant rows carry the pin.
-        const model = assistants.find((e) => typeof e.message?.model === 'string')?.message?.model;
-        const effort = assistants.find((e) => typeof e.effort === 'string')?.effort;
-        expect(model, dir + ' observed model').toBe(session.tier_check.model);
-        expect(effort, dir + ' observed effort').toBe(session.tier_check.effort);
+        // Declared pin (F2): the skill's SKILL.md frontmatter model/effort is
+        // the required tier; the stored tier_check row stays capture evidence.
+        const pin = skillPin(session.dispatch.skill);
+        expect(pin.model, dir + ' declared model').not.toBe('');
         expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
+        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
+        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
         const tier = checkChildTier(
           session.dispatch,
           { path: session.dispatch.child_transcript_path, entries },
-          { model: model!, effort: effort! }
+          pin
         );
-        expect(tier.pass, dir + ' tier check: ' + String(tier.failure)).toBe(true);
+        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
       }
       expect(walk.all_tier_pass).toBe(true);
       expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
@@ -731,39 +819,77 @@ test('two-member template family binds distinct picks through assignment, repair
       }
     });
 
-    test('staging runs real: provenance covers every staged file with sha256 equal to derivative_hash', async () => {
+    test('connected replay: recorded sources and assets reproduce the recorded delivery; recorded pages resolve inside it', async () => {
       const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-'));
-      const photo = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: { r: 40, g: 50, b: 60 } } })
-        .jpeg().toBuffer();
-      const logo = await sharp({ create: { width: 100, height: 100, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 0.5 } } })
-        .png().toBuffer();
-      writeSourceFile(specRoot, 'photos/home.jpg', photo);
-      writeSourceFile(specRoot, 'logos/logo.png', logo);
-      await runPhotoIntake(specRoot);
+      const { bundleDir, provenanceFiles, recorded } = await stageRecordedDelivery(specRoot);
 
-      const bundleDir = path.join(specRoot, 'mockups', 'variant-01');
-      await stageMockupBundle(specRoot, bundleDir);
+      // Stage 1 reproduces the recorded pool: each map output basename lands
+      // in the recorded provenance with the same derivative hash.
+      const recordedByPath = new Map(recorded.files.map((f) => [f.delivered_path, f]));
+      const liveMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
+      expect(liveMap.entries).toHaveLength(recorded.files.length);
+      for (const entry of liveMap.entries) {
+        const base = path.posix.basename(entry.output_path);
+        const provEntry = recorded.files.find((f) => f.delivered_path === 'assets/photos/' + base)
+          ?? recorded.files.find((f) => path.posix.basename(f.delivered_path) === base);
+        expect(provEntry, entry.output_path + ' reproduced in recorded provenance').toBeDefined();
+        expect(provEntry!.derivative_hash).toBe(entry.output_hash);
+      }
 
-      const provenanceRel = 'assets/provenance.json';
-      const provenance = JSON.parse(fs.readFileSync(path.join(bundleDir, provenanceRel), 'utf8')) as {
-        files: { delivered_path: string; derivative_hash: string }[];
-      };
+      // Live staging equals the recorded provenance plus the absorbed
+      // assets/logo.svg 'asset' entry (F3): the recorded provenance predates
+      // the absorb change, so the logo must be the only addition.
+      const expected = [
+        ...recorded.files.map((f) => ({ ...f })),
+        {
+          delivered_path: 'assets/logo.svg',
+          source_path: 'assets/logo.svg',
+          derivative_hash: createHash('sha256').update(fs.readFileSync(path.join(bundleDir, 'assets', 'logo.svg'))).digest('hex'),
+          kind: 'asset',
+        },
+      ];
+      const byPath = (files: BundleFileEntry[]): Map<string, BundleFileEntry> => new Map(files.map((f) => [f.delivered_path, f]));
+      expect(byPath(provenanceFiles)).toEqual(byPath(expected));
+
+      // Provenance covers every file under assets/ (except provenance.json).
       const stagedFiles = fs.readdirSync(path.join(bundleDir, 'assets'), { recursive: true })
         .map((entry) => 'assets/' + String(entry).split(path.sep).join('/'))
-        .filter((rel) => rel !== provenanceRel && fs.statSync(path.join(bundleDir, rel)).isFile());
-      expect(new Set(provenance.files.map((f) => f.delivered_path))).toEqual(new Set(stagedFiles));
-      for (const file of provenance.files) {
-        const bytes = fs.readFileSync(path.join(bundleDir, file.delivered_path));
-        expect(createHash('sha256').update(bytes).digest('hex'), file.delivered_path).toBe(file.derivative_hash);
+        .filter((rel) => rel !== 'assets/provenance.json' && fs.statSync(path.join(bundleDir, rel)).isFile());
+      expect(new Set(provenanceFiles.map((f) => f.delivered_path))).toEqual(new Set(stagedFiles));
+
+      // The adapter verifies every staged byte and returns them.
+      const resolved = resolveReviewedBundle(bundleDir);
+      const verified = new Map(resolved.files.map((f) => [f.delivered_path, f.bytes]));
+      expect([...verified.keys()].sort()).toEqual(provenanceFiles.map((f) => f.delivered_path).sort());
+      for (const f of resolved.files) {
+        expect(f.bytes).toEqual(fs.readFileSync(path.join(bundleDir, f.delivered_path)));
       }
 
-      // The adapter round-trips the same staged bytes.
-      const resolved = resolveReviewedBundle(bundleDir);
-      expect(resolved.files.map((f) => f.delivered_path).sort())
-        .toEqual(provenance.files.map((f) => f.delivered_path).sort());
-      for (const file of resolved.files) {
-        expect(file.bytes).toEqual(fs.readFileSync(path.join(bundleDir, file.delivered_path)));
+      // Each recorded page's local refs resolve inside the bundle; every
+      // assets/… ref names a provenance-bound delivered_path.
+      const deliveredPaths = new Set(verified.keys());
+      for (const page of fs.readdirSync(path.join(MOCKUP_DELIVERY, 'pages')).filter((n) => n.endsWith('.html'))) {
+        const html = fs.readFileSync(path.join(MOCKUP_DELIVERY, 'pages', page), 'utf8');
+        const dest = path.join(bundleDir, page);
+        fs.writeFileSync(dest, html);
+        expect(pageAssetRefs(html).length, page + ' carries local refs').toBeGreaterThan(0);
+        expect(pageRefViolations(html, bundleDir, bundleDir, deliveredPaths), page + ' violations').toEqual([]);
       }
+    }, { timeout: 120000 });
+
+    test('connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-broken-'));
+      const { bundleDir, provenanceFiles } = await stageRecordedDelivery(specRoot);
+      const verified = new Set(resolveReviewedBundle(bundleDir).files.map((f) => f.delivered_path));
+      const page = 'variant-01-harbor-ledger.html';
+      const original = fs.readFileSync(path.join(MOCKUP_DELIVERY, 'pages', page), 'utf8');
+      const photoRef = provenanceFiles.find((f) => f.kind === 'photo')!.delivered_path;
+      const mutated = original.replace(photoRef, 'assets/photos/does-not-exist.webp');
+      expect(mutated).not.toBe(original);
+      const dest = path.join(bundleDir, 'broken-' + page);
+      fs.writeFileSync(dest, mutated);
+      const violations = pageRefViolations(mutated, bundleDir, bundleDir, verified);
+      expect(violations.some((v) => v.includes('assets/photos/does-not-exist.webp'))).toBe(true);
     }, { timeout: 120000 });
 
     test('recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix', () => {
