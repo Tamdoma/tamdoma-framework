@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Gather verbatim customer quotes for the current scope and write them as a draft research file next to the execution log. This subroutine gathers evidence only. It does not save to the business folder.
+Gather verbatim customer quotes for the current scope and write them as a draft research file under `outputs.deliverable_dir`. This subroutine gathers evidence only. It does not save to the business folder.
 
 ## Procedure
 
@@ -18,7 +18,7 @@ Gather verbatim customer quotes for the current scope and write them as a draft 
 4. Record every source tried as a `sources_tried` row: `source`, `url`, `result` (`found`, `none` or `blocked`) and a `reason`.
 5. For each usable quote, record one entry: `quote` copied word for word, the https `source_url` it came from, `context` (who said it, where, about what), `retrieved` date, `source_tag` (`client`, `competitor` or `market`) and `bucket` (`pains`, `desired_outcomes`, `tried_before`, `triggers` or `objections`).
 6. Never paraphrase, merge or infer a quote. A competitor or market quote keeps its tag and never stands for the client's own outcomes.
-7. Write the draft in the voc-mining "Research file format" to `voc-research-draft.md` in the directory of `outputs.log_path`, with `built` set to today and `route: default`. When nothing usable was found, write empty `entries` with every source tried and its reason.
+7. Write the draft in the voc-mining "Research file format" to `<outputs.deliverable_dir>/voc-research-draft.md`, with `built` set to today and `route: default`. When nothing usable was found, write empty `entries` with every source tried and its reason.
 
 ## Output
 

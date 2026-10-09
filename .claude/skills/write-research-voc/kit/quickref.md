@@ -7,7 +7,7 @@ skill: write-research-voc
 
 ## Invocation
 
-One handoff JSON path as `$ARGUMENTS`. Required input: `business_data_path`. Optional: `refresh` (boolean, default false, true only when the operator asked). The handoff declares `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]` and `outputs.log_path`.
+One handoff JSON path as `$ARGUMENTS`. Required input: `business_data_path`. Optional: `refresh` (boolean, default false, true only when the operator asked). The handoff declares `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]` plus `outputs.log_path` and `outputs.deliverable_dir` (the workspace folder that holds the draft).
 
 ## Decision
 
@@ -19,7 +19,7 @@ One handoff JSON path as `$ARGUMENTS`. Required input: `business_data_path`. Opt
 
 ## Flow
 
-Build or refresh: `discovery/gather-quotes` writes the draft next to the execution log, then `finalize/save-research` checks it, fixes it until the check passes, and copies it to `<business_data_path>/voc/research.md` with one Write.
+Build or refresh: `discovery/gather-quotes` writes the draft under `outputs.deliverable_dir`, then `finalize/save-research` checks it, fixes it until the check passes, and copies it to `<business_data_path>/voc/research.md` with one Write.
 
 ## Check
 

@@ -66,14 +66,14 @@ Find what real customers say about this kind of offer, in their own words, and s
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `discovery/gather-quotes` | Gather verbatim quotes by source type and write the draft next to the execution log. | Every build or refresh run; runs first. | ordered-only | business_data_path, scope | draft research file |
+| `discovery/gather-quotes` | Gather verbatim quotes by source type and write the draft under `outputs.deliverable_dir`. | Every build or refresh run; runs first. | ordered-only | business_data_path, scope | draft research file |
 | `finalize/save-research` | Check the draft, fix it until the check passes, and save it to the business folder with one Write. | Every build or refresh run; runs after gathering. | ordered-only | draft path, business_data_path | `<business_data_path>/voc/research.md` |
 
 When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole-skill path: `discovery/gather-quotes`, then `finalize/save-research`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify `business_data_path`.
 
 ## Dispatch
 
-Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.business_data_path`, `handoff.inputs.refresh` (default false) and `handoff.outputs.log_path`. The handoff declares `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`. A resolved route with entries executes exactly in array order.
+Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.business_data_path`, `handoff.inputs.refresh` (default false), `handoff.outputs.log_path` and `handoff.outputs.deliverable_dir` (the draft folder). The handoff declares `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`. A resolved route with entries executes exactly in array order.
 
 ## Input Rules
 
@@ -95,6 +95,7 @@ Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$s
 - Source types: client reviews, competitor reviews, forums, Reddit and niche communities, Q&A and People-Also-Ask, market listings.
 - Local-only sources (local business listings and their reviews, neighborhood and city communities) apply only when the business is local, meaning its market is a place.
 - For outside reads, follow the orchestrator Browser Access rules (`.claude/workflow/orchestrator.md` Browser Access) and `_shared/subroutines/connectors/browser-automation.md` for pages that need a browser.
+- Close every browser page this run opened before finishing.
 - Save only verbatim quotes. Inferred or paraphrased phrasing is never an entry.
 - A competitor or market quote keeps its `source_tag` and never stands for the client's own outcomes.
 - When nothing usable is found, save the file with empty `entries` and every source tried with its reason.
