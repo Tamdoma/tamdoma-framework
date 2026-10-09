@@ -19,6 +19,10 @@ const RECOVERY_COMMAND: string = "git diff --cached --name-only -z | git --liter
 const NL: string = String.fromCharCode(10);
 const NUL: string = String.fromCharCode(0);
 const GIT_MAX_BUFFER: number = 64 * 1024 * 1024;
+const RUNNER_DIR: string = ".claude/skills/admin-factory-update/scripts/";
+const RUNNER_FILE: string = "run-factory-update.ts";
+// Set on the re-executed release runner so it never hands off again for the same release.
+const RELEASE_RUNNER_ENV: string = "TAMDOMA_FACTORY_UPDATE_RELEASE_RUNNER";
 type GitTryResult = { ok: boolean; stdout: string; stderr: string; status: number | null };
 type GitFailure = Error & { status?: number | null; stdout?: string | Uint8Array | null; stderr?: string | Uint8Array | null };
 type ParsedArgs = { check: boolean; overwrite: boolean; ref: string };
@@ -677,6 +681,47 @@ const getStagedCount = (): number => {
   }
   return splitNul(res.stdout).length;
 };
+// A buggy installed updater cannot apply its own fix, so the release's
+// updater runs instead whenever its scripts differ from the running copy.
+const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): void => {
+  const entries: TreeEntry[] = [...incomingTree.values()].filter((e: TreeEntry): boolean => e.path.startsWith(RUNNER_DIR));
+  if (process.env[RELEASE_RUNNER_ENV] === incoming || !entries.some((e: TreeEntry): boolean => e.path === RUNNER_DIR + RUNNER_FILE)) {
+    return;
+  }
+  const texts: Map<string, string> = new Map<string, string>(entries.map((e: TreeEntry): [string, string] => [e.path.slice(RUNNER_DIR.length), readBlobText(e.blob)]));
+  // Only a release runner that honors the guard takes over; older generations never do.
+  if (!(texts.get(RUNNER_FILE) as string).includes(RELEASE_RUNNER_ENV)) {
+    return;
+  }
+  const differs: boolean = [...texts].some(([rel, text]: [string, string]): boolean => {
+    const local: string = path.join(import.meta.dir, rel);
+    return !existsSync(local) || readFileSync(local, "utf8") !== text;
+  });
+  if (!differs) {
+    return;
+  }
+  const dir: string = mkdtempSync(path.join(tmpdir(), "factory-update-runner-"));
+  try {
+    for (const [rel, text] of texts) {
+      const target: string = path.join(dir, rel);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, text, "utf8");
+    }
+    outLine("Running the release updater from " + incoming + ".");
+    const child = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
+      cwd: cwd,
+      stdio: "inherit",
+      env: { ...process.env, [RELEASE_RUNNER_ENV]: incoming },
+    });
+    if (child.error !== undefined) {
+      failBoth("Release updater failed to start: " + child.error.message, 1);
+    }
+    process.exitCode = child.status === null ? 1 : child.status;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  process.exit();
+};
 const printRefusalsAndExit = (refusals: readonly Refusal[]): never => {
   const lines: string[] = refusals.map((r: Refusal): string => "refusal: " + r.path + " " + r.reason);
   failBoth(lines.join(NL), 1);
@@ -698,6 +743,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     failBoth("Ref did not resolve to a SHA: " + args.ref, 1);
   }
   const incomingTree: Tree = readTree(incoming, false);
+  runReleaseRunner(cwd, incoming, incomingTree);
   const incomingReserved: string[] = [...reservedPaths(incomingTree)].sort();
   if (incomingReserved.length > 0) {
     printRefusalsAndExit(incomingReserved.map((p: string): Refusal => ({ path: p, reason: "reserved" })));
