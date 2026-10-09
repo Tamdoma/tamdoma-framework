@@ -253,10 +253,13 @@ export const parseVttCues = (text: string): VttCue[] => {
   return cues;
 };
 
-/** D3: deterministic unique output stem per use plus source path. */
-const outputStem = (useId: string, sourceRel: string): string => {
-  const tag = sha256Hex(Buffer.from(`${useId}\0${sourceRel}`, 'utf8')).slice(0, 8);
-  return `${useId}-${tag}`;
+const outputStem = (use: VideoUseDecl, sourceHash: string, root: string): string => {
+  const captionInputs: { path: string; language: string; label: string; hash: string }[] = use.captions.map((caption: CaptionDecl) => {
+    const absolute: string = path.join(root, caption.path);
+    return { ...caption, hash: caption.path === '' ? 'embedded' : (fs.existsSync(absolute) ? sha256Hex(fs.readFileSync(absolute)) : 'missing') };
+  });
+  const tag: string = sha256Hex(Buffer.from(JSON.stringify({ use_id: use.use_id, source_path: use.source_path, sourceHash, role: use.role, recipe_version: RECIPE_VERSION, captions: captionInputs, poster: use.poster }), 'utf8')).slice(0, 8);
+  return `${use.use_id}-${tag}`;
 };
 
 const outputSubdir = (sourceRel: string): string => {
@@ -502,6 +505,11 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
 
   clearTempLitter(managedDir, newMapPath);
 
+  const previousFiles: Set<string> = new Set(walkFiles(managedDir));
+  const removeCandidate = (absolute: string): void => {
+    if (!previousFiles.has(absolute)) fs.rmSync(absolute, { force: true });
+  };
+
   const uses = readUses(usesPath);
   const entries: VideoUseEntry[] = [];
   const holds: VideoHold[] = [];
@@ -560,7 +568,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
       continue;
     }
 
-    const stem = outputStem(use.use_id, sourceRel);
+    const stem = outputStem(use, sourceHash, root);
     const subdir = outputSubdir(sourceRel);
     const outRel = path.posix.join(MANAGED_VIDEOS_REL, subdir, `${stem}.mp4`);
     const outAbs = path.join(root, outRel);
@@ -575,7 +583,14 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
         ...encodeArgs(use.role, sourceFps, audios.length > 0, audios[0]?.codec_name === 'aac'),
         outTmp
       ]);
-      fs.renameSync(outTmp, outAbs);
+      if (fs.existsSync(outAbs)) {
+        if (sha256Hex(fs.readFileSync(outTmp)) !== sha256Hex(fs.readFileSync(outAbs))) {
+          throw new Error(`video revision filename collision: ${outRel}`);
+        }
+        fs.rmSync(outTmp, { force: true });
+      } else {
+        fs.renameSync(outTmp, outAbs);
+      }
     } catch (err) {
       fs.rmSync(outTmp, { force: true });
       hold(use.use_id, `encode failed: ${(err as Error).message}`, 'supply a standard video file');
@@ -585,7 +600,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
     const outputHash = sha256Hex(outBytes);
 
     if (outBytes.length > maxFileBytes) {
-      fs.rmSync(outAbs, { force: true });
+      removeCandidate(outAbs);
       hold(
         use.use_id,
         `encoded output ${outRel} is ${outBytes.length} bytes, over the ${maxFileBytes} byte limit`,
@@ -598,7 +613,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
     try {
       outProbe = probeFile(ffprobe, outAbs);
     } catch (err) {
-      fs.rmSync(outAbs, { force: true });
+      removeCandidate(outAbs);
       hold(use.use_id, `encoded output failed ffprobe read-back: ${(err as Error).message}`, 're-run intake or supply a simpler source');
       continue;
     }
@@ -607,14 +622,14 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
 
     const judgment = judge(outAbs, outProbe, { use_id: use.use_id, source_hash: sourceHash, output_hash: outputHash });
     if (judgment.verdict !== 'acceptable') {
-      fs.rmSync(outAbs, { force: true });
+      removeCandidate(outAbs);
       hold(use.use_id, `quality judgment '${judgment.verdict}': ${judgment.reasons.join('; ') || 'no reasons recorded'}`, 'improve the source or record an acceptable judgment');
       continue;
     }
 
     const cleanupStaged = (): void => {
-      fs.rmSync(outAbs, { force: true });
-      for (const c of captionsSoFar) fs.rmSync(path.join(root, c.path), { force: true });
+      removeCandidate(outAbs);
+      for (const c of captionsSoFar) removeCandidate(path.join(root, c.path));
     };
     const captionsSoFar: MapCaption[] = [];
     let captionFailure: string | null = null;
@@ -695,7 +710,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
     if (use.poster !== undefined) {
       const resolved = photoMap === null ? null : resolveMappedOutput(photoMap, path.posix.basename(use.poster));
       if (resolved === null) {
-        fs.rmSync(outAbs, { force: true });
+        removeCandidate(outAbs);
         hold(use.use_id, `declared poster ${use.poster} resolves to no unique photo-map entry`, 'add the poster to the photo pool or remove the poster field');
         continue;
       }
@@ -707,7 +722,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
       try {
         await makePoster(ffmpeg, sourceAbs, posterAbs, posterTmp);
       } catch (err) {
-        fs.rmSync(outAbs, { force: true });
+        removeCandidate(outAbs);
         fs.rmSync(posterTmp, { force: true });
         hold(use.use_id, `poster generation failed: ${(err as Error).message}`, 'supply a standard video file or declare a poster');
         continue;
@@ -726,8 +741,8 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
       (review.speech_or_meaningful_sound === false
         || (review.speech_or_meaningful_sound === true && review.captions_cover_whole_track === true));
     if (needsReview && !reviewBinds) {
-      fs.rmSync(outAbs, { force: true });
-      for (const c of captions) fs.rmSync(path.join(root, c.path), { force: true });
+      removeCandidate(outAbs);
+      for (const c of captions) removeCandidate(path.join(root, c.path));
       hold(
         use.use_id,
         review === undefined

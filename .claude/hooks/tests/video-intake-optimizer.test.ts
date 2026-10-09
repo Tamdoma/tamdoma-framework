@@ -526,7 +526,7 @@ describe('video intake optimizer', () => {
     expect(map3.revision).not.toBe(map1.revision);
     expect(map3.uses).toHaveLength(1);
     const entry = map3.uses[0];
-    expect(entry.output_path).toBe(out1);
+    expect(entry.output_path).not.toBe(out1);
     expect(entry.output_hash).toBe(hash1);
     expect(entry.captions).toHaveLength(1);
     expect(entry.captions[0].hash).toBe(sha256Hex(goodVtt));
