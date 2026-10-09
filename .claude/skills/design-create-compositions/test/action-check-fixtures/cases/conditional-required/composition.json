@@ -1,0 +1,55 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "pages": [
+    "page1",
+    "page2"
+  ],
+  "title": "Conditional",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-body",
+      "shape": "body-prose",
+      "content_source": "body",
+      "binding": {
+        "consumer_id": "body",
+        "sources": [
+          "body"
+        ],
+        "component": "comp-section-body",
+        "props": {
+          "body": {
+            "ref": "body"
+          }
+        },
+        "shown": [
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-cta",
+      "shape": "cta",
+      "conditional": true,
+      "content_source": "cta",
+      "binding": {
+        "consumer_id": "cta",
+        "sources": [
+          "cta"
+        ],
+        "component": "comp-section-cta",
+        "props": {
+          "headline": {
+            "ref": "cta"
+          }
+        },
+        "shown": [
+          "headline"
+        ]
+      }
+    }
+  ]
+}

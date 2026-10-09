@@ -1,0 +1,8 @@
+{
+  "name": "broken-fragment",
+  "ia": null,
+  "flags": {},
+  "expectFindings": ["page1 cta unresolved-ref ctaHref=/contact/#pricing-nope design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

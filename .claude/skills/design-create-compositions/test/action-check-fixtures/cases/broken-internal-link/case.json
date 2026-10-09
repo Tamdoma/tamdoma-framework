@@ -1,0 +1,8 @@
+{
+  "name": "broken-internal-link",
+  "ia": null,
+  "flags": {},
+  "expectFindings": ["page1 cta unresolved-ref ctaHref=/no-such-page/ design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

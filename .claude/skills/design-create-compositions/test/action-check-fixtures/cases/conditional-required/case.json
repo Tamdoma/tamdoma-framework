@@ -1,0 +1,8 @@
+{
+  "name": "conditional-required",
+  "ia": null,
+  "flags": {},
+  "expectFindings": ["page1 cta action-missing cta-action condition-resolved design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

@@ -1,0 +1,8 @@
+{
+  "name": "email-mismatch",
+  "ia": null,
+  "flags": { "phone": "+1-555-0100", "email": "office@spine-plumbing.test" },
+  "expectFindings": ["page1 contact contact-mismatch prop=email expected=office@spine-plumbing.test found=wrong@spine-plumbing.test design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

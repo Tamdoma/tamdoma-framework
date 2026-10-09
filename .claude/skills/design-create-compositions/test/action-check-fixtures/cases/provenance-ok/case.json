@@ -1,0 +1,8 @@
+{
+  "name": "provenance-ok",
+  "ia": null,
+  "flags": { "forms-config": "forms.yaml", "intake-root": "intake" },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}
