@@ -150,6 +150,8 @@ describe('media intake spine', () => {
     expect(entry.captions).toEqual([]);
     expect(entry.text_alternative).toBe('Clip');
     expect(entry.quality_judgment.verdict).toBe('acceptable');
+    const recordedJudgment: QualityJudgment = JSON.parse(fs.readFileSync(path.resolve(import.meta.dir, 'fixtures/video-intake/recordings/quality-acceptable/verdict.json'), 'utf8')) as QualityJudgment;
+    expect(entry.quality_judgment.reasons).toEqual(recordedJudgment.reasons);
     const outBytes = fs.readFileSync(path.join(specRoot, entry.output_path));
     expect(createHash('sha256').update(outBytes).digest('hex')).toBe(entry.output_hash);
     expect(fs.existsSync(path.join(specRoot, entry.poster))).toBe(true);
