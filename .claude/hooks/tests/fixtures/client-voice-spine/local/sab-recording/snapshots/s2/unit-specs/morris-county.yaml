@@ -1,0 +1,95 @@
+unit_id: morris-county
+unit_type: location-page
+content_origin: authored
+prep_run: sab-prep-001
+output_relpath: location-pages/morris-county.md
+route: /service-areas/morris-county/
+inputs:
+  seo:
+    title: In-Home Physical Therapy in Morris County, NJ
+    description: One-on-one physical therapy in your home across Morris County, with the same therapist from evaluation to discharge.
+    keywords:
+      - in home physical therapy morris county nj
+      - home physical therapist morris county
+  business:
+    name: Hollow Brook Physical Therapy
+    type: SAB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home, with no aides running your exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+          - OCS
+        affiliations: []
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular.
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  sections:
+    - hero
+    - area-intro
+    - areas-served
+    - cta
+  content_research: null
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: In-home sports injury rehabilitation
+  primary_service: null
+  primary_location: Morris County
+  location_details:
+    address: null
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    services:
+      - Post-surgical rehabilitation
+      - Sports injury rehabilitation
+      - Pelvic floor therapy
+      - Vestibular and balance therapy
+  target_word_count: null
+  area_facts:
+    - origin: research
+      id: morris-county-01
+      place: Morris County
+      type: history
+      statement: Morris County was created in 1739 from parts of Hunterdon County.
+      excerpt: Morris County was created on March 15, 1739 [O.S. 1738], from portions of Hunterdon County.
+      context: Wikipedia, Morris County, New Jersey, History section, Dutch and English colonization
+      url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: county founding
+      qualifications:
+        place: Morris County
+        time: '1739'
+source:
+  path: /.temp/sab-inputs/ia.md
+  section: 'Page Inventory: Morris County'
+  notes: Home-visit practice. No street address is published, so location_details.address is null.
+batch:
+  batch_id: 1
+  sequence: 2
+status: pending
+reason: null

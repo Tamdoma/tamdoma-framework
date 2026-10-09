@@ -1,0 +1,29 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-sab-prep.md
+
+The prep route ran: `extract-unit-specs`, then `init-manifest`. `batch-lane.ts fit` passed (`batch=1 pages=3 size=59917`), and `_batch-assignments.yaml` is published. I did not run the writers.
+
+**Output** (under `/.spec/workspaces/website/`)
+- **Specs:** `context/writing/hollow-brook/unit-specs/` holds three specs plus `internal-links.yaml` and `_batch-assignments.yaml`.
+  - `sports-injury` is a `service-page`.
+  - `union-county` and `morris-county` are `location-page`s.
+- **Manifest:** `deliverables/writing/pages/hollow-brook/manifest.yaml` has 3 pending units in 1 batch.
+
+**Voice and customer words**
+- There is no `approved-copy.md`, so the only voice source is `brand/voice.md`.
+- `check-voc-research.ts` returned `usable`, so every spec points at `voc/research.md`.
+
+**Area facts** (allocated by `allocate-area-facts.ts`)
+- `sports-injury` got `union-county-01` and `morris-county-02`.
+- `union-county` got `union-county-02`.
+- `morris-county` got `morris-county-01`.
+- Nothing was exhausted or unresearched.
+
+**Decisions to check**
+- `primary_location` on the service page is "Union County and Morris County, NJ". I took it from the two service areas in `info.md`, because the IA names no single location for a home-visit service.
+- I added `inputs.business.phone`, `inputs.business.email` and `inputs.service_details` beyond the spec template. Writers can't read other business files, and the IA has no contact page. `service_details` carries the `sports-injury.md` facts. Drop them if you want to stay strictly on the template.
+- Testimonials are not in the specs, because that file is marked "Never publish".
+
+**Data gaps**
+- `location_details.address` is null on both location pages, because no street address is published.
+- `content_research` is null on all three units, because the handoff gave no `content_research_path`.

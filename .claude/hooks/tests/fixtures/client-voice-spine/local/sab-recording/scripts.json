@@ -1,0 +1,22 @@
+[
+  {
+    "label": "s1 check-voc-research",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-voc-research.ts",
+      "/.spec/shared/business/voc/research.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  },
+  {
+    "label": "s1 check-local-facts",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-local-facts.ts",
+      "/.spec/shared/business/facts/local.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  }
+]
