@@ -12,14 +12,15 @@
  *            copy-verify
  *   stop     copy-prep without any voice source (expects MISSING_VOICE_SOURCE)
  *   neutral  copy-prep without a voice source, with neutral_draft_approval
- *   no-voc   copy-prep without voc/research.md (expects NO_CUSTOMER_WORDS)
+ *   no-voc   copy-prep with an empty voc/research.md (expects NO_CUSTOMER_WORDS)
  *   no-voc-approved
- *            copy-prep without voc/research.md, with no_customer_words_approval
+ *            copy-prep with an empty voc/research.md, with no_customer_words_approval
  *
  * stop and neutral seed voc/research.md from the committed
- * landing/happy/01-research/research-after.md. copy-prep and copy-execution
- * handoffs carry voc_research_path; it is listed in verified_inputs only when
- * the case seeds the file.
+ * landing/happy/01-research/research-after.md. no-voc cases seed the committed
+ * research/empty/01-research/research-after.md: research ran and found nothing.
+ * voc_research_path is a required path input, so the handoff validator refuses
+ * a handoff whose research file is missing before the writer runs.
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
@@ -54,6 +55,7 @@ const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', '
 const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-failures');
 const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/landing');
 const RESEARCH_SOURCE: string = path.join(RECORDING_ROOT, 'happy', '01-research', 'research-after.md');
+const EMPTY_RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/empty/01-research/research-after.md');
 
 const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
 type CaseName = (typeof CASES)[number];
@@ -275,6 +277,10 @@ function resetCase(consumer: string, caseName: CaseName): void {
     if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture happy first');
     writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
   }
+  if (caseName === 'no-voc' || caseName === 'no-voc-approved') {
+    if (!fs.existsSync(EMPTY_RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, EMPTY_RESEARCH_SOURCE) + '; capture research empty first');
+    writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(EMPTY_RESEARCH_SOURCE, 'utf8'));
+  }
   for (const part of WORKSPACE_PARTS) fs.rmSync(path.join(consumer, WS_REL, part), { recursive: true, force: true });
 }
 
@@ -325,8 +331,6 @@ function researchHandoff(caseName: CaseName): JsonObject {
   };
 }
 
-// no-voc cases name the research path but cannot list it as verified: the
-// file does not exist, so the writer itself must stop on it.
 function writerHandoff(
   caseName: CaseName,
   phase: 'copy-prep' | 'copy-execution',
@@ -334,7 +338,6 @@ function writerHandoff(
   logRel: string,
 ): JsonObject {
   const route = phase === 'copy-prep' ? 'prep' : 'execution';
-  const researchSeeded = caseName === 'happy' || caseName === 'stop' || caseName === 'neutral';
   return {
     $schema: 'handoff-v1',
     id: 'landing-' + caseName + '-' + phase + '-001',
@@ -356,7 +359,7 @@ function writerHandoff(
       ...(caseName === 'neutral' ? { neutral_draft_approval: NEUTRAL_APPROVAL } : {}),
       ...(caseName === 'no-voc-approved' ? { no_customer_words_approval: NO_CUSTOMER_WORDS_APPROVAL() } : {}),
     },
-    verified_inputs: researchSeeded ? ['wireframe_path', 'output_path', 'voc_research_path'] : ['wireframe_path', 'output_path'],
+    verified_inputs: ['wireframe_path', 'output_path', 'voc_research_path'],
     outputs: { deliverable_dir: abs(COPY_DIR_REL) + '/', log_path: abs(logRel) },
   };
 }
