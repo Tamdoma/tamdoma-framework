@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "title": "Physical Therapist in Summit, NJ",
+    "description": "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
+  },
+  "route": "/locations/summit/",
+  "slug": "summit",
+  "pageType": "TEMPLATE",
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "heading": "Summit",
+    "subheadline": "Physical therapy two blocks from Summit train station.",
+    "body": "Hollow Brook Physical Therapy is at 41 Maple Street, Suite 2. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+    "ctaText": "Contact us to book a visit",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "Physical therapy two blocks from Summit train station.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "Hollow Brook Physical Therapy is at 41 Maple Street, Suite 2. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "location-details": {
+    "sectionId": "location-details",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "headline": "Visit Us at 41 Maple Street",
+    "blocks": [
+      {
+        "heading": "Address",
+        "content": "41 Maple Street, Suite 2, Summit, NJ 07901",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "Phone",
+        "content": "[(908) 555-0142](tel:+19085550142)",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "Email",
+        "content": "[hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "Hours",
+        "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00 am to 7:00 pm |\n| Friday | 7:00 am to 3:00 pm |\n| Saturday | 8:00 am to 12:00 pm |",
+        "columns": ["Day", "Hours"],
+        "rows": [
+          { "day": "Monday to Thursday", "hours": "7:00 am to 7:00 pm" },
+          { "day": "Friday", "hours": "7:00 am to 3:00 pm" },
+          { "day": "Saturday", "hours": "8:00 am to 12:00 pm" }
+        ],
+        "shape": "table"
+      },
+      {
+        "heading": "Saturday Walk-in Screening",
+        "content": "Every Saturday from 8:00 to 10:00 am, you can get a free 15-minute injury screen. No appointment needed.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Getting here",
+        "content": "We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "What we treat in Summit",
+        "content": "- [Sports Injury Rehabilitation](/services/sports-injury/)\n- [Pelvic Floor Therapy](/services/pelvic-floor/)\n- [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)\n- Vestibular and balance therapy\n\nYou see the same therapist from evaluation to discharge. We accept most commercial insurance plans, and self-pay is $145 per visit.",
+        "items": [
+          { "text": "Sports Injury Rehabilitation", "href": "/services/sports-injury/" },
+          { "text": "Pelvic Floor Therapy", "href": "/services/pelvic-floor/" },
+          { "text": "Post-Surgical Rehabilitation", "href": "/services/post-surgical-rehab/" },
+          { "text": "Vestibular and balance therapy" }
+        ],
+        "outro": "You see the same therapist from evaluation to discharge. We accept most commercial insurance plans, and self-pay is $145 per visit.",
+        "shape": "list"
+      }
+    ]
+  },
+  "areas-served": {
+    "sectionId": "areas-served",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "headline": "Serving Summit and Nearby Towns",
+    "body": "Patients come to us from Summit and the towns around it.",
+    "blocks": [
+      {
+        "heading": "Summit",
+        "content": "home of the clinic.",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "New Providence",
+        "content": "many of our post-surgical patients come from here.",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "Chatham",
+        "content": "runners and youth athletes.",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "Berkeley Heights",
+        "content": "older adults, and our balance program.",
+        "shape": "bold-lead"
+      },
+      {
+        "heading": "Madison",
+        "content": "pelvic floor referrals.",
+        "shape": "bold-lead"
+      }
+    ]
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "headline": "Book Your First Visit",
+    "body": "Most patients come to us from an orthopaedic surgeon or a primary care doctor. Call us or [contact the clinic](/contact/) to book a one-on-one visit.",
+    "blocks": [
+      {
+        "content": "Most patients come to us from an orthopaedic surgeon or a primary care doctor. Call us or [contact the clinic](/contact/) to book a one-on-one visit.",
+        "shape": "paragraph"
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "case": "rewrite",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case rewrite",
+  "source_revision": "d0022bc7ec52b1ae0b6b3858b9330cc7b549d7b2",
+  "recorded_at": "2026-10-09T07:25:16.084Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "hollow-brook",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 589974,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-rewrite-prep-001.json",
+      "session_id": "88d50505-d10e-40e8-b382-c813a9133aa3",
+      "wall_ms": 186193,
+      "total_cost_usd": 1.0071116999999998,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "write-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json",
+      "session_id": "a8969970-0e0f-41be-97f3-7465e5c783ce",
+      "wall_ms": 124023,
+      "total_cost_usd": 0.4979184,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "extract-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-extract-r1-b1.json",
+      "session_id": "ee09fd95-8541-4b2b-96c8-7d9286038e3d",
+      "wall_ms": 113870,
+      "total_cost_usd": 0.5482203000000001,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "rewrite-prep",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-rewrite-prep-002.json",
+      "session_id": "4140432b-bc4f-4e2f-b68f-267508f2b19d",
+      "wall_ms": 49317,
+      "total_cost_usd": 0.4655885,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "rewrite-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-writing-r2-b1.json",
+      "session_id": "0eed9f5c-79f8-4974-9cb7-bd0626e8c28e",
+      "wall_ms": 50846,
+      "total_cost_usd": 0.31276049999999994,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "extract-rewrite-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-extract-r2-b1.json",
+      "session_id": "578cdf30-1c10-4123-a3e5-a8ff14d078e0",
+      "wall_ms": 63434,
+      "total_cost_usd": 0.39233720000000005,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    }
+  ]
+}

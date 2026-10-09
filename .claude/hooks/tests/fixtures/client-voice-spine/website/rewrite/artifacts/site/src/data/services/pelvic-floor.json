@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "title": "Pelvic Floor Therapy",
+    "description": "Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room."
+  },
+  "route": "/services/pelvic-floor/",
+  "slug": "pelvic-floor",
+  "pageType": "TEMPLATE",
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "heading": "Pelvic Floor Therapy",
+    "subheadline": "Pelvic floor care in a private room, with the same therapist at every visit.",
+    "body": "In Summit, Maya Ortiz, PT, DPT, helps with postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery.",
+    "ctaText": "Book a one-on-one visit",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "Pelvic floor care in a private room, with the same therapist at every visit.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "In Summit, Maya Ortiz, PT, DPT, helps with postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "service-intro": {
+    "sectionId": "service-intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "headline": "What Is Pelvic Floor Therapy?",
+    "body": "Pelvic floor therapy is physical therapy for pelvic problems. At our clinic in [Summit](/locations/summit/), we help with:",
+    "blocks": [
+      {
+        "content": "- Postpartum recovery\n- Incontinence (leaking urine)\n- Pelvic pain\n- Post-prostatectomy recovery (recovery after prostate surgery)",
+        "items": [
+          "Postpartum recovery",
+          "Incontinence (leaking urine)",
+          "Pelvic pain",
+          "Post-prostatectomy recovery (recovery after prostate surgery)"
+        ],
+        "shape": "list"
+      },
+      {
+        "content": "Maya Ortiz, PT, DPT, sees every pelvic floor patient in a private treatment room.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "what-to-expect": {
+    "sectionId": "what-to-expect",
+    "parseStatus": "structured",
+    "component": "comp-section-steps",
+    "headline": "What to Expect at Your Visits",
+    "items": [
+      {
+        "title": "A private treatment room",
+        "body": "You are seen by Maya Ortiz in a private treatment room."
+      },
+      {
+        "title": "One-on-one for the full hour",
+        "body": "Every visit is with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist is not double-booked."
+      },
+      {
+        "title": "The same therapist every time",
+        "body": "You see the same therapist from evaluation to discharge."
+      },
+      {
+        "title": "A plain explanation",
+        "body": "We tell you what is going on and what it will take. If a term is unfamiliar, ask, and we will put it in plain words."
+      }
+    ],
+    "blocks": [
+      {
+        "heading": "A private treatment room",
+        "content": "You are seen by Maya Ortiz in a private treatment room.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "One-on-one for the full hour",
+        "content": "Every visit is with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist is not double-booked.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "The same therapist every time",
+        "content": "You see the same therapist from evaluation to discharge.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "A plain explanation",
+        "content": "We tell you what is going on and what it will take. If a term is unfamiliar, ask, and we will put it in plain words.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "headline": "Common Questions About Pelvic Floor Therapy",
+    "items": [
+      {
+        "question": "What do you treat?",
+        "answer": "Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery (recovery after prostate surgery)."
+      },
+      {
+        "question": "Who will I see?",
+        "answer": "Maya Ortiz, PT, DPT. Patients are seen by Maya in a private treatment room."
+      },
+      {
+        "question": "Will I see the same therapist each time?",
+        "answer": "Yes. You see the same licensed physical therapist from evaluation to discharge."
+      },
+      {
+        "question": "Do you accept insurance?",
+        "answer": "We accept most commercial insurance plans. Self-pay is $145 per visit. Call (908) 555-0142 to check your plan."
+      },
+      {
+        "question": "Where is the clinic?",
+        "answer": "We are in [Summit](/locations/summit/), NJ."
+      }
+    ],
+    "blocks": [
+      {
+        "heading": "What do you treat?",
+        "content": "Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery (recovery after prostate surgery).",
+        "shape": "qa"
+      },
+      {
+        "heading": "Who will I see?",
+        "content": "Maya Ortiz, PT, DPT. Patients are seen by Maya in a private treatment room.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Will I see the same therapist each time?",
+        "content": "Yes. You see the same licensed physical therapist from evaluation to discharge.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Do you accept insurance?",
+        "content": "We accept most commercial insurance plans. Self-pay is $145 per visit. Call (908) 555-0142 to check your plan.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Where is the clinic?",
+        "content": "We are in [Summit](/locations/summit/), NJ.",
+        "shape": "qa"
+      }
+    ]
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "headline": "Book a One-on-One Visit",
+    "body": "[Contact](/contact/) the clinic to book. If you are also recovering from an operation, see [Post-Surgical Rehabilitation](/services/post-surgical-rehab/). We also offer [Sports Injury Rehabilitation](/services/sports-injury/).",
+    "ctaText": "Book a one-on-one visit",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "[Contact](/contact/) the clinic to book. If you are also recovering from an operation, see [Post-Surgical Rehabilitation](/services/post-surgical-rehab/). We also offer [Sports Injury Rehabilitation](/services/sports-injury/).",
+        "shape": "paragraph"
+      }
+    ]
+  }
+}

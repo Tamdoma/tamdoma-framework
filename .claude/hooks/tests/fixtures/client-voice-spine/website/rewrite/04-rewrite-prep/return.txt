@@ -1,0 +1,13 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-rewrite-prep-rewrite.md
+
+Prep ran in rewrite mode for `sports-injury` and `summit`. I wrote no pages. A parse check confirmed the spec edits and the manifest mark load correctly.
+
+- **A1, `sports-injury.yaml`:** `service_facts` now names the Maple Street Run Lab. It is described as the clinic's return-to-run program, with graded treadmill runs and a video gait review before discharge.
+- **A2, `summit.yaml`:** `location_details.hours` now adds the Saturday Walk-in Screening, 8:00 to 10:00. The screens are free, last 15 minutes, and need no appointment.
+- **A3, `prep_run`:** both specs now carry `website-rewrite-prep-002`. Their `batch:` blocks are unchanged.
+- **A4, `manifest.yaml`:** I added `rewrite: { unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002 }`. `units[]` and `batching` are unchanged, so the other four units keep their outcome records.
+
+Both ids matched an existing spec and an IA page, and the voice sources in the specs match the manifest's `source_paths`. Rewrite mode leaves `internal-links.yaml` and `_batch-assignments.yaml` alone, so I did not run the batch fit check.
+
+The paths above are repo-rooted, under `/.spec/workspaces/website/`. The specs are in `context/writing/hollow-brook/unit-specs/` and the manifest is in `deliverables/writing/pages/hollow-brook/`.

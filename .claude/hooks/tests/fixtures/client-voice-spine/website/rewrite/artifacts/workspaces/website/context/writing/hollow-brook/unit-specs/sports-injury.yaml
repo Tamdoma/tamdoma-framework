@@ -1,0 +1,84 @@
+unit_id: "sports-injury"
+unit_type: "service-page"
+content_origin: authored
+prep_run: "website-rewrite-prep-002"
+output_relpath: "service-pages/sports-injury.md"
+route: "/services/sports-injury/"
+
+inputs:
+  seo:
+    title: "Sports Injury Rehabilitation"
+    description: "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge."
+    keywords: ["sports injury physical therapy summit", "running injury rehab", "ankle sprain therapy"]
+  business:
+    name: "Hollow Brook Physical Therapy"
+    type: "PLB"
+    year_founded: 2014
+    phone: "(908) 555-0142"
+    email: "hello@hollowbrookpt.example"
+    usps:
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
+      - "You see the same therapist from evaluation to discharge."
+      - "Most commercial insurance plans are accepted, and self-pay is $145 per visit."
+  team:
+    people:
+      - display_name: "Dana Kessler"
+        aliases: []
+        credentials: ["PT", "DPT", "OCS"]
+        affiliations: []
+        role: "Owner"
+        source_note: "Orthopaedics and sports. Board-certified orthopaedic clinical specialist."
+      - display_name: "Maya Ortiz"
+        aliases: []
+        credentials: ["PT", "DPT"]
+        affiliations: []
+        role: "Pelvic floor and vestibular"
+        source_note: "Team overview."
+      - display_name: "Sam Whitfield"
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: "Front desk and insurance"
+        source_note: "Team overview."
+  voice:
+    sources: ["/.spec/shared/business/brand/voice.md"]
+    neutral_draft_approval: null
+  sections:
+    - "hero"
+    - "service-intro"
+    - "what-to-expect"
+    - "faq"
+    - "cta"
+  content_research: null
+  internal_links:
+    - to_route: "/locations/summit/"
+      anchor_text: "Summit"
+    - to_route: "/services/pelvic-floor/"
+      anchor_text: "Pelvic Floor Therapy"
+    - to_route: "/services/post-surgical-rehab/"
+      anchor_text: "Post-Surgical Rehabilitation"
+    - to_route: "/contact/"
+      anchor_text: "Contact"
+  primary_service: "Sports Injury Rehabilitation"
+  primary_location: "Summit"
+  target_word_count: null
+  service_facts:
+    - "Treats running injuries, tennis and golf elbow, ankle sprains and hamstring strains."
+    - "Includes return-to-sport testing before discharge."
+    - "The clinic works with Summit High School athletes and adult recreational runners."
+    - "Runners finish rehab in the Maple Street Run Lab, the clinic's return-to-run program: graded treadmill runs and a video gait review before discharge."
+  audience: "Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling."
+  next_step:
+    action: "Contact the clinic to book a one-on-one visit."
+    to_route: "/contact/"
+source:
+  path: "/.temp/website-inputs/rewrite/ia/ia.md"
+  section: "Page Inventory: Sports Injury Rehabilitation"
+  notes: null
+
+batch:
+  batch_id: 1
+  sequence: 1
+
+status: pending
+reason: null

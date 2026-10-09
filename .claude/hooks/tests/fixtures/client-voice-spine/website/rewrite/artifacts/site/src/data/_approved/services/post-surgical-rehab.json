@@ -1,0 +1,177 @@
+{
+  "meta": {
+    "title": "Post-Surgical Rehabilitation",
+    "description": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol."
+  },
+  "route": "/services/post-surgical-rehab/",
+  "slug": "post-surgical-rehab",
+  "pageType": "TEMPLATE",
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "heading": "Post-Surgical Rehabilitation",
+    "subheadline": "Get back on your feet after surgery, working from your surgeon's plan.",
+    "body": "In Summit, we help you recover after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, with the same therapist from evaluation to discharge.",
+    "ctaText": "Book a one-on-one visit",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "Get back on your feet after surgery, working from your surgeon's plan.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "In Summit, we help you recover after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, with the same therapist from evaluation to discharge.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "service-intro": {
+    "sectionId": "service-intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "headline": "What Is Post-Surgical Rehabilitation?",
+    "body": "Post-surgical rehabilitation is physical therapy after an operation. At our clinic in [Summit](/locations/summit/), we see patients after:",
+    "blocks": [
+      {
+        "content": "- Joint replacement\n- ACL reconstruction (knee ligament surgery)\n- Rotator cuff repair (shoulder surgery)\n- Spinal surgery",
+        "items": [
+          "Joint replacement",
+          "ACL reconstruction (knee ligament surgery)",
+          "Rotator cuff repair (shoulder surgery)",
+          "Spinal surgery"
+        ],
+        "shape": "list"
+      },
+      {
+        "content": "Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol. She is a board-certified orthopaedic clinical specialist and owns the clinic.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "what-to-expect": {
+    "sectionId": "what-to-expect",
+    "parseStatus": "structured",
+    "component": "comp-section-steps",
+    "headline": "What to Expect at Your Visits",
+    "items": [
+      {
+        "title": "Your surgeon's protocol comes first",
+        "body": "Dana Kessler coordinates with the protocol your surgeon sets."
+      },
+      {
+        "title": "Progress notes after each re-evaluation",
+        "body": "Dana sends progress notes after each re-evaluation."
+      },
+      {
+        "title": "A typical plan",
+        "body": "A typical plan is 2 visits per week for 8 to 12 weeks. Your own schedule follows your surgeon's protocol and how your recovery goes."
+      },
+      {
+        "title": "One-on-one for the full hour",
+        "body": "Every visit is with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist is not double-booked."
+      }
+    ],
+    "blocks": [
+      {
+        "heading": "Your surgeon's protocol comes first",
+        "content": "Dana Kessler coordinates with the protocol your surgeon sets.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "Progress notes after each re-evaluation",
+        "content": "Dana sends progress notes after each re-evaluation.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "A typical plan",
+        "content": "A typical plan is 2 visits per week for 8 to 12 weeks. Your own schedule follows your surgeon's protocol and how your recovery goes.",
+        "shape": "paragraph"
+      },
+      {
+        "heading": "One-on-one for the full hour",
+        "content": "Every visit is with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist is not double-booked.",
+        "shape": "paragraph"
+      }
+    ]
+  },
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "headline": "Common Questions About Post-Surgical Rehabilitation",
+    "items": [
+      {
+        "question": "Which surgeries do you rehab?",
+        "answer": "Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery."
+      },
+      {
+        "question": "Do you follow my surgeon's instructions?",
+        "answer": "Yes. Dana Kessler coordinates with your surgeon's protocol and sends progress notes after each re-evaluation."
+      },
+      {
+        "question": "How long will rehab take?",
+        "answer": "A typical plan is 2 visits per week for 8 to 12 weeks. We will tell you what to expect for your surgery."
+      },
+      {
+        "question": "Will I see the same therapist each visit?",
+        "answer": "Yes. You see the same therapist from evaluation to discharge."
+      },
+      {
+        "question": "Do you accept insurance?",
+        "answer": "We accept most commercial insurance plans. Self-pay is $145 per visit. Call (908) 555-0142 to check your plan."
+      },
+      {
+        "question": "Where is the clinic?",
+        "answer": "We are in [Summit](/locations/summit/), NJ."
+      }
+    ],
+    "blocks": [
+      {
+        "heading": "Which surgeries do you rehab?",
+        "content": "Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Do you follow my surgeon's instructions?",
+        "content": "Yes. Dana Kessler coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.",
+        "shape": "qa"
+      },
+      {
+        "heading": "How long will rehab take?",
+        "content": "A typical plan is 2 visits per week for 8 to 12 weeks. We will tell you what to expect for your surgery.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Will I see the same therapist each visit?",
+        "content": "Yes. You see the same therapist from evaluation to discharge.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Do you accept insurance?",
+        "content": "We accept most commercial insurance plans. Self-pay is $145 per visit. Call (908) 555-0142 to check your plan.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Where is the clinic?",
+        "content": "We are in [Summit](/locations/summit/), NJ.",
+        "shape": "qa"
+      }
+    ]
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "headline": "Book a One-on-One Visit",
+    "body": "[Contact](/contact/) the clinic to book. We also offer [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).",
+    "ctaText": "Book a one-on-one visit",
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "content": "[Contact](/contact/) the clinic to book. We also offer [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).",
+        "shape": "paragraph"
+      }
+    ]
+  }
+}

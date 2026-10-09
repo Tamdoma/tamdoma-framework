@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44": {
+      "phase": "development-data-extraction",
+      "manifest_path": "/website/hollow-brook-site/manifest.yaml",
+      "units": {
+        "homepage": {
+          "unit_id": "homepage",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
+          "attempt_id": "website-extract-r1-b1",
+          "artifact_revision": {
+            "/website/hollow-brook-site/src/data/pages/homepage.json": "f144673dded6df7e932be17a187bae55c09be65ef5b7c47a7760dfbe066ccc80"
+          },
+          "input_revision": "sha256:ca697605271ee6c321f7f960f9c9fed92968ad06ff0bf3e82f0290dede72baee",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/hollow-brook-site/src/data/pages/homepage.json"
+            ],
+            "findings": [
+              "CTA_BUTTON_BORROWED: cta section has no button text in the writer source. ctaText 'Book a one-on-one visit' and ctaHref '/contact/' were taken from the hero link on the same page.",
+              "STRUCTURE_CHOICE: services-overview block heading is plain text with the writer link target stored in block href."
+            ]
+          },
+          "recorded_at": "2026-10-09T07:22:29.278Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r1-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/pages/homepage.json": "f144673dded6df7e932be17a187bae55c09be65ef5b7c47a7760dfbe066ccc80"
+              },
+              "input_revision": "sha256:ca697605271ee6c321f7f960f9c9fed92968ad06ff0bf3e82f0290dede72baee",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/pages/homepage.json"
+                ],
+                "findings": [
+                  "CTA_BUTTON_BORROWED: cta section has no button text in the writer source. ctaText 'Book a one-on-one visit' and ctaHref '/contact/' were taken from the hero link on the same page.",
+                  "STRUCTURE_CHOICE: services-overview block heading is plain text with the writer link target stored in block href."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:22:29.278Z"
+            }
+          ]
+        },
+        "services-sports-injury": {
+          "unit_id": "services-sports-injury",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
+          "attempt_id": "website-extract-r2-b1",
+          "artifact_revision": {
+            "/website/hollow-brook-site/src/data/services/sports-injury.json": "5f70fc068431e99ec97b6a5f43a792133ad1601a2e8ca4bd3a4514ff5424071b"
+          },
+          "input_revision": "sha256:5bdd01c0b50476d23b376488c921fabb9d0e0b5c66253f7da7441ecbeeac181d",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/hollow-brook-site/src/data/services/sports-injury.json"
+            ],
+            "findings": [
+              "META_LOOKUP_APPLIED: /services/sports-injury/ meta.title and meta.description set verbatim from meta-lookup.json; no override difference."
+            ]
+          },
+          "recorded_at": "2026-10-09T07:25:13.741Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r1-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/services/sports-injury.json": "bdd790d4252b433f7e9e4e00d381c2647f1cc9bfecc35c1503ef86613db3f726"
+              },
+              "input_revision": "sha256:9a91c184bcb9ed161f7838334a4247685ad92e97645aa8198a4a9f4b5bb583e5",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/services/sports-injury.json"
+                ],
+                "findings": [
+                  "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:22:29.278Z"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r2-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/services/sports-injury.json": "5f70fc068431e99ec97b6a5f43a792133ad1601a2e8ca4bd3a4514ff5424071b"
+              },
+              "input_revision": "sha256:5bdd01c0b50476d23b376488c921fabb9d0e0b5c66253f7da7441ecbeeac181d",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/services/sports-injury.json"
+                ],
+                "findings": [
+                  "META_LOOKUP_APPLIED: /services/sports-injury/ meta.title and meta.description set verbatim from meta-lookup.json; no override difference."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:25:13.741Z"
+            }
+          ]
+        },
+        "services-pelvic-floor": {
+          "unit_id": "services-pelvic-floor",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
+          "attempt_id": "website-extract-r1-b1",
+          "artifact_revision": {
+            "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "c3212b709f52652113ac0034e1d0314eb039bfd3ef76fb7aa191e816db3ceced"
+          },
+          "input_revision": "sha256:90a0fdf12165017bfb8381ba7f98457cd3846bd25c10e0842092a85edae5d720",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/hollow-brook-site/src/data/services/pelvic-floor.json"
+            ],
+            "findings": [
+              "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+            ]
+          },
+          "recorded_at": "2026-10-09T07:22:29.278Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r1-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "c3212b709f52652113ac0034e1d0314eb039bfd3ef76fb7aa191e816db3ceced"
+              },
+              "input_revision": "sha256:90a0fdf12165017bfb8381ba7f98457cd3846bd25c10e0842092a85edae5d720",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/services/pelvic-floor.json"
+                ],
+                "findings": [
+                  "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:22:29.278Z"
+            }
+          ]
+        },
+        "services-post-surgical-rehab": {
+          "unit_id": "services-post-surgical-rehab",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
+          "attempt_id": "website-extract-r1-b1",
+          "artifact_revision": {
+            "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "5408ecdee74cc6edbd240abadc1826fd880b54a3b456eb78c2f09777257006e3"
+          },
+          "input_revision": "sha256:07abf9465d0c210f7a3b19f18a654532b07bc7ff527f7859c52b11fcada3245f",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json"
+            ],
+            "findings": [
+              "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+            ]
+          },
+          "recorded_at": "2026-10-09T07:22:29.278Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r1-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "5408ecdee74cc6edbd240abadc1826fd880b54a3b456eb78c2f09777257006e3"
+              },
+              "input_revision": "sha256:07abf9465d0c210f7a3b19f18a654532b07bc7ff527f7859c52b11fcada3245f",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json"
+                ],
+                "findings": [
+                  "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:22:29.278Z"
+            }
+          ]
+        },
+        "locations-summit": {
+          "unit_id": "locations-summit",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
+          "attempt_id": "website-extract-r2-b1",
+          "artifact_revision": {
+            "/website/hollow-brook-site/src/data/locations/summit.json": "ffeeb592a50b4002a1abba4b4ddcd1a076ed26ede2025a32868a4a7bed24d451"
+          },
+          "input_revision": "sha256:908026f13f2ca7e418bfdf66bf060979a94b1e7ed76d2d835b96925ee9a5659a",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/hollow-brook-site/src/data/locations/summit.json"
+            ],
+            "findings": [
+              "META_LOOKUP_APPLIED: /locations/summit/ meta.title and meta.description set verbatim from meta-lookup.json; no override difference.",
+              "FORM_QUESTION: cta section has no button text or href in the writer spec, and SectionCta declares ctaText and ctaHref as required. Left unset rather than invented; owning agent to decide."
+            ]
+          },
+          "recorded_at": "2026-10-09T07:25:13.741Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r1-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/locations/summit.json": "aaa6999ab61e1edd7179a1b02f9f3dfe984b2aaa09541f4d7e75b0a17c2bf62e"
+              },
+              "input_revision": "sha256:dd9d0e1019c5d195debfa69ac1d00275d8613eb2d4256e0f1c11a11cc0f9c78f",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/locations/summit.json"
+                ],
+                "findings": [
+                  "CTA_BUTTON_BORROWED: cta ctaText and ctaHref taken from the hero link on the same page."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:22:29.278Z"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r2-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/locations/summit.json": "ffeeb592a50b4002a1abba4b4ddcd1a076ed26ede2025a32868a4a7bed24d451"
+              },
+              "input_revision": "sha256:908026f13f2ca7e418bfdf66bf060979a94b1e7ed76d2d835b96925ee9a5659a",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/locations/summit.json"
+                ],
+                "findings": [
+                  "META_LOOKUP_APPLIED: /locations/summit/ meta.title and meta.description set verbatim from meta-lookup.json; no override difference.",
+                  "FORM_QUESTION: cta section has no button text or href in the writer spec, and SectionCta declares ctaText and ctaHref as required. Left unset rather than invented; owning agent to decide."
+                ]
+              },
+              "recorded_at": "2026-10-09T07:25:13.741Z"
+            }
+          ]
+        },
+        "contact": {
+          "unit_id": "contact",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
+          "attempt_id": "website-extract-r1-b1",
+          "artifact_revision": {
+            "/website/hollow-brook-site/src/data/pages/contact.json": "973264e9382bc46b497fd7263571df396e470838d9003186bd86e926211ca66a"
+          },
+          "input_revision": "sha256:f92648279eb0dfa47dea5a3940abdc182aebf67eba1fd502d850b79e279b8357",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/hollow-brook-site/src/data/pages/contact.json"
+            ],
+            "findings": []
+          },
+          "recorded_at": "2026-10-09T07:22:29.278Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-extract-r1-b1",
+              "artifact_revision": {
+                "/website/hollow-brook-site/src/data/pages/contact.json": "973264e9382bc46b497fd7263571df396e470838d9003186bd86e926211ca66a"
+              },
+              "input_revision": "sha256:f92648279eb0dfa47dea5a3940abdc182aebf67eba1fd502d850b79e279b8357",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/hollow-brook-site/src/data/pages/contact.json"
+                ],
+                "findings": []
+              },
+              "recorded_at": "2026-10-09T07:22:29.278Z"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
