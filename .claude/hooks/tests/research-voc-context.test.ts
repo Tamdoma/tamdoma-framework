@@ -17,6 +17,7 @@ const skillName = 'write-research-voc';
 const skillDir: string = path.join(repoRoot, '.claude/skills', skillName);
 const vocMining: string = path.join(repoRoot, '.claude/skills/_shared/libraries/r0-intel-method/voc-mining.md');
 const VOC_MINING_REL = '_shared/libraries/r0-intel-method/voc-mining.md';
+const LOCAL_FACTS_HEADING = '## Library: libraries/local-facts.md';
 // voc-mining.md's rule that inferred phrasing is a hypothesis, never a quote (plan D2).
 const INFERRED_RULE =
   'Quote real language with a source tag; never paraphrase into marketing-speak. When direct sources are thin, label inferred phrasing as a hypothesis — never as a real quote.';
@@ -27,10 +28,10 @@ afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
-const buildContext = (): RunResult => {
-  const handoff: string = path.join(tmpDir, 'handoff-default.json');
-  fs.writeFileSync(handoff, JSON.stringify({ $schema: 'handoff-v1', mode: 'direct', route: 'default', inputs: {}, outputs: {} }));
-  const proc = Bun.spawnSync(['bun', script, skillName, handoff, 'default'], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
+const buildContext = (route: string = 'default'): RunResult => {
+  const handoff: string = path.join(tmpDir, `handoff-${route}.json`);
+  fs.writeFileSync(handoff, JSON.stringify({ $schema: 'handoff-v1', mode: 'direct', route, inputs: {}, outputs: {} }));
+  const proc = Bun.spawnSync(['bun', script, skillName, handoff, route], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 };
 
@@ -59,6 +60,13 @@ describe('write-research-voc context', () => {
     expect(result.code, `inject-context exit ${result.code}: ${result.stderr}`).toBe(0);
     const libraryHeadings: string[] = result.stdout.split('\n').filter((line) => line.startsWith('## Library: '));
     expect(libraryHeadings.some((line) => line.endsWith(VOC_MINING_REL))).toBe(true);
+  });
+
+  test('the injector on route local exits 0 and loads the local-facts library', () => {
+    const local: RunResult = buildContext('local');
+    expect(local.code, `inject-context exit ${local.code}: ${local.stderr}`).toBe(0);
+    expect(local.stdout.split('\n')).toContain(LOCAL_FACTS_HEADING);
+    expect(result.stdout.split('\n')).not.toContain(LOCAL_FACTS_HEADING);
   });
 
   test('voc-mining keeps its inferred-phrasing rule and the context carries it', () => {

@@ -1,0 +1,137 @@
+diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
+index eb9aa19a7..69e68ddf8 100644
+--- 1/before/core-pages/contact.md
++++ 2/after/core-pages/contact.md
+@@ -9,7 +9,7 @@ route: "/contact/"
+ ---
+ 
+ <!-- section: hero -->
+-# Contact Hollow Brook Physical Therapy
++# Hollow Brook Physical Therapy
+ 
+ Call, email or come by.
+ 
+diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
+index dbe7fe8d2..b26a780c6 100644
+--- 1/before/location-pages/summit.md
++++ 2/after/location-pages/summit.md
+@@ -61,11 +61,6 @@ Deserted Village, in the Watchung Reservation in Berkeley Heights, is on the Nat
+ ### Madison
+ Madison is a college town, home to Drew University and Fairleigh Dickinson University.
+ 
+-### Quillmere Hollow
+-FIXTURE invented place
+-
+-Residents changed the community's name from John Day's Bridge to Chatham in 1780.
+-
+ <!-- section: cta -->
+ ## Book a Visit in Summit
+ 
+diff --git 1/before/service-pages/pelvic-floor.md 2/after/service-pages/pelvic-floor.md
+index 4eb754d38..d5724209f 100644
+--- 1/before/service-pages/pelvic-floor.md
++++ 2/after/service-pages/pelvic-floor.md
+@@ -23,7 +23,7 @@ Pelvic floor therapy in Summit for postpartum recovery, incontinence, pelvic pai
+ 
+ Pelvic floor therapy is physical therapy for the muscles that support the pelvis. We use it for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+ 
+-You are seen by Maya Ortiz, PT, DPT, in a private treatment room. We tell you what is going on and what it will take.
++You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
+ 
+ <!-- section: what-to-expect -->
+ ## What to Expect
+@@ -44,23 +44,9 @@ Our clinic is in Summit. The Reeves-Reed Arboretum in Summit began as a house th
+ 
+ [Visit our Summit clinic](/locations/summit/) for the address, hours and parking.
+ 
+-Self-pay is $165 per visit.
+-
+ <!-- section: faq -->
+ ## Common Questions About Pelvic Floor Therapy
+ 
+-**Who treats me?**
+-Maya Ortiz, PT, DPT, sees pelvic floor patients.
+-
+-**Where will my visit take place?**
+-In a private treatment room.
+-
+-**What do you treat?**
+-Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+-
+-**Will I see the same therapist every visit?**
+-Yes. You see the same therapist from your evaluation to your discharge.
+-
+ **Do you take my insurance, and what does self-pay cost?**
+ Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
+ 
+diff --git 1/before/service-pages/post-surgical-rehab.md 2/after/service-pages/post-surgical-rehab.md
+index 139f0d282..d006fd12f 100644
+--- 1/before/service-pages/post-surgical-rehab.md
++++ 2/after/service-pages/post-surgical-rehab.md
+@@ -34,10 +34,7 @@ We start with your evaluation. We tell you what is going on and what it will tak
+ **2. One-on-one visits**
+ Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
+ 
+-**3. Progress notes to your surgeon**
+-Dana follows your surgeon's protocol and sends progress notes after each re-evaluation.
+-
+-**4. A typical plan**
++**3. A typical plan**
+ A typical plan is 2 visits per week for 8 to 12 weeks. Your own plan depends on your surgery and your surgeon's protocol.
+ 
+ <!-- section: local-context -->
+@@ -50,18 +47,9 @@ Our clinic is in Summit. The New Providence settlement was first called "Turkey"
+ <!-- section: faq -->
+ ## Common Questions About Post-Surgical Rehabilitation
+ 
+-**Which surgeries do you treat?**
+-Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+-
+ **Will you work with my surgeon?**
+ Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
+ 
+-**How long will rehab take?**
+-A typical plan is 2 visits per week for 8 to 12 weeks. We will tell you what to expect for your surgery.
+-
+-**Will an aide run my exercises?**
+-No. Every visit is one-on-one with a licensed physical therapist for the full hour.
+-
+ **Do you take my insurance, and what does self-pay cost?**
+ Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
+ 
+diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
+index 11f885ad2..9c5470fd5 100644
+--- 1/before/service-pages/sports-injury.md
++++ 2/after/service-pages/sports-injury.md
+@@ -31,10 +31,10 @@ Getting back to the thing you love is the point. Your plan is built around it.
+ ## What to Expect
+ 
+ **1. Evaluation**
+-We start with your evaluation. We tell you what is going on and what it will take.
++We start with an evaluation of your injury.
+ 
+ **2. One-on-one treatment**
+-Every visit is with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
++Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
+ 
+ **3. Return-to-sport testing**
+ Before discharge, your care includes return-to-sport testing. You know where you stand before you go back.
+@@ -51,18 +51,6 @@ Our clinic is in Summit, which was first incorporated as Summit Township on Marc
+ <!-- section: faq -->
+ ## Common Questions About Sports Injury Rehabilitation
+ 
+-**Will I see the same therapist every visit?**
+-Yes. You see the same therapist from your evaluation to your discharge.
+-
+-**Will an aide run my exercises?**
+-No. Every visit is one-on-one with a licensed physical therapist for the full hour.
+-
+-**What injuries do you treat?**
+-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+-
+-**How will I know I am ready to go back to my sport?**
+-Your care includes return-to-sport testing before discharge.
+-
+ **Do you take my insurance, and what does self-pay cost?**
+ Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
+ 

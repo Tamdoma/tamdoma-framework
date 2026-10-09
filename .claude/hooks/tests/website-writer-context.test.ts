@@ -332,3 +332,50 @@ describe('website prep customer words', () => {
     expect(optional.find((input) => input.key === 'no_customer_words_approval')?.type).toBe('string');
   });
 });
+
+// D6-D7: website prep allocates distinct area facts to area-using units, and the
+// local spec shape carries area_facts in place of the old neighbourhood lists.
+describe('website prep area facts', () => {
+  const skillDir: string = path.join(repoRoot, '.claude/skills/write-content');
+  const read = (rel: string): string => fs.readFileSync(path.join(skillDir, rel), 'utf8');
+  // Text from a heading line up to the next heading of the same or higher level.
+  const section = (text: string, heading: RegExp): string => {
+    const match: RegExpExecArray | null = heading.exec(text);
+    expect(match, `heading ${heading} not found`).not.toBeNull();
+    const start: number = (match as RegExpExecArray).index;
+    const level: number = /^#+/.exec((match as RegExpExecArray)[0])![0].length;
+    const rest: string = text.slice(start + (match as RegExpExecArray)[0].length);
+    const next: RegExpExecArray | null = new RegExp(`^#{1,${level}} `, 'm').exec(rest);
+    return text.slice(start, next ? start + (match as RegExpExecArray)[0].length + next.index : text.length);
+  };
+  const specs: string = read('subroutines/prep/extract-unit-specs.md');
+
+  test('extract-unit-specs Step 5b runs allocate-area-facts.ts right after Step 5', () => {
+    const step5b: string = section(specs, /^### Step 5b: Allocate Area Facts$/m);
+    expect(step5b).toContain('write-content/scripts/allocate-area-facts.ts');
+    expect(specs.indexOf('### Step 5b:')).toBeGreaterThan(specs.indexOf('### Step 5:'));
+    expect(specs.indexOf('### Step 5b:')).toBeLessThan(specs.indexOf('### Step 6:'));
+  });
+
+  test('the local spec template carries area_facts and no neighborhoods or landmarks', () => {
+    // The local template is the Step 3 block before the national template.
+    const local: string = specs.slice(specs.indexOf('### Step 3:'), specs.indexOf('#### National Scope Spec Template'));
+    expect(local).toMatch(/^ {2}area_facts:$/m);
+    expect(local).not.toMatch(/^ +neighborhoods:/m);
+    expect(local).not.toMatch(/^ +landmarks:/m);
+  });
+
+  test('Step 2.6b leaves area_facts unflagged', () => {
+    const step26b: string = section(specs, /^### Step 2\.6b: .+$/m);
+    expect(step26b).toContain('`area_facts[]`');
+  });
+
+  test('kit/contracts.md location_details carries no neighborhoods or landmarks', () => {
+    const contracts: string = read('kit/contracts.md');
+    const block: string = /^ {2}location_details:.*\n((?: {4}.*\n)+)/m.exec(contracts)?.[1] ?? '';
+    expect(block).toContain('address:');
+    expect(block).not.toContain('neighborhoods');
+    expect(block).not.toContain('landmarks');
+    expect(contracts).toMatch(/^ {2}area_facts:/m);
+  });
+});

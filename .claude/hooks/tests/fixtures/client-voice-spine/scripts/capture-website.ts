@@ -104,22 +104,22 @@ const CASE_PIN: Record<CaseName, string> = {
   rewrite: 'sonnet-5-5-high',
 };
 
-const BLUEPRINT = 'local-business-website';
+export const BLUEPRINT = 'local-business-website';
 const WORKSPACE = 'website';
-const PROJECT = 'hollow-brook';
-const WS_REL = '.spec/workspaces/' + WORKSPACE;
+export const PROJECT = 'hollow-brook';
+export const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const WORKSPACE_PARTS: readonly string[] = ['deliverables', 'context', 'logs', 'orchestrator/handoffs'];
-const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
-const INPUTS_REL = '.temp/website-inputs';
-const CONTENT_REL = WS_REL + '/deliverables/writing/pages/' + PROJECT;
-const SPEC_DIR_REL = WS_REL + '/context/writing/' + PROJECT + '/unit-specs';
+export const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
+export const INPUTS_REL = '.temp/website-inputs';
+export const CONTENT_REL = WS_REL + '/deliverables/writing/pages/' + PROJECT;
+export const SPEC_DIR_REL = WS_REL + '/context/writing/' + PROJECT + '/unit-specs';
 const MOCKUPS_REL = WS_REL + '/deliverables/design/mockups/' + PROJECT;
 const DESIGN_SYSTEM_REL = WS_REL + '/deliverables/design/design-system/' + PROJECT;
-const BUSINESS_REL = '.spec/shared/business';
+export const BUSINESS_REL = '.spec/shared/business';
 const VOICE_REL = BUSINESS_REL + '/brand/voice.md';
-const RESEARCH_REL = BUSINESS_REL + '/voc/research.md';
-const WRITE_BATCH_LOG_DIR_REL = WS_REL + '/logs/writing/write-batch';
-const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
+export const RESEARCH_REL = BUSINESS_REL + '/voc/research.md';
+export const WRITE_BATCH_LOG_DIR_REL = WS_REL + '/logs/writing/write-batch';
+export const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 const GATE_REPAIRS = '.claude/skills/_shared/scripts/gate-repairs.ts';
 const RUN_COVERAGE = '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts';
 const NEUTRAL_APPROVAL = 'operator, 2026-10-09, approved a plain neutral draft for the website fixture run';
@@ -134,7 +134,7 @@ const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
 const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locations/summit/'];
 
-const TARGET: WorkspaceTarget = { workspace: WORKSPACE, blueprint: BLUEPRINT };
+export const TARGET: WorkspaceTarget = { workspace: WORKSPACE, blueprint: BLUEPRINT };
 
 interface CaseRun {
   consumer: ReplayConsumer;
@@ -218,7 +218,7 @@ function seedHookState(consumer: string): void {
 // Handoffs
 // ---------------------------------------------------------------------------
 
-function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
+export function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
   const withVoicePath = caseName === 'happy' || caseName === 'rewrite' || caseName === 'no-voc' || caseName === 'no-voc-approved';
   const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : INPUTS_REL;
   const inputs: JsonObject = {
@@ -379,7 +379,7 @@ function refineSyncHandoff(consumer: string): JsonObject {
 
 const runSession = (consumer: ReplayConsumer, spec: SessionSpec): Promise<SessionOutcome> => runTargetSession(consumer, TARGET, spec);
 
-function handoffFilesFrom(step: ScriptStep, root: string): string[] {
+export function handoffFilesFrom(step: ScriptStep, root: string): string[] {
   const files = step.stdout
     .split('\n')
     .map((line) => line.trim())
@@ -394,7 +394,7 @@ function slotSkill(index: number): string {
   return 'meta-batch-slot-' + String(6 + index);
 }
 
-async function runSlots(run: CaseRun, label: string, handoffRels: string[], pinSkill: string, phase: string): Promise<void> {
+export async function runSlots(run: CaseRun, label: string, handoffRels: string[], pinSkill: string, phase: string): Promise<void> {
   for (const [index, handoffRel] of handoffRels.entries()) {
     run.outcomes.push(
       await runSession(run.consumer, {

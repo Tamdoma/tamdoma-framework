@@ -108,9 +108,13 @@ inputs:
     address: string
     phone: string
     hours: string
-    neighborhoods: [string]
-    landmarks: [string]
     services: [string]
+  area_facts:                # Present only on area-using units (prep Step 5b)
+    - origin: research       # A facts/local.md entry, copied whole (id, place, type, statement, qualifications, ...)
+    - origin: folder         # No entry left: the owner's own text for the place
+      place: string
+      text: string
+      source_path: string
 ```
 
 #### For `unit_type: solution-page | industry-page | resource-page | case-study-page | core-pricing` (National)

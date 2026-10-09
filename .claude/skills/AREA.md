@@ -18,7 +18,7 @@
 - `.claude/skills/_shared/scripts/batch-lane.ts` is the batch-dispatch helper: `fit` checks candidate batches against the 10-page slot and refuses oversize ones (`context-over-limit`, `line-over-page`, `unit-over-limit`, `handoff-over-limit`), `create` and `repair` emit slim `work.items` handoffs and refuse oversize batches before publishing, `sync` derives unit status from `unit-outcomes.json` beside the manifest, never from disk presence. `unit-outcomes.ts` is the shared per-unit evaluator (disposition pending/failed/complete/unresolved bound to request id + artifact/input revision) read by create's emit filter, prep status and sync. `check-batch-reads.ts` is its shared preflight validator: it fails generation when a `batch.reads`-declared item field is missing or names a path absent on disk.
 - `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
 - `.claude/skills/arch-discover-providers/` builds the frozen provider dossier plus frozen pools and citations (`providers.json`, `provider-observations.json`, `pools/`, `citations.json`, `pool-observations.json`) under a network's `00-network/` root.
-- `.claude/skills/write-research-voc/` saves verbatim customer quotes to `<business_data_path>/voc/research.md`; `scripts/check-voc-research.ts` checks that file and prints `usable` or `empty`.
+- `.claude/skills/write-research-voc/` saves verbatim customer quotes to `<business_data_path>/voc/research.md`; `scripts/check-voc-research.ts` checks that file and prints `usable` or `empty`. Route `local` also saves place facts to `<business_data_path>/facts/local.md`, checked by `scripts/check-local-facts.ts`.
 
 ## Non-obvious patterns
 

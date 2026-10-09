@@ -72,6 +72,32 @@ export function tierOf(rec: RecordedSession, expected: Pin): TierCheck {
   );
 }
 
+export interface AllocateRequest { units: { unit_id: string; places: string[] }[] }
+
+export class AllocateRequestError extends Error {
+  override name = 'AllocateRequestError';
+}
+
+const ALLOCATE_PIPE = /\|\s*bun\b[^|]*allocate-area-facts\.ts/;
+const PRINTF_JSON = /printf\s+'%s'\s+'([^']*)'\s*$/;
+
+/** The request JSON a recorded session piped into allocate-area-facts.ts, read from the printf argument. Runs nothing. */
+export function allocateRequestOf(rec: RecordedSession): AllocateRequest {
+  const commands: string[] = childEntries(rec)
+    .flatMap((entry) => {
+      const content = (entry as { message?: { content?: unknown } }).message?.content;
+      return Array.isArray(content) ? (content as { type: string; name?: string; input?: { command?: string } }[]) : [];
+    })
+    .filter((block) => block.type === 'tool_use' && block.name === 'Bash' && ALLOCATE_PIPE.test(block.input?.command ?? ''))
+    .map((block) => block.input?.command as string);
+  if (commands.length !== 1) {
+    throw new AllocateRequestError(`${rec.dir}: expected 1 Bash call piping into allocate-area-facts.ts, got ${commands.length}`);
+  }
+  const argument = PRINTF_JSON.exec(commands[0].split(ALLOCATE_PIPE)[0]);
+  if (argument === null) throw new AllocateRequestError(`${rec.dir}: no printf '%s' '<json>' feeds the allocate-area-facts.ts pipe`);
+  return JSON.parse(argument[1]) as AllocateRequest;
+}
+
 // Retired writing mechanics: no writer context may carry them. Every literal is
 // joined from parts so absence greps over the repo do not match this file.
 const joined = (...parts: string[]): string => parts.join('');

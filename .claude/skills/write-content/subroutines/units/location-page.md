@@ -83,7 +83,7 @@ Writes a single location page based on a pre-generated unit spec. Emphasizes loc
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Business info files | It should be in `inputs.business.*` and `inputs.location_details.*` |
+| Business info files | It should be in `inputs.business.*`, `inputs.location_details.*` and `inputs.area_facts` |
 | Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Team overview | It should be in `inputs.team.*` |
 
@@ -113,10 +113,9 @@ If required data is missing from unit spec:
 - `inputs.sections`: Required sections list
 - `inputs.internal_links`: Links to include
 - `inputs.primary_location`: Location being described
-- `inputs.location_details.neighborhoods`: Neighborhoods in service area
-- `inputs.location_details.landmarks`: Local landmarks (optional)
 - `inputs.location_details.services`: Services available at this location
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.area_facts`: Area rows for this location's places, from prep Step 5b (optional)
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -173,7 +172,7 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 ## Serving [Location] and Surrounding Areas
 
-[Neighborhood context - specific areas, ZIP codes]
+[Area context from `inputs.area_facts`]
 
 [Service area boundaries - what's included]
 
@@ -181,6 +180,8 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
+**Area rows:** area content (neighbourhoods, landmarks, community, local history, local market) comes only from `inputs.area_facts`: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
 
 ### Step 6: Write Services Available Section
 
@@ -237,7 +238,7 @@ Standard format with local-specific decisions noted.
 
 ### Step 11: Validate Output
 
-- [ ] Neighborhood names included
+- [ ] Every area claim comes from an `inputs.area_facts` row
 - [ ] Service links present
 - [ ] Local trust signals included
 

@@ -1,0 +1,83 @@
+{
+  "lane": "website",
+  "pages": {
+    "core-pages/contact.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"contact\"\nroute: \"/contact/\"\n---\n",
+      "section_ids": [
+        "hero",
+        "contact-methods",
+        "visit-info"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "core-pages/homepage.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"homepage\"\nroute: \"/\"\n---\n",
+      "section_ids": [
+        "hero",
+        "what-makes-us-different",
+        "services-overview",
+        "testimonials",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "location-pages/summit.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "location-details",
+        "areas-served",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "service-pages/pelvic-floor.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"pelvic-floor\"\nroute: \"/services/pelvic-floor/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "service-intro",
+        "what-to-expect",
+        "local-context",
+        "faq",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "service-pages/post-surgical-rehab.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"post-surgical-rehab\"\nroute: \"/services/post-surgical-rehab/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "service-intro",
+        "what-to-expect",
+        "local-context",
+        "faq",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "service-pages/sports-injury.md": {
+      "kind": "website",
+      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "service-intro",
+        "what-to-expect",
+        "local-context",
+        "faq",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    }
+  }
+}

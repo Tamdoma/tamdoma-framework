@@ -19,7 +19,7 @@ phases:
   - name: info-gathering-research
     skill: write-research-voc
     checkpoint: false
-    route: default
+    route: local
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -323,7 +323,7 @@ End-to-end workflow for creating a website for a local business with physical lo
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │              PHASE 1r: INFO GATHERING RESEARCH                   │
-│  • Skill: write-research-voc (route: default)                    │
+│  • Skill: write-research-voc (route: local)                      │
 │  • Saves sourced customer quotes to voc/research.md              │
 │  • Reuses a current file, refreshes a stale one                  │
 └─────────────────────────────────────────────────────────────────┘
@@ -682,25 +682,31 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ### Phase 1r: Info Gathering Research
 - **YAML:** `info-gathering-research`
 - **Skill:** write-research-voc
-- **Route:** `default`
+- **Route:** `local`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Gather verbatim customer quotes for the offer, audience and market before any copy is written
+- **Purpose:** Gather verbatim customer quotes for the offer, audience and market, and outside facts about each place the business serves, before any copy is written
 
 **Input:**
 - `business_data_path`: `/.spec/shared/business/`
 - Optional `refresh: true` when the operator asks for a refresh
 
 **Handoff outputs:**
-- `outputs.deliverable_dir`: run folder for the draft research file
-- `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`
+- `outputs.deliverable_dir`: run folder for the draft research and facts files
+- `outputs.business_paths: ["/.spec/shared/business/voc/research.md", "/.spec/shared/business/facts/local.md"]`
 
 **Output:**
 - `/.spec/shared/business/voc/research.md`: sourced quotes with a scope snapshot (format in the voc-mining library)
+- `/.spec/shared/business/facts/local.md`: sourced outside facts per place, from the SAB service areas or each PLB `locations/<city>/geo-areas.md` row (format in the write-research-voc local-facts library)
 
 **Reuse and refresh:** The skill compares the saved file's scope (offer, audience, market) with the current business folder. The same scope reuses the file and writes nothing. A changed scope, or a refresh the operator asked for, rebuilds it.
 
 **Empty result:** When no customer words are found, the file is saved with empty `entries` and every source tried with its reason. Writing then stops for the operator: `content-writing-prep` halts `NO_CUSTOMER_WORDS` unless its handoff carries `no_customer_words_approval`.
+
+**Local facts:** A separate facts decision runs even when the quotes are reused: `build` (no file), `reuse` (same places), `gap` (places added or removed, only added places researched) or `refresh`. An outside source that disagrees with the owner's folder is logged as a conflict, never saved as a fact, and the folder is never edited. The skill reply ends with these operator lines:
+- `NO_AREA_FACTS <place>`: no outside fact was found for that place
+- `OWNER_CONFLICT <place> <subject>`: an outside source disagrees with the owner's claim; the owner decides
+- `AREA_FACTS_FAILED <reason>`: the facts pass failed; `voc/research.md` and any earlier `facts/local.md` are untouched
 
 ---
 
@@ -1290,7 +1296,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 ### Phase 1 → Phase 1r (Info Gathering Research)
 **Context to pass:**
 - `business_data_path`: `/.spec/shared/business/`
-- `outputs.deliverable_dir` for the draft and `outputs.business_paths: ["/.spec/shared/business/voc/research.md"]`
+- `outputs.deliverable_dir` for the drafts and `outputs.business_paths: ["/.spec/shared/business/voc/research.md", "/.spec/shared/business/facts/local.md"]`
 
 **Validation criteria:**
 - `/.spec/shared/business/business/info.md` exists
@@ -1300,6 +1306,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 ### Phase 1r → Phase 2
 **Context to pass:**
 - Customer quotes at `/.spec/shared/business/voc/research.md`
+- Place facts at `/.spec/shared/business/facts/local.md`
 - Business name and type (PLB or SAB)
 - Location list with addresses
 - Service list with categories

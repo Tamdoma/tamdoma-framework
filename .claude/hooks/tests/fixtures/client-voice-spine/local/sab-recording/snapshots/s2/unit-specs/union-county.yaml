@@ -1,0 +1,95 @@
+unit_id: union-county
+unit_type: location-page
+content_origin: authored
+prep_run: sab-prep-001
+output_relpath: location-pages/union-county.md
+route: /service-areas/union-county/
+inputs:
+  seo:
+    title: In-Home Physical Therapy in Union County, NJ
+    description: One-on-one physical therapy in your home across Union County, with the same therapist from evaluation to discharge.
+    keywords:
+      - in home physical therapy union county nj
+      - home physical therapist union county
+  business:
+    name: Hollow Brook Physical Therapy
+    type: SAB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home, with no aides running your exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+          - OCS
+        affiliations: []
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular.
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  sections:
+    - hero
+    - area-intro
+    - areas-served
+    - cta
+  content_research: null
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: In-home sports injury rehabilitation
+  primary_service: null
+  primary_location: Union County
+  location_details:
+    address: null
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    services:
+      - Post-surgical rehabilitation
+      - Sports injury rehabilitation
+      - Pelvic floor therapy
+      - Vestibular and balance therapy
+  target_word_count: null
+  area_facts:
+    - origin: research
+      id: union-county-02
+      place: Union County
+      type: geography
+      statement: Most of Union County is flat and low, with real hills only in the northwest where the Watchung Mountains cross it.
+      excerpt: Much of Union County is relatively flat and low-lying. Only in the northwestern corner does any significant relief appear as the Watchung Mountains cross the county.
+      context: Wikipedia, Union County, New Jersey, Geography section
+      url: https://en.wikipedia.org/wiki/Union_County,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: terrain
+      qualifications:
+        place: Union County
+        time: current
+source:
+  path: /.temp/sab-inputs/ia.md
+  section: 'Page Inventory: Union County'
+  notes: Home-visit practice. No street address is published, so location_details.address is null.
+batch:
+  batch_id: 1
+  sequence: 1
+status: pending
+reason: null

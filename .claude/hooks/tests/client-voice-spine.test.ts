@@ -45,6 +45,8 @@ import * as path from 'path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
 import {
+  allocateRequestOf,
+  type AllocateRequest,
   caseDir,
   childEntries,
   PROJECT_REL,
@@ -87,6 +89,18 @@ import {
 } from './fixtures/client-voice-spine/review-plants';
 import { REVIEW_RECORDING_ROOT, stage4Files } from './fixtures/client-voice-spine/scripts/capture-review';
 import { CONSUMER_TOKEN, declaredPin, readTree, restore, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
+import {
+  CONFLICT_PLACE,
+  CONFLICT_ROW,
+  CONFLICT_ROW_SEEDED,
+  CONFLICT_SUBJECT,
+  CONFLICT_TRUE_YEAR,
+  CONFLICT_WRONG_YEAR,
+  GAP_PLACE,
+  GAP_ROW,
+  LATE_PLACE,
+} from './fixtures/client-voice-spine/scripts/capture-local';
+import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts } from '../../skills/write-research-voc/scripts/check-local-facts';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS = '.claude/skills';
@@ -457,13 +471,48 @@ const researchFile = (name: ResearchCase, which: 'before' | 'after'): string => 
   return file;
 };
 const researchFront = (file: string): ResearchFront => yaml.load(fs.readFileSync(file, 'utf8').split(/^---$/m)[1]) as ResearchFront;
-const researchToolUses = (name: ResearchCase): ResearchToolUse[] =>
-  (childEntries(researchSession(name)) as ResearchEntry[])
+const toolUsesOf = (rec: RecordedSession): ResearchToolUse[] =>
+  (childEntries(rec) as ResearchEntry[])
     .filter((entry) => entry.type === 'assistant' && Array.isArray(entry.message?.content))
     .flatMap((entry) => entry.message?.content as ResearchToolUse[])
     .filter((block) => block.type === 'tool_use');
-const writesToResearch = (uses: readonly ResearchToolUse[]): ResearchToolUse[] =>
-  uses.filter((block) => (block.name === 'Write' || block.name === 'Edit') && (block.input.file_path ?? '').endsWith(WEB_VOC));
+const researchToolUses = (name: ResearchCase): ResearchToolUse[] => toolUsesOf(researchSession(name));
+const writesTo = (uses: readonly ResearchToolUse[], file: string): ResearchToolUse[] =>
+  uses.filter((block) => (block.name === 'Write' || block.name === 'Edit') && (block.input.file_path ?? '').endsWith(file));
+const writesToResearch = (uses: readonly ResearchToolUse[]): ResearchToolUse[] => writesTo(uses, WEB_VOC);
+
+// Local route: replays the S1-S3 research sessions of the seven-session
+// local-area-facts recording (scripts/capture-local.ts --case local).
+const LOCAL_REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'recording');
+const LOCAL_FACTS = '/.spec/shared/business/facts/local.md';
+const LOCAL_GEO_AREAS = 'locations/summit/geo-areas.md';
+const LOCAL_RESEARCH_DIRS = ['01-s1-research-build', '02-s2-research-reuse', '03-s3-research-gap'] as const;
+const LOCAL_PLACES: readonly string[] = ['Summit', 'New Providence', 'Chatham', 'Berkeley Heights', 'Madison'];
+const CHECK_FACTS: string = path.join(repoRoot, SKILLS, RESEARCH_SKILL_NAME, 'scripts/check-local-facts.ts');
+type LocalStep = 's1' | 's2' | 's3';
+type LocalResearchLog = {
+  facts_decision: 'build' | 'reuse' | 'gap';
+  facts_calls: number;
+  facts_started: string;
+  facts_finished: string;
+};
+type LocalCaptureMeta = {
+  sessions: {
+    wall_ms: number;
+    total_cost_usd: number;
+    model_usage: Record<string, { inputTokens: number; outputTokens: number; cacheReadInputTokens: number; cacheCreationInputTokens: number }>;
+  }[];
+};
+
+const localSession = (dir: string): RecordedSession => sessionAt(LOCAL_REC, dir);
+const localBusiness = (step: LocalStep, ...rel: string[]): string => path.join(LOCAL_REC, 'snapshots', step, 'business', ...rel);
+const localFacts = (step: LocalStep): LocalFacts => parseLocalFacts(fs.readFileSync(localBusiness(step, 'facts', 'local.md'), 'utf8'));
+const sameBytes = (a: string, b: string): boolean => fs.readFileSync(a).equals(fs.readFileSync(b));
+// The driver's seed edits: the FIXTURE owner claim from seed(), and the S3 gap row.
+const seededGeoAreas = (step: LocalStep): string => {
+  const claimed: string = fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, LOCAL_GEO_AREAS), 'utf8').replace(CONFLICT_ROW, CONFLICT_ROW_SEEDED);
+  return step === 's3' ? claimed.replace(/\n*$/, '\n') + GAP_ROW + '\n' : claimed;
+};
 
 describe('stage 2: research', () => {
   const { classifyDeclaredBusinessPath } = require('../validation/business-write-gate') as typeof import('../validation/business-write-gate');
@@ -505,7 +554,132 @@ describe('stage 2: research', () => {
       }
       expect(classifyDeclaredBusinessPath(WEB_VOICE, produces), 'a sibling outside produces').toBe('undeclared');
     });
+
+    test(`${name}: no tool call writes or edits facts/local.md`, () => {
+      expect(researchToolUses(name).length).toBeGreaterThan(0);
+      expect(writesTo(researchToolUses(name), LOCAL_FACTS)).toEqual([]);
+    });
   }
+
+  for (const dir of LOCAL_RESEARCH_DIRS) {
+    test(`local ${dir}: checkChildTier passes on the write-research-voc dispatch at claude-opus-5-5/medium`, () => {
+      const rec: RecordedSession = localSession(dir);
+      expect(rec.session.dispatches.length).toBe(1);
+      expect(rec.session.dispatches[0].skill).toBe(RESEARCH_SKILL_NAME);
+      expect(tierOf(rec, RESEARCH_PIN), rec.dir).toEqual({ pass: true, failure: null });
+    });
+
+    test(`local ${dir}: the handoff business_paths are the VOC and facts pair, both declared by the real SKILL produces`, () => {
+      const handoff: ResearchHandoff = readJson<ResearchHandoff>(path.join(LOCAL_REC, dir, 'handoff.json'));
+      const produces = getSkillByName(RESEARCH_SKILL_NAME)?.produces ?? null;
+      expect(handoff.skill).toBe(RESEARCH_SKILL_NAME);
+      expect(handoff.outputs.business_paths).toEqual([WEB_VOC, LOCAL_FACTS]);
+      for (const businessPath of handoff.outputs.business_paths) {
+        expect(classifyDeclaredBusinessPath(businessPath, produces), businessPath).toBe('declared');
+      }
+    });
+
+    test(`local ${dir}: no Write or Edit touches the business folder outside the two declared files`, () => {
+      const outside: ResearchToolUse[] = toolUsesOf(localSession(dir)).filter((block) =>
+        (block.name === 'Write' || block.name === 'Edit')
+        && (block.input.file_path ?? '').includes(WEB_BUSINESS_PREFIX)
+        && ![WEB_VOC, LOCAL_FACTS].some((file) => (block.input.file_path ?? '').endsWith(file)));
+      expect(outside).toEqual([]);
+    });
+  }
+
+  test('local research logs calls and times, and capture metadata records session costs and tokens', () => {
+    const decisions: readonly [LocalStep, LocalResearchLog['facts_decision']][] = [['s1', 'build'], ['s2', 'reuse'], ['s3', 'gap']];
+    for (const [step, decision] of decisions) {
+      const text: string = fs.readFileSync(path.join(LOCAL_REC, 'snapshots', step, 'log.md'), 'utf8');
+      const log: LocalResearchLog = yaml.load(text.split(/^---$/m)[1], { schema: yaml.CORE_SCHEMA }) as LocalResearchLog;
+      expect(log.facts_decision, step).toBe(decision);
+      expect(Number.isInteger(log.facts_calls), step).toBe(true);
+      expect(log.facts_calls, step).toBeGreaterThanOrEqual(0);
+      expect(Number.isFinite(Date.parse(log.facts_started)), step).toBe(true);
+      expect(Number.isFinite(Date.parse(log.facts_finished)), step).toBe(true);
+      expect(Date.parse(log.facts_finished), step).toBeGreaterThanOrEqual(Date.parse(log.facts_started));
+    }
+    const meta: LocalCaptureMeta = readJson<LocalCaptureMeta>(path.join(LOCAL_REC, 'meta.json'));
+    expect(meta.sessions.length).toBe(7);
+    for (const session of meta.sessions) {
+      expect(session.wall_ms).toBeGreaterThan(0);
+      expect(session.total_cost_usd).toBeGreaterThan(0);
+      const usage: LocalCaptureMeta['sessions'][number]['model_usage'][string][] = Object.values(session.model_usage);
+      expect(usage.length).toBeGreaterThan(0);
+      for (const model of usage) {
+        const tokens: number[] = [model.inputTokens, model.outputTokens, model.cacheReadInputTokens, model.cacheCreationInputTokens];
+        for (const count of tokens) {
+          expect(Number.isInteger(count)).toBe(true);
+          expect(count).toBeGreaterThanOrEqual(0);
+        }
+        expect(tokens.reduce((sum: number, count: number): number => sum + count, 0)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('local s1: the real check-local-facts prints usable, every entry field is filled and all five places have entries', () => {
+    const result: RunResult = runScript(repoRoot, CHECK_FACTS, [localBusiness('s1', 'facts', 'local.md')]);
+    expectOk(result, 'check-local-facts s1');
+    expect(result.stdout.trim()).toBe('usable');
+    const facts: LocalFacts = localFacts('s1');
+    expect(facts.entries.length).toBeGreaterThan(0);
+    const blank: string[] = facts.entries.flatMap((entry) =>
+      Object.entries({
+        id: entry.id, place: entry.place, type: entry.type, statement: entry.statement, excerpt: entry.excerpt, context: entry.context,
+        url: entry.url, retrieved: entry.retrieved, subject: entry.subject,
+        'qualifications.place': entry.qualifications.place, 'qualifications.time': entry.qualifications.time,
+      }).filter(([, value]) => value.trim() === '').map(([field]) => entry.id + '.' + field));
+    expect(blank).toEqual([]);
+    expect(facts.scope.places.map((row) => row.place).sort()).toEqual([...LOCAL_PLACES].sort());
+    expect(placesWithoutEntries(facts)).toEqual([]);
+  });
+
+  test('local s2: no Write or Edit to either business file and both are byte-identical to s1', () => {
+    const uses: ResearchToolUse[] = toolUsesOf(localSession('02-s2-research-reuse'));
+    expect(uses.length).toBeGreaterThan(0);
+    expect([...writesTo(uses, WEB_VOC), ...writesTo(uses, LOCAL_FACTS)]).toEqual([]);
+    for (const rel of [['voc', 'research.md'], ['facts', 'local.md']]) {
+      expect(sameBytes(localBusiness('s1', ...rel), localBusiness('s2', ...rel)), rel.join('/')).toBe(true);
+    }
+  });
+
+  test('local s3: the gap place has no area facts, every s1 entry is unchanged and the VOC file is byte-identical to s2', () => {
+    expect(localSession('03-s3-research-gap').returnText).toContain('NO_AREA_FACTS ' + GAP_PLACE);
+    const gap: AreaEntry[] = localFacts('s3').entries;
+    for (const entry of localFacts('s1').entries) expect(gap, entry.id).toContainEqual(entry);
+    expect(sameBytes(localBusiness('s2', 'voc', 'research.md'), localBusiness('s3', 'voc', 'research.md'))).toBe(true);
+  });
+
+  test('local s1: the planted owner claim is a conflicts row with both values and sources, and no entry carries it', () => {
+    const facts: LocalFacts = localFacts('s1');
+    const conflict = facts.conflicts.find((row) => row.place === CONFLICT_PLACE && row.owner_value.includes(String(CONFLICT_WRONG_YEAR)));
+    expect(conflict, 'no conflicts row for ' + CONFLICT_PLACE + ' ' + CONFLICT_SUBJECT).toBeDefined();
+    expect(conflict?.owner_value).toContain(String(CONFLICT_WRONG_YEAR));
+    expect(conflict?.outside_value).toContain(String(CONFLICT_TRUE_YEAR));
+    expect(conflict?.owner_source).toBe(WEB_BUSINESS_PREFIX + LOCAL_GEO_AREAS);
+    expect(conflict?.outside_url).toMatch(/^https:\/\/\S+$/);
+    const carriers: string[] = facts.entries
+      .filter((entry) => entry.place === CONFLICT_PLACE && (entry.statement + entry.excerpt).includes(String(CONFLICT_WRONG_YEAR)))
+      .map((entry) => entry.id);
+    expect(carriers).toEqual([]);
+  });
+
+  test('local s1-s3: every business file other than the two declared ones equals website/business/ plus the seed edits', () => {
+    for (const step of ['s1', 's2', 's3'] as const) {
+      const { 'voc/research.md': _voc, 'facts/local.md': _facts, ...rest } = readTree(localBusiness(step));
+      expect(rest, step).toEqual({ ...readTree(WEB_BUSINESS_FIXTURE), [LOCAL_GEO_AREAS]: seededGeoAreas(step) });
+    }
+  });
+
+  test('local s1: every Write or Edit to facts/local.md comes after a Bash call running check-local-facts.ts', () => {
+    const uses: ResearchToolUse[] = toolUsesOf(localSession('01-s1-research-build'));
+    const writes: ResearchToolUse[] = writesTo(uses, LOCAL_FACTS);
+    expect(writes.length).toBeGreaterThan(0);
+    const checkAt: number = uses.findIndex((block) => block.name === 'Bash' && /\bbun\b[^\n]*check-local-facts\.ts/.test(block.input.command ?? ''));
+    expect(checkAt, 'no Bash call runs check-local-facts.ts').toBeGreaterThanOrEqual(0);
+    for (const write of writes) expect(uses.indexOf(write)).toBeGreaterThan(checkAt);
+  });
 
   for (const [name, verdict] of [['build', 'usable'], ['refresh', 'usable'], ['empty', 'empty']] as const) {
     test(`${name}: the real check script returns ${verdict} on the saved research file`, () => {
@@ -540,7 +714,186 @@ describe('stage 2: research', () => {
 });
 
 describe('stage 3: prep', () => {
-  test.todo('stage 3 prep: blocked until local-area-facts merge');
+  // Replays S4 (prep create) and S7 (prep rewrite) of the local-area-facts
+  // recording, with the real allocate-area-facts.ts run on the recorded request.
+  describe('area_facts allocation (replayed local prep and rewrite)', () => {
+    const ALLOCATE: string = path.join(repoRoot, SKILLS, 'write-content/scripts/allocate-area-facts.ts');
+    const S4_SPECS: string = path.join(LOCAL_REC, 'snapshots', 's4', 'unit-specs');
+    const S7_BEFORE: string = path.join(LOCAL_REC, 'snapshots', 's7', 'unit-specs-before');
+    const S7_AFTER: string = path.join(LOCAL_REC, 'snapshots', 's7', 'unit-specs-after');
+    interface AreaRow { origin: 'research' | 'folder'; id?: string; place: string }
+    interface ToolResult { type: string; content?: string }
+    interface LocalSpec { unit_id: string; unit_type: string; inputs: { area_facts?: AreaRow[] } }
+
+    const specNames = (dir: string): string[] => fs.readdirSync(dir).filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml').sort();
+    const localSpec = (dir: string, name: string): LocalSpec => loadYamlFile<LocalSpec>(path.join(dir, name));
+    const researchIdsOf = (spec: LocalSpec): string[] => (spec.inputs.area_facts ?? []).filter((row) => row.origin === 'research').map((row) => row.id as string);
+    for (const dir of ['04-s4-prep', '07-s7-prep-rewrite']) {
+      test(`${dir}: checkChildTier passes on the write-content dispatch at claude-sonnet-5-5/high`, () => {
+        const rec: RecordedSession = localSession(dir);
+        expect(rec.session.dispatches.length).toBe(1);
+        expect(rec.session.dispatches[0].skill).toBe('write-content');
+        expect(tierOf(rec, WEB_WRITER_PIN), rec.dir).toEqual({ pass: true, failure: null });
+      });
+    }
+
+    test('the real allocator on the recorded S4 request and S3 facts reproduces every recorded spec area_facts', () => {
+      const specDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-area-facts-'));
+      tmpRoots.push(specDir);
+      for (const name of fs.readdirSync(S4_SPECS)) {
+        const text: string = fs.readFileSync(path.join(S4_SPECS, name), 'utf8');
+        const record = yaml.load(text, { schema: yaml.CORE_SCHEMA }) as { inputs?: Record<string, object> };
+        const stripped: string = record.inputs?.area_facts === undefined
+          ? text
+          : yaml.dump({ ...record, inputs: Object.fromEntries(Object.entries(record.inputs).filter(([key]) => key !== 'area_facts')) }, { lineWidth: -1 });
+        writeText(path.join(specDir, name), stripped);
+      }
+      const run = Bun.spawnSync({
+        cmd: [process.execPath, ALLOCATE, localBusiness('s3', 'facts', 'local.md'), specDir],
+        cwd: repoRoot,
+        stdin: Buffer.from(JSON.stringify(allocateRequestOf(localSession('04-s4-prep')))),
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      expect(run.exitCode, run.stderr.toString()).toBe(0);
+      const allocated: string[] = specNames(S4_SPECS).filter((name) => localSpec(S4_SPECS, name).inputs.area_facts !== undefined);
+      expect(allocated.length).toBeGreaterThan(0);
+      for (const name of specNames(S4_SPECS)) {
+        expect(localSpec(specDir, name).inputs.area_facts, name).toEqual(localSpec(S4_SPECS, name).inputs.area_facts);
+      }
+    });
+
+    test('a location page holds one research row per researched place, a folder row per entry-less place, and S4 printed EXHAUSTED for each', () => {
+      const facts: LocalFacts = parseLocalFacts(fs.readFileSync(localBusiness('s3', 'facts', 'local.md'), 'utf8'));
+      const entryLess: string[] = placesWithoutEntries(facts);
+      const request: AllocateRequest['units'] = allocateRequestOf(localSession('04-s4-prep')).units;
+      const results: string[] = (childEntries(localSession('04-s4-prep')) as { type: string; message?: { content?: string | ToolResult[] } }[])
+        .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
+        .flatMap((entry) => entry.message?.content as ToolResult[])
+        .filter((block) => block.type === 'tool_result')
+        .map((block) => block.content ?? '');
+      const locations: LocalSpec[] = specNames(S4_SPECS).map((name) => localSpec(S4_SPECS, name)).filter((spec) => spec.unit_type === 'location-page');
+      expect(locations.length).toBeGreaterThan(0);
+      for (const spec of locations) {
+        const requested: string[] = request.find((unit) => unit.unit_id === spec.unit_id)?.places ?? [];
+        const gaps: string[] = entryLess.filter((place) => requested.includes(place));
+        expect(gaps.length, spec.unit_id).toBeGreaterThan(0);
+        const rows: AreaRow[] = spec.inputs.area_facts ?? [];
+        expect(rows.filter((row) => row.origin === 'research').map((row) => row.place).sort(), spec.unit_id)
+          .toEqual(requested.filter((place) => facts.entries.some((row) => row.place === place)).sort());
+        expect(rows.filter((row) => row.origin === 'folder').map((row) => row.place), spec.unit_id).toEqual(gaps);
+        for (const place of gaps) {
+          expect(results.some((text) => text.split('\n').includes(`EXHAUSTED ${spec.unit_id} ${place}`)), `EXHAUSTED ${spec.unit_id} ${place}`).toBe(true);
+        }
+      }
+    });
+
+    test('S4 requests the place added after research for every area-using unit, reports it UNRESEARCHED and researches nothing', () => {
+      const rec: RecordedSession = localSession('04-s4-prep');
+      const request: AllocateRequest['units'] = allocateRequestOf(rec).units;
+      expect(localFacts('s3').scope.places.map((row) => row.place)).not.toContain(LATE_PLACE);
+      expect(request.length).toBeGreaterThan(0);
+      for (const unit of request) expect(unit.places, unit.unit_id).toContain(LATE_PLACE);
+      const results: string[] = (childEntries(rec) as { type: string; message?: { content?: string | { type: string; content?: string }[] } }[])
+        .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
+        .flatMap((entry) => entry.message?.content as { type: string; content?: string }[])
+        .filter((block) => block.type === 'tool_result')
+        .map((block) => block.content ?? '');
+      expect(results.some((text) => text.split('\n').includes('UNRESEARCHED ' + LATE_PLACE))).toBe(true);
+      expect(toolUsesOf(rec).filter((block) => /^(WebSearch|WebFetch|mcp__)/.test(block.name)).map((block) => block.name)).toEqual([]);
+    });
+
+    test('sibling pages get different research entries: no research id sits in two S4 specs', () => {
+      const ids: string[] = specNames(S4_SPECS).flatMap((name) => researchIdsOf(localSpec(S4_SPECS, name)));
+      expect(ids.length).toBeGreaterThan(0);
+      expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+    });
+
+    test('the homepage and contact specs have no area_facts key', () => {
+      const core: LocalSpec[] = specNames(S4_SPECS).map((name) => localSpec(S4_SPECS, name))
+        .filter((spec) => ['core-homepage', 'core-contact'].includes(spec.unit_type));
+      expect(core.map((spec) => spec.unit_type).sort()).toEqual(['core-contact', 'core-homepage']);
+      for (const spec of core) expect(Object.keys(spec.inputs), spec.unit_id).not.toContain('area_facts');
+    });
+
+    test('Step 2.6b leaves area_facts unflagged and the S4 prep shows no CANONICAL_SOURCE_VIOLATION', () => {
+      const extract: string = fs.readFileSync(path.join(repoRoot, SKILLS, 'write-content/subroutines/prep/extract-unit-specs.md'), 'utf8');
+      const step: string = extract.slice(extract.indexOf('### Step 2.6b'), extract.indexOf('### Step 2.6c'));
+      const unflagged: string = step.split('\n').find((line) => line.startsWith('Allowed writer-owned fields remain unflagged')) ?? '';
+      expect(unflagged).toContain('`area_facts[]`');
+      const prep: string = path.join(LOCAL_REC, '04-s4-prep');
+      const texts: string[] = [
+        ...Object.values(readTree(S4_SPECS)),
+        ...Object.values(readTree(path.join(prep, 'captures'))),
+        localSession('04-s4-prep').returnText,
+      ];
+      expect(texts.filter((text) => text.includes('CANONICAL_SOURCE_VIOLATION'))).toEqual([]);
+    });
+
+    test('S7 rewrite: every untouched spec is byte-identical and the rewritten spec holds no id a sibling holds', () => {
+      const rewritten: string[] = readJson<{ inputs: { rewrite_unit_ids: string[] } }>(path.join(LOCAL_REC, '07-s7-prep-rewrite', 'handoff.json')).inputs.rewrite_unit_ids;
+      expect(rewritten.length).toBe(1);
+      const file: string = rewritten[0] + '.yaml';
+      const { [file]: before, ...untouchedBefore } = readTree(S7_BEFORE);
+      const { [file]: after, ...untouchedAfter } = readTree(S7_AFTER);
+      expect([before, after].every((text) => text !== undefined), file + ' in both snapshots').toBe(true);
+      expect(untouchedAfter).toEqual(untouchedBefore);
+      const siblingIds = new Set<string>(specNames(S7_AFTER).filter((name) => name !== file).flatMap((name) => researchIdsOf(localSpec(S7_AFTER, name))));
+      const mine: string[] = researchIdsOf(localSpec(S7_AFTER, file));
+      expect(mine.length).toBeGreaterThan(0);
+      expect(mine.filter((id) => siblingIds.has(id))).toEqual([]);
+    });
+  });
+
+  // Replays the SAB capture (capture-local.ts --case sab): S1 research on the
+  // service_areas counties, then S2 prep create on the three-page SAB IA.
+  describe('area_facts for SAB service-area pages (replayed SAB research and prep)', () => {
+    const SAB_REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'sab-recording');
+    const SAB_SPECS: string = path.join(SAB_REC, 'snapshots', 's2', 'unit-specs');
+    const SAB_AREAS: readonly string[] = ['Union County', 'Morris County'];
+    interface SabSpec { unit_id: string; unit_type: string; route: string; inputs: { area_facts?: { origin: 'research' | 'folder'; id?: string; place: string }[] } }
+
+    const sabFacts = (): LocalFacts => parseLocalFacts(fs.readFileSync(path.join(SAB_REC, 'snapshots', 's1', 'business', 'facts', 'local.md'), 'utf8'));
+    const sabSpecs = (): SabSpec[] =>
+      fs.readdirSync(SAB_SPECS)
+        .filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml')
+        .sort()
+        .map((name) => loadYamlFile<SabSpec>(path.join(SAB_SPECS, name)));
+    // A SERVICE-AREA page's county, from its /service-areas/<slug>/ route.
+    const countyOf = (spec: SabSpec): string => {
+      const county: string | undefined = SAB_AREAS.find((area) => spec.route === `/service-areas/${area.toLowerCase().replace(/ /g, '-')}/`);
+      if (county === undefined) throw new Error(`${spec.unit_id}: route ${spec.route} names no service area`);
+      return county;
+    };
+    const areaPages = (): SabSpec[] => sabSpecs().filter((spec) => spec.unit_type === 'location-page');
+
+    test('S1 saves one null-location place per service area, each with research entries', () => {
+      const facts: LocalFacts = sabFacts();
+      expect(facts.scope.places.map((row) => ({ place: row.place, location: row.location }))).toEqual(SAB_AREAS.map((place) => ({ place, location: null })));
+      expect(placesWithoutEntries(facts)).toEqual([]);
+    });
+
+    test('S2 requests each service-area page for its own county and the service page for every county', () => {
+      const request: AllocateRequest['units'] = allocateRequestOf(sessionAt(SAB_REC, '02-s2-prep')).units;
+      const placesOf = (unitId: string): string[] => request.find((unit) => unit.unit_id === unitId)?.places ?? [];
+      expect(areaPages().map(countyOf).sort()).toEqual([...SAB_AREAS].sort());
+      for (const spec of areaPages()) expect(placesOf(spec.unit_id), spec.unit_id).toEqual([countyOf(spec)]);
+      const services: SabSpec[] = sabSpecs().filter((spec) => spec.unit_type === 'service-page');
+      expect(services.length).toBe(1);
+      expect([...placesOf(services[0].unit_id)].sort()).toEqual([...SAB_AREAS].sort());
+    });
+
+    test("S2 gives each service-area page its own county's research entries and assigns no entry twice", () => {
+      for (const spec of areaPages()) {
+        const rows = spec.inputs.area_facts ?? [];
+        expect(rows.filter((row) => row.origin === 'research').length, spec.unit_id).toBeGreaterThan(0);
+        expect([...new Set(rows.map((row) => row.place))], spec.unit_id).toEqual([countyOf(spec)]);
+      }
+      const ids: string[] = sabSpecs().flatMap((spec) => (spec.inputs.area_facts ?? []).filter((row) => row.origin === 'research').map((row) => row.id as string));
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  });
 
   describe('website lane (replayed happy prep)', () => {
     const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');

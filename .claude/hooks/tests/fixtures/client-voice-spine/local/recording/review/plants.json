@@ -1,0 +1,22 @@
+[
+  {
+    "plant": "area_fact_year",
+    "unit_id": "summit",
+    "file": "location-pages/summit.md",
+    "section": "areas-served",
+    "sentence": "Residents changed the community's name from John Day's Bridge to Chatham in 1780.",
+    "record_value": "1773",
+    "planted_value": "1780",
+    "entry_id": "chatham-01"
+  },
+  {
+    "plant": "self_pay_price",
+    "unit_id": "pelvic-floor",
+    "file": "service-pages/pelvic-floor.md",
+    "section": "local-context",
+    "sentence": "Self-pay is $165 per visit.",
+    "record_value": "$145",
+    "planted_value": "$165",
+    "entry_id": null
+  }
+]

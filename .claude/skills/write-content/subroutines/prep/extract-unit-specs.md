@@ -106,7 +106,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 When the handoff carries `rewrite_unit_ids`:
 
 1. Before any write, every id must name an existing `[spec_output_path]/[unit_id].yaml` and an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing.
-2. Steps 0-3 and 5 run for the selected units only. Specs of other units are not written.
+2. Steps 0-3, 5 and 5b run for the selected units only. Specs of other units are not written.
 3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim.
 4. Each re-specced unit gets the new `prep_run`. Untouched specs keep their earlier `prep_run`.
 
@@ -244,7 +244,7 @@ Before writing unit specs, derive canonical entity sets from the IA at `ia_path`
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -404,9 +404,27 @@ inputs:
     address: "[full address]"
     phone: "[phone]"
     hours: "[hours]"
-    neighborhoods: ["[n1]", "[n2]"]
-    landmarks: ["[l1]", "[l2]"]
     services: ["[s1]", "[s2]"]
+
+  # Area facts (from Step 5b). Present only on area-using units.
+  area_facts:
+    - origin: research           # an entry copied whole from facts/local.md
+      id: "[place-slug]-[nn]"
+      place: "[scope place]"
+      type: "[history|landmark|neighbourhood|community|geography|market]"
+      statement: "[the fact in one plain sentence]"
+      excerpt: "[verbatim text from the url]"
+      context: "[which page and section]"
+      url: "[https url]"
+      retrieved: "[YYYY-MM-DD]"
+      subject: "[what the fact is about]"
+      qualifications:
+        place: "[the exact area the fact holds for]"
+        time: "[when the fact holds, or current]"
+    - origin: folder             # no entry left for this place: the owner's own text
+      place: "[scope place]"
+      text: "[scope.places folder_text, verbatim]"
+      source_path: "[folder file the place came from]"
 
 source:
   path: "[ia_path]"
@@ -682,6 +700,22 @@ When writing `output_relpath`, use the canonical output directory for the select
 
 Write each spec to `[spec_output_path]/[unit_id].yaml`
 
+### Step 5b: Allocate Area Facts
+
+Run this right after Step 5, in every mode, only when `<business_data_path>/facts/local.md` exists. In local scope without it, add the `warning` DATA GAP `area_facts: facts/local.md missing, no area facts allocated` to Step 7 and skip this step.
+
+1. A unit is area-using when one of its `inputs.sections` has a wireframe contract asking for local area content: nearby towns, neighbourhoods, landmarks, community, local history or local market. Other units are not requested and get no `area_facts` key.
+2. Covered places come from the current business folder and IA, never from `facts/local.md`, and keep each place name as the folder writes it:
+   - A PLB location page covers every row of its own `locations/<city>/geo-areas.md`.
+   - An SAB service-area page covers the service area it is for, as named in the business folder's `service_areas` record.
+   - Every other area-using unit covers every place of the location it serves: all `geo-areas.md` rows for a single-location PLB, or every `service_areas` area for an SAB.
+3. Build the request `{"units":[{"unit_id":"<unit_id>","places":["<place>", ...]}]}` with one row per area-using unit. In Rewrite Mode it names only the selected units.
+4. Run `printf '%s' '<request json>' | bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/allocate-area-facts.ts" <business_data_path>/facts/local.md <spec_output_path>`.
+5. Exit 1: HALT with the script's error text.
+6. Exit 0: the script has written `inputs.area_facts` into each requested spec. Entries held by specs outside the request are never assigned, so a rewrite never takes an untouched sibling's entry. Copy its stdout lines into the Step 7 `AREA FACTS` block.
+
+Prep never researches. An `UNRESEARCHED <place>` line is reported, not researched.
+
 ### Step 6: Generate Internal Link Map
 
 Create `[spec_output_path]/internal-links.yaml`:
@@ -757,7 +791,14 @@ Files written:
 DATA GAPS
 =========
 - [severity] [unit_id] ([unit_type]) inputs.[field]: [reason]
+- warning area_facts: facts/local.md missing, no area facts allocated   # local scope without facts/local.md
 - ...
+
+AREA FACTS                     # Step 5b stdout, verbatim
+==========
+ALLOCATED [unit_id] [n research rows]
+EXHAUSTED [unit_id] [place]
+UNRESEARCHED [place]
 
 PREP-FAILED UNITS
 =================

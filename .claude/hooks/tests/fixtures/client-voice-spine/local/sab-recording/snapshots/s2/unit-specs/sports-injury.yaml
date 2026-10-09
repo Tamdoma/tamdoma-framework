@@ -1,0 +1,107 @@
+unit_id: sports-injury
+unit_type: service-page
+content_origin: authored
+prep_run: sab-prep-001
+output_relpath: service-pages/sports-injury.md
+route: /services/sports-injury/
+inputs:
+  seo:
+    title: In-Home Sports Injury Rehabilitation
+    description: Rehab at home for running injuries, ankle sprains and hamstring strains, with return-to-sport testing before discharge.
+    keywords:
+      - in home sports injury physical therapy nj
+      - running injury rehab at home
+  business:
+    name: Hollow Brook Physical Therapy
+    type: SAB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home, with no aides running your exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+          - OCS
+        affiliations: []
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular.
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  sections:
+    - hero
+    - service-intro
+    - what-to-expect
+    - local-context
+    - faq
+    - cta
+  content_research: null
+  internal_links:
+    - to_route: /service-areas/union-county/
+      anchor_text: In-home physical therapy in Union County
+    - to_route: /service-areas/morris-county/
+      anchor_text: In-home physical therapy in Morris County
+  primary_service: Sports Injury Rehabilitation
+  primary_location: Union County and Morris County, NJ
+  service_details:
+    - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
+    - Includes return-to-sport testing before discharge.
+    - The clinic works with Summit High School athletes and adult recreational runners.
+  target_word_count: null
+  area_facts:
+    - origin: research
+      id: union-county-01
+      place: Union County
+      type: history
+      statement: Union County was formed in 1857 from parts of Essex County and was the last of New Jersey's 21 counties to be created.
+      excerpt: Union County was formed on March 19, 1857, from portions of Essex County; it was the last of New Jersey's 21 counties to be established.
+      context: Wikipedia, Union County, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/Union_County,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: county founding
+      qualifications:
+        place: Union County
+        time: '1857'
+    - origin: research
+      id: morris-county-02
+      place: Morris County
+      type: geography
+      statement: Morristown is the Morris County seat, in the southeast of the county.
+      excerpt: Its county seat is Morristown, in the southeast.
+      context: Wikipedia, Morris County, New Jersey, lead section
+      url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
+      retrieved: '2026-10-09'
+      subject: county seat
+      qualifications:
+        place: Morris County
+        time: current
+source:
+  path: /.temp/sab-inputs/ia.md
+  section: 'Page Inventory: Sports Injury Rehabilitation'
+  notes: null
+batch:
+  batch_id: 1
+  sequence: 0
+status: pending
+reason: null

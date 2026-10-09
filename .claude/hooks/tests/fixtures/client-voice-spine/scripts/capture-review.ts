@@ -286,7 +286,7 @@ const handoffDirRel = (lane: LaneConfig): string => workspaceRel(lane.target) + 
 const isPathKey = (key: string): boolean => key.endsWith('_path');
 const pathExists = (consumer: string, value: string): boolean => fs.existsSync(path.join(consumer, value.replace(/^\//, '')));
 
-function reviewHandoff(consumer: string, laneName: ReviewLane, handoffRel: string): JsonObject {
+export function reviewHandoff(consumer: string, laneName: ReviewLane, handoffRel: string): JsonObject {
   const lane: LaneConfig = LANE_CONFIG[laneName];
   const entry = blueprintPhases(consumer, lane.target).find((phase) => phase.name === lane.phase) ?? fail(lane.target.blueprint + ' has no phase ' + lane.phase);
   // Step 1.5 verifies every path it lists, so a path whose file is absent (voc
