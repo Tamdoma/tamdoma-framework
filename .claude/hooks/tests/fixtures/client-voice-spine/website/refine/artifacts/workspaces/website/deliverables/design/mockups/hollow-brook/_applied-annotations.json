@@ -1,0 +1,27 @@
+{
+  "$schema": "applied-annotations-v1",
+  "rounds": [
+    {
+      "round": 1,
+      "base_file": "variant-01-plain.html",
+      "snapshot_pulled_at": "2026-10-09T00:00:00.000Z",
+      "page_scope": "https://hollowbrookpt.example/",
+      "entries": [
+        {
+          "id": "hb-a1",
+          "fingerprint": "8d51de86cfc9a5ffdc937e2b275e1fc74b30f216eb7c39b60200e6adb59c5bde",
+          "disposition": "applied_content",
+          "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
+          "approved": true,
+          "section_ids": ["hero"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
+            "absent": ["Physical therapy in Summit, NJ, one-on-one with the same therapist every visit."]
+          }
+        }
+      ],
+      "touched_files": ["final.html", "core-pages/homepage.md"]
+    }
+  ]
+}

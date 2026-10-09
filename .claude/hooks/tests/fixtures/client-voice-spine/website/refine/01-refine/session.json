@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"design-create-mockup\" and args \"/.spec/workspaces/website/orchestrator/handoffs/website-refine-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "0d63bd8e-8f16-4528-9775-6e1a02c94f66",
+  "dispatches": [
+    {
+      "session_id": "0d63bd8e-8f16-4528-9775-6e1a02c94f66",
+      "skill": "design-create-mockup",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/website-refine-001.json",
+      "tool_use_id": "toolu_01JTYEwUopcrAzswY4y83zrV",
+      "agent_id": "a0afa497cd713d975",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-09T05:06:02.700Z",
+      "stopped_at": "2026-10-09T05:10:49.786Z"
+    }
+  ]
+}

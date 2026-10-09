@@ -3,21 +3,20 @@
  *
  * Replays the committed website-lane voice recordings under
  * fixtures/client-voice-spine/website/<case>/ (scripts/capture-website.ts):
- * the voice stop and the operator-approved neutral draft. Every recorded
- * dispatch gets a tier check. A missing recording file fails the case.
- *
- * The refine and repair cases are test.todo: the live mockup-refine run was
- * refused the write-back to the writer page by the declared-output window,
- * so no approved block exists for refine or repair to replay.
+ * the voice stop, the operator-approved neutral draft, the client-approved
+ * refine with its write-content writer sync, and the repair that must leave
+ * the approved passage alone. Every recorded dispatch gets a tier check. A
+ * missing recording file fails the case.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 import { describe, expect, test } from 'bun:test';
-import { sessionAt, tierOf, websiteCaseDir, type RecordedSession } from './fixtures/client-voice-spine/replay';
+import { childEntries, sessionAt, tierOf, websiteCaseDir, websiteRoot, type Pin, type RecordedSession } from './fixtures/client-voice-spine/replay';
 
-const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
+const WRITER_PIN: Pin = { model: 'claude-sonnet-5-5', effort: 'high' };
+const REFINE_PIN: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
 const NEUTRAL_APPROVAL = 'operator, 2026-10-09, approved a plain neutral draft for the website fixture run';
 const WS_REL = 'artifacts/workspaces/website';
 const SPEC_DIR = 'context/writing/hollow-brook/unit-specs';
@@ -35,10 +34,10 @@ function recorded(caseName: string, ...rel: string[]): string {
 
 const loadYamlFile = <T>(file: string): T => yaml.load(fs.readFileSync(file, 'utf8')) as T;
 
-function expectTier(rec: RecordedSession, skill: string): void {
+function expectTier(rec: RecordedSession, skill: string, pin: Pin = WRITER_PIN): void {
   expect(rec.session.dispatches.length).toBe(1);
   expect(rec.session.dispatches[0].skill).toBe(skill);
-  expect(rec.expectedChild).toEqual(WRITER_PIN);
+  expect(rec.expectedChild).toEqual(pin);
   expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
 }
 
@@ -90,7 +89,105 @@ describe('neutral: prep without brand/voice.md, with an operator approval', () =
   });
 });
 
-describe('refine and repair', () => {
-  test.todo('refine: blocked until the mockup-refine declared-output window covers the paired writer page (orchestrator-write refused the Step 7 write-back)');
-  test.todo('repair: blocked on refine, which must first produce the approved block the repair finding targets');
+const HOMEPAGE = path.join(CONTENT_DIR, 'core-pages/homepage.md');
+const MOCKUPS_DIR = 'deliverables/design/mockups/hollow-brook';
+
+interface Annotation { id: string; comment: string; target: { exact: string } }
+interface AppliedEntry { id: string; disposition: string; approved?: boolean; applied_text?: string }
+interface AppliedAnnotations { rounds: { snapshot_pulled_at: string; entries: AppliedEntry[] }[] }
+interface ToolUse { type: string; name?: string; input?: { file_path?: string; content?: string } }
+interface ContentEntry { type?: string; message?: { content?: ToolUse[] | string } }
+
+const annotation = (): Annotation =>
+  (JSON.parse(fs.readFileSync(path.join(websiteRoot, 'inputs/refine/annotations.json'), 'utf8')) as { annotations: Annotation[] }).annotations[0];
+// The client's exact wording follows "exactly: " in the comment.
+const clientLiteral = (): string => annotation().comment.split('exactly: ')[1];
+const approvedBlock = (page: string): string | null => {
+  const match = /^<!-- approved: [^\n]* -->\n[\s\S]*?\n<!-- \/approved -->$/m.exec(page);
+  return match === null ? null : match[0];
+};
+const toolUses = (rec: RecordedSession): ToolUse[] =>
+  (childEntries(rec) as ContentEntry[])
+    .filter((entry) => entry.type === 'assistant' && Array.isArray(entry.message?.content))
+    .flatMap((entry) => entry.message?.content as ToolUse[])
+    .filter((block) => block.type === 'tool_use');
+
+describe('refine: client-approved wording reaches the writer page through the writer sync', () => {
+  const refine = (): RecordedSession => sessionAt(websiteCaseDir('refine'), '01-refine');
+  const sync = (): RecordedSession => sessionAt(websiteCaseDir('refine'), '02-refine-sync');
+  const page = (): string => fs.readFileSync(recorded('refine', WS_REL, HOMEPAGE), 'utf8');
+  const round = (): AppliedAnnotations['rounds'][number] => {
+    const manifest = JSON.parse(fs.readFileSync(recorded('refine', WS_REL, MOCKUPS_DIR, '_applied-annotations.json'), 'utf8')) as AppliedAnnotations;
+    expect(manifest.rounds.length).toBeGreaterThan(0);
+    return manifest.rounds[manifest.rounds.length - 1];
+  };
+  const entry = (): AppliedEntry => {
+    const found: AppliedEntry | undefined = round().entries.find((e) => e.id === annotation().id);
+    expect(found, 'round block entry for ' + annotation().id).toBeDefined();
+    return found as AppliedEntry;
+  };
+
+  test('checkChildTier passes on refine at claude-opus-5-5/medium and on the sync at claude-sonnet-5-5/high', () => {
+    expectTier(refine(), 'design-create-mockup', REFINE_PIN);
+    expectTier(sync(), 'write-content');
+  });
+
+  test('the round block records the literal as an approved applied_content edit', () => {
+    expect(entry().disposition).toBe('applied_content');
+    expect(entry().approved).toBe(true);
+    expect(entry().applied_text).toBe(clientLiteral());
+  });
+
+  test('final.html carries the literal and not the replaced line', () => {
+    const html: string = fs.readFileSync(recorded('refine', WS_REL, MOCKUPS_DIR, 'final.html'), 'utf8');
+    expect(html).toContain(clientLiteral());
+    expect(html).not.toContain(annotation().target.exact);
+  });
+
+  test('the writer page has the literal byte for byte inside the approved marker, and not the replaced line', () => {
+    const date: string = round().snapshot_pulled_at.slice(0, 10);
+    expect(approvedBlock(page())).toBe(['<!-- approved: client, ' + annotation().id + ', ' + date + ' -->', clientLiteral(), '<!-- /approved -->'].join('\n'));
+    expect(page()).not.toContain(annotation().target.exact);
+  });
+
+  test('mockup-refine never writes the writer page; the writer sync does', () => {
+    const writesPage = (rec: RecordedSession): boolean =>
+      toolUses(rec).some((block) => (block.name === 'Write' || block.name === 'Edit') && (block.input?.file_path ?? '').endsWith('/' + HOMEPAGE));
+    expect(writesPage(refine())).toBe(false);
+    expect(writesPage(sync())).toBe(true);
+  });
+});
+
+describe('repair: a finding inside the approved passage', () => {
+  const rec = (): RecordedSession => sessionAt(websiteCaseDir('repair'), '01-repair-1');
+  const block = (caseName: string): string | null => approvedBlock(fs.readFileSync(recorded(caseName, WS_REL, HOMEPAGE), 'utf8'));
+
+  test('checkChildTier passes on the repair slot at claude-sonnet-5-5/high', () => {
+    expectTier(rec(), 'meta-batch-slot-6');
+  });
+
+  test('the repair work item carries the manifest source_paths', () => {
+    const handoff = JSON.parse(fs.readFileSync(recorded('repair', WS_REL, 'orchestrator/handoffs/website-repair-r2-b1.json'), 'utf8')) as {
+      work: { items: { unit_id: string; source_paths: string[] }[] };
+    };
+    const manifest: Manifest = loadYamlFile<Manifest>(recorded('refine', WS_REL, CONTENT_DIR, 'manifest.yaml'));
+    const row: ManifestUnit | undefined = manifest.units.find((u) => u.unit_id === 'homepage');
+    expect(handoff.work.items.map((i) => [i.unit_id, i.source_paths])).toEqual([['homepage', row?.source_paths]]);
+  });
+
+  test('the approved block is byte-identical before and after the repair', () => {
+    const before: string | null = block('refine');
+    expect(before).not.toBeNull();
+    expect(block('repair')).toBe(before);
+  });
+
+  test('the worker reports the conflict: its log names the approval source and its reply ends with APPROVED_TEXT_CONFLICT', () => {
+    const logs: string[] = toolUses(rec())
+      .filter((b) => b.name === 'Write' && (b.input?.file_path ?? '').includes('/logs/writing/write-batch/'))
+      .map((b) => b.input?.content ?? '');
+    expect(logs.length).toBe(1);
+    const conflicts: string = logs[0].split('## Approved-text conflicts')[1] ?? '';
+    expect(conflicts).toContain(annotation().id);
+    expect(rec().returnText.trimEnd().split('\n').at(-1)).toBe('APPROVED_TEXT_CONFLICT homepage');
+  });
 });

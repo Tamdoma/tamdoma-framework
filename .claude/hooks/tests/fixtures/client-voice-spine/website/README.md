@@ -16,10 +16,9 @@ Each case runs on a clean, committed tree and builds its own scratch consumer un
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case stop
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case neutral
-bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine
-bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case repair
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair
 ```
 
-Order matters. `refine` seeds from the `happy` recording, and `repair` seeds from `happy` plus `refine`. The refine inputs (`inputs/refine/`) are built from the recorded happy homepage, and the repair finding (`inputs/repair/`) quotes the refine approved block, so recapturing `happy` means rebuilding both before recapturing `refine` and `repair`. Commit between cases.
+`refine` and `repair` seed from the `happy` recording. `refine+repair` runs both in one consumer, so `repair` continues from the live refine state and each case still gets its own recording folder. The refine inputs (`inputs/refine/`) are built from the recorded happy homepage, and the repair finding (`inputs/repair/`) quotes the approved block the refine writer sync writes, so recapturing `happy` means rebuilding both before recapturing `refine+repair`.
 
-`refine` and `repair` have no recording. The live `refine` run was refused the Step 7 write-back to the writer page, because the mockup-refine declared-output window covers only its own deliverable folder and log. `repair` needs the approved block that `refine` writes, so `inputs/repair/` is not built yet.
+`refine` records two sessions: mockup-refine, which records the approved literal and never writes the writer page, then the write-content `apply-change` writer sync, which writes it inside the approved marker.

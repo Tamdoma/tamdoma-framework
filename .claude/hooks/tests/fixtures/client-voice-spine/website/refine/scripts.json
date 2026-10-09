@@ -1,0 +1,13 @@
+[
+  {
+    "label": "check-refine-freshness",
+    "argv": [
+      ".claude/skills/design-create-mockup/scripts/check-refine-freshness.ts",
+      "--variant",
+      "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html",
+      "--variants-dir",
+      "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook"
+    ],
+    "stdout": "{\n  \"ok\": true,\n  \"review\": \"accepted\",\n  \"variant\": \"/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html\",\n  \"files\": [\n    {\n      \"path\": \"variant-01-plain.html\",\n      \"sha256\": \"3ddbe5acbad36ea399c37f9a44d409928c1054361085b2e1eab420f423c1499b\"\n    }\n  ]\n}\n"
+  }
+]

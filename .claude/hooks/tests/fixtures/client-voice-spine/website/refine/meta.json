@@ -1,0 +1,41 @@
+{
+  "case": "refine",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair",
+  "source_revision": "0dcd45aa1a616ab9343092b885163fd138427c38",
+  "recorded_at": "2026-10-09T05:11:16.049Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "hollow-brook",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 316374,
+  "sessions": [
+    {
+      "label": "refine",
+      "skill": "design-create-mockup",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-refine-001.json",
+      "session_id": "0d63bd8e-8f16-4528-9775-6e1a02c94f66",
+      "wall_ms": 293990,
+      "total_cost_usd": 1.4498404,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "label": "refine-sync",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-refine-sync-001.json",
+      "session_id": "39dfe7e3-d4e5-4eac-bfb3-628c99203ff8",
+      "wall_ms": 22156,
+      "total_cost_usd": 0.2822559,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    }
+  ]
+}

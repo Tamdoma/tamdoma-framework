@@ -1,0 +1,12 @@
+{
+  "_fixture": "FIXTURE: accepted rendered-variant review for variant-01-plain.html (website refine case)",
+  "accepted": true,
+  "reviewed_at": "2026-10-09",
+  "variants": [
+    {
+      "id": "variant-01-plain",
+      "path": "variant-01-plain.html",
+      "files": [{ "path": "variant-01-plain.html", "sha256": "3ddbe5acbad36ea399c37f9a44d409928c1054361085b2e1eab420f423c1499b" }]
+    }
+  ]
+}
