@@ -139,7 +139,7 @@ if (import.meta.main) {
     // the comments; the upgrade is a comment-preserving YAML library.
     for (const [unitId, spec] of specs) {
       const record = { ...spec.record, inputs: { ...spec.inputs, area_facts: allocation.units[unitId] } };
-      writeFileSync(spec.file, dump(record, { schema: CORE_SCHEMA, lineWidth: -1 }));
+      writeFileSync(spec.file, dump(record, { lineWidth: -1 }));
     }
     console.log([
       ...request.map((unit) => `ALLOCATED ${unit.unit_id} ${allocation.units[unit.unit_id].filter((row) => row.origin === 'research').length}`),
