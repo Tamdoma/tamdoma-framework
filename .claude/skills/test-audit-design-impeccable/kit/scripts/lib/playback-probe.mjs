@@ -135,26 +135,35 @@ const PLAY_PROBE_EXPR = (sel) => '(async () => {'
   + ' });'
   + '})()';
 
-// Visitor pause via the contract's [data-video-toggle] control -> scroll
-// away -> scroll back -> settle -> snap. A real click on the visible toggle
-// is the only honest pause path: v.pause() bypasses the control entirely
-// and an absent toggle must record ran:false -> paused_persists 'unknown'.
-// The toggle selector is derived from the item's use_id (map schema
-// unchanged). The away scroll goes to the document end, not scrollTo(0,0) —
-// hero videos sit at the top, and the re-entry only counts if the video
-// genuinely left the viewport.
-const PAUSE_PERSIST_EXPR = (sel, toggleSel) => '(async () => {'
+const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
+  + ' const t = document.querySelector(' + JSON.stringify(sel) + ');'
+  + ' if (!t) return { state: "missing" };'
+  + ' t.scrollIntoView({ block: "center", behavior: "instant" });'
+  + ' const r = t.getBoundingClientRect();'
+  + ' const left = Math.max(0, r.left), right = Math.min(innerWidth, r.right);'
+  + ' const top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);'
+  + ' if (!t.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })'
+  + '   || t.disabled || left >= right || top >= bottom) return { state: "blocked" };'
+  + ' const x = (left + right) / 2, y = (top + bottom) / 2;'
+  + ' if (!t.contains(document.elementFromPoint(x, y))) return { state: "blocked" };'
+  + ' return { state: "reachable", x, y };'
+  + '})())';
+
+// Scroll to the farther document edge and require actual exit and re-entry.
+const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false });'
-  + ' const t = document.querySelector(' + JSON.stringify(toggleSel) + ');'
-  + ' if (!t) return JSON.stringify({ ran: false, reason: "no_toggle" });'
-  + ' t.click();'
-  + ' await new Promise((r) => setTimeout(r, 200));'
-  + ' window.scrollTo({ top: document.body.scrollHeight });'
+  + ' const rect = v.getBoundingClientRect();'
+  + ' const height = document.documentElement.scrollHeight;'
+  + ' const middle = rect.top + scrollY + rect.height / 2;'
+  + ' window.scrollTo({ top: middle < height / 2 ? height : 0, behavior: "instant" });'
   + ' await new Promise((r) => setTimeout(r, 600));'
-  + ' v.scrollIntoView({ block: "center" });'
+  + ' const away = v.getBoundingClientRect();'
+  + ' if (away.bottom > 0 && away.top < innerHeight) return JSON.stringify({ ran: false });'
+  + ' v.scrollIntoView({ block: "center", behavior: "instant" });'
   + ' await new Promise((r) => setTimeout(r, 1200));'
-  + ' return JSON.stringify({ ran: true, paused: v.paused, current_time: v.currentTime });'
+  + ' const back = v.getBoundingClientRect();'
+  + ' return JSON.stringify({ ran: back.bottom > 0 && back.top < innerHeight, paused: v.paused });'
   + '})()';
 
 const CONTENT_PAUSE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
@@ -425,9 +434,22 @@ async function probeBackground(browser, url, item, requests) {
       }));
     }
 
-    const persist = await evalOnPage(browser, target,
-      PAUSE_PERSIST_EXPR(item.selector, '[data-video-toggle="' + item.use_id + '"]'));
-    if (persist.ran === true) rec.paused_persists = persist.paused === true;
+    const point = await evalOnPage(browser, target,
+      TOGGLE_POINT_EXPR('[data-video-toggle="' + item.use_id + '"]'));
+    if (point.state === 'blocked') rec.paused_persists = false;
+    if (point.state === 'reachable') {
+      const before = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
+      if (before.paused === false) {
+        await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
+        await sleep(200);
+        const paused = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
+        rec.paused_persists = false;
+        if (paused.paused === true) {
+          const persist = await evalOnPage(browser, target, PAUSE_PERSIST_EXPR(item.selector));
+          rec.paused_persists = persist.ran === true ? persist.paused === true : 'unknown';
+        }
+      }
+    }
   } finally {
     await closePage(browser, target);
   }
