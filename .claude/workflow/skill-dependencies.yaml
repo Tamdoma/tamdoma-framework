@@ -161,6 +161,11 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/
     prerequisite: wireframes_path
     producer_skill: write-draft-landing-copy
+  local_facts_path:
+    description: Sourced outside facts per place the business serves (route local only)
+    format: markdown
+    output_path_pattern: /.spec/shared/business/facts/local.md
+    producer_skill: write-research-voc
   mapping-decisions:
     description: Canonical normalized redirect decisions consumed by proposal and review.
     format: json
