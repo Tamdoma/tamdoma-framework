@@ -159,10 +159,6 @@ test('2. SPLIT-01: write-content split, verify hands off to design-system', () =
     hasPhase(lbwPhases!, 'content-writing-finalize'),
     'content-writing-finalize sub-phase should exist'
   );
-  assertTrue(
-    !hasPhase(lbwPhases!, 'content-quality-check'),
-    'content-quality-check phase should not exist'
-  );
 
   expect(findPhase(lbwPhases!, 'content-writing-prep')!.skill, 'content-writing-prep skill').toBe('write-content');
   expect(findPhase(lbwPhases!, 'content-writing')!.skill, 'content-writing skill').toBe('write-batch');

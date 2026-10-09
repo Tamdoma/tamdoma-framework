@@ -494,7 +494,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Content quality insertion:
+Content flow:
 
 ```text
 content-writing (no checkpoint)

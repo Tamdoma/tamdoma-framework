@@ -518,7 +518,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Content quality insertion:
+Content flow:
 
 ```text
 content-writing (no checkpoint)

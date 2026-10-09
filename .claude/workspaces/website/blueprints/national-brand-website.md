@@ -495,7 +495,7 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Content quality insertion:
+Content flow:
 
 ```text
 content-writing (no checkpoint)
