@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harborview Plumbing | Harrison plumbers, dispatch that answers in person</title>
+<meta name="description" content="Harborview Plumbing keeps Harrison homes dry, warm, and running. Call (555) 014-7788 or request a callback.">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[{"family":"Barlow Condensed","roles":["heading"],"faces":[{"weight_min":600,"weight_max":600,"style":"normal"}],"variable_axes":[],"language_coverage":["latin","latin-ext"],"source":"google","files":[],"embed_url":"https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap","license_evidence":"SIL Open Font License 1.1, served by Google Fonts","access":{"status":"not-needed","evidence":"Public Google Fonts family, no licence grant required","owner":"operator"},"chosen_by":"variant"},{"family":"IBM Plex Sans","roles":["body","ui"],"faces":[{"weight_min":400,"weight_max":400,"style":"normal"},{"weight_min":500,"weight_max":500,"style":"normal"},{"weight_min":600,"weight_max":600,"style":"normal"}],"variable_axes":[],"language_coverage":["latin","latin-ext"],"source":"google","files":[],"embed_url":"https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap","license_evidence":"SIL Open Font License 1.1, served by Google Fonts","access":{"status":"not-needed","evidence":"Public Google Fonts family, no licence grant required","owner":"operator"},"chosen_by":"variant"},{"family":"ui-monospace","roles":["mono"],"faces":[{"weight_min":400,"weight_max":400,"style":"normal"}],"variable_axes":[],"language_coverage":["latin"],"source":"system","files":[],"embed_url":null,"license_evidence":"Operating system font, not distributed","access":{"status":"not-needed","evidence":"System font stack","owner":"operator"},"chosen_by":"variant"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+if (window.tailwind) {
+  tailwind.config = {
+    theme: {
+      screens: { xs: '375px', md: '768px', lg: '1024px', xl: '1440px' },
+      extend: {
+        colors: {
+          primary: { 50: '#F4F7F9', 100: '#E4EBF1', 200: '#C7D6E3', 300: '#A1BAD0', 400: '#668FB2', 500: '#1E5B8E', 600: '#1A4D79', 700: '#154063', 800: '#11324E', 900: '#0C2439', 950: '#081724', DEFAULT: '#1E5B8E' },
+          secondary: { 50: '#F5F8F7', 100: '#E8EFEC', 200: '#CFDED7', 300: '#AEC7BC', 400: '#7BA592', 500: '#3D7A5F', 600: '#346851', 700: '#2B5543', 800: '#224334', 900: '#183126', 950: '#0F1F18', DEFAULT: '#3D7A5F' },
+          accent: { 50: '#FDF8F3', 100: '#FAEFE1', 200: '#F6DDC1', 300: '#EFC696', 400: '#E5A356', 500: '#D97706', 600: '#B86505', 700: '#985304', 800: '#774103', 900: '#573002', 950: '#361E02', DEFAULT: '#D97706' },
+          neutral: { 50: '#F8FAFC', 100: '#F1F5F9', 200: '#E2E8F0', 300: '#CBD5E1', 400: '#94A3B8', 500: '#64748B', 600: '#475569', 700: '#334155', 800: '#1E293B', 900: '#0F172A', 950: '#020617' },
+          success: { light: '#DCFCE7', DEFAULT: '#15803D', dark: '#166534' },
+          warning: { light: '#FEF3C7', DEFAULT: '#B45309', dark: '#92400E' },
+          error: { light: '#FEE2E2', DEFAULT: '#DC2626', dark: '#991B1B' },
+          info: { light: '#DBEAFE', DEFAULT: '#2563EB', dark: '#1E40AF' },
+          surface: { canvas: '#F8FAFC', paper: '#FAEFE1', ink: '#0F172A', hero: '#1E5B8E' },
+          text: { primary: '#0F172A', secondary: '#334155', muted: '#475569', inverse: '#020617' },
+          'text-on-dark': { primary: '#F8FAFC', secondary: '#E2E8F0', muted: '#CBD5E1', inverse: '#FFFFFF' },
+          line: { default: '#CBD5E1', subtle: '#E2E8F0' },
+          brand: { accent: '#985304', accentHover: '#774103', onAccent: '#FFFFFF', accentOnDark: '#F6DDC1' }
+        },
+        borderColor: { default: '#CBD5E1', subtle: '#E2E8F0' },
+        fontFamily: {
+          heading: ['"Barlow Condensed"', 'sans-serif'],
+          body: ['"IBM Plex Sans"', 'sans-serif'],
+          mono: ['ui-monospace', 'monospace']
+        },
+        ringWidth: { focus: '2px' },
+        ringOffsetWidth: { focus: '2px' },
+        minHeight: { touch: '44px' },
+        minWidth: { touch: '44px' },
+        transitionDuration: { reduced: '0.01ms' }
+      }
+    }
+  };
+}
+</script>
+<style>
+  /* Accessibility tokens: contrast body 4.5:1, large 3:1, UI 3:1; focus ring 2px offset 2px; touch target 44px; reduced motion 0.01ms / none */
+  :root {
+    --header-ink: 15, 23, 42;
+    --touch: 44px;
+    --focus-ring: 2px;
+    --focus-offset: 2px;
+  }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { font-family: "IBM Plex Sans", sans-serif; margin: 0; }
+  h1, h2, h3, .font-heading { font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* Surface utilities: one per declared background, binding its five foreground roles */
+  .bg-surface-canvas { background-color: #F8FAFC; --role-body: #0F172A; --role-heading: #0F172A; --role-muted: #475569; --role-link: #985304; --role-link-hover: #774103; --role-inverse: #020617; color: var(--role-body); }
+  .bg-surface-paper  { background-color: #FAEFE1; --role-body: #0F172A; --role-heading: #0F172A; --role-muted: #475569; --role-link: #985304; --role-link-hover: #774103; --role-inverse: #020617; color: var(--role-body); }
+  .bg-surface-ink    { background-color: #0F172A; --role-body: #F8FAFC; --role-heading: #F8FAFC; --role-muted: #CBD5E1; --role-link: #F6DDC1; --role-link-hover: #FFFFFF; --role-inverse: #FFFFFF; color: var(--role-body); }
+  .bg-surface-hero   { background-color: #1E5B8E; --role-body: #F8FAFC; --role-heading: #F8FAFC; --role-muted: #CBD5E1; --role-link: #F6DDC1; --role-link-hover: #FFFFFF; --role-inverse: #FFFFFF; color: var(--role-body); }
+  .text-role-body { color: var(--role-body); }
+  .text-role-heading { color: var(--role-heading); }
+  .text-role-muted { color: var(--role-muted); }
+  .text-role-link { color: var(--role-link); }
+  .text-role-inverse { color: var(--role-inverse); }
+  .role-link { color: var(--role-link); text-decoration: underline; text-underline-offset: 3px; }
+  .role-link:hover { color: var(--role-link-hover); }
+
+  :focus-visible { outline: var(--focus-ring) solid var(--role-link, #985304); outline-offset: var(--focus-offset); }
+
+  /* Accent-filled callback button, onAccent text on every surface */
+  .btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--touch); padding: .625rem 1.25rem; background: #985304; color: #FFFFFF; font-weight: 600; border-radius: 4px; text-decoration: none; border: 2px solid #985304; transition: background-color .2s, border-color .2s; }
+  .btn-accent:hover { background: #774103; border-color: #774103; }
+  .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--touch); padding: .625rem 1.25rem; color: var(--role-inverse); font-weight: 600; border-radius: 4px; text-decoration: none; border: 2px solid var(--role-link); }
+  .btn-ghost:hover { color: var(--role-link); }
+
+  /* Header: readable and solid enough with JS off; scroll-driven where supported */
+  .site-header { position: fixed; inset: 0 0 auto 0; z-index: 40; background-color: rgba(var(--header-ink), .82); padding-block: .875rem; }
+  @supports (animation-timeline: scroll()) {
+    .site-header { animation: header-solidify linear both; animation-timeline: scroll(root); animation-range: 0px 260px; }
+    @keyframes header-solidify {
+      from { background-color: rgba(var(--header-ink), 0); padding-block: 1.25rem; }
+      to   { background-color: rgb(var(--header-ink)); padding-block: .5rem; }
+    }
+    .hero-photo { animation: hero-drift linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
+    @keyframes hero-drift { from { transform: translateY(0); } to { transform: translateY(60px); } }
+  }
+  .js-scroll .site-header { background-color: rgba(var(--header-ink), 0); padding-block: 1.25rem; transition: background-color .3s ease, padding .3s ease; }
+  .js-scroll .site-header.is-scrolled { background-color: rgb(var(--header-ink)); padding-block: .5rem; }
+
+  /* Hero photo: extra height above so the drift never exposes an edge */
+  .hero-photo { position: absolute; left: 0; top: -60px; width: 100%; height: calc(100% + 60px); object-fit: cover; will-change: transform; }
+  .hero-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(30, 91, 142, .86) 0%, rgba(30, 91, 142, .55) 45%, rgba(30, 91, 142, .3) 100%); }
+
+  /* Mobile nav: visible unless JS has run */
+  .nav-menu { display: block; }
+  .js .nav-menu { display: none; }
+  .js .nav-menu.is-open { display: block; }
+  .nav-toggle { display: none; }
+  .js .nav-toggle { display: inline-flex; }
+  @media (min-width: 768px) {
+    .js .nav-menu, .nav-menu { display: flex !important; }
+    .js .nav-toggle { display: none; }
+  }
+
+  /* Status dot: secondary green, only beside emergency text */
+  .on-call-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: 999px; background: #3D7A5F; box-shadow: 0 0 0 3px #CFDED7; margin-right: .5rem; vertical-align: middle; }
+
+  /* Form validation: semantic colours only */
+  .field { width: 100%; min-height: var(--touch); padding: .625rem .875rem; border: 1px solid #CBD5E1; border-radius: 4px; background: #FFFFFF; color: #0F172A; font: inherit; }
+  .field:focus-visible { outline: 2px solid #985304; outline-offset: 2px; border-color: #985304; }
+  .field:user-invalid { border-color: #DC2626; background: #FEE2E2; }
+  .field:user-invalid + .field-error { display: block; }
+  .field-error { display: none; color: #991B1B; font-size: .8125rem; margin-top: .25rem; }
+
+  /* Mobile bottom bar: never blocks scrolling; body leaves room so nothing is covered */
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-template-columns: 1fr 1.6fr; gap: .5rem; padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom)); }
+  @media (max-width: 767px) { body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); } }
+  @media (min-width: 768px) { .bottom-bar { display: none; } }
+
+  .quote-mark { font-family: "Barlow Condensed", sans-serif; font-size: 6rem; line-height: .7; color: #F6DDC1; display: block; height: 3rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    .site-header, .js-scroll .site-header { animation: none !important; background-color: rgb(var(--header-ink)); padding-block: .625rem; transition: none; }
+    .hero-photo { animation: none !important; transform: none !important; }
+  }
+</style>
+</head>
+<body class="bg-surface-canvas font-body antialiased">
+
+<a href="#contact" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 btn-accent">Skip to callback request</a>
+
+<header data-section="header" class="site-header bg-surface-ink" style="background-color: rgba(15, 23, 42, .82);" id="top">
+  <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 md:px-8">
+    <a href="#top" class="flex min-h-touch items-center rounded bg-white px-2 py-1" aria-label="Harborview Plumbing home">
+      <img src="assets/logo.svg" alt="Harborview Plumbing" width="140" height="40" class="h-8 w-auto md:h-10">
+    </a>
+    <nav aria-label="Main" class="order-last w-full md:order-none md:w-auto">
+      <ul id="nav-menu" class="nav-menu md:flex md:items-center md:gap-6 pb-3 md:pb-0 text-[0.9375rem] font-medium">
+        <li><a href="#services" class="flex min-h-touch items-center role-link no-underline md:px-1">Services</a></li>
+        <li><a href="#testimonials" class="flex min-h-touch items-center role-link no-underline md:px-1">Reviews</a></li>
+        <li><a href="#about" class="flex min-h-touch items-center role-link no-underline md:px-1">About</a></li>
+        <li><a href="#contact" class="flex min-h-touch items-center role-link no-underline md:px-1">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="flex items-center gap-3">
+      <a href="tel:+15550147788" class="tnum hidden min-h-touch items-center text-lg font-semibold role-link no-underline lg:flex">(555) 014-7788</a>
+      <a href="#contact" class="btn-accent px-3 text-sm md:px-5 md:text-base">Request a callback</a>
+      <button type="button" class="nav-toggle min-h-touch min-w-touch items-center justify-center rounded border border-neutral-600 text-role-inverse" aria-controls="nav-menu" aria-expanded="false" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section data-section="hero" id="hero" class="bg-surface-hero relative isolate flex min-h-[88svh] items-end overflow-hidden md:min-h-[92vh]">
+    <img class="hero-photo" src="assets/photos/home/van-exterior-4b69f879.webp" alt="Harborview Plumbing service van parked outside a Harrison home" width="1920" height="1280" fetchpriority="high">
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="relative mx-auto w-full max-w-[1440px] px-4 pb-14 pt-40 md:px-8 md:pb-20 lg:pb-24">
+      <div class="max-w-3xl">
+        <h1 class="text-role-heading text-[2.75rem] leading-[1.02] md:text-[3.75rem] lg:text-[4.5rem]">Harborview Plumbing keeps Harrison homes dry, warm, and running.</h1>
+        <p class="text-role-body mt-5 max-w-xl text-lg md:text-xl">Forty years on the same streets, and we still answer our own phone.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="#contact" class="btn-accent text-base md:text-lg">Request a callback</a>
+          <a href="tel:+15550147788" class="btn-ghost tnum text-base md:text-lg">Call (555) 014-7788</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-section="contact" id="contact" class="bg-surface-paper border-b border-default">
+    <div class="mx-auto grid max-w-[1440px] gap-8 px-4 py-10 md:px-8 md:py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12">
+      <div>
+        <h2 class="text-role-heading text-[1.75rem] leading-tight md:text-[2.25rem]">Request a callback</h2>
+        <a href="tel:+15550147788" class="tnum mt-2 block font-heading text-[2.5rem] leading-none text-role-heading no-underline hover:text-brand-accent md:text-[3.25rem]">(555) 014-7788</a>
+        <p class="text-role-body mt-4 max-w-[60ch]">Call (555) 014-7788 or request a callback and we ring you within one business hour.</p>
+        <p class="text-role-muted mt-2 max-w-[60ch]">Service window: Monday–Saturday, 7am–7pm, Harrison and the surrounding townships.</p>
+      </div>
+      <form action="#contact" method="get" class="grid gap-3 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto] lg:items-start" aria-label="Request a callback">
+        <div>
+          <label for="cb-name" class="mb-1 block text-sm font-medium text-role-body">Name</label>
+          <input id="cb-name" name="name" type="text" autocomplete="name" required class="field">
+          <span class="field-error">Please enter your name.</span>
+        </div>
+        <div>
+          <label for="cb-phone" class="mb-1 block text-sm font-medium text-role-body">Phone</label>
+          <input id="cb-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9()+\-\s.]{7,}" class="field tnum">
+          <span class="field-error">Please enter a phone number we can ring.</span>
+        </div>
+        <div class="md:col-span-2 lg:col-span-1">
+          <label for="cb-need" class="mb-1 block text-sm font-medium text-role-body">What needs fixing</label>
+          <input id="cb-need" name="need" type="text" required class="field">
+          <span class="field-error">Tell us briefly what needs fixing.</span>
+        </div>
+        <div class="md:col-span-2 lg:col-span-1">
+          <span class="mb-1 hidden text-sm lg:block" aria-hidden="true">&nbsp;</span>
+          <button type="submit" class="btn-accent w-full whitespace-nowrap">Request a callback</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section data-section="services" id="services" class="bg-surface-canvas">
+    <div class="w-full overflow-hidden">
+      <img src="assets/photos/home/bathroom-renovation-8f9a74e1.webp" alt="Finished bathroom renovation by Harborview Plumbing" width="1920" height="1280" loading="lazy" class="h-[240px] w-full object-cover md:h-[360px] lg:h-[460px]">
+    </div>
+    <div class="mx-auto max-w-[1440px] px-4 py-14 md:px-8 md:py-20">
+      <h2 class="text-role-heading text-[2rem] leading-tight md:text-[2.25rem]">Services</h2>
+      <div class="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
+        <p class="text-role-body border-t-2 border-primary-500 pt-5 text-lg leading-relaxed">We repair leaks, clear drains, and replace water heaters the same week you call.</p>
+        <p class="text-role-body border-t-2 border-primary-500 pt-5 text-lg leading-relaxed">Remodels and rough-ins for kitchens and bathrooms are scheduled with a fixed start date.</p>
+        <p class="text-role-body border-t-2 border-primary-500 pt-5 text-lg leading-relaxed"><span class="on-call-dot" aria-hidden="true"></span>Emergency calls route to the on-call plumber around the clock.</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-section="testimonials" id="testimonials" class="bg-surface-ink">
+    <div class="mx-auto max-w-[1440px] px-4 py-16 md:px-8 md:py-24">
+      <h2 class="text-role-heading text-[2rem] leading-tight md:text-[2.25rem]">Reviews</h2>
+      <div class="mt-10 grid gap-12 md:grid-cols-2 md:gap-16">
+        <figure>
+          <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+          <blockquote>
+            <p class="text-role-body font-heading text-[1.625rem] leading-snug md:text-[1.875rem]">"They found the leak in one visit and billed exactly what they quoted."</p>
+          </blockquote>
+          <figcaption class="text-role-muted mt-4">— Marla K., Harrison</figcaption>
+        </figure>
+        <figure>
+          <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+          <blockquote>
+            <p class="text-role-body font-heading text-[1.625rem] leading-snug md:text-[1.875rem]">"Our water heater died on a Sunday; by Monday night we had hot water."</p>
+          </blockquote>
+          <figcaption class="text-role-muted mt-4">— The Osbourne family</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section data-section="about" id="about" class="bg-surface-canvas">
+    <div class="grid md:grid-cols-2">
+      <div class="relative min-h-[300px] md:min-h-[560px]">
+        <img src="assets/photos/home/team-at-work-ad96558a.webp" alt="Harborview Plumbing crew at work" width="1920" height="1280" loading="lazy" class="absolute inset-0 h-full w-full object-cover">
+      </div>
+      <div class="flex items-center px-4 py-14 md:px-10 md:py-20 xl:px-20">
+        <div class="max-w-[38rem]">
+          <h2 class="text-role-heading text-[2rem] leading-tight md:text-[2.25rem]">About</h2>
+          <p class="text-role-body mt-6 text-lg leading-relaxed">We are a three-generation shop, licensed and insured, with named plumbers on every job.</p>
+          <p class="text-role-body mt-4 text-lg leading-relaxed">You get a written quote before we lift a wrench, and a tidy workspace when we leave.</p>
+          <p class="text-role-body mt-4 text-lg leading-relaxed">Every repair carries our two-year workmanship guarantee.</p>
+          <a href="#contact" class="btn-accent mt-8">Request a callback</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer data-section="footer" class="bg-surface-hero">
+  <div class="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-12 md:flex-row md:items-center md:justify-between md:px-8 md:py-14">
+    <div class="flex flex-col gap-4">
+      <a href="#top" class="inline-flex w-fit min-h-touch items-center rounded bg-white px-2 py-1" aria-label="Back to top, Harborview Plumbing">
+        <img src="assets/logo.svg" alt="Harborview Plumbing" width="140" height="40" class="h-9 w-auto" loading="lazy">
+      </a>
+      <a href="tel:+15550147788" class="tnum font-heading text-[2rem] leading-none role-link no-underline">(555) 014-7788</a>
+      <p class="text-role-muted max-w-md">Service window: Monday–Saturday, 7am–7pm, Harrison and the surrounding townships.</p>
+    </div>
+    <a href="#contact" class="btn-accent w-full text-lg md:w-auto">Request a callback</a>
+  </div>
+</footer>
+
+<div class="bottom-bar bg-surface-ink border-t border-neutral-700" role="region" aria-label="Quick contact">
+  <a href="tel:+15550147788" class="btn-ghost">Call</a>
+  <a href="#contact" class="btn-accent">Request a callback</a>
+</div>
+
+<script>
+(function () {
+  var header = document.querySelector('.site-header');
+  header.removeAttribute('style');
+
+  var toggle = document.querySelector('.nav-toggle');
+  var menu = document.getElementById('nav-menu');
+  toggle.addEventListener('click', function () {
+    var open = menu.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  });
+  menu.addEventListener('click', function (e) {
+    if (e.target.closest('a')) {
+      menu.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open menu');
+    }
+  });
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var native = window.CSS && CSS.supports('animation-timeline: scroll()');
+  if (reduce || native) return;
+
+  document.documentElement.classList.add('js-scroll');
+  var photo = document.querySelector('.hero-photo');
+  var ticking = false;
+  function update() {
+    var y = window.scrollY;
+    header.classList.toggle('is-scrolled', y > 40);
+    var progress = Math.min(y / window.innerHeight, 1);
+    photo.style.transform = 'translateY(' + (progress * 60).toFixed(1) + 'px)';
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
+</script>
+</body>
+</html>

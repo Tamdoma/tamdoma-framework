@@ -1,34 +1,38 @@
 # Variant Notes: Harborview Plumbing Website
 
-Business type: plumbing contractor. Variants: 2. Client direction: calm, competent local shop, trustworthy, not flashy.
+Business type: plumbing contractor. Variants: 2 (explicit count). Assignments: `.spec/workspaces/mockup/context/design/mockup/unit-specs/_variant-assignments.yaml`.
+
+Client direction: "Harborview Plumbing is a calm, competent local shop — trustworthy, not flashy. Hard requirements: every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external photo URLs), must show the business logo, and must keep the request-a-callback CTA visible. Otherwise explore freely."
 
 ## Variant Comparison
 
 | Variant | Brief | Section order | Type | Colour | Imagery | Motion | Rationale |
 |---------|-------|---------------|------|--------|---------|--------|-----------|
-| 01 Harbor Ledger | .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md | header, hero, services, about, testimonials, contact, footer | Sober editorial pairing: Source Serif 4 headings, Source Sans 3 body. Modest scale (hero ~3.5rem, h2 ~2rem), 1.6 line height, 65ch measure. | Mostly `canvas`, `paper` for testimonials, `hero` overlay band in the hero only, `ink` for contact and footer. Accent only on callback CTA and links. | Full-bleed van-exterior hero with a lower overlay band, team-at-work in a 3:2 frame in about, bathroom-renovation as a narrow strip above the contact form. Straight photos, small radius. | Sections fade up 12px once on scroll (IntersectionObserver, native `animation-timeline: view()` where supported). Header gains a soft shadow after the hero. | Reads top to bottom like a ledger. Puts the van and crew before claims, and gives the written-quote and guarantee lines visual weight. Fits the quiet, plain-spoken direction. |
-| 02 Dock Street Workbook | .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md | header, hero, testimonials, about, services, contact, footer | Workmanlike sans: Archivo headings at heavy weight, Public Sans body. Larger scale (hero ~4rem, h2 ~2.25rem), tabular figures in the numbered services list. | Primary blue leads on header and contact (`hero`). `canvas` body, `paper` testimonials, `ink` footer only. Accent on callback buttons and the 24/7 tag. Secondary green for form success. | Split hero with team-at-work in a tall frame, full-width bathroom-renovation band under the about panel, van-exterior beside contact. Medium radius with thin `border-default` outline. | Only the callback moves: hero callback card slides in 16px on load, submit ring pulses once after 2s, focus rings transition. CSS keyframes, no JS engine. | Callback form in the first screen and reviews right after it. Proof comes before the service list, which suits stressed visitors on a phone. |
+| 01 `variant-01-harbor-ledger.html` | `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md` | header, hero, about, services, testimonials, contact, footer | Source Serif 4 headings, Public Sans body. Modest scale: hero headline is the only large element (about 3.5rem desktop, 2.25rem mobile), section headings near 1.75rem, 1.6 line height, 65ch measure, letter-spaced ledger labels. | Mostly `canvas` with `paper` banding for testimonials and contact. Primary 500-700 for headings and rules. Accent reserved for the callback button. Footer on `ink`. | Framed, square-cornered photos with a thin rule and caption, like evidence on a job sheet. Van in a split hero (dominant), team photo in about, bathroom renovation beside the remodel row. | Section rules draw in and content lifts 8px as each section enters view. CSS `animation-timeline: view()` behind `@supports`, IntersectionObserver path otherwise. Content visible by default, off under reduced motion. | A light, written-quote page that matches the "calm, competent" direction. Sticky header keeps phone and callback in view, hero names Harrison and the 40-year history, about surfaces licensing, written quotes, and the two-year guarantee. |
+| 02 `variant-02-harbor-dispatch.html` | `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md` | header, hero, contact, services, testimonials, about, footer | Barlow Condensed 600 headings, IBM Plex Sans body. Larger scale contrast: hero headline about 4.5rem desktop, 2.75rem mobile, section headings near 2.25rem, tabular figures for phone numbers. | Strong banding: `hero` surface over the hero photo and in the footer, `ink` for testimonials and the scrolled header, `paper` for the contact strip, `canvas` for services and about. Accent callback buttons on every surface. Secondary green only as an "on call" status dot. | Edge-to-edge photos, no frames or captions. Full-bleed van hero under a partial `hero` scrim (dominant), bathroom renovation as a wide band in services, team photo filling half of about. | Header turns from transparent to solid `ink` and shrinks on scroll, hero photo drifts slower than the page. CSS `animation-timeline: scroll()` behind `@supports`, passive scroll listener otherwise. Parallax and transitions off under reduced motion. | A photo-led dispatch-desk page for the urgent visitor. The callback strip sits directly under the hero, and the header plus a mobile bottom bar keep call and callback in view. Trust proof follows for visitors who keep reading. |
 
 ## Variant Metadata
 
-### variant-01 (variant-01-harbor-ledger.html)
+### variant-01 (harbor-ledger)
 
-- `brief_path`: .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md
-- `section_ids`: [header, hero, services, about, testimonials, contact, footer]
+- `brief_path`: `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md`
+- `section_ids`: [header, hero, about, services, testimonials, contact, footer]
 - `requirement_ids`: [req-1, req-2, req-3]
-- Key decisions: no icon grid (three ruled service rows), two-year guarantee set as a larger pull line, no carousel, header callback CTA stays visible beside the mobile menu button.
+- Rendered `data-section` values: header, hero, about, about-shop, services, testimonials, contact, footer. `about-shop` is a split group of `about` that carries the about-page shop and standards copy.
+- Creative decisions: square corners, hairline `line-default` rules, no card grids, `paper` banding, accent used on one action only.
 
-### variant-02 (variant-02-dock-street-workbook.html)
+### variant-02 (harbor-dispatch)
 
-- `brief_path`: .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md
-- `section_ids`: [header, hero, testimonials, about, services, contact, footer]
+- `brief_path`: `.spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md`
+- `section_ids`: [header, hero, contact, services, testimonials, about, footer]
 - `requirement_ids`: [req-1, req-2, req-3]
-- Key decisions: callback card in the hero, testimonials placed straight under the hero, numbered 01-03 services list, fixed bottom callback bar on mobile with matching page padding.
+- Rendered `data-section` values: header, hero, contact, services, testimonials, about, footer.
+- Creative decisions: full-bleed photography, heavy surface banding, fixed mobile bottom action bar with body padding so nothing is covered, no section reveals.
 
 ## Hard Requirements
 
-| id | Requirement | 01 | 02 |
-|----|-------------|----|----|
-| req-1 | Real staged project photos only | Pass: 3 staged photos, 0 external or stock URLs | Pass: 3 staged photos, 0 external or stock URLs |
-| req-2 | Business logo shown | Pass: `assets/logo.svg` in header and footer | Pass: `assets/logo.svg` in header and footer |
-| req-3 | Request-a-callback CTA visible | Pass: 5 "Request a callback" matches, header CTA persistent | Pass: 9 matches, header button plus mobile bottom bar |
+| Id | Requirement | variant-01 | variant-02 |
+|----|-------------|------------|------------|
+| req-1 | Real staged project photos only | All three staged `assets/photos/home/*.webp` photos, no external image URLs | All three staged `assets/photos/home/*.webp` photos, no external image URLs |
+| req-2 | Business logo shown | `assets/logo.svg` in header and footer | `assets/logo.svg` in header and footer |
+| req-3 | Request-a-callback CTA visible | Sticky header callback button at every breakpoint, plus hero and contact | Header callback button at every breakpoint, contact strip under the hero, mobile bottom bar, footer |

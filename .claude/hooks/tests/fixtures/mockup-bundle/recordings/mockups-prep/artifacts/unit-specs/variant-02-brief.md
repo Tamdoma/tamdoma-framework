@@ -1,63 +1,64 @@
-# Variant 02 brief: Dock Street Workbook
+# Variant 02 brief: harbor-dispatch
 
-Harborview Plumbing, plumbing contractor in Harrison. One homepage. Calm, practical, trustworthy, not flashy.
+Harborview Plumbing as the dispatch desk that answers in person. A photo-led page with deep harbor-blue and ink bands, where the callback request sits right under the hero because most visitors have a problem now.
 
 ## Structure
 
-Section order (`data-section` ids, page order):
+Section order (page order, each a `data-section`): `header`, `hero`, `contact`, `services`, `testimonials`, `about`, `footer`.
 
-1. `header`: compact bar on `hero` (primary 500). Logo, phone number, and a "Request a callback" button.
-2. `hero`: split layout on `canvas`. Left: headline, lede, and a callback card (name, phone, submit) with the "we ring you within one business hour" line. Right: `team-at-work` photo in a tall frame.
-3. `testimonials`: placed straight under the hero as proof. Two quotes side by side on `paper`, each with the attribution in bold.
-4. `about`: a full-width `bathroom-renovation` photo band with the three about paragraphs in a solid `canvas` panel overlapping its lower edge.
-5. `services`: a numbered list (01, 02, 03) on `canvas`, one item per services paragraph. The emergency line gets a small accent "24/7" tag.
-6. `contact`: on `hero`. `van-exterior` photo at right. Phone, callback promise, and service window at left, with a repeated callback button.
-7. `footer`: on `ink`, logo, phone, service window.
+- `header`: logo and phone number over the hero photo, transparent at the top, turning solid `ink` once the page scrolls. A "Request a callback" button sits in the header at every breakpoint.
+- `hero`: full-bleed van photo with the `hero` surface laid over it at partial opacity for contrast, headline and support line bottom-left. Primary action "Request a callback", secondary click-to-call.
+- `contact`: placed directly under the hero as a wide dispatch strip on `bg-surface-paper`: phone number large, a one-line callback form (name, phone, what needs fixing), and the service window.
+- `services`: the bathroom renovation photo as a wide band, then the three service paragraphs in a three-column row (stacked on mobile) on `canvas`.
+- `testimonials`: on `ink`, the two quotes side by side with large quote marks in accent-on-dark.
+- `about`: team photo full-width left half, the three trust paragraphs right half, on `canvas`.
+- `footer`: on `hero` surface, logo, phone, service window, and a final callback button.
+- On mobile (below 768px) a fixed bottom bar with "Call" and "Request a callback" stays visible; it never blocks scrolling and leaves content padding so nothing is covered.
 
-Proof comes early: who calls back, what neighbours say, the finished work, then the services.
-
-Layouts to avoid: full-bleed photo hero with overlaid text, a ledger of ruled rows, testimonial carousels, icon-card grids.
+Layouts to avoid: the ledger-style split hero and ruled rows of variant 01, card grids of icon tiles, carousels, bento grids.
 
 ## Type
 
-Workmanlike sans hierarchy. A sturdy grotesque for headings (for example Archivo or Public Sans from Google) at heavier weight, and a readable sans for body (for example Public Sans or system UI). Slightly bigger scale than a quiet site: hero headline about 4rem at desktop, h2 about 2.25rem. Numbers in the services list set in tabular figures.
+Condensed, sturdy headings for a work-truck voice: Barlow Condensed (Google) at 600 weight for headings, IBM Plex Sans (Google) for body and UI. Larger contrast in scale: hero headline about 4.5rem desktop, 2.75rem mobile, uppercase off; section headings near 2.25rem. Phone numbers set in tabular figures.
 
 ## Colour
 
-Primary blue leads: `hero` on the header and contact section. `canvas` for the body, with `paper` for testimonials. Accent only on the callback buttons and the "24/7" tag. Secondary green for success states in the callback form. `ink` only for the footer.
+Strong banding: `hero` surface over the hero photo and in the footer, `ink` for testimonials and the scrolled header, `paper` for the contact strip, `canvas` for services and about. Accent-filled callback buttons with `onAccent` text on every surface. Links use each surface's own `link` role (`accentOnDark` on ink and hero). Secondary green appears only as a small "on call now" status dot beside emergency text. Semantic colours only for form validation.
 
 ## Imagery
 
-- `assets/photos/home/team-at-work-ad96558a.webp`: hero, primary prominence, cropped to a tall frame (keep faces in frame).
-- `assets/photos/home/bathroom-renovation-8f9a74e1.webp`: about band, full width.
-- `assets/photos/home/van-exterior-4b69f879.webp`: contact section.
-- Logo: `assets/logo.svg` in header and footer (`assets/photos/logos/logo-54d079bb.png` is the raster copy).
+Photos are edge-to-edge and large, no frames or captions, so the real van, crew, and finished work carry the page. Placement:
 
-Photos have a medium corner radius and a thin `border-default` outline. No filters.
+- `hero`: `assets/photos/home/van-exterior-4b69f879.webp` (primary, dominant, full-bleed).
+- `services`: `assets/photos/home/bathroom-renovation-8f9a74e1.webp` as a wide band.
+- `about`: `assets/photos/home/team-at-work-ad96558a.webp` filling half the section width.
+
+All photos are 1920x1280 landscape: `object-fit: cover` with explicit width and height, `loading="lazy"` below the fold. Logo from `assets/logo.svg` in header and footer.
 
 ## Motion
 
-Only the callback moves. On load, the hero callback card slides in 16px and the submit button gets a single gentle pulse of its ring after 2 seconds. On focus, form fields show a clear accent ring transition. Driven by CSS keyframes, no JS engine. Why: the one action that matters is the callback, so motion points there and nowhere else. Distinct from variant 01, which reveals sections on scroll. All content visible with JS off and under reduced motion.
+What moves: the header changes from transparent to solid `ink` and shrinks slightly as the page scrolls, and the hero photo drifts a few pixels slower than the page. Why: it signals the dispatch bar staying with you while you read, without delaying the call action. Driver: CSS scroll-driven animation (`animation-timeline: scroll()`) behind an `@supports` check, with a passive scroll listener path otherwise. The header is readable and solid enough for contrast with JS off. `prefers-reduced-motion: reduce` turns off the parallax and transition. Distinct from variant 01: motion is on the header and hero photo, tied to scroll position, with no section reveals.
 
 ## Fonts
 
-Client fonts: none supplied (`client_fonts.fonts` is empty). No licensed local files or granted hosted kits are available. Choose Google or system fonts and record them in the `font-delivery` note.
+No client fonts are supplied (`primitive.typography.client_fonts.fonts` is empty) and no licensed local files or granted hosted kits are available. Variant-chosen fonts: Barlow Condensed and IBM Plex Sans from Google Fonts. Declare both in the `font-delivery` note.
 
 ## Avoids
 
-- Side-tab accents, gradient text, AI-default purple or teal palettes, gray text on coloured backgrounds.
-- Overused fonts as the only voice.
-- Stock photography, placeholder images, or external photo URLs.
-- Full-bleed overlay heroes and carousels.
+- Side-tab accents, gradient text, generic AI colour palettes (purple-blue gradients), overused fonts (Inter, Roboto, Poppins, Montserrat), grey text on coloured backgrounds.
+- Custom cursors, scroll lock, preloaders.
+- Stock or placeholder imagery and external image URLs.
+- Icon-tile service grids and "trusted by" logo strips the business does not have.
+- Dark overlays so heavy that the real photo is unreadable.
 
 ## Hard requirements
 
-- `req-1`: Every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external photo URLs).
-- `req-2`: Every homepage variant must show the business logo.
-- `req-3`: Every homepage variant must keep the request-a-callback CTA visible.
-
-For `req-3`, the header callback button stays visible at every breakpoint. On mobile, add a fixed bottom callback bar that does not cover content (pad the page bottom to match).
+- req-1: Every homepage variant must use the real staged project photos from the media pool (never placeholders, stock imagery, or external photo URLs).
+- req-2: Every homepage variant must show the business logo.
+- req-3: Every homepage variant must keep the request-a-callback CTA visible.
 
 ## Industry frame
 
-Plumbing visitors are often stressed and on a phone. They decide quickly whether to trust the shop. For this variant that means the callback form sits in the first screen, and real reviews follow right away. Real crew and job photos replace stock. The written-quote and guarantee lines are trust signals. Service area and hours are easy to find. Experimental agency or portfolio layouts do not fit.
+Plumbing visitors often arrive with an urgent problem and decide in seconds whether to call. They look for the company name, services, service area, and hours above the fold, a click-to-call number and a callback request available everywhere, and trust proof: licensing and insurance, years in business, written quotes, guarantees, specific reviews, and real photos of the team and vans instead of stock models. Short forms (name, phone, need) convert better. Agency-style experimental layouts, hidden navigation, and decorative motion that delays the call action do not fit.
+
+For this variant: the callback strip sits directly under the hero for the urgent visitor, the header and the mobile bottom bar keep the callback and call actions in view, emergency on-call text is surfaced in services, and trust proof (reviews, then licensing and guarantee) follows for visitors who keep reading.

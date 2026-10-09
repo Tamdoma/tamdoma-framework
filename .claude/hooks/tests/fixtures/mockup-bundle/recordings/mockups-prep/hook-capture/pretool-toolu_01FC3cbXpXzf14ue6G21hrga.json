@@ -1,8 +1,8 @@
 {
-  "session_id": "b64aa55e-72b3-4d91-968e-a7fbed50e308",
-  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/b64aa55e-72b3-4d91-968e-a7fbed50e308.jsonl",
+  "session_id": "4d24d994-9bc4-4b1b-bc53-624970f785c4",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/4d24d994-9bc4-4b1b-bc53-624970f785c4.jsonl",
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "prompt_id": "bbda22c5-458e-45fc-b6dd-ad408e03e454",
+  "prompt_id": "87d6c521-d176-4cbe-97aa-dcd918e6c22a",
   "permission_mode": "auto",
   "effort": {
     "level": "medium"
@@ -13,5 +13,5 @@
     "skill": "design-create-mockup",
     "args": "/.spec/workspaces/mockup/orchestrator/handoffs/mockup-bundle-prep.json"
   },
-  "tool_use_id": "toolu_01D81q4TAhjTaZnvACpiDYh9"
+  "tool_use_id": "toolu_01FC3cbXpXzf14ue6G21hrga"
 }

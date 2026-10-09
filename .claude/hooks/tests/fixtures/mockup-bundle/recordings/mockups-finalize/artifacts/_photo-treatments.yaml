@@ -1,15 +1,17 @@
-# Photo treatment decisions per section type.
-# No variant is chosen yet, so both variants are recorded for comparison.
+# Photo treatment decisions per section, keyed by staged delivered_path.
+# No variant is selected yet, so both variants are recorded for comparison.
 variants:
-  variant-01-harbor-ledger:
+  variant-01:
+    file: "variant-01-harbor-ledger.html"
     sections:
       hero:
         deliveredPath: "assets/photos/home/van-exterior-4b69f879.webp"
         objectFit: "cover"
-        overlay: "rgba(30,91,142,0.94) band on lower content area"
+        overlay: "none"
         filter: "none"
-        aspectRatio: "full-bleed, min-height 34rem/38rem/42rem"
-        cropGravity: "center 40%"
+        aspectRatio: "4/3"
+        cropGravity: "center"
+        frame: "square corners, thin border-default rule, caption below"
       about:
         deliveredPath: "assets/photos/home/team-at-work-ad96558a.webp"
         objectFit: "cover"
@@ -17,33 +19,39 @@ variants:
         filter: "none"
         aspectRatio: "3/2"
         cropGravity: "center"
-      contact:
+        frame: "square corners, thin border-default rule, caption below"
+      services:
         deliveredPath: "assets/photos/home/bathroom-renovation-8f9a74e1.webp"
         objectFit: "cover"
         overlay: "none"
         filter: "none"
-        aspectRatio: "4/1"
+        aspectRatio: "3/2"
         cropGravity: "center"
-  variant-02-dock-street-workbook:
+        frame: "square corners, thin border-default rule, caption below"
+  variant-02:
+    file: "variant-02-harbor-dispatch.html"
     sections:
       hero:
+        deliveredPath: "assets/photos/home/van-exterior-4b69f879.webp"
+        objectFit: "cover"
+        overlay: "linear-gradient(to top, rgba(30,91,142,.86) 0%, rgba(30,91,142,.55) 45%, rgba(30,91,142,.3) 100%)"
+        filter: "none"
+        aspectRatio: "full-bleed"
+        cropGravity: "center"
+        frame: "edge-to-edge, 60px scroll drift"
+      services:
+        deliveredPath: "assets/photos/home/bathroom-renovation-8f9a74e1.webp"
+        objectFit: "cover"
+        overlay: "none"
+        filter: "none"
+        aspectRatio: "fixed height 240px / 360px md / 460px lg"
+        cropGravity: "center"
+        frame: "edge-to-edge wide band"
+      about:
         deliveredPath: "assets/photos/home/team-at-work-ad96558a.webp"
         objectFit: "cover"
         overlay: "none"
         filter: "none"
-        aspectRatio: "4/5 (lg: 3/4)"
-        cropGravity: "center 30%"
-      about:
-        deliveredPath: "assets/photos/home/bathroom-renovation-8f9a74e1.webp"
-        objectFit: "cover"
-        overlay: "none"
-        filter: "none"
-        aspectRatio: "fixed height 240px/380px/460px, full width"
+        aspectRatio: "fills half the section"
         cropGravity: "center"
-      contact:
-        deliveredPath: "assets/photos/home/van-exterior-4b69f879.webp"
-        objectFit: "cover"
-        overlay: "none"
-        filter: "none"
-        aspectRatio: "4/3"
-        cropGravity: "center"
+        frame: "edge-to-edge half width"

@@ -17,13 +17,15 @@ hard_requirements:
     text: "Every homepage variant must keep the request-a-callback CTA visible."
 
 industry_frame:
-  summary: "Plumbing visitors are often stressed, urgent, and on a phone. They expect phone number, tap-to-call, and a booking or callback action in the first screen. Trust comes from real team, van, and job photos (not stock), named reviews, license and insurance, upfront pricing promises, guarantees, and years in business, shown early. Services and service area must be clear so visitors can self-qualify. Keep it fast, clear, and uncluttered. Experimental agency or portfolio-style layouts, heavy motion, and vague messaging do not fit."
+  summary: "Plumbing visitors often arrive with an urgent problem and decide in seconds whether to call. They expect company name, services, service area, and hours above the fold; a click-to-call number and callback request in the header, mid-page, and footer (sticky on mobile); and trust proof: licensing and insurance, years in business, written quotes, guarantees, specific reviews, and real photos of the team and vans instead of stock models. Short forms (name, phone, need) convert better. Agency-style experimental layouts, hidden navigation, and decorative motion that delays the call action do not fit."
   sources:
     - "https://www.ciwebgroup.com/blog/plumbing-website-design-guide-2026"
-    - "https://www.simprogroup.com/blog/plumbing-websites"
-    - "https://hookagency.com/blog/plumbing-websites/"
+    - "https://www.ciwebgroup.com/blog/plumbing-website-content"
     - "https://www.simpalm.com/blog/plumber-website-design-guide"
-    - "https://techbullion.com/the-ultimate-guide-to-web-design-for-plumbers-attract-engage-and-convert-customers-online/"
+    - "https://hookagency.com/blog/why-homeowners-dont-trust-you/"
+    - "https://cubecreative.design/blog/small-business-marketing/fix-home-service-website-trust-issues"
+    - "https://www.fieldpromax.com/blog/9-tips-for-converting-plumbing-landing-page"
+    - "https://cyberoptik.net/blog/ultimate-guide-to-plumbing-website-design"
 
 media_context:
   media_path: ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/"
@@ -35,12 +37,12 @@ variants:
     provenance: generated
     brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-01-brief.md"
     path: "variant-01-harbor-ledger.html"
-    section_ids: ["header", "hero", "services", "about", "testimonials", "contact", "footer"]
+    section_ids: ["header", "hero", "about", "services", "testimonials", "contact", "footer"]
     requirement_ids: ["req-1", "req-2", "req-3"]
   - id: variant-02
-    slug: "dock-street-workbook"
+    slug: "harbor-dispatch"
     provenance: generated
     brief_path: ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md"
-    path: "variant-02-dock-street-workbook.html"
-    section_ids: ["header", "hero", "testimonials", "about", "services", "contact", "footer"]
+    path: "variant-02-harbor-dispatch.html"
+    section_ids: ["header", "hero", "contact", "services", "testimonials", "about", "footer"]
     requirement_ids: ["req-1", "req-2", "req-3"]

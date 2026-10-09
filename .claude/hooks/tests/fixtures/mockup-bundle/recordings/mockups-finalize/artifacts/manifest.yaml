@@ -22,7 +22,7 @@ units:
     status: pending
   - unit_id: variant-02
     unit_type: variant
-    path: variant-02-dock-street-workbook.html
+    path: variant-02-harbor-dispatch.html
     spec_path: .spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md
     tokens_path: .spec/workspaces/mockup/deliverables/design/systems/mockup/tokens.yaml
     content_files:

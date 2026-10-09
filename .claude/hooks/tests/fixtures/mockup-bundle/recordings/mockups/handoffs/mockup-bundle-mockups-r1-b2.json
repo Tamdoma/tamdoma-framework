@@ -28,7 +28,7 @@
       {
         "unit_id": "variant-02",
         "unit_type": "variant",
-        "path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-dock-street-workbook.html",
+        "path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-harbor-dispatch.html",
         "spec_path": ".spec/workspaces/mockup/context/design/mockup/unit-specs/variant-02-brief.md",
         "tokens_path": ".spec/workspaces/mockup/deliverables/design/systems/mockup/tokens.yaml",
         "content_files": [
@@ -44,7 +44,7 @@
           ".spec/workspaces/mockup/deliverables/design/mockups/mockup/assets/photos/logos/logo-54d079bb.png"
         ],
         "reference_path": null,
-        "output_path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-dock-street-workbook.html"
+        "output_path": "/.spec/workspaces/mockup/deliverables/design/mockups/mockup//variant-02-harbor-dispatch.html"
       }
     ]
   }

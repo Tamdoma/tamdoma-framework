@@ -23,6 +23,12 @@
       "source_path": ".spec/shared/business/media/photos/logos/logo.png",
       "derivative_hash": "b513718939e540a13fe3f18cf620a5040579f93b6367ea58852d57acce1ee8f1",
       "kind": "logo"
+    },
+    {
+      "delivered_path": "assets/logo.svg",
+      "source_path": "assets/logo.svg",
+      "derivative_hash": "445faedbad1e7ecf8ff133420b8526528e494840aafd501f207a3b38387fda79",
+      "kind": "asset"
     }
   ]
 }
