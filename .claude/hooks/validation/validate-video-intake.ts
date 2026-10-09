@@ -19,7 +19,7 @@ import {
   type LeftoverInput
 } from '../infrastructure/residue-triage';
 import { repoRoot } from '../infrastructure/paths';
-import type { VideoUseDecl, ListeningReviewDecl } from '../../skills/_shared/scripts/video-intake-optimizer';
+import type { VideoUseDecl, ListeningReviewDecl, HoldCandidate } from '../../skills/_shared/scripts/video-intake-optimizer';
 import type { PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
 import { PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from './validate-photo-intake';
 
@@ -70,12 +70,7 @@ interface MapUse {
   captions: MapCaption[];
 }
 
-interface MapHoldCandidate {
-  output_path: string;
-  output_hash: string;
-  captions: MapCaption[];
-  poster?: string;
-}
+type MapHoldCandidate = HoldCandidate;
 
 interface MapHold {
   use_id: string;
@@ -109,7 +104,8 @@ const isMapUse = (value: unknown): value is MapUse => {
 const isMapHoldCandidate = (value: unknown): value is MapHoldCandidate =>
   isRecord(value) && typeof value.output_path === 'string'
     && typeof value.output_hash === 'string'
-    && Array.isArray(value.captions) && value.captions.every(isMapCaption)
+    && Array.isArray(value.captions) && value.captions.every((caption: unknown) =>
+      isRecord(caption) && typeof caption.path === 'string' && typeof caption.hash === 'string')
     && (value.poster === undefined || typeof value.poster === 'string');
 
 const isMapHold = (value: unknown): value is MapHold =>
