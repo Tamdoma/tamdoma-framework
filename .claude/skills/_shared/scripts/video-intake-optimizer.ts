@@ -837,7 +837,7 @@ const parseCli = (argv: string[]): { specRoot: string; judgments?: string } => {
 
 if (import.meta.main) {
   const cli = parseCli(process.argv.slice(2));
-  runVideoIntake(cli.specRoot, { judge: directoryJudge(cli.judgments) }).then(
+  runVideoIntake(cli.specRoot, cli.judgments === undefined ? {} : { judge: directoryJudge(cli.judgments) }).then(
     (summary) => {
       console.log(JSON.stringify({ revision: summary.map.revision, produced: summary.produced, held: summary.held, holds: summary.map.holds }));
     },
