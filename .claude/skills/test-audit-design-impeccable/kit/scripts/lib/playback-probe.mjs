@@ -135,14 +135,22 @@ const PLAY_PROBE_EXPR = (sel) => '(async () => {'
   + ' });'
   + '})()';
 
-// Visitor pause -> scroll away -> scroll back -> settle -> snap. The pause()
-// call fires a real 'pause' event, so contract scripts treat it as a
-// user-initiated pause.
-const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
+// Visitor pause via the contract's [data-video-toggle] control -> scroll
+// away -> scroll back -> settle -> snap. A real click on the visible toggle
+// is the only honest pause path: v.pause() bypasses the control entirely
+// and an absent toggle must record ran:false -> paused_persists 'unknown'.
+// The toggle selector is derived from the item's use_id (map schema
+// unchanged). The away scroll goes to the document end, not scrollTo(0,0) —
+// hero videos sit at the top, and the re-entry only counts if the video
+// genuinely left the viewport.
+const PAUSE_PERSIST_EXPR = (sel, toggleSel) => '(async () => {'
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false });'
-  + ' v.pause();'
-  + ' window.scrollTo(0, 0);'
+  + ' const t = document.querySelector(' + JSON.stringify(toggleSel) + ');'
+  + ' if (!t) return JSON.stringify({ ran: false, reason: "no_toggle" });'
+  + ' t.click();'
+  + ' await new Promise((r) => setTimeout(r, 200));'
+  + ' window.scrollTo({ top: document.body.scrollHeight });'
   + ' await new Promise((r) => setTimeout(r, 600));'
   + ' v.scrollIntoView({ block: "center" });'
   + ' await new Promise((r) => setTimeout(r, 1200));'
@@ -417,7 +425,8 @@ async function probeBackground(browser, url, item, requests) {
       }));
     }
 
-    const persist = await evalOnPage(browser, target, PAUSE_PERSIST_EXPR(item.selector));
+    const persist = await evalOnPage(browser, target,
+      PAUSE_PERSIST_EXPR(item.selector, '[data-video-toggle="' + item.use_id + '"]'));
     if (persist.ran === true) rec.paused_persists = persist.paused === true;
   } finally {
     await closePage(browser, target);

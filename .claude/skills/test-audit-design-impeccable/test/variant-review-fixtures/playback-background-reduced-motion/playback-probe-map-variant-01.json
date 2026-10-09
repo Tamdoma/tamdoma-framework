@@ -2,7 +2,7 @@
   "schema": "playback-probe-map-v1",
   "artifact": {
     "path": "variant-01-bg.html",
-    "sha256": "0e433f129dfdbea63e042131da96b1a5afb1bd19c61008b46768730eb2a85275"
+    "sha256": "0e7b942e6ef485370eb0a3aa627e62ef31b3a2da71f68ffc338fe06b4be8b114"
   },
   "items": [
     {

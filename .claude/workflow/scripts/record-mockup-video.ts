@@ -122,8 +122,10 @@ const CLIENT_DIRECTION =
   'Every homepage variant must also embed three staged videos per kit/video-playback.md: ' +
   'the bg-loop video (data-use-id="bg-loop") as a muted hero background behind the hero ' +
   'section wired with the contract\'s verbatim background controller (user pause persists ' +
-  'across scroll re-entry; a denied play() reveals controls and the hidden ' +
-  'data-video-toggle button), the intro-clip video (data-use-id="intro-clip") as a visitor-started ' +
+  'across scroll re-entry; a denied play() reveals native controls and the always-visible ' +
+  'data-video-toggle button — emit the contract\'s controller script verbatim per page; ' +
+  'adapt only the toggle markup/styling, and the toggle keeps data-video-toggle bound to ' +
+  'the use_id), the intro-clip video (data-use-id="intro-clip") as a visitor-started ' +
   'content video with its English captions track in the tour section, and the silent-tour ' +
   'video (data-use-id="silent-tour") as a silent content clip in the about section, rendered ' +
   'with its declared text alternative. ' +
@@ -783,13 +785,28 @@ function assertVideoMarkup(htmlAbs: string, groups: Map<string, VideoGroup>, lab
         if (!new RegExp('\\b' + required + '\\b', 'i').test(tag)) fail(label + ': ' + name + ' ' + useId + ' background video lacks ' + required);
       }
       if (/\bautoplay\b/i.test(tag)) fail(label + ': ' + name + ' ' + useId + ' background video carries autoplay');
-      // The denial affordance is contract markup: a hidden toggle button bound
-      // to this use_id, plus the controller wiring that can set controls.
+      // The pause affordance is contract markup: a toggle button bound to
+      // this use_id rendered visible (never emitted hidden), plus the
+      // verbatim controller wiring — a pause listener marking userPaused, a
+      // system-pause flag compensating the controller's own scroll-exit
+      // pause(), and native controls as the rejected-play() fallback.
       const toggle = new RegExp('<button\\b[^>]*data-video-toggle=["\']' + useId + '["\'][^>]*>', 'i').exec(html);
-      if (toggle === null) fail(label + ': ' + name + ' lacks the hidden <button data-video-toggle="' + useId + '"> affordance');
-      if (!/\bhidden\b/i.test(toggle[0])) fail(label + ': ' + name + ' ' + useId + ' toggle button is not emitted hidden');
+      if (toggle === null) fail(label + ': ' + name + ' lacks the <button data-video-toggle="' + useId + '"> pause affordance');
+      if (/[\s>]hidden(?=[\s>/=])/i.test(toggle[0])) fail(label + ': ' + name + ' ' + useId + ' toggle button is emitted hidden; the visitor pause control must stay visible');
       if (!/addEventListener\(\s*['"]pause['"]/.test(html)) {
         fail(label + ': ' + name + ' ' + useId + ' controller wires no pause listener; a visitor pause cannot persist');
+      }
+      if (!/\buserPaused\b/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' controller lacks the userPaused flag; visitor pause cannot persist across re-entry');
+      }
+      if (!/\b\w+\s*=\s*true[^;]*;[\s\S]{0,40}?video\.pause\(\)/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' controller calls video.pause() without a preceding system-pause flag; a scroll-exit pause would count as a visitor pause');
+      }
+      if (!/addEventListener\(\s*['"]pause['"][\s\S]{0,500}?\bif\s*\(\s*!?\s*\w+\s*\)/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' pause listener consults no compensation flag; the controller scroll-exit pause must be marked non-visitor');
+      }
+      if (!/addEventListener\(\s*['"]play['"][\s\S]{0,200}?\w+\s*=\s*false/.test(html)) {
+        fail(label + ': ' + name + ' ' + useId + ' play listener does not clear the pause flag; a visitor play would never resume');
       }
     } else {
       if (attr(tag, 'src') !== group.video.delivered_path) {

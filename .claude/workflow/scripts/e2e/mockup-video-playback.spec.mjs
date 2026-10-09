@@ -4,10 +4,11 @@
 // video-playback contract for every recorded page that carries
 // data-video-role markup, in headless Chromium:
 //   background — deferred data-src (no eager src), binds + autoplays muted
-//     once on screen under default motion prefs, a video.pause() persists
-//     across scroll re-entry, a reduced-motion fresh load keeps the poster
-//     and fires zero video requests, and an autoplay-denied context keeps
-//     the poster plus a play affordance (controls or a visible toggle).
+//     once on screen under default motion prefs, a pause through the real
+//     always-visible [data-video-toggle] control persists across scroll
+//     re-entry, a reduced-motion fresh load keeps the poster and fires zero
+//     video requests, and an autoplay-denied context keeps the poster, adds
+//     native controls, and leaves the toggle visible.
 //   content/uncertain — controls + preload="metadata", never autoplays,
 //     plays unmuted after a user start, a mid-seek sticks (real 206 range),
 //     and textTracks[0] yields cues plus one active cue while playing.
@@ -152,6 +153,11 @@ const pages = walk.folders.map((folder) => {
       if (attr(tag, 'data-src') === null || !attr(tag, 'data-src').startsWith('assets/videos/')) {
         bad('background data-src must be a staged assets/videos/ path');
       }
+      // Contract markup: the visitor pause/play control is emitted with the
+      // video and stays visible — never hidden until a denial.
+      const toggle = new RegExp('<button\\b[^>]*data-video-toggle=["\']' + useId + '["\'][^>]*>', 'i').exec(html);
+      if (toggle === null) bad('no <button data-video-toggle="' + useId + '"> pause control emitted');
+      if (/[\s>]hidden(?=[\s>/=])/i.test(toggle[0])) bad('the data-video-toggle control is emitted hidden; it must stay visible');
     } else {
       if (!has(tag, 'controls')) bad('content video must carry controls');
       if (attr(tag, 'preload') !== 'metadata') bad('content video must carry preload="metadata"');
@@ -225,12 +231,32 @@ for (const recorded of pages) {
           expect(playing.src, 'bound src is the deferred data-src path').toBe(before.data_src);
           expect(server.requests.filter((r) => r.path === video.videoPath).length, 'video request fired').toBeGreaterThan(0);
 
-          // A visitor pause persists across scroll away and back.
-          await page.evaluate((s) => {
+          // The visitor pause control is visible during successful autoplay
+          // (never gated on denial) and a real click pauses playback.
+          const toggleSel = '[data-video-toggle="' + video.useId + '"]';
+          const toggleState = await page.evaluate((ts) => {
+            const t = document.querySelector(ts);
+            if (!t) return { found: false };
+            const r = t.getBoundingClientRect();
+            return {
+              found: true,
+              hidden_attr: t.hasAttribute('hidden'),
+              visible: t.checkVisibility({ checkVisibilityCSS: true }) && r.width > 0 && r.height > 0,
+            };
+          }, toggleSel);
+          expect(toggleState.found, 'toggle control present during autoplay').toBe(true);
+          expect(toggleState.hidden_attr, 'toggle is never hidden').toBe(false);
+          expect(toggleState.visible, 'toggle is visible during successful autoplay').toBe(true);
+          await page.click(toggleSel);
+          await page.waitForFunction((s) => {
             const v = document.querySelector(s);
-            v.pause();
+            return v.paused;
+          }, sel, { timeout: 5000 });
+
+          // That visitor pause persists across scroll away and back.
+          await page.evaluate(() => {
             window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
-          }, sel);
+          });
           await page.waitForTimeout(700);
           await page.evaluate((s) => {
             const v = document.querySelector(s);
@@ -241,7 +267,7 @@ for (const recorded of pages) {
             const v = document.querySelector(s);
             return { paused: v.paused, current_time: v.currentTime };
           }, sel);
-          expect(after.paused, 'visitor pause must survive scroll re-entry').toBe(true);
+          expect(after.paused, 'visitor toggle pause must survive scroll re-entry').toBe(true);
           writeLog(recorded.name + '-background-' + video.useId, {
             page: pagePath, case: 'background-autoplay-pause-persist', page_requests: requests, server_requests: server.requests,
           });
@@ -354,7 +380,8 @@ for (const recorded of pages) {
           expect(state.paused, 'autoplay must be refused under user-gesture-required').toBe(true);
           expect(state.poster, 'poster attribute present').toBeTruthy();
           expect(state.visible, 'video element (poster) still renders').toBe(true);
-          expect(state.controls || state.toggle_visible, 'a play affordance remains (controls or visible toggle)').toBe(true);
+          expect(state.controls, 'denied play() adds the native controls attribute').toBe(true);
+          expect(state.toggle_visible, 'the always-visible toggle remains a manual start').toBe(true);
           writeLog(recorded.name + '-denied-' + video.useId, {
             page: pagePath, case: 'background-autoplay-denied',
             launch: 'chromium.launch({args:["--autoplay-policy=user-gesture-required"]}) + addInitScript NotAllowedError',
