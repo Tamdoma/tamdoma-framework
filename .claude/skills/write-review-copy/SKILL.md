@@ -117,7 +117,7 @@ bun .claude/skills/write-review-copy/scripts/check-review-edit.ts record <lane> 
 
 A batch is sibling pages of one `page_type`, up to 8 pages. A type with more than 8 pages carries its distinctive passages forward into the next batch of that type, so repeats across batches are still caught.
 
-- Ask four questions of each passage: does it make sense; is every claim backed by a record; does it sound like the voice owner; did the writer miss what the brief asked for.
+- Ask four questions of each passage: does it make sense; is every claim backed by a record; does it sound like the voice owner; did the writer miss what the brief asked for. A sourced customer or prospect quote the brief says to build on, paraphrased or dropped in the copy, is a brief miss: restore its words from the source.
 - Seven Sweeps is the reader's lens, not a checklist.
 - Edit concrete defects in place. A claim no record supports is removed or narrowed to what the record supports, never left with a note.
 - Approved text is never edited, only flagged. On website that means text inside either approved-marker form. On landing and pitch it means lines that quote the exact-wording part of `approved-copy.md`. A defect there goes to `## Approved-text conflicts`.

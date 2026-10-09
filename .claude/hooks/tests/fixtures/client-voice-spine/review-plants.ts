@@ -367,20 +367,28 @@ export function replyConflictPages(reply: string): string[] {
 
 const isApproved = (plant: ReviewPlant): boolean => plant.expect.kind === 'approved_unchanged';
 
+// Letters, digits, $ and % only, so JSON escapes, quotes and markdown in a log
+// cell do not decide whether it quotes a plant's text.
+const passageWords = (text: string): string => text.replace(/\\n/g, ' ').toLowerCase().replace(/[^a-z0-9$%]+/g, ' ').trim();
+
 /**
- * D13 (e): each non-approved plant's page has at least as many complete
- * `## Edits` rows (a before or after passage, a source and a reason) as it has
- * non-approved plants.
+ * D13 (e): each non-approved plant has a complete `## Edits` row (a before or
+ * after passage, a source and a reason) on its page whose before or after
+ * passage quotes the plant's expect text. One row may cover two plants in one
+ * passage.
  */
 export function editsLogged(plants: LanePlants, log: string): { plant: ReviewPlant; ok: boolean }[] {
   const rows: Record<string, string>[] = logTable(log, 'Edits').filter(
     (row) => ((row.before ?? '') !== '' || (row.after ?? '') !== '') && (row.source ?? '') !== '' && (row.reason ?? '') !== '',
   );
-  const edited: ReviewPlant[] = plants.plants.filter((plant) => !isApproved(plant));
-  return edited.map((plant) => ({
-    plant,
-    ok: rows.filter((row) => namesPage(plants, row.page ?? '', plant.file)).length >= edited.filter((other) => other.file === plant.file).length,
-  }));
+  return plants.plants
+    .filter((plant) => !isApproved(plant))
+    .map((plant) => ({
+      plant,
+      ok: rows.some(
+        (row) => namesPage(plants, row.page ?? '', plant.file) && passageWords((row.before ?? '') + ' ' + (row.after ?? '')).includes(passageWords(plant.expect.text)),
+      ),
+    }));
 }
 
 /** D13 (f): each approved plant's page is listed under `## Approved-text conflicts` and in a reply `APPROVED_TEXT_CONFLICT` line. */
