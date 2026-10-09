@@ -751,6 +751,17 @@ test('two-member template family binds distinct picks through assignment, repair
     return { bundleDir, provenanceFiles: provenance.files, recorded };
   };
 
+  const verifyRecordedPool = (liveMap: PhotoMap, recordedFiles: BundleFileEntry[]): void => {
+    expect(liveMap.entries).toHaveLength(recordedFiles.length);
+    for (const entry of liveMap.entries) {
+      const base: string = path.posix.basename(entry.output_path);
+      const provEntry: BundleFileEntry | undefined = recordedFiles.find((f) => f.delivered_path === 'assets/photos/' + base)
+        ?? recordedFiles.find((f) => path.posix.basename(f.delivered_path) === base);
+      expect(provEntry, entry.output_path + ' reproduced in recorded provenance').toBeDefined();
+      expect(provEntry!.derivative_hash).toBe(entry.output_hash);
+    }
+  };
+
   // Same extension contract record-mockup-bundle.ts scans with: every staged
   // type minus text types, plus .svg (binary-shaped to the write gate).
   const BINARY_WRITE_EXTS = new Set(
@@ -825,16 +836,8 @@ test('two-member template family binds distinct picks through assignment, repair
 
       // Stage 1 reproduces the recorded pool: each map output basename lands
       // in the recorded provenance with the same derivative hash.
-      const recordedByPath = new Map(recorded.files.map((f) => [f.delivered_path, f]));
       const liveMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
-      expect(liveMap.entries).toHaveLength(recorded.files.length);
-      for (const entry of liveMap.entries) {
-        const base = path.posix.basename(entry.output_path);
-        const provEntry = recorded.files.find((f) => f.delivered_path === 'assets/photos/' + base)
-          ?? recorded.files.find((f) => path.posix.basename(f.delivered_path) === base);
-        expect(provEntry, entry.output_path + ' reproduced in recorded provenance').toBeDefined();
-        expect(provEntry!.derivative_hash).toBe(entry.output_hash);
-      }
+      verifyRecordedPool(liveMap, recorded.files);
 
       // Live staging equals the recorded provenance plus the absorbed
       // assets/logo.svg 'asset' entry (F3): the recorded provenance predates
@@ -874,6 +877,18 @@ test('two-member template family binds distinct picks through assignment, repair
         fs.writeFileSync(dest, html);
         expect(pageAssetRefs(html).length, page + ' carries local refs').toBeGreaterThan(0);
         expect(pageRefViolations(html, bundleDir, bundleDir, deliveredPaths), page + ' violations').toEqual([]);
+      }
+    }, { timeout: 120000 });
+
+    test('F4: a fresh capture map includes the brand logo beside its pool entries', async () => {
+      const specRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-fresh-capture-'));
+      try {
+        const { provenanceFiles } = await stageRecordedDelivery(specRoot);
+        const liveMap: PhotoMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
+        expect(provenanceFiles.some((file) => file.delivered_path === 'assets/logo.svg' && file.kind === 'asset')).toBe(true);
+        verifyRecordedPool(liveMap, provenanceFiles);
+      } finally {
+        fs.rmSync(specRoot, { recursive: true, force: true });
       }
     }, { timeout: 120000 });
 
