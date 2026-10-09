@@ -76,7 +76,13 @@ export interface MapCaption {
   label: string;
 }
 
+export interface QualityComparison {
+  source: { sha256: string };
+  output: { sha256: string };
+}
+
 export interface QualityJudgment {
+  compared?: QualityComparison;
   verdict: string;
   reasons: string[];
   recording?: string;
@@ -136,7 +142,13 @@ export interface ProbeInfo {
   format?: { duration?: string };
 }
 
-export type VideoJudge = (outputPath: string, probeInfo: ProbeInfo) => QualityJudgment;
+export interface VideoJudgmentInput {
+  use_id: string;
+  source_hash: string;
+  output_hash: string;
+}
+
+export type VideoJudge = (outputPath: string, probeInfo: ProbeInfo, input: VideoJudgmentInput) => QualityJudgment;
 
 export interface VideoIntakeOpts {
   judge?: VideoJudge;
@@ -428,17 +440,28 @@ const makePoster = async (ffmpeg: string, sourceAbs: string, destAbs: string, tm
 /** D10/AC9 default judge for the CLI: one verdict JSON per use_id under
  * --judgments <dir> or VIDEO_INTAKE_JUDGMENTS; absent judgment = hold. */
 const directoryJudge = (dir: string | undefined): VideoJudge => {
-  return (outputPath) => {
-    const useId = path.basename(outputPath).replace(/-[0-9a-f]{8}\.mp4$/, '');
-    const file = dir === undefined ? '' : path.join(dir, `${useId}.json`);
+  return (_outputPath, _probe, input) => {
+    const file: string = dir === undefined ? '' : path.join(dir, `${input.use_id}.json`);
     if (file === '' || !fs.existsSync(file)) {
       return { verdict: 'missing', reasons: ['no judgment file found'], recording: file };
     }
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { verdict?: unknown; reasons?: unknown; recording?: unknown };
+    const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (typeof raw !== 'object' || raw === null) throw new Error(`invalid quality judgment: ${file}`);
+    const parsed = raw as Record<string, unknown>;
+    if (typeof parsed.verdict !== 'string' || !Array.isArray(parsed.reasons)
+      || !parsed.reasons.every((reason: unknown) => typeof reason === 'string')
+      || (parsed.recording !== undefined && typeof parsed.recording !== 'string')) {
+      throw new Error(`invalid quality judgment: ${file}`);
+    }
+    const compared = parsed.compared as { source?: { sha256?: unknown }; output?: { sha256?: unknown } } | undefined;
+    if (compared?.source?.sha256 !== input.source_hash || compared?.output?.sha256 !== input.output_hash) {
+      return { verdict: 'missing', reasons: ['judgment does not bind the current source and output hashes'], recording: file };
+    }
     return {
-      verdict: typeof parsed.verdict === 'string' ? parsed.verdict : 'missing',
-      reasons: Array.isArray(parsed.reasons) ? parsed.reasons.filter((r): r is string => typeof r === 'string') : [],
-      recording: typeof parsed.recording === 'string' ? parsed.recording : file
+      verdict: parsed.verdict,
+      reasons: parsed.reasons,
+      recording: typeof parsed.recording === 'string' ? parsed.recording : file,
+      compared: { source: { sha256: input.source_hash }, output: { sha256: input.output_hash } }
     };
   };
 };
@@ -582,7 +605,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
     const outVideo = (outProbe.streams ?? []).find((s) => s.codec_type === 'video') ?? video;
     const outputDuration = parseDuration(outProbe, outVideo) ?? parseDuration(probe, video) ?? 0;
 
-    const judgment = judge(outAbs, outProbe);
+    const judgment = judge(outAbs, outProbe, { use_id: use.use_id, source_hash: sourceHash, output_hash: outputHash });
     if (judgment.verdict !== 'acceptable') {
       fs.rmSync(outAbs, { force: true });
       hold(use.use_id, `quality judgment '${judgment.verdict}': ${judgment.reasons.join('; ') || 'no reasons recorded'}`, 'improve the source or record an acceptable judgment');

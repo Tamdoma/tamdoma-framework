@@ -591,7 +591,8 @@ describe('video intake CLI and binary resolution', () => {
     expect(readMap(specRoot).uses).toHaveLength(0);
 
     const jdir = fs.mkdtempSync(path.join(os.tmpdir(), 'judgments-'));
-    fs.writeFileSync(path.join(jdir, 'cliuse.json'), JSON.stringify({ verdict: 'acceptable', reasons: ['looks right'], recording: 'cli-rec' }));
+    const comparedMap: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+    fs.writeFileSync(path.join(jdir, 'cliuse.json'), JSON.stringify({ verdict: 'acceptable', reasons: ['looks right'], recording: 'cli-rec', compared: { source: { sha256: comparedMap.uses[0].source_hash }, output: { sha256: comparedMap.uses[0].output_hash } } }));
     proc = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot, '--judgments', jdir], { encoding: 'utf8', env });
     expect(proc.status).toBe(0);
     const out2 = JSON.parse(proc.stdout) as { held: number };
