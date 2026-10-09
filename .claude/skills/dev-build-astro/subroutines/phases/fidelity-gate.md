@@ -104,3 +104,5 @@ bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-
 ```bash
 bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_component-library.html>
 ```
+
+The URL gate checks the media lanes (`/media/`, `/images/`, bundle `assets/` references and offer media equivalents). Other public owners, including `/fonts/`, offer fonts and root SEO files, keep their own validation and are excluded from media provenance checking.

@@ -619,6 +619,7 @@ const provenance = (lit: string, urls: Set<string>, identities: Set<string>): 's
   v = v.split('#')[0].split('?')[0];
   if (v === '' || !isAssetLiteral(v)) return 'skip';
   if (v.startsWith('/')) {
+    if (!/^\/(?:media|images|assets)\/|^\/offers\/[^/]+\/(?:media|images|assets)\//.test(v)) return 'skip';
     return urls.has(v) ? 'proven' : 'unproven';
   }
   if (v.startsWith('./') || v.startsWith('../')) {

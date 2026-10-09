@@ -124,3 +124,5 @@ A `pool_revision` older than the current map revision that still hash-verifies p
 - [ ] Data-file identity values rewritten to mapped `url`s; `rewritten` recorded per replacement
 - [ ] Sweep touched only owned destinations under `public/media/` or `public/offers/<slug>/media/`
 - [ ] No bytes written outside owned destinations; satellite `public/images/` lane untouched
+
+The URL gate checks the media lanes (`/media/`, `/images/`, bundle `assets/` references and offer media equivalents). Other public owners, including `/fonts/`, offer fonts and root SEO files, keep their own validation and are excluded from media provenance checking.
