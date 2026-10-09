@@ -407,6 +407,10 @@ interface HandoffOpts {
   reportDir?: string;
   skillOverride?: string;
   dir?: string;
+  // Per-unit log facts for the close: when present the log proves these
+  // unit outcomes through the real evaluator (Taken Q1-1a: each unit needs
+  // its own complete outcome; file presence alone proves nothing).
+  facts?: Array<{ unit_id: string; result: 'done' | 'failed' | 'not_run' }>;
 }
 
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
@@ -539,6 +543,30 @@ function writeLogFor(handoff: Record<string, any>): void {
   fs.writeFileSync(abs, '---\nskill: ' + handoff.skill + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
 }
 
+// Log with per-unit facts in log-facts frontmatter: the dispatched units
+// prove their outcomes through the real evaluator. Defaults to done for
+// every unit the handoff carries.
+function writeFactsLog(handoff: Record<string, any>, facts?: Array<{ unit_id: string; result: 'done' | 'failed' | 'not_run' }>): void {
+  const items = Array.isArray(handoff.work?.items) ? handoff.work.items : [];
+  const units = facts ?? items.map((item: any) => ({ unit_id: item.unit_id, result: 'done' as const }));
+  const residue = units.some((u: { result: string }) => u.result !== 'done');
+  const fm = [
+    'skill: ' + handoff.skill,
+    'result: ' + (residue ? 'PARTIAL' : 'DONE'),
+    ...(residue ? ['coverage:', '  residue:', '    - unfinished units remain'] : ['coverage: complete']),
+    'units:',
+    ...units.flatMap((u: { unit_id: string; result: string }) => [
+      '  - unit_id: ' + u.unit_id,
+      '    result: ' + u.result,
+      '    outputs: []',
+      '    findings: []'
+    ])
+  ].join('\n');
+  const abs = specRel(handoff.outputs.log_path);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '---\n' + fm + '\n---\n\n# log\n');
+}
+
 /** Full admitted lifecycle: pretool -> write log -> forked receipt -> stop -> complete. */
 function completeDispatch(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}) {
   const { abs, handoff } = phaseHandoff(skill, phase, blueprintName, opts);
@@ -546,7 +574,8 @@ function completeDispatch(skill: string, phase: string, blueprintName: string, o
   const toolUseId = nextId('tu');
   const agentId = nextId('agent');
   admit(skill, abs, toolUseId);
-  writeLogFor(handoff);
+  if (opts.facts !== undefined) writeFactsLog(handoff, opts.facts);
+  else writeLogFor(handoff);
   const rec = forkedReceipt(agentId, skill, abs, toolUseId);
   if (rec.status !== 0) throw new Error('receipt failed: ' + rec.stderr);
   const stop = stopAgent(agentId);
@@ -708,12 +737,17 @@ test('r2: partial coverage blocks, failed record requires superseding dispatch',
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
 
-  // u1 dispatched and killed: no log on disk -> failure_evidence.
+  // Taken Q1-1a: close reads per-unit proof from the shared evaluator, not
+  // the dispatch run history; the killed-run variant of this arc now lives
+  // in phase-close-obligations.test.ts AC2 (killed records additionally
+  // need confirmed termination).
+  // u1 dispatched and failed: residue log -> failure_evidence.
   const u1 = phaseHandoff('test-pa-worker', 'units', 'test-adv-par', { units: ['u1'] });
   writeHandoff(u1.abs, u1.handoff);
   const u1Tu = nextId('tu');
   const u1Agent = nextId('agent');
   admit('test-pa-worker', u1.abs, u1Tu);
+  writeFactsLog(u1.handoff, [{ unit_id: 'u1', result: 'failed' }]);
   forkedReceipt(u1Agent, 'test-pa-worker', u1.abs, u1Tu);
   expect(stopAgent(u1Agent).status).toBe(0);
 
@@ -735,9 +769,11 @@ test('r2: partial coverage blocks, failed record requires superseding dispatch',
   const closeEarly = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(closeEarly.status).toBe(1);
   expect(closeEarly.stderr).toContain('refused:');
-  expect(closeEarly.stderr).toContain('unfinished dispatch records');
+  // Taken Q1-1a: neither unit has a complete outcome, so coverage refuses
+  // before the unfinished-record check is reached.
+  expect(closeEarly.stderr).toContain('coverage incomplete');
 
-  writeLogFor(u2.handoff);
+  writeFactsLog(u2.handoff);
   const u2Agent = nextId('agent');
   forkedReceipt(u2Agent, 'test-pa-worker', u2.abs, u2Tu);
   expect(stopAgent(u2Agent).status).toBe(0);
@@ -745,7 +781,9 @@ test('r2: partial coverage blocks, failed record requires superseding dispatch',
   const closeFailed = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(closeFailed.status).toBe(1);
   expect(closeFailed.stderr).toContain('refused:');
-  expect(closeFailed.stderr).toContain('not superseded');
+  // Taken Q1-1a: the failed record no longer blocks by history; u1 blocks
+  // as an unproven unit until the retry proves it.
+  expect(closeFailed.stderr).toContain('coverage incomplete');
   expect(closeFailed.stderr).toContain('u1');
 
   // Superseding dispatch covering unit u1.
@@ -754,7 +792,7 @@ test('r2: partial coverage blocks, failed record requires superseding dispatch',
   const u1bTu = nextId('tu');
   const u1bAgent = nextId('agent');
   admit('test-pa-worker', u1b.abs, u1bTu);
-  writeLogFor(u1b.handoff);
+  writeFactsLog(u1b.handoff);
   forkedReceipt(u1bAgent, 'test-pa-worker', u1b.abs, u1bTu);
   expect(stopAgent(u1bAgent).status).toBe(0);
 
@@ -773,7 +811,8 @@ test('r3: failed gate record refuses close; superseding gate with clean repairs.
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
   const unitsManifest = writeManifest('m-r3.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(unitsManifest), units: ['u1'] });
+  // Taken Q1-1a: the units close needs u1's own complete outcome.
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(unitsManifest), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
   expect(advance(['--from', 'units', '--manifest', specRef(unitsManifest)]).status).toBe(0);
   expect(readState().phase).toBe('review');
 
@@ -988,9 +1027,11 @@ test('refusal: manifest coverage incomplete names the missing unit', () => {
     { unit_id: 'u1', path: 'u1.txt' },
     { unit_id: 'u2', path: 'u2-missing.txt' }
   ]);
-  // u2's file is absent.
+  // u2's file is absent and u2 never completes; u1 proves done so the
+  // refusal names exactly the unproven unit (Taken Q1-1a: disposition,
+  // not file presence, is coverage).
   fs.rmSync(path.join(TEST_SPEC_ROOT, 'testing/manifests/u2-missing.txt'), { force: true });
-  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1', 'u2'] });
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1', 'u2'], facts: [{ unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'not_run' }] });
   const r = advance(['--from', 'units', '--manifest', specRef(m)]);
   expect(r.status).toBe(1);
   expect(r.stderr).toContain('refused:');
@@ -1052,7 +1093,8 @@ test('refusal: dual-flag close needs coverage plus an accepted envelope', () => 
   // Full coverage and no accepted envelope: the close names the missing
   // repairs.json bound to the latest gate handoff.
   const m = writeManifest('m-dual-cov.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  completeDispatch('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), units: ['u1'] });
+  // Taken Q1-1a: u1 proves done so the first close reaches the gate rule.
+  completeDispatch('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
   const g = phaseHandoff('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), reportDir: '/.spec/testing/gates/dual1' });
   writeHandoff(g.abs, g.handoff);
   const tu = nextId('tu');
@@ -1067,7 +1109,9 @@ test('refusal: dual-flag close needs coverage plus an accepted envelope', () => 
   expect(noEnvelope.stderr).toContain('refused:');
   expect(noEnvelope.stderr).toContain('repairs.json');
 
-  // Accepted envelope and incomplete coverage: u2's file was never written.
+  // Accepted envelope and incomplete coverage: u2 has no complete outcome
+  // (Taken Q1-1a: the rewritten manifest is a new request, so u2 is
+  // missing regardless of its absent file).
   const g2 = phaseHandoff('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), reportDir: '/.spec/testing/gates/dual2' });
   writeHandoff(g2.abs, g2.handoff);
   const tu2 = nextId('tu');
@@ -1151,7 +1195,8 @@ test('close: TTL-old completed generation plus superseding repair still closes',
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
   const m = writeManifest('m-ttl.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  // Taken Q1-1a: the close reads the outcome store, which has no TTL.
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
 
   // A repair record: inputs.manifest_path parses as a repairs envelope, so it
   // adds no generation inventory.
@@ -1167,7 +1212,7 @@ test('close: TTL-old completed generation plus superseding repair still closes',
   const tu = nextId('tu');
   const agent = nextId('agent');
   admit('test-pa-worker', rep.abs, tu);
-  writeLogFor(rep.handoff);
+  writeFactsLog(rep.handoff);
   forkedReceipt(agent, 'test-pa-worker', rep.abs, tu);
   expect(stopAgent(agent).status).toBe(0);
 
@@ -1251,6 +1296,9 @@ test('registry: expired unfinished record still blocks the close', () => {
     rec.opened_at = Date.now() - 90 * 24 * 60 * 60 * 1000;
     setStateField('phase_entered_at', String(rec.opened_at - 1000));
   });
+  // Taken Q1-1a: a second dispatch proves u1, so coverage passes and the
+  // refusal isolates the unfinished record's live-writer lock.
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
 
   const r = advance(['--from', 'units', '--manifest', specRef(m)]);
   expect(r.status).toBe(1);
@@ -1262,7 +1310,8 @@ test('registry: deleted phase records mean the old close path refuses', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
   const m = writeManifest('m-del.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  // Taken Q1-1a: u1 proves done so the first close passes.
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
   expect(advance(['--from', 'units', '--manifest', specRef(m)]).status).toBe(0);
   expect(readState().phase).toBe('review');
 
@@ -1285,8 +1334,9 @@ test('cohort: first member close records waiting, second member close advances',
   blueprintState('test-adv-cohort', 'h1', 0);
 
   const m = writeManifest('m-cohort.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
-  completeDispatch('test-pa-worker', 'h1', 'test-adv-cohort', { manifestPath: specRef(m), units: ['w1'] });
-  completeDispatch('test-pa-worker', 'h2', 'test-adv-cohort', { manifestPath: specRef(m), units: ['w2'] });
+  // Taken Q1-1a: each close needs w1's complete outcome from the evaluator.
+  completeDispatch('test-pa-worker', 'h1', 'test-adv-cohort', { manifestPath: specRef(m), units: ['w1'], facts: [{ unit_id: 'w1', result: 'done' }] });
+  completeDispatch('test-pa-worker', 'h2', 'test-adv-cohort', { manifestPath: specRef(m), units: ['w2'], facts: [{ unit_id: 'w2', result: 'done' }] });
 
   // Both members done; the hook marks the slot parallel (no advance).
   expect(readState().currentPhaseIndex).toBe(0);
@@ -1338,7 +1388,8 @@ test('cohort: mixed slot, ordinary hook completion first, CLI close advances onc
   expect(readState().currentPhaseIndex).toBe(0);
 
   const m = writeManifest('m-mixed-a.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
-  completeDispatch('test-pa-worker', 'm2', 'test-adv-cohort3', { manifestPath: specRef(m), units: ['w1'] });
+  // Taken Q1-1a: w1 proves done so the m2 close passes.
+  completeDispatch('test-pa-worker', 'm2', 'test-adv-cohort3', { manifestPath: specRef(m), units: ['w1'], facts: [{ unit_id: 'w1', result: 'done' }] });
   expect(readState().currentPhaseIndex).toBe(0);
   expect(hookState().cohort_tracker.completed).toEqual(['m1']);
 
@@ -1365,7 +1416,7 @@ test('cohort: mixed slot, parallelizable hook completion first, CLI close advanc
   const tu = nextId('tu');
   const agent = nextId('agent');
   admit('test-pa-worker', m2h.abs, tu);
-  writeLogFor(m2h.handoff);
+  writeFactsLog(m2h.handoff);
   forkedReceipt(agent, 'test-pa-worker', m2h.abs, tu);
   const stop = stopAgent(agent);
   expect(stop.status).toBe(0);
@@ -1564,7 +1615,8 @@ test('race: two concurrent closes; one advances, the other is already-left', asy
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
   const m = writeManifest('m-race.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  // Taken Q1-1a: u1 proves done so both closers race a passable close.
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
 
   const { spawn } = require('child_process');
   const run = () => new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
@@ -1816,7 +1868,8 @@ test('effort: forked pinned dispatch defers progression until evidence verifies,
   const key = dispatchKey(h.abs);
   expect(dispatches()[key].expected_pin).toEqual({ model: 'sonnet', effort: 'high' });
 
-  writeLogFor(h.handoff);
+  // Taken Q1-1a: u1 proves done so the post-verify close passes.
+  writeFactsLog(h.handoff);
   expect(forkedReceipt(agent, 'test-pa-pinned', h.abs, tu).status).toBe(0);
 
   // Fork transcript exists but its assistant entry has no end_turn yet.
@@ -2032,8 +2085,9 @@ test('offer-walk: a real walk to completed leaves a receipt with every dispatch 
     { unit_id: 'w2', path: 'w2.txt' }
   ]);
   const manifestRef = specRef(m);
-  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir() });
-  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w2'], dir: wsOrchestratorDir() });
+  // Taken Q1-1a: each unit proves done through the real evaluator.
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir(), facts: [{ unit_id: 'w1', result: 'done' }] });
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w2'], dir: wsOrchestratorDir(), facts: [{ unit_id: 'w2', result: 'done' }] });
 
   // The close's step-commit key embeds the entry's phase_entered_at.
   const enteredAt = wsReadState().phaseEnteredAt;
@@ -2121,7 +2175,8 @@ test('offer-walk: walking the same slug twice writes a second receipt and keeps 
 
   const m = writeManifest('m-offer-twice.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
   const manifestRef = specRef(m);
-  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir() });
+  // Taken Q1-1a: w1 proves done through the real evaluator.
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir(), facts: [{ unit_id: 'w1', result: 'done' }] });
   expect(advance(['--from', 'u1', '--manifest', manifestRef]).status).toBe(0);
   const pre1 = wsDispatches();
   const firstOpened = Math.min(...(Object.values(pre1) as Array<any>).map((d) => d.opened_at));
@@ -2137,7 +2192,7 @@ test('offer-walk: walking the same slug twice writes a second receipt and keeps 
   expect(enter(['test-adv-offer', '--bind', 'offer_slug=offer-a']).status).toBe(0);
 
   // Walk offer-a a second time through the same real path.
-  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir() });
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir(), facts: [{ unit_id: 'w1', result: 'done' }] });
   expect(advance(['--from', 'u1', '--manifest', manifestRef]).status).toBe(0);
   const pre2 = wsDispatches();
   const secondOpened = Math.min(...(Object.values(pre2) as Array<any>).map((d) => d.opened_at));
@@ -2305,7 +2360,9 @@ test('accept: failed manifest record closes after CLI acceptance without superse
   setHookField((state: any) => { delete state.pending_verification_gates; });
   const failed = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(failed.status).toBe(1);
-  expect(failed.stderr).toContain('not superseded');
+  // Taken Q1-1a: u1 has no complete outcome, so coverage refuses before the
+  // failed-record check; the CLI acceptance below resolves it.
+  expect(failed.stderr).toContain('coverage incomplete');
 
   const problems = Object.values(hookState().triage_problems ?? {}) as Array<{ problem_id: string; kind: string }>;
   expect(problems.length).toBe(1);
@@ -2387,7 +2444,8 @@ test('accept: failed gate record closes after CLI acceptance with bound repairs'
   ].join('\n'));
   blueprintState('test-adv-acc-gate', 'units', 0);
   const unitsManifest = writeManifest('m-acc-gate.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  completeDispatch('test-pa-worker', 'units', 'test-adv-acc-gate', { manifestPath: specRef(unitsManifest), units: ['u1'] });
+  // Taken Q1-1a: u1 proves done so the units close passes.
+  completeDispatch('test-pa-worker', 'units', 'test-adv-acc-gate', { manifestPath: specRef(unitsManifest), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
   expect(advance(['--from', 'units', '--manifest', specRef(unitsManifest)]).status).toBe(0);
   expect(readState().phase).toBe('review');
 
