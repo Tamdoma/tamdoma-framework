@@ -328,7 +328,7 @@ function pinLines(content: string): string {
 // the other v2 skills must keep their AKROGON_BASE pins.
 const V2_MOVED_PIN_LINES: Record<string, string> = {
   'write-satellite-content': 'model: claude-sonnet-5-5|effort: high',
-  'write-review-copy': 'model: claude-opus-5-5|effort: medium'
+  'write-review-copy': 'model: claude-sonnet-5-5|effort: medium'
 };
 
 function validateV2SkillPins(): Result {

@@ -454,7 +454,7 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
   'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
   'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
-  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } }
+  'write-review-copy': { model: 'claude-sonnet-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } }
 };
 
 export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
@@ -488,7 +488,7 @@ export const OPERATOR_2026_09_29: Readonly<Record<string, { model: ExpectedModel
 
 export const OPERATOR_2026_10_07: Readonly<Record<string, { model: ExpectedModel; effort: Effort }>> = {
   'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium' },
-  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium' }
+  'write-review-copy': { model: 'claude-sonnet-5-5', effort: 'medium' }
 };
 
 export function isSlotSkillName(name: string): boolean {
