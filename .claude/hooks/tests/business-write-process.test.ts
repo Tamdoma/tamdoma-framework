@@ -396,3 +396,71 @@ test('photo intake: unattributed writes unchanged during optimizer window', () =
     expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'unattributed Write');
   });
 }, { timeout: 60000 });
+
+const VIDEO_SKILL = 'test-video-intake';
+const VIDEO_HANDOFF_PATH = '/.spec/orchestrator/handoffs/video-intake.json';
+const VIDEO_LOG_PATH = '/.spec/testing/logs/test-video-intake/2026-10-08-intake.md';
+const VIDEO_TREE_ROOT = '.spec/shared/business/media/web/videos';
+const VIDEO_MAP = '.spec/shared/business/media/web/video-map.json';
+const VIDEO_USES = '.spec/shared/business/media/video-uses.json';
+
+writeTempFile(
+  '.claude/skills/' + VIDEO_SKILL + '/SKILL.md',
+  '---\nname: ' + VIDEO_SKILL + '\nargument-kind: handoff\noutput-type: log\nproduces:\n'
+    + '  - key: video_map\n    output_path_pattern: "/' + VIDEO_MAP + '"\n    format: json\n'
+    + '  - key: video_tree\n    output_path_pattern: "/' + VIDEO_TREE_ROOT + '"\n    format: directory\n'
+    + '  - key: video_uses\n    output_path_pattern: "/' + VIDEO_USES + '"\n    format: json\n'
+    + '---\n# Fixture\n'
+);
+
+function dispatchVideoSkill(): void {
+  writeTempFile(VIDEO_HANDOFF_PATH.slice(1), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'video-intake',
+    mode: 'direct',
+    skill: VIDEO_SKILL,
+    objective: 'Exercise the video intake narrow write entry',
+    inputs: {},
+    verified_inputs: [],
+    outputs: { log_path: VIDEO_LOG_PATH, business_paths: ['/' + VIDEO_MAP, '/' + VIDEO_TREE_ROOT, '/' + VIDEO_USES] },
+    user_confirmation: { proceed: true },
+  }, null, 2) + '\n');
+  const dispatch = runCliHook(
+    'pretool/pretool-skill.ts',
+    { tool_name: 'Skill', tool_input: { skill: VIDEO_SKILL, args: VIDEO_HANDOFF_PATH } },
+    { cwd: tempRoot, env: hookEnv() }
+  );
+  expect(dispatch.exitCode, 'video skill dispatch exit ' + dispatch.stderr.slice(0, 400)).toBe(0);
+}
+
+function withVideoWindow(body: () => void): void {
+  setPhase('local-business-website', 2, 'information-architecture');
+  dispatchVideoSkill();
+  setPhase('local-business-website', 1, 'info-gathering');
+  try {
+    body();
+  } finally {
+    closeDeclaredOutputWindow(normalizeRepoRelative(VIDEO_HANDOFF_PATH));
+  }
+}
+
+test('video intake: optimizer window allows tree, map and uses writes during info-gathering', () => {
+  withVideoWindow(() => {
+    expectAllow(runWrite('.spec/shared/business/media/web/videos/hero/a.mp4', 'bytes', 'video-agent-1'), 'optimizer tree Write');
+    expectAllow(runWrite('.spec/shared/business/media/web/video-map.json', '{}', 'video-agent-1'), 'optimizer map Write');
+    expectAllow(runWrite('.spec/shared/business/media/video-uses.json', '{}', 'video-agent-1'), 'optimizer uses Write');
+  });
+}, { timeout: 60000 });
+
+test('video intake: optimizer window refuses optimizer writes outside tree, map and uses', () => {
+  withVideoWindow(() => {
+    expectBusinessDeny(runWrite('.spec/shared/business/brand/voice.md', '# hello', 'video-agent-1'), 'video-intake-optimizer', 'optimizer sibling');
+    expectBusinessDeny(runWrite('.spec/shared/business/media/videos/a.mp4', 'bytes', 'video-agent-1'), 'video-intake-optimizer', 'optimizer original');
+  });
+}, { timeout: 60000 });
+
+test('video intake: unattributed writes unchanged during optimizer window', () => {
+  withVideoWindow(() => {
+    expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'unattributed Write');
+  });
+}, { timeout: 60000 });
