@@ -1,7 +1,6 @@
 version: 1
-sampled_from: _sample-list.yaml
-total_shapes: 10
-total_unique: 10  # 5 extracted from sampled pages + 5 injected by the e-commerce coverage contract
+total_shapes: 5
+total_unique: 10
 shapes:
   - type: hero
     frequency: 1
@@ -26,8 +25,8 @@ shapes:
       heading: null
       word_count: 0
   - type: service-detail
-    frequency: 2
-    frequency_basis: "stem_totals.SERVICE (1 sampled page represents 2 completed units)"
+    frequency: 1
+    sampled_stem_total: 2
     page_types: [SERVICE]
     section_ids: [service-detail]
     variant_match: null
@@ -38,8 +37,8 @@ shapes:
       heading: null
       word_count: 0
   - type: location-detail
-    frequency: 2
-    frequency_basis: "stem_totals.LOCATION (1 sampled page represents 2 completed units)"
+    frequency: 1
+    sampled_stem_total: 2
     page_types: [LOCATION]
     section_ids: [location-detail]
     variant_match: null
@@ -61,36 +60,43 @@ shapes:
       heading: null
       word_count: 0
   - type: product-specs
+    frequency: 0
+    page_types: [PRODUCT]
+    variant_match: null
     status: needs-creation
     source: content
-    variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 2"
   - type: subscribe-save
+    frequency: 0
+    page_types: [PRODUCT]
+    variant_match: null
     status: needs-creation
     source: content
-    variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 3"
   - type: cross-sell
+    frequency: 0
+    page_types: [PRODUCT]
+    variant_match: null
     status: needs-creation
     source: content
-    variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 4"
   - type: trust-signal-bar
+    frequency: 0
+    page_types: [PRODUCT]
+    variant_match: null
     status: needs-creation
     source: content
-    variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 13"
   - type: service-cross-link
+    frequency: 0
+    page_types: [PRODUCT]
+    variant_match: null
     status: needs-creation
     source: content
-    variant_match: null
-    page_types: [PRODUCT]
     notes: "required by ecommerce coverage contract row 14"
 variant_only_sections:
-  - section_id: cards
+  - type: cards
     variant_match: comp-section-cards
-    note: "Present in the chosen variant; no sampled content page carries a cards section."
+    status: matched
+    source: variant
+    notes: "Variant section with no content shape in the sampled pages."

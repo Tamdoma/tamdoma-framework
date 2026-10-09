@@ -1,6 +1,5 @@
 page_slug: /products/a/
 page_type: PRODUCT
-stem_source: handoff_pageType
 sections:
   - id: product-detail
     block_count: 1
@@ -10,4 +9,3 @@ sections:
         word_count: 0
         position: first
         sample: ""
-        note: "Section marker product-detail on a PRODUCT page; named pdp-layout per the e-commerce shape-name preference. No prose under the marker."

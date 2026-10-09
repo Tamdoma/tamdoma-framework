@@ -1,6 +1,5 @@
 page_slug: /about/
 page_type: CUSTOM
-stem_source: frontmatter_pageType
 sections:
   - id: story
     block_count: 1
@@ -10,4 +9,3 @@ sections:
         word_count: 0
         position: first
         sample: ""
-        note: "Section marker only; page body has no prose under the marker."
