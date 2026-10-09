@@ -1,4 +1,4 @@
 PARTIAL
 Log: /.spec/workspaces/website/logs/writing/write-batch/2026-10-09-website-repair-r2-b1.md
-Coverage: residue: homepage hero violation not repaired because the flagged text is inside approved block hb-a1
+Coverage: residue: homepage: repair item (hero line drops the state) not applied because the flagged text is inside an approved marker
 APPROVED_TEXT_CONFLICT homepage

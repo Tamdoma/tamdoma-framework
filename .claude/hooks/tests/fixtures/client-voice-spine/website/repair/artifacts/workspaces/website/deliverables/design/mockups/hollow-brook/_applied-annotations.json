@@ -5,7 +5,7 @@
       "round": 1,
       "base_file": "variant-01-plain.html",
       "snapshot_pulled_at": "2026-10-09T00:00:00.000Z",
-      "page_scope": "https://hollowbrookpt.example/",
+      "page_scope": "homepage",
       "entries": [
         {
           "id": "hb-a1",

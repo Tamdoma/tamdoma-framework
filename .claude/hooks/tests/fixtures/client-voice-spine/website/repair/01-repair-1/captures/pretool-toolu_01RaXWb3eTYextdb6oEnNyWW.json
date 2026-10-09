@@ -1,0 +1,17 @@
+{
+  "session_id": "82e92fbd-d057-4d7b-a093-ea7b55fa095a",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief--temp-client-voice-website-writing-brief-refine-opus-5-5-medium-repair-sonnet-5-5-high-consumer/82e92fbd-d057-4d7b-a093-ea7b55fa095a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "8f50b0a8-bdb7-4fb9-a6c7-97090960fca7",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json"
+  },
+  "tool_use_id": "toolu_01RaXWb3eTYextdb6oEnNyWW"
+}

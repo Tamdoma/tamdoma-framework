@@ -29,9 +29,7 @@ Every visit is with a licensed physical therapist for the full hour. No aides ru
 You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS, owns the clinic and focuses on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular (inner ear and balance) care.
 
 ### Clear on cost and insurance
-<!-- approved: client, hb-a2, 2026-10-09 -->
-We accept most commercial plans. Self-pay is $145 per visit, including your first evaluation. Sam Whitfield at the front desk handles insurance questions.
-<!-- /approved -->
+We accept most commercial plans. <!-- approved: client, hb-a2, 2026-10-09 -->Self-pay is $145 per visit, including your first evaluation<!-- /approved -->. Sam Whitfield at the front desk handles insurance questions.
 
 ### In Summit since 2014
 Hollow Brook Physical Therapy is an outpatient clinic in Summit, NJ. [Our Summit clinic](/locations/summit/) is where every visit happens.
