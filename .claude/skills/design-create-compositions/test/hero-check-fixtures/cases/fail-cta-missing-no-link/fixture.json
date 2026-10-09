@@ -1,0 +1,23 @@
+{
+  "name": "fail-cta-missing-no-link",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "heading": { "ref": "hero" },
+      "subheadline": { "ref": "hero" },
+      "ctaText": { "ref": "hero" },
+      "ctaHref": { "ref": "hero" }
+    },
+    "shown": ["heading", "subheadline", "ctaText", "ctaHref"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair\n\nA burst pipe never waits for morning. Our licensed plumbers reach Fairbrook homes same-day.\n\nCall us any time to book."
+    }
+  ],
+  "component": "SectionHeroSmallH1.astro",
+  "expectRules": ["hero-cta-missing", "hero-cta-missing"]
+}

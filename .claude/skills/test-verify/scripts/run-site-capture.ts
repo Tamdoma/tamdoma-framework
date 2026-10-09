@@ -1,0 +1,152 @@
+#!/usr/bin/env bun
+
+// finished-site-review plan D2: capture every route published in
+// <dist_root>/.build-origin.json at 360 and 1440 into --out (PNG + measured
+// JSON + capture-manifest.json). dist_root comes from the test-verify
+// handoff's inputs only; project_path falls back through the producer
+// handoff (image-slot-coverage candidate ordering). DIST_ROOT_* codes are
+// the dist-dir.js contract; SITE_REVIEW_CAPTURE_STUB=1 skips the browser.
+
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  assertSiteDistRoot,
+  captureFinishedSite,
+  SiteCaptureHalt,
+  type CaptureManifest,
+} from "../../_shared/libraries/finished-site-review/site-capture";
+import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
+import {
+  closeBrowser,
+  launchIsolatedBrowser,
+  type IsolatedBrowser,
+} from "../../_shared/libraries/page-measure.mjs";
+
+const fail = (code: string, message: string): never => {
+  process.stderr.write(`${code}: ${message}\n`);
+  process.exit(1);
+};
+
+const parseArgs = (argv: string[]): { handoff: string; out: string } => {
+  if (argv.includes("--dist-dir")) {
+    return fail(
+      "DIST_ROOT_LEGACY_FLAG",
+      "--dist-dir is not accepted; pass --dist-root <abs-path>",
+    );
+  }
+  const values = new Map<string, string>();
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === "--handoff" || argv[i] === "--out") {
+      const value = argv[i + 1];
+      if (value === undefined || value.startsWith("--")) {
+        return fail("USAGE", `${argv[i]} requires a value`);
+      }
+      values.set(argv[i], value);
+      i += 1;
+    }
+  }
+  const handoff = values.get("--handoff");
+  const out = values.get("--out");
+  if (handoff === undefined) return fail("USAGE", "--handoff <path> is required");
+  if (out === undefined) return fail("USAGE", "--out <dir> is required");
+  return { handoff, out };
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const stringField = (record: Record<string, unknown>, key: string): string => {
+  const value = record[key];
+  return typeof value === "string" ? value : "";
+};
+
+const readJsonObject = (filePath: string): Record<string, unknown> | null => {
+  try {
+    const value: unknown = JSON.parse(readFileSync(filePath, "utf8"));
+    return isRecord(value) ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+// Minimal image-slot-coverage handoff ordering: test-verify inputs first,
+// then producer inputs.project_path, outputs.project_path, inputs.output_path.
+const resolveProjectPath = (
+  handoff: Record<string, unknown>,
+  producer: Record<string, unknown>,
+): string => {
+  const inputs = isRecord(handoff.inputs) ? handoff.inputs : {};
+  const producerInputs = isRecord(producer.inputs) ? producer.inputs : {};
+  const producerOutputs = isRecord(producer.outputs) ? producer.outputs : {};
+  const candidates = [
+    stringField(inputs, "project_path"),
+    stringField(producerInputs, "project_path"),
+    stringField(producerOutputs, "project_path"),
+    stringField(producerInputs, "output_path"),
+  ];
+  for (const candidate of candidates) {
+    if (candidate.length === 0) continue;
+    const absolute = resolveRepoPathField(candidate);
+    if (existsSync(absolute)) return absolute;
+  }
+  return "";
+};
+
+const main = async (): Promise<void> => {
+  const args = parseArgs(process.argv.slice(2));
+
+  const handoffPath = resolveRepoPathField(args.handoff);
+  const handoff = readJsonObject(handoffPath);
+  if (handoff === null) {
+    return fail("HANDOFF_INVALID", `${handoffPath} must be a JSON object`);
+  }
+  const inputs = isRecord(handoff.inputs) ? handoff.inputs : {};
+
+  const receivedDistRoot = stringField(inputs, "dist_root");
+  if (receivedDistRoot.length === 0) {
+    return fail("DIST_ROOT_MISSING", "no inputs.dist_root supplied");
+  }
+  const distRoot = resolveRepoPathField(receivedDistRoot);
+
+  const phaseHandoffPath = stringField(inputs, "phase_handoff_path");
+  const producer =
+    phaseHandoffPath.length > 0
+      ? (readJsonObject(resolveRepoPathField(phaseHandoffPath)) ?? {})
+      : {};
+  const projectPath = resolveProjectPath(handoff, producer);
+
+  const check = assertSiteDistRoot(projectPath, distRoot);
+  if ("error" in check) {
+    return fail(check.error.code, check.error.message);
+  }
+
+  const outDir = path.resolve(args.out);
+  const stub = process.env.SITE_REVIEW_CAPTURE_STUB === "1";
+  const browser: IsolatedBrowser | null = stub
+    ? null
+    : await launchIsolatedBrowser();
+  let manifest: CaptureManifest;
+  try {
+    manifest = await captureFinishedSite({
+      distRoot: check.distRoot,
+      projectPath,
+      outDir,
+      browser,
+    });
+  } finally {
+    if (browser !== null) await closeBrowser(browser);
+  }
+  const manifestPath = path.join(outDir, "capture-manifest.json");
+  process.stdout.write(`CAPTURED ${manifestPath} ${manifest.routes.length}\n`);
+};
+
+main().catch((error: unknown) => {
+  if (error instanceof SiteCaptureHalt) {
+    process.stderr.write(`${error.message}\n`);
+  } else {
+    process.stderr.write(
+      `CAPTURE_FAILED: ${error instanceof Error ? error.message : String(error)}\n`,
+    );
+  }
+  process.exit(1);
+});

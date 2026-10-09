@@ -1,0 +1,37 @@
+{
+  "name": "fail-display-missing-literal-replacement",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": [
+      "hero"
+    ],
+    "component": "comp-hero",
+    "props": {
+      "heading": {
+        "ref": "hero"
+      },
+      "subheadline": {
+        "literal": "A burst pipe never waits for morning."
+      },
+      "body": {
+        "literal": "Same-day licensed plumbers."
+      }
+    },
+    "shown": [
+      "heading",
+      "subheadline",
+      "body"
+    ]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair"
+    }
+  ],
+  "component": "SectionHeroSmallH1.astro",
+  "expectRules": [
+    "hero-display-missing",
+    "hero-display-missing"
+  ]
+}

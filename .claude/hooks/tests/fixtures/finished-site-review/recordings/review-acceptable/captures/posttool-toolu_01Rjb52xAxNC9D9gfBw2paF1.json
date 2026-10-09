@@ -1,0 +1,25 @@
+{
+  "session_id": "a4ac17e6-45c0-4b62-a4e0-b95d6c6757b4",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/a4ac17e6-45c0-4b62-a4e0-b95d6c6757b4.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
+  "prompt_id": "2af1aafd-8d1d-42dd-a54b-5d0377af9e6c",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": ".temp/proof-34b/site-review-acceptable/handoffs/test-verify.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "a0a39385e5859982d",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every built HTML route in dist_root/.build-origin.json, every extracted data paragraph, and every literal img src; renditions=extracted data plus built HTML, image files, and browser captures at 360 and 1440 with measured section_surfaces and action_inventory against the approved design inputs\n- [verify/render-coverage] The runner exited 0, but the pass is empty. `project/src/data/` holds only `.gitkeep`, and every `.page-map.json` entry has `data_file: null`, so no data paragraphs were checked.\n- [verify/image-coverage] The runner exited 0. It found 5 pages, 0 image slots and 0 `<img src>` tags. No approved image sources were declared.\n- [verify/finished-site-review] All 5 routes were captured at 360 and 1440 wide and judged with 0 findings:\n  - colors: rendered section colors match the approved pairs.\n  - rhythm: section order matches the compositions and the service wireframe.\n  - missing-action: every declared action renders with the right link.\n  - shape-fit: written price and service lists render as lists.\n  - status-page: the 404 and thank-you pages match the site layout.\n- [repairs] `findings.json` records blueprint `local-business-website`, route `development-render-verify` and verdict `pass`. Emit printed `WRITTEN .../run/repairs.json 0`.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/run/`:\n- `test-verify.log.md`\n- `findings.json`\n- `repairs.json`\n- `site-review/site-review.json`, which lists what the review leaves unproven\n- `site-review/capture/` (capture manifest, screenshots and measurements)\n- `test-verify.log.md.render-coverage.json` and `test-verify.log.md.image-coverage.json`\n\nThe claude.ai Gmail and Google Calendar connectors need authorization in claude.ai connector settings. They are unavailable until then. This run did not need them."
+  },
+  "tool_use_id": "toolu_01Rjb52xAxNC9D9gfBw2paF1",
+  "duration_ms": 402394
+}

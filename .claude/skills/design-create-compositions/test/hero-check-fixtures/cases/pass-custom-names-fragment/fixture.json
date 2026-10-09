@@ -1,0 +1,21 @@
+{
+  "name": "pass-custom-names-fragment",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "title": { "ref": "hero#plumbing-repair" },
+      "tagline": { "ref": "hero#paragraph-1" }
+    },
+    "shown": ["title", "tagline"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair\n\nA burst pipe never waits for morning. Our licensed plumbers reach Fairbrook homes same-day."
+    }
+  ],
+  "component": "SectionHeroCustomNames.astro",
+  "expectRules": []
+}

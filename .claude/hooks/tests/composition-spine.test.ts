@@ -1447,12 +1447,15 @@ function spineBuild(mutated: boolean): SpineBuild {
   fs.mkdirSync(path.join(tmp, 'src', 'data', '_approved', 'services'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'src', 'pages', 'services'), { recursive: true });
   for (const slug of ['plumbing', 'drain-cleaning']) {
+    const dataDest = path.join(tmp, 'src', 'data', '_approved', 'services', slug + '.json');
+    fs.mkdirSync(path.dirname(dataDest), { recursive: true });
     fs.copyFileSync(
       path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'),
-      path.join(tmp, 'src', 'data', '_approved', 'services', slug + '.json'),
+      dataDest,
     );
   }
   const pageDest = path.join(tmp, 'src', 'pages', 'services', '[...slug].astro');
+  fs.mkdirSync(path.dirname(pageDest), { recursive: true });
   fs.copyFileSync(
     path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'),
     pageDest,

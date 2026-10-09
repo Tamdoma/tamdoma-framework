@@ -410,7 +410,16 @@ const repair = (args: string[]): void => {
 
   // Boundary-validated entries: unit_id/path/kind non-empty, items an array.
   // Extra entry keys pass through; status is stripped.
-  const units: Unit[] = (raw.repairs as Unit[]).map((e): Unit => {
+  const entries: Unit[] = raw.repairs as Unit[];
+  for (const disposition of envelope.operator_dispositions) {
+    process.stdout.write('OPERATOR_DISPOSITION:' + disposition.unit_id + ':' + disposition.judgment + '\n');
+  }
+  for (const entry of entries) {
+    if (entry.producer === 'operator') {
+      process.stdout.write('OPERATOR_DISPOSITION:' + jqRender(entry.unit_id) + ':' + jqRender(entry.judgment) + '\n');
+    }
+  }
+  const rawUnits: Unit[] = entries.filter((entry): boolean => entry.producer !== 'operator').map((e): Unit => {
     const unit: Unit = { ...e };
     unit.repair = { kind: e.kind, items: e.items };
     delete unit.kind;
@@ -421,6 +430,27 @@ const repair = (args: string[]): void => {
     unit.output_path = op;
     return unit;
   });
+
+  // A gate can emit several findings for one unit (rendered_review carries one
+  // per judgment, so a page can repeat as unit_id): the partition rule requires
+  // unique membership, so coalesce same-unit entries into a single repair unit
+  // whose items carry every finding. The merged unit keeps the first
+  // occurrence's scalar fields; a same-unit entry whose repair kind differs
+  // stays unmerged and keeps tripping the partition rule.
+  const mergedByKey = new Map<string, Unit[]>();
+  for (const u of rawUnits) {
+    const key = jqRender(u.producer ?? '') + '\0' + jqRender(u.unit_id);
+    const list = mergedByKey.get(key) ?? [];
+    const kind = (u.repair as { kind?: unknown }).kind;
+    const target = list.find((p) => (p.repair as { kind?: unknown }).kind === kind);
+    if (target === undefined) {
+      list.push(u);
+    } else {
+      ((target.repair as { items: unknown[] }).items).push(...((u.repair as { items: unknown[] }).items));
+    }
+    mergedByKey.set(key, list);
+  }
+  const units = [...mergedByKey.values()].flat();
 
   // Schema-facts join: the repairs envelope knows nothing about schema_facts,
   // so repair units get them from the dispatch manifest written under the

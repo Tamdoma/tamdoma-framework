@@ -28,6 +28,9 @@ inputs:
   - key: unit_specs_path
     type: path
     description: Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props.
+  - key: design_evidence_path
+    type: path
+    description: Path to the family's approved component and design evidence consumed for shown props and visual literals.
 ---
 
 # Subroutine: build/template-composition
@@ -55,6 +58,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 | `tokens_path` | string | Yes (batch) | `work.items[].tokens_path` file (`tokens.yaml`) |
 | `wireframe_path` | string | Yes (batch) | `work.items[].wireframe_path` file; canonical section list and order |
 | `mockup_path` | string | No (batch, nullable) | `work.items[].mockup_path`; unused for templates (CUSTOM only, always null) |
+| `design_evidence_path` | string | No (batch, nullable) | `work.items[].design_evidence_path`; approved component and design evidence file, read for shown props and visual literals when non-null |
 
 ## Process
 
@@ -114,7 +118,8 @@ Map the common content sections to components (batch: from `work.items[].compone
 For each section:
 - `content_mapping` describes how written content maps to the component (generic, not page-specific). Accepted forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`.
 - Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
-- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Sample-page reading still informs shape detection.
+- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Sample-page reading still informs shape detection. Read the approved component entry (component map plus `_component-library.html`) and `work.items[].design_evidence_path` when non-null for shown props and visual literals before emitting bindings.
+- A hero CTA button shown in the approved design binds the writer CTA line (`ctaText`/`ctaHref` refs to the hero source) or carries the approved literal label and target by the component's real CTA prop names. The first markdown link is never automatically the CTA; a missing CTA line is reported, never invented.
 - `variant` defaults based on whether the template type typically has images (in batch, media checks are skipped; image sections keep `suggestion` text only)
 - `rationale` explains why this component serves this template type
 
@@ -175,7 +180,7 @@ For each `comp-section-service-area-grid` content-area section, emit a `propsSou
 }
 ```
 
-`variant` is the family's unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or incomplete.
+`variant` is the family's unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or when `headline` or `subhead` is missing or empty; `eyebrow` is optional.
 
 #### Step 4.6: Composition Structure Rules
 

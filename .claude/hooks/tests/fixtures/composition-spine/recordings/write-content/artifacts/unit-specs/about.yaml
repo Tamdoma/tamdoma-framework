@@ -1,65 +1,90 @@
-unit_id: "about"
-unit_type: "core-about"
+unit_id: about
+unit_type: core-about
 content_origin: authored
-output_relpath: "core-pages/about.md"
-route: "/about/"
-
+output_relpath: core-pages/about.md
+route: /about/
 inputs:
   seo:
-    title: "About Us"
-    description: "The team, history, and standards behind Spine Fixture Plumbing."
-    keywords: ["plumbing company", "about", "team"]
+    title: About Us
+    description: The team, history, and standards behind Spine Fixture Plumbing.
+    keywords:
+      - plumbing company
+      - about
+      - team
   business:
-    name: "Spine Fixture Plumbing"
-    type: "SAB"
+    name: Spine Fixture Plumbing
+    type: SAB
     usps:
-      - "Licensed and insured plumbers who give a flat-rate quote before work starts"
-      - "A 90-day workmanship guarantee on every repair"
-      - "Same-day response across Fairbrook and the surrounding Lake County suburbs"
+      - Licensed and insured plumbers who give a flat-rate quote before work starts
+      - A 90-day workmanship guarantee on every repair
+      - Same-day response inside our service area
+    phone: (440) 555-0164
+    email: hello@spinefixtureplumbing.example
+    hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
+    service_area: Fairbrook and the surrounding Lake County suburbs
   team:
     people:
-      - display_name: "Dana Whitaker"
+      - display_name: Dana Whitaker
         aliases: []
-        credentials: ["Ohio master plumber license MP-44018", "19 years in residential service"]
-        affiliations: ["Fairbrook Chamber of Commerce"]
-        role: "Owner and master plumber"
-      - display_name: "Marcus Bell"
+        credentials:
+          - Ohio master plumber license MP-44018
+          - 19 years in residential service
+        affiliations:
+          - Fairbrook Chamber of Commerce
+        role: Owner and master plumber
+        notes: null
+      - display_name: Marcus Bell
         aliases: []
-        credentials: ["Journeyman plumber", "Certified in tankless systems"]
+        credentials:
+          - Journeyman plumber
+          - Certified in tankless systems
         affiliations: []
-        role: "Lead technician"
-        notes: "Handles water heater and sewer work"
+        role: Lead technician
+        notes: Handles water heater and sewer work
   voice:
-    core_theme: "Fixed right the first time, priced before we start."
-    tone: ["plain-spoken", "reassuring", "competent, never salesy"]
+    core_theme: Fixed right the first time, priced before we start.
+    tone:
+      - plain-spoken
+      - reassuring
+      - competent, never salesy
     sample_phrases:
-      - "We quote the price before we touch a pipe."
-      - "If it leaks, drips, or backs up, we find it and fix it."
-    page_guidance: "Warm and factual; company story first"
+      - We quote the price before we touch a pipe.
+      - If it leaks, drips, or backs up, we find it and fix it.
+    page_guidance: Warm and factual; company story first
     vocabulary:
-      use: ["licensed", "insured", "flat-rate", "guaranteed", "same-day"]
-      avoid: ["cheap", "premium", "world-class", "cutting-edge"]
+      use:
+        - licensed
+        - insured
+        - flat-rate
+        - guaranteed
+        - same-day
+      avoid:
+        - cheap
+        - premium
+        - world-class
+        - cutting-edge
   sections:
-    - "hero"
-    - "story"
-    - "team"
-    - "cta"
+    - hero
+    - story
+    - team
+    - cta
   content_research: null
   internal_links:
-    - to_route: "/plumbing-repair/"
-      anchor_text: "Plumbing Repair in Fairbrook"
-    - to_route: "/water-heaters/"
-      anchor_text: "Water Heaters in Fairbrook"
+    - to_route: /plumbing-repair/
+      anchor_text: Plumbing repair in Fairbrook
+    - to_route: /water-heaters/
+      anchor_text: Water heater service in Fairbrook
+    - to_route: /sewer-repair/
+      anchor_text: Sewer repair in Fairbrook
+  primary_service: null
+  primary_location: null
   target_word_count: null
-
 source:
-  path: "/.temp/composition-spine-2240839/ia/ia.md"
-  section: "Page inventory: About"
+  path: /.temp/composition-spine-43982/ia/ia.md
+  section: 'Page Inventory: About | /about/'
   notes: null
-
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 5
-
-status: pending
-reason: null

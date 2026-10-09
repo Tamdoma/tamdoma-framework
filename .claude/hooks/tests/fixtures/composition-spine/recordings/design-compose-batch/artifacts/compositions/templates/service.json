@@ -5,13 +5,7 @@
   "bodyBackground": "bg-surface-base",
   "svgSymbols": [],
   "globalDecorations": [],
-  "pages": [
-    "plumbing-repair",
-    "drain-cleaning",
-    "water-heaters",
-    "leak-detection",
-    "sewer-repair"
-  ],
+  "pages": ["plumbing-repair", "drain-cleaning", "water-heaters", "leak-detection", "sewer-repair"],
   "chrome": {
     "header": "comp-header-main",
     "footer": "comp-footer-main",
@@ -26,7 +20,17 @@
         "variant": "base",
         "content_mapping": "hero",
         "shape": "hero",
-        "rationale": "Wireframe hero: H1 service name, value line, and scheduling line. Base variant because no service photos are assigned in batch mode.",
+        "rationale": "Wireframe section 1 (hero), present on all 5 members. Base variant because batch mode has no media and the approved design evidence is a stub with no image decision. Wireframe asks for a primary CTA label, but every writer hero carries the CTA as plain text with no link target and the approved evidence shows no button, so ctaText/ctaHref are reported missing and not bound.",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero",
+          "props": {
+            "heading": { "ref": "hero" },
+            "body": { "ref": "hero" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -38,7 +42,17 @@
         "variant": "base",
         "content_mapping": "service-intro",
         "shape": "body-prose",
-        "rationale": "Every member opens with a definition paragraph and 2-3 short prose paragraphs on scope. The dedicated service-intro section fits that shape.",
+        "rationale": "Wireframe section 2 (service-intro). Definition plus two to three prose paragraphs on all 5 members maps to the dedicated service intro component.",
+        "binding": {
+          "consumer_id": "service-intro",
+          "sources": ["service-intro"],
+          "component": "comp-section-service-intro",
+          "props": {
+            "heading": { "ref": "service-intro" },
+            "body": { "ref": "service-intro" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-card",
         "decorations": [],
         "wrapper": null,
@@ -50,7 +64,17 @@
         "variant": "base",
         "content_mapping": "process-steps",
         "shape": "process-steps",
-        "rationale": "Every member has an H3 lead-in and a 4-step numbered list with bold step titles.",
+        "rationale": "Wireframe section 3 (process-steps). Every member has a numbered five-step list; drain-cleaning adds a trailing prose line, carried in body.",
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": ["process-steps"],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": { "ref": "process-steps" },
+            "body": { "ref": "process-steps" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
@@ -62,7 +86,17 @@
         "variant": "base",
         "content_mapping": "benefits",
         "shape": "list-items",
-        "rationale": "Every member has 4 benefit items, each an H3 title with a short paragraph.",
+        "rationale": "Wireframe section 4 (benefits). Every member has four H3 benefit items with a short paragraph each, which maps to the benefits component.",
+        "binding": {
+          "consumer_id": "benefits",
+          "sources": ["benefits"],
+          "component": "comp-section-benefits",
+          "props": {
+            "heading": { "ref": "benefits" },
+            "body": { "ref": "benefits" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-card",
         "decorations": [],
         "wrapper": null,
@@ -74,7 +108,17 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "Closing scheduling paragraph with related-service links ends every service page on the CTA.",
+        "rationale": "Wireframe section 5 (cta), terminal non-conditional CTA present on all 5 members. Closing phone call to action plus related-service prose links.",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": ["cta"],
+          "component": "comp-block-cta",
+          "props": {
+            "heading": { "ref": "cta" },
+            "body": { "ref": "cta" }
+          },
+          "shown": ["heading", "body"]
+        },
         "background": "bg-surface-elevated",
         "decorations": [],
         "wrapper": null,

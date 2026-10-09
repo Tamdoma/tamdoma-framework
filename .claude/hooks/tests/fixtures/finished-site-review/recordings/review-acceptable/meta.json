@@ -1,0 +1,20 @@
+{
+  "skill": "test-verify",
+  "route": "render-minimal",
+  "phase": "development-render-verify",
+  "source": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "claude_version": "2.1.293 (Claude Code)"
+  },
+  "revision": "573bfde287e8d181349b4b3d8b97654f7119a6b5",
+  "captured_at": "2026-10-08T03:56:41.491Z",
+  "capture_command": "bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"test-verify\" and args \".temp/proof-34b/site-review-acceptable/handoffs/test-verify.json\". Then stop."
+  }
+}

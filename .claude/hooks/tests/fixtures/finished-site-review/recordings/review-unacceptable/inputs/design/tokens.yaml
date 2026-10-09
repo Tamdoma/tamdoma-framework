@@ -1,0 +1,16 @@
+meta:
+  business_type: "drainage services"
+  theme_mode: "light"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#ffffff"
+        brand: "#0b3d2e"
+        light: "#f4f7f5"
+        footer: "#10261e"
+        action: "#e8b13c"
+      surface_foreground:
+        brand: { body: "#ffffff", heading: "#ffffff", muted: "#ffffff", link: "#ffffff", inverse: "#1f2933" }
+        light: { body: "#1f2933", heading: "#1f2933", muted: "#4b5563", link: "#0b3d2e", inverse: "#ffffff" }
+        action: { body: "#1f2933", heading: "#1f2933", muted: "#1f2933", link: "#1f2933", inverse: "#ffffff" }

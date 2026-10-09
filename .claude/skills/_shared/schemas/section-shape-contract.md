@@ -50,7 +50,7 @@ A `required_fields[]` entry on a role gates a present section on both lanes:
 
 Enforcement is empty-vs-populated only, on top-level fields. Arrays flatten element-wise during normalization, so a required array field is empty exactly when it is `[]`; per-item field vocabulary is out of scope. Conditional absence (`allows_absent_when`) keeps its INFO-skip path — a present-but-empty section is the only HALT case. Enforcement blocks from day one; there is no WARN variant or migration window.
 
-For `hero`, `eyebrow`, `ctaText`, and `ctaHref` are satisfied through composition `props`, not writer markdown — writer markdown carries no eyebrow line, and CTA fields are declared but not role-required because commercial page types require them per page type while non-commercial heroes legitimately omit them.
+For `hero`, the H1, display line, supporting text, and CTA line are writer-bound; a missing writer line is reported, never filled from composition `props`. `eyebrow` stays a legal composition prop.
 
 Composition `props` cannot satisfy a dataSource-owned defining prop. For `related-links`, `links` is owned by the `related-page-routes` canonical projection, and `props.links` is a build violation on writer-bound and dataSource-bound sections alike. Writer-owned framing props (for example `eyebrow`, `headline`, `subhead` on `service-area-grid`) remain legal. A props editorial-override lane (approved literal `links` values supplied via composition `props`) was considered and deferred; any future version must be an explicit allowlist decision, not a relaxation of the ownership rule.
 

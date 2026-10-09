@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero-service",
+    "blocks": [
+      {
+        "content": "Spine Fixture Plumbing sends a licensed plumber the same day with a flat-rate quote.",
+        "shape": "body-prose"
+      }
+    ],
+    "heading": "Plumbing Repair",
+    "subheadline": "A pipe lets go at 6 a.m. in Fairbrook, OH, and water is already spreading.",
+    "body": "Spine Fixture Plumbing sends a licensed plumber the same day with a flat-rate quote."
+  }
+}

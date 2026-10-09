@@ -1,0 +1,47 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-section-hero": {
+      "astroComponent": "sections/SectionHero.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "heroes-banners"
+    },
+    "comp-section-content": {
+      "astroComponent": "sections/SectionContent.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks"
+    },
+    "comp-section-list": {
+      "astroComponent": "sections/SectionList.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks"
+    },
+    "comp-section-prices": {
+      "astroComponent": "sections/SectionPrices.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks"
+    },
+    "comp-section-cta": {
+      "astroComponent": "sections/SectionCta.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks"
+    },
+    "comp-header-main": {
+      "astroComponent": "chrome/HeaderMain.astro",
+      "status": "matched",
+      "source": "chrome",
+      "category": "chrome"
+    },
+    "comp-footer-main": {
+      "astroComponent": "chrome/FooterMain.astro",
+      "status": "matched",
+      "source": "chrome",
+      "category": "chrome"
+    }
+  }
+}

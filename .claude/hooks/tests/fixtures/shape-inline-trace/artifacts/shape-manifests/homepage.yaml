@@ -1,10 +1,13 @@
-page_slug: homepage
+page_slug: /
 page_type: CUSTOM
 stem_source: handoff_pageType
 sections:
   - id: hero
-    block_count: 0
-    word_count: 0
-    section_shape: hero
-    blocks: []
-    note: "Page body holds only the section marker. No content units to classify; section-level shape taken from the marker id."
+    block_count: 1
+    blocks:
+      - type: hero
+        heading: null
+        word_count: 0
+        position: first
+        sample: ""
+        note: "Section marker only; page body has no prose under the marker."

@@ -158,6 +158,11 @@ phases:
     skill: test-verify
     checkpoint: false
     scope: render
+    inputs:
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
     route: render-minimal
     repairs_with: dev-assemble-batch
   - name: pre-deploy-validation
@@ -1365,6 +1370,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `landing-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LAND-027 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
 | `landing-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-LAND-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
+| `landing-finished-site-review` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LAND-032 | .claude/skills/test-verify/subroutines/verify/finished-site-review.md |
 | `landing-image-prop-wiring` | composition-maps | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `section-shape-alignment` | composition-maps | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LAND-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `landing-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LAND-001 | .claude/hooks/validation/validate-parallel-execution.ts |

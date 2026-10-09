@@ -491,7 +491,7 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
     phase: 'composition-maps-prep',
     scope: 'prep',
     session_run: LAUNCH_PIN,
-    objective: 'Classify every IA page by pageType and write the composition plan, manifest.yaml and _batch-assignments.yaml under output_path. Template units must carry the complete members list and pass batch-lane.ts fit.',
+    objective: 'Classify every IA page by pageType and write the composition plan, manifest.yaml and _batch-assignments.yaml under output_path. Template units must carry the complete members list and pass batch-lane.ts fit. The approved custom mockup at mockup_path covers the about page; set mockup_path on its custom unit. Set design_evidence_path on every unit.',
     inputs: {
       output_path: '/' + OUTPUT_REL + '/',
       component_library_path: '/' + SCRATCH_REL + '/component-library',
@@ -499,8 +499,9 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
       content_path: '/' + SCRATCH_REL + '/content',
       ia_path: '/' + SCRATCH_REL + '/ia/ia.md',
       design_system_path: '/' + SCRATCH_REL + '/design-system',
+      mockup_path: '/' + SCRATCH_REL + '/mockups/about.html',
     },
-    verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'design_system_path'],
+    verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'design_system_path', 'mockup_path'],
     outputs: {
       deliverable_dir: '/' + OUTPUT_REL + '/',
       log_path: logRel,

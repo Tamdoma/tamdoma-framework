@@ -1,0 +1,39 @@
+blueprint: local-business-website
+project: acme-drains
+created: "2025-01-15"
+updated: "2025-01-15"
+skill: write-content
+status: complete
+total_units: 3
+output_dir: /.temp/proof-34b/site-review-acceptable/content
+batching:
+  parallel_max: 5
+  total_batches: 1
+units:
+  - unit_id: index
+    unit_type: core-homepage
+    path: core-pages/index.md
+    spec_path: /.temp/proof-34b/site-review-acceptable/writing/unit-specs/index.yaml
+    route: /
+    title: Acme Drains
+    status: complete
+    batch_id: 1
+    batch_sequence: 0
+  - unit_id: drain-clearing
+    unit_type: service-page
+    path: service-pages/drain-clearing.md
+    spec_path: /.temp/proof-34b/site-review-acceptable/writing/unit-specs/drain-clearing.yaml
+    route: /services/drain-clearing
+    title: Drain clearing
+    status: complete
+    batch_id: 1
+    batch_sequence: 1
+  - unit_id: water-main-repair
+    unit_type: service-page
+    path: service-pages/water-main-repair.md
+    spec_path: /.temp/proof-34b/site-review-acceptable/writing/unit-specs/water-main-repair.yaml
+    route: /services/water-main-repair
+    title: Water main repair
+    status: complete
+    batch_id: 1
+    batch_sequence: 2

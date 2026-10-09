@@ -10,6 +10,15 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { LENS_MOCKUP_CONTENT_TYPES as MIME } from '../../../../integrations/lens/mockup-types.ts';
 
+export function resolveStaticFile(root, pathname) {
+  const filePath = resolve(root, '.' + pathname);
+  if (existsSync(filePath) && statSync(filePath).isFile()) return filePath;
+  const htmlPath = filePath + '.html';
+  if (filePath !== resolve(root) && extname(pathname) === '' && existsSync(htmlPath) && statSync(htmlPath).isFile()) return htmlPath;
+  const indexPath = resolve(filePath, 'index.html');
+  return existsSync(indexPath) && statSync(indexPath).isFile() ? indexPath : null;
+}
+
 export function serveStatic(root, transform) {
   const resolvedRoot = resolve(root);
   const notFoundPath = resolve(resolvedRoot, '404.html');
@@ -25,12 +34,8 @@ export function serveStatic(root, transform) {
       res.writeHead(403); res.end('forbidden');
       return;
     }
-    let file = existsSync(filePath) ? filePath : null;
-    if (file && statSync(file).isDirectory()) {
-      const index = resolve(file, 'index.html');
-      file = existsSync(index) && statSync(index).isFile() ? index : null;
-    }
-    if (file === null || !statSync(file).isFile()) {
+    const file = resolveStaticFile(resolvedRoot, pathname);
+    if (file === null) {
       // favicon is a browser-chrome request, not page-authored; keep it out of failed_requests
       if (pathname !== '/favicon.ico') requests.push({ path: pathname, status: 404 });
       res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });

@@ -25,7 +25,7 @@ const ROUTE_KINDS: Record<string, readonly string[]> = {
   'development-foundation-verify': ['missing_fields'],
   'development-foundation-data-verify': ['missing_fields'],
   'development-foundation-component-verify': ['component'],
-  'development-render-verify': ['failing_checks'],
+  'development-render-verify': ['failing_checks', 'rendered_review'],
   'mockups-impeccable-audit': ['functional', 'distinctness'],
   'composition-maps-impeccable-audit': ['missing_slots'],
 };
@@ -53,6 +53,7 @@ interface Envelope {
   scope?: string | null;
   artifact_revision?: string | null;
   repairs: Finding[];
+  operator_dispositions?: Finding[];
 }
 
 export interface GateHandoffLike {
@@ -144,13 +145,16 @@ export function mapFindings(route: string, findings: Unit): Envelope {
   if (verdict === 'fail' && list.length === 0) fail('fail verdict with zero findings');
 
   const repairs: Finding[] = [];
+  const operatorDispositions: Finding[] = [];
   for (const [idx, raw] of list.entries()) {
     const f = isRecord(raw) ? raw : {};
-    checkFinding(f, verdict === 'fail', idx);
+    const disposition: boolean = route === 'development-render-verify' && f.kind === 'rendered_review' && f.producer === 'operator';
+    checkFinding(f, verdict === 'fail' || disposition, idx);
     if (!kinds.includes(f.kind as string)) {
       throw new UnmappableFinding(route, f.kind as string, f.unit_id as string);
     }
-    if (verdict === 'fail') repairs.push({ ...f } as Finding);
+    if (disposition) operatorDispositions.push({ ...f } as Finding);
+    else if (verdict === 'fail') repairs.push({ ...f } as Finding);
   }
 
   const envelope: Envelope = {
@@ -162,6 +166,7 @@ export function mapFindings(route: string, findings: Unit): Envelope {
     ...(findings.scope !== undefined ? { scope: findings.scope as string | null } : {}),
     ...(findings.artifact_revision !== undefined ? { artifact_revision: findings.artifact_revision as string | null } : {}),
     repairs,
+    ...(operatorDispositions.length > 0 ? { operator_dispositions: operatorDispositions } : {}),
   };
   return envelope;
 }

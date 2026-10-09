@@ -204,7 +204,6 @@ For `client-gallery`, emit framing in the conventional content-section form usin
 ```yaml
 sections:
   client-gallery:
-    eyebrow: "[page-type variant]"
     headline: "[page-type variant]"
     subhead: "[page-type variant]"
     cta:
@@ -219,7 +218,6 @@ canonical_section_props:
   service-area-grid:
     [page-type]:
       props:
-        eyebrow: "[page-type variant]"
         headline: "[page-type variant]"
         subhead: "[page-type variant]"
         cta:

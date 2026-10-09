@@ -1,0 +1,21 @@
+{
+  "name": "fail-display-missing-h1-only",
+  "binding": {
+    "consumer_id": "hero",
+    "sources": ["hero"],
+    "component": "comp-hero",
+    "props": {
+      "heading": { "ref": "hero" },
+      "body": { "ref": "hero" }
+    },
+    "shown": ["heading", "body"]
+  },
+  "sources": [
+    {
+      "id": "hero",
+      "markdown": "# Plumbing Repair"
+    }
+  ],
+  "component": "SectionHeroSmallH1.astro",
+  "expectRules": ["hero-display-missing"]
+}

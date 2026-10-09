@@ -22,6 +22,7 @@ export interface RepairsEnvelope {
   units_per_batch: number;
   gate_handoff_id: string;
   repairs: RepairEntry[];
+  operator_dispositions: { unit_id: string; judgment: string }[];
 }
 
 // jq semantics: only null and false are falsy ('' , 0, {} are truthy).
@@ -96,8 +97,18 @@ export const parseRepairsEnvelope = (
     return { ...e, unit_id: e.unit_id, path: e.path, kind: e.kind, items: e.items, group };
   });
 
+  const dispositionValues: unknown = raw.operator_dispositions;
+  if (dispositionValues !== undefined && !Array.isArray(dispositionValues)) invalid('operator_dispositions');
+  const operator_dispositions: { unit_id: string; judgment: string }[] =
+    ((dispositionValues ?? []) as unknown[]).map((entry: unknown, i: number): { unit_id: string; judgment: string } => {
+      if (!isRecord(entry)) invalid('operator_dispositions[' + i + ']');
+      if (!nonEmpty(entry.unit_id)) invalid('operator_dispositions[' + i + '].unit_id');
+      if (!nonEmpty(entry.judgment)) invalid('operator_dispositions[' + i + '].judgment');
+      return { unit_id: entry.unit_id, judgment: entry.judgment };
+    });
+
   return {
-    envelope: { blueprint, output_dir, units_per_batch: resolveUnitsPerBatch(raw), gate_handoff_id, repairs },
+    envelope: { blueprint, output_dir, units_per_batch: resolveUnitsPerBatch(raw), gate_handoff_id, repairs, operator_dispositions },
     raw,
   };
 };

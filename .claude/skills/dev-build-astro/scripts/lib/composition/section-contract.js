@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { regions, interpolates, stripScanned } = require('../../../../_shared/scripts/hero-render-scan.js');
 const babelParser = require('@babel/parser');
 const traverseModule = require('@babel/traverse');
 
@@ -214,18 +215,42 @@ function normalizeComparisonText(value) {
   return value.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function heroHeadingCandidates(entry) {
+// H1 carriers without a binding: the extractor's documented output slots.
+// entry.heading (or its line splits) holds the H1 by extractor construction,
+// not by name-guessing; Gate 12 halts unbound sections before this runs.
+function legacyHeadingCandidates(entry) {
   const candidates = [];
   if (typeof entry.heading === 'string') {
-    candidates.push({ fieldPath: 'heading', value: entry.heading });
+    candidates.push({ fieldPath: 'heading', value: entry.heading, exclude: null });
   }
   if (typeof entry.headingLine1 === 'string') {
-    candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1 });
+    candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1, exclude: null });
     if (typeof entry.headingLine2 === 'string') {
-      candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}` });
+      candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}`, exclude: null });
     }
   }
   return candidates;
+}
+
+// H1 carriers with a binding: shown props the approved component renders
+// inside <h1>. Custom prop names resolve by render site, never by name list.
+function renderedHeadingCandidates(entry, shown, componentSource) {
+  const h1Regions = regions(stripScanned(componentSource), 'h1');
+  return shown
+    .filter((prop) => typeof entry[prop] === 'string'
+      && h1Regions.some((region) => interpolates(region, prop)))
+    .map((prop) => ({
+      fieldPath: prop,
+      value: entry[prop],
+      exclude: H1_LABEL_FIELDS.includes(prop) ? prop : null,
+    }));
+}
+
+function heroLabelValues(entry, exclude) {
+  return H1_LABEL_FIELDS
+    .filter((field) => field !== exclude)
+    .map((field) => ({ field, value: typeof entry[field] === 'string' ? normalizeComparisonText(entry[field]) : '' }))
+    .filter((label) => label.value.length > 0);
 }
 
 // Prefix-duplication predicate: label + separator boundary + NON-EMPTY remainder.
@@ -238,7 +263,7 @@ function hasLabelPrefixWithRemainder(candidate, label) {
   return rest.slice(separatorMatch[0].length).length > 0;
 }
 
-function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings, componentSource }) {
   const roles = declaredSectionRoles(section);
   for (const role of roles) {
     const narrativePaths = NARRATIVE_FIELD_PATHS_BY_ROLE[role] || [];
@@ -254,12 +279,18 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
     }
   }
   if (roles.includes('hero')) {
-    const labels = H1_LABEL_FIELDS
-      .map((field) => ({ field, value: typeof entry[field] === 'string' ? normalizeComparisonText(entry[field]) : '' }))
-      .filter((label) => label.value.length > 0);
-    for (const candidate of heroHeadingCandidates(entry)) {
+    // Bound heroes resolve carriers through the approved render; without
+    // component evidence the carrier is unknowable and Gate 12 (which
+    // fail-closes on unresolvable components) owns the gap, so this skips.
+    const shown = section.binding && Array.isArray(section.binding.shown) ? section.binding.shown : null;
+    const candidates = shown === null
+      ? legacyHeadingCandidates(entry)
+      : (typeof componentSource === 'string' && componentSource.length > 0
+        ? renderedHeadingCandidates(entry, shown, componentSource)
+        : []);
+    for (const candidate of candidates) {
       const normalizedCandidate = normalizeComparisonText(candidate.value);
-      for (const label of labels) {
+      for (const label of heroLabelValues(entry, candidate.exclude)) {
         if (hasLabelPrefixWithRemainder(normalizedCandidate, label.value)) {
           recordMessage(
             `${scope}: HERO_H1_EYEBROW_DUPLICATION:${page}/${sectionId}:${candidate.fieldPath} — H1 duplicates the "${label.field}" label as a prefix; the H1 must be the bare canonical title`,

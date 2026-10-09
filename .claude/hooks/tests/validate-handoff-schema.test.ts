@@ -1554,6 +1554,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/targeted/apply-change:repair',
     'dev-build-astro/targeted/failing-checks:component_map',
     'dev-build-astro/targeted/missing-fields:component_map',
+    'dev-build-astro/targeted/rendered-review:component_map',
     'dev-build-astro:component_map',
     'dev-cf-workers-deploy/prep/emit-deploy-config:emdash_placement',
     'dev-cf-workers-deploy/prep/resolve-deploy-target:emdash_placement',
@@ -1670,6 +1671,7 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-journey-strategy/r0/synthesize-substrate:run_path',
     'test-audit-journey-strategy/report/build-report:run_path',
     'test-verify/verify/redirect-continuity:approved_redirect_map_path',
+    'test-verify/verify/finished-site-review:dist_root',
     'test-verify/verify/redirect-continuity:dist_root',
     'test-verify/verify/redirect-continuity:existing_url_inventory_path',
     'test-verify/verify/redirect-continuity:public_redirects_path',
@@ -1681,8 +1683,7 @@ describe('input-manifest-vocabulary', () => {
   // analysis cannot distinguish from invocation-handoff reads.
   const KNOWN_RUNNER_KEY_DEFECTS = new Set<string>([
     '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:approved_image_sources',
-    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:component_library_path',
-    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:composition_maps_path',
+
     '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:image_slots_path',
     '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:known_external_allowlist',
     '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:local_provenance_exceptions',
@@ -1690,13 +1691,13 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:project_path',
     '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:render_coverage_report_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:chosen_variant_path',
-    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:composition_maps_path',
+
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:content_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:output_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:pages',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:phase_handoff_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:chosen_variant_path',
-    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:composition_maps_path',
+
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:output_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:project_path',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_account_id_env',
@@ -1819,6 +1820,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/targeted/apply-site-annotations.inputs.required.output_path',
     'dev-build-astro/targeted/failing-checks.inputs.required.output_path',
     'dev-build-astro/targeted/missing-fields.inputs.required.output_path',
+    'dev-build-astro/targeted/rendered-review.inputs.required.output_path',
     'dev-cf-pages-deploy.inputs.optional.network_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite-network].network_root',
@@ -4580,6 +4582,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-verify', entry: 'verify/content-extraction-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/content-writing-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/css-output-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/finished-site-review', required: ['phase_handoff_path', 'previous_phase_handoff_path', 'dist_root'], optional: ['component_library_path', 'composition_maps_path', 'design_system_path', 'page_mockups_path', 'project_path', 'writer_content_path'] },
   { skill: 'test-verify', entry: 'verify/image-coverage', required: ['phase_handoff_path'], optional: ['previous_phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/invariant-adherence', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/meta-content-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },

@@ -196,6 +196,8 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 
 **Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
 
+**Display-line mapping:** the hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
+
 **Apply:**
 - Context Injection (industry-specific scenario, not generic)
 - Token Proximity (brand + industry within 7 words)

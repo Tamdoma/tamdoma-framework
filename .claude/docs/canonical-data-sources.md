@@ -49,7 +49,7 @@ Unit-spec prop projections bind component framing props to writer-owned unit-spe
 
 | Projection | Variant | Canonical source | Input slice | Output shape |
 |---|---|---|---|---|
-| `service-area-framing` | `<unit-spec page-type key>` (`homepage`, `service-detail`, `industry-detail`, `geo-page`) | `unit-spec-v1` | `unit_spec.canonical_section_props.service-area-grid.<variant>.props` | Component framing props: `eyebrow`, `headline`, `subhead`, optional `cta` |
+| `service-area-framing` | `<unit-spec page-type key>` (`homepage`, `service-detail`, `industry-detail`, `geo-page`) | `unit-spec-v1` | `unit_spec.canonical_section_props.service-area-grid.<variant>.props` | Component framing props: `headline`, `subhead`, optional `eyebrow`, optional `cta` |
 
 Template compositions set `variant` to the family's page-type key; CUSTOM compositions set it to the page's own. On `comp-section-service-area-grid` the binding is required and literal framing keys in `props` are forbidden.
 

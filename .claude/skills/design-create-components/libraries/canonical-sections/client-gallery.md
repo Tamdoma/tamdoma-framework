@@ -19,7 +19,7 @@ Required framing props or content fields:
 
 ```ts
 type ClientGalleryFraming = {
-  eyebrow: string;
+  eyebrow?: string;
   headline: string;
   subhead: string;
   cta?: {
@@ -72,6 +72,6 @@ Hover and focus treatments may reveal captions, tags, or a view affordance. The 
 
 ## Migration Note
 
-For an existing hand-rolled gallery, remove writer-side structured photo arrays from unit specs and keep only editorial framing copy. Move media records into a manifest under `/.spec/...`, add `mediaSource: { "kind": "manifest", "manifest_path": "/.spec/..." }`, and keep `content_source` for the writer-owned `eyebrow`, `headline`, `subhead`, and optional `cta`.
+For an existing hand-rolled gallery, remove writer-side structured photo arrays from unit specs and keep only editorial framing copy. Move media records into a manifest under `/.spec/...`, add `mediaSource: { "kind": "manifest", "manifest_path": "/.spec/..." }`, and keep `content_source` for the writer-owned `headline`, `subhead`, optional `eyebrow`, and optional `cta`.
 
 For a hand-rolled service area grid migrated at the same time, drop writer-owned city or county enumeration fields, use `dataSource: { "kind": "canonical", "source": "navigation-spec-v1", "projection": "county-grouped-cities", "variant": "default" }` or a service-slug variant, and regenerate writer copy so the service-area framing block lands in the unit spec for composition-map hydration.

@@ -231,6 +231,7 @@ context_loading:
       targeted/apply-site-annotations: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/seo-structured-data.md] }
       targeted/failing-checks: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
       targeted/missing-fields: { libraries: [libraries/content-separation-patterns.md] }
+      targeted/rendered-review: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
 
 # PE2: Parallel Execution Flags
 parallelizable: true
@@ -376,6 +377,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `targeted/apply-site-annotations` | Apply one built-site Lens snapshot to bounded Astro sources and append proof only after build/regression gates pass. | A site-client-review fix round has a durable annotation snapshot. | no | output_path, project_name, annotations_path | applied_annotations_path, affected_files |
 | `targeted/missing-fields` | Repair an extracted content data file that a gate flagged for missing fields; changes only the flagged parts. | A repair unit carries `repair.kind: missing_fields`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
 | `targeted/failing-checks` | Repair an assembled page that a gate flagged for failing checks; changes only the flagged parts. | A repair unit carries `repair.kind: failing_checks`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
+| `targeted/rendered-review` | Repair an assembled page that the rendered review flagged for surface, structure, rhythm, or status-page defects; changes only the flagged parts. | A repair unit carries `repair.kind: rendered_review`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
 
 ## Dispatch and Local Planning
 
