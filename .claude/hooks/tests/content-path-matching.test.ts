@@ -33,9 +33,6 @@ const verifyDeliverablesModule = require(path.join(__dirname, '..', 'infrastruct
     taskName?: string;
   }) => { deliverables: string[]; qaLogs: string[] };
 };
-const paragraphRhythmModule = require(path.join(__dirname, '..', 'validation', 'validate-paragraph-rhythm.ts')) as {
-  shouldValidate: (filePath: string) => boolean;
-};
 const bodyBlocksModule = require(path.join(__dirname, '..', 'validation', 'validate-body-blocks.ts')) as {
   shouldValidate: (filePath: string) => boolean;
 };
@@ -157,16 +154,6 @@ workspace: website
     });
     expect(generated.deliverables[0], 'Workspace deliverable path').toBe('.spec/workspaces/website/write-pages/deliverables/pages/home.md');
     expect(generated.qaLogs[0], 'Workspace QA path').toBe('.spec/workspaces/website/write-pages/qa/2026-03-15-draft.md');
-  });
-
-  test('paragraph rhythm validator accepts root and workspace writing page paths', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace: website
----`);
-    expect(paragraphRhythmModule.shouldValidate(rootWritingPagePath()), 'Root writing page path should validate').toBe(true);
-    expect(paragraphRhythmModule.shouldValidate(workspaceWritingPagePath()), 'Workspace writing page path should validate').toBe(true);
   });
 
   test('body block validator accepts root and workspace writing page paths', () => {

@@ -226,7 +226,7 @@ workspace: storefront
 
   test('resolveRepoPathField resolves bare repo-relative paths under repo root', () => {
     expect(pathsModule.resolveRepoPathField('.claude/workflow/orchestrator.md'), 'Bare .claude path').toBe(path.join(pathsModule.repoRoot(), '.claude', 'workflow', 'orchestrator.md'));
-    expect(pathsModule.resolveRepoPathField('.temp/test-content-quality'), 'Bare .temp path').toBe(path.join(pathsModule.repoRoot(), '.temp', 'test-content-quality'));
+    expect(pathsModule.resolveRepoPathField('.temp/sample-tool'), 'Bare .temp path').toBe(path.join(pathsModule.repoRoot(), '.temp', 'sample-tool'));
   });
 
   test('resolveRepoPathField preserves genuine absolute paths', () => {
@@ -247,7 +247,7 @@ workspace: storefront
       '/.spec/workspaces/website/orchestrator/handoff.json',
       '.spec/workspaces/website/orchestrator/handoff.json',
       '/.claude/workflow/orchestrator.md',
-      '.temp/test-content-quality',
+      '.temp/sample-tool',
       'relative/input.md'
     ];
     for (const value of values) {

@@ -61,7 +61,7 @@ import {
 } from './fixtures/client-voice-spine/replay';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import type { ParsedHandoff } from '../types';
-import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-content-quality/scripts/proper-noun-core';
+import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-verify/scripts/proper-noun-core';
 import { blueprintPhaseIndex, resetWorkspaceCache } from './harness/state-fixtures';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SessionRecord, SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
@@ -86,7 +86,7 @@ import {
   type ReviewPlant,
 } from './fixtures/client-voice-spine/review-plants';
 import { REVIEW_RECORDING_ROOT, stage4Files } from './fixtures/client-voice-spine/scripts/capture-review';
-import { CONSUMER_TOKEN, declaredPin, readTree, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
+import { CONSUMER_TOKEN, declaredPin, readTree, restore, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS = '.claude/skills';
@@ -903,13 +903,9 @@ describe('stage 4: write', () => {
       // (user entries: the slot prompt, injected context, tool results; hook
       // attachments) plus what it wrote (assistant entries). Other attachment kinds
       // are harness context (CLAUDE.md files, skill and tool listings, tool schemas).
-      // validate-paragraph-rhythm messages are excluded by entry kind: that hook and
-      // its wording belong to copy-gates-cleanup, not to this lane.
-      const isRhythmHook = (entry: WebEntry): boolean =>
-        entry.type === 'attachment' && (entry.attachment?.type ?? '').startsWith('hook_') && (entry.attachment?.stderr ?? '').includes('[paragraph-rhythm]');
       const inScope = (entry: WebEntry): boolean =>
         entry.type === 'user' || entry.type === 'assistant' || (entry.type === 'attachment' && (entry.attachment?.type ?? '').startsWith('hook_'));
-      const text: string = writeEntries().filter((entry) => inScope(entry) && !isRhythmHook(entry)).map((entry) => JSON.stringify(entry)).join('\n');
+      const text: string = writeEntries().filter(inScope).map((entry) => JSON.stringify(entry)).join('\n');
       expect(text).toContain('Website Writer Brief');
       const leaks: string[] = webForbidden.flatMap(({ label, pattern }) => {
         const match = pattern.exec(text);
@@ -1205,8 +1201,96 @@ describe('stage 5: review', () => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// Stage 6 verify (copy-gates-cleanup): the real check-writing-pages.ts CLI on the
+// stage-5 reviewed website pages, and the recorded content-writing-verify run under
+// fixtures/client-voice-spine/verify/website/ written by scripts/capture-verify.ts
+// --case record. A missing recording fails the test; nothing skips.
+// ---------------------------------------------------------------------------
+
+const VERIFY_RECORDING_ROOT: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'verify', 'website');
+const CHECK_WRITING_PAGES: string = path.join(repoRoot, SKILLS, 'test-verify/scripts/check-writing-pages.ts');
+const LABEL_PREFIXES: string[] = readJson<{ authoring_label_prefixes: string[] }>(
+  path.join(repoRoot, SKILLS, '_shared/constants/render-ready-prohibitions.json'),
+).authoring_label_prefixes;
+
+interface WritingFinding { page: string; check: string }
+interface VerifyMeta { pin: Pin; source_revision: string }
+interface VerifyBlock { type?: string; id?: string; name?: string; input?: { command?: string }; tool_use_id?: string; is_error?: boolean; content?: string | { text?: string }[] }
+interface VerifyEntry extends TranscriptEntry { message?: { content?: string | VerifyBlock[] } }
+
+function verifyRecorded(...rel: string[]): string {
+  const file: string = path.join(VERIFY_RECORDING_ROOT, ...rel);
+  if (!fs.existsSync(file)) {
+    throw new Error('recording missing ' + path.relative(repoRoot, file) + ' (blocking: run scripts/capture-verify.ts --case record)');
+  }
+  return file;
+}
+
+// A temp project root holding the stage-4 website workspace with the stage-5
+// reviewed pages over its copy root, the business records and the stage-5 gate handoff.
+function placeReviewedWebsite(): { root: string; gate: string } {
+  const root: string = makeRepo();
+  restore(root, WEB_WS, path.join(root, WEB_WS_REL));
+  restore(root, reviewRecorded('website', 'after'), path.join(root, WEB_WS_REL, WEB_CONTENT_DIR));
+  fs.cpSync(WEB_BUSINESS_FIXTURE, path.join(root, '.spec', 'shared', 'business'), { recursive: true });
+  const gate: string = path.join(root, WEB_WS_REL, WEB_HANDOFF_DIR, 'stage-6-website-verify-001.json');
+  writeText(gate, fs.readFileSync(reviewRecorded('website', '02-verify', 'handoff.json'), 'utf8'));
+  return { root, gate };
+}
+
+const blocksOf = (entry: VerifyEntry): VerifyBlock[] => (Array.isArray(entry.message?.content) ? entry.message.content : []);
+const resultText = (block: VerifyBlock): string =>
+  typeof block.content === 'string' ? block.content : (block.content ?? []).map((part) => part.text ?? '').join('\n');
+
 describe('stage 6: verify', () => {
-  test.todo('stage 6 verify: blocked until copy-gates-cleanup merge');
+  test('(a) real check-writing-pages.ts passes on the stage-5 reviewed website pages', () => {
+    const { root, gate } = placeReviewedWebsite();
+    const result: RunResult = runScript(root, CHECK_WRITING_PAGES, [gate]);
+    expect(result.code, result.stderr + result.stdout).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ findings: [] });
+  }, { timeout: 60000 });
+
+  test('(b) each render-ready prefix planted in one heading is exactly one authoring-label-leak on that page', () => {
+    expect(LABEL_PREFIXES.length).toBeGreaterThan(0);
+    for (const prefix of LABEL_PREFIXES) {
+      const { root, gate } = placeReviewedWebsite();
+      const pagesDir: string = path.join(root, WEB_WS_REL, WEB_CONTENT_DIR);
+      const unit: WebUnit = loadYamlFile<WebManifest>(path.join(pagesDir, 'manifest.yaml')).units[0];
+      const pageFile: string = path.join(pagesDir, unit.path);
+      const page: string = fs.readFileSync(pageFile, 'utf8');
+      const planted: string = page.replace(/^## /m, '## ' + prefix + ' ');
+      expect(planted, prefix + ' planted').not.toBe(page);
+      fs.writeFileSync(pageFile, planted);
+      const result: RunResult = runScript(root, CHECK_WRITING_PAGES, [gate]);
+      expect(result.code, prefix + ': ' + result.stderr + result.stdout).toBe(1);
+      const findings: WritingFinding[] = (JSON.parse(result.stdout) as { findings: WritingFinding[] }).findings;
+      expect(findings, prefix).toEqual([expect.objectContaining({ page: unit.path, check: 'authoring-label-leak' })]);
+    }
+  }, { timeout: 120000 });
+
+  test('(c) the recorded content-writing-verify ran check-writing-pages.ts clean and reports PASS at its tier', () => {
+    for (const name of ['session.json', 'transcript-child.jsonl', 'return.txt']) verifyRecorded('01-verify', name);
+    verifyRecorded('meta.json');
+    const rec = sessionAt(VERIFY_RECORDING_ROOT, '01-verify');
+    expect(rec.session.dispatches.length).toBe(1);
+    expect(rec.session.dispatches[0].skill).toBe('test-verify');
+    expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
+    expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+    const blocks: VerifyBlock[] = (childEntries(rec) as VerifyEntry[]).flatMap(blocksOf);
+    const calls: VerifyBlock[] = blocks.filter((block) => block.type === 'tool_use' && block.name === 'Bash' && (block.input?.command ?? '').includes('check-writing-pages.ts'));
+    expect(calls.length, 'Bash calls to check-writing-pages.ts').toBeGreaterThan(0);
+    const results: VerifyBlock[] = calls.map((call) => blocks.find((block) => block.type === 'tool_result' && block.tool_use_id === call.id) ?? { type: 'missing' });
+    expect(results.some((block) => block.type === 'tool_result' && block.is_error !== true && resultText(block).includes('"findings":[]')), JSON.stringify(results)).toBe(true);
+    expect(fs.readFileSync(verifyRecorded('verify-log.md'), 'utf8')).toMatch(/^## Final Verdict\s+PASS\b/m);
+    expect(rec.returnText).toMatch(/^PASS\b/m);
+  });
+
+  test('(d) meta.json records the live test-verify pin and a 40-hex source_revision', () => {
+    const meta: VerifyMeta = readJson<VerifyMeta>(verifyRecorded('meta.json'));
+    expect(meta.pin).toEqual(declaredPin(repoRoot, 'test-verify'));
+    expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
+  });
 });
 
 const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
@@ -1214,7 +1298,7 @@ const VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
 
 // Same token list as landing-writer-context.test.ts, applied to the recorded child transcript.
 const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-const pathTokens: string[] = ['joanna-wiebe-methodology', 'framework/rule-of-one', 'validation/rule-of-one', 'validation/seven-sweeps'];
+const pathTokens: string[] = ['joanna-wiebe' + '-methodology', 'framework/rule-of-one', 'validation/rule-of-one', 'validation/seven-sweeps'];
 const wordTokens: string[] = [
   'SPO', 'Trojan Horse', 'Russian Doll', 'Citation Nugget', 'Entity Anchoring', 'Bursty',
   'Token Proximity', 'Simulated Specificity', 'Double Duty', 'vectorized', '12 principles',

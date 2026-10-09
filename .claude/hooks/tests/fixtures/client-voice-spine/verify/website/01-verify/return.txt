@@ -1,0 +1,13 @@
+PASS
+coverage_basis: scope=census; surface=every required IA/wireframe section in the 4 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the writing and review phases; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] printed `{"findings":[]}` and exited 0 across all 4 pages (homepage, sports-injury, summit, contact).
+- [unit-specs/*.yaml `inputs.sections`] All 17 required sections are there, in spec order, with real copy and no placeholders.
+- [shared/business/team/overview.md] The names and credentials on the pages match the records: Dana Kessler, PT, DPT, OCS (homepage.md:30, sports-injury.md:32), Maya Ortiz, PT, DPT (homepage.md:45, 48) and Sam Whitfield (contact.md:30). Summit High School matches services/sports-injury.md:3. The review phase edits these same files, so both phases have the same names and credentials.
+
+Two problems outside these two checks (they don't count as findings):
+1. homepage.md:33 says "Self-pay is $135 per visit" inside an `approved: Dana Kessler` marker. The records (business/info.md:24), the homepage spec and the other three pages all say $145. The review step should have flagged this conflict.
+2. The review log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md` does not exist.
+
+There were no findings, so the sanctions step didn't run. The run planned its own route with both checks, `verify/content-writing-coverage` and `verify/proper-noun-consistency`. Files written:
+- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify-stage-6.md`
+- Findings and repairs (`repairs: []`, 0 units): `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/findings.json` and `repairs.json`

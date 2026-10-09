@@ -6,14 +6,11 @@ export interface RuleThreshold {
   state: ThresholdState;
   per_thousand_words?: number;
   per_paragraph?: number;
-  max_words_per_paragraph?: number;
-  long_sentence_word_threshold?: number;
-  max_long_sentences_per_paragraph?: number;
 }
 
 export interface RuleAdapter {
   rule_id: string;
-  family: 'humanizer' | 'paragraph-structure';
+  family: 'humanizer';
   category: string;
   severity: RuleSeverity;
   binds_to_pass: 1;

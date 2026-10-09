@@ -39,7 +39,6 @@ import { validateForkScratch } from './validation/validate-fork-scratch';
 import { validateLogSize } from './validation/validate-log-size';
 import { validateLogRoute } from './validation/validate-log-route';
 import { validateBodyBlocks } from './validation/validate-body-blocks';
-import { validateParagraphRhythm } from './validation/validate-paragraph-rhythm';
 import { validateSectionContract } from './validation/validate-section-contract';
 import { validateSkillNaming } from './validation/skill-naming';
 import { getSeverity, isEnabled, shouldBlock, getProfile } from './infrastructure/validation-profile';
@@ -132,7 +131,6 @@ function validateContentStructure(filePath: string, content: string): Validation
   const results: any[] = [];
   const checks = [
     { profile: 'body-blocks', run: validateBodyBlocks },
-    { profile: 'paragraph-rhythm', run: validateParagraphRhythm },
     { profile: 'section-contract', run: validateSectionContract }
   ];
   for (const check of checks) {

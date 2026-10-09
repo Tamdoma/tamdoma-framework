@@ -1,0 +1,9 @@
+blueprint: local-business-website
+project: brightside-dental
+units:
+  - unit_id: teeth-cleaning
+    unit_type: service-page
+    path: service-pages/teeth-cleaning.md
+    spec_path: __FIXTURE__/unit-specs/teeth-cleaning.yaml
+    route: /services/teeth-cleaning/
+    title: Teeth Cleaning in Summit, NJ

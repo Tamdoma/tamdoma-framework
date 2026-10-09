@@ -77,18 +77,6 @@ Single task on project without framework:
 
 Read state.md → check "Next Action" → verify last deliverable → continue
 
-## Writing Quality Check
-
-Blueprints that dispatch `write-content` for website page copy insert `content-quality-check` after `content-writing-verify` and before `design-system`.
-
-The phase uses `test-content-quality` with `route: writing` (which resolves `validation/run-content-quality`), sets `checkpoint: true`, and keeps `content-writing-execution` at `checkpoint: false`. This creates one content-review checkpoint between writing and design while preserving deterministic verification before the operator approves downstream work.
-
-Wired blueprints:
-
-- `.claude/workspaces/website/blueprints/local-business-website.md`
-- `.claude/workspaces/website/blueprints/national-brand-website.md`
-- `.claude/workspaces/website/blueprints/ecommerce-website.md`
-
 ## Pattern: Deliverable Versioning
 
 Before overwriting any deliverable:

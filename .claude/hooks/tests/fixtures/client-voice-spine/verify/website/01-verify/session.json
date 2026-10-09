@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"test-verify\" and args \"/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "c19c1b15-9a37-45d1-a497-e58350c8168e",
+  "dispatches": [
+    {
+      "session_id": "c19c1b15-9a37-45d1-a497-e58350c8168e",
+      "skill": "test-verify",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json",
+      "tool_use_id": "toolu_01KECi7rYQVWMJyCEcxW3CTx",
+      "agent_id": "aea8f4b37bccde5aa",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-09T15:48:19.804Z",
+      "stopped_at": "2026-10-09T15:49:16.985Z"
+    }
+  ]
+}

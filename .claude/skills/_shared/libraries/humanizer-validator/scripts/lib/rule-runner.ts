@@ -5,9 +5,7 @@ export function runRules(file: string, paragraphs: Paragraph[], skippedViolation
     ...skippedViolations,
     ...rules.flatMap((rule) => {
       const evaluated = paragraphs.filter((paragraph) => !paragraph.skip && !(paragraph.kind && rule.exempts?.includes(paragraph.kind)));
-      return rule.rule_id === 'paragraph-structure'
-        ? runParagraphStructure(file, evaluated, rule)
-        : runPatternRule(file, evaluated, rule);
+      return runPatternRule(file, evaluated, rule);
     })
   ].sort((left, right) => left.line - right.line || left.rule.localeCompare(right.rule));
   return {
@@ -43,28 +41,6 @@ function matchesForParagraph(file: string, paragraph: Paragraph, rule: string, p
       rule,
       evidence: pattern
     }));
-}
-
-function runParagraphStructure(file: string, paragraphs: Paragraph[], rule: RuleAdapter): Violation[] {
-  const maxWords = rule.threshold.max_words_per_paragraph ?? 45;
-  const longSentenceWords = rule.threshold.long_sentence_word_threshold ?? 21;
-  const maxLongSentences = rule.threshold.max_long_sentences_per_paragraph ?? 1;
-  return paragraphs.flatMap((paragraph) => {
-    const violation = (evidence: string): Violation => ({
-      file,
-      line: paragraph.start_line,
-      paragraph_excerpt: excerpt(paragraph.text),
-      rule: rule.rule_id,
-      evidence
-    });
-    const count = wordCount(paragraph.text);
-    const longSentenceCount = paragraph.sentences.filter((sentence) => wordCount(sentence) >= longSentenceWords).length;
-    return [
-      ...(count > maxWords ? [violation(`paragraph_too_long:${count}`)] : []),
-      ...(longSentenceCount > maxLongSentences ? [violation(`long_sentence_cluster:${longSentenceCount}`)] : []),
-      ...(paragraph.sentences.length > 3 ? [violation(`too_many_sentences:${paragraph.sentences.length}`)] : [])
-    ];
-  });
 }
 
 export function wordCount(text: string): number {

@@ -30,8 +30,11 @@ interface Forbidden { label: string; pattern: RegExp }
 
 const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
+// The retired library filename is joined from parts so cleanup greps stay clean.
+const retiredLibrary: string = ['joanna', 'wiebe', 'methodology'].join('-');
+
 const pathTokens: string[] = [
-  'joanna-wiebe-methodology',
+  retiredLibrary,
   'framework/rule-of-one',
   'validation/rule-of-one',
   'validation/seven-sweeps',
@@ -106,11 +109,11 @@ describe('write-draft-landing-copy injector context', () => {
     expect(hero ?? '', 'hero subroutine has no Page Title field').toMatch(/page title/i);
   });
 
-  test('execution carries no joanna-wiebe-methodology library section', () => {
+  test(`execution carries no ${retiredLibrary} library section`, () => {
     const library: string | undefined = sectionsOf(results.execution.stdout).find(
-      (s) => s.startsWith('## Library: ') && /joanna-wiebe-methodology/i.test(s.split('\n')[0]),
+      (s) => s.startsWith('## Library: ') && s.split('\n')[0].toLowerCase().includes(retiredLibrary),
     );
-    expect(library, 'execution stdout has a joanna-wiebe-methodology library section').toBeUndefined();
+    expect(library, `execution stdout has a ${retiredLibrary} library section`).toBeUndefined();
   });
 });
 

@@ -58,12 +58,6 @@ phases:
     scope: writing
     route: writing
     repairs_with: write-batch
-  - name: content-quality-check
-    skill: test-content-quality
-    checkpoint: false
-    scope: writing
-    route: writing
-    repairs_with: write-batch
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
@@ -500,14 +494,13 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Content quality insertion:
+Content flow:
 
 ```text
 content-writing (no checkpoint)
   -> content-writing-finalize (manifest sync)
   -> content-writing-review (write-review-copy, no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -526,7 +519,6 @@ content-writing (no checkpoint)
 | 4b-f | content-writing-finalize | write-content (finalize) | single dispatch | deliverable | No |
 | 4b-r | content-writing-review | write-review-copy (website) | review | deliverable | No |
 | 4b-v | content-writing-verify | test-verify | verification | deliverable verification | No |
-| 4c | content-quality-check | test-content-quality | verification | deliverable | No |
 | 4d | design-system | design-create-design-system | — | deliverable | No |
 | 4d-audit | design-system-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4e-prep | mockups-prep | design-create-mockup (prep) | single dispatch | deliverable | No |
@@ -794,22 +786,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Buying guides must naturally link to relevant product pages (content-commerce integration)
 - Commerce micro-copy (cart, checkout) must be concise and trust-building
 - Legal pages (shipping, returns) sourced from `/.spec/shared/business/policies/`
-
----
-
-### Phase 4c: Content Quality Check
-- **Skill:** test-content-quality
-- **Type:** log
-- **Checkpoint:** No
-- **Purpose:** Validate written markdown against humanizer, paragraph-structure, and meta-description rules before design starts
-
-**Input:**
-- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
-- `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`
-
-**Output:**
-- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`
-- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`
 
 ---
 
@@ -1205,7 +1181,6 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | 4b-f | write-content (finalize) | artifact | Manifest sync |
 | 4b-r | write-review-copy (website) | log | Pages edited in place + edit log |
 | 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
-| 4c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4d | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
@@ -1308,28 +1283,17 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 **Failure action:** retry
 
-### Phase 4b-v → Phase 4c (Content Quality Check)
+### Phase 4b-v → Phase 4d (Design System)
 **Context to pass:**
 - All page content files
 - Content-writing verification output
-
-**Validation criteria:**
-- Content exists for every page in IA
-- Keywords assigned match IA
-
-**Failure action:** retry
-
-### Phase 4c → Phase 4d (Design System)
-**Context to pass:**
-- All page content files
-- Content-quality report
 - Brand assets location
 - Business model/industry
 - E-commerce visual requirements (product grid density, trust signals)
 
 **Validation criteria:**
-- Content-quality report exists
-- Content-quality verdict is pass
+- Content exists for every page in IA
+- Keywords assigned match IA
 
 **Failure action:** retry
 
@@ -1496,8 +1460,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | `ecommerce-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-content-finalize-review-handoff` | content-writing-finalize | content-writing-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-content-review-verify-handoff` | content-writing-review | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-043 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-verify-design-system-handoff` | content-writing-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-011 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-mockups-content-verify-handoff` | mockups-finalize | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-012 | .claude/hooks/validation/validate-handoff-schema.ts |

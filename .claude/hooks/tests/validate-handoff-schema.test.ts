@@ -1769,17 +1769,9 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:site_root',
     '.claude/skills/test-audit-satellite-network/scripts/audit-io.ts:ledger_path',
     '.claude/skills/test-audit-satellite-network/scripts/audit-io.ts:network_config_path',
-    '.claude/skills/test-content-quality/scripts/content-depth-core.ts:seo',
-    '.claude/skills/test-content-quality/scripts/content-depth-core.ts:target_word_count',
-    '.claude/skills/test-content-quality/scripts/content-depth-core.ts:voice',
-    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:content_root',
-    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:output_path',
-    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:manifest_path',
-    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:proper_noun_evidence_path',
-    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:unit_specs_path',
-    '.claude/skills/test-content-quality/scripts/meta-description-core.ts:seo',
-    '.claude/skills/test-content-quality/scripts/meta-jargon-core.ts:seo',
-    '.claude/skills/test-content-quality/scripts/meta-jargon-core.ts:voice',
+    '.claude/skills/test-verify/scripts/check-writing-pages.ts:manifest_path',
+    '.claude/skills/test-verify/scripts/check-writing-pages.ts:output_path',
+    '.claude/skills/test-verify/scripts/check-writing-pages.ts:proper_noun_evidence_path',
     '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:approvedMapPath',
     '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:distRoot',
     '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:inventoryPath',
@@ -3822,7 +3814,7 @@ test('output posture comes from the skill output-type, never the subroutine cata
     assertContains(result.errors, 'Missing outputs.deliverable_dir', `${skill} artifact posture should retain the deliverable requirement`);
   }
 
-  for (const skill of ['dev-build-astro', 'test-content-quality']) {
+  for (const skill of ['dev-build-astro']) {
     const result = validateHandoffSchema(makeLogSkillPostureHandoff(skill), skill);
     assertNotContains(result.errors, 'Missing outputs.deliverable_dir', `${skill} is output-type log and needs only log_path`);
   }
@@ -4580,8 +4572,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-audit-technical-seo', entry: 'validation/content-cluster-validation', variants: [{ when: { mode: 'codebase' }, required: ['codebase_path'] }] },
   { skill: 'test-audit-technical-seo', entry: 'validation/ecommerce-seo-validation', variants: [{ when: { mode: 'codebase' }, required: ['codebase_path'] }] },
   { skill: 'test-audit-technical-seo', entry: 'validation/security-audit', optional: ['dist_root'] },
-  { skill: 'test-content-quality', entry: 'validation/proper-noun-source', required: ['unit_specs_path', 'proper_noun_evidence_path'] },
-  { skill: 'test-content-quality', entry: 'validation/run-content-quality', required: ['unit_specs_path', 'proper_noun_evidence_path'] },
   { skill: 'test-verify', entry: 'verify/component-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/content-extraction-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/content-writing-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },

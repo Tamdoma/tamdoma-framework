@@ -60,12 +60,6 @@ phases:
     scope: writing
     route: writing
     repairs_with: write-batch
-  - name: content-quality-check
-    skill: test-content-quality
-    checkpoint: false
-    scope: writing
-    route: writing
-    repairs_with: write-batch
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
@@ -524,14 +518,13 @@ End-to-end workflow for creating a website for a local business with physical lo
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Content quality insertion:
+Content flow:
 
 ```text
 content-writing (no checkpoint)
   -> content-writing-finalize (manifest sync)
   -> content-writing-review (write-review-copy, no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -550,7 +543,6 @@ content-writing (no checkpoint)
 | `content-writing-finalize` | write-content | finalize | No |
 | `content-writing-review` | write-review-copy | review | No |
 | `content-writing-verify` | test-verify | verification | No |
-| `content-quality-check` | test-content-quality | verification | No |
 | `design-system` | design-create-design-system | skill | No |
 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | `mockups-prep` | design-create-mockup | prep | No |
@@ -813,24 +805,6 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - **Skill:** write-review-copy (route `website`)
 - **Checkpoint:** No
 - **Purpose:** Review the finished pages against the writer brief and fix concrete defects in place before `content-writing-verify`
-
----
-
-#### Phase 3d: Content Quality Check
-- **YAML:** `content-quality-check`
-- **Skill:** test-content-quality
-- **Scope:** writing
-- **Verification:** Humanizer, paragraph-structure, and meta-description validation
-- **Checkpoint:** No
-- **Purpose:** Block design until content-quality violations are resolved
-
-**Input:**
-- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
-- `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`
-
-**Output:**
-- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`
-- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`
 
 ---
 
@@ -1288,7 +1262,6 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 3b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/ |
 | 3c | write-content (finalize) | artifact | Manifest sync |
 | 3c-r | write-review-copy (website) | log | Pages edited in place + edit log |
-| 3d | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
@@ -1395,7 +1368,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** retry
 
-### Phase 3b → Phase 3c → Phase 3c-r → Phase 4a (via verify + quality check)
+### Phase 3b → Phase 3c → Phase 3c-r → Phase 4a (via verify)
 **Context to pass:**
 - `content-writing-review` gets the finalize handoff as `previous_phase_handoff_path` and the writer brief as `writer_brief_path`
 - All page content files
@@ -1599,8 +1572,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-content-finalize-review-handoff` | content-writing-finalize | content-writing-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-content-review-verify-handoff` | content-writing-review | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-031 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-content-verify-design-system-handoff` | content-writing-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-mockups-content-verify-handoff` | mockups-finalize | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |

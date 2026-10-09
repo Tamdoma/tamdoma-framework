@@ -20,7 +20,6 @@ import { resolveRepoPathField } from '../libraries/repo-paths/index';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
-  'content-quality-check': ['violations'],
   'content-verify': ['paragraphs', 'review', 'links', 'chrome'],
   'development-foundation-verify': ['missing_fields'],
   'development-foundation-data-verify': ['missing_fields'],

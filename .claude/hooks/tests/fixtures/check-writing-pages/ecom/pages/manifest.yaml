@@ -1,0 +1,9 @@
+blueprint: ecommerce-website
+project: fernhill-linen
+units:
+  - unit_id: linen-duvet-cover
+    unit_type: product-page
+    path: product-pages/linen-duvet-cover.md
+    spec_path: __FIXTURE__/unit-specs/linen-duvet-cover.yaml
+    route: /products/linen-duvet-cover/
+    title: Washed Linen Duvet Cover

@@ -58,12 +58,6 @@ phases:
     scope: writing
     route: writing
     repairs_with: write-batch
-  - name: content-quality-check
-    skill: test-content-quality
-    checkpoint: false
-    scope: writing
-    route: writing
-    repairs_with: write-batch
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
@@ -501,14 +495,13 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Content quality insertion:
+Content flow:
 
 ```text
 content-writing (no checkpoint)
   -> content-writing-finalize (manifest sync)
   -> content-writing-review (write-review-copy, no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -527,7 +520,6 @@ content-writing (no checkpoint)
 | `content-writing-finalize` | write-content | finalize | No |
 | `content-writing-review` | write-review-copy | review | No |
 | `content-writing-verify` | test-verify | verification | No |
-| `content-quality-check` | test-content-quality | verification | No |
 | `design-system` | design-create-design-system | skill | No |
 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | `mockups-prep` | design-create-mockup | prep | No |
@@ -817,23 +809,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** write-review-copy (route `website`)
 - **Checkpoint:** No
 - **Purpose:** Review the finished pages against the writer brief and fix concrete defects in place before `content-writing-verify`
-
----
-
-### Phase 3d: Content Quality Check
-- **Skill:** test-content-quality
-- **Scope:** writing
-- **Type:** log
-- **Checkpoint:** No
-- **Purpose:** Validate written markdown against humanizer, paragraph-structure, and meta-description rules before design starts
-
-**Input:**
-- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
-- `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`
-
-**Output:**
-- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`
-- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`
 
 ---
 
@@ -1247,7 +1222,6 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | 3b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
 | 3c | write-content (finalize) | artifact | Manifest sync |
 | 3c-r | write-review-copy (website) | log | Pages edited in place + edit log |
-| 3d | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
@@ -1583,8 +1557,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | `national-brand-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-content-finalize-review-handoff` | content-writing-finalize | content-writing-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-content-review-verify-handoff` | content-writing-review | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-043 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-content-verify-design-system-handoff` | content-writing-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-mockups-content-verify-handoff` | mockups-finalize | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |

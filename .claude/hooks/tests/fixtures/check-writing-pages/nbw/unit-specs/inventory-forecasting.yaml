@@ -1,0 +1,15 @@
+unit_id: inventory-forecasting
+unit_type: solution-page
+content_origin: authored
+output_relpath: solution-pages/inventory-forecasting.md
+route: /solutions/inventory-forecasting/
+inputs:
+  seo:
+    title: Inventory Forecasting for Distributors
+    description: Forecast stock by warehouse so distributors reorder before they run out.
+  sections:
+    - hero
+    - challenge
+    - approach
+    - results
+    - cta

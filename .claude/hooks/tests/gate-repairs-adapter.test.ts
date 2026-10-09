@@ -108,7 +108,6 @@ function boundRepairs(handoffFile: string, doc: Record<string, unknown>): string
 
 const ROUTES: { route: string; kinds: string[] }[] = [
   { route: 'content-writing-verify', kinds: ['missing_sections', 'violations'] },
-  { route: 'content-quality-check', kinds: ['violations'] },
   { route: 'development-foundation-verify', kinds: ['missing_fields'] },
   { route: 'development-foundation-data-verify', kinds: ['missing_fields'] },
   { route: 'development-foundation-component-verify', kinds: ['component'] },
@@ -191,7 +190,7 @@ for (const { route, kinds } of ROUTES) {
 
 test('unmappable finding exits 1 naming route, code and unit, and writes no file', () => {
   const doc = {
-    route: 'content-quality-check',
+    route: 'content-writing-verify',
     verdict: 'fail',
     blueprint: 'bp-cq',
     output_dir: rootRef('unmappable/out'),
@@ -200,7 +199,7 @@ test('unmappable finding exits 1 naming route, code and unit, and writes no file
   };
   const { r, outAbs } = runEmit(doc, 'unmappable');
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
-  expect(r.stderr.includes('UNMAPPABLE_FINDING:content-quality-check:not-a-kind:umap1'), 'stderr must name route/code/unit: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('UNMAPPABLE_FINDING:content-writing-verify:not-a-kind:umap1'), 'stderr must name route/code/unit: ' + r.stderr).toBe(true);
   expect(fs.existsSync(outAbs), 'no repairs file may be written').toBe(false);
 });
 
@@ -527,10 +526,10 @@ test('run-dir exits 1 on an invalid or missing handoff id and with no usable out
 
 test('emit passes phase, scope and artifact_revision through to the envelope verbatim', () => {
   const base = {
-    route: 'content-quality-check',
+    route: 'content-writing-verify',
     blueprint: 'bp-cq',
     output_dir: rootRef('pass-through/out'),
-    phase: 'content-quality-check',
+    phase: 'content-writing-verify',
     scope: 'prep',
     artifact_revision: 'rev-001',
   };
@@ -542,7 +541,7 @@ test('emit passes phase, scope and artifact_revision through to the envelope ver
   }, 'pt-fail');
   expect(failRun.r.code === 0, 'emit fail exited ' + failRun.r.code + ': ' + failRun.r.stderr).toBe(true);
   const failEnv = JSON.parse(fs.readFileSync(failRun.outAbs, 'utf8'));
-  expect(failEnv.phase === 'content-quality-check', 'phase passthrough: ' + JSON.stringify(failEnv)).toBe(true);
+  expect(failEnv.phase === 'content-writing-verify', 'phase passthrough: ' + JSON.stringify(failEnv)).toBe(true);
   expect(failEnv.scope === 'prep', 'scope passthrough: ' + JSON.stringify(failEnv)).toBe(true);
   expect(failEnv.artifact_revision === 'rev-001', 'artifact_revision passthrough: ' + JSON.stringify(failEnv)).toBe(true);
 
@@ -559,7 +558,7 @@ test('emit passes phase, scope and artifact_revision through to the envelope ver
     blueprint: 'bp-cq',
     output_dir: base.output_dir,
     gate_handoff_id: 'gate-pt-pass',
-    phase: 'content-quality-check',
+    phase: 'content-writing-verify',
     scope: null,
     artifact_revision: null,
     repairs: [],
@@ -567,7 +566,7 @@ test('emit passes phase, scope and artifact_revision through to the envelope ver
 
   // Absent keys stay absent: the envelope gains none of the three fields.
   const bareRun = runEmit({
-    route: 'content-quality-check',
+    route: 'content-writing-verify',
     verdict: 'pass',
     blueprint: 'bp-cq',
     output_dir: base.output_dir,
@@ -583,7 +582,7 @@ test('emit passes phase, scope and artifact_revision through to the envelope ver
 
 test('emit refuses a phase that differs from route and a non-string scope', () => {
   const base = {
-    route: 'content-quality-check',
+    route: 'content-writing-verify',
     verdict: 'pass',
     blueprint: 'bp-cq',
     output_dir: rootRef('pass-through/out'),
@@ -611,7 +610,7 @@ test('two gate runs sharing one logs dir keep both findings.json and repairs.jso
   expect(dirB.stdout === path.join(fixtureRoot, shared, 'gate-run-b') + '\n', 'run B dir: ' + dirB.stdout).toBe(true);
 
   const doc = (id: string): Record<string, unknown> => ({
-    route: 'content-quality-check',
+    route: 'content-writing-verify',
     verdict: 'fail',
     blueprint: 'bp',
     output_dir: rootRef('two-run/out'),

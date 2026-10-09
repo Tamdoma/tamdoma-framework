@@ -450,7 +450,6 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'dev-extract-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/dev-extract-batch.md' } },
   'admin-satellite-help': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'test-content-quality': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
   'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
   'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
@@ -465,7 +464,6 @@ export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
   'test-audit-technical-seo': 'high',
   'admin-satellite-help': 'low',
   'arch-define-entity': 'low',
-  'test-content-quality': 'low',
   'arch-differentiate-satellite-anatomy': 'low'
 };
 

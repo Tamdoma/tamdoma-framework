@@ -1,0 +1,58 @@
+{
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case record",
+  "source_revision": "70bef61a6df8a73cc738677a1adc03881f38ebb3",
+  "recorded_at": "2026-10-09T15:49:24.006Z",
+  "pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "claude_version": "2.1.295 (Claude Code)",
+  "sessions": [
+    {
+      "label": "verify",
+      "skill": "test-verify",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json",
+      "session_id": "c19c1b15-9a37-45d1-a497-e58350c8168e",
+      "wall_ms": 67863,
+      "total_cost_usd": 0.5906282,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 419,
+          "cacheReadInputTokens": 44680,
+          "cacheCreationInputTokens": 21745,
+          "webSearchRequests": 0,
+          "costUSD": 0.10011400000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 6458,
+          "cacheReadInputTokens": 410261,
+          "cacheCreationInputTokens": 55846,
+          "webSearchRequests": 0,
+          "costUSD": 0.49051419999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1137,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

@@ -43,3 +43,19 @@ Every case's consumer is built from the committed HEAD under `.temp/client-voice
 - `meta.json` `source_revision` is the HEAD the consumer was built from. The recording is committed after the capture, so the revision predates the containing commit.
 - The handoff carries `.temp/` paths for session-scoped output. Re-running the capture rewrites the case directory in place.
 - Recordings come from one real run each. Never hand-edit or fabricate them.
+
+## Stage 6 verify recording
+
+Written by ../scripts/capture-verify.ts (copy-gates-cleanup). One real `content-writing-verify` run of `test-verify` at its live pin on the stage 5 reviewed website pages, captured once under the operator's grant. `client-voice-spine.test.ts` stage 6 replays it and fails when any file is missing.
+
+    verify/website/
+      01-verify/     session.json, transcript-child.jsonl, return.txt, handoff.json, claude-result.json, captures/
+      verify-log.md  the test-verify log
+      meta.json      capture_command, source_revision, recorded_at, pin, parent, claude_version, sessions
+
+Capture from a clean committed worktree, then remove the scratch consumer:
+
+    bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case record
+    bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case cleanup
+
+The recording is verbatim. Never hand-edit it.

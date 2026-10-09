@@ -167,7 +167,7 @@ From `business_data_path`, extract (scope-dependent):
 - Business/brand name
 - USPs (unique selling points)
 
-Before placing a USP into any renderable unit-spec field, restate it as an evidence-faithful customer-visible benefit. Do not pass framework methodology vocabulary such as SEO, AEO, E-E-A-T, CRO, SERP, or conversion funnel through verbatim, and do not invent a benefit that the source evidence does not support. If the available source evidence cannot support a faithful customer benefit, omit that USP from the renderable array and retain it for the Step 6.5 audience-language DATA GAPS scan.
+Before placing a USP into any renderable unit-spec field, restate it as an evidence-faithful customer-visible benefit, and do not invent a benefit that the source evidence does not support.
 
 **Local scope (PLB/SAB):**
 - Business type (PLB/SAB)
@@ -348,7 +348,7 @@ inputs:
   business:
     name: "[Business Name]"
     type: "PLB"                  # or SAB
-    # Customer-visible benefits restated from source USPs; never raw methodology labels.
+    # Customer-visible benefits restated from source USPs.
     usps:
       - "[USP 1]"
       - "[USP 2]"
@@ -439,7 +439,7 @@ inputs:
   # Business context (from business data)
   business:
     name: "[Brand Name]"
-    # Customer-visible benefits restated from source USPs; never raw methodology labels.
+    # Customer-visible benefits restated from source USPs.
     usps:
       - "[USP 1]"
       - "[USP 2]"
@@ -717,14 +717,6 @@ Classify each gap without mutating the spec:
 - `[]`, empty collection, or blank string -> `warning`: source consulted, returned no depth material.
 
 Do not HALT on this scan. Append the results to the Step 7 `DATA GAPS` block so the operator sees the warning before batch dispatch.
-
-Also append one `warning` entry for every source USP omitted under the Step 2 audience-language rule because the available evidence could not support a faithful customer-visible benefit:
-
-```text
-- warning [unit_id] ([unit_type]) inputs.business.usps: source USP could not be translated into a faithful customer-visible benefit
-```
-
-This audience-language scan does not change the depth-field incident set or its `info`/`warning` classification, and it never adds a HALT.
 
 ### Step 7: Return Summary
 
