@@ -653,10 +653,12 @@ export function checkEmittedUrls(input: PublisherInput): CheckFinding[] {
   }
   const findings: CheckFinding[] = [];
   const seen = new Set<string>();
-  const srcDir = path.join(projectPath, 'src');
+  const srcDir: string = input.offerSlug !== undefined
+    ? path.join(projectPath, 'src', 'offers', input.offerSlug)
+    : path.join(projectPath, 'src');
   for (const rel of walkRel(srcDir, projectPath)) {
     if (!/\.(astro|css|js|ts)$/.test(rel)) continue;
-    if (rel.startsWith('src/offers/') || rel.includes('/06-images/')) continue;
+    if ((input.offerSlug === undefined && rel.startsWith('src/offers/')) || rel.includes('/06-images/')) continue;
     for (const lit of literalsOf(fs.readFileSync(path.join(projectPath, rel), 'utf8'))) {
       if (provenance(lit, urls, identities) !== 'unproven') continue;
       const key = rel + '|' + lit;

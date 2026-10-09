@@ -68,7 +68,7 @@ For each component derived from mockup:
 - [ ] Every local asset URL literal in `src/` is a proven `site-media-map.json` `url`; an unproven local URL change fails the gate
 
 ```bash
-bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts check --project-path <project> --map-path <map>
+bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts check --project-path <project> --map-path <map> [--offer-slug <offer_slug>]
 ```
 
 A non-zero exit reports `SITE_MEDIA_URL_UNPROVEN:<file>:<url>` per offending literal and fails Gate 1.
@@ -106,3 +106,5 @@ bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_componen
 ```
 
 The URL gate checks the media lanes (`/media/`, `/images/`, bundle `assets/` references and offer media equivalents). Other public owners, including `/fonts/`, offer fonts and root SEO files, keep their own validation and are excluded from media provenance checking.
+
+When `offer_slug` is bound, check scans only `src/offers/<slug>/` using that offer’s map. Unbound checks exclude offer sources because each offer has its own gate.
