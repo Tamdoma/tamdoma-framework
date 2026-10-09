@@ -5,10 +5,13 @@
  * manifest whose units are all recorded complete and current. Covers the
  * rewrite subcommand: selection filtering, selection refusals, create's
  * untouched emitted set, item parity with create, sibling_heroes rules, and a
- * top-level rewrite key leaving the request id unchanged.
+ * top-level rewrite key leaving the request id unchanged. Also covers
+ * sync --units on the recorded website rewrite extraction state after an
+ * image-prop-wiring Step 5 write-back on an untouched page.
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
@@ -279,4 +282,96 @@ test('6: a top-level rewrite key leaves requestIdFor unchanged and create emits 
   const r = lane(f, 'create', 'h', []);
   expect(r.code, r.stderr).toBe(0);
   expect(emitted(f, 'h')).toEqual([]);
+});
+
+// The committed website rewrite recording's extraction state in a temp git
+// repo: site manifest, outcome store, extracted JSON, extraction context
+// inputs and writer pages (the extraction spec_paths).
+const RECORDING = path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website');
+const SITE_REL = 'website/hollow-brook-site';
+const EXTRACT_MANIFEST = '/' + SITE_REL + '/manifest.yaml';
+const EXTRACT_SELECTED: readonly string[] = ['services-sports-injury', 'locations-summit'];
+
+interface Recorded { root: string; manifestAbs: string; sync: (extra: string[]) => RunResult }
+
+function recordedExtraction(): Recorded {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-lane-scoped-sync-'));
+  Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
+  const copy = (src: string, rel: string): void => fs.cpSync(src, path.join(root, rel), { recursive: true });
+  copy(path.join(RECORDING, 'rewrite/artifacts/site'), SITE_REL);
+  copy(path.join(RECORDING, 'rewrite/artifacts/workspaces/website'), '.spec/workspaces/website');
+  copy(path.join(RECORDING, 'inputs'), '.temp/website-inputs');
+  const sync = (extra: string[]): RunResult => {
+    const proc = Bun.spawnSync(['bun', batchLane, 'sync', EXTRACT_MANIFEST, ...extra], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') },
+    });
+    return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+  };
+  return { root, manifestAbs: path.join(root, SITE_REL, 'manifest.yaml'), sync };
+}
+
+// image-prop-wiring Step 5 write-back on the hero entry: images[] plus the
+// single-image alias.
+function wireHeroImage(r: Recorded, dataRel: string): void {
+  const file = path.join(r.root, SITE_REL, dataRel);
+  const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { hero: Record<string, unknown> };
+  const image = { slot: 'hero', src: '/images/' + dataRel.replace(/^src\/data\//, '').replace(/\.json$/, '') + '/hero.webp', alt: 'Treatment room', source: 'composition', treatment: {} };
+  data.hero.images = [image];
+  data.hero.image = image;
+  fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+}
+
+const statusOf = (manifestText: string, unitId: string): string => {
+  const units = (yaml.load(manifestText) as { units: { unit_id: string; status: string }[] }).units;
+  return (units.find((u) => u.unit_id === unitId) as { status: string }).status;
+};
+
+const setStatus = (manifestText: string, unitId: string, status: string): string =>
+  manifestText.replace(new RegExp('(- unit_id: ' + unitId + '\\n(?:    .*\\n)*?    status: )\\S+'), '$1' + status);
+
+test('7: sync --units on the finalized recorded state re-evaluates only the selected rows', () => {
+  const r = recordedExtraction();
+  try {
+    wireHeroImage(r, 'src/data/services/pelvic-floor.json');
+    const original = fs.readFileSync(r.manifestAbs, 'utf8');
+    const stale = EXTRACT_SELECTED.reduce((text, id) => setStatus(text, id, 'pending'), original);
+    for (const id of EXTRACT_SELECTED) expect(statusOf(stale, id), id).toBe('pending');
+    fs.writeFileSync(r.manifestAbs, stale);
+
+    const scoped = r.sync(['--units', EXTRACT_SELECTED.join(',')]);
+    expect(scoped.code, scoped.stderr).toBe(0);
+    expect(scoped.stdout).toBe('6 complete\n');
+    expect(fs.readFileSync(r.manifestAbs, 'utf8')).toBe(original);
+
+    const whole = r.sync([]);
+    expect(whole.code, whole.stderr).toBe(0);
+    expect(whole.stdout).toBe('5 complete\n1 pending\n');
+    expect(statusOf(fs.readFileSync(r.manifestAbs, 'utf8'), 'services-pelvic-floor')).toBe('pending');
+  } finally {
+    fs.rmSync(r.root, { recursive: true, force: true });
+  }
+});
+
+test('8: sync --units refuses dangling, duplicate and empty ids without writing the manifest', () => {
+  const r = recordedExtraction();
+  try {
+    const stale = setStatus(fs.readFileSync(r.manifestAbs, 'utf8'), 'services-sports-injury', 'pending');
+    fs.writeFileSync(r.manifestAbs, stale);
+    const cases: [string, string, string][] = [
+      ['dangling', 'services-sports-injury,nope', 'unmatched rewrite unit_ids: nope'],
+      ['duplicate', 'services-sports-injury,services-sports-injury', 'duplicate rewrite unit_ids: services-sports-injury'],
+      ['empty', '', 'empty rewrite unit_ids'],
+    ];
+    for (const [name, ids, message] of cases) {
+      const res = r.sync(['--units', ids]);
+      expect(res.code, name).toBe(1);
+      expect(res.stderr, name).toContain(message);
+      expect(fs.readFileSync(r.manifestAbs, 'utf8'), name).toBe(stale);
+    }
+  } finally {
+    fs.rmSync(r.root, { recursive: true, force: true });
+  }
 });

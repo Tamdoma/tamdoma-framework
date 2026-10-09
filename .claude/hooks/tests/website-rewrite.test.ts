@@ -5,7 +5,9 @@
  * fixtures/client-voice-spine/website/rewrite/ (scripts/capture-website.ts
  * --case rewrite): a create run of the writer and extraction lanes, the
  * saved-source edits, then a rewrite of sports-injury and summit through both
- * lanes, with sha256 snapshots before and after. The real batch-lane runs on
+ * lanes, with sha256 snapshots before and after. The create half's extracted
+ * JSON carries a FIXTURE finalize write-back (image-prop-wiring Step 5), and
+ * the rewrite syncs use --units. The real batch-lane runs on
  * the recorded state in a temp repo. Only tokens and hashes are checked; no
  * prose is judged. A missing recording file fails the case.
  */
@@ -38,9 +40,11 @@ interface SiblingHero { unit_id: string; route: string; text: string }
 interface Item { unit_id: string; path: string; spec_path: string; source_paths?: string[]; sibling_heroes?: SiblingHero[] }
 interface BatchHandoff { work: { items: Item[] }; outputs: { log_path: string } }
 interface WriterUnit { unit_id: string; path: string; spec_path: string; route: string }
-interface ExtractUnit { unit_id: string; path: string; spec_path: string }
+interface ExtractUnit { unit_id: string; path: string; spec_path: string; status: string }
+interface FinalizedEntry { sectionId: string; images?: unknown[]; image?: unknown }
+interface ExtractedPage { hero?: FinalizedEntry; sections?: FinalizedEntry[] }
 interface Meta { sessions: { label: string; skill: string }[] }
-interface ScriptStep { label: string; stdout: string }
+interface ScriptStep { label: string; argv: string[]; stdout: string }
 interface RunResult { code: number; stdout: string; stderr: string }
 type Hashes = Record<string, string>;
 
@@ -301,6 +305,34 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     for (const unit of untouched) {
       expectSameHash(dataRel(unit));
       expectSameHash(htmlRel(unit));
+    }
+  });
+
+  test('c6: the rewrite extraction sync --units on finalized JSON leaves all 6 extraction rows complete', () => {
+    const rewrittenPages: string[] = writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id)).map((u) => '/' + pageRel(u));
+    const selected: string[] = extractUnits().filter((u) => rewrittenPages.includes(u.spec_path)).map((u) => u.unit_id);
+    const steps: ScriptStep[] = readJson<ScriptStep[]>(recorded('scripts.json'));
+    const sync = steps.find((step) => step.label === 'batch-lane sync extract rewrite');
+    expect(sync, 'scripts.json has the rewrite extraction sync').toBeDefined();
+    const argv: string[] = sync?.argv ?? [];
+    expect(argv, 'extraction sync is scoped').toContain('--units');
+    expect((argv[argv.indexOf('--units') + 1] ?? '').split(',').sort()).toEqual([...selected].sort());
+    expect(sync?.stdout.trim()).toBe('6 complete');
+    const units: ExtractUnit[] = extractUnits();
+    expect(units.length).toBe(6);
+    for (const unit of units) expect(unit.status, unit.unit_id).toBe('complete');
+  });
+
+  test('c6: the 4 untouched JSON files carry the finalize images write-back in both snapshots', () => {
+    const rewrittenPages: string[] = writerUnits().filter((u) => REWRITE_IDS.includes(u.unit_id)).map((u) => '/' + pageRel(u));
+    const untouched: ExtractUnit[] = extractUnits().filter((u) => !rewrittenPages.includes(u.spec_path));
+    expect(untouched.length).toBe(4);
+    for (const unit of untouched) {
+      const page: ExtractedPage = readJson<ExtractedPage>(recordedRel(dataRel(unit)));
+      const hero: FinalizedEntry | undefined = page.hero ?? page.sections?.find((entry) => entry.sectionId === 'hero');
+      expect(hero?.images, dataRel(unit)).toBeArrayOfSize(1);
+      expect(hero?.image, dataRel(unit)).toEqual(hero?.images?.[0]);
+      expectSameHash(dataRel(unit));
     }
   });
 });

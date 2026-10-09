@@ -7,13 +7,14 @@
 //   batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]
 //   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
 //   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]
-//   batch-lane.ts sync <manifest>
+//   batch-lane.ts sync <manifest> [--units <id>[,<id>...]]
 // --batch-type scopes create/fit to assignment rows carrying that batch_type
 // (mixed-type files dispatch one subset per worker); partition validation
 // still covers the whole file. rewrite emits the published batches filtered to
 // the selected units regardless of outcome status. create/rewrite/repair print one line per handoff:
 // <path> <unit-count>. fit checks each emitted batch against the real slot
-// render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts.
+// render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts
+// over the whole manifest; --units re-evaluates only the listed rows.
 // Exit 0 success, 1 failure, 2 usage.
 import { execFileSync } from 'node:child_process';
 import {
@@ -314,9 +315,9 @@ const create = (args: string[]): void => {
   emitDeclared(args.slice(0, 9), 'create', rest[1], createItemsFor);
 };
 
-// Selection refusals run against the manifest after the partition check and
-// before any item is built or handoff written.
-const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir, outdirRel) => {
+// --units selection check shared by rewrite and sync: refuses empty, dangling
+// and duplicate ids against the manifest before anything is emitted or written.
+const selectUnits = (manifest: Unit, unitIds: string[]): Set<string> => {
   if (unitIds.some((id) => id === '')) fail('empty rewrite unit_ids');
   const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
   const known = new Set(units.map((u) => jqRender(u.unit_id)));
@@ -324,7 +325,13 @@ const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir
   if (unmatched.length > 0) fail('unmatched rewrite unit_ids: ' + unmatched.join(' '));
   const duplicates = [...new Set(unitIds.filter((id, i) => unitIds.indexOf(id) !== i))];
   if (duplicates.length > 0) fail('duplicate rewrite unit_ids: ' + duplicates.join(' '));
-  const selected = new Set(unitIds);
+  return new Set(unitIds);
+};
+
+// Selection refusals run against the manifest after the partition check and
+// before any item is built or handoff written.
+const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir, outdirRel) => {
+  const selected = selectUnits(manifest, unitIds);
   return (b) => rewriteBatchItems(b, manifest, outdirRel, selected);
 };
 
@@ -604,12 +611,14 @@ const repair = (args: string[]): void => {
 // per unit plus updated:. unitStatus keeps a recorded complete only while its
 // revisions match disk, so a voided record degrades to pending on its own;
 // status is never sourced from file presence. Never emits in_progress.
+// --units re-evaluates only the listed rows; every other status: line is kept.
 const sync = (args: string[]): void => {
-  if (args.length !== 1) {
-    process.stderr.write('usage: batch-lane.ts sync <manifest>\n');
+  if (args.length !== 1 && (args.length !== 3 || args[1] !== '--units')) {
+    process.stderr.write('usage: batch-lane.ts sync <manifest> [--units <id>[,<id>...]]\n');
     process.exit(2);
   }
   const mAbs = absPath(args[0]);
+  const selected: Set<string> | null = args.length === 3 ? selectUnits(loadYaml(mAbs), args[2].split(',')) : null;
   const manifestDir = dirname(mAbs);
 
   const updated = 'updated: ' + "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
@@ -630,7 +639,7 @@ const sync = (args: string[]): void => {
       const indent = line.length - line.trimStart().length;
       const member = indent === itemIndent + 2;
       if (indent <= itemIndent && line.trim() !== '' && !line.trimStart().startsWith('#')) unitId = null;
-      if (member && /^\s*status:/.test(line)) {
+      if (member && /^\s*status:/.test(line) && (selected === null || selected.has(unitId))) {
         const status = unitStatus(manifestDir, { unit_id: unitId });
         return line.slice(0, indent) + 'status: ' + status;
       }

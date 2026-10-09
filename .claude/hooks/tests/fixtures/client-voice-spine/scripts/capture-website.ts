@@ -17,9 +17,10 @@
  *   repair   gate-repairs emit + batch-lane repair from a FIXTURE finding inside
  *            the refine approved block, then a write-batch slot dispatch
  *   rewrite  create run of the writer and extraction lanes (prep, write-batch,
- *            dev-extract-batch, approved save, render), then the saved-source
- *            edits and a selected-page rewrite of sports-injury and summit through
- *            both lanes, with sha256 snapshots before and after. Runs alone,
+ *            dev-extract-batch, FIXTURE finalize write-back, approved save,
+ *            render), then the saved-source edits and a selected-page rewrite of
+ *            sports-injury and summit through both lanes with sync --units, with
+ *            sha256 snapshots before and after. Runs alone,
  *            under its own evidence root.
  *
  * Usage:
@@ -768,6 +769,30 @@ function extractRewriteIds(consumer: string): string[] {
   return ids;
 }
 
+// FIXTURE finalize write-back (plan I6): the image-prop-wiring Step 5 shape
+// (images[] plus the single-image alias) on each extracted page's hero entry,
+// so the rewrite runs on finalized JSON whose extraction records are voided.
+// The render scaffold prints strings only, so src needs no public/ asset.
+function applyFinalizeWriteBack(consumer: string): void {
+  const extract = yaml.load(fs.readFileSync(path.join(consumer, EXTRACT_MANIFEST_REL), 'utf8')) as { units: Array<{ unit_id: string; path: string }> };
+  for (const unit of extract.units) {
+    const file = path.join(consumer, SITE_REL, unit.path);
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { hero?: JsonObject; sections?: JsonObject[] };
+    const hero: JsonObject | undefined = data.hero ?? data.sections?.find((entry) => entry.sectionId === 'hero');
+    if (hero === undefined) fail('finalize write-back: no hero entry in ' + unit.path);
+    const image: JsonObject = {
+      slot: 'hero',
+      src: '/images/' + unit.path.replace(/^src\/data\//, '').replace(/\.json$/, '') + '/hero.webp',
+      alt: 'Hollow Brook ' + unit.unit_id + ' hero',
+      source: 'composition',
+      treatment: {},
+    };
+    hero.images = [image];
+    hero.image = image;
+    writeJson(file, data);
+  }
+}
+
 async function runRewrite(run: CaseRun): Promise<void> {
   const root = run.consumer.root;
   const prepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-001.json';
@@ -785,6 +810,7 @@ async function runRewrite(run: CaseRun): Promise<void> {
   run.scripts.push(extract);
   await runSlots(run, 'extract', handoffFilesFrom(extract, root), 'dev-extract-batch', 'development-data-extraction');
   run.scripts.push(runBun(run.consumer, 'batch-lane sync extract', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL)]));
+  applyFinalizeWriteBack(root);
   saveAndRender(run, 'create');
   run.snapshots['before'] = snapshot(root);
 
@@ -798,18 +824,19 @@ async function runRewrite(run: CaseRun): Promise<void> {
   ]);
   run.scripts.push(rewrite);
   await runSlots(run, 'rewrite', handoffFilesFrom(rewrite, root), 'write-batch', 'content-writing');
-  run.scripts.push(runBun(run.consumer, 'batch-lane sync rewrite', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync rewrite', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml', '--units', REWRITE_UNIT_IDS.join(',')]));
 
   const recreate = runBun(run.consumer, 'batch-lane create after rewrite', [BATCH_LANE, 'create', ...writerArgs('3', INPUTS_REL + '/writer-objective.md')]);
   run.scripts.push(recreate);
   if (recreate.stdout.trim() !== '') fail('batch-lane create after the rewrite printed handoffs: ' + recreate.stdout);
 
+  const extractIds: string[] = extractRewriteIds(root);
   const extractRewrite = runBun(run.consumer, 'batch-lane rewrite extract', [
-    BATCH_LANE, 'rewrite', ...extractArgs('2'), '--units', extractRewriteIds(root).join(','),
+    BATCH_LANE, 'rewrite', ...extractArgs('2'), '--units', extractIds.join(','),
   ]);
   run.scripts.push(extractRewrite);
   await runSlots(run, 'extract-rewrite', handoffFilesFrom(extractRewrite, root), 'dev-extract-batch', 'development-data-extraction');
-  run.scripts.push(runBun(run.consumer, 'batch-lane sync extract rewrite', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL)]));
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync extract rewrite', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL), '--units', extractIds.join(',')]));
   saveAndRender(run, 'rewrite');
   run.snapshots['after'] = snapshot(root);
 }
