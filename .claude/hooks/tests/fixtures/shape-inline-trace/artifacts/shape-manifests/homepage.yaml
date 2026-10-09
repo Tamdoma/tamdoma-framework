@@ -1,5 +1,7 @@
-page_slug: /
+page_slug: homepage
 page_type: CUSTOM
+title: Home
+source_path: homepage.md
 sections:
   - id: hero
     block_count: 1
@@ -9,3 +11,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "Section marker present; section body is empty in the source page."

@@ -1,6 +1,27 @@
 version: 1
-total_shapes: 5
+sampled_from: _sample-list.yaml
+frequency_basis: "sampled shape count scaled by stem_totals over all completed units"
+total_shapes: 12
 total_unique: 10
+variant_sections:
+  - section_id: hero
+    source: variant
+    position: 1
+    html_pattern: "section > h1 + p"
+    background: ""
+    decorations: []
+    wrapper: null
+    code_selectors: [".hero"]
+    motion_attributes: []
+  - section_id: cards
+    source: variant
+    position: 2
+    html_pattern: "section > div.cards > article"
+    background: ""
+    decorations: []
+    wrapper: grid
+    code_selectors: [".cards"]
+    motion_attributes: []
 shapes:
   - type: hero
     frequency: 1
@@ -25,8 +46,7 @@ shapes:
       heading: null
       word_count: 0
   - type: service-detail
-    frequency: 1
-    sampled_stem_total: 2
+    frequency: 2
     page_types: [SERVICE]
     section_ids: [service-detail]
     variant_match: null
@@ -37,8 +57,7 @@ shapes:
       heading: null
       word_count: 0
   - type: location-detail
-    frequency: 1
-    sampled_stem_total: 2
+    frequency: 2
     page_types: [LOCATION]
     section_ids: [location-detail]
     variant_match: null
@@ -60,43 +79,41 @@ shapes:
       heading: null
       word_count: 0
   - type: product-specs
-    frequency: 0
+    frequency: 1
     page_types: [PRODUCT]
     variant_match: null
     status: needs-creation
     source: content
     notes: "required by ecommerce coverage contract row 2"
   - type: subscribe-save
-    frequency: 0
+    frequency: 1
     page_types: [PRODUCT]
     variant_match: null
     status: needs-creation
     source: content
     notes: "required by ecommerce coverage contract row 3"
   - type: cross-sell
-    frequency: 0
+    frequency: 1
     page_types: [PRODUCT]
     variant_match: null
     status: needs-creation
     source: content
     notes: "required by ecommerce coverage contract row 4"
   - type: trust-signal-bar
-    frequency: 0
+    frequency: 1
     page_types: [PRODUCT]
     variant_match: null
     status: needs-creation
     source: content
     notes: "required by ecommerce coverage contract row 13"
   - type: service-cross-link
-    frequency: 0
+    frequency: 1
     page_types: [PRODUCT]
     variant_match: null
     status: needs-creation
     source: content
     notes: "required by ecommerce coverage contract row 14"
-variant_only_sections:
-  - type: cards
-    variant_match: comp-section-cards
-    status: matched
-    source: variant
-    notes: "Variant section with no content shape in the sampled pages."
+content_only_sections: [story, service-detail, location-detail, pdp-layout, product-specs, subscribe-save, cross-sell, trust-signal-bar, service-cross-link]
+unmatched_variant_sections:
+  - section_id: cards
+    note: "No content page carries a cards section. Kept on the homepage composition because the variant places it there."

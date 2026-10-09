@@ -1,5 +1,7 @@
-page_slug: /about/
+page_slug: about
 page_type: CUSTOM
+title: About
+source_path: about.md
 sections:
   - id: story
     block_count: 1
@@ -9,3 +11,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "Section marker present; section body is empty in the source page."

@@ -1,5 +1,7 @@
-page_slug: /services/a/
+page_slug: service-a
 page_type: SERVICE
+title: Service A
+source_path: service-a.md
 sections:
   - id: service-detail
     block_count: 1
@@ -9,3 +11,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "Section marker present; section body is empty in the source page."

@@ -1,5 +1,7 @@
-page_slug: /products/a/
+page_slug: product-a
 page_type: PRODUCT
+title: Product A
+source_path: product-a.md
 sections:
   - id: product-detail
     block_count: 1
@@ -9,3 +11,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "Section marker present; section body is empty in the source page."

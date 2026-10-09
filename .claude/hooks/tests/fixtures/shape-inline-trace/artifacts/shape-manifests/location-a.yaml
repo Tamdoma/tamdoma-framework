@@ -1,5 +1,7 @@
-page_slug: /locations/a/
+page_slug: location-a
 page_type: LOCATION
+title: Location A
+source_path: location-a.md
 sections:
   - id: location-detail
     block_count: 1
@@ -9,3 +11,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "Section marker present; section body is empty in the source page."
