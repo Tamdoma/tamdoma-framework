@@ -381,14 +381,33 @@ function checkManifestRule(
   const manifestDir = path.dirname(manifestAbs);
   for (const entry of records.filter((entry) => entry.record.completed_at === undefined || entry.record.failure_evidence !== undefined)) {
     if (recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) continue;
-    if (recordExcusedByProof(state, entry, manifestDir)) continue;
     const units = handoffUnitIds(entry.handoff);
+    if (units.length === 0) {
+      // No unit obligations (a gate attempt in a dual-flag phase): a later
+      // clean completion supersedes a failure, while an unfinished forked
+      // record still holds the live-writer lock.
+      if (entry.record.completed_at === undefined) {
+        if (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined) {
+          return `unfinished dispatch records for phase ${from}: ${entry.key}`;
+        }
+        continue;
+      }
+      const superseded = records.some((other) =>
+        other.record.opened_at > entry.record.opened_at
+        && other.record.completed_at !== undefined
+        && other.record.failure_evidence === undefined);
+      if (!superseded) {
+        return `failed record ${entry.key} for phase ${from} has no superseding completion`;
+      }
+      continue;
+    }
+    if (recordExcusedByProof(state, entry, manifestDir)) continue;
     const unproven = units.filter((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) !== 'complete');
     const named = (unproven.length > 0 ? unproven : units).join(', ');
     if (entry.record.completed_at === undefined) {
-      return `unfinished dispatch records for phase ${from}: ${entry.key} (unproven units: ${named || '<unknown>'})`;
+      return `unfinished dispatch records for phase ${from}: ${entry.key} (unproven units: ${named})`;
     }
-    return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named || '<unknown>'}`;
+    return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named}`;
   }
   return null;
 }
