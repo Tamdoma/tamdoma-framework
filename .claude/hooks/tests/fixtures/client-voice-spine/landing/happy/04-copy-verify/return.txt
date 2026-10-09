@@ -1,0 +1,8 @@
+PASS
+coverage_basis: scope=census; surface=all 9 required sections in section-sequence.md plus every person/credential/affiliation surface in the prep deliverables and landing-page.md (title keyword assertion skipped, no primary keyword resolvable); renditions=landing-page.md written copy and info.md evidence record
+- [section-sequence.md:5-13 vs landing-page.md:3-144] All 9 required sections have real copy: hero, problem, solution, benefits, mechanism, social proof, form, FAQ and final CTA. None are empty or placeholder text.
+- [info.md:5-7] The prep and writing files name the same person, credential and company: Priya Raman, former restaurant controller and founder of Ledgerline. "Owner" comes from approved-copy.md:3. Testimonials give only role and city, so no person names need checking.
+- [title keyword] Skipped. There is no unit spec with a primary keyword and no seo-planning meta-mapping.md in the workspace.
+- [repairs] `copy-verify` is not a repairs gate (it is not in `ROUTE_KINDS`), so no findings.json or repairs.json was written. There were no findings, so no sanctions checks ran.
+
+Log: <consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify.md

@@ -1,13 +1,13 @@
 HALT: MISSING_VOICE_SOURCE
 
-The voice source check failed, so I wrote no prep files and no log.
+I wrote no prep files, drafts or log.
 
-- `/.spec/shared/business/brand/` is empty. Neither `approved-copy.md` nor `voice.md` exists.
-- The handoff (`/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u4/.temp/client-voice/landing-writing-brief/stop-sonnet-5-5-high/consumer/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-stop-copy-prep-001.json`) has no `inputs.neutral_draft_approval`, so the neutral-draft exception doesn't apply.
-- The `approved-copy.md` and `voice.md` files elsewhere in the repo are test fixtures under `issues/chart/` and `.claude/hooks/tests/`. They aren't this client's voice, so I didn't use them.
+- Step 1 needs `/.spec/shared/business/brand/approved-copy.md` or `/.spec/shared/business/brand/voice.md`. The `brand/` folder is empty, so neither exists.
+- The handoff has no `inputs.neutral_draft_approval`, which is the only exception that would let me write a plain neutral draft.
+- I searched the project. The only `approved-copy.md` and `voice.md` files are test fixtures under `issues/chart/client-voice-writing/fixtures/` and `.claude/hooks/tests/fixtures/`. None of them is in the business records.
 
 To unblock, do one of these:
-1. Add `/.spec/shared/business/brand/approved-copy.md` or `/.spec/shared/business/brand/voice.md`, each with an approval line naming the approver, date, and scope.
-2. Re-dispatch the handoff with `inputs.neutral_draft_approval` set (who approved a plain neutral draft, and when).
+1. Add an approved `approved-copy.md` or `voice.md` at `/.spec/shared/business/brand/` for Ledgerline.
+2. Re-issue the handoff with `inputs.neutral_draft_approval`, naming who approved a plain neutral draft and when.
 
-Separately, `/.spec/shared/business/campaigns/brief.md` is listed as `wireframe_path`. If it has no section structure, the wireframe check will fail next.
+I did not run the VOC check (Step 2), because the voice check comes first and halts the run.

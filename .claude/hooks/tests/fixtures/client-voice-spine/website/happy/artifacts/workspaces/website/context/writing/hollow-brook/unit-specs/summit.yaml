@@ -8,19 +8,16 @@ inputs:
   seo:
     title: "Physical Therapist in Summit, NJ"
     description: "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
-    keywords:
-      - "physical therapist summit nj"
-      - "physical therapy near summit station"
+    keywords: ["physical therapist summit nj", "physical therapy near summit station"]
 
   business:
     name: "Hollow Brook Physical Therapy"
     type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
+      - "One-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "The same therapist from your evaluation to your discharge."
+      - "Most commercial plans accepted, plus self-pay at $145 per visit."
+      - "Led by Dana Kessler, a board-certified orthopaedic clinical specialist, serving Summit since 2014."
 
   team:
     people:
@@ -29,6 +26,7 @@ inputs:
         credentials: ["PT", "DPT", "OCS"]
         affiliations: []
         role: "Owner. Orthopaedics and sports."
+        notes: "OCS is board-certified orthopaedic clinical specialist (business info)."
       - display_name: "Maya Ortiz"
         aliases: []
         credentials: ["PT", "DPT"]
@@ -44,6 +42,10 @@ inputs:
     sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
 
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
   sections:
     - "hero"
     - "location-details"
@@ -54,50 +56,36 @@ inputs:
 
   internal_links:
     - to_route: "/services/sports-injury/"
-      anchor_text: "Sports Injury Rehabilitation"
+      anchor_text: "Sports injury rehabilitation"
     - to_route: "/contact/"
-      anchor_text: "Contact the clinic"
+      anchor_text: "Contact us"
 
-  page_job:
-    audience: "Adults 35-75 in Summit and nearby towns who are choosing a clinic and want to know where it is, how to get there and where to park."
-    topic: "The Hollow Brook Physical Therapy clinic in Summit, NJ: where it is, how to get there and which towns patients come from."
-    next_step:
-      route: "/contact/"
-      cta_label: "Contact the clinic"
-
+  primary_service: null
   primary_location: "Summit"
   location_details:
     address: "41 Maple Street, Suite 2, Summit, NJ 07901"
     phone: "(908) 555-0142"
     hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
     parking: "Free lot behind the building, entrance on Maple Street"
-    neighborhoods:
-      - "New Providence"
-      - "Chatham"
-      - "Berkeley Heights"
-      - "Madison"
+    transit: "Two blocks from Summit train station"
+    neighborhoods: ["New Providence", "Chatham", "Berkeley Heights", "Madison"]
     area_notes:
-      - "New Providence: many post-surgical patients come from here"
-      - "Chatham: runners and youth athletes"
-      - "Berkeley Heights: older adults, balance program"
-      - "Madison: pelvic floor referrals"
-    landmarks:
-      - "Summit train station, two blocks from the clinic"
-    services:
-      - "Post-surgical rehabilitation"
-      - "Sports injury rehabilitation"
-      - "Pelvic floor therapy"
-      - "Vestibular and balance therapy"
+      - { place: "New Providence", note: "many post-surgical patients from here" }
+      - { place: "Chatham", note: "runners and youth athletes" }
+      - { place: "Berkeley Heights", note: "older adults, balance program" }
+      - { place: "Madison", note: "pelvic floor referrals" }
+    landmarks: ["Summit train station"]
+    services: ["Post-surgical rehabilitation", "Sports injury rehabilitation", "Pelvic floor therapy", "Vestibular and balance therapy"]
+  email: "hello@hollowbrookpt.example"
   target_word_count: null
 
 source:
   path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Summit"
+  section: "Page Inventory: Summit | /locations/summit/ | LOCATION"
   notes: null
-
-batch:
-  batch_id: 1
-  sequence: 2
 
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 2

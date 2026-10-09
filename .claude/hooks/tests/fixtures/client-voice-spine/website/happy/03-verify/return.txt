@@ -1,9 +1,19 @@
 PASS
-coverage_basis: scope=census; surface=every required wireframe section on 4 pages, title keyword per route (skipped, no primary keyword), every person/credential/affiliation surface on prep unit specs and written pages; renditions=written markdown deliverables, unit spec YAML, business evidence records
-- [/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/] All 17 required wireframe sections are present with real copy: homepage 5/5, sports-injury 5/5, summit 4/4, contact 3/3.
-- [unit-specs/*.yaml] The title keyword check was skipped on all 4 routes. `inputs.seo.keywords` is a plain list with no `primary` key, and no `deliverables/testing/seo-planning/*/meta-mapping.md` exists.
-- [/.spec/shared/business/team/overview.md, services/sports-injury.md, customers/testimonials.md] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT), Sam Whitfield, Summit High School and the testimonial attributions all match the business records. The prep unit specs and the written pages name the same set.
-- [non-failing] The homepage and summit H1s do not use the unit spec title, though the wireframe hero says they should. The sports-injury `what-to-expect` is not an ordered step list, and its `faq` has 6 questions where the wireframe says 2-3. The homepage `what-makes-us-different` has 4 subsections where the wireframe says two paragraphs.
-- [tooling] The shared `proper-noun-core.ts` extractor does not recognize PT/DPT/OCS credentials or the team roster format, so the proper-noun check was done by reading every page and evidence file.
-- [log] <consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-09-hollow-brook-content-writing-verify.md
-- [repairs] The emit step returned `WRITTEN ... 0`, so `.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` has `repairs: []`.
+coverage_basis: scope=census; surface=every required wireframe section on all 4 written pages, all 4 routes checked for a resolvable primary keyword (none resolvable), every person/credential/affiliation surface in the 4 pages and 4 unit specs; renditions=written markdown deliverables, unit specs, business evidence records
+- [core-pages/homepage.md L11-70] All 5 HOME sections are present with real copy.
+- [service-pages/sports-injury.md L12-72] All 5 SERVICE sections are present with real copy.
+- [location-pages/summit.md L12-64] All 4 LOCATION sections are present with real copy.
+- [core-pages/contact.md L11-47] All 3 CONTACT sections are present with real copy.
+- [/.spec/shared/business/team/overview.md] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT) and Sam Whitfield appear in both the writing pages and the prep unit specs. Their credentials match the records. No affiliations are listed.
+
+The route had no subroutine list, so I picked the two checks from the objective: `verify/content-writing-coverage` and `verify/proper-noun-consistency`. There were no findings, so the sanctions check did not run. Repair emit exited 0 and wrote an empty `repairs.json`.
+
+These are outside the PASS threshold, so they don't fail the gate. They are in the log for the owner:
+1. **F1:** The homepage H1 is "Hollow Brook Physical Therapy" and the Summit H1 is "Summit". The wireframe says the H1 should be the unit spec title, and neither H1 has the primary keyword from the meta mapping.
+2. **F2:** I skipped the title keyword check for every route. The unit specs list keywords without a `primary` field, and `deliverables/testing/seo-planning/*/meta-mapping.md` does not exist. The prep handoff points to `/.temp/website-inputs/meta-mapping.md`, which the subroutine does not look in. If it did, F1 would fail the gate.
+3. **F3:** The contact page's contact-methods section has no line on what happens next, which the wireframe asks for.
+
+Files (under `consumer/.spec/workspaces/website/logs/testing/test-verify/`):
+- `2026-10-09-hollow-brook-content-writing-verify.md`
+- `website-happy-verify-001/findings.json`
+- `website-happy-verify-001/repairs.json`

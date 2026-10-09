@@ -1,0 +1,17 @@
+{
+  "session_id": "675b78b5-c475-4b68-aeb1-d384b89646de",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-happy-opus-5-5-medium-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-hig-43oly8/675b78b5-c475-4b68-aeb1-d384b89646de.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3adb6adc-9fad-484e-bef1-8a48647391f1",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json"
+  },
+  "tool_use_id": "toolu_014N4NHZu8vwx5mmmEBxrTWd"
+}

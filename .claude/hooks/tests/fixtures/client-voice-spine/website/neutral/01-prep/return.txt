@@ -1,19 +1,2 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-neutral-prep.md
-
-- **Voice:** The brand folder is empty. Prep continued under the handoff's `neutral_draft_approval`, so every spec has `voice.sources: []`. The manifest has `source_paths: []` for each unit.
-- **Units:** There are four units in one batch: `homepage`, `sports-injury`, `summit` and `contact`.
-- **Fit check:** `batch-lane.ts fit` passed (`batch=1 pages=3 size=68993`, exit 0). I renamed the candidate to `_batch-assignments.yaml`. I did not run `sync` or write any pages.
-- **Files:** All files are under `/.spec/workspaces/website/`. I parsed every YAML file and the log facts without errors.
-  - Specs and `internal-links.yaml`: `context/writing/hollow-brook/unit-specs/`
-  - Published assignments: `context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
-  - Manifest: `deliverables/writing/pages/hollow-brook/manifest.yaml`
-
-**Departures from the prep spec** (details in the log):
-- **Homepage sections:** The homepage spec uses the HOME wireframe sections instead of `sections: null`.
-- **Added spec fields:** I added `section_contracts`, `audience`, `next_step`, `service_details`, `contact` and `testimonials`. Unit writers can't read the wireframes or business files, so these carry what they need.
-
-**Data gaps** (details in the log):
-- **Sports injury:** The records have no visit schedule or step list. The `what-to-expect` steps can only use evaluation, one-on-one visits, return-to-sport testing and discharge.
-- **Contact:** The records don't say what happens after a call or email.
-- **Optional inputs:** `content_research` and `target_word_count` are null on all four specs.

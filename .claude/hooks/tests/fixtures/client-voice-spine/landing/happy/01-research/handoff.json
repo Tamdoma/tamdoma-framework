@@ -1,0 +1,23 @@
+{
+  "$schema": "handoff-v1",
+  "id": "landing-happy-research-001",
+  "mode": "blueprint",
+  "skill": "write-research-voc",
+  "phase": "info-gathering-research",
+  "route": "default",
+  "blueprint": "advertising-landing-page",
+  "objective": "Find verbatim customer words for this business's offer, audience and market, and keep /.spec/shared/business/voc/research.md current.",
+  "inputs": {
+    "business_data_path": "/.spec/shared/business/"
+  },
+  "verified_inputs": [
+    "business_data_path"
+  ],
+  "outputs": {
+    "log_path": "/.spec/workspaces/landing-pages/logs/writing/write-research-voc/2026-10-09-month-end-close-review-happy-research.md",
+    "deliverable_dir": "/.spec/workspaces/landing-pages/user/research/month-end-close-review/",
+    "business_paths": [
+      "/.spec/shared/business/voc/research.md"
+    ]
+  }
+}

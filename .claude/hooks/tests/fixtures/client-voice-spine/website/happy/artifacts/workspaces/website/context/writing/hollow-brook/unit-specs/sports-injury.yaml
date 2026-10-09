@@ -8,20 +8,16 @@ inputs:
   seo:
     title: "Sports Injury Rehabilitation"
     description: "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge."
-    keywords:
-      - "sports injury physical therapy summit"
-      - "running injury rehab"
-      - "ankle sprain therapy"
+    keywords: ["sports injury physical therapy summit", "running injury rehab", "ankle sprain therapy"]
 
   business:
     name: "Hollow Brook Physical Therapy"
     type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
+      - "One-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "The same therapist from your evaluation to your discharge."
+      - "Most commercial plans accepted, plus self-pay at $145 per visit."
+      - "Led by Dana Kessler, a board-certified orthopaedic clinical specialist, serving Summit since 2014."
 
   team:
     people:
@@ -30,6 +26,7 @@ inputs:
         credentials: ["PT", "DPT", "OCS"]
         affiliations: []
         role: "Owner. Orthopaedics and sports."
+        notes: "OCS is board-certified orthopaedic clinical specialist (business info)."
       - display_name: "Maya Ortiz"
         aliases: []
         credentials: ["PT", "DPT"]
@@ -45,6 +42,10 @@ inputs:
     sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
 
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
   sections:
     - "hero"
     - "service-intro"
@@ -56,40 +57,27 @@ inputs:
 
   internal_links:
     - to_route: "/locations/summit/"
-      anchor_text: "Visit our Summit clinic"
+      anchor_text: "Our Summit clinic"
     - to_route: "/contact/"
-      anchor_text: "Contact the clinic"
-
-  page_job:
-    audience: "Recreational runners and athletes in Summit and nearby towns, including adults who run and Summit High School athletes. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling."
-    topic: "Sports injury rehabilitation at Hollow Brook Physical Therapy."
-    next_step:
-      route: "/contact/"
-      cta_label: "Contact the clinic"
+      anchor_text: "Book a visit"
 
   primary_service: "Sports Injury Rehabilitation"
   primary_location: "Summit, NJ"
+  phone: "(908) 555-0142"
+  email: "hello@hollowbrookpt.example"
   service_details:
-    covers:
-      - "Running injuries"
-      - "Tennis and golf elbow"
-      - "Ankle sprains"
-      - "Hamstring strains"
-    includes:
-      - "Return-to-sport testing before discharge"
-    works_with:
-      - "Summit High School athletes"
-      - "Adult recreational runners"
+    conditions: ["Running injuries", "Tennis elbow", "Golf elbow", "Ankle sprains", "Hamstring strains"]
+    includes: ["Return-to-sport testing before discharge"]
+    serves: ["Summit High School athletes", "Adult recreational runners"]
   target_word_count: null
 
 source:
   path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Sports Injury Rehabilitation"
+  section: "Page Inventory: Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE"
   notes: null
-
-batch:
-  batch_id: 1
-  sequence: 1
 
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 1

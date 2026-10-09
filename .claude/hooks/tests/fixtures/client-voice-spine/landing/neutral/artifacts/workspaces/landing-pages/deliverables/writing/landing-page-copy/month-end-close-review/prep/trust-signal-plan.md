@@ -1,36 +1,37 @@
-# Trust Signal Plan
+# Trust Signal Plan: Ledgerline free month-end close review
 
-Follows the order in `section-sequence.md`. Every asset below comes from `/.spec/shared/business/business/info.md` or `/.spec/shared/business/customers/testimonials.md`. Both are marked FIXTURE (invented, never publish).
+Uses `section-sequence.md` (8 sections, Long mode).
 
 ## Inventory
 
 | Category | Available | Detail |
-|----------|-----------|--------|
-| Testimonials | Yes, 2 | "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). "I got my Sundays back." (owner, two-location cafe, Portland OR). Anonymous, role and place only. |
-| Guarantees | Empty | No guarantee or "no obligation" terms in the records. Do not claim any. |
-| Certifications | Empty | None in the records. |
-| Partner logos | Empty | `/.spec/shared/business/brand/assets/` does not exist. Toast, Square and Clover are POS systems Ledgerline works with, not recorded partnerships. Name them as compatibility only. |
-| Case studies | Empty | None in the records. |
-| Statistics | Partial | Founded 2019. About 140 independent restaurants. 22 states. No outcome or ROI statistics. |
-| Founder credential | Yes | Priya Raman, former restaurant controller, founded Ledgerline in 2019. |
+|---|---|---|
+| Testimonials | Yes, 2 | "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). "I got my Sundays back." (owner, two-location cafe, Portland OR). Both are about the ongoing service. Neither is about this free review. |
+| Guarantees | Empty | No guarantee in any record. |
+| Certifications | Empty | None in records. |
+| Partner logos | Empty | `/.spec/shared/business/brand/assets/` does not exist. Toast, Square and Clover are POS systems Ledgerline works with. That is not a partnership, so no logos. |
+| Case studies | Empty | None in records. |
+| Statistics | Yes, 3 facts | About 140 independent restaurants in 22 states. Founded 2019. Works with Toast, Square and Clover POS data. All from `info.md`. Use "about" for the client count. |
+| Client reviews (VOC) | Empty | 0 client entries in `research.md`. Market and competitor quotes are not trust signals for Ledgerline. |
+
+Related fact: Ledgerline was founded by Priya Raman, a former restaurant controller (`info.md`). No approved credential or quote exists for named proof. It can appear only as a plain fact if the drafter chooses.
 
 ## Placement Map
 
-| # | Section | Hesitation | Trust asset | Why here |
-|---|---------|------------|-------------|----------|
-| 1 | Hero | "Is this real?" | One line under the CTA button: restaurants only, about 140 independent restaurants in 22 states | The reader sees who Ledgerline serves before scrolling. Keep "about" because the count is approximate. |
-| 2 | Problem | "Do they understand my situation?" | None. Use the brief's pain language | No sourced customer language describes the problem beyond the two testimonials. Proof here would be forced. |
-| 3 | Solution | "Is this for a restaurant like mine?" | Restaurants only. Works with Toast, Square and Clover | Answers fit and POS compatibility at the moment the offer is introduced. |
-| 4 | Benefits | None | None | Benefits state what the offer delivers. A testimonial about the ongoing service would blur that. |
-| 5 | Mechanism | "Does this actually work?" | Priya Raman, former restaurant controller, founded Ledgerline in 2019 | No case study exists. The founder's background is the only record that supports how the review is done. Do not use the testimonials here, because they describe the ongoing service and not the review. |
-| 6 | Proof | "Do other owners say so?" | Both testimonials with role and place. Founded 2019 line | This is the main proof section. Frame the quotes as what clients say about working with Ledgerline. Do not present either as a result of the free review. |
-| 7 | CTA and form | "Can I trust these people?" | "I got my Sundays back." (owner, two-location cafe, Portland OR) beside the form. Statement that the form has four fields | A short client line next to the ask lowers doubt. Same framing rule as section 6. No guarantee exists to place here. |
-| 8 | FAQ | "What about my data? What is the catch?" | None available | The records say nothing on data handling or obligation. Leave those questions out until the operator supplies answers. |
-| 9 | Final CTA | None | None | Repeats the single action. |
+| # | Section | Hesitation | Trust asset | Why it works there |
+|---|---|---|---|---|
+| 1 | Hero | "Is this real?" | Restaurant-only focus and "about 140 independent restaurants in 22 states" | Short scale fact right after the claim shows other restaurants already use Ledgerline. |
+| 2 | Problem | "Do they get my situation?" | None. Owner language from VOC does the work. | Problem copy proves understanding with words, not badges. |
+| 3 | Solution | "Is this just another bookkeeper?" | Restaurant-only fact (`info.md`) | Answers the top VOC objection (no restaurant knowledge) at the moment the offer is named. |
+| 4 | Benefits | "What do I actually get?" | None. The offer description is the evidence. | Claims here are limited to the offer. No stat or testimonial is attached to the free review. |
+| 5 | Mechanism | "How does it work, and is my data safe?" | None available | Gap. Records say nothing about data handling, turnaround or reviewer. The page states none of it. |
+| 6 | Proof | "Does it work?" | The two testimonials and the Toast, Square and Clover compatibility fact | Each testimonial is introduced as what owners say about working with Ledgerline, not as a result of the review. |
+| 7 | CTA (form) | "Can I trust these people with my numbers?" | POS compatibility line near the POS field | Reader sees the POS options they use are supported at the point of filling in that field. No guarantee or certification exists to place here. |
+| 8 | FAQ | "What's the catch?" | Statement that the review is free (brief) | Directly answers the cost objection. Do not add "no obligation" or "no credit card". No record supports it. |
 
-## Missing-category notes
+## Missing categories and gaps
 
-- Guarantees, certifications, partner logos and case studies are empty. The plan does not substitute for them.
-- The strongest gap is section 8. The two likely blockers, "what is the catch" and "who sees my books", have no record behind them. Operator input is needed before the FAQ is drafted.
-- No named proof exists. Keep attributions as role and place. Do not invent customer names.
-- Replace both fixture testimonials and the business facts with real approved ones before this page is published.
+- Guarantee, certification, case study, client review and partner logo: all empty. The page does not imply any of them.
+- No result figure for the free review exists, such as dollars found or average issues. Do not state one.
+- Unsupported claims to avoid unless the operator adds a record: turnaround time, "no obligation", confidentiality, how the books are shared, who performs the review, which month is reviewed.
+- Testimonials and `info.md` are marked invented fixture data. Never publish.

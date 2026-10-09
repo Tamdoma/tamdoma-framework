@@ -8,20 +8,16 @@ inputs:
   seo:
     title: "Physical Therapy in Summit, NJ"
     description: "One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge."
-    keywords:
-      - "physical therapy summit nj"
-      - "physical therapist summit"
-      - "one-on-one physical therapy"
+    keywords: ["physical therapy summit nj", "physical therapist summit", "one-on-one physical therapy"]
 
   business:
     name: "Hollow Brook Physical Therapy"
     type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
+      - "One-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "The same therapist from your evaluation to your discharge."
+      - "Most commercial plans accepted, plus self-pay at $145 per visit."
+      - "Led by Dana Kessler, a board-certified orthopaedic clinical specialist, serving Summit since 2014."
 
   team:
     people:
@@ -30,6 +26,7 @@ inputs:
         credentials: ["PT", "DPT", "OCS"]
         affiliations: []
         role: "Owner. Orthopaedics and sports."
+        notes: "OCS is board-certified orthopaedic clinical specialist (business info)."
       - display_name: "Maya Ortiz"
         aliases: []
         credentials: ["PT", "DPT"]
@@ -45,6 +42,10 @@ inputs:
     sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
 
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
   sections:
     - "hero"
     - "what-makes-us-different"
@@ -56,43 +57,35 @@ inputs:
 
   internal_links:
     - to_route: "/services/sports-injury/"
-      anchor_text: "Sports Injury Rehabilitation"
+      anchor_text: "Sports injury rehabilitation"
     - to_route: "/locations/summit/"
       anchor_text: "Our Summit clinic"
     - to_route: "/contact/"
-      anchor_text: "Contact the clinic"
+      anchor_text: "Contact us"
 
-  page_job:
-    audience: "Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling."
-    topic: "Hollow Brook Physical Therapy, an outpatient physical therapy clinic in Summit, NJ, open since 2014."
-    next_step:
-      route: "/contact/"
-      cta_label: "Contact the clinic"
-
+  primary_service: null
   primary_location: "Summit, NJ"
-  value_proposition: "One-on-one physical therapy with the same licensed therapist for the full hour, from evaluation to discharge."
-  year_founded: 2014
-  services:
-    - name: "Sports Injury Rehabilitation"
-      route: "/services/sports-injury/"
-      summary: "Running injuries, tennis and golf elbow, ankle sprains and hamstring strains, with return-to-sport testing before discharge."
+  phone: "(908) 555-0142"
+  email: "hello@hollowbrookpt.example"
   testimonials:
     - quote: "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station."
       attribution: "R.M., New Providence"
+      source: "/.spec/shared/business/customers/testimonials.md"
     - quote: "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour."
       attribution: "J.T., Chatham"
+      source: "/.spec/shared/business/customers/testimonials.md"
     - quote: "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear."
       attribution: "P.L., Berkeley Heights"
+      source: "/.spec/shared/business/customers/testimonials.md"
   target_word_count: null
 
 source:
   path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Home"
+  section: "Page Inventory: Home | / | HOME"
   notes: null
-
-batch:
-  batch_id: 1
-  sequence: 0
 
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 0

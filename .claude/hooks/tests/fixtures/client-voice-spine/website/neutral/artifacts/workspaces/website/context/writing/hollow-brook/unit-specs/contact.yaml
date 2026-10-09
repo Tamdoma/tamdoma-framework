@@ -8,13 +8,13 @@ inputs:
   seo:
     title: "Contact Hollow Brook Physical Therapy"
     description: "Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ."
-    keywords:
-      - "contact hollow brook physical therapy"
-      - "book physical therapy summit"
+    keywords: ["contact hollow brook physical therapy", "book physical therapy summit"]
 
   business:
     name: "Hollow Brook Physical Therapy"
     type: "PLB"
+    phone: "(908) 555-0142"
+    email: "hello@hollowbrookpt.example"
     usps:
       - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
       - "You see the same therapist from evaluation to discharge."
@@ -23,60 +23,58 @@ inputs:
   team:
     people:
       - display_name: "Dana Kessler"
-        aliases: []
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
+        aliases: ["Dana"]
+        credentials: ["PT", "DPT", "OCS"]
         affiliations: []
         role: "Owner. Orthopaedics and sports."
+        notes: "OCS is a board-certified orthopaedic clinical specialist."
       - display_name: "Maya Ortiz"
-        aliases: []
+        aliases: ["Maya"]
         credentials: ["PT", "DPT"]
         affiliations: []
         role: "Pelvic floor and vestibular."
+        notes: null
       - display_name: "Sam Whitfield"
         aliases: []
         credentials: []
         affiliations: []
         role: "Front desk and insurance."
+        notes: null
 
   voice:
     sources: []
     neutral_draft_approval: "operator, 2026-10-09, approved a plain neutral draft for the website fixture run"
+
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
 
   sections:
     - "hero"
     - "contact-methods"
     - "visit-info"
 
-  section_contracts:
-    hero: "H1 from unit spec title; hook line; one value paragraph; primary CTA link."
-    contact-methods: "phone and email with one line on what happens next."
-    visit-info: "address, parking and hours."
-
-  audience: "Adults 35-75 in Summit and nearby towns who are ready to book after comparing clinics. Most are referred by an orthopaedic surgeon or primary care doctor."
-
-  next_step:
-    action: "Call or email the clinic to book a one-on-one visit."
-    to_route: "/contact/"
-
-  # Records do not describe what happens after a call or email. Do not invent a follow-up process.
-  phone: "(908) 555-0142"
-  email: "hello@hollowbrookpt.example"
-  address: "41 Maple Street, Suite 2, Summit, NJ 07901"
-  parking: "Free lot behind the building, entrance on Maple Street."
-  hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+  content_research: null
 
   internal_links:
     - to_route: "/locations/summit/"
       anchor_text: "Our Summit clinic"
+    - to_route: "/services/sports-injury/"
+      anchor_text: "Sports injury rehabilitation"
 
-  primary_location: "Summit, NJ"
-  content_research: null
+  primary_location: "Summit"
   target_word_count: null
+
+  phone: "(908) 555-0142"
+  email: "hello@hollowbrookpt.example"
+  address: "41 Maple Street, Suite 2, Summit, NJ 07901"
+  hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+  parking: "Free lot behind the building, entrance on Maple Street."
 
 source:
   path: "/.temp/website-inputs/ia/ia.md"
   section: "Page Inventory: Contact | /contact/ | CONTACT"
-  notes: null
+  notes: "Wireframe CONTACT section contracts. hero: H1 is the business name; hook line; one value paragraph; primary CTA link. contact-methods: phone and email with one line on what happens next. visit-info: address, parking and hours."
 
 batch:
   batch_id: 1

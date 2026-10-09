@@ -1,0 +1,17 @@
+{
+  "session_id": "5eb0e6f0-afbf-4a23-bf31-69a8319dba0f",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-voc-research-step--temp-client-voice-voc-research-step-happy-opus-5-5-medium-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-hig-43oly8/5eb0e6f0-afbf-4a23-bf31-69a8319dba0f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "669b640f-7962-438e-b68e-13b439f75ed5",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-info-gathering-research-001.json"
+  },
+  "tool_use_id": "toolu_01LNzBbYjEjmChef7xbVLmyG"
+}

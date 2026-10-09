@@ -1,72 +1,115 @@
-# VOC Synthesis: Ledgerline Free Month-End Close Review
+# VOC Synthesis: Ledgerline free month-end close review
 
-Method: Joanna Wiebe's voice-of-customer method. Find how customers describe the problem, the outcome they want, what they tried, what made them act and what held them back.
+Method: Joanna Wiebe's voice-of-customer method. Learn how customers describe the problem, the outcome they want, what they tried, what made them act and what held them back. Let those words shape the headline, proof and objections.
 
-## Source quality
+## Source Status
 
-- VOC present: two sourced testimonials in `/.spec/shared/business/customers/testimonials.md`. Both are marked FIXTURE (invented, never publish).
-- VOC absent: no interviews, surveys, reviews or research notes. No `voc/` folder exists.
-- Operator-written, not customer words: the campaign brief and audience notes. The phrases "accountant calls in April" and "Sunday nights" come from the operator. Do not present them as customer quotes.
-- Items marked `based on inferred VOC data` are not backed by a customer quote. Validate them with real customers before publishing.
+VOC is present. `/.spec/shared/business/voc/research.md` printed `usable` (27 entries, built 2026-10-09).
+
+| source_tag | Entries | Use on the page |
+|---|---|---|
+| client | 0 | None exist. No public Ledgerline reviews were found. |
+| market | 23 | Shapes language, pains, objections. Never shown as Ledgerline proof or as Ledgerline results. |
+| competitor | 4 | Same limit. These are rivals' testimonials. Their names and results never appear on the page. |
+| testimonials.md | 2 | Ledgerline's own sourced quotes. Both describe the ongoing service, not this free review. |
+
+Fixture note: `testimonials.md` and `info.md` are marked invented. Never publish.
 
 ## Pain Points
 
-Ranked by severity, then frequency in the records.
+Ranked by severity and frequency.
 
-1. Never knowing real food cost and labor percentages until the accountant calls in April. Source: campaign brief (operator-written). Why first: the owner runs the restaurant for months without the numbers that show how it is doing. Based on inferred VOC data.
-2. Not knowing prime cost until the month is over, for years. Source: testimonial, owner, taqueria, Austin TX: "First time in six years I knew my prime cost before the month was over." The quote shows the earlier state (six years of not knowing). Sourced.
-3. Doing the books on Sunday nights. Source: campaign brief (operator-written), echoed by the testimonial, owner, two-location cafe, Portland OR: "I got my Sundays back." Sourced for the Sunday theme.
-4. A general bookkeeper who does not understand food and labor cost. Source: audience notes (operator-written). Based on inferred VOC data.
-5. Not knowing what is wrong in the books or what it costs. Source: offer description. This is the one pain the free review directly answers. Based on inferred VOC data.
+1. Reports arrive too late to act on (3 entries, plus the handoff pain). Strongest match to the brief's pain.
+   - "whatever you do make sure the reprots are timely. getting a june report showing ___ is too high doens't help you 3 weeks into july" (market)
+   - "he also had too many clients and was taking forever to get me monthly reports so i left." (market)
+   - Gap: no entry says the owner hears the numbers "in April". That wording comes from the handoff's `primary_pain`.
+2. A bookkeeper or accountant who does not know restaurants misses big things (4 entries).
+   - "I paid an accountant friend to cleanup my quickbooks and she got it about 80-90% there, but once again, not a restaurant person. So some big stuff was not right." (market)
+   - "I was paying an accountant for the first year or so after that and never really had good P&L's." (market)
+   - "Restaurant books are especially wild." (market)
+3. Food cost and labor drift unseen, and it costs real money (2 entries).
+   - "My food costs have crept up to 34%. Each point takes about $6,000 off of my bottom line. I am NOT happy at all!" (market, 2004 forum thread, one owner's figure)
+   - "labor that seems to be one that can get away from you if do not watch" (market)
+4. No time for the books on top of running the restaurant (3 entries).
+   - "Maybe some people have time for all that and the rest of running a business- but I sure as hell dont." (market)
+   - "I do it myself. I only gross 800k I scan every receipt and put them in monthly folders. I have no idea if I need to do all that." (market)
+5. Tools do not give trustworthy cost numbers (2 entries).
+   - "The system for XtraChef seems clunky and I haven’t been able to get accurate sales/cogs data since uploading every invoice I have." (market)
+   - "ultimately it’s garbage in garbage out. The time consuming part is always invoice/recipe/inventory mapping." (market)
 
 ## Desire Statements
 
 Ranked by specificity and emotional intensity.
 
-1. Know prime cost before the month is over. Source: taqueria owner quote above. Sourced. Scope: this describes the ongoing Ledgerline service. The free review reconciles one past month, so the page must not promise this as the review's result.
-2. Get Sundays back. Source: cafe owner quote above. Sourced. Same scope limit as item 1.
-3. See what was wrong in the books and what it cost, on one page. Source: offer description. This is what the free review delivers. Based on inferred VOC data.
-4. Know real food cost and labor percentages without waiting for the accountant. Source: campaign brief (operator-written). Based on inferred VOC data. The offer description does not say the review delivers these percentages, so the page must not claim it.
+1. Know the exact food cost percentage and act on it.
+   - "i care if my food cost is 28.4% - but my counterparts is 30.1% - or theirs is 25.8% - now i know i can work on it and save much more money than he was charging me" (market)
+2. Get numbers soon enough to decide something.
+   - "i'd jump back on board for $500 a month if i could get the reports within a few days of the closing of the month/period." (market)
+   - "No longer do we learn about a problem weeks after it happened." (competitor, language pattern only)
+3. A person who catches what is off in the sales and bank data.
+   - "You want someone to catch oddities in sales receipts and the bank feed." (market)
+4. Get time back (Ledgerline's own words, ongoing service).
+   - "I got my Sundays back." (owner, two-location cafe, Portland OR; testimonials.md)
+   - "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX; testimonials.md)
 
 ## Objection Patterns
 
-All items are based on inferred VOC data. No customer quote supports any of them.
-
 Ranked by how likely they are to block the form submit.
 
-1. "What is the catch with a free review?" Rebuttal angle: describe the deliverable in concrete terms (one past month reconciled, one page back listing what was wrong and what it cost). The records state no terms such as "no obligation" or "no credit card", so the page cannot claim them. Operator input needed.
-2. "I have to hand over my books or POS data to a company I do not know." Rebuttal angle: name the POS systems Ledgerline works with (Toast, Square, Clover) and the form's four fields. The records say nothing about how data is shared, secured or handled, so the page cannot describe it. Operator input needed.
-3. "I do not have time for another task." Rebuttal angle: the form has four fields (name, restaurant, POS system, email). Time to complete and any later steps are not in the records.
-4. "Will they understand a restaurant?" Rebuttal angle: restaurants only, founded in 2019 by Priya Raman, a former restaurant controller, about 140 independent restaurants in 22 states. All from business info.
-5. "My bookkeeper or accountant already does this." Rebuttal angle: the review is a second look at one past month, returned as a one-page list. No record says the review replaces anyone, so do not claim it.
+1. "Another bookkeeper who does not get restaurants."
+   - Evidence: "Bench accounting ... A decent service for a decent price, but not good for restaurants IMO" (market)
+   - Rebuttal angle: Ledgerline is restaurant-only (info.md). The review returns a list of what was wrong and what it cost, so the reader sees restaurant-specific findings on their own month.
+2. "Bookkeeping is expensive."
+   - Evidence: "it isn't cheap either ... it's a non-trivial number of pennies." (market)
+   - Rebuttal angle: this offer is free (brief). Say so once and plainly. Do not state the $450 per location price on this page. The offer is free, so price-focused sections are removed.
+3. "Software can do this now."
+   - Evidence: "IMO not worth paying a bookkeeper anymore." (market)
+   - Rebuttal angle: answer with what the review is: one real past month reconciled, with a one-page list. No comparison claims against software, because no record supports them.
+4. "I would never agree to a bookkeeper charging a % of sales." (market)
+   - Rebuttal angle: not a blocker for a free review. Leave out of the page. Keep for later pricing copy.
+5. "Handing over my books to a stranger." Not in the VOC. No entry supports it, and no business record says how data reaches Ledgerline. Do not invent reassurance.
 
 ## Sticky Phrases
 
-Sourced customer phrases, kept word for word.
+Ranked by reuse value across hero, proof, CTA and FAQ.
 
-1. "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). Placement: proof section. Frame it as what a client says about working with Ledgerline, not as what the free review gives.
-2. "I got my Sundays back." (owner, two-location cafe, Portland OR). Placement: proof section or beside the form. Same framing rule.
+| Rank | Phrase | Tag | Likely placement |
+|---|---|---|---|
+| 1 | "I got my Sundays back." | client (testimonials.md) | Proof. Matches the "Sunday nights" audience. Scope: ongoing service. |
+| 2 | "3 weeks into july" / "weeks after it happened" (timing language) | market, competitor | Problem section and hero language. Quote only market wording. |
+| 3 | "food cost is 28.4%" (exact percentage thinking) | market | Hero or benefits. Shape the headline around knowing the number. |
+| 4 | "not a restaurant person. So some big stuff was not right." | market | Problem section. |
+| 5 | "Each point takes about $6,000 off of my bottom line." | market | Problem section as owner language only. The $6,000 is one owner's figure and is never a Ledgerline claim. |
+| 6 | "Restaurant books are especially wild." | market | FAQ opener or problem section. |
+| 7 | "You want someone to catch oddities in sales receipts and the bank feed." | market | Mechanism section. |
+| 8 | "First time in six years I knew my prime cost before the month was over." | client (testimonials.md) | Proof. Scope: ongoing service, not the free review. |
 
-Operator-written phrases, usable as page language but not as quotes:
-
-3. "accountant calls in April". Placement: hero or problem section.
-4. "Sunday nights". Placement: problem section. The cafe owner's quote makes this theme credible in customer language.
-5. "what was wrong and what it cost". Placement: solution, benefits and mechanism sections. This is the offer's own description.
+Quotes keep the recorded spelling if shown.
 
 ## Synthesis Notes
 
-- Primary emotional driver: uncertainty about the restaurant's real numbers, and the weekly time spent on books that still do not give them. Based on inferred VOC data. Only the Sunday and "six years" quotes support it.
-- Language register: plain, spoken and first person. Customers use short sentences and trade terms (prime cost). Match that. Use "food cost" and "labor" alongside "prime cost" so a reader who does not use that term still follows.
-- Trust gap: a remote company the reader has not heard of asks for access to their books. The records hold no named customers, no guarantee, no certifications and no outcome statistics. Both testimonials are anonymous fixtures.
-- Unexploited angle: the review looks at a month that already closed, so the owner sees the cost of the current way of working in their own numbers. A second angle is the founder, Priya Raman, a former restaurant controller.
-- Scope boundary: both testimonials describe the ongoing service. Use them as what Ledgerline does for clients. Never as what the free review delivers.
-- Research gap: ask real clients how they described the problem before they signed up, what they tried first and what held them back. That would replace the inferred items above.
+- Primary emotional driver: finding out too late. The cost of a food or labor point is already gone when the number shows up.
+- Language register: blunt, informal, number-first. Owners talk in percentages, "P&L", "COGS", "prime cost", "reports". Short sentences. No finance jargon beyond what owners use.
+- Trust gap: Ledgerline has zero public reviews. Its only quotes are two short testimonials about the ongoing service. Nothing in the records shows what the free review itself delivers to an owner. The page cannot claim review results.
+- Unexploited angle: the one-page list of "what was wrong and what it cost" turns percentage drift into dollars, which is how the owners above talk about it. Lead with the cost line, not with bookkeeping.
+- Used-before gap: owners tried "my own books", a friend accountant, a generic online service, invoice and COGS software (5 entries). The page can name these as what the reader already tried. Say nothing about why they failed beyond the owners' own words.
 
 ## Proper Noun Allowlist
 
-Sources: `/.spec/shared/business/business/info.md` and `/.spec/shared/business/customers/testimonials.md`. All marked FIXTURE.
+Approved for the page:
 
-- Ledgerline (business name)
-- Priya Raman (founder, former restaurant controller, founded 2019)
-- Toast, Square, Clover (POS data Ledgerline works with)
-- Testimonial attributions, role and place only: "owner, taqueria, Austin TX" and "owner, two-location cafe, Portland OR". No personal names exist. Do not add any.
+| Name | Source | Limit |
+|---|---|---|
+| Ledgerline | campaign brief, info.md | Business name. |
+| Toast, Square, Clover | info.md | As POS systems Ledgerline works with. Not partnerships, no logos. |
+| "owner, taqueria, Austin TX" | testimonials.md | Attribution exactly as recorded. |
+| "owner, two-location cafe, Portland OR" | testimonials.md | Attribution exactly as recorded. |
+
+Present in records, not approved as named proof:
+
+| Name | Source | Why |
+|---|---|---|
+| Priya Raman | info.md | Founder fact only ("founded 2019 by Priya Raman, former restaurant controller"). No approved quote or credential for named proof. |
+| Paul Wahlberg (Alma Nove / Wahlburgers), Steve DiFillippo (Davio's), Benjamin Howarth (Riccotti's, Fair & Square Pizzeria) | research.md, competitor | Rivals' testimonials. Never on the page. |
+| Restaurant Accounting Services, Bistro Accounting, Bench | research.md | Competitors and a generic service. Never on the page. |
+| Reddit and forum handles, HogWild BBQ & Grill | research.md, market | Third-party posters. Never on the page. |

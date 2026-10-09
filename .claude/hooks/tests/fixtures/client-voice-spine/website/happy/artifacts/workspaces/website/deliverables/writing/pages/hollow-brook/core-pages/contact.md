@@ -13,7 +13,7 @@ route: "/contact/"
 
 Call or email to book your visit.
 
-Book a one-on-one visit in Summit, NJ. Sam Whitfield at the front desk handles insurance questions.
+Tell us what hurts and what you want to get back to. You will see the same licensed physical therapist for the full hour.
 
 [Call (908) 555-0142](tel:+19085550142)
 
@@ -26,30 +26,30 @@ Book a one-on-one visit in Summit, NJ. Sam Whitfield at the front desk handles i
 ### Email
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-### Insurance and cost
-We accept most commercial plans. Self-pay is $145 per visit. Ask Sam Whitfield about your plan when you call or write.
+### Insurance and payment
+We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
 
 <!-- section: visit-info -->
-## Visiting the Clinic
+## Visit Us in Summit
 
 ### Address
-41 Maple Street, Suite 2, Summit, NJ 07901. [Our Summit clinic](/locations/summit/) is two blocks from the Summit train station.
-
-### Parking
-There is a free lot behind the building. The entrance is on Maple Street.
+41 Maple Street, Suite 2, Summit, NJ 07901. See [Our Summit clinic](/locations/summit/) for more.
 
 ### Hours
 - Monday to Thursday: 7:00 am to 7:00 pm
 - Friday: 7:00 am to 3:00 pm
 - Saturday: 8:00 am to 12:00 pm
 
-### Your visit
-Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.
+### Parking
+Free lot behind the building, with the entrance on Maple Street.
+
+### Who we serve
+Summit, NJ and nearby towns: New Providence, Chatham, Berkeley Heights and Madison.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info.
-- Decisions: H1 is "Contact" plus the business name, the conventional standard-page title and the spec title. The hero button uses the spec's call link.
-- Open: the records do not say who answers the phone or how fast email is answered. No form is described, so none is mentioned.
+- Decisions: H1 is "Contact" plus the business name, the conventional contact title that matches the SEO title. Hero button is the phone call because the spec gives no booking form.
+- Open: No online form or emergency availability is recorded, so neither is mentioned.

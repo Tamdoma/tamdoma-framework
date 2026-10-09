@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "landing-happy-copy-prep-001",
+  "mode": "blueprint",
+  "skill": "write-draft-landing-copy",
+  "blueprint": "advertising-landing-page",
+  "phase": "copy-prep",
+  "scope": "prep",
+  "route": "prep",
+  "objective": "Prepare the landing page conversion brief for the Ledgerline free month-end close review.",
+  "inputs": {
+    "wireframe_path": "/.spec/shared/business/campaigns/brief.md",
+    "offer_description": "a free month-end close review. Ledgerline reconciles one past month of the restaurant's books and sends back a one-page list of what was wrong and what it cost.",
+    "target_audience": "the owner-operator of one or two independent restaurants who still does the books on Sunday nights.",
+    "primary_pain": "never knowing real food cost and labor percentages until the accountant calls in April.",
+    "cta_goal": "form submit (name, restaurant, POS system, email).",
+    "output_path": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review",
+    "voc_research_path": "/.spec/shared/business/voc/research.md"
+  },
+  "verified_inputs": [
+    "wireframe_path",
+    "output_path",
+    "voc_research_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/",
+    "log_path": "/.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-09-month-end-close-review-prep.md"
+  }
+}
