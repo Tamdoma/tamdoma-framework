@@ -18,26 +18,25 @@ inputs:
     type: "PLB"
     phone: "(908) 555-0142"
     email: "hello@hollowbrookpt.example"
-    founded: 2014
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
-      - "You see the same therapist from your evaluation to your discharge."
-      - "Most commercial insurance plans are accepted, and self-pay is $145 per visit."
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "You see the same therapist from evaluation to discharge."
+      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
 
   team:
     people:
       - display_name: "Dana Kessler"
-        aliases: ["Dana"]
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
+        aliases: []
+        credentials: ["PT", "DPT", "OCS"]
         affiliations: []
         role: "Owner. Orthopaedics and sports."
       - display_name: "Maya Ortiz"
-        aliases: ["Maya"]
+        aliases: []
         credentials: ["PT", "DPT"]
         affiliations: []
-        role: "Physical therapist. Pelvic floor and vestibular."
+        role: "Pelvic floor and vestibular."
       - display_name: "Sam Whitfield"
-        aliases: ["Sam"]
+        aliases: []
         credentials: []
         affiliations: []
         role: "Front desk and insurance."
@@ -53,24 +52,23 @@ inputs:
     - "faq"
     - "cta"
 
-  section_contracts:
-    hero: "H1 from unit spec title; hook line; one value paragraph; primary CTA link."
-    service-intro: "two paragraphs on who the service helps and what it covers."
-    what-to-expect: "ordered list of 3-5 steps from evaluation to discharge."
-    faq: "2-3 questions with short answers."
-    cta: "one closing paragraph with a contact call to action."
-
   content_research: null
 
   internal_links:
     - to_route: "/locations/summit/"
-      anchor_text: "our Summit clinic"
+      anchor_text: "Visit our Summit clinic"
     - to_route: "/contact/"
-      anchor_text: "Contact us"
-    - to_route: "/"
-      anchor_text: "Hollow Brook Physical Therapy"
+      anchor_text: "Contact the clinic"
 
-  # Service facts from the business records. Nothing beyond these is on record for this service.
+  page_job:
+    audience: "Recreational runners and athletes in Summit and nearby towns, including adults who run and Summit High School athletes. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling."
+    topic: "Sports injury rehabilitation at Hollow Brook Physical Therapy."
+    next_step:
+      route: "/contact/"
+      cta_label: "Contact the clinic"
+
+  primary_service: "Sports Injury Rehabilitation"
+  primary_location: "Summit, NJ"
   service_details:
     covers:
       - "Running injuries"
@@ -82,15 +80,12 @@ inputs:
     works_with:
       - "Summit High School athletes"
       - "Adult recreational runners"
-
-  primary_service: "Sports Injury Rehabilitation"
-  primary_location: "Summit"
   target_word_count: null
 
 source:
   path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE"
-  notes: "Records give no visit count, plan length or evaluation details for this service. Do not state any."
+  section: "Page Inventory: Sports Injury Rehabilitation"
+  notes: null
 
 batch:
   batch_id: 1

@@ -1,8 +1,8 @@
 {
   "case": "repair",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair",
-  "source_revision": "0dcd45aa1a616ab9343092b885163fd138427c38",
-  "recorded_at": "2026-10-09T05:11:50.286Z",
+  "source_revision": "943368122491d67bbed7d249c180ba757b896638",
+  "recorded_at": "2026-10-09T05:59:27.482Z",
   "claude_version": "2.1.294 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
@@ -11,15 +11,15 @@
   "workspace": "website",
   "project": "hollow-brook",
   "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
-  "case_wall_ms": 34198,
+  "case_wall_ms": 25006,
   "sessions": [
     {
       "label": "repair-1",
       "skill": "meta-batch-slot-6",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json",
-      "session_id": "228ad559-b036-48b6-b85b-088260551c7a",
-      "wall_ms": 34030,
-      "total_cost_usd": 0.26040640000000004,
+      "session_id": "be92261f-3d3f-41f5-a07d-84191ef06252",
+      "wall_ms": 24833,
+      "total_cost_usd": 0.17131069999999998,
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"

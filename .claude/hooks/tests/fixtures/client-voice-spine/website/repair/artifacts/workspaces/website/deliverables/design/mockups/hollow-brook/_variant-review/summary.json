@@ -6,7 +6,12 @@
     {
       "id": "variant-01-plain",
       "path": "variant-01-plain.html",
-      "files": [{ "path": "variant-01-plain.html", "sha256": "3ddbe5acbad36ea399c37f9a44d409928c1054361085b2e1eab420f423c1499b" }]
+      "files": [
+        {
+          "path": "variant-01-plain.html",
+          "sha256": "8ae45a008df6faf6397cc3c6896a1395b6f6bbe98b66b123076a02bb269f7d59"
+        }
+      ]
     }
   ]
 }
