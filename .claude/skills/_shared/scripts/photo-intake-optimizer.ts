@@ -14,9 +14,8 @@ export const SOURCE_PHOTOS_REL = '.spec/shared/business/media/photos';
 export const MANAGED_PHOTOS_REL = '.spec/shared/business/media/web/photos';
 export const PHOTO_MAP_REL = '.spec/shared/business/media/web/photo-map.json';
 
-const STAGING_DIR_NAME = 'photos.staging';
-const STAGING_MAP_NAME = 'photo-map.json.staging';
-const PREV_DIR_NAME = 'photos.prev';
+const PARTIAL_PREFIX = '.partial-';
+const NEW_MAP_NAME = '.photo-map.json.new';
 
 export const ELIGIBLE_EXTS: ReadonlySet<string> = new Set(['jpg', 'jpeg', 'png', 'tif', 'tiff', 'webp', 'avif']);
 // Image-like but unsupported: these hold approval via triage. Anything else
@@ -64,11 +63,14 @@ const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).
 
 const toPosix = (p: string): string => p.split(path.sep).join('/');
 
-/** D3: deterministic unique output name per source path. */
-export function outputRelPath(sourceRelPath: string): string {
+/** D3 (B-F1): deterministic unique output name per source path and content.
+ * Content in the tag means a changed source lands under a new name, so the
+ * previous revision's bytes stay readable with their old hashes until the
+ * map switch flips. Rerun-stable: same path and bytes give the same name. */
+export function outputRelPath(sourceRelPath: string, sourceBytes: Buffer): string {
   const dir = path.posix.dirname(sourceRelPath);
   const stem = path.posix.basename(sourceRelPath, path.posix.extname(sourceRelPath));
-  const tag = sha256Hex(Buffer.from(sourceRelPath, 'utf8')).slice(0, 8);
+  const tag = sha256Hex(Buffer.concat([Buffer.from(sourceRelPath, 'utf8'), Buffer.from([0]), sourceBytes])).slice(0, 8);
   return `${dir}/${stem}-${tag}.webp`;
 }
 
@@ -124,39 +126,25 @@ const hasPngAnimation = (bytes: Buffer): boolean => {
   return false;
 };
 
-interface PublishPaths {
-  managedDir: string;
-  mapPath: string;
-  stagingDir: string;
-  stagingMapPath: string;
-  prevDir: string;
-  prevPhotosDir: string;
-  prevMapPath: string;
-}
-
-// B-F1 recovery: a rerun first restores the previous completed revision to
-// live (or completes an interrupted move-in) before converting anything, so
-// a kill during conversion always leaves previous-complete live.
-function recoverInterruptedRun(p: PublishPaths): void {
-  const stagingMapExists = fs.existsSync(p.stagingMapPath);
-  const stagingExists = fs.existsSync(p.stagingDir);
-  const prevExists = fs.existsSync(p.prevDir);
-  const liveMapExists = fs.existsSync(p.mapPath);
-  if (stagingMapExists && !stagingExists && prevExists && !liveMapExists) {
-    // Killed between tree swap-in and map swap-in: complete the publish.
-    fs.renameSync(p.stagingMapPath, p.mapPath);
-    fs.rmSync(p.prevDir, { recursive: true, force: true });
-    return;
-  }
-  fs.rmSync(p.stagingDir, { recursive: true, force: true });
-  fs.rmSync(p.stagingMapPath, { force: true });
-  if (!fs.existsSync(p.managedDir) && fs.existsSync(p.prevPhotosDir)) {
-    fs.renameSync(p.prevPhotosDir, p.managedDir);
-  }
-  if (!fs.existsSync(p.mapPath) && fs.existsSync(p.prevMapPath)) {
-    fs.renameSync(p.prevMapPath, p.mapPath);
-  }
-  fs.rmSync(p.prevDir, { recursive: true, force: true });
+// B-F1: publication is prepare-then-switch. New outputs land in the live
+// tree under new names (temp file plus atomic rename each), so the previous
+// revision stays fully readable until the single map rename flips the
+// revision. Recovery is just temp-litter removal: every other state is
+// either a complete revision or safely re-runnable.
+function clearTempLitter(managedDir: string, newMapPath: string): void {
+  fs.rmSync(newMapPath, { force: true });
+  if (!fs.existsSync(managedDir)) return;
+  const walk = (dir: string): void => {
+    for (const name of fs.readdirSync(dir)) {
+      const abs = path.join(dir, name);
+      if (fs.statSync(abs).isDirectory()) {
+        walk(abs);
+      } else if (name.startsWith(PARTIAL_PREFIX)) {
+        fs.rmSync(abs, { force: true });
+      }
+    }
+  };
+  walk(managedDir);
 }
 
 export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResult> {
@@ -165,19 +153,15 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
   const webDir = path.join(root, '.spec/shared/business/media/web');
   const managedDir = path.join(root, MANAGED_PHOTOS_REL);
   const mapPath = path.join(root, PHOTO_MAP_REL);
-  const stagingDir = path.join(webDir, STAGING_DIR_NAME);
-  const stagingMapPath = path.join(webDir, STAGING_MAP_NAME);
-  const prevDir = path.join(webDir, PREV_DIR_NAME);
-  const prevPhotosDir = path.join(prevDir, 'photos');
-  const prevMapPath = path.join(prevDir, 'photo-map.json');
+  const newMapPath = path.join(webDir, NEW_MAP_NAME);
 
-  recoverInterruptedRun({ managedDir, mapPath, stagingDir, stagingMapPath, prevDir, prevPhotosDir, prevMapPath });
+  clearTempLitter(managedDir, newMapPath);
 
   const entries: PhotoEntry[] = [];
   const excluded: ExcludedEntry[] = [];
   let converted = 0;
   let copied = 0;
-  fs.mkdirSync(stagingDir, { recursive: true });
+  fs.mkdirSync(managedDir, { recursive: true });
 
   const absoluteSources = walkFiles(sourceDir)
     .map((abs) => toPosix(path.relative(root, abs)))
@@ -188,9 +172,14 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
     const ext = path.posix.extname(sourceRel).slice(1).toLowerCase();
     if (isLogoPath(sourceRel)) {
       const destRel = path.posix.join(MANAGED_PHOTOS_REL, path.posix.relative(SOURCE_PHOTOS_REL, sourceRel));
-      const destAbs = path.join(stagingDir, path.relative(managedDir, path.join(root, destRel)));
+      const destAbs = path.join(root, destRel);
+      const tmpAbs = path.join(path.dirname(destAbs), PARTIAL_PREFIX + path.basename(destAbs));
       fs.mkdirSync(path.dirname(destAbs), { recursive: true });
-      fs.copyFileSync(sourceAbs, destAbs);
+      // Temp plus atomic rename: readers see the old bytes or the new bytes,
+      // never a partial file. Logos keep exact names, so a changed logo
+      // flips under the old map (validator refuses) until the map switch.
+      fs.copyFileSync(sourceAbs, tmpAbs);
+      fs.renameSync(tmpAbs, destAbs);
       const sourceBytes = fs.readFileSync(sourceAbs);
       const copiedBytes = fs.readFileSync(destAbs);
       let logoWidth = 0;
@@ -241,9 +230,10 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
     const destRel = path.posix.join(
       MANAGED_PHOTOS_REL,
       path.posix.relative(SOURCE_PHOTOS_REL, path.posix.dirname(sourceRel)),
-      path.posix.basename(outputRelPath(sourceRel))
+      path.posix.basename(outputRelPath(sourceRel, sourceBytes))
     );
-    const destAbs = path.join(stagingDir, path.relative(managedDir, path.join(root, destRel)));
+    const destAbs = path.join(root, destRel);
+    const tmpAbs = path.join(path.dirname(destAbs), PARTIAL_PREFIX + path.basename(destAbs));
     fs.mkdirSync(path.dirname(destAbs), { recursive: true });
     let info: OutputInfo;
     try {
@@ -252,7 +242,8 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
         .resize({ width: 1920, withoutEnlargement: true })
         .toColorspace('srgb')
         .webp({ quality: 80, alphaQuality: 100 })
-        .toFile(destAbs);
+        .toFile(tmpAbs);
+      fs.renameSync(tmpAbs, destAbs);
     } catch (err) {
       excluded.push({ source_path: sourceRel, reason: `conversion failed: ${(err as Error).message}`, action: 'export as JPEG' });
       continue;
@@ -275,20 +266,16 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
   excluded.sort((a, b) => (a.source_path < b.source_path ? -1 : 1));
   const map: PhotoMap = { revision: computeRevision(entries, excluded), recipe_version: RECIPE_VERSION, entries, excluded };
   fs.mkdirSync(webDir, { recursive: true });
-  fs.writeFileSync(stagingMapPath, JSON.stringify(map, null, 2) + '\n', 'utf8');
-
-  // B-F1: one completed-revision switch. The live tree and map move away to
-  // a complete prev revision before the staged revision moves in, so the old
-  // map is never live alongside a non-old tree. Every observable live state
-  // is the previous complete revision (validator passes), a missing part
-  // (validator refuses), or the new complete revision.
-  fs.rmSync(prevDir, { recursive: true, force: true });
-  fs.mkdirSync(prevDir, { recursive: true });
-  if (fs.existsSync(managedDir)) fs.renameSync(managedDir, prevPhotosDir);
-  if (fs.existsSync(mapPath)) fs.renameSync(mapPath, prevMapPath);
-  fs.renameSync(stagingDir, managedDir);
-  fs.renameSync(stagingMapPath, mapPath);
-  fs.rmSync(prevDir, { recursive: true, force: true });
+  // The one completed-revision switch: a single atomic file rename. Readers
+  // see the old complete map or the new complete map, never a mix.
+  fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\n', 'utf8');
+  fs.renameSync(newMapPath, mapPath);
+  // Retire outputs the new revision no longer lists, plus any temp litter.
+  const listed = new Set(entries.map((e) => e.output_path));
+  for (const abs of walkFiles(managedDir)) {
+    const rel = toPosix(path.relative(root, abs));
+    if (!listed.has(rel)) fs.rmSync(abs, { force: true });
+  }
 
   return { map, converted, copied, excluded: excluded.length };
 }
