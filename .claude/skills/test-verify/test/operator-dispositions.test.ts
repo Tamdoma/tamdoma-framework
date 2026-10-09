@@ -40,8 +40,8 @@ for (const mixed of [false, true]) {
       cpSync(join(recording, 'inputs'), join(root, '.temp/proof-34b/site-review'), { recursive: true });
       mkdirSync(join(root, 'run'));
       writeFileSync(join(root, 'objective.txt'), 'Repair rendered-review findings.\n');
-      writeFileSync(join(root, 'run/gate.log.md'), '# Review\n\nCoverage: complete\n');
-      writeFileSync(join(root, 'gate.json'), JSON.stringify({ id: recorded.gate_handoff_id, outputs: { log_path: 'run/gate.log.md' } }));
+      writeFileSync(join(root, 'run/gate.log.md'), '---\nskill: test-verify\nresult: DONE\ncoverage: complete\n---\n\n# Review\n\nCoverage: complete\n');
+      writeFileSync(join(root, 'gate.json'), JSON.stringify({ id: recorded.gate_handoff_id, outputs: { log_path: 'run/gate.log.md', run_dir: 'run' } }));
       const findings: Finding[] = mixed ? [recorded.findings[0], operator] : [operator];
       writeFileSync(join(root, 'run/findings.json'), JSON.stringify({ ...recorded, verdict: mixed ? 'fail' : 'pass', findings }));
       const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root };

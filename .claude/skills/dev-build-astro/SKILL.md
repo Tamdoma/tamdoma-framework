@@ -231,6 +231,7 @@ context_loading:
       targeted/apply-site-annotations: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/seo-structured-data.md] }
       targeted/failing-checks: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
       targeted/missing-fields: { libraries: [libraries/content-separation-patterns.md] }
+      targeted/rendered-review: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
 
 # PE2: Parallel Execution Flags
 parallelizable: true
