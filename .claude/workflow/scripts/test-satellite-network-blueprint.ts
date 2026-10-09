@@ -295,7 +295,7 @@ function validateBlueprintV2(): Result {
   const workflowText = workflowMatch === null ? '' : workflowMatch[1].trim();
   const workflowCovers = workflowText === expectedPhasesV2.map((phase) => phase.name).join(' -> ');
   const absent = V2_ABSENT_TOKENS.filter((token) => content.includes(token));
-  const postGate = phases.slice(12).map((phase) => phase.name);
+  const postGate = phases.slice(phases.findIndex((phase) => phase.name === 'network-human-gate')).map((phase) => phase.name);
   const valid = frontmatter.name === 'satellite-network-v2'
     && frontmatter.type === 'blueprint'
     && frontmatter.version === '2.0.0'

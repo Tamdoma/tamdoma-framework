@@ -30,7 +30,7 @@ for (const subtree of [
   );
 }
 
-const { getCurrentPhaseActor: resolveCurrentPhaseActor } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { getCurrentPhaseActor: resolveCurrentPhaseActor, parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { validateOrchestratorWork } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
 const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
