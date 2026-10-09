@@ -17,6 +17,7 @@ import {
 } from './phase-actor';
 import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
+  AttemptRecord,
   DeclaredOutputWindow,
   ConfirmedTermination,
   DeferredProgression,
@@ -155,6 +156,33 @@ function currentSlotPhaseNames(): ReadonlySet<string> | null {
   return slot === null ? null : new Set(slot.phases.map((phase) => phase.name));
 }
 
+// Copy a dispatch record into append-only attempt_records before the hot
+// registry deletes it. Idempotent per `window_key:opened_at`: a second call
+// for the same record keeps the first copy.
+export function preserveAttemptRecord(state: HookStateData, key: string, record: SkillDispatch): void {
+  const attemptKey = `${key}:${record.opened_at}`;
+  state.attempt_records = state.attempt_records || {};
+  if (state.attempt_records[attemptKey] !== undefined) {
+    return;
+  }
+  const handoff = record.handoff_path === '' ? null : parseHandoffFile(record.handoff_path)?.handoff ?? null;
+  const preserved: AttemptRecord = {
+    dispatch_id: key,
+    handoff_path: record.handoff_path,
+    units: handoffUnitIds(handoff),
+    opened_at: record.opened_at,
+    termination: state.termination_records?.[key] ?? null,
+    preserved_at: Date.now()
+  };
+  if (record.completed_at !== undefined) {
+    preserved.completed_at = record.completed_at;
+  }
+  if (record.failure_evidence !== undefined) {
+    preserved.failure_evidence = record.failure_evidence;
+  }
+  state.attempt_records[attemptKey] = preserved;
+}
+
 function pruneSkillDispatches(state: HookStateData, now: number): void {
   if (!state.skill_dispatches) return;
   // Blueprint-mode records for the current phase or current slot are exempt
@@ -172,6 +200,7 @@ function pruneSkillDispatches(state: HookStateData, now: number): void {
       ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
       : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
     if (horizon <= now) {
+      preserveAttemptRecord(state, key, dispatch);
       delete state.skill_dispatches[key];
     }
   }

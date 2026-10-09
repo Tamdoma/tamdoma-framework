@@ -25,6 +25,7 @@ import {
   type WorkspaceStateSnapshot
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
+import { preserveAttemptRecord } from './hook-state-tracking';
 import type { CheckpointGateState, HookStateData, SkillDispatch } from './hook-state-core';
 import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
@@ -577,6 +578,7 @@ export function deleteBlueprintPhaseRecords(
   for (const [key, record] of Object.entries(records)) {
     const handoff = blueprintHandoffForRecord(record);
     if (handoff && handoff.blueprint === blueprint && handoff.phase === phase) {
+      preserveAttemptRecord(state, key, record);
       delete records[key];
       deleted.push(key);
     }
