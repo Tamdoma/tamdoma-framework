@@ -7,7 +7,7 @@ architecture, writing, SEO, and design phases consume it as the positioning
 source of truth beside the raw business facts. The workspace and `client_slug` bind to concrete values before dispatch, with no literal placeholder reaching a handoff.
 
 It attaches to all three website blueprints (`local-business-website`,
-`national-brand-website`, `ecommerce-website`) after the `info-gathering`
+`national-brand-website`, `ecommerce-website`) after the `info-gathering-research`
 phase. The five contribution target phases are identically named across the
 three blueprints, so this one manifest serves all attach targets.
 
@@ -35,9 +35,9 @@ therefore declares no `run_path` input: the distill leaf resolves it from
 (`.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`),
 and `SOURCE.md` records the concrete resolved path — never a glob guess.
 
-**Operator pause note.** Selecting this extension makes website phase 1→2 a
+**Operator pause note.** Selecting this extension makes website phase 1r→2 a
 multi-gate, potentially multi-day pause: the full strategy audit with its
-six operator gates runs between `info-gathering` and
+six operator gates runs between `info-gathering-research` and
 `information-architecture`. Surface this when offering the extension at
 blueprint selection.
 
