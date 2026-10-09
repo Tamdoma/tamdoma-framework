@@ -2,7 +2,10 @@
   "name": "form-unwired",
   "ia": null,
   "flags": {},
-  "expectFindings": [],
+  "expectFindings": [
+    "page1 form blank-shown action design-create-compositions",
+    "page1 form blank-shown submitLabel design-create-compositions"
+  ],
   "expectUnverified": [],
-  "expectExit": 0
+  "expectExit": 1
 }
