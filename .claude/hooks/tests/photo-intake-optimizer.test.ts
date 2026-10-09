@@ -249,6 +249,29 @@ describe('photo intake optimizer', () => {
       expect(sha256Hex(fs.readFileSync(path.join(specRoot, SOURCE_PHOTOS_REL, rel)))).toBe(hash);
   }, { timeout: 120000 });
 
+  test('C5: APNG uploads are excluded even when sharp reports no pages', async () => {
+    const specRoot: string = makeSpecRoot();
+    // Valid 1x1 RGBA APNG with two frames, acTL, fcTL and fdAT chunks.
+    const animation: Buffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEACgAAWn8w0AAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEACgAAwQzaBAAAABFmZEFUAAAAAnicY2D4z/AfAAQBAf9i5+mcAAAAAElFTkSuQmCC', 'base64');
+    expect((await sharp(animation).metadata()).format).toBe('png');
+    expect((await sharp(animation).metadata()).pages).toBeUndefined();
+    const source: string = writeSource(specRoot, 'animated.png', animation);
+    try {
+      const result: Awaited<ReturnType<typeof runPhotoIntake>> = await runPhotoIntake(specRoot);
+      expect(result.converted).toBe(0);
+      expect(result.map.entries).toHaveLength(0);
+      expect(result.map.excluded).toEqual([{
+        source_path: `${SOURCE_PHOTOS_REL}/animated.png`,
+        reason: 'animated PNG',
+        action: 'export as JPEG'
+      }]);
+      expect(fs.readFileSync(source)).toEqual(animation);
+      expect(walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL))).toEqual([]);
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
+  });
+
   test('C6: logos are byte-identical copies with matching hashes', async () => {
     const specRoot = makeSpecRoot();
     const brand = await solidPng(40, 20, 10, 20, 30, 1);
