@@ -92,6 +92,8 @@ Before processing the media manifest, check `_component-map.json` for image vari
 
 Document the variant selection decisions in the execution log.
 
+Video uses arrive typed via the bundle adapter's `video_groups[]` (`resolveReviewedBundle`), never through `media_path` or `images[]`; component markup for video uses follows `design-create-mockup/kit/video-playback.md` role rules (`background` deferred-load + reduced-motion poster, `content` native controls + `<track kind="captions">`).
+
 ### Step 1: Condition Check (Fail-Closed)
 
 | `media_manifest_path` | `media_manifest_mode` | Behavior |

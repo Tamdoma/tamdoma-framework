@@ -115,6 +115,8 @@ Read `media_path` from master handoff inputs. When present (`media_path` declare
 2. Read `README.md` from the source intake dir (`/.spec/shared/business/media/photos/README.md`) for "Best For" mappings (if exists); the managed tree carries derivatives only, never the README, and `/.spec/shared/business/media/web/photo-map.json` maps each source to its derivative. Resolve each README basename to its staged `assets/photos/…` path through `provenance.json` (`source_path` basename → `delivered_path`), never through `media_path`.
 3. Record `media_context` and `asset_paths` in `_page-assignments.yaml`: `media_context` carries the staged bundle root and `provenance_path`; `asset_paths` lists the staged files (logo and font entries plus every `assets/photos/…` `delivered_path`).
 
+The same `stageMockupBundle` call also stages declared video uses (video, poster and caption files under `assets/videos/`) and writes `video_groups[]` into `provenance.json`; staged video `delivered_path`s still join `asset_paths` (video file paths may appear there — they are read-only references, builders never write them).
+
 This enables page-builder agents to select image variant components from the staged photos.
 
 ### Step 5: Load Design System Tokens

@@ -158,7 +158,7 @@ When `media_path` is present, run once before writing assignments:
 bun .claude/skills/_shared/scripts/mockup-bundle.ts stage --spec-root <repo root> --output-path <output_path>
 ```
 
-This stages the declared pool into `<output_path>/assets/photos/` and writes `<output_path>/assets/provenance.json` covering the pool entries plus every file already under `assets/` (as `kind: 'asset'` entries); the script reruns the optimizer itself when the pool result is stale, and prep fails to stage when the result still is not current. Record `media_context` in `_page-assignments.yaml` with `media_path` naming the staged bundle root and `provenance_path` pointing at `assets/provenance.json`; every staged `delivered_path` joins the page `asset_paths`.
+This stages the declared pool into `<output_path>/assets/photos/` and writes `<output_path>/assets/provenance.json` covering the pool entries plus every file already under `assets/` (as `kind: 'asset'` entries); the script reruns the optimizer itself when the pool result is stale, and prep fails to stage when the result still is not current. The same call also stages declared video uses (video, poster and caption files under `assets/videos/`) and writes `video_groups[]` into `assets/provenance.json`; staged video `delivered_path`s still join `asset_paths` (video file paths may appear there — they are read-only references, builders never write them). Record `media_context` in `_page-assignments.yaml` with `media_path` naming the staged bundle root and `provenance_path` pointing at `assets/provenance.json`; every staged `delivered_path` joins the page `asset_paths`.
 
 ### Step 6: Write _page-assignments.yaml
 
@@ -210,6 +210,8 @@ For each page entry:
 8. Inject the full Tailwind config and load fonts from `_font-delivery.json`
 9. Preserve component classes and component internal structure from the library
 10. Write `[page-type].html` to `output_path`
+
+When the staged `video_groups[]` in `media_context.provenance_path`'s `provenance.json` contains a use the design assigns to a page's section, emit the `kit/video-playback.md` markup for its role; every video reference resolves inside the delivery folder.
 
 If a composition references a component that is missing from the component library, halt with actionable context:
 

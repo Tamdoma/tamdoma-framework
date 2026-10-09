@@ -210,6 +210,7 @@ execution_log_entry:
 | All-token injection | Inject all tokens from `tokens.yaml`, not only colors. | `build/variant-builder`, `build/page-builder` |
 | Content completeness | Use real content verbatim and pass paragraph census before completion. | `test-verify/verify/mockup-content-coverage` |
 | Delivery folder containment | Every `<img src>` resolves inside the delivery folder (`assets/…` relative to the HTML file); workers never write binaries. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
+| Video playback markup | `kit/video-playback.md` is the video markup authority: every `<video>` carries `data-video-role` + `data-use-id`, and every `src`/`data-src`/`poster`/`<track src>` names a `video_groups[]` `delivered_path` inside the delivery folder. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-page-mockups`, `finalize/variant-assembler`, `finalize/page-assembler` |
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
 | Refine shared-string parity | Refine writes one shared replacement string into the HTML and records it in the round block. The writer applies that string to the paired writer deliverable after refine returns. Refine never writes the writer deliverable. | `phases/whole-skill-mockup-refine` |
