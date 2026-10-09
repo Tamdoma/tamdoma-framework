@@ -1,0 +1,11 @@
+{
+  "sections": {
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "About",
+    "body": "We serve Harrison and nearby towns."
+  }
+}
+}

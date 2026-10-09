@@ -1,11 +1,13 @@
 /**
- * composition-spine test (section-content-authority brief-4)
+ * composition-spine test (section-content-authority brief-4, extended by
+ * candidate-binding-check stages 2/3/5/10 and agent-content-extraction 6/7/11/12)
  *
  * End-to-end spine replay for consumer-keyed page-data over the 12-stage
  * page-content pipeline. The test owns stages 2 (composition), 3 (authority
- * normalization), 5 (design-time function check) and 10 (page assembly);
- * every other stage appears in the committed stages.json table as a labelled
- * stand-in.
+ * normalization), 5 (design-time function check), 6 (extraction recording),
+ * 7 (post-extraction function check), 10 (page assembly), 11 (fixture site
+ * build) and 12 (rendered typed-payload coverage); every other stage
+ * appears in the committed stages.json table as a labelled stand-in.
  *
  * - stage 3 runs the real dev-build-astro normalizer over the recorded
  *   stage-2 composition sections: authority unions, consumer IDs, per-edge
@@ -16,12 +18,21 @@
  * - stage 2 replays the committed 'claude -p' recording of a real
  *   design-create-compositions run over the fixture family: dispatch,
  *   child tier pin, session argv
- * - stage 6 stand-in is script-backed: extract-template-family reruns over
- *   the fixture writer markdown + recorded composition and must reproduce
- *   the committed stage-10 page-data inputs byte-for-byte
+ * - stage 6 replays the committed 'claude -p' recording of a real
+ *   dev-extract-batch run: dispatch, child tier pin, structured entries
+ *   (items/rows/images) for both pages, conditional extras on plumbing only
+ * - stage 7 runs the real check-extracted-entries.js over the recorded
+ *   stage-6 output: zero findings
  * - stage 10 replays the committed 'claude -p' recording of a real
- *   dev-assemble-batch run: output page joins each page-data entry by
- *   consumer ID (data[<consumerId>]) and gates the conditional section
+ *   dev-assemble-batch run over the stage-6 output: output page joins each
+ *   page-data entry by consumer ID (data[<consumerId>]), gates the
+ *   conditional section, and renders every entry field
+ * - stage 11 builds a fixture Astro site from the recorded stage-10 pages
+ *   with the pinned repo Astro and publishes the dist through
+ *   dist-root-binding's record contract
+ * - stage 12 runs the real typed render-paragraph-coverage over the stage-11
+ *   dist through inputs.dist_root, plus a mutated-build negative that drops
+ *   one scalar
  * - pure replay: no network, no claude spawn, writes only under os.tmpdir
  */
 
@@ -34,6 +45,8 @@ import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
+import distDir from '../../skills/dev-build-astro/scripts/lib/dist-dir.js';
+import { runCoverage } from '../../skills/_shared/libraries/render-paragraph-coverage/scripts/lib/coverage-core';
 
 const { normalizeContentAuthority, consumerId } = contentAuthority as {
   normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };
@@ -99,6 +112,7 @@ const { buildInventory, checkBinding, loadComponentProps } = candidateBinding as
 const ROOT = path.resolve(import.meta.dir, '..', '..');
 const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spine');
 const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
+const STAGE6 = path.join(FIXTURES, 'recordings', 'stage-6');
 const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
 const WRITER_DIR = path.join(FIXTURES, 'family', 'content', 'writer');
 const SERVICE_PAGES_DIR = path.join(WRITER_DIR, 'service-pages');
@@ -365,10 +379,10 @@ describe('stage table', () => {
 
   test('owned stages are real, unowned stages are labelled stand-ins', () => {
     for (const s of stages.stages) {
-      if ([2, 3, 5, 10].includes(s.n)) {
+      if ([2, 3, 5, 6, 7, 10, 11, 12].includes(s.n)) {
         expect(['recording', 'real']).toContain(s.mode);
       } else {
-        expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
+        expect(s.mode).toBe('stand-in');
       }
       expect(typeof s.name).toBe('string');
       expect(s.name.length).toBeGreaterThan(0);
@@ -1125,6 +1139,7 @@ describe('stage 5: candidate-binding function check', () => {
     expect(stats).toEqual({
       heading: { required: false, shape: 'scalar', tsType: 'string' },
       stats: { required: true, shape: 'array', itemFields: ['value', 'label'], tsType: null },
+      blocks: { required: false, shape: 'array', tsType: null },
     });
     const cta = loadComponentProps(fs.readFileSync(path.join(sectionsDir, 'SectionCta.astro'), 'utf8'));
     expect(cta).toEqual({
@@ -1132,6 +1147,7 @@ describe('stage 5: candidate-binding function check', () => {
       body: { required: true, shape: 'scalar', tsType: 'string' },
       ctaText: { required: true, shape: 'scalar', tsType: 'string' },
       ctaHref: { required: true, shape: 'scalar', tsType: 'string' },
+      blocks: { required: false, shape: 'array', tsType: null },
     });
     expect(loadComponentProps('---\nconst broken = {{{\n---\n')).toBeNull();
     expect(loadComponentProps('---\nconst x = 1;\n---\n<div/>')).toEqual({});
@@ -1269,39 +1285,89 @@ describe('stage 5: candidate-binding function check', () => {
   });
 });
 
-// Stage 6 stand-in (script-backed): the real extractor reproduces the
-// committed stage-10 page-data inputs from the fixture writer markdown and
-// the recorded stage-2 composition.
-describe('stage 6 stand-in: script-backed extraction parity', () => {
-  test('extract-template-family reproduces the recorded page-data inputs', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-extract-'));
-    try {
-      const compositionDir = path.join(tmp, 'compositions');
-      fs.mkdirSync(compositionDir, { recursive: true });
-      fs.copyFileSync(path.join(STAGE2, 'output', 'templates', 'service.json'), path.join(compositionDir, 'service.json'));
-      const writerDir = path.join(tmp, 'writer');
-      fs.cpSync(path.join(FIXTURES, 'family', 'content', 'writer'), writerDir, { recursive: true });
-      const membersPath = path.join(tmp, 'members.json');
-      const composition = readJson(path.join(compositionDir, 'service.json')) as { pages: string[] };
-      fs.writeFileSync(membersPath, JSON.stringify(composition.pages));
-      const result = spawnSync('bun', [
-        path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
-        '--family', 'services',
-        '--composition', path.join(compositionDir, 'service.json'),
-        '--members', membersPath,
-        '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
-        '--writer', tmp,
-        '--out', path.join(tmp, 'project'),
-      ], { cwd: ROOT, encoding: 'utf8' });
-      expect(result.status, result.stderr + result.stdout).toBe(0);
-      for (const slug of ['plumbing', 'drain-cleaning']) {
-        const produced = fs.readFileSync(path.join(tmp, 'project', 'src', 'data', 'services', slug + '.json'), 'utf8');
-        const recorded = fs.readFileSync(path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'), 'utf8');
-        expect(JSON.parse(produced)).toEqual(JSON.parse(recorded));
-      }
-    } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
+// Stage 6 (extraction) replay: one real dev-extract-batch session recorded
+// over the fixture family plus the recorded stage-2 composition.
+describe('stage 6: dev-extract-batch recording', () => {
+  const session = loadSession(STAGE6);
+
+  test('records exactly one dev-extract-batch dispatch', () => {
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe('dev-extract-batch');
+    expect(fs.existsSync(path.join(STAGE6, 'handoff.json'))).toBe(true);
+    expect(readJson(path.join(STAGE6, 'handoff.json')).$schema).toBe('handoff-v1');
+  });
+
+  test('parent launch used the recorded model/effort with Skill allowlist', () => {
+    expect(session.argv).toContain('claude-sonnet-5-5');
+    expect(session.argv).toContain('medium');
+    expect(session.argv).toContain('--allowedTools');
+    expect(session.argv).toContain('Skill');
+    expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
+  });
+
+  test('child transcript matches the skill model/effort pin', () => {
+    const tier = checkChildTier(
+      session.dispatches[0],
+      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE6) },
+      skillPin('dev-extract-batch'),
+    );
+    expect(tier.pass).toBe(true);
+  });
+
+  test('recorded entries are keyed by consumer ID with the conditional on plumbing only', () => {
+    const plumbing = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'plumbing.json'));
+    const drain = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'drain-cleaning.json'));
+    expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
+    for (const entry of [...Object.values(plumbing), ...Object.values(drain)]) {
+      const record = entry as Record<string, unknown>;
+      expect(typeof record.sectionId).toBe('string');
+      expect(record.parseStatus).toBe('structured');
+      expect(typeof record.component).toBe('string');
+      expect(Array.isArray(record.blocks)).toBe(true);
     }
+  });
+
+  test('writer structures reach page data as structured entries, never prose', () => {
+    const plumbing = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'plumbing.json'));
+    const body = plumbing['service-body'] as Record<string, unknown>;
+    expect((body.items as unknown[]).length).toBeGreaterThan(0);
+    expect((body.rows as unknown[]).length).toBeGreaterThan(0);
+    const extras = plumbing['service-extras'] as Record<string, unknown>;
+    expect((extras.images as unknown[]).length).toBeGreaterThan(0);
+    expect(((extras.images as Record<string, unknown>[])[0].caption as string).length).toBeGreaterThan(0);
+    const drain = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'drain-cleaning.json'));
+    expect(((drain['service-body'] as Record<string, unknown>).items as unknown[]).length).toBeGreaterThan(0);
+    expect((plumbing['trust-stats'] as Record<string, unknown>).stats !== undefined).toBe(true);
+  });
+
+  test('stage-10 inputs equal the recorded stage-6 output', () => {
+    for (const slug of ['plumbing', 'drain-cleaning']) {
+      const produced = readJson(path.join(STAGE6, 'output', 'page-data', 'services', slug + '.json'));
+      const consumed = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'));
+      expect(consumed).toEqual(produced);
+    }
+  });
+});
+
+// Stage 7 (post-extraction function check): the real check-extracted-entries
+// CLI over the recorded stage-6 output plus the dispatch manifest and log.
+describe('stage 7: post-extraction function check', () => {
+  test('recorded output passes with zero findings', () => {
+    const result = spawnSync('bun', [
+      path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'check-extracted-entries.js'),
+      '--data', path.join(STAGE6, 'output', 'page-data', 'services'),
+      '--writer', path.join(FIXTURES, 'family', 'content'),
+      '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
+      '--composition', path.join(STAGE2, 'output', 'templates', 'service.json'),
+      '--component-map', path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
+      '--manifest', path.join(STAGE6, 'inputs', 'manifest.json'),
+      '--log', path.join(STAGE6, 'output', 'log.md'),
+      '--asset-root', path.join(FIXTURES, 'family'),
+      '--ia', path.join(FIXTURES, 'family', 'ia', 'architecture.md'),
+    ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+    expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
+    expect((result.stdout ?? '').trim()).toBe('');
   });
 });
 
@@ -1327,17 +1393,17 @@ describe('stage 10: dev-assemble-batch recording', () => {
   });
 
   test('output page reads every entry by consumer ID', () => {
-    for (const id of ['service-body', 'trust-stats', 'service-extras']) {
+    for (const id of ['service-body', 'trust-stats', 'service-extras', 'cta']) {
       const singleQuoted = `data['${id}']`;
       const doubleQuoted = `data["${id}"]`;
-      expect(page.includes(singleQuoted) || page.includes(doubleQuoted)).toBe(true);
+      const dotted = `data.${id}`;
+      expect(page.includes(singleQuoted) || page.includes(doubleQuoted) || page.includes(dotted)).toBe(true);
     }
-    expect(page).toContain('data.cta');
   });
 
   test('conditional service-extras renders behind a presence guard', () => {
     expect(/data\[['"]service-extras['"]\]/.test(page)).toBe(true);
-    expect(page).toMatch(/serviceExtras\s*&&/);
+    expect(page).toMatch(/(serviceExtras|extras)\s*&&/);
   });
 
   test('no display-label joins remain', () => {
@@ -1353,4 +1419,160 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
     expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
   });
+});
+
+// Stage 11 (fixture site build) + stage 12 (rendered typed-payload coverage)
+// share one scaffold builder: a tmp Astro project from the committed
+// stage11-site scaffold plus the recorded stage-10 pages and page-data,
+// built with the pinned repo Astro and published through dist-root-binding.
+// Builds run once per variant per process; astro compiles take ~1 minute.
+const STAGE11_SCAFFOLD = path.join(FIXTURES, 'stage11-site');
+const REPO_NODE_MODULES = path.resolve(ROOT, '..', 'node_modules');
+const ASTRO_MJS = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
+const PAGE_MAP_WRITER = path.join(ROOT, 'skills', 'dev-build-astro', 'kit', 'pattern-page-map-writer.cjs');
+
+interface SpineBuild {
+  project: string;
+  dist: string;
+}
+
+const spineBuilds = new Map<string, SpineBuild>();
+
+function spineBuild(mutated: boolean): SpineBuild {
+  const key = mutated ? 'mutated' : 'clean';
+  const cached = spineBuilds.get(key);
+  if (cached !== undefined) return cached;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
+  fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
+  for (const slug of ['plumbing', 'drain-cleaning']) {
+    fs.copyFileSync(
+      path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'),
+      path.join(tmp, 'src', 'data', '_approved', 'services', slug + '.json'),
+    );
+  }
+  const pageDest = path.join(tmp, 'src', 'pages', 'services', '[...slug].astro');
+  fs.copyFileSync(
+    path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'),
+    pageDest,
+  );
+  if (mutated) {
+    // Drop one scalar (stat labels) from a template copy: extraction passed
+    // it, rendering loses it, stage 12 must go red naming the scalar.
+    const source = fs.readFileSync(pageDest, 'utf8');
+    if (!source.includes('{stat.label}')) {
+      throw new Error('mutated build: stat label markup not found in recorded page');
+    }
+    fs.writeFileSync(pageDest, source.replaceAll('<dd>{/* plain-text */}{stat.label}</dd>', ''));
+  }
+  fs.symlinkSync(REPO_NODE_MODULES, path.join(tmp, 'node_modules'));
+  const writer = Bun.spawnSync([process.execPath, PAGE_MAP_WRITER, tmp]);
+  if (writer.exitCode !== 0) {
+    throw new Error('page-map-writer failed: ' + writer.stderr.toString().trim());
+  }
+  const build = spawnSync('bun', [ASTRO_MJS, 'build', '--root', tmp], { cwd: tmp, encoding: 'utf8' });
+  if (build.status !== 0) {
+    throw new Error('astro build failed: ' + (build.stderr ?? '') + (build.stdout ?? ''));
+  }
+  const buildRecord = {
+    site: 'https://example.com',
+    base: '/',
+    format: 'file',
+    trailing_slash: 'never',
+    built_root: 'dist',
+    build_id: 'composition-spine-stage-11',
+    built_at: new Date().toISOString(),
+    routes: ['/services/plumbing/', '/services/drain-cleaning/'],
+  };
+  fs.writeFileSync(path.join(tmp, '.build-published.json'), JSON.stringify(buildRecord, null, 2) + '\n');
+  fs.writeFileSync(path.join(tmp, 'dist', '.build-origin.json'), JSON.stringify(buildRecord, null, 2) + '\n');
+  const result = { project: tmp, dist: path.join(tmp, 'dist') };
+  spineBuilds.set(key, result);
+  return result;
+}
+
+function spineCoverage(build: SpineBuild): {
+  status: string;
+  checked_routes: string[];
+  failed_routes: string[];
+  skipped: Array<{ text: string; status: string }>;
+  reports: Array<{
+    route: string;
+    status: string;
+    missing_count: number;
+    paragraphs: Array<{ text: string; status: string }>;
+  }>;
+} {
+  const producerHandoffPath = path.join(build.project, '.tmp', 'producer-handoff.json');
+  const testVerifyHandoffPath = path.join(build.project, '.tmp', 'test-verify-handoff.json');
+  const logPath = path.join(build.project, '.tmp', 'coverage-report.json');
+  fs.mkdirSync(path.join(build.project, '.tmp'), { recursive: true });
+  fs.writeFileSync(producerHandoffPath, JSON.stringify({
+    inputs: { project_path: build.project, dist_root: build.dist },
+    outputs: {},
+  }));
+  fs.writeFileSync(testVerifyHandoffPath, JSON.stringify({
+    inputs: { phase_handoff_path: producerHandoffPath, dist_root: build.dist },
+    outputs: { log_path: logPath },
+  }));
+  return runCoverage(testVerifyHandoffPath) as unknown as {
+    status: string;
+    checked_routes: string[];
+    failed_routes: string[];
+    skipped: Array<{ text: string; status: string }>;
+    reports: Array<{
+      route: string;
+      status: string;
+      missing_count: number;
+      paragraphs: Array<{ text: string; status: string }>;
+    }>;
+  };
+}
+
+describe('stage 11: fixture site build', () => {
+  test('real astro build emits both service pages', () => {
+    const build = spineBuild(false);
+    for (const slug of ['plumbing', 'drain-cleaning']) {
+      const html = path.join(build.dist, 'services', slug, 'index.html');
+      expect(fs.existsSync(html), 'missing built page: ' + html).toBe(true);
+      expect(fs.readFileSync(html, 'utf8').length).toBeGreaterThan(500);
+    }
+  }, 300000);
+
+  test('dist publishes through the dist-root-binding record contract', () => {
+    const build = spineBuild(false);
+    const published = JSON.parse(fs.readFileSync(path.join(build.project, '.build-published.json'), 'utf8'));
+    const origin = JSON.parse(fs.readFileSync(path.join(build.dist, '.build-origin.json'), 'utf8'));
+    expect(published.build_id).toBe('composition-spine-stage-11');
+    expect(origin.build_id).toBe(published.build_id);
+    const { assertDistRoot } = distDir as {
+      assertDistRoot: (projectPath: string, distRoot: string) => { distRoot?: string; error?: { code: string; message: string } };
+    };
+    const result = assertDistRoot(build.project, build.dist);
+    expect(result.error, JSON.stringify(result.error)).toBeUndefined();
+    expect(result.distRoot).toBe(build.dist);
+  }, 300000);
+});
+
+describe('stage 12: rendered typed-payload coverage', () => {
+  test('typed payloads verify from built HTML through inputs.dist_root', () => {
+    const report = spineCoverage(spineBuild(false));
+    expect(report.status).toBe('pass');
+    expect([...report.checked_routes].sort()).toEqual(['/services/drain-cleaning/', '/services/plumbing/']);
+    expect(report.failed_routes).toEqual([]);
+    expect(report.skipped).toEqual([]);
+    const matched = report.reports.flatMap((route) =>
+      route.paragraphs.filter((paragraph) => paragraph.status === 'MATCHED').map((paragraph) => paragraph.text));
+    for (const text of ['$50', '$120', 'Through roof', 'New 50-gallon heater in a Harrison basement', 'Harrison plumbers']) {
+      expect(matched, 'typed value missing from built HTML: ' + text).toContain(text);
+    }
+  }, 300000);
+
+  test('a scalar the page drops turns the spine red', () => {
+    const report = spineCoverage(spineBuild(true));
+    expect(report.status).toBe('fail');
+    expect([...report.failed_routes].sort()).toEqual(['/services/drain-cleaning/', '/services/plumbing/']);
+    const missing = report.reports.flatMap((route) =>
+      route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
+    expect(missing.some((text) => text.includes('Harrison plumbers'))).toBe(true);
+  }, 300000);
 });

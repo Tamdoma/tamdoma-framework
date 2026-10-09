@@ -5,7 +5,7 @@ export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): M
   if (sentence.skip !== undefined) {
     return { status: 'SKIPPED:MOCKUP_SKIP', reason: sentence.skip.reason };
   }
-  if (sentence.normalized.length < MIN_PROSE_CHARS) {
+  if (sentence.typed !== true && sentence.normalized.length < MIN_PROSE_CHARS) {
     return { status: 'SKIPPED:BELOW_MIN_PROSE_CHARS', reason: `below MIN_PROSE_CHARS=${MIN_PROSE_CHARS}` };
   }
   if (corpus.normalized_text.includes(sentence.normalized)) {

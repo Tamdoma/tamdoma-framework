@@ -17,11 +17,20 @@ target_location: Harrison
 
 Hydro-jetting and auger service for kitchens, baths and main lines.
 
+| Line | 4 inch |
+| --- | --- |
+| Method | Hydro-jet |
+
 <!-- section: detail -->
 
 ### Clog Diagnosis
 
 Camera inspection finds the blockage before any cutting or jetting.
+
+| Service | Price |
+| --- | --- |
+| Camera inspection | $80 |
+| Hydro-jetting | $150 |
 
 <!-- section: cta -->
 

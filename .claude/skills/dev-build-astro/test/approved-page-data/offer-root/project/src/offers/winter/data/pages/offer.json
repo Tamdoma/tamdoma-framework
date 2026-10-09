@@ -1,0 +1,9 @@
+{
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Winter Offer",
+    "body": "Seasonal shutoff walkthroughs through March."
+  }
+}

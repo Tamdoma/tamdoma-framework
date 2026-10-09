@@ -1,0 +1,7 @@
+{
+  "description": "Composition dir mode: per-unit <unit_id>.json compositions resolve for custom pages; both units pass.",
+  "composition": "compositions",
+  "runs": [
+    { "data": "data", "log": "log.md", "expectStatus": "pass" }
+  ]
+}

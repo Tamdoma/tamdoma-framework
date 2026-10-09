@@ -1,0 +1,13 @@
+{
+  "stage": "writer-proof/writer",
+  "skill": "write-batch",
+  "captured_at": "2026-10-08T19:28:12.769Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "revision_hint": "0fb1f919ca327fa1d459d6bec552f42829f3ae7f",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"write-batch\" and args \".temp/proof-34b/writer-proof/handoffs/write.json\". Then stop."
+  }
+}

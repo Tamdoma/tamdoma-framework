@@ -1,0 +1,7 @@
+{
+  "description": "Props type mismatch: string literal for a number prop fails props-misfit.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing intro props-misfit count"], "expectCount": 1 }
+  ]
+}

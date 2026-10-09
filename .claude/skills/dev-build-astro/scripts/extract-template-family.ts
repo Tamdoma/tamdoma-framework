@@ -671,16 +671,9 @@ function extractPage(
       return { markdown, units, blocks: unitBlocks(units, kind), projected };
     });
 
-    const mergedMarkdown = groups.map((g) => g.markdown).join('\n');
-    const mergedUnits = groups.flatMap((g) => g.units);
-    const mergedKind = detectShapeKind(mergedMarkdown, mergedUnits);
-    const allowedKinds = new Set(roles.map((role) => shapeEntry(role)!.shape_kind));
-    if (roles.length > 0 && !allowedKinds.has(mergedKind)) {
-      halt(
-        'SECTION_SHAPE_MISMATCH',
-        `${page.slug}/${cid} declared=${roles.join(',')} detected=${mergedKind} writer_pattern_hint=${shapeEntry(roles[0])!.writer_pattern}`
-      );
-    }
+    // No shape gate: a form mismatch is an agent finding, never a halt.
+    // (Shape-acceptance retired SECTION_SHAPE_MISMATCH; detection survives
+    // only as block `shape` labels via unitBlocks/detectShapeKind.)
 
     const entry: Record<string, unknown> = { sectionId: cid, parseStatus: 'structured', component: section.component };
     const mergedBlocks: Record<string, unknown>[] = [];

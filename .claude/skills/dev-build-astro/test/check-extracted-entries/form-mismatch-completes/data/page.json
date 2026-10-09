@@ -1,0 +1,14 @@
+{
+  "sections": {
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "Questions",
+    "blocks": [
+      { "content": "We answer common questions by phone every weekday.", "shape": "body-prose" },
+      { "content": "Walk-ins are welcome during shop hours.", "shape": "body-prose" }
+    ]
+  }
+}
+}

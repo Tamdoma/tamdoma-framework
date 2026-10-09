@@ -1,0 +1,19 @@
+{
+  "sections": {
+  "faq-a": {
+    "sectionId": "faq-a",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "Drain Cleaning",
+    "bodies": ["We clear slow drains with pro-grade augers.", "We trace hidden leaks with acoustic gear."],
+    "extra": "Leak Repair"
+  },
+  "faq-b": {
+    "sectionId": "faq-b",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "Drain Cleaning",
+    "subheading": "Leak Repair"
+  }
+}
+}

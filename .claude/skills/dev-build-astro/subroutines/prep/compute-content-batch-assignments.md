@@ -4,9 +4,9 @@ parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
   Consumes prepass outputs and partitions content extraction into
-  script-extracted template families and agent units (CUSTOM and
-  SECONDARY pages plus one representative page unit per family for review). Writes
-  _content-batch-assignments.yaml, immutable once the batch-lane fit check passes and the file is published for batch agents.
+  agent units (one per page: CUSTOM, every family member, and
+  SECONDARY). Writes _content-batch-assignments.yaml, immutable once
+  the batch-lane fit check passes and the file is published for batch agents.
 inputs:
   required:
     - key: output_path
@@ -36,7 +36,7 @@ outputs:
 
 ## Purpose
 
-Partitions all page routes needing data extraction into two lanes: template families extracted deterministically by `scripts/extract-template-family.ts`, and agent units (CUSTOM pages, SECONDARY pages, and one representative `page` unit per family for review) partitioned into batches sized for parallel execution. This is the prep step for content extraction batching.
+Partitions all page routes needing data extraction into agent units — one `page` unit per page (CUSTOM pages, every family member, SECONDARY pages) — grouped into batches sized for parallel execution. Every page is extracted by a `dev-extract-batch` worker; there is no script lane and no review lane. This is the prep step for content extraction batching.
 
 ## Inputs Consumed
 
@@ -109,14 +109,12 @@ Read from SKILL.md frontmatter:
 Agent units are:
 
 - One `page` unit per CUSTOM page
+- One `page` unit per family member page (every resolved member of every family)
 - One `page` unit per SECONDARY page
-- One `page` unit per family for its representative page — `unit_id` is the representative page slug, marked `review_for: <family>` and `review_only: true`; the agent reviews the script-extracted files for that family instead of extracting
 
-Non-representative family pages are not agent units; they are extracted by `scripts/extract-template-family.ts` from the `script_families` work list. `dev-extract-batch` maps `unit_type: page` only — review units stay `page` units carrying the review markers, never a new `unit_type`.
+Every page unit is dispatched to `dev-extract-batch` for extraction. `dev-extract-batch` maps `unit_type: page` only.
 
-Ordering: run `extract-template-family.ts` once per `script_families` entry BEFORE dispatching agent batches, so review units have extracted files to review.
-
-Batch distribution over agent units only:
+Batch distribution over all agent units:
 
 ```
 batch_size = units_per_agent_per_round  # 8
@@ -136,27 +134,23 @@ config:
   parallel_max: 5
   units_per_agent_per_round: 8
   total_pages: [N]              # all pages: custom + family + secondary
-  total_agent_units: [A]        # custom + secondary + family review units
+  total_agent_units: [A]        # equals total_pages: every page is an agent unit
   total_batches: [M]
   phase: content-extraction
-script_families:
-  services: [services-plumbing, services-electrical]
-  locations: [locations-harrison]
-  industries: [industries-restaurants]
 batches:
   - batch_id: 1
-    unit_ids: [homepage, services-plumbing, locations-harrison, industries-restaurants]
-    page_ids: [homepage, services-plumbing, locations-harrison, industries-restaurants]
-    page_count: 4
+    unit_ids: [homepage, services-plumbing, services-electrical, locations-harrison, industries-restaurants]
+    page_ids: [homepage, services-plumbing, services-electrical, locations-harrison, industries-restaurants]
+    page_count: 5
 rounds:
   - round_number: 1
     batch_ids: [1]
     units_in_round: [A]
 ```
 
-`script_families` maps each family name to its resolved member unit_ids from the resolver `families` output — the work list `scripts/extract-template-family.ts` consumes, one run per family. The extractor takes `--members <json file>` carrying that resolved member list plus `--writer-manifest`; it no longer scans `page_type` frontmatter to find members. `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
 
-Example: a site with three families (services, locations, industries) and one CUSTOM page (homepage) yields one agent extraction unit (`homepage`) and one representative review unit per family (`services-plumbing`, `locations-harrison`, `industries-restaurants`) — four agent units in one batch, plus three `script_families` entries.
+Example: a site with three families (services with two members, locations with one, industries with one) and one CUSTOM page (homepage) yields five agent units — one per page — in one batch.
 
 **The published `_content-batch-assignments.yaml` is IMMUTABLE once the candidate passes the Step 4.6 `fit` check and is published.**
 
@@ -164,7 +158,7 @@ Example: a site with three families (services, locations, industries) and one CU
 
 ### Step 4.5: Write Manifest
 
-Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires. `units:` covers agent units only — CUSTOM and SECONDARY pages plus one representative `page` unit per family. Non-representative script-extracted family pages are not manifest units.
+Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires. `units:` covers every page: CUSTOM pages, every family member, and SECONDARY pages.
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
@@ -181,8 +175,6 @@ units:
     status: pending
   - unit_id: services-plumbing
     unit_type: page
-    review_for: services
-    review_only: true
     path: src/data/services/plumbing.json
     spec_path: [writer_content_path]/service-pages/plumbing.md
     context_paths:
@@ -191,8 +183,6 @@ units:
     status: pending
   - unit_id: locations-harrison
     unit_type: page
-    review_for: locations
-    review_only: true
     path: src/data/locations/harrison.json
     spec_path: [writer_content_path]/location-pages/harrison.md
     context_paths:
@@ -201,8 +191,6 @@ units:
     status: pending
   - unit_id: industries-restaurants
     unit_type: page
-    review_for: industries
-    review_only: true
     path: src/data/industries/restaurants.json
     spec_path: [writer_content_path]/industry-pages/restaurants.md
     context_paths:
@@ -211,15 +199,16 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. `review_for` and `review_only` mark a representative unit: the worker reviews the family's script-extracted files (starting from `path`, the representative's own data file) instead of extracting. Both keys pass through to `work.items`; `batch-lane.ts create` emits `review_only: true` units even though their `path` already exists on disk. Unit `status:` in the manifest is not file presence — `batch-lane.ts sync` and retry `create` read the recorded unit outcome in `unit-outcomes.json` beside the manifest, so a `review_only` unit is re-dispatched until its worker's `units[]` result is `done`, and a representative review's recorded evidence names the family (`review_for`), the representative (`unit_id`) and the sampled scope (`script_families[review_for]`); sibling pages keep the extraction script's mechanical validation result.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. Unit `status:` in the manifest is not file presence — `batch-lane.ts sync` and retry `create` read the recorded unit outcome in `unit-outcomes.json` beside the manifest, so a unit is re-dispatched until its worker's `units[]` result is `done`.
 
-Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — the extraction source for create units and the writer source review units read; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family representative units); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
+Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — the extraction source; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family members); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
 
-Every unit also carries `context_paths`, a list of repo-relative paths (same convention as `spec_path`) naming the extra reads a `dev-extract-batch` worker needs: the page's composition map and the shared meta lookup. The key is present on every unit even when empty (`context_paths: []`) because `check-batch-reads` fails a unit missing a declared key.
+Every unit also carries `context_paths`, a list of repo-relative paths (same convention as `spec_path`) naming the extra reads a `dev-extract-batch` worker needs: the page's composition map, the page's component files (the Props source), and the shared meta lookup. The key is present on every unit even when empty (`context_paths: []`) because `check-batch-reads` fails a unit missing a declared key.
 
 - A `custom` unit's entry names `[composition_maps_path]/custom/<page_id>.json`.
-- A `family` representative (`review_only`) unit's entry names `[composition_maps_path]/templates/<family>.json`.
+- A `family` member unit's entry names `[composition_maps_path]/templates/<family>.json`.
 - A `secondary` unit gets no composition-map entry.
+- Every unit with a composition map additionally names its component `.astro` files: resolve each `component` id in the unit's composition sections through the `component_map` `astroComponent` entries joined at the component-library dir, and list each file that exists on disk. The composition map already carries the candidate binding, prop overrides, and image bindings; the component files carry the Props interfaces the entries must fit.
 - A unit whose site produced the meta lookup additionally names `[output_path]/src/data/shared/meta-lookup.json` — under a bound `offer_slug`, `[output_path]/src/offers/<slug>/data/meta-lookup.json`. List it only when the file exists on disk at manifest-write time: `prep/shared-data-prepass` writes it only when `meta_mapping_path` was provided, and `check-batch-reads` fails listed paths that do not exist.
 
 ### Step 4.6: Check Batch Fit
@@ -236,7 +225,6 @@ Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest.yaml path] [
 CONTENT BATCH ASSIGNMENTS COMPUTED
 ===================================
 Total pages: [N]
-Script families: [F]
 Agent units: [A]
 Total batches: [M]
 Total rounds: [R]
@@ -247,14 +235,11 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 
 - [ ] `navigation.json` and `site-chrome.json` consumed as inputs (absence reported, no phase-gate HALT)
 - [ ] Every page classified `custom`, `family`, or `secondary` from the `family-membership.ts check` resolver output (never `page_type`, IA `pageType`, folder names, or data files)
-- [ ] `script_families` maps each family name to its resolved member unit_ids from the resolver `families` output
 - [ ] `_content-batch-assignments.candidate.yaml` staged under `.spec/` and published as `_content-batch-assignments.yaml` with `unit_ids` on every batch
-- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering agent units only, each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`context_paths`/`status`
-- [ ] Every manifest unit's `context_paths` names its composition map by class (`custom/<page_id>.json`, `templates/<family>.json`, none for `secondary`), plus `meta-lookup.json` only when that file exists on disk — `context_paths: []` when no entry applies
+- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering every page (custom + every family member + secondary), each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`context_paths`/`status`
+- [ ] Every manifest unit's `context_paths` names its composition map by class (`custom/<page_id>.json`, `templates/<family>.json`, none for `secondary`), its component `.astro` files when present on disk, plus `meta-lookup.json` only when that file exists on disk — `context_paths: []` when no entry applies
 - [ ] `_content-batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_content-batch-assignments.yaml`
-- [ ] No non-representative script-extracted family page appears as a manifest unit or batch `unit_ids` entry
-- [ ] One representative `page` unit per `script_families` entry, marked `review_for` + `review_only: true`
-- [ ] `script_families` script runs complete before agent batches dispatch
+- [ ] No script-lane or review-lane keys appear in the published assignments or manifest
 - [ ] Batch sizes do not exceed `units_per_agent_per_round`
 - [ ] Zero-page case handled with HALT + diagnostics
 - [ ] When `offer_slug` is bound, every batch carries `output_dir: src/offers/<slug>/data`, every manifest unit path is under that root, prepass reads came from `src/offers/<slug>/data/`, and `manifest.yaml` wrote beside the assignments file under `.spec` — not at `output_path`

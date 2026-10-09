@@ -1,0 +1,18 @@
+{
+  "sections": {
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-section-hero",
+    "heading": "Harrison Plumbing Pros",
+    "body": "Family-run since 1998."
+  },
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "About Our Shop",
+    "body": "Family-run since 1998."
+  }
+}
+}

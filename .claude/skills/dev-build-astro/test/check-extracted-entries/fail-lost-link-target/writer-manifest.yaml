@@ -1,0 +1,6 @@
+blueprint: fixture
+units:
+  - unit_id: plumbing
+    path: plumbing.md
+    route: /services/plumbing/
+    status: complete

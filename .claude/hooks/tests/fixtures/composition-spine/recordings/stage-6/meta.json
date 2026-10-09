@@ -1,0 +1,13 @@
+{
+  "stage": 6,
+  "skill": "dev-extract-batch",
+  "captured_at": "2026-10-08T18:22:54.101Z",
+  "claude_version": "2.1.294 (Claude Code)",
+  "revision_hint": "c7ec183e7959360da593e6e723d3c31791750c18",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"dev-extract-batch\" and args \".temp/proof-34b/spine/handoffs/extract.json\". Then stop."
+  }
+}

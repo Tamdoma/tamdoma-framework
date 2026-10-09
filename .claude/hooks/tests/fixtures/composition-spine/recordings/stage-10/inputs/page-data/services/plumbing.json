@@ -6,14 +6,20 @@
     "blocks": [
       {
         "heading": "Residential Plumbing",
-        "content": "Spine Plumbing Co handles repairs and installs for Harrison homes.",
-        "shape": "body-prose"
+        "content": "Spine Plumbing Co handles repairs and installs for Harrison homes."
       },
       {
         "heading": "Repairs",
-        "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers.",
-        "shape": "body-prose"
+        "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers."
       }
+    ],
+    "items": [
+      { "service": "Leak tracing", "price": "$50" },
+      { "service": "Pipe replacement", "price": "$120" }
+    ],
+    "rows": [
+      ["Drain", "2 inch"],
+      ["Vent", "Through roof"]
     ]
   },
   "trust-stats": {
@@ -22,18 +28,9 @@
     "component": "comp-section-stats",
     "blocks": [],
     "stats": [
-      {
-        "value": "Licensed",
-        "label": "Harrison plumbers"
-      },
-      {
-        "value": "Same-week",
-        "label": "Appointments"
-      },
-      {
-        "value": "Written",
-        "label": "Parts list every visit"
-      }
+      { "value": "Licensed", "label": "Harrison plumbers" },
+      { "value": "Same-week", "label": "Appointments" },
+      { "value": "Written", "label": "Parts list every visit" }
     ]
   },
   "service-extras": {
@@ -43,13 +40,26 @@
     "blocks": [
       {
         "heading": "Add-On Coverage",
-        "content": "Water heater flushes, sump checks and seasonal shutoff walkthroughs.",
-        "shape": "body-prose"
+        "content": "Water heater flushes, sump checks and seasonal shutoff walkthroughs."
+      },
+      {
+        "heading": "Licensed Crew",
+        "content": "Every visit by a licensed plumber."
+      },
+      {
+        "heading": "Same-Week Visits",
+        "content": "Book today, fixed this week."
       },
       {
         "heading": "Our Service Promise",
-        "content": "Every visit ends with a pressure check and a written parts list.",
-        "shape": "body-prose"
+        "content": "Every visit ends with a pressure check and a written parts list."
+      }
+    ],
+    "images": [
+      {
+        "src": "/public/heater.png",
+        "alt": "Replaced water heater",
+        "caption": "New 50-gallon heater in a Harrison basement"
       }
     ]
   },
@@ -57,15 +67,9 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      {
-        "heading": "Schedule Plumbing Service",
-        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
-        "shape": "cards"
-      }
-    ],
-    "headline": "Schedule Plumbing Service",
-    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+    "blocks": [],
+    "headline": "Ready When You Are",
+    "body": "### Schedule Plumbing Service\n\nCall today for same-week plumbing appointments in Harrison.",
     "ctaText": "Book a plumber",
     "ctaHref": "/contact/"
   }

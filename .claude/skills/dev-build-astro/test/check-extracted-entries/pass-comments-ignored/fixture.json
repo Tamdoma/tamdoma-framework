@@ -1,0 +1,6 @@
+{
+  "description": "Comments and authoring metadata (HTML comments, METADATA tail) produce no units and need no binding: full pass.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+  ]
+}

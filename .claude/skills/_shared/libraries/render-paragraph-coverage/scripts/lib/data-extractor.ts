@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
 import { RenderCoverageHalt, type DataFile, type SkippedFile, type WriterParagraph } from './types';
@@ -26,10 +27,12 @@ export function extractDataFiles(projectPath: string): DataExtraction {
     throw new RenderCoverageHalt('MISSING_INPUT', `${dataRoot} does not exist; render coverage requires src/data`);
   }
   const archetypeStems = loadArchetypeStems();
+  const approvedRoot: string = join(dataRoot, '_approved');
+  const pageDataRoot: string = existsSync(approvedRoot) ? approvedRoot : dataRoot;
   const dataFiles: DataFile[] = [];
   const skippedFiles: SkippedFile[] = [];
-  for (const file of walkFiles(dataRoot)) {
-    const relativePath = relative(dataRoot, file).replace(/\\/g, '/');
+  for (const file of walkFiles(pageDataRoot)) {
+    const relativePath = relative(pageDataRoot, file).replace(/\\/g, '/');
     const firstSegment = relativePath.split('/')[0];
     const name = basename(file);
     if (firstSegment === 'shared') {
@@ -96,6 +99,13 @@ function extractDataParagraphs(file: string, archetypeStems: Set<string>): Write
     paragraphs.push(...extractParagraphsFromLines(lines, file));
     lineOffset += lines.length;
   }
+  const typedValues: string[] = [];
+  collectTypedValues(value, typedValues);
+  for (const typed of typedValues) {
+    lineOffset += 1;
+    const paragraph = toTypedParagraph(typed, file, lineOffset);
+    if (paragraph !== null) paragraphs.push(paragraph);
+  }
   return paragraphs;
 }
 
@@ -139,6 +149,56 @@ function isContentReference(record: Record<string, unknown>, content: string): b
   if (!Object.prototype.hasOwnProperty.call(record, content)) return false;
   const sibling = record[content];
   return typeof sibling === 'object' && sibling !== null;
+}
+
+// Keys whose values are never visible rendered text: pipeline metadata,
+// prose-path-owned content, dropped headings (never collected), link/image
+// targets (attributes, absent from the text corpus), and the meta subtree.
+// Href/src/url match by suffix (ctaHref, imageSrc) as well as exact key.
+const TYPED_SKIP_KEYS = new Set([
+  'sectionId', 'parseStatus', 'component', 'shape', 'content', 'heading',
+  'href', 'src', 'url', 'target', 'id', 'route', 'slug', 'meta',
+  'template', 'layout', 'alt',
+]);
+
+function isSkippedTypedKey(key: string): boolean {
+  return TYPED_SKIP_KEYS.has(key) || /(href|src|url)$/i.test(key);
+}
+
+function collectTypedValues(value: unknown, out: string[]): void {
+  if (typeof value === 'string') {
+    out.push(value);
+    return;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    out.push(String(value));
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectTypedValues(item, out);
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (isSkippedTypedKey(key)) continue;
+      collectTypedValues(child, out);
+    }
+  }
+}
+
+function toTypedParagraph(value: string, file: string, line: number): WriterParagraph | null {
+  // A typed value may keep a markdown heading at its head (worker-kept H3);
+  // the renderer strips the marker, so the census strips it line-wise too.
+  const text = stripInlineMarkdown(stripHtmlComments(value))
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((lineText) => lineText.replace(/^#{1,6}\s+/, ''))
+    .join(' ')
+    .trim();
+  if (text.length === 0) return null;
+  const normalized = normalizeText(text);
+  if (normalized.length === 0) return null;
+  return { id: `${file}:${line}:typed`, file, line, text, normalized, typed: true };
 }
 
 function stripHtmlComments(text: string): string {

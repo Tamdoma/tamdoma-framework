@@ -45,7 +45,7 @@ outputs:
     description: "src/data/ directory populated with per-page JSON/TS content files, shared content files, type definitions, and registry"
   - key: coverage_report
     type: object
-    description: "Content coverage report with per-page percentages"
+    description: "Post-extraction function-check report with named findings per unit"
 ---
 
 # Subroutine: phases/content-extraction
@@ -195,12 +195,12 @@ When `writer_content_path` is provided:
       - `template-composition-v1` (TEMPLATE): iterate `contentArea.sections[]`, resolve via `content_mapping` (same three forms), respect `conditional` flag
       - A list declaration names multiple writer sections consumed by one component entry: parse each listed source separately (keeping heading and unit boundaries), then concatenate the source groups in declared order into the single entry. An explicit `consumer` field (kebab-case) overrides the entry's data key and is required for multi-source and props-only sections; without it the consumer ID is the single listed source ID.
       - `"props"` is a props-only marker, not a writer ID: the section consumes no writer source and still emits a normal entry (`sectionId` = consumer ID, `parseStatus: "structured"`, `blocks[]` possibly empty, composition `props` merged per Step 3b). Required-field validation (Step 3c) runs on it, so an empty stats payload fails `SECTION_FIELD_EMPTY`.
-   3. For each composition section: resolve section ID → `sections[id]` → detect content shapes per content unit → project each detected unit into a `shape_kind` from `.claude/skills/_shared/schemas/section-shape-contract.ts` → apply parsers → store result by page type:
+   3. For each composition section: resolve section ID → `sections[id]` → write the component entry from the normalized sources, the component Props, overrides, and image bindings → store result by page type:
       - **CUSTOM pages** → `sections[consumerId]` with nested `blocks[]` array (e.g., `data.sections.hero.blocks`) when a `content_source` has exactly one consumer.
       - **CUSTOM N:1 writer sources** → before projection, group composition sections by each listed `content_source` (a multi-source consumer belongs to every listed source's group). When one source has multiple consumers, match each consumer's `props.eyebrow` first and `props.heading` second against that source section's H3 content-unit headings using the match-normalization rule in `kit/contracts.md` Section C. Project only the matched H3 unit into that consumer entry, store it at `<content_source>--<slug>` (or the section's `consumer` ID when declared), and set `entry.sectionId` to the resolved key. This derivation applies within a single listed source.
       - **TEMPLATE pages** → `data[consumerId]` with nested `blocks[]` array (e.g., `data.hero.blocks`)
       Every composition section must produce an entry with `sectionId`, `parseStatus` (`"structured"`), `blocks` array, and `component` (the `comp-*` ID from the composition). Each block has optional `heading`, `content`, and `shape`. For a section declared as role `hero`, project the section's H1 text into the structured entry's top-level `heading` field before required-field validation runs.
-      Translate legacy detected `prose` to canonical `body-prose` before cross-checking. Then compare the projected `shape_kind` against the composition section's declared public role (`content_atoms[].role` in atom mode, top-level `shape` in legacy mode). Non-conditional sections and present conditional sections that mismatch HALT with `SECTION_SHAPE_MISMATCH: [page]/[sectionId] declared=[role] detected=[shape_kind] writer_pattern_hint=[pattern]`. Absent conditional sections keep the existing INFO skip path.
+      The agent chooses the entry structure its content needs; there is no shape cross-check against the declared role. A form question the agent cannot resolve (structure choice, mapping, position) is recorded as a finding in the log frontmatter `findings[]` for the owning agent to fix or ask about, never a halt. Absent conditional sections keep the existing INFO skip path.
    3b. **Composition-override merge** (when the composition section has `props` or `images`):
       After the structured entry is produced from content parsing, apply composition overrides:
       - If the composition section has `props`: for each key in `props`, set or overwrite the corresponding key in the structured section entry. Precedence: `composition props > parsed content > component fallback`.
@@ -215,7 +215,7 @@ When `writer_content_path` is provided:
    5. For conditional sections with every listed source absent: skip with INFO log
    6. Emit WARN for parsed section IDs that no composition section references (orphan content)
    7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries.
-   8. **Block Detection Gap Warning / HALT (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` When the detected `shape_kind` is `paragraphs` and the declared role is structured (`list-items`, `faq`, `stats`, `process-steps`, `client-gallery`, `related-links`, or `service-area-grid`), escalate to `HALT: SECTION_SHAPE_MISMATCH` with declared role, detected shape, and writer pattern hint.
+   8. **Block Detection Gap finding:** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — record a finding: `BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` A flat section against a structured role is a form question for the owning agent, never a halt.
    9. For CUSTOM N:1 groups: if any consumer cannot be matched, if there are fewer H3 content units than consumers, or if two consumers derive the same key, **HALT** with `N1_SOURCE_UNRESOLVED` listing all unmatched consumers and the full available H3 heading set. If a source has extra H3 units after all consumers match, emit an orphan WARN. On success, emit `N1_SOURCE_SLICED` with source, consumer count, and derived keys.
 
    See `kit/contracts.md` for the component-to-parser registry, data file output schema, and key derivation precedence rules.
@@ -227,16 +227,11 @@ When `writer_content_path` is provided:
    - NEVER create centralized bundles
    - Use `_registry.ts` for dynamic loading
 
-### Step 4: Verify Content Coverage
+### Step 4: Check Extracted Entries
 
-After creating data files:
-1. Count section blocks in source
-2. Count keys in generated data
-3. Calculate coverage percentage
+After creating data files, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the working files. Media and team integration still update these files in Steps 5 and 6. After those integrations, `finalize/coverage.md` Step 4 checks the final files and saves the approved revision. The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
 
-**Thresholds:**
-- Average < 90%: WARN but continue
-- Any page < 50%: HALT and report
+Re-extraction never overwrites the mirror silently: after integrations, run `scripts/approved-page-data.js diff --root <data-root>` to show changed, new, and removed files as a unified drift report, resolve the drift, and rerun the post-extraction check before approving the final revision. There is no identical-regeneration promise — byte-equality is reported, never gated.
 
 ### Step 5: Media Asset Integration
 
@@ -286,7 +281,7 @@ When `team_data_path` is provided:
 - [ ] No `services.ts` centralized bundle
 - [ ] Per-page data files exist for all routes
 - [ ] Content is verbatim from source (no paraphrasing)
-- [ ] Coverage >= 90% average
+- [ ] Post-extraction function check passes with zero findings; final approval follows integrations in finalize/coverage
 - [ ] Media manifest consumed (if provided): `galleryImages` populated in service data files
 - [ ] Media manifest security: no external URLs or path traversal in image paths
 - [ ] Team data consumed (if provided): providers mapped to location data files

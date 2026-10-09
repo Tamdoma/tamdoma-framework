@@ -1,0 +1,12 @@
+{
+  "sections": {
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-section-hero",
+    "heading": "Harrison Plumbing Pros",
+    "eyebrow": "Same-week appointments",
+    "subheadline": "Fast, friendly plumbing — call today."
+  }
+}
+}

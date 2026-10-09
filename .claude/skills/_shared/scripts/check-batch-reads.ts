@@ -28,6 +28,11 @@ const resolveUnderRepo = (p: string): string => {
   return join(repo, p);
 };
 
+const failMode = (unit: unknown, mode: Mode, skill: string): never => {
+  const id: string = typeof unit === 'string' && unit !== '' ? unit : '<unknown>';
+  throw new Error('check-batch-reads: unit ' + id + ' mode ' + mode + ' not declared by ' + skill);
+};
+
 const fail = (unit: unknown, mode: Mode, key: string, offending?: string): never => {
   const id: string = typeof unit === 'string' && unit !== '' ? unit : '<unknown>';
   if (offending !== undefined) {
@@ -51,13 +56,18 @@ const loadReadsByMode = (skill: string): Record<string, unknown> | null => {
   return reads as Record<string, unknown>;
 };
 
-const checkItems = (readsByMode: Record<string, unknown>, items: unknown[]): void => {
+const checkItems = (skill: string, readsByMode: Record<string, unknown>, items: unknown[]): void => {
   for (const raw of items) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
     const item: Record<string, unknown> = raw as Record<string, unknown>;
     const mode: Mode = deriveUnitMode(item);
     const keys: unknown = readsByMode[mode];
-    if (keys === undefined) continue;
+    // An explicitly marked mode (review_only / repair) the skill does not
+    // declare is refused: the skill cannot serve units it has no reads for.
+    if (keys === undefined) {
+      if (mode === 'create') continue;
+      failMode(item.unit_id, mode, skill);
+    }
     if (!Array.isArray(keys)) continue;
     // dilutor_choice repair units produce a file that does not exist yet:
     // their path is the repair output (the stale-choice case exists exactly
@@ -88,7 +98,7 @@ const checkItems = (readsByMode: Record<string, unknown>, items: unknown[]): voi
 export function validateBatchReads(skill: string, items: unknown[]): void {
   const readsByMode: Record<string, unknown> | null = loadReadsByMode(skill);
   if (readsByMode === null) return;
-  checkItems(readsByMode, items);
+  checkItems(skill, readsByMode, items);
 }
 
 if (import.meta.main) {
@@ -114,7 +124,7 @@ if (import.meta.main) {
   }
 
   try {
-    checkItems(readsByMode, items as unknown[]);
+    checkItems(skill, readsByMode, items as unknown[]);
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);

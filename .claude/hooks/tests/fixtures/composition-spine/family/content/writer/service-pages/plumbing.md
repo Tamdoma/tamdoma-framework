@@ -17,11 +17,20 @@ target_location: Harrison
 
 Spine Plumbing Co handles repairs and installs for Harrison homes.
 
+| Drain | 2 inch |
+| --- | --- |
+| Vent | Through roof |
+
 <!-- section: detail -->
 
 ### Repairs
 
 Leak tracing, pipe repair and fixture replacement by licensed plumbers.
+
+| Service | Price |
+| --- | --- |
+| Leak tracing | $50 |
+| Pipe replacement | $120 |
 
 <!-- section: extras -->
 
@@ -29,11 +38,22 @@ Leak tracing, pipe repair and fixture replacement by licensed plumbers.
 
 Water heater flushes, sump checks and seasonal shutoff walkthroughs.
 
+### Licensed Crew
+
+Every visit by a licensed plumber.
+
+### Same-Week Visits
+
+Book today, fixed this week.
+
 <!-- section: promise -->
 
 ### Our Service Promise
 
 Every visit ends with a pressure check and a written parts list.
+
+![Replaced water heater](/public/heater.png)
+*New 50-gallon heater in a Harrison basement*
 
 <!-- section: cta -->
 
