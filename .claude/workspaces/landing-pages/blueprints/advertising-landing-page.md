@@ -448,7 +448,8 @@ Every skill phase receives deterministic deliverable verification before the orc
 1. User populates campaign, audience, conversion, and integration files.
 2. User adds brand assets and any swipe-file references or screenshots.
 3. Orchestrator verifies required files exist and checks `ad-pixel-config.md` includes platform names, pixel or conversion IDs, and expected conversion events.
-4. User confirms inputs are complete and ready for copy prep.
+4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer.
+5. User confirms inputs are complete and ready for copy prep.
 
 ### Copy Group (Phases 2a-2b)
 

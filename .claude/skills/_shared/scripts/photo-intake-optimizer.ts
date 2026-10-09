@@ -18,10 +18,10 @@ const STAGING_DIR_NAME = 'photos.staging';
 const STAGING_MAP_NAME = 'photo-map.json.staging';
 const PREV_DIR_NAME = 'photos.prev';
 
-const ELIGIBLE_EXTS: ReadonlySet<string> = new Set(['jpg', 'jpeg', 'png', 'tif', 'tiff', 'webp', 'avif']);
+export const ELIGIBLE_EXTS: ReadonlySet<string> = new Set(['jpg', 'jpeg', 'png', 'tif', 'tiff', 'webp', 'avif']);
 // Image-like but unsupported: these hold approval via triage. Anything else
 // (README, notes, dotfiles) is ignored silently.
-const UNSUPPORTED_IMAGE_EXTS: ReadonlySet<string> = new Set([
+export const UNSUPPORTED_IMAGE_EXTS: ReadonlySet<string> = new Set([
   'heic', 'heif', 'hif', 'gif', 'bmp', 'dib', 'svg', 'svgz', 'ico', 'cur',
   'psd', 'psb', 'tga', 'exr', 'hdr', 'jp2', 'jpx', 'j2k', 'pbm', 'pgm', 'ppm', 'pnm',
   'cr2', 'cr3', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'dng', 'raf', 'orf', 'rw2', 'rwl', 'pef', 'srw', 'raw'
@@ -85,7 +85,18 @@ const walkFiles = (dir: string): string[] => {
   return out;
 };
 
-const isLogoPath = (sourceRel: string): boolean => sourceRel.split('/').includes('logos');
+export type SourceClass = 'eligible' | 'unsupported' | 'ignored';
+
+export function classifySourceExt(ext: string): SourceClass {
+  const lower = ext.toLowerCase();
+  if (ELIGIBLE_EXTS.has(lower)) return 'eligible';
+  if (UNSUPPORTED_IMAGE_EXTS.has(lower)) return 'unsupported';
+  return 'ignored';
+}
+
+export function isLogoPath(sourceRel: string): boolean {
+  return sourceRel.split('/').includes('logos');
+}
 
 const computeRevision = (entries: PhotoEntry[], excluded: ExcludedEntry[]): string => {
   const canonical = JSON.stringify({
@@ -158,8 +169,9 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
       copied += 1;
       continue;
     }
-    if (!ELIGIBLE_EXTS.has(ext)) {
-      if (UNSUPPORTED_IMAGE_EXTS.has(ext)) {
+    const sourceClass = classifySourceExt(ext);
+    if (sourceClass !== 'eligible') {
+      if (sourceClass === 'unsupported') {
         excluded.push({ source_path: sourceRel, reason: `unsupported format .${ext}`, action: 'export as JPEG' });
       }
       continue;
