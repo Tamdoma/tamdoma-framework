@@ -21,8 +21,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 ## Domain Notes
 
-- Load the SEO conversion blueprint library.
-- Read `_principles/principles-write.md` before editing.
+- Follow `libraries/writer-brief.md` (injected).
 - Preserve IA and wireframe authority; do not change structure, URL hierarchy, or section identity.
 - Keep markdown metadata boundaries and manifest expectations intact.
 

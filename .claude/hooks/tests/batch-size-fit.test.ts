@@ -98,12 +98,12 @@ const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
   'test-check-batch': { types: ['universal', 'quality-criteria'], keys: [] },
   'test-meta-tag-batch': { types: ['meta-tags'], keys: [] },
   'test-schema-batch': { types: ['schema'], keys: [] },
-  'write-batch': { types: ['service-page', 'legal-page'], keys: ['spec_path'] },
+  'write-batch': { types: ['service-page', 'legal-page'], keys: ['spec_path', 'source_paths'] },
   'test-rendered-satellite-batch': { types: ['site'], keys: ['spec_path'] },
   'write-satellite-batch': { types: ['article'], keys: ['spec_path'] },
 };
 
-const LIST_KEYS = new Set(['content_files', 'context_paths']);
+const LIST_KEYS = new Set(['content_files', 'context_paths', 'source_paths']);
 
 // Writes one fixture dir per worker: per-unit spec/read files plus a manifest
 // and a single-batch assignments file covering every declared unit.

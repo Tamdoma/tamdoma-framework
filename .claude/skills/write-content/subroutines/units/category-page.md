@@ -74,7 +74,8 @@ Writes a single product category page based on a pre-generated unit spec. Produc
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -85,7 +86,7 @@ Writes a single product category page based on a pre-generated unit spec. Produc
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Product catalog | It should be in `inputs.subcategories` and `inputs.product_grid_guidance` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -120,11 +121,10 @@ If required data is missing from unit spec:
 - `inputs.product_grid_guidance`: Notes on product grid layout (optional)
 - `inputs.filter_sort_guidance`: Filter and sort options to describe (optional)
 - `inputs.related_categories`: Related category links (optional)
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Category page skeleton
 
@@ -161,23 +161,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on category-level keyword patterns
-- Note unique description requirement (no templated copy)
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization (shop now, browse)
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use inviting, helpful shopping tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Category Hero Section
 
@@ -193,10 +181,6 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Entity Anchoring (store brand + category name)
-- Context Injection (shopping scenario relevant to category)
-
 ### Step 5: Write Category Description Section
 
 ```markdown
@@ -204,7 +188,7 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 
 ## [Category Name] at [Brand]
 
-[Unique category description — 150-300 words, SEO-optimized]
+[Unique category description]
 
 [What types of products are in this category]
 
@@ -214,12 +198,6 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Citation Nugget (factual category statement, 40-60 words)
-- Information Gain (specific product types, materials, use cases mentioned)
-- SPO Integrity (clear subject-verb-object)
-- Vector Space (category-level semantic neighbors: "[category] products", "shop [category]")
 
 **Critical:** Each category description must be unique. Do NOT use a templated fill-in-the-blank approach. Write original copy tailored to the specific category.
 
@@ -236,10 +214,6 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Technical Hygiene (clean navigation structure)
-- Russian Doll (category → subcategory hierarchy)
 
 ### Step 7: Write Product Grid Guidance
 
@@ -287,9 +261,6 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 [Seasonal or promotional callout if applicable]
 ```
 
-**Apply:**
-- Conversion Patterns (encourage exploration, not hard push)
-
 ### Step 11: Add Internal Links
 
 Insert links from `inputs.internal_links`:
@@ -300,58 +271,20 @@ Insert links from `inputs.internal_links`:
 - Related categories
 - Minimum 3 internal links
 
-### Step 11a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 11b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 12: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 13: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence]
+- Completed: [sections written]
 - Decisions: [description angle, subcategory grouping, grid layout]
 - Open: [product grid data source, filter implementation, suggested follow-ups]
 ```
@@ -359,13 +292,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] Category name in first 50 words
-- [ ] Brand anchored in description
-- [ ] Exactly 1 Citation Nugget
 - [ ] Category description is unique (not templated)
-- [ ] Description is 150-300 words
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] Breadcrumb hierarchy present
 - [ ] At least 3 internal links
 
@@ -385,8 +312,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] Category description is unique (not templated copy)
@@ -394,7 +319,5 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Load full library only if quickref insufficient
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Keyword pattern targets: "[category name]", "shop [category]", category-level keywords
 - Category descriptions MUST be unique per category — no fill-in-the-blank templates

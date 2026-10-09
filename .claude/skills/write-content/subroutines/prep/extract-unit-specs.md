@@ -94,6 +94,26 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 
 ## Process
 
+### Step 0: Resolve Voice Sources (BLOCKING)
+
+Run this first, before any spec, link map or batch candidate is written.
+
+1. Build the ordered `voice_sources` list:
+   - `<business_data_path>/brand/approved-copy.md` when it exists.
+   - Then the voice file when it exists: `brand_voice_path` when the handoff gives one, else `<business_data_path>/brand/voice.md`.
+2. If `voice_sources` is empty and the handoff has no `inputs.neutral_draft_approval`: `HALT: MISSING_VOICE_SOURCE`. Write nothing.
+3. If `voice_sources` is empty and the handoff carries `inputs.neutral_draft_approval`, continue with `sources: []` and record the approval string in the execution log.
+4. Every spec gets the same `inputs.voice` block:
+
+```yaml
+inputs:
+  voice:
+    sources: ["<voice_sources, in order>"]
+    neutral_draft_approval: "<inputs.neutral_draft_approval>"   # null when the handoff has none
+```
+
+The files themselves are the voice. Writers read them whole through the manifest's `source_paths`. Prep never digests them into tone, theme, phrase or vocabulary fields.
+
 ### Step 1: Read IA Deliverable
 
 Read IA from `ia_path` and extract:
@@ -112,7 +132,6 @@ From `business_data_path`, extract (scope-dependent):
 **All scopes:**
 - Business/brand name
 - USPs (unique selling points)
-- Brand voice (if available)
 
 Before placing a USP into any renderable unit-spec field, restate it as an evidence-faithful customer-visible benefit. Do not pass framework methodology vocabulary such as SEO, AEO, E-E-A-T, CRO, SERP, or conversion funnel through verbatim, and do not invent a benefit that the source evidence does not support. If the available source evidence cannot support a faithful customer benefit, omit that USP from the renderable array and retain it for the Step 6.5 audience-language DATA GAPS scan.
 
@@ -191,7 +210,7 @@ Before writing unit specs, derive canonical entity sets from the IA at `ia_path`
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.*`, `internal_links[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `internal_links[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -235,35 +254,6 @@ HALT with `RENDER_READY_SOURCE_VIOLATION` when the source for a primary-entity d
 
 Prep does not normalize, does not title-case, and does not strip route particles. The halt is the contract; fix the upstream IA or product/customer source so it supplies a render-ready editorial display label.
 
-### Step 2.7: Read Brand Voice (If Provided)
-
-If `brand_voice_path` is provided and file exists, extract:
-
-```python
-# Conceptual: Build voice object from brand voice file
-voice_data = {
-    "core_theme": "",      # Core tagline/message
-    "tone": [],            # Tone descriptors (elevated, serene, etc.)
-    "sample_phrases": [],  # Approved brand phrases (max 5)
-    "vocabulary": {
-        "use": [],         # Approved words (max 10)
-        "avoid": []        # Words to avoid (max 10)
-    }
-}
-
-# Page-type specific guidance from "Application by Page Type" table
-page_voice_guidance = {
-    "homepage": "",        # e.g., "Aspirational, emotional"
-    "location": "",        # e.g., "Welcoming, local"
-    "service": "",         # e.g., "Expert, reassuring"
-    "about": "",
-    "contact": "",
-    "legal": ""
-}
-```
-
-**File not found behavior:** Log warning, set `voice_data = null`. Units will use professional neutral tone.
-
 ### Step 2.8: Read Legal Sources
 
 For each IA page mapped to `legal-page` (Step 4), read `<business_data_path>/legal/<unit_id>.md`:
@@ -294,7 +284,7 @@ For each `legal-page` unit, also read `<business_data_path>/legal/privacy-contex
 
 ### Step 3: Generate Unit Specs
 
-For each page in inventory, generate a **complete** spec using lookups from Steps 1-2.7:
+For each page in inventory, generate a **complete** spec using lookups from Steps 0-2.8:
 
 Set top-level `content_origin` on every generated unit spec:
 
@@ -334,15 +324,10 @@ inputs:
         affiliations: ["[Affiliation]"]
         role: "[Role]"
 
-  # Brand voice (from brand voice file, null if not provided)
-  voice:                         # null if brand_voice_path not provided or file missing
-    core_theme: "[Core tagline]"
-    tone: ["elevated", "serene", "..."]
-    sample_phrases: ["Phrase 1", "Phrase 2"]
-    page_guidance: "[From Application by Page Type table for this page type]"
-    vocabulary:
-      use: ["sanctuary", "harmony", "..."]
-      avoid: ["premier", "cheap", "..."]
+  # Voice sources (from Step 0)
+  voice:
+    sources: ["[approved-copy.md path]", "[voice file path]"]
+    neutral_draft_approval: null
 
   # Page structure (from wireframes)
   sections:
@@ -424,8 +409,10 @@ inputs:
         affiliations: ["[Affiliation]"]
         role: "[Role]"
 
-  # Brand voice (from brand voice file, null if not provided)
-  voice: null                    # Same structure as local spec if provided
+  # Voice sources (from Step 0, same shape as the local spec)
+  voice:
+    sources: ["[approved-copy.md path]", "[voice file path]"]
+    neutral_draft_approval: null
 
   # Page structure (from wireframes)
   sections:
@@ -522,8 +509,10 @@ inputs:
   business:
     name: "[Store/Brand Name]"
 
-  # Brand voice (from brand voice file, null if not provided)
-  voice: null                    # Same structure as local spec if provided
+  # Voice sources (from Step 0, same shape as the local spec)
+  voice:
+    sources: ["[approved-copy.md path]", "[voice file path]"]
+    neutral_draft_approval: null
 
   # Page structure (from wireframes)
   sections:

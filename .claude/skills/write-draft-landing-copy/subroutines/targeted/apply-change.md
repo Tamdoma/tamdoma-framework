@@ -22,6 +22,5 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 ## Domain Notes
 
 - Follow the Writer brief in SKILL.md.
-- Read `_principles/principles-write.md` before editing.
 - Preserve the one offer, audience, CTA goal and wireframe section contract.
 - Do not introduce a competing offer, audience, or primary action.

@@ -18,7 +18,7 @@ for (const skill of ['dev-build-astro', 'write-batch']) {
     fs.writeFileSync(handoffPath, JSON.stringify({
       $schema: 'handoff-v1', id: 'cli-pages', skill, mode: 'direct',
       objective: 'Build the requested page', inputs: {}, outputs: { log_path: '/.spec/cli/log.md' },
-      ...(skill === 'write-batch' ? { work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide', spec_path: spec }] } } : { route: 'default' }),
+      ...(skill === 'write-batch' ? { work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide', spec_path: spec, source_paths: [] }] } } : { route: 'default' }),
     }, null, 2));
     const build: BuildResult = skill === 'write-batch'
       ? buildSlotRender('meta-batch-slot-1', handoffPath)

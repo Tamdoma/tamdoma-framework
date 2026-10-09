@@ -309,6 +309,8 @@ Each category has a principles file with domain expertise:
 /.claude/skills/_principles/principles-[prefix].md
 ```
 
+The `write` category has no principles file. Each writing lane's writer brief holds that role (`write-content/libraries/writer-brief.md`, the Writer brief in `write-draft-landing-copy/SKILL.md`).
+
 When creating a skill:
 1. Read the category's principles file
 2. Ensure your skill follows those principles

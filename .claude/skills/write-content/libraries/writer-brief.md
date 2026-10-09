@@ -1,0 +1,61 @@
+# Website Writer Brief
+
+This brief is the website lane's one definition of voice, truth and page job. Every unit, targeted repair and batch worker in `write-content` follows it.
+
+## 1. Voice
+
+Read `<business_data_path>/brand/approved-copy.md` whole first. Then read the voice file whole: `brand_voice_path` when the handoff gives one, else `<business_data_path>/brand/voice.md`. In a batch, these are the `source_paths` entries, in order.
+
+Approved copy wins on tone. A line marked exact wording is used word for word when it is used. The approval line at the top of each file names the approver, the date, the scope and the kind (tone example or exact wording). Newer owner direction supersedes older direction. Intake forms never count as approved. Approved page text becomes a voice example only when the owner says so.
+
+When the unit spec has `inputs.voice.sources: []` and a `neutral_draft_approval`, the operator approved a plain neutral draft. Write plainly and name that approval in the log.
+
+## 2. Customer words
+
+Use customers' own words only from sourced quotes in the business records, as recorded. Never invent or polish a quote.
+
+## 3. Voice-of-customer method
+
+Follow Joanna Wiebe's voice-of-customer method. Learn how customers describe the problem, the outcome they want, what they tried before, what made them act and what held them back. Let those words shape the headings, the proof and the answers to objections.
+
+## 4. Page job
+
+Do what the unit spec says this page is for. The spec names the page's audience, topic, sections and next step.
+
+## 5. Facts only from records
+
+Every number, name, credential, price, result and claim comes from the business records or the unit spec. No record, no claim. When the records are silent, leave the claim out.
+
+## 6. Clear sentences
+
+Write sentences a busy reader understands on first pass.
+
+## 7. Structural outputs
+
+These are outputs that code and later phases read, not style rules:
+
+- Frontmatter with `page_type`, `slug` and `route`.
+- One `<!-- section: id -->` marker per spec section, in spec order.
+- Heading roles: one H1, which is the bare canonical title from the spec.
+- The hero carries the hook display line, the value proposition and the CTA line (the button label).
+- Real links only: routes from the manifest or the internal links map, or contact links (`tel:`, `mailto:`) from the records.
+- Proper nouns only from the records.
+- `<!-- METADATA -->` before `## Handoff Notes`.
+- Legal pages carry the legal source verbatim.
+
+Component capacity, when the spec gives it, is information about the layout. It is never a word budget.
+
+## 8. Approved text
+
+Approved text has two sources:
+
+- Lines in `brand/approved-copy.md` marked exact wording.
+- Page passages wrapped in the approved marker. The opening comment sits on its own line before the passage and the closing comment on its own line after it:
+
+```
+<!-- approved: <who>, <source>, <YYYY-MM-DD> -->
+<approved passage>
+<!-- /approved -->
+```
+
+No writer, unit, targeted subroutine or repair changes an approved passage.

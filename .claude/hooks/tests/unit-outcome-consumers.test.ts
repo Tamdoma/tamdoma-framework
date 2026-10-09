@@ -147,6 +147,7 @@ describe('create emits only unfinished units (#158/#159)', () => {
       '  unit_type: service-page\n' +
       '  path: ' + id + '.md\n' +
       '  spec_path: ' + path.join(fixtureRoot, dir, 'specs', id + '.md') + '\n' +
+      '  source_paths: []\n' +
       '  status: pending\n'
     ).join(''));
   for (const id of ['u1', 'u2', 'u3']) writeFixture(dir + '/specs/' + id + '.md', '# spec ' + id + '\n');

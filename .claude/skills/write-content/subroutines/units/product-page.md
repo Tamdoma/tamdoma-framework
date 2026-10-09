@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single product page based on a pre-generated unit spec. Produces one markdown file with compelling product descriptions, specifications, features/benefits, and SEO evidence. Includes schema markup guidance and variant handling.
+Writes a single product page based on a pre-generated unit spec. Produces one markdown file with compelling product descriptions, specifications, features/benefits. Includes schema markup guidance and variant handling.
 
 ## When to Use
 
@@ -74,7 +74,8 @@ Writes a single product page based on a pre-generated unit spec. Produces one ma
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -85,7 +86,7 @@ Writes a single product page based on a pre-generated unit spec. Produces one ma
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Product catalog | It should be in `inputs.product_*` fields |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -126,11 +127,10 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.cross_sell`: Related products for cross-sell/upsell (optional)
 - `inputs.review_guidance`: Review integration notes (optional)
 - `inputs.schema_hints`: Additional structured data hints (optional)
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Product page skeleton
 
@@ -170,28 +170,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on product-specific keyword patterns
-- Note e-commerce schema markup requirements
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization (add to cart, buy now)
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-**Schema markup guidance to include:**
-- Product schema (name, description, brand, sku)
-- Offer schema (price, priceCurrency, availability)
-- AggregateRating schema (if review data available)
-
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use engaging, benefit-focused product tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Product Title and Primary Description
 
@@ -200,7 +183,7 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 
 # [Product Name]
 
-[Short compelling description — 1-2 sentences, benefit-led, keyword-rich]
+[Short description, benefit-led]
 
 [Price display: $[price] or "From $[price]"]
 
@@ -209,11 +192,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Entity Anchoring (product name in H1)
-- Token Proximity (product name within 7 words of key benefit)
-- SPO Integrity (clear what the product is and does)
-
 ### Step 5: Write Product Description Section
 
 ```markdown
@@ -221,7 +199,7 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 
 ## About [Product Name]
 
-[Extended product description — compelling + SEO-optimized, 150-300 words]
+[Extended product description]
 
 [Key differentiator: what makes this product stand out]
 
@@ -229,12 +207,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Citation Nugget (factual product statement, 40-60 words)
-- Information Gain (specific materials, dimensions, capabilities)
-- Trojan Horse (emotion wrapping product logic)
-- Vector Space (product-specific semantic neighbors)
 
 ### Step 6: Write Specifications Table
 
@@ -251,10 +223,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 | Color Options | [colors available] |
 | [Spec N] | [detail] |
 ```
-
-**Apply:**
-- Technical Hygiene (structured table format)
-- Information Gain (specific, measurable specs)
 
 ### Step 7: Write Features/Benefits Section
 
@@ -273,11 +241,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 [What it is] — [Why it matters to the buyer]
 ```
 
-**Apply:**
-- Double Duty (features serve SEO long-tail + buyer persuasion)
-- Russian Doll (feature → benefit → outcome chain)
-- Conversion Patterns (benefit-led framing)
-
 ### Step 8: Write Usage/Care Instructions (If Applicable)
 
 ```markdown
@@ -293,10 +256,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Technical Hygiene (numbered steps or clear structure)
-- Information Gain (specific care details)
 
 ### Step 9: Write Reviews Integration Guidance
 
@@ -326,10 +285,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 [Complementary product with "Frequently bought together" framing]
 ```
 
-**Apply:**
-- Conversion Patterns (cross-sell as value add, not pushy)
-- Entity Anchoring (store brand in recommendations)
-
 ### Step 11: Write FAQ Section
 
 ```markdown
@@ -346,10 +301,6 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 **[Question about compatibility/sizing]?**
 [Specific guidance]
 ```
-
-**Apply:**
-- Conversion Patterns (objection handling through FAQ)
-- Double Duty (FAQ targets featured snippets + answers real questions)
 
 ### Step 12: Variant Handling Notes
 
@@ -379,58 +330,20 @@ Insert links from `inputs.internal_links`:
 - Buying guide that features this product
 - Minimum 3 internal links per page
 
-### Step 14a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 14b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 15: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 16: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence, schema notes]
+- Completed: [sections written, schema notes]
 - Decisions: [description angle, feature emphasis, cross-sell selections]
 - Open: [missing review data, pending variant details, suggested follow-ups]
 ```
@@ -438,12 +351,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 17: Validate Output
 
 Run validation shortcuts:
-- [ ] Product name in first 50 words
-- [ ] Brand anchored in description and features
-- [ ] Exactly 1 Citation Nugget
 - [ ] Primary CTA present (Add to Cart / Buy Now)
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] Specifications table complete
 - [ ] Schema markup guidance included
 - [ ] At least 3 internal links present
@@ -464,8 +372,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] Schema markup guidance present (Product, Offer, AggregateRating)
@@ -474,8 +380,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Load full library only if quickref insufficient
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Keyword pattern targets: "[product name]", "buy [product name]", product-specific long-tail
 - One canonical page per product, variant selector for options
 - Schema markup: Product, Offer, AggregateRating

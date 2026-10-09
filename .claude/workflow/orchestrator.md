@@ -47,7 +47,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 | meta | meta | `/.spec/meta/` | `_principles/principles-meta.md` | meta-create-blueprint, meta-create-skill |
 | design | design | `/.spec/design/` | `_principles/principles-design.md` | design-create-design-system, design-create-mockup, design-create-components |
 | dev | development | `/.spec/development/` | `_principles/principles-dev.md` | dev-build-astro |
-| write | writing | `/.spec/writing/` | `_principles/principles-write.md` | write-content, write-draft-landing-copy |
+| write | writing | `/.spec/writing/` | none | write-content, write-draft-landing-copy |
 | cast | broadcasting | `/.spec/broadcasting/` | `_principles/principles-cast.md` | cast-satellite-status-report |
 | test | testing | `/.spec/testing/` | `_principles/principles-test.md` | test-audit-deliverable |
 | admin | administration | N/A | N/A | admin-project-status |

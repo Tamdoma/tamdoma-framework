@@ -75,7 +75,8 @@ Writes a single product comparison page based on a pre-generated unit spec. Prod
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -86,7 +87,7 @@ Writes a single product comparison page based on a pre-generated unit spec. Prod
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Product catalog | It should be in `inputs.products` fields |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -130,11 +131,10 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.quick_verdict`: One-line summary of which product wins and why
 - `inputs.head_to_head_topics`: Specific aspects to compare in depth (optional)
 - `inputs.faq_items`: FAQ items about the comparison (optional)
-- `inputs.target_word_count`: Word count target (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Comparison page skeleton
 
@@ -178,23 +178,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review 12 SEO principles summary
-- Focus on comparison-specific keyword patterns ("[A] vs [B]", "[category] comparison")
-- Note structured data opportunities for comparison content
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization (view product, shop now)
-- Use required section markers
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivity is paramount -- do not favor one product without evidence.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Hero Section
 
@@ -209,11 +197,6 @@ If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivit
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Entity Anchoring (both product names in H1)
-- Context Injection (specific buyer decision scenario)
-- Token Proximity (product names within 7 words of "comparison" or "vs")
 
 ### Step 5: Write Quick Verdict Section
 
@@ -236,11 +219,6 @@ If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivit
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- SPO Integrity (clear, unambiguous recommendation)
-- Information Gain (specific differentiators, not vague "both are good")
-- Conversion Patterns (quick answer for scanners)
-
 ### Step 6: Write Comparison Table Section
 
 ```markdown
@@ -258,11 +236,6 @@ If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivit
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Technical Hygiene (structured table, consistent formatting)
-- Information Gain & Density (measurable specs, not subjective labels)
-- Double Duty (table targets featured snippets + aids decision-making)
 
 ### Step 7: Write Detailed Analysis Section
 
@@ -290,11 +263,6 @@ For each product in `inputs.products`:
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Information Gain (specific, evidence-based pros/cons)
-- Trojan Horse (education wrapping buying motivation)
-- Entity Anchoring (store brand as the honest advisor)
-
 **Critical:** Include genuine pros AND cons for each product. Do NOT write puff pieces. Credibility depends on honest assessment.
 
 ### Step 8: Write Head-to-Head Sections
@@ -313,10 +281,6 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Russian Doll (overall verdict → per-topic verdicts → detail)
-- Vector Space (topic-specific semantic terms)
-
 ### Step 9: Write Final Verdict Section
 
 ```markdown
@@ -334,11 +298,6 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Conversion Patterns (clear decision path → action)
-- SPO Integrity (unambiguous, actionable recommendations)
-- Double Duty (verdict targets "[A] vs [B]" featured snippets + closes the decision)
 
 ### Step 10: Write FAQ Section
 
@@ -359,10 +318,6 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Double Duty (FAQ targets People Also Ask + answers real buyer questions)
-- Conversion Patterns (objection handling through FAQ)
-
 ### Step 11: Add Internal Links
 
 Insert links from `inputs.internal_links`:
@@ -372,58 +327,20 @@ Insert links from `inputs.internal_links`:
 - Related comparison pages
 - Minimum 4 internal links (N products + 1 category or guide)
 
-### Step 11a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 11b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 12: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 13: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence, products compared]
+- Completed: [sections written, products compared]
 - Decisions: [verdict rationale, criteria weighting, head-to-head topic selection]
 - Open: [pricing updates, new product variants, suggested follow-ups]
 ```
@@ -431,15 +348,10 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] Both/all product names in first 100 words
-- [ ] Brand anchored as objective advisor
-- [ ] Exactly 1 Citation Nugget
 - [ ] All compared product pages linked
 - [ ] Each product has genuine pros AND cons
 - [ ] Comparison table present with all criteria
 - [ ] Quick verdict present with clear winner
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] Tone is balanced and objective
 
 ### Step 15: Write Output File
@@ -458,8 +370,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
-- [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 - [ ] All compared products linked to their product pages
@@ -469,9 +379,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Load full library only if quickref insufficient
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Keyword pattern targets: "[product A] vs [product B]", "[category] comparison", "best [category]"
 - Objectivity is non-negotiable -- include real weaknesses for every product
 - Must link to ALL compared product pages
 - Quick verdict at top for scanners, detailed analysis below for researchers

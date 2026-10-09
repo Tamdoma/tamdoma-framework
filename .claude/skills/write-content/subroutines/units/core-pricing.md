@@ -74,7 +74,8 @@ Writes a pricing page with tier comparison, feature matrix, and conversion-focus
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
+| `source_paths` entries (`inputs.voice.sources`) | Voice sources, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,7 +85,7 @@ Writes a pricing page with tier comparison, feature matrix, and conversion-focus
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
-| Brand voice file | It should be in `inputs.voice.*` |
+| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -118,10 +119,10 @@ If required data is missing from unit spec:
 - `inputs.faq_items`: Pricing FAQ items (billing, trials, enterprise)
 - `inputs.enterprise_contact`: Enterprise/custom pricing contact info (optional)
 - `inputs.trial_details`: Free trial or freemium details (optional)
-- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
+- `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
 
 ## Process
@@ -158,21 +159,11 @@ Set unit status to `in_progress` in manifest (direct dispatch only; batch worker
 
 ### Step 3: Apply Kit Context
 
-From `kit/quickref.md`:
-- Review SEO principles — apply lightly (pricing pages are conversion-first)
-- Focus on clarity, scannability, and trust
+Follow `libraries/writer-brief.md` for every section below: voice, customer words, facts from records, the page job and approved text. Use the section markers and the render-ready field contract in `kit/contracts.md`.
 
-From `kit/contracts.md`:
-- Follow paragraph structure rules
-- Apply CTA vectorization per tier
+### Step 3.5: Apply Voice Sources
 
-From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
-
-### Step 3.5: Apply Brand Voice (If Present)
-
-Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules.
-
-If `inputs.voice` is null, use clear, confident, professional tone.
+Apply the files in `inputs.voice.sources` (the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
 ### Step 4: Write Hero Section
 
@@ -187,10 +178,6 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 ```
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Apply:**
-- Entity Anchoring (brand in hero)
-- SPO Integrity (clear value statement)
 
 ### Step 5: Write Pricing Tiers Section
 
@@ -223,11 +210,6 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 
 **Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
-**Apply:**
-- Technical Hygiene (structured, scannable tier layout)
-- Double Duty (tier structure serves comparison + conversion)
-- Conversion Patterns (highlight recommended tier)
-
 ### Step 6: Write Feature Matrix Section
 
 ```markdown
@@ -241,10 +223,6 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 | [Feature B] | — | ✓ | ✓ |
 | [Feature C] | — | — | ✓ |
 ```
-
-**Apply:**
-- Technical Hygiene (clean table format)
-- Information Gain (specific feature names)
 
 ### Step 7: Write FAQ Section
 
@@ -265,10 +243,6 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 **Do you offer enterprise pricing?**
 [Enterprise contact or custom quote process]
 ```
-
-**Apply:**
-- Conversion Patterns (objection handling through FAQ)
-- SPO Integrity (direct, unambiguous answers)
 
 ### Step 8: Write Enterprise Contact Section (If Applicable)
 
@@ -295,58 +269,20 @@ Insert links from `inputs.internal_links`:
 - Contact/demo page
 - Minimum 2 internal links
 
-### Step 9a: Paragraph Validation Pass
-
-Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
-
-Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
-
-**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
-
-Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
-
-**Common violation patterns and how to apply §12.3:**
-- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
-- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
-- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
-
 ### Step 9b: Output Metadata Delimiter
 
-Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
 
 ```markdown
 <!-- METADATA -->
 ```
-
-### Step 10: Generate SEO Evidence Table
-
-```markdown
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Clustering | "[actual quote]" |
-| 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse Strategy | "[actual quote]" |
-| 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll Logic | "[actual quote]" |
-| 7. Information Gain & Density | "[actual quote]" |
-| 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty Rule | "[actual quote]" |
-| 10. Conversion Pattern Integration | "[actual quote]" |
-| 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure & Readability | "[actual quote]" |
-```
-
-**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 11: Add Handoff Notes
 
 ```markdown
 ## Handoff Notes
 
-- Completed: [sections written, word count, SEO evidence, tier count]
+- Completed: [sections written, tier count]
 - Decisions: [tier naming, recommended tier choice, CTA wording]
 - Open: [pending pricing confirmation, enterprise details needed]
 ```
@@ -354,12 +290,9 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 12: Validate Output
 
 Run validation shortcuts:
-- [ ] Brand name in first 100 words
 - [ ] Each tier has its own CTA
 - [ ] Feature matrix is complete and accurate
 - [ ] FAQ addresses billing, trials, enterprise
-- [ ] No paragraph > 45 words
-- [ ] All 12 principles have evidence
 - [ ] Pricing is clear (no hidden costs or ambiguous language)
 
 ### Step 13: Write Output File
@@ -378,7 +311,6 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections present
-- [ ] SEO evidence table complete (12 rows)
 - [ ] Pricing tiers clearly structured
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
@@ -386,7 +318,5 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Notes
 
 - Produces exactly ONE page per execution
-- Clarity and conversion take priority over SEO depth
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Keyword targets: "[brand] pricing", "[solution] pricing", "[solution] cost"
 - Highlight the recommended/most-popular tier visually

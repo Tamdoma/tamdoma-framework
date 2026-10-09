@@ -747,11 +747,13 @@ units:
   unit_type: service-page
   path: s1-out.md
   spec_path: /.temp/batch-scripts-test/specs/s1.md
+  source_paths: []
   status: pending
 - unit_id: s2
   unit_type: legal-page
   path: s2-out.md
   spec_path: /.temp/batch-scripts-test/specs/s2.md
+  source_paths: []
   status: pending
 `);
   writeFixture('assignments-spec-pass.yaml', `batches:
@@ -876,6 +878,7 @@ units:
   path: index.md
   review_only: true
   spec_path: /.temp/batch-scripts-test/specs/rpass.md
+  source_paths: []
 `);
   writeFixture('assignments-review-pass.yaml', `batches:
 - batch_id: 1

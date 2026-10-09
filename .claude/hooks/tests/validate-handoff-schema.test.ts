@@ -3397,7 +3397,7 @@ function routeEntriesFor(route: string): string[] {
 const SKILL_NAME = 'write-content';
 const STRUCTURE_A_SUBROUTINE_ID = 'prep/extract-unit-specs';
 const STRUCTURE_A_PARTIAL_SUBROUTINE_ID = 'units/core-homepage';
-const STRUCTURE_B_SUBROUTINE_ID = 'conversion/cta-vectorization';
+const STRUCTURE_B_SUBROUTINE_ID = 'targeted/violations';
 const FAKE_SKILL_NAME = 'test-subroutine-stub';
 const OUTPUTS_WRITTEN_SKILL = 'arch-create-wireframe';
 const OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/wireframe-merge';
@@ -4593,8 +4593,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-verify', entry: 'verify/remediation-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/render-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/report-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
-  { skill: 'write-content', entry: 'research/entity-extraction', optional: ['user_files_path'] },
-  { skill: 'write-content', entry: 'research/page-section-intelligence', optional: ['business_data_path'] },
   { skill: 'write-content', entry: 'targeted/missing-sections', required: ['path', 'spec_path'] },
   { skill: 'write-content', entry: 'targeted/violations', required: ['path', 'spec_path'] },
   { skill: 'write-content', entry: 'units/buying-guide', required: ['unit_spec_path', 'manifest_path'] },

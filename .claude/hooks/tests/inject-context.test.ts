@@ -406,9 +406,9 @@ test('batch mode emits parent kit, libraries, and only present unit types', () =
     phase: 'nonexistent-phase',
     work: {
       items: [
-        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
-        { unit_id: 'u2', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', output_path: '/o2.md' },
-        { unit_id: 'u3', unit_type: 'location-page', path: '/c.md', spec_path: '/s3.yaml', output_path: '/o3.md' },
+        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', spec_path: '/s1.yaml', source_paths: [], output_path: '/o1.md' },
+        { unit_id: 'u2', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', source_paths: [], output_path: '/o2.md' },
+        { unit_id: 'u3', unit_type: 'location-page', path: '/c.md', spec_path: '/s3.yaml', source_paths: [], output_path: '/o3.md' },
       ],
     },
   });
@@ -418,8 +418,7 @@ test('batch mode emits parent kit, libraries, and only present unit types', () =
   expect(titles[0] === '## Handoff', `first section is Handoff, got ${titles[0]}`).toBeTruthy();
   expect(titles.includes('## Quick reference'), 'missing parent Quick reference').toBeTruthy();
   expect(titles.includes('## Contracts'), 'missing parent Contracts').toBeTruthy();
-  expect(titles.includes('## Library: ../_shared/libraries/humanizer-contract/INDEX.md'), 'missing batch library').toBeTruthy();
-  expect(titles.includes('## Library: libraries/humanizer-seo-reconciliation.md'), 'missing batch library').toBeTruthy();
+  expect(titles.includes('## Library: libraries/writer-brief.md'), 'missing writer brief library').toBeTruthy();
   const subs = titles.filter((t) => t.startsWith('## Subroutine:'));
   expect(JSON.stringify(subs) === JSON.stringify(['## Subroutine: units/service-page', '## Subroutine: units/location-page'])).toBeTruthy();
 });
@@ -428,7 +427,7 @@ test('batch mode emits repair subroutine for repair.kind present', () => {
   const handoff = writeHandoff({
     work: {
       items: [
-        { unit_id: 'u1', unit_type: 'core-about', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
+        { unit_id: 'u1', unit_type: 'core-about', path: '/a.md', spec_path: '/s1.yaml', source_paths: [], output_path: '/o1.md' },
         { unit_id: 'r1', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', output_path: '/o2.md', repair: { kind: 'missing_sections', items: ['geo-areas'] } },
       ],
     },
@@ -601,7 +600,7 @@ test('batch mode injects parent docs declarations only when parent declares docs
   const plainHandoff = writeHandoff({
     work: {
       items: [
-        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
+        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', spec_path: '/s1.yaml', source_paths: [], output_path: '/o1.md' },
       ],
     },
   });
