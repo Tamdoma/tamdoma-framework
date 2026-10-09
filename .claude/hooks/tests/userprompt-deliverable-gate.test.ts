@@ -18,7 +18,7 @@ process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
 process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 
 const { mutateHookStateStrict, readHookState } = require('../infrastructure/hook-state');
-const { recordDeliverableOutcome } = require('../infrastructure/deliverable-verification');
+const { recordDeliverableOutcome, runDeliverableVerification } = require('../infrastructure/deliverable-verification');
 const { recordAnswer } = require('../infrastructure/residue-triage');
 
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
@@ -237,4 +237,39 @@ test('A preserves a failed placeholder check until its inventory file is repaire
   expect(approved.status).toBe(0);
   expect(readHookState(true).checkpoint_gate).toBeUndefined();
   expect(Object.keys(readHookState().triage_problems ?? {})).toHaveLength(0);
+});
+
+test.each(['expired dispatch', 'unparsable handoff'])('A refuses an unknown check with %s', (scenario: string) => {
+  const logPath: string = writeFactsLog(scenario);
+  writeRepoFile(logPath, fs.readFileSync(path.join(TEMP_ROOT, logPath), 'utf8').replace('result: DONE', 'result: BOGUS'));
+  const handoffPath: string = writeHandoff(`unknown-${scenario}`, logPath);
+  const windowKey: string = `handoffs/unknown-${scenario}.json`;
+  seedDispatch(windowKey, handoffPath, logPath);
+  const handoff: { skill: string; mode: string; outputs: { log_path: string } } = {
+    skill: SKILL, mode: 'direct', outputs: { log_path: logPath }
+  };
+  const verification: { failed: Array<{ path: string; source: string }>; unknown: Array<{ reason: string }> } =
+    runDeliverableVerification(logPath, handoff, SKILL);
+  expect(verification.unknown).toHaveLength(1);
+  recordDeliverableOutcome({ phase: PHASE, dispatchKey: windowKey, skill: SKILL, logPath,
+    failed: verification.failed, unknown: verification.unknown });
+  if (scenario === 'expired dispatch') {
+    mutateHookStateStrict((state: { skill_dispatches?: object }) => { delete state.skill_dispatches; });
+  } else {
+    stateFile(handoffPath.slice('/.spec/'.length), '{');
+  }
+  seedGate();
+  const stateMd: string = writeStateMd();
+  const before: string = fs.readFileSync(stateMd, 'utf8');
+
+  const refused: ReturnType<typeof runPrompt> = runPrompt('A');
+
+  expect(refused.status).toBe(0);
+  expect(String(refused.stdout)).toContain(PHASE);
+  expect(String(refused.stdout)).toContain('BOGUS');
+  expect(fs.readFileSync(stateMd, 'utf8')).toBe(before);
+  expect(readHookState(true).checkpoint_gate?.status).toBe('awaiting_user');
+  const problems: Array<{ skill: string }> = Object.values(readHookState().triage_problems);
+  expect(problems).toHaveLength(1);
+  expect(problems[0].skill).toBe(SKILL);
 });
