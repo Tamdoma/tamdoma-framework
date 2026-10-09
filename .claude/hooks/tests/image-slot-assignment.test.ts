@@ -474,3 +474,21 @@ test('manifest exists on disk at compositions_dir/assignment-manifest.json', () 
     cleanup(f);
   }
 });
+
+test('template composition media_path cannot replace a missing entity assignment', () => {
+  const f = makeFixture([]);
+  try {
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), {
+      ...serviceTemplate,
+      pages: ['alpha'],
+      contentArea: { sections: [{
+        component: 'comp-hero', content_mapping: 'hero',
+        images: [{ slot: 'hero', media_path: photoPath('hero.jpg') }],
+      }] },
+    });
+    const gaps = checkImageSlots({ compositions_dir: f.compositions });
+    expect(gapOf(gaps, 'alpha', 'hero', 'hero')?.code).toBe('missing');
+  } finally {
+    cleanup(f);
+  }
+});
