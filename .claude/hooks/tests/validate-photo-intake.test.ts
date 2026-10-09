@@ -100,6 +100,19 @@ test('C4: approval refuses without a result in each of the four blueprints', () 
   }
 });
 
+test('C4: package-qualified blueprint approvals require a photo result', () => {
+  for (const [ws, blueprint] of BLUEPRINTS) {
+    clearFiles();
+    loadModules();
+    const qualified: string = `${ws}/${blueprint}`;
+    activateWorkspace(ws, qualified);
+    armInfoGate(qualified);
+    const result: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve' });
+    expect(result.status, qualified).toBe('invalid-gate');
+    expect(hookState.getCheckpointGate()).not.toBeNull();
+  }
+});
+
 test('C4: stale results refuse, naming membership, source hash, recipe version and output hash', async () => {
   activateWorkspace('website', 'local-business-website');
   seedSource('a.png', await solidPng(1));
