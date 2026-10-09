@@ -12,9 +12,10 @@
 //     plays unmuted after a user start, a mid-seek sticks (real 206 range),
 //     and textTracks[0] yields cues plus one active cue while playing.
 //   text alternative — a recorded group carrying text_alternative must
-//     render the alternative text inline or as a visible link. The seeded
-//     recording carries none, so the test reports a skip instead of
-//     fabricating the case.
+//     render the alternative text inline (the element named by the video's
+//     aria-describedby, or visible copy in the same section) or as a visible
+//     link. The recorded fixture carries silent-tour with an alternative on
+//     every page, so the assertion runs for real; a page with none skips.
 //
 // The page files live under delivery/pages/ while their asset references are
 // relative to a sibling assets/ tree, so the serve transform root-prefixes
@@ -168,6 +169,16 @@ const pages = walk.folders.map((folder) => {
   });
   return { name: folder.name, file, videos };
 });
+
+// Criterion-4 fixture invariant: if no recorded video carries
+// text_alternative, every 'text alternatives render' test below skips and the
+// case is unproven — fail at collection instead of passing vacuously.
+if (!pages.some((p) => p.videos.some((v) => {
+  const g = videoGroups.get(v.useId);
+  return g && typeof g.text_alternative === 'string' && g.text_alternative.length > 0;
+}))) {
+  throw new Error('recorded delivery carries no text_alternative on any page; the alternative case is unproven');
+}
 
 test.use({ trace: 'on', video: 'off' });
 
@@ -447,8 +458,13 @@ for (const recorded of pages) {
             expect(cues.track_els[i].srclang).toBe(cap.srclang);
             expect(cues.track_els[i].label).toBe(cap.label);
           }
-          expect(cues.cue_count, 'captions track exposes cues').toBeGreaterThan(0);
-          expect(cues.active_cue_seen, 'an active cue is observed while playing').toBe(true);
+          // Cue assertions apply only when the group declares captions; a
+          // captionless use (silent-tour) still gets its track absence
+          // asserted by the expected.length checks above.
+          if (expected.length > 0) {
+            expect(cues.cue_count, 'captions track exposes cues').toBeGreaterThan(0);
+            expect(cues.active_cue_seen, 'an active cue is observed while playing').toBe(true);
+          }
           writeLog(recorded.name + '-content-' + video.useId, {
             page: pagePath, case: 'content-play-seek-cues', page_requests: requests, server_requests: server.requests,
           });
@@ -465,25 +481,42 @@ for (const recorded of pages) {
   });
 
   test(recorded.name + ' text alternatives render', async ({ page }) => {
-    test.skip(altUses.length === 0, 'recorded delivery carries no text_alternative; case not fabricated');
+    test.skip(altUses.length === 0, 'recorded page carries no text_alternative; case not fabricated');
     const server = await serveStatic(deliveryRoot, rootPrefixAssets);
     const requests = collectRequests(page, server.origin);
     try {
       await openPage(page, server.origin, pagePath);
       for (const video of altUses) {
         const needle = videoGroups.get(video.useId).text_alternative;
+        // Bring the section on screen so reveal observers have fired; an
+        // alternative hidden from the visitor does not satisfy the contract.
+        await page.evaluate((s) => {
+          document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' });
+        }, vsel(video.useId));
+        await page.waitForTimeout(400);
         const rendered = await page.evaluate(({ sel, needle: n }) => {
           const v = document.querySelector(sel);
           const scope = v.closest('section') ?? v.parentElement ?? document.body;
-          const link = [...scope.querySelectorAll('a[href]')].find((a) =>
-            a.checkVisibility({ checkVisibilityCSS: true })
-            && (a.textContent.includes(n) || decodeURIComponent(a.href).includes(n)));
+          const visible = (el) => el && el.checkVisibility({ checkVisibilityCSS: true })
+            && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
+          // First the a11y hook: the element the video's aria-describedby
+          // names must be the rendered alternative.
+          const described = v.getAttribute('aria-describedby');
+          if (described) {
+            for (const id of described.split(/\s+/)) {
+              const el = scope.querySelector('#' + CSS.escape(id)) ?? document.getElementById(id);
+              if (visible(el) && el.textContent.trim().includes(n)) return { describedby: id };
+            }
+          }
+          const link = [...scope.querySelectorAll('a[href]')].find((a) => visible(a)
+            && (a.textContent.trim().length > 0 && (a.textContent.includes(n) || decodeURIComponent(a.href).includes(n))));
           if (link) return { link: true };
           const visibleText = [...scope.querySelectorAll('p, figcaption, details, aside, span')]
-            .some((el) => el.checkVisibility({ checkVisibilityCSS: true }) && el.textContent.includes(n));
+            .some((el) => visible(el) && el.textContent.includes(n));
           return { link: false, inline: visibleText };
         }, { sel: vsel(video.useId), needle });
-        expect(rendered.link || rendered.inline, 'text_alternative renders inline or as a visible link').toBe(true);
+        expect(rendered.describedby || rendered.link || rendered.inline,
+          'text_alternative renders inline or as a visible link').toBeTruthy();
       }
       writeLog(recorded.name + '-text-alternatives', {
         page: pagePath, case: 'text-alternative', page_requests: requests, server_requests: server.requests,
