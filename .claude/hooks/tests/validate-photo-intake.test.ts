@@ -6,7 +6,6 @@
  * are produced by the real runPhotoIntake on generated fixtures.
  */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { beforeAll, beforeEach, expect, test } from 'bun:test';
 import sharp from 'sharp';
