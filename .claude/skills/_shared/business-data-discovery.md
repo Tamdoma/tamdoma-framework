@@ -23,6 +23,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
    | Category | Path Pattern | Method |
    |----------|-------------|--------|
    | Photos/media | `<business_data_path>/media/web/photos/**/*` | Glob |
+   | Videos | `<business_data_path>/media/web/videos/**/*` | Glob |
    | Media index | `<business_data_path>/media/MEDIA-INDEX.md` | Read |
    | Brand guidelines | `<business_data_path>/brand/guidelines.md` | Read |
    | Approved copy | `<business_data_path>/brand/approved-copy.md` | Read |
@@ -50,7 +51,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
    `discovery/semantic-search` with the category's query keywords from the templates table.
    Read: `/.claude/skills/_shared/subroutines/discovery/semantic-search.md`
 
-Photo rows above point at the optimizer's managed tree; `<business_data_path>/media/web/photo-map.json` beside it maps each derivative to its source file.
+Photo rows above point at the optimizer's managed tree; `<business_data_path>/media/web/photo-map.json` beside it maps each derivative to its source file. The videos glob resolves the same managed tree at `media/web/videos/`, recorded in `<business_data_path>/media/web/video-map.json`.
 
 The privacy/consent record is the authority for confirmed consent regions and the Clarity on/off choice. Its shape:
 
