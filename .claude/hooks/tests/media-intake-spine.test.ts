@@ -16,8 +16,9 @@
  *   | 6. Site publisher: assignment manifest and pool to `public/`, then a fixture Astro build that consumes the URLs | site-media-publisher | real |
  *
  * Stages 1-2 run real here (photo-intake-optimizer, video-intake-optimizer);
- * stage 3 replays the assignment recordings and runs assign/check real.
- * Stages 4-6 remain labelled hand-written stand-ins.
+ * stage 3 replays assignment recordings and runs assign/check real, and
+ * stage 4 replays mockup recordings with real staging and the adapter.
+ * Stages 5-6 remain labelled hand-written stand-ins.
  */
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -27,8 +28,6 @@ import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import sharp from 'sharp';
-import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
-import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import {
   MANAGED_PHOTOS_REL,
   PHOTO_MAP_REL,
@@ -62,8 +61,21 @@ const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
  * written against them for pass two, mirroring the real review cycle. */
 const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
 
+import { resolveReviewedBundle, stageMockupBundle } from '../../skills/_shared/scripts/mockup-bundle';
+import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
+import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
+
+const MOCKUP_FIXTURE = path.resolve(import.meta.dir, 'fixtures', 'mockup-bundle');
+const MOCKUP_RECORDINGS = path.join(MOCKUP_FIXTURE, 'recordings');
+const MOCKUP_EVIDENCE = path.join(MOCKUP_FIXTURE, 'evidence', 'mockup-bundle');
+
+const writeSourceFile = (specRoot: string, rel: string, bytes: Buffer): void => {
+  const abs = path.join(specRoot, SOURCE_PHOTOS_REL, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, bytes);
+};
+
 const STANDINS: { file: string; owner: string }[] = [
-  { file: 'stage-4-mockup-bundle.standin.json', owner: 'mockup-asset-bundle' },
   { file: 'stage-5-video-group.standin.json', owner: 'mockup-video-delivery' },
   { file: 'stage-6-site-publisher.standin.json', owner: 'site-media-publisher' }
 ];
@@ -176,7 +188,7 @@ describe('media intake spine', () => {
     expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
   }, { timeout: 120000 });
 
-  test('C9 stages 4-6: labelled hand-written stand-ins await their owners', () => {
+  test('C9 unowned stages: labelled hand-written stand-ins await their owners', () => {
     for (const { file, owner } of STANDINS) {
       const abs = path.join(FIXTURE_DIR, file);
       expect(fs.existsSync(abs), `${file} committed`).toBe(true);
@@ -609,4 +621,175 @@ test('two-member template family binds distinct picks through assignment, repair
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+
+  // Stage 4 (mockup bundle): the four recorded sessions replay as evidence —
+  // dispatch skill, transcript-derived tier pin, no binary Write/Edit in a
+  // design-variant-batch lane — while staging and the adapter run real over a
+  // fresh one-photo-one-logo pool.
+  interface MockupSession {
+    session_id: string;
+    dispatch: {
+      session_id: string;
+      skill: string;
+      handoff_path: string;
+      tool_use_id: string;
+      agent_id: string;
+      child_transcript_path: string;
+      dispatched_at: string;
+      stopped_at: string;
+    };
+    tier_check: { pass: boolean; failure: string | null; model: string | null; effort: string | null };
+  }
+
+  interface WalkJson {
+    stages: { name: string; session_id: string; skill: string }[];
+    folders: { name: string; page: string; staged_files: string[] }[];
+    all_tier_pass: boolean;
+  }
+
+  const STAGE4_SESSIONS: { dir: string; skill: string; binaryScan: boolean }[] = [
+    { dir: 'mockups-prep', skill: 'design-create-mockup', binaryScan: false },
+    { dir: 'mockups-b1', skill: 'design-variant-batch', binaryScan: true },
+    { dir: 'mockups-b2', skill: 'design-variant-batch', binaryScan: true },
+    { dir: 'mockups-finalize', skill: 'design-create-mockup', binaryScan: false }
+  ];
+
+  const readMockupSession = (dir: string): MockupSession =>
+    JSON.parse(fs.readFileSync(path.join(MOCKUP_RECORDINGS, dir, 'session.json'), 'utf8')) as MockupSession;
+
+  const readMockupTranscript = (dir: string): TranscriptEntry[] =>
+    fs.readFileSync(path.join(MOCKUP_RECORDINGS, dir, 'transcript.jsonl'), 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line) as TranscriptEntry);
+
+  // Same extension contract record-mockup-bundle.ts scans with: every staged
+  // type minus text types, plus .svg (binary-shaped to the write gate).
+  const BINARY_WRITE_EXTS = new Set(
+    Object.keys(LENS_MOCKUP_CONTENT_TYPES)
+      .filter((ext) => !['.html', '.css', '.js', '.mjs', '.json', '.vtt'].includes(ext))
+      .concat(['.svg'])
+  );
+
+  const binaryWriteHits = (dir: string): string[] => {
+    const hits: string[] = [];
+    for (const entry of readMockupTranscript(dir)) {
+      if (entry.type !== 'assistant') continue;
+      const content = (entry.message as { content?: unknown } | undefined)?.content;
+      if (!Array.isArray(content)) continue;
+      for (const block of content) {
+        if (typeof block !== 'object' || block === null) continue;
+        const b = block as { type?: unknown; name?: unknown; input?: unknown };
+        if (b.type !== 'tool_use' || (b.name !== 'Write' && b.name !== 'Edit' && b.name !== 'NotebookEdit')) continue;
+        const filePath = (b.input as { file_path?: unknown } | undefined)?.file_path;
+        if (typeof filePath !== 'string') continue;
+        const ext = path.posix.extname(filePath.split('?')[0]).toLowerCase();
+        if (BINARY_WRITE_EXTS.has(ext)) hits.push(String(b.name) + ' ' + filePath);
+      }
+    }
+    return hits;
+  };
+
+  describe('stage 4: mockup bundle', () => {
+    const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(s.dir)]));
+    const walk = JSON.parse(fs.readFileSync(path.join(MOCKUP_EVIDENCE, 'walk.json'), 'utf8')) as WalkJson;
+
+    test('each recorded session parses, dispatched the stage skill, and passes its tier pin', () => {
+      for (const { dir, skill } of STAGE4_SESSIONS) {
+        const session = sessions.get(dir)!;
+        expect(session.dispatch.skill, dir + ' dispatch skill').toBe(skill);
+        const entries = readMockupTranscript(dir);
+        const assistants = entries.filter((entry) => entry.type === 'assistant');
+        expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
+        // Transcript-derived observed pin (record-mockup-bundle.ts idiom):
+        // the child transcript's own assistant rows carry the pin.
+        const model = assistants.find((e) => typeof e.message?.model === 'string')?.message?.model;
+        const effort = assistants.find((e) => typeof e.effort === 'string')?.effort;
+        expect(model, dir + ' observed model').toBe(session.tier_check.model);
+        expect(effort, dir + ' observed effort').toBe(session.tier_check.effort);
+        expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
+        const tier = checkChildTier(
+          session.dispatch,
+          { path: session.dispatch.child_transcript_path, entries },
+          { model: model!, effort: effort! }
+        );
+        expect(tier.pass, dir + ' tier check: ' + String(tier.failure)).toBe(true);
+      }
+      expect(walk.all_tier_pass).toBe(true);
+      expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
+      for (const stage of walk.stages) {
+        const session = sessions.get(stage.name)!;
+        expect(stage.session_id).toBe(session.session_id);
+        expect(stage.skill).toBe(session.dispatch.skill);
+      }
+    });
+
+    test('no Write/Edit in a design-variant-batch transcript targets a binary extension', () => {
+      for (const { dir, binaryScan } of STAGE4_SESSIONS) {
+        if (!binaryScan) continue;
+        expect(binaryWriteHits(dir), dir + ' binary write calls').toEqual([]);
+      }
+    });
+
+    test('staging runs real: provenance covers every staged file with sha256 equal to derivative_hash', async () => {
+      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-'));
+      const photo = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: { r: 40, g: 50, b: 60 } } })
+        .jpeg().toBuffer();
+      const logo = await sharp({ create: { width: 100, height: 100, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 0.5 } } })
+        .png().toBuffer();
+      writeSourceFile(specRoot, 'photos/home.jpg', photo);
+      writeSourceFile(specRoot, 'logos/logo.png', logo);
+      await runPhotoIntake(specRoot);
+
+      const bundleDir = path.join(specRoot, 'mockups', 'variant-01');
+      await stageMockupBundle(specRoot, bundleDir);
+
+      const provenanceRel = 'assets/provenance.json';
+      const provenance = JSON.parse(fs.readFileSync(path.join(bundleDir, provenanceRel), 'utf8')) as {
+        files: { delivered_path: string; derivative_hash: string }[];
+      };
+      const stagedFiles = fs.readdirSync(path.join(bundleDir, 'assets'), { recursive: true })
+        .map((entry) => 'assets/' + String(entry).split(path.sep).join('/'))
+        .filter((rel) => rel !== provenanceRel && fs.statSync(path.join(bundleDir, rel)).isFile());
+      expect(new Set(provenance.files.map((f) => f.delivered_path))).toEqual(new Set(stagedFiles));
+      for (const file of provenance.files) {
+        const bytes = fs.readFileSync(path.join(bundleDir, file.delivered_path));
+        expect(createHash('sha256').update(bytes).digest('hex'), file.delivered_path).toBe(file.derivative_hash);
+      }
+
+      // The adapter round-trips the same staged bytes.
+      const resolved = resolveReviewedBundle(bundleDir);
+      expect(resolved.files.map((f) => f.delivered_path).sort())
+        .toEqual(provenance.files.map((f) => f.delivered_path).sort());
+      for (const file of resolved.files) {
+        expect(file.bytes).toEqual(fs.readFileSync(path.join(bundleDir, file.delivered_path)));
+      }
+    }, { timeout: 120000 });
+
+    test('recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix', () => {
+      expect(walk.folders.length).toBeGreaterThan(0);
+      for (const folder of walk.folders) {
+        expect(folder.staged_files.length).toBeGreaterThan(0);
+        for (const rel of folder.staged_files) {
+          expect(rel.startsWith('assets/'), folder.name + ' staged ' + rel).toBe(true);
+        }
+        const logAbs = path.join(MOCKUP_EVIDENCE, 'server-logs', folder.name + '.json');
+        expect(fs.existsSync(logAbs), folder.name + ' server log committed').toBe(true);
+        const log = JSON.parse(fs.readFileSync(logAbs, 'utf8')) as {
+          folder: string;
+          mounts: { mount: string; page: string; requests: { path: string; status: number }[] }[];
+        };
+        expect(log.folder).toBe(folder.name);
+        expect(log.mounts.map((m) => m.mount).sort()).toEqual(['prefixed', 'root']);
+        for (const mount of log.mounts) {
+          const prefix = mount.page.slice(0, mount.page.length - path.posix.basename(mount.page).length);
+          expect(prefix.endsWith('/' + folder.name + '/'), mount.mount + ' prefix ' + prefix).toBe(true);
+          for (const request of mount.requests) {
+            if (path.posix.basename(request.path) === 'favicon.ico') continue;
+            expect(request.path.startsWith(prefix), mount.mount + ' escape ' + request.path).toBe(true);
+          }
+        }
+      }
+    });
+  });
 });

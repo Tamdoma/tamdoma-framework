@@ -265,5 +265,34 @@ describe('mockup bundle', () => {
     expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
     expect(err.message).toContain(victim.delivered_path);
   }, { timeout: 120000 });
+
+  // U3 removed the rule that staged files resolve under the media_path pool;
+  // staged assets resolve under the delivery folder's assets/. This scan fails
+  // if the old rule phrasing returns to any design-create-mockup file, while
+  // media_path the input key and staged-bundle wording stay legitimate.
+  test('AC9/criterion 7: no design-create-mockup file states photos resolve under media_path', () => {
+    const skillDir = path.resolve(import.meta.dir, '../../skills/design-create-mockup');
+    const removedRule = /resolves? under \s*`?media_path|under \s*`?media_path`?/i;
+    const files: string[] = [];
+    const collect = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) collect(abs);
+        else if (entry.isFile()) files.push(abs);
+      }
+    };
+    collect(skillDir);
+    const violations: string[] = [];
+    for (const file of files) {
+      const bytes = fs.readFileSync(file);
+      if (bytes.includes(0)) continue; // skip binary fixtures
+      const text = bytes.toString('utf8');
+      if (removedRule.test(text)) violations.push(path.relative(skillDir, file));
+    }
+    expect(violations.sort()).toEqual([]);
+    // Sanity: the input key itself must still be documented (we are not
+    // asserting against media_path, only the removed resolve-under rule).
+    expect(files.some((f) => fs.readFileSync(f).toString('utf8').includes('media_path'))).toBe(true);
+  });
 });
 
