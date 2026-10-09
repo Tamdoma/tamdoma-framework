@@ -752,11 +752,11 @@ test('two-member template family binds distinct picks through assignment, repair
   };
 
   const verifyRecordedPool = (liveMap: PhotoMap, recordedFiles: BundleFileEntry[]): void => {
-    expect(liveMap.entries).toHaveLength(recordedFiles.length);
+    const poolFiles: BundleFileEntry[] = recordedFiles.filter((file) => file.kind === 'photo' || file.kind === 'logo');
+    expect(liveMap.entries).toHaveLength(poolFiles.length);
     for (const entry of liveMap.entries) {
-      const base: string = path.posix.basename(entry.output_path);
-      const provEntry: BundleFileEntry | undefined = recordedFiles.find((f) => f.delivered_path === 'assets/photos/' + base)
-        ?? recordedFiles.find((f) => path.posix.basename(f.delivered_path) === base);
+      const deliveredPath: string = 'assets/photos/' + path.posix.relative(MANAGED_PHOTOS_REL, entry.output_path);
+      const provEntry: BundleFileEntry | undefined = poolFiles.find((file) => file.delivered_path === deliveredPath);
       expect(provEntry, entry.output_path + ' reproduced in recorded provenance').toBeDefined();
       expect(provEntry!.derivative_hash).toBe(entry.output_hash);
     }
@@ -839,20 +839,24 @@ test('two-member template family binds distinct picks through assignment, repair
       const liveMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
       verifyRecordedPool(liveMap, recorded.files);
 
-      // Live staging equals the recorded provenance plus the absorbed
-      // assets/logo.svg 'asset' entry (F3): the recorded provenance predates
-      // the absorb change, so the logo must be the only addition.
-      const expected = [
-        ...recorded.files.map((f) => ({ ...f })),
-        {
-          delivered_path: 'assets/logo.svg',
-          source_path: 'assets/logo.svg',
-          derivative_hash: createHash('sha256').update(fs.readFileSync(path.join(bundleDir, 'assets', 'logo.svg'))).digest('hex'),
+      const recordedPoolFiles: BundleFileEntry[] = recorded.files.filter((file) => file.kind === 'photo' || file.kind === 'logo');
+      const poolPaths: Set<string> = new Set(recordedPoolFiles.map((file) => file.delivered_path));
+      const fixtureAssets: string = path.join(MOCKUP_DELIVERY, 'assets');
+      const assetEntries: BundleFileEntry[] = fs.readdirSync(fixtureAssets, { recursive: true })
+        .map((entry) => 'assets/' + String(entry).split(path.sep).join('/'))
+        .filter((rel) => rel !== 'assets/' + RECORDED_PROVENANCE && !poolPaths.has(rel)
+          && fs.statSync(path.join(MOCKUP_DELIVERY, rel)).isFile())
+        .map((rel) => ({
+          delivered_path: rel,
+          source_path: rel,
+          derivative_hash: createHash('sha256').update(fs.readFileSync(path.join(MOCKUP_DELIVERY, rel))).digest('hex'),
           kind: 'asset',
-        },
-      ];
-      const byPath = (files: BundleFileEntry[]): Map<string, BundleFileEntry> => new Map(files.map((f) => [f.delivered_path, f]));
-      expect(byPath(provenanceFiles)).toEqual(byPath(expected));
+        }));
+      const expected: BundleFileEntry[] = [...recordedPoolFiles, ...assetEntries];
+      const byPath = (files: BundleFileEntry[]): Map<string, BundleFileEntry> => new Map(files.map((file) => [file.delivered_path, file]));
+      const stagedByPath: Map<string, BundleFileEntry> = byPath(provenanceFiles);
+      expect(stagedByPath).toEqual(byPath(expected));
+      for (const file of recorded.files) expect(stagedByPath.get(file.delivered_path)).toEqual(file);
 
       // Provenance covers every file under assets/ (except provenance.json).
       const stagedFiles = fs.readdirSync(path.join(bundleDir, 'assets'), { recursive: true })
