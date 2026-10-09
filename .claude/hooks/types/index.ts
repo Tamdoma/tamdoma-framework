@@ -226,6 +226,7 @@ export interface ParsedHandoff {
   inputs: Record<string, string>;
   outputs: HandoffOutputs;
   options?: HandoffOptions;
+  work?: { items?: HandoffWorkItem[] };
   user_confirmation?: {
     proceed: boolean;
     confirmed_at?: string;
@@ -233,6 +234,11 @@ export interface ParsedHandoff {
   };
   delta?: HandoffDelta;
   skipped_phases?: string[];
+  [key: string]: unknown;
+}
+
+export interface HandoffWorkItem {
+  source_paths?: string[];
   [key: string]: unknown;
 }
 

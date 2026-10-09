@@ -43,7 +43,7 @@ import type { ParsedHandoff } from '../types';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
-type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths'>;
+type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths' | 'read_business_paths'>;
 
 function normalizeDirectoryRoot(filePath: string): string {
   return normalizeRepoRelative(filePath).replace(/\/+$/, '');
@@ -59,12 +59,17 @@ export function buildDeclaredOutputAuthority(
   const directoryRoots = typeof handoff.outputs.deliverable_dir === 'string'
     ? [normalizeDirectoryRoot(handoff.outputs.deliverable_dir)]
     : [];
+  const sourcePathLists: string[][] = (handoff.work?.items ?? [])
+    .flatMap((item) => item.source_paths === undefined ? [] : [item.source_paths]);
 
   return {
     handoff_path: handoffPath,
     exact_paths: exactPaths,
     directory_roots: directoryRoots,
-    business_paths: (handoff.outputs.business_paths ?? []).map(normalizeRepoRelative)
+    business_paths: (handoff.outputs.business_paths ?? []).map(normalizeRepoRelative),
+    ...(sourcePathLists.length === 0
+      ? {}
+      : { read_business_paths: [...new Set(sourcePathLists.flat().map(normalizeRepoRelative))] })
   };
 }
 
@@ -970,6 +975,17 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
 
 export function matchDeclaredBusinessOutput(normalizedPath: string, now: number = Date.now()): boolean {
   return anyLiveDeclaredOutputWindow((window) => window.business_paths?.includes(normalizedPath) === true, now);
+}
+
+export type BusinessReadDecision = 'unrestricted' | 'declared' | 'undeclared';
+
+export function businessReadDecision(normalizedPath: string, now: number = Date.now()): BusinessReadDecision {
+  if (!anyLiveDeclaredOutputWindow((window) => window.read_business_paths !== undefined, now)) {
+    return 'unrestricted';
+  }
+  return anyLiveDeclaredOutputWindow((window) => window.read_business_paths?.includes(normalizedPath) === true, now)
+    ? 'declared'
+    : 'undeclared';
 }
 
 export function listDeclaredOutputWindowHandoffPaths(now: number = Date.now()): string[] {
