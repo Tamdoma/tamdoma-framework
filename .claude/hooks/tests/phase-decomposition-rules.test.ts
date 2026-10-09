@@ -146,7 +146,7 @@ test('1. SPLIT-01: dev-build-astro split into development prep/exec/finalize tri
   expect(findPhase(lbwPhases!, 'development-page-assembly-finalize')!.skill, 'development-page-assembly-finalize skill').toBe('dev-build-astro');
 });
 
-test('2. SPLIT-01: write-content split plus content-quality gate', () => {
+test('2. SPLIT-01: write-content split, verify hands off to design-system', () => {
   assertTrue(
     hasPhase(lbwPhases!, 'content-writing-prep'),
     'content-writing-prep sub-phase should exist'
@@ -160,14 +160,15 @@ test('2. SPLIT-01: write-content split plus content-quality gate', () => {
     'content-writing-finalize sub-phase should exist'
   );
   assertTrue(
-    hasPhase(lbwPhases!, 'content-quality-check'),
-    'content-quality-check phase should exist'
+    !hasPhase(lbwPhases!, 'content-quality-check'),
+    'content-quality-check phase should not exist'
   );
 
   expect(findPhase(lbwPhases!, 'content-writing-prep')!.skill, 'content-writing-prep skill').toBe('write-content');
   expect(findPhase(lbwPhases!, 'content-writing')!.skill, 'content-writing skill').toBe('write-batch');
   expect(findPhase(lbwPhases!, 'content-writing-finalize')!.skill, 'content-writing-finalize skill').toBe('write-content');
-  expect(findPhase(lbwPhases!, 'content-quality-check')!.skill, 'content-quality-check skill').toBe('test-content-quality');
+  const verifyIndex = lbwPhases!.findIndex(p => p.name === 'content-writing-verify');
+  expect(lbwPhases![verifyIndex + 1].name, 'phase after content-writing-verify').toBe('design-system');
 });
 
 test('3. SPLIT-03: analytics-apply split into preflight/execute sub-phases', () => {
@@ -227,7 +228,6 @@ console.log('\nSection 3: Explicit verification phase coverage');
 test('6. subphase execution and verification phases do not add confirmation checkpoints', () => {
   expect(findPhase(lbwPhases!, 'development-page-assembly')!.checkpoint, 'development-page-assembly checkpoint').toBe(false);
   expect(findPhase(lbwPhases!, 'content-writing')!.checkpoint, 'content-writing checkpoint').toBe(false);
-  expect(findPhase(lbwPhases!, 'content-quality-check')!.checkpoint, 'content-quality-check checkpoint').toBe(false);
   expect(findPhase(lbwPhases!, 'analytics-apply-execute')!.checkpoint, 'analytics-apply-execute checkpoint').toBe(false);
 });
 
