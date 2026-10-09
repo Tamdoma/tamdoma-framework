@@ -1,6 +1,6 @@
 {
   "pipeline": "page-content-spine (12 stages)",
-  "note": "Stages 2, 3, 5, 6, 7, 10, 11 and 12 are asserted surfaces of composition-spine.test.ts; the rest are labelled stand-ins. Provenance names the artifact or run each stage maps to in this fixture.",
+  "note": "Stages 2, 3, 5, 6, 7, 9, 10, 11 and 12 are asserted surfaces of composition-spine.test.ts; the rest are labelled stand-ins. Provenance names the artifact or run each stage maps to in this fixture.",
   "stages": [
     {
       "n": 1,
@@ -52,9 +52,9 @@
     },
     {
       "n": 9,
-      "name": "page-assembly prep",
-      "mode": "stand-in",
-      "provenance": "recordings/stage-10/handoff.json work.items carry assembly paths directly; no separate prep artifact"
+      "name": "action-function check",
+      "mode": "real",
+      "provenance": "composition-spine.test.ts stage-9 describe: design-create-compositions/scripts/lib/action-check.js checkActionSection over every pages[] member of the recorded stage-2 composition, plus the check-candidate-bindings.js action flags"
     },
     {
       "n": 10,

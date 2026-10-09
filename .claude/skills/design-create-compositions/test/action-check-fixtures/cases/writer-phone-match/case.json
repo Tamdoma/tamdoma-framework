@@ -1,0 +1,10 @@
+{
+  "name": "writer-phone-match",
+  "ia": null,
+  "flags": {
+    "phone": "+15550100"
+  },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}

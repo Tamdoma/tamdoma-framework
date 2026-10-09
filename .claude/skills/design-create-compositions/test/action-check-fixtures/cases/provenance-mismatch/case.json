@@ -1,0 +1,8 @@
+{
+  "name": "provenance-mismatch",
+  "ia": null,
+  "flags": { "forms-config": "forms.yaml", "intake-root": "intake" },
+  "expectFindings": ["page1 form form-provenance action=https://submit-form.test/other999 (no forms.yaml entry) design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

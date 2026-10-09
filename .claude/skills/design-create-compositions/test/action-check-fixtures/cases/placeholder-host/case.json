@@ -1,0 +1,8 @@
+{
+  "name": "placeholder-host",
+  "ia": null,
+  "flags": {},
+  "expectFindings": ["page1 cta placeholder-target ctaHref=https://example.com/contact design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

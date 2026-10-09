@@ -58,13 +58,13 @@ test('canonical-section-coherence names two failing fixtures and exits non-zero'
 test('composition-rules names two failing fixtures and exits non-zero', () => {
   const root = copiedSkillRoot();
   const fixtureRoot = path.join(root, 'kit', 'fixtures', 'composition-rules');
-  for (const name of ['cta-terminal-negative', 'orphan-section-negative']) {
+  for (const name of ['geo-surface-multiple-negative', 'orphan-section-negative']) {
     breakJson(path.join(fixtureRoot, `${name}.json`), (data) => {
       data.expectedHalt = 'BOGUS_HALT';
     });
   }
   const result = runVerifier(path.join(root, 'scripts', 'verify-composition-rules-fixtures.js'));
   expect(result.status).toBe(1);
-  expect(result.output).toContain('FAIL cta-terminal-negative');
+  expect(result.output).toContain('FAIL geo-surface-multiple-negative');
   expect(result.output).toContain('FAIL orphan-section-negative');
 });

@@ -1,0 +1,13 @@
+---
+interface Props {
+  headline: string;
+  body: string;
+  ctaText: string;
+  ctaHref?: string;
+}
+---
+<section class="cta">
+  <h2>{Astro.props.headline}</h2>
+  <p>{Astro.props.body}</p>
+  <a href={Astro.props.ctaHref}>{Astro.props.ctaText}</a>
+</section>

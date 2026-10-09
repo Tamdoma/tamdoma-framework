@@ -256,6 +256,8 @@ Every content-area section in both schemas carries a `binding` object recording 
 
 **CTA rule:** a link CTA needs a bound label prop and a resolvable target prop; a form CTA needs a submit-label prop and an action. A literal href value on a form CTA is a fake href and fails as `unresolved-ref`.
 
+**Action-function rule:** every action the approved design shows works wherever it sits: label and target kept as a pair, no blank or placeholder target, internal routes and fragments resolve, phone and email match the business source, forms follow the form-integration stages with unproven delivery recorded as unverified (never a provider call at finalize), and conditional actions checked where their condition applies. Position and presence follow the approved evidence. The composer never invents a closing CTA: a missing or conflicting action is reported in the section rationale, never filled in.
+
 ## Navigation Spec Schema (navigation-spec-v1)
 
 Produced alongside composition files when `navigation.md` exists in the IA deliverable. Defines the IA-authoritative navigation hierarchy consumed by the dev skill.
@@ -351,7 +353,6 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 14. **Section shape declaration:** Every content-rendering section must declare a role. Atom mode declares roles on `content_atoms[].role`; legacy non-atom mode declares a top-level `shape: "<role>"` field.
 15. **Section shape vocabulary:** Every declared role must resolve to an entry in `.claude/skills/_shared/schemas/section-shape-contract.ts`; unresolved or missing roles HALT as `SECTION_SHAPE_UNDECLARED`.
 16. **Canonical prop source:** When `propsSource` is present it must be `{ "kind": "canonical", "source": "unit-spec-v1", "projection": "service-area-framing", "variant": "<non-empty kebab-case page-type key>" }`. On `comp-section-service-area-grid` the binding is required and literal `props.eyebrow`, `props.headline`, `props.subhead`, or `props.cta` are forbidden; other `props` keys remain legal.
-17. **CTA-terminal:** The highest-`order` content-area section of every composition must be a non-conditional CTA — declared role `cta` via `shape` or a `content_atoms[]` entry.
 18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — a scalar `content_mapping`/`content_source` value or any entry in its ordered list (conditional sections count). A declared writer source with no matching marker is the reverse failure.
 21. **Candidate binding:** Every content-area section carries a `binding` keyed by its consumer ID, and every `{ "ref": "<source-id>[#<h3-slug>]" }` value — or every element of an ordered `"ref": [...]` list — in `binding.props` resolves to a source declared in `binding.sources`.

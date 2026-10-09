@@ -1,6 +1,6 @@
 {
-  "name": "cta-terminal-negative",
-  "expectedHalt": "CTA_TERMINAL_MISSING",
+  "name": "hero-action-positive",
+  "expectedHalt": null,
   "compositions": {
     "custom/about.json": {
       "$schema": "composition-v1",
@@ -14,7 +14,11 @@
           "variant": "base",
           "shape": "hero",
           "content_source": "hero",
-          "background": "base"
+          "background": "base",
+          "props": {
+            "ctaText": "Meet the team",
+            "ctaHref": "/contact/"
+          }
         },
         {
           "order": 2,

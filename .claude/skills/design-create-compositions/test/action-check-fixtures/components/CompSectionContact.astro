@@ -1,0 +1,12 @@
+---
+interface Props {
+  heading: string;
+  phone: string;
+  email: string;
+}
+---
+<section class="contact">
+  <h2>{Astro.props.heading}</h2>
+  <a href={"tel:" + Astro.props.phone}>{Astro.props.phone}</a>
+  <a href={"mailto:" + Astro.props.email}>{Astro.props.email}</a>
+</section>

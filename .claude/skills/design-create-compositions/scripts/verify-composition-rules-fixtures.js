@@ -65,17 +65,6 @@ function customSlug(composition) {
   return trimmed === '' ? 'home' : trimmed;
 }
 
-function validateCtaTerminal(composition) {
-  const sections = sectionsOf(composition);
-  const terminal = sections.reduce((highest, section) =>
-    section.order > highest.order ? section : highest,
-  );
-  if (terminal.conditional === true || !declaredRoles(terminal).includes('cta')) {
-    return `CTA_TERMINAL_MISSING: ${pageLabel(composition)}`;
-  }
-  return null;
-}
-
 function validateGeoSurface(composition) {
   const geoSections = sectionsOf(composition).filter(
     (section) =>
@@ -218,11 +207,6 @@ function validateCompositionRules(fixture) {
   }
 
   for (const composition of Object.values(fixture.compositions)) {
-    const halt = validateCtaTerminal(composition);
-    if (halt) return halt;
-  }
-
-  for (const composition of Object.values(fixture.compositions)) {
     const halt = validateGeoSurface(composition);
     if (halt) return halt;
   }
@@ -268,7 +252,6 @@ if (collectCase('module: content-authority.js exists', () =>
 
 const validatorMarkdown = fs.readFileSync(validatorPath, 'utf8');
 for (const code of [
-  'CTA_TERMINAL_MISSING',
   'GEO_SURFACE_MULTIPLE',
   'ORPHAN_SECTION',
   'BACKGROUND_UNDECLARED',
@@ -284,8 +267,9 @@ for (const code of [
 
 for (const name of [
   'positive',
-  'cta-terminal-negative',
-  'conditional-cta-negative',
+  'early-form-positive',
+  'hero-action-positive',
+  'policy-positive',
   'geo-surface-multiple-negative',
   'orphan-section-negative',
   'background-parity-negative',

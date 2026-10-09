@@ -1,0 +1,12 @@
+{
+  "name": "writer-email-mismatch",
+  "ia": null,
+  "flags": {
+    "email": "hello@business.test"
+  },
+  "expectFindings": [
+    "page1 cta contact-mismatch prop=cta#link-1 expected=hello@business.test found=wrong@business.test design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

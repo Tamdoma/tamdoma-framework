@@ -167,7 +167,7 @@ For each section using `component: "comp-section-service-area-grid"`, emit a `pr
 
 `variant` is the page's own unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or when `headline` or `subhead` is missing or empty; `eyebrow` is optional.
 
-The same Composition Structure rules that govern template compositions apply here: every composition ends on a non-conditional CTA (declared role `cta`), and each page declares at most one geo surface (role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`).
+The same Composition Structure rules that govern template compositions apply here: shown actions follow the action-function rule (kit/contracts.md Candidate Binding) wherever the approved design puts them — never invent a closing CTA — and each page declares at most one geo surface (role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`).
 
 #### Step 6: Write Composition JSON
 
@@ -234,4 +234,4 @@ One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
 - [ ] Every section carries a `binding` object keyed by its consumer ID, with every `props` ref (or ref-list element) resolving to a source declared in `binding.sources`, and every props key a real prop the component renders
 - [ ] `binding.shown` lists the props the approved mockup renders (minimal when `mockup_path` is absent)
 - [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
-- [ ] The highest-`order` section is a non-conditional CTA and at most one geo surface is declared
+- [ ] Shown actions follow the action-function rule with no invented closing CTA, and at most one geo surface is declared

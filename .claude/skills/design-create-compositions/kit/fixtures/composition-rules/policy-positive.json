@@ -1,0 +1,33 @@
+{
+  "name": "policy-positive",
+  "expectedHalt": null,
+  "compositions": {
+    "custom/privacy-policy.json": {
+      "$schema": "composition-v1",
+      "page": "/privacy-policy/",
+      "pageType": "CUSTOM",
+      "title": "Privacy Policy",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": "policy-body",
+          "background": "base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": "contact-info",
+          "background": "base"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "privacy-policy": ["policy-body", "contact-info"]
+  }
+}

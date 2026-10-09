@@ -1,0 +1,75 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-body",
+      "shape": "body-prose",
+      "content_source": "intro",
+      "binding": {
+        "consumer_id": "intro",
+        "sources": [
+          "intro"
+        ],
+        "component": "comp-section-body",
+        "props": {
+          "body": {
+            "ref": "intro"
+          }
+        },
+        "shown": [
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-cta",
+      "shape": "cta",
+      "content_source": "cta",
+      "binding": {
+        "consumer_id": "cta",
+        "sources": [
+          "cta"
+        ],
+        "component": "comp-section-cta",
+        "props": {
+          "ctaText": {
+            "ref": "cta"
+          },
+          "ctaHref": {
+            "ref": "cta"
+          }
+        },
+        "shown": [
+          "ctaText",
+          "ctaHref"
+        ]
+      }
+    },
+    {
+      "order": 3,
+      "component": "comp-section-body",
+      "shape": "body-prose",
+      "content_source": "details",
+      "binding": {
+        "consumer_id": "details",
+        "sources": [
+          "details"
+        ],
+        "component": "comp-section-body",
+        "props": {
+          "body": {
+            "ref": "details"
+          }
+        },
+        "shown": [
+          "body"
+        ]
+      }
+    }
+  ]
+}

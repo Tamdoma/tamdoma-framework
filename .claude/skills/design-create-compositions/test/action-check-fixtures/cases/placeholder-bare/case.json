@@ -1,0 +1,8 @@
+{
+  "name": "placeholder-bare",
+  "ia": null,
+  "flags": {},
+  "expectFindings": ["page1 cta placeholder-target ctaHref=# design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

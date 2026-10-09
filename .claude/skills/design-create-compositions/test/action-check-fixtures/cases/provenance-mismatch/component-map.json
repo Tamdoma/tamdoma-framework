@@ -1,0 +1,6 @@
+{
+  "components": {
+    "comp-section-form": { "astroComponent": "../../components/CompSectionForm.astro" },
+    "comp-section-body": { "astroComponent": "../../components/CompSectionBody.astro" }
+  }
+}
