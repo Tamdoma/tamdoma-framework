@@ -225,6 +225,40 @@ const sanitizeUseId = (useId: string): string => {
   return cleaned === '' ? 'video' : cleaned;
 };
 
+// Declared chrome/SEO dependency names (plan reference closure): these are in
+// the reference set even when no page literal names them (favicon, logo, og).
+const CHROME_SEO_NAME = /^(?:logo|favicon|og(?:-image)?)[\w.-]*\.[a-z0-9]+$/i;
+
+// Text surfaces inside a staged bundle whose literals enumerate asset refs:
+// pages, any assets/ text file (css url(), js strings, svg hrefs), root html.
+const REF_SCAN_EXTS: ReadonlySet<string> = new Set([
+  '.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.xml', '.txt',
+]);
+const ASSETS_TOKEN = /assets\/[A-Za-z0-9][^\s'"`)\]>\\]*/g;
+const REL_TOKEN = /(?:^|[\s'"`(=\[])(\.\.?\/[^\s'"`)\]>\\]+)/g;
+
+/** Local assets/… references enumerated from the bundle's own text files.
+ * Returns delivered_path forms ('assets/…'); relative refs resolve against
+ * the referencing file's directory. */
+const bundleReferences = (bundleRoot: string): Set<string> => {
+  const root = path.resolve(bundleRoot);
+  const refs = new Set<string>();
+  for (const rel of walkRel(root, root)) {
+    if (rel === 'assets/provenance.json') continue;
+    if (!REF_SCAN_EXTS.has(path.posix.extname(rel).toLowerCase())) continue;
+    const dir = path.posix.dirname(rel);
+    const text = fs.readFileSync(path.join(root, rel), 'utf8');
+    for (const match of text.matchAll(ASSETS_TOKEN)) {
+      refs.add(match[0].split('#')[0].split('?')[0]);
+    }
+    for (const match of text.matchAll(REL_TOKEN)) {
+      const resolved = path.posix.normalize(path.posix.join(dir, match[1].split('#')[0].split('?')[0]));
+      if (resolved.startsWith('assets/')) refs.add(resolved);
+    }
+  }
+  return refs;
+};
+
 /** media/photos/<rel> when path sits below prefix, else null. */
 const underPrefix = (rel: string, prefix: string): string | null => {
   const under = path.posix.relative(prefix, rel);
@@ -243,6 +277,12 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
   };
   let groups: VideoGroup[] = [];
   const bundleByPath = new Map<string, BundleFileEntry & { bytes: Buffer }>();
+  // Assignments are read before the bundle lane: a reviewed-bundle assignment
+  // is itself a declared reference, so its delivered_path stays in closure.
+  const assignments = assignedImages(input.compositionsDir !== undefined ? path.resolve(input.compositionsDir) : undefined);
+  const reviewedAssigned = new Set(
+    assignments.filter((a) => a.pool_revision === 'reviewed').map((a) => a.source_identity),
+  );
 
   if (input.bundleRoot !== undefined) {
     const bundle = loadBundle(input.bundleRoot);
@@ -256,8 +296,15 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
         memberDest.set(member.delivered_path, dir + path.posix.basename(member.delivered_path));
       }
     }
+    // Reference closure (plan D4 revised, B-F3): only provenance files a
+    // bundle text file names, video group members, or declared chrome/SEO
+    // basenames enter the set; unreferenced staged pool mirrors stay out.
+    const referenced = bundleReferences(input.bundleRoot);
     for (const file of bundle.files) {
       const member = memberDest.get(file.delivered_path);
+      const declared = CHROME_SEO_NAME.test(path.posix.basename(file.delivered_path));
+      if (member === undefined && !declared && !referenced.has(file.delivered_path)
+        && !reviewedAssigned.has(file.delivered_path)) continue;
       let rawUrlPath: string;
       let kind: PlannedItem['kind'];
       if (member !== undefined) {
@@ -293,7 +340,7 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
   if (poolMap !== null) {
     for (const entry of poolMap.entries) poolBySource.set(entry.source_path, entry);
   }
-  for (const assigned of assignedImages(input.compositionsDir !== undefined ? path.resolve(input.compositionsDir) : undefined)) {
+  for (const assigned of assignments) {
     const identity = assigned.source_identity;
     if (assigned.pool_revision === 'reviewed') {
       const file = bundleByPath.get(identity);
@@ -338,6 +385,9 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
 
   const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
   for (const rel of walkRel(brandDir, specRoot)) {
+    // Brand lane carries declared chrome/SEO assets only (B-F3); a full
+    // directory mirror would ship assets no page or chrome declares.
+    if (!CHROME_SEO_NAME.test(path.posix.basename(rel))) continue;
     const bytes = fs.readFileSync(path.join(specRoot, rel));
     push({
       identity: rel,
@@ -627,18 +677,26 @@ const provenance = (lit: string, urls: Set<string>, identities: Set<string>): 's
     return urls.has(v) ? 'proven' : 'unproven';
   }
   if (v.startsWith('./') || v.startsWith('../')) {
+    // Relative refs only matter when they name a media lane: an assets/ or
+    // media/ leak is an unrewritten mockup ref; ./fonts/, ./dep.js etc. are
+    // site-owned paths the publisher does not govern.
     const inner = v.replace(/^(?:\.\.\/|\.\/)+/, '');
-    if (identities.has('assets/' + inner) || identities.has(inner)) return 'proven';
-    // a relative module specifier ('./dep.js') is not a URL literal
-    return CODE_EXT.test(v) ? 'skip' : 'unproven';
+    if (inner.startsWith('assets/')) return identities.has(inner) ? 'proven' : 'unproven';
+    if (inner.startsWith('media/') || inner.startsWith('images/')) {
+      return urls.has(inner) || urls.has('/' + inner) || identities.has(inner) ? 'proven' : 'unproven';
+    }
+    return 'skip';
   }
   const first = v.split('/')[0];
   if (first.includes('.')) return 'skip'; // protocol-less host like cdn.example.com/a.png
   if (v.startsWith('assets/')) return identities.has(v) ? 'proven' : 'unproven';
   // a bare module path ('utils/format.ts') is not a URL literal
   if (CODE_EXT.test(v)) return 'skip';
-  if (urls.has(v) || urls.has('/' + v) || identities.has(v) || identities.has('assets/' + v)) return 'proven';
-  return 'unproven';
+  if (first === 'media' || first === 'images' || first === 'offers'
+    || urls.has(v) || urls.has('/' + v) || identities.has(v) || identities.has('assets/' + v)) {
+    return urls.has(v) || urls.has('/' + v) || identities.has(v) || identities.has('assets/' + v) ? 'proven' : 'unproven';
+  }
+  return 'skip'; // bare relative refs outside media lanes are site-owned
 };
 
 export function checkEmittedUrls(input: PublisherInput): CheckFinding[] {

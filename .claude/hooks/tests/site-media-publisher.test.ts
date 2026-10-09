@@ -97,14 +97,28 @@ interface BundleGroup {
 }
 
 /** Hand-authored reviewed bundle: files under assets/ plus a provenance.json
- * whose hashes are computed from the committed bytes. */
+ * whose hashes are computed from the committed bytes. Bundle staging mirrors
+ * the pool verbatim, so files are only in the publisher's reference set when
+ * a bundle text file names them, a video group binds them, an assignment
+ * declares them, or they carry a chrome/SEO basename. Pass `unreferenced`
+ * rels to leave files staged but unnamed — they must stay out of the map. */
 const makeBundle = (
   root: string,
   files: BundleFile[],
   groups: BundleGroup[] = [],
+  unreferenced: string[] = [],
 ): string => {
   const dir = path.join(root, 'bundle');
   for (const file of files) writeFile(dir, 'assets/' + file.rel, file.bytes);
+  const groupMembers = new Set(groups.flatMap((g) => [g.video, g.poster, ...(g.captions ?? []).map((c) => c.path)]));
+  const referenced = files
+    .filter((f) => !unreferenced.includes(f.rel) && !groupMembers.has('assets/' + f.rel))
+    .map((f) => 'assets/' + f.rel);
+  if (referenced.length > 0) {
+    writeFile(dir, 'pages/index.html', '<html><body>'
+      + referenced.map((rel) => `<img src="${rel}" />`).join('')
+      + '</body></html>');
+  }
   const provenanceFiles = files.map((f) => ({
     delivered_path: 'assets/' + f.rel,
     source_path: f.source ?? 'assets/' + f.rel,
@@ -182,9 +196,11 @@ const baseFixture = (): { root: string; spec: string; bundle: string; comps: str
     { rel: 'photos/home/hero.webp', bytes: 'hero-derivative', kind: 'photo' },
     { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
     { rel: 'favicon.svg', bytes: 'favicon-bytes', kind: 'asset' },
+    // Reference fixtures, not published media: the page no longer names them
+    // so the reference closure must keep them out of the map.
     { rel: 'css/site.css', bytes: 'css-bytes', kind: 'asset' },
     { rel: 'fonts/inter.woff2', bytes: 'font-bytes', kind: 'asset' },
-  ]);
+  ], [], ['css/site.css', 'fonts/inter.woff2']);
   const comps = makeManifest(root, [
     { source_identity: SOURCE_PHOTOS + '/card.jpg', derivative_hash: sha256('card-derivative'), pool_revision: 'poolrev01' },
     { source_identity: 'assets/photos/home/hero.webp', derivative_hash: sha256('hero-derivative'), pool_revision: 'reviewed' },
