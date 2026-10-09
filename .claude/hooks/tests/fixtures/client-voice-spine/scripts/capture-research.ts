@@ -28,7 +28,7 @@
  * Each recording holds 01-research/ (child transcript, hook captures,
  * handoff, claude result, return text, session record, research-before.md or
  * research-before.absent, research-after.md), artifacts/workspaces/website/
- * (draft under context, logs, handoffs), scripts.json and meta.json.
+ * (draft under user/research, logs, handoffs), scripts.json and meta.json.
  * The consumer root is written as <consumer>.
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
@@ -96,7 +96,7 @@ const BLUEPRINT = 'local-business-website';
 const BLUEPRINT_REL = '.claude/workspaces/website/blueprints/local-business-website.md';
 const WORKSPACE = 'website';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
-const WORKSPACE_PARTS: readonly string[] = ['context', 'logs', 'orchestrator/handoffs'];
+const WORKSPACE_PARTS: readonly string[] = ['context', 'user', 'logs', 'orchestrator/handoffs'];
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const BUSINESS_REL = '.spec/shared/business';
 const RESEARCH_REL = BUSINESS_REL + '/voc/research.md';
@@ -337,7 +337,7 @@ function researchHandoff(caseName: CaseName): JsonObject {
     verified_inputs: ['business_data_path'],
     outputs: {
       log_path: abs(WS_REL) + '/logs/writing/' + SKILL + '/' + today() + '-' + project + '-' + caseName + '.md',
-      deliverable_dir: abs(WS_REL) + '/context/research/' + project + '/',
+      deliverable_dir: abs(WS_REL) + '/user/research/' + project + '/',
       business_paths: [abs(RESEARCH_REL)],
     },
   };

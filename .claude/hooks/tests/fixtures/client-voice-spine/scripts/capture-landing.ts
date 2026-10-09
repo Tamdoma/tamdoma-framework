@@ -95,7 +95,7 @@ const BLUEPRINT_REL = '.claude/workspaces/landing-pages/blueprints/advertising-l
 const WORKSPACE = 'landing-pages';
 const PROJECT = 'month-end-close-review';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
-const WORKSPACE_PARTS: readonly string[] = ['deliverables', 'context', 'logs', 'orchestrator/handoffs'];
+const WORKSPACE_PARTS: readonly string[] = ['deliverables', 'context', 'user', 'logs', 'orchestrator/handoffs'];
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const COPY_DIR_REL = WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT;
 const BUSINESS_REL = '.spec/shared/business';
@@ -325,7 +325,7 @@ function researchHandoff(caseName: CaseName): JsonObject {
     verified_inputs: ['business_data_path'],
     outputs: {
       log_path: abs(WS_REL) + '/logs/writing/' + RESEARCH_SKILL + '/' + today() + '-' + PROJECT + '-' + caseName + '-research.md',
-      deliverable_dir: abs(WS_REL) + '/context/research/' + PROJECT + '/',
+      deliverable_dir: abs(WS_REL) + '/user/research/' + PROJECT + '/',
       business_paths: [abs(RESEARCH_REL)],
     },
   };
