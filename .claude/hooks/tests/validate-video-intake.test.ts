@@ -258,7 +258,8 @@ test('AC1: a current complete result approves and advances', () => {
   expect(result.status).toBe('resolved');
   expect(hookState.getCheckpointGate()).toBeNull();
   const fm = fs.readFileSync(wsStatePath('website'), 'utf8');
-  expect(fm).toMatch(/phase: information-architecture/);
+  // The live blueprint inserts info-gathering-research after info-gathering.
+  expect(fm).toMatch(/phase: info-gathering-research/);
 });
 
 test('AC1: an empty intake result approves like photos', () => {
