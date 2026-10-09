@@ -58,6 +58,9 @@ const folderRow = (place: string): Row => {
 
 // Recorded scope places with no entries (Quillmere Hollow in the recording).
 const ENTRY_LESS: string[] = placesWithoutEntries(FACTS);
+// Requested places the facts file has no scope row for: the allocator reports each once.
+const unresearchedIn = (units: Request[]): string[] =>
+  [...new Set(units.flatMap((unit) => unit.places))].filter((place) => !FACTS.scope.places.some((row) => row.place === place));
 const firstEntryId = (place: string): string => {
   const found = FACTS.entries.find((row) => row.place === place);
   if (found === undefined) throw new Error('recorded facts have no entry for ' + place);
@@ -182,7 +185,8 @@ describe('allocate-area-facts create run', () => {
     expect(run.exitCode).toBe(0);
     expect(run.stdout).toEqual([
       ...REQUEST.map((unit) => `ALLOCATED ${unit.unit_id} ${recordedResearchCount(unit.unit_id)}`),
-      ...ENTRY_LESS.map((place) => `EXHAUSTED ${LOCATION} ${place}`)
+      ...ENTRY_LESS.map((place) => `EXHAUSTED ${LOCATION} ${place}`),
+      ...unresearchedIn(REQUEST).map((place) => `UNRESEARCHED ${place}`)
     ]);
   });
 
@@ -277,7 +281,10 @@ describe('allocate-area-facts rewrite run', () => {
 
   test('leaves every other spec byte-identical', () => {
     expect([first.exitCode, second.exitCode]).toEqual([0, 0]);
-    expect(second.stdout).toEqual([`ALLOCATED ${rewritten} 2`]);
+    expect(second.stdout).toEqual([
+      `ALLOCATED ${rewritten} 2`,
+      ...unresearchedIn(REQUEST.filter((unit) => unit.unit_id === rewritten)).map((place) => `UNRESEARCHED ${place}`)
+    ]);
     const { [`${rewritten}.yaml`]: _rewritten, ...others } = after;
     const { [`${rewritten}.yaml`]: _earlier, ...othersBefore } = before;
     expect(others).toEqual(othersBefore);

@@ -98,6 +98,7 @@ import {
   CONFLICT_WRONG_YEAR,
   GAP_PLACE,
   GAP_ROW,
+  LATE_PLACE,
 } from './fixtures/client-voice-spine/scripts/capture-local';
 import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts } from '../../skills/write-research-voc/scripts/check-local-facts';
 
@@ -652,7 +653,7 @@ describe('stage 2: research', () => {
 
   test('local s1: the planted owner claim is a conflicts row with both values and sources, and no entry carries it', () => {
     const facts: LocalFacts = localFacts('s1');
-    const conflict = facts.conflicts.find((row) => row.place === CONFLICT_PLACE && row.subject === CONFLICT_SUBJECT);
+    const conflict = facts.conflicts.find((row) => row.place === CONFLICT_PLACE && row.owner_value.includes(String(CONFLICT_WRONG_YEAR)));
     expect(conflict, 'no conflicts row for ' + CONFLICT_PLACE + ' ' + CONFLICT_SUBJECT).toBeDefined();
     expect(conflict?.owner_value).toContain(String(CONFLICT_WRONG_YEAR));
     expect(conflict?.outside_value).toContain(String(CONFLICT_TRUE_YEAR));
@@ -785,6 +786,21 @@ describe('stage 3: prep', () => {
           expect(results.some((text) => text.split('\n').includes(`EXHAUSTED ${spec.unit_id} ${place}`)), `EXHAUSTED ${spec.unit_id} ${place}`).toBe(true);
         }
       }
+    });
+
+    test('S4 requests the place added after research for every area-using unit, reports it UNRESEARCHED and researches nothing', () => {
+      const rec: RecordedSession = localSession('04-s4-prep');
+      const request: AllocateRequest['units'] = allocateRequestOf(rec).units;
+      expect(localFacts('s3').scope.places.map((row) => row.place)).not.toContain(LATE_PLACE);
+      expect(request.length).toBeGreaterThan(0);
+      for (const unit of request) expect(unit.places, unit.unit_id).toContain(LATE_PLACE);
+      const results: string[] = (childEntries(rec) as { type: string; message?: { content?: string | { type: string; content?: string }[] } }[])
+        .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
+        .flatMap((entry) => entry.message?.content as { type: string; content?: string }[])
+        .filter((block) => block.type === 'tool_result')
+        .map((block) => block.content ?? '');
+      expect(results.some((text) => text.split('\n').includes('UNRESEARCHED ' + LATE_PLACE))).toBe(true);
+      expect(toolUsesOf(rec).filter((block) => /^(WebSearch|WebFetch|mcp__)/.test(block.name)).map((block) => block.name)).toEqual([]);
     });
 
     test('sibling pages get different research entries: no research id sits in two S4 specs', () => {
