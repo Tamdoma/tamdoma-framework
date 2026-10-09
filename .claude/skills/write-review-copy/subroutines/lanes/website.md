@@ -9,7 +9,7 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
 - Target: `outputs.deliverable_dir`, the pages dir named by the writer handoff.
 - Rule: `writer_brief_path` is `.claude/skills/write-content/libraries/writer-brief.md`, read whole. Its approved-text section defines both approved-marker forms.
 - Voice: `manifest.yaml` beside the pages. For each unit, read its `source_paths` in order, each file whole.
-- Facts: the business-folder records under `business_data_path`, plus `voc_research_path` when the file exists.
+- Facts: the business-folder records under `business_data_path`, plus `voc_research_path` when the file exists, plus each unit's `inputs.area_facts[]`, read from the unit spec at its manifest row's `spec_path`.
 
 ## Process
 
@@ -21,7 +21,9 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
    - the single `<!-- METADATA -->` delimiter and everything the brief places after it
    - every approved span, in both block and inline form, including its markers
 4. Never edit the page title in frontmatter or in the meta mapping.
-5. A hero H1 is correct when it equals its source field under "Hero H1 canonical sources" in `.claude/skills/write-content/kit/contracts.md`. The unit spec's `seo.title` is never the H1 source.
+5. Check each local outside number, date or name on a page against that page's own `area_facts` entries. Correct a wrong one to the entry or remove it. A spec with no `area_facts` key has no area entries, so that page's local claims are backed only by business records.
+6. Check every address, credential, price and service availability against business records, never an area entry. The `## Edits` source cites the business record path.
+7. A hero H1 is correct when it equals its source field under "Hero H1 canonical sources" in `.claude/skills/write-content/kit/contracts.md`. The unit spec's `seo.title` is never the H1 source.
 
 ## Exit
 
