@@ -200,3 +200,27 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   cleanupPair(pair);
   process.stdout.write("lock-drop-ok" + NL);
 }
+
+// Case A9e: trustedDependencies is a name list. A consumer list survives as
+// an array and an incoming-only name is appended.
+{
+  const installed: string = manifestText({ trustedDependencies: ["ffmpeg-static"] });
+  const incoming: string = manifestText({ trustedDependencies: ["ffmpeg-static", "ffprobe-static"] });
+  const consumer: string = manifestText({ trustedDependencies: ["ffmpeg-static", "esbuild"] });
+  const pair = setupPair({
+    frameworkBase: { "package.json": installed },
+    frameworkUpdate: { "package.json": incoming },
+    consumerExtraFiles: { "package.json": consumer },
+  });
+  const dir: string = pair.consumerDir;
+  const result = runRunner(dir, []);
+  if (result.exitCode !== 0) {
+    throw new Error("trusted list run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
+  }
+  const trusted: unknown = readPkg(dir).trustedDependencies;
+  if (JSON.stringify(trusted) !== JSON.stringify(["ffmpeg-static", "esbuild", "ffprobe-static"])) {
+    throw new Error("trustedDependencies not merged as a list: " + JSON.stringify(trusted));
+  }
+  cleanupPair(pair);
+  process.stdout.write("package-trusted-list-ok" + NL);
+}
