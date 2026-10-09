@@ -4,7 +4,8 @@
  * Close order on the real machinery for satellite-network-v2:
  *   enter-blueprint -> advancePhase x4 -> content-writing closes on
  *   --manifest once every unit has a current complete outcome -> content-finalize (completion
- *   advance) -> content-verify closes on --gate-handoff repairs: [] ->
+ *   advance) -> content-review (completion advance) -> content-verify closes on
+ *   --gate-handoff repairs: [] ->
  *   network-photo-gate -> network-build -> review-prep ->
  *   network-rendered-review --manifest ->
  *   network-review-verify --gate-handoff -> network-human-gate.
@@ -359,6 +360,7 @@ function runCloseOrder(networkId: string, siteCount: number): void {
   const closed = runCli(ADVANCE_PHASE, ['--from', 'content-writing', '--manifest', writing.manifestRel]);
   expectAdvance(closed, 'content-writing', 'content-finalize');
 
+  expectCompletionAdvance('content-review');
   expectCompletionAdvance('content-verify');
 
   enteredAt = currentPhaseTuple().enteredAt;
