@@ -222,8 +222,8 @@ Step 3 checklist for dev-build-astro:
 [ ] writer_content_path     → Glob manifest + Read (confirm pages complete)
 [ ] design_system_path      → Glob (confirm tokens.yaml)
 [ ] ia_path                 → Glob (confirm IA file)
-[ ] media_manifest_path     → Glob (if media_manifest_mode == require). Auto mode generates the manifest at runtime — do not require it pre-existing.
-[ ] media_path              → Glob /.spec/shared/business/media/photos/ (if media_manifest_mode == auto or unset). If directory exists and contains files, set media_path. If directory is empty or absent, leave media_path unset — Phase 4D gracefully no-ops. Do NOT HALT on missing/empty photos directory in auto mode.
+[ ] media_manifest_path     → Glob (if media_manifest_mode == require). Only 'require' needs a pre-existing manifest — authored by media/resolve-assets or provided manually.
+[ ] media_path              → Glob /.spec/shared/business/media/web/photos/ (the managed pool). If the directory exists and contains files, set media_path. If it is empty or absent, leave media_path unset — the media lane gracefully no-ops. Do NOT HALT on a missing/empty pool directory.
 [ ] chosen_variant_path     → Glob (page-assembly only; confirm final.html is the client-chosen variant HTML file)
 
 If any FAIL → HALT with specific missing input and producer skill reference.

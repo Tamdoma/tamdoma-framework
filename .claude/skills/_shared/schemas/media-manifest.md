@@ -12,7 +12,9 @@ description: |
 
 ## Purpose
 
-Defines the structure of `media-manifest.json` - the handoff artifact that maps user-provided photos to service pages, location pages, general page families, and shared sections. Created by the `dev-build-astro` declared subagent via the `media/resolve-assets` shared subroutine (auto mode) from the `/.spec/shared/business/media/` folder structure.
+Defines the structure of `media-manifest.json` - the handoff artifact that maps user-provided photos to service pages, location pages, general page families, and shared sections. Produced by the `media/resolve-assets` shared subroutine or authored manually, and consumed by `dev-build-astro` under `media_manifest_mode: require`.
+
+**Value semantics:** `hero`, `gallery[].src`, `shared` entry `src`, and `unmatched.available_photos` values are **source identities**, never literal `/images/` or `/media/` URLs. An identity is either a pool `source_path` from `/.spec/shared/business/media/web/photo-map.json` (e.g., `.spec/shared/business/media/photos/services/injectables-botox/hero.jpg`) or a bundle `delivered_path` (e.g., `assets/photos/hero.webp`). At build time `phases/site-media-publish` (`site-media-publisher.ts`) hash-verifies and copies each identity's bytes to a destination it owns and resolves the identity to a URL through `public/site-media-map.json`.
 
 **Canonical path:** `/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json` (resolved at runtime against the active workspace)
 
@@ -22,14 +24,15 @@ Defines the structure of `media-manifest.json` - the handoff artifact that maps 
 |-------|------|----------|-------------|
 | `$schema` | string | Yes | Must be `"media-manifest-v1"` |
 | `generated` | string | Yes | ISO 8601 date of manifest creation |
-| `source` | string | Yes | Path to user media folder (e.g., `/.spec/shared/business/media/photos/`) |
-| `public_base` | string | Yes | Public URL base for image paths (e.g., `/images/`) |
+| `source` | string | Yes | Path to the managed photo pool the manifest was resolved from (e.g., `/.spec/shared/business/media/web/photos/`) |
 | `services` | object | Yes | Service-slug-keyed photo mappings. Accepts arbitrary category slugs - not limited to predefined categories. |
 | `locations` | object | Yes | Location-slug-keyed photo mappings |
 | `pages` | object | No | Page-slug-keyed photo mappings for non-service/non-location pages. Keyed by `family/slug` (for example, `"resources/my-article"`). |
 | `shared` | object | Yes | Cross-cutting imagery (consultations, facility) |
 | `_meta` | object | No | Auto-generation metadata (present when created by `media/resolve-assets`) |
 | `unmatched` | object | No | Lists available-but-unassigned photos and unfilled-but-no-photo slots (present when created by `media/resolve-assets`) |
+
+**Removed keys:** `public_base` is removed. Manifests carry no public URL base because values are source identities, not URLs; consumers resolve identities through `site-media-map.json`.
 
 ## Per-Service Entry
 
@@ -38,10 +41,10 @@ Each key in `services` is a service slug (e.g., `"botox"`, `"laser-hair-removal"
 ```json
 {
   "botox": {
-    "hero": "/images/services/injectables-botox/hero.webp",
+    "hero": ".spec/shared/business/media/photos/services/injectables-botox/hero.jpg",
     "gallery": [
-      { "src": "/images/services/injectables-botox/gallery-01.webp", "alt": "Botox injection procedure" },
-      { "src": "/images/services/injectables-botox/gallery-02.webp", "alt": "Patient consultation for Botox" }
+      { "src": ".spec/shared/business/media/photos/services/injectables-botox/gallery-01.jpg", "alt": "Botox injection procedure" },
+      { "src": ".spec/shared/business/media/photos/services/injectables-botox/gallery-02.jpg", "alt": "Patient consultation for Botox" }
     ]
   }
 }
@@ -49,9 +52,9 @@ Each key in `services` is a service slug (e.g., `"botox"`, `"laser-hair-removal"
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `hero` | string | No | Path to hero image for the service page |
+| `hero` | string | No | Source identity of the hero image for the service page |
 | `gallery` | array | No | Array of gallery image entries |
-| `gallery[].src` | string | Yes | Local path to image file |
+| `gallery[].src` | string | Yes | Source identity of the image file |
 | `gallery[].alt` | string | Yes | Descriptive alt text for accessibility |
 | `needs_photography` | boolean | No | `true` if service has no usable photos and needs professional photography. Default: `false` |
 | `confidence` | enum | No | Photo-match quality: `exact` (verified match), `category-only` (same category, not this service), `fallback` (generic/stock). Default: `exact` |
@@ -67,9 +70,9 @@ Each key in `services` is a service slug (e.g., `"botox"`, `"laser-hair-removal"
 ```json
 {
   "botox": {
-    "hero": "/images/services/injectables-botox/hero.webp",
+    "hero": ".spec/shared/business/media/photos/services/injectables-botox/hero.jpg",
     "gallery": [
-      { "src": "/images/services/injectables-botox/gallery-01.webp", "alt": "Botox injection procedure" }
+      { "src": ".spec/shared/business/media/photos/services/injectables-botox/gallery-01.jpg", "alt": "Botox injection procedure" }
     ],
     "confidence": "exact"
   }
@@ -90,9 +93,9 @@ Each key in `services` is a service slug (e.g., `"botox"`, `"laser-hair-removal"
 ```json
 {
   "micro-needling": {
-    "hero": "/images/services/skin-rejuvenation/hero.webp",
+    "hero": ".spec/shared/business/media/photos/services/skin-rejuvenation/hero.jpg",
     "gallery": [
-      { "src": "/images/services/skin-rejuvenation/gallery-01.webp", "alt": "Skin rejuvenation treatment" }
+      { "src": ".spec/shared/business/media/photos/services/skin-rejuvenation/gallery-01.jpg", "alt": "Skin rejuvenation treatment" }
     ],
     "confidence": "category-only"
   }
@@ -119,9 +122,9 @@ Each key in `locations` is a location slug (e.g., `"summit-nj"`, `"cherry-hill-n
 ```json
 {
   "summit-nj": {
-    "hero": "/images/locations/summit/hero.webp",
+    "hero": ".spec/shared/business/media/photos/locations/summit/hero.jpg",
     "gallery": [
-      { "src": "/images/locations/summit/facility-01.webp", "alt": "Summit NJ office reception" }
+      { "src": ".spec/shared/business/media/photos/locations/summit/facility-01.jpg", "alt": "Summit NJ office reception" }
     ]
   }
 }
@@ -135,8 +138,8 @@ Each key in `pages` is a `family/slug` path (for example, `"resources/my-article
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `hero` | string | No | Path to hero image |
-| `gallery` | array | No | Array of gallery image entries (`{ src, alt }`) |
+| `hero` | string | No | Source identity of the hero image |
+| `gallery` | array | No | Array of gallery image entries (`{ src, alt }`, `src` is a source identity) |
 | `confidence` | enum | No | Photo-match quality: `exact`, `category-only`, `fallback` |
 | `objectFit` | string | No | CSS object-fit override |
 | `aspectRatio` | string | No | Aspect ratio override |
@@ -154,10 +157,10 @@ Cross-cutting imagery not tied to a specific service or location.
 {
   "shared": {
     "consultations": [
-      { "src": "/images/shared/consultation-01.webp", "alt": "Initial patient consultation" }
+      { "src": ".spec/shared/business/media/photos/shared/consultation-01.jpg", "alt": "Initial patient consultation" }
     ],
     "facility": [
-      { "src": "/images/shared/facility-exterior.webp", "alt": "Office exterior view" }
+      { "src": ".spec/shared/business/media/photos/shared/facility-exterior.jpg", "alt": "Office exterior view" }
     ]
   }
 }
@@ -172,14 +175,14 @@ Each entry follows the same `{ src, alt }` format as gallery entries.
 
 ## `_meta` Section (Auto-Generated Manifests)
 
-Present when the manifest was created by `media/resolve-assets` (auto mode). Not present in manually created manifests.
+Present when the manifest was created by `media/resolve-assets`. Not present in manually created manifests.
 
 ```json
 {
   "_meta": {
     "generated_by": "media/resolve-assets",
     "generated_at": "2026-02-28T12:00:00Z",
-    "source_path": "/.spec/shared/business/media/photos/"
+    "source_path": "/.spec/shared/business/media/web/photos/"
   }
 }
 ```
@@ -188,7 +191,7 @@ Present when the manifest was created by `media/resolve-assets` (auto mode). Not
 |-------|------|-------------|
 | `generated_by` | string | Subroutine that produced this manifest |
 | `generated_at` | string | ISO 8601 timestamp of generation |
-| `source_path` | string | `media_path` that was resolved |
+| `source_path` | string | `media_path` that was resolved (the managed pool, not a single photo's identity) |
 
 ## `unmatched` Section (Auto-Generated Manifests)
 
@@ -197,7 +200,7 @@ Present when the manifest was created by `media/resolve-assets`. Lists photos th
 ```json
 {
   "unmatched": {
-    "available_photos": ["/images/misc/unknown-01.webp"],
+    "available_photos": [".spec/shared/business/media/photos/misc/unknown-01.jpg"],
     "unfilled_slots": [{ "page": "prp-therapy", "slot": "hero" }]
   }
 }
@@ -205,7 +208,7 @@ Present when the manifest was created by `media/resolve-assets`. Lists photos th
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `available_photos` | array of strings | Photo paths that exist in `public/images/` but were not assigned to any page |
+| `available_photos` | array of strings | Source identities that exist in the managed pool but were not assigned to any page |
 | `unfilled_slots` | array of objects | Page image slots that have no photo assigned (`{ page, slot }`) |
 
 ## Full Example
@@ -214,21 +217,20 @@ Present when the manifest was created by `media/resolve-assets`. Lists photos th
 {
   "$schema": "media-manifest-v1",
   "generated": "2026-02-19T12:00:00Z",
-  "source": "/.spec/shared/business/media/photos/",
-  "public_base": "/images/",
+  "source": "/.spec/shared/business/media/web/photos/",
   "services": {
     "botox": {
-      "hero": "/images/services/injectables-botox/hero.webp",
+      "hero": ".spec/shared/business/media/photos/services/injectables-botox/hero.jpg",
       "gallery": [
-        { "src": "/images/services/injectables-botox/gallery-01.webp", "alt": "Botox treatment area" },
-        { "src": "/images/services/injectables-botox/gallery-02.webp", "alt": "Botox consultation" }
+        { "src": ".spec/shared/business/media/photos/services/injectables-botox/gallery-01.jpg", "alt": "Botox treatment area" },
+        { "src": ".spec/shared/business/media/photos/services/injectables-botox/gallery-02.jpg", "alt": "Botox consultation" }
       ],
       "confidence": "exact"
     },
     "laser-hair-removal": {
-      "hero": "/images/services/laser-hair-removal/hero.webp",
+      "hero": ".spec/shared/business/media/photos/services/laser-hair-removal/hero.jpg",
       "gallery": [
-        { "src": "/images/services/laser-hair-removal/gallery-01.webp", "alt": "Laser treatment in progress" }
+        { "src": ".spec/shared/business/media/photos/services/laser-hair-removal/gallery-01.jpg", "alt": "Laser treatment in progress" }
       ],
       "confidence": "category-only"
     },
@@ -239,40 +241,40 @@ Present when the manifest was created by `media/resolve-assets`. Lists photos th
   },
   "locations": {
     "summit-nj": {
-      "hero": "/images/locations/summit/hero.webp",
+      "hero": ".spec/shared/business/media/photos/locations/summit/hero.jpg",
       "gallery": [
-        { "src": "/images/locations/summit/reception.webp", "alt": "Summit office reception area" }
+        { "src": ".spec/shared/business/media/photos/locations/summit/reception.jpg", "alt": "Summit office reception area" }
       ]
     }
   },
   "pages": {
     "pages/about": {
-      "hero": "/images/hub/about-hero.webp",
+      "hero": ".spec/shared/business/media/photos/hub/about-hero.jpg",
       "gallery": [
-        { "src": "/images/hub/about-gallery-01.webp", "alt": "Team collaboration in the studio" }
+        { "src": ".spec/shared/business/media/photos/hub/about-gallery-01.jpg", "alt": "Team collaboration in the studio" }
       ],
       "confidence": "exact"
     },
     "resources/my-article": {
-      "hero": "/images/blog/my-article-hero.webp",
+      "hero": ".spec/shared/business/media/photos/blog/my-article-hero.jpg",
       "gallery": [
-        { "src": "/images/blog/my-article-gallery-01.webp", "alt": "Illustration for the featured article" }
+        { "src": ".spec/shared/business/media/photos/blog/my-article-gallery-01.jpg", "alt": "Illustration for the featured article" }
       ],
       "confidence": "category-only"
     }
   },
   "shared": {
     "consultations": [
-      { "src": "/images/shared/consultation-01.webp", "alt": "Initial consultation with provider" }
+      { "src": ".spec/shared/business/media/photos/shared/consultation-01.jpg", "alt": "Initial consultation with provider" }
     ],
     "facility": [
-      { "src": "/images/shared/facility-01.webp", "alt": "Modern treatment room" }
+      { "src": ".spec/shared/business/media/photos/shared/facility-01.jpg", "alt": "Modern treatment room" }
     ]
   },
   "_meta": {
     "generated_by": "media/resolve-assets",
     "generated_at": "2026-02-19T12:00:00Z",
-    "source_path": "/.spec/shared/business/media/photos/"
+    "source_path": "/.spec/shared/business/media/web/photos/"
   },
   "unmatched": {
     "available_photos": [],
@@ -283,15 +285,15 @@ Present when the manifest was created by `media/resolve-assets`. Lists photos th
 
 ## Security Validation Rules (BLOCKING)
 
-Before consuming any manifest, the development skill MUST validate all `src`, `hero`, and `alt` values across `services`, `locations`, `shared`, and `pages` (if present):
+Before consuming any manifest, the development skill MUST validate all `src`, `hero`, and `alt` values across `services`, `locations`, `shared`, and `pages` (if present). `src` and `hero` are source identities, not URLs: they are safe local strings that `phases/site-media-publish` resolves to byte-verified destinations through `site-media-map.json`.
 
-1. **No external URLs:** All `src`, `hero`, and `alt` values must be local paths. **HALT** if any value matches:
+1. **No external URLs:** All `src`, `hero`, and `alt` values must be safe local strings. **HALT** if any value matches:
    - `https?:` (external HTTP/HTTPS)
    - `//` (protocol-relative URLs)
    - `data:` (data URIs)
    - `javascript:` (script injection)
 
-2. **No path traversal:** **HALT** if any path value contains `../`
+2. **No path traversal:** **HALT** if any identity value contains `../`
 
 3. **Validation command:**
    ```bash
@@ -314,19 +316,19 @@ For each general page data file in `src/data/pages/*.json` and route-family data
 - Check if the corresponding `family/slug` key has a manifest entry in `manifest.pages`
 - If a page exists in the project but NOT in `manifest.pages` -> emit `WARN: Page '<family>/<slug>' has no manifest.pages entry - page will render without manifest-driven photos`
 
-### 2. Asset Existence
+### 2. Identity Resolution
 
-For every `src` and `hero` path in `manifest.services`, `manifest.locations`, and `manifest.pages` (excluding entries with `needs_photography: true`):
-- Verify the file exists at `<project_root>/public/<path>` (strip leading `/`)
-- If missing -> **HALT** with list of missing files and suggest running `prep/media-asset-preparation`
-- This check prevents builds from referencing images that were never copied into `public/`
+For every `src` and `hero` value in `manifest.services`, `manifest.locations`, and `manifest.pages` (excluding entries with `needs_photography: true`):
+- Verify the value is a key of the committed `public/site-media-map.json` `entries` map
+- If missing -> **HALT** with list of unresolved identities; re-run `phases/site-media-publish` (`site-media-publisher.ts`) to rebuild the map
+- File placement and byte existence are owned by the publisher: it hash-verifies every staged source and writes each destination under `public/media/` (or `public/offers/<slug>/media/`). A manifest identity absent from the map means publish has not covered it yet.
 
 ### 3. Filename-Conflict Rejection
 
-Build a map of all `src` and `hero` paths -> service slugs and page keys:
-- If the **same image path** is assigned to **two or more different service slugs or page keys** -> **HALT: FILENAME_CONFLICT**
+Build a map of all `src` and `hero` identities -> service slugs and page keys:
+- If the **same identity** is assigned to **two or more different service slugs or page keys** -> **HALT: FILENAME_CONFLICT**
 - This prevents the core bug: photos from one page scope appearing on another page's content
-- **Exception:** Paths under `shared/` are intentionally reusable and exempt from this check
+- **Exception:** Identities under the pool `shared/` directory (and `manifest.shared` entries) are intentionally reusable and exempt from this check
 
 ### 4. `needs_photography` Consistency
 

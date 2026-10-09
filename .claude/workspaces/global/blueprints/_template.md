@@ -120,6 +120,8 @@ phases:
     route: render
 ```
 
+Within `development-data-extraction-finalize` the media publish stage `phases/site-media-publish` runs the publisher (`site-media-publisher.ts publish`) between `phases/media-asset-integration` and `phases/image-prop-wiring`.
+
 ## Verification Phases
 
 Insert explicit `test-verify` phases when a preceding phase:
