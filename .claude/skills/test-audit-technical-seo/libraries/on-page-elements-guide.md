@@ -12,14 +12,12 @@ Audit title tags, meta descriptions, and heading hierarchy. Generate title/meta 
 |-------|-------------------|
 | Present on all pages | High |
 | Unique per page | High |
-| 50-60 characters | Medium |
 | Contains primary keyword | Medium |
 | Not truncated in SERPs | Low |
 | No duplicate titles | High |
 
 ### Character Limits
 
-- **Optimal:** 50-60 characters
 - **Maximum display:** ~60 characters (600px width)
 - **Too short:** Under 30 characters (missed opportunity)
 - **Too long:** Over 60 characters (will be truncated)
@@ -128,10 +126,9 @@ Generate a table of all pages with current and recommended titles/descriptions:
 ### Mapping Guidelines
 
 **For Title Recommendations:**
-- Include primary keyword near beginning
+- Name the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and make it persuasive
 - Include brand name
 - Make unique and descriptive
-- Stay within 50-60 characters
 
 **For Meta Description Recommendations:**
 - Include primary keyword naturally

@@ -74,6 +74,7 @@ const BOUNDARY = JSON.parse(
 
 const SECTION_START = new RegExp(MARKERS.pattern_regex);
 const SECTION_END = /^<!-- \/section -->$/;
+const APPROVED_MARKER = /^<!-- (approved: .*|\/approved) -->$/;
 const TABLE_SEPARATOR = /^\s*\|?[\s:|-]*-{3,}[\s:|-]*(\|[\s:|-]*-{3,}[\s:|-]*)+\|?\s*$/m;
 const UNORDERED_ITEM = /^\s*[-*]\s+\S/m;
 const ORDERED_ITEM = /^\s*\d+\.\s+\S/m;
@@ -213,6 +214,7 @@ function parseSections(body: string, page: string): Map<string, string> {
       currentId = null;
       continue;
     }
+    if (APPROVED_MARKER.test(trimmed)) continue;
     if (currentId !== null) buffer.push(line);
   }
   flush();

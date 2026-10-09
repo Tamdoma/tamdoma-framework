@@ -164,9 +164,16 @@ describe('writer reference libraries', () => {
     expect(fs.existsSync(path.join(librariesDir, 'seo-conversion' + '-manual.md'))).toBe(false);
   });
 
+  // The r1-r7 `## Manifesto` section sizes the strategy manifesto, not page
+  // copy (plan D8), so its length is the one word cap these files keep.
+  const pageCopyText = (file: string): string =>
+    fs.readFileSync(path.join(librariesDir, file), 'utf8')
+      .split(/^(?=## )/m)
+      .filter((section) => !section.startsWith('## Manifesto\n'))
+      .join('');
   for (const file of ['usability-readability.md', 'r1-r7-execution-method.md']) {
     test(`${file}: no retired name or word cap`, () => {
-      expect(hits(nameForbidden, fs.readFileSync(path.join(librariesDir, file), 'utf8'), file)).toEqual([]);
+      expect(hits(nameForbidden, pageCopyText(file), file)).toEqual([]);
     });
   }
 });
