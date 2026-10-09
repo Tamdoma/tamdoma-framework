@@ -209,22 +209,16 @@ describe('photo intake optimizer', () => {
     const treeFiles = walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL));
     expect(treeFiles).toEqual(map.entries.map((e) => path.posix.relative(MANAGED_PHOTOS_REL, e.output_path)));
 
-    // Stale staging from a killed run never leaks into the tree.
+    // Temp litter from a killed run never leaks into the tree.
     const webDir = path.join(specRoot, '.spec/shared/business/media/web');
-    fs.mkdirSync(path.join(webDir, 'photos.staging'), { recursive: true });
-    fs.writeFileSync(path.join(webDir, 'photos.staging/junk.webp'), Buffer.from('junk'));
+    const liveTree = path.join(specRoot, MANAGED_PHOTOS_REL);
+    fs.writeFileSync(path.join(liveTree, '.partial-junk.webp'), Buffer.from('junk'));
+    fs.writeFileSync(path.join(webDir, '.photo-map.json.new'), Buffer.from('junk'));
     await runPhotoIntake(specRoot);
-    expect(fs.existsSync(path.join(webDir, 'photos.staging'))).toBe(false);
-    expect(walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL))).toEqual(
+    expect(fs.existsSync(path.join(liveTree, '.partial-junk.webp'))).toBe(false);
+    expect(fs.existsSync(path.join(webDir, '.photo-map.json.new'))).toBe(false);
+    expect(walkFiles(liveTree)).toEqual(
       readMap(specRoot).entries.map((e) => path.posix.relative(MANAGED_PHOTOS_REL, e.output_path)));
-
-    // Swap interrupted between renames: managed dir missing, prev holds the old revision.
-    const webDir2 = path.join(specRoot, '.spec/shared/business/media/web');
-    fs.mkdirSync(path.join(webDir2, 'photos.prev'), { recursive: true });
-    fs.renameSync(path.join(specRoot, MANAGED_PHOTOS_REL), path.join(webDir2, 'photos.prev/photos'));
-    await runPhotoIntake(specRoot);
-    expect(readMap(specRoot).entries.map((e) => e.source_path)).toEqual([`${SOURCE_PHOTOS_REL}/c.png`]);
-    expect(fs.existsSync(path.join(webDir, 'photos.prev'))).toBe(false);
   }, { timeout: 120000 });
 
   test('C5-detect: HEIC, animated GIF and multipage TIFF are excluded untouched', async () => {
@@ -357,13 +351,14 @@ describe('photo intake publication boundaries (B-F1)', () => {
     }
   };
 
-  const assertPrevComplete = (specRoot: string): void => {
-    const webDir = path.join(specRoot, '.spec/shared/business/media/web');
-    const prevMap = JSON.parse(fs.readFileSync(path.join(webDir, 'photos.prev/photo-map.json'), 'utf8')) as PhotoMap;
-    expect(prevMap.entries.length).toBeGreaterThan(0);
-    for (const e of prevMap.entries) {
-      const inTree = path.posix.relative(MANAGED_PHOTOS_REL, e.output_path);
-      const abs = path.join(webDir, 'photos.prev/photos', ...inTree.split('/'));
+  // B's re-check read-back: the previous public map and every previous
+  // mapped output remain readable with their old hashes.
+  const assertPreviousReadable = (specRoot: string, mapJson: string): void => {
+    expect(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')).toBe(mapJson);
+    const old = JSON.parse(mapJson) as PhotoMap;
+    for (const e of old.entries) {
+      const abs = path.join(specRoot, e.output_path);
+      expect(fs.existsSync(abs), `previous output readable: ${e.output_path}`).toBe(true);
       expect(sha256Hex(fs.readFileSync(abs))).toBe(e.output_hash);
     }
   };
@@ -377,62 +372,67 @@ describe('photo intake publication boundaries (B-F1)', () => {
     for (const x of map.excluded) expect(fs.existsSync(path.join(specRoot, x.source_path))).toBe(true);
   };
 
-  const seedRevision = async (): Promise<{ specRoot: string; mapJson: string; tree: string[] }> => {
+  const assertNoTempLitter = (specRoot: string): void => {
+    const webDir = path.join(specRoot, '.spec/shared/business/media/web');
+    expect(fs.existsSync(path.join(webDir, '.photo-map.json.new'))).toBe(false);
+    const partials = walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL)).filter((f) => path.posix.basename(f).startsWith('.partial-'));
+    expect(partials).toEqual([]);
+  };
+
+  const seedRevision = async (): Promise<{ specRoot: string; mapJson: string }> => {
     const specRoot = makeSpecRoot();
     writeSource(specRoot, 'a.png', await solidPng(20, 20, 1, 2, 3, 1));
     await runPhotoIntake(specRoot);
     const mapJson = fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8');
-    const tree = walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL));
     fs.renameSync(path.join(specRoot, SOURCE_PHOTOS_REL, 'a.png'), path.join(specRoot, SOURCE_PHOTOS_REL, 'b.png'));
-    return { specRoot, mapJson, tree };
+    return { specRoot, mapJson };
   };
 
   const assertRerunCompletes = async (specRoot: string, oldRevision: string): Promise<void> => {
     await runPhotoIntake(specRoot);
     assertLiveCurrent(specRoot);
     expect(readMap(specRoot).revision).not.toBe(oldRevision);
-    const webDir = path.join(specRoot, '.spec/shared/business/media/web');
-    expect(fs.existsSync(path.join(webDir, 'photos.prev'))).toBe(false);
-    expect(fs.existsSync(path.join(webDir, 'photos.staging'))).toBe(false);
+    expect(walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL))).toEqual(
+      readMap(specRoot).entries.map((e) => path.posix.relative(MANAGED_PHOTOS_REL, e.output_path)));
+    assertNoTempLitter(specRoot);
   };
 
-  test('K1: kill after staging leaves the previous revision live', async () => {
-    const { specRoot, mapJson, tree } = await seedRevision();
+  test('K1: kill mid-prepare leaves the previous revision fully readable', async () => {
+    const { specRoot, mapJson } = await seedRevision();
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
-    expect(runKillerAt(specRoot, "fs.writeFileSync(stagingMapPath, JSON.stringify(map, null, 2) + '\\n', 'utf8');")).toBe(77);
-    expect(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')).toBe(mapJson);
-    expect(walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL))).toEqual(tree);
+    expect(runKillerAt(specRoot, '        .toFile(tmpAbs);\n      fs.renameSync(tmpAbs, destAbs);')).toBe(77);
+    assertPreviousReadable(specRoot, mapJson);
     await assertRerunCompletes(specRoot, oldRevision);
   }, { timeout: 120000 });
 
-  test('K2a: kill after tree-move-away keeps the old map live and prev restorable', async () => {
+  test('K2: kill after prepare, before the switch, leaves the previous revision fully readable', async () => {
     const { specRoot, mapJson } = await seedRevision();
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
-    const webDir = path.join(specRoot, '.spec/shared/business/media/web');
-    expect(runKillerAt(specRoot, 'if (fs.existsSync(managedDir)) fs.renameSync(managedDir, prevPhotosDir);')).toBe(77);
-    expect(fs.existsSync(path.join(specRoot, MANAGED_PHOTOS_REL))).toBe(false);
-    expect(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')).toBe(mapJson);
-    expect(fs.existsSync(path.join(webDir, 'photos.prev/photos'))).toBe(true);
-    expect(fs.existsSync(path.join(webDir, 'photos.prev/photo-map.json'))).toBe(false);
+    expect(runKillerAt(specRoot, "fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\\n', 'utf8');")).toBe(77);
+    assertPreviousReadable(specRoot, mapJson);
     await assertRerunCompletes(specRoot, oldRevision);
   }, { timeout: 120000 });
 
-  test('K2b: kill after map-move-away keeps a complete prev revision', async () => {
-    const { specRoot, mapJson } = await seedRevision();
+  test('K4: changed bytes land under a new name; old bytes stay readable until the switch', async () => {
+    const specRoot = makeSpecRoot();
+    writeSource(specRoot, 'a.png', await solidPng(20, 20, 1, 2, 3, 1));
+    await runPhotoIntake(specRoot);
+    const mapJson = fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8');
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
-    expect(runKillerAt(specRoot, 'if (fs.existsSync(mapPath)) fs.renameSync(mapPath, prevMapPath);')).toBe(77);
-    expect(fs.existsSync(path.join(specRoot, MANAGED_PHOTOS_REL))).toBe(false);
-    expect(fs.existsSync(path.join(specRoot, PHOTO_MAP_REL))).toBe(false);
-    assertPrevComplete(specRoot);
+    writeSource(specRoot, 'a.png', await solidPng(20, 20, 9, 9, 9, 1));
+    expect(runKillerAt(specRoot, "fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\\n', 'utf8');")).toBe(77);
+    assertPreviousReadable(specRoot, mapJson);
+    const afterKill = walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL));
+    expect(afterKill).toHaveLength(2);
     await assertRerunCompletes(specRoot, oldRevision);
   }, { timeout: 120000 });
 
-  test('K3: kill after tree-swap-in leaves no mixed live map', async () => {
+  test('K3: kill after the switch leaves the complete new revision; rerun restores the exact set', async () => {
     const { specRoot, mapJson } = await seedRevision();
     const oldRevision = (JSON.parse(mapJson) as PhotoMap).revision;
-    expect(runKillerAt(specRoot, 'fs.renameSync(stagingDir, managedDir);')).toBe(77);
-    expect(fs.existsSync(path.join(specRoot, PHOTO_MAP_REL))).toBe(false);
-    assertPrevComplete(specRoot);
+    expect(runKillerAt(specRoot, 'fs.renameSync(newMapPath, mapPath);')).toBe(77);
+    assertLiveCurrent(specRoot);
+    expect(readMap(specRoot).revision).not.toBe(oldRevision);
     await assertRerunCompletes(specRoot, oldRevision);
   }, { timeout: 120000 });
 });

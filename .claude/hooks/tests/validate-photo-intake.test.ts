@@ -175,14 +175,15 @@ test('C3: unfinished run refuses approval and keeps the previous revision', asyn
   const treeDir = path.join(tempRoot, '.spec/shared/business/media/web/photos');
   const beforeOutputs = fs.readdirSync(treeDir).sort();
   expect(beforeOutputs).toHaveLength(2);
-  // Operator deletes a source without rerunning; a killed run left staging behind.
+  // Operator deletes a source without rerunning; a killed run left temp litter behind.
   fs.rmSync(path.join(tempRoot, '.spec/shared/business/media/photos/a.png'));
-  fs.mkdirSync(path.join(tempRoot, '.spec/shared/business/media/web/photos.staging'), { recursive: true });
+  fs.writeFileSync(path.join(treeDir, '.partial-junk.webp'), Buffer.from('junk'));
+  fs.writeFileSync(path.join(tempRoot, '.spec/shared/business/media/web/.photo-map.json.new'), Buffer.from('junk'));
   armInfoGate('local-business-website');
   const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
   expect(result.status).toBe('invalid-gate');
   expect(result.message ?? '').toMatch(/stale|missing/);
-  expect(fs.readdirSync(treeDir).sort()).toEqual(beforeOutputs);
+  expect(fs.readdirSync(treeDir).filter((f) => !f.startsWith('.partial-')).sort()).toEqual(beforeOutputs);
 }, { timeout: 120000 });
 
 test('C5: unsupported upload holds approval until the operator answers', async () => {
