@@ -203,6 +203,9 @@ const INTRO_VTT = [
   '00:01.500 --> 00:02.800',
   'Forty years on the same Harrison streets.',
   '',
+  '00:02.800 --> 00:04.500',
+  'From the dock to the parts wall to a live repair bay.',
+  '',
 ].join(CHAR_NL);
 
 /** Video revisions the review hold reason names; a bound review is written
@@ -555,12 +558,12 @@ async function materializeSeeds(): Promise<void> {
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an',
   ], 'bg-loop seed');
   encodeMp4(path.join(CONSUMER, CONTENT_SOURCE_REL), [
-    '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=3',
-    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3',
+    '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=5',
+    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=5',
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest',
   ], 'intro-clip seed');
   encodeMp4(path.join(CONSUMER, SILENT_SOURCE_REL), [
-    '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30:duration=1',
+    '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30:duration=4',
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an',
   ], 'silent-tour seed');
   writeText(path.join(CONSUMER, CONTENT_VTT_REL), INTRO_VTT);

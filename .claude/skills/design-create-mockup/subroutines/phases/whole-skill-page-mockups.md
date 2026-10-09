@@ -211,7 +211,7 @@ For each page entry:
 9. Preserve component classes and component internal structure from the library
 10. Write `[page-type].html` to `output_path`
 
-When the staged `video_groups[]` in `media_context.provenance_path`'s `provenance.json` contains a use the design assigns to a page's section, emit the `kit/video-playback.md` markup for its role; every video reference resolves inside the delivery folder.
+When the staged `video_groups[]` in `media_context.provenance_path`'s `provenance.json` contains a use the design assigns to a page's section, emit the `kit/video-playback.md` markup for its role — background video uses the contract's reference controller and hidden toggle button verbatim; every video reference resolves inside the delivery folder.
 
 If a composition references a component that is missing from the component library, halt with actionable context:
 
