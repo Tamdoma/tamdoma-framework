@@ -11,7 +11,8 @@
  *             opus55-medium, opus55-high and sonnet55-medium, with the
  *             consumer's write-review-copy pin rewritten to that pin. Evidence
  *             under .temp/client-voice/copy-review-step/pin-test/<pin>/<lane>/,
- *             a summary table and pin-test/results.json. A failed session keeps
+ *             a summary table and pin-test/results-<lanes>.json. --lanes limits
+ *             the run to the named lanes (RB3 rerun). A failed session keeps
  *             its evidence under failures/<pin>-<lane>/ and the run continues.
  *   record    the committed REVIEW_PLANTS at the live write-review-copy pin,
  *             plus the lane's next verify (website and landing test-verify
@@ -22,7 +23,7 @@
  *             ~/.claude.json trust entries, then runs the absence check.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case pin-test --packet <dir>
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case pin-test --packet <dir> [--lanes website,landing]
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case cleanup
  *
@@ -110,7 +111,7 @@ const REVIEW_SKILL = 'write-review-copy';
 const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review-edit.ts';
 const SATELLITE_SCRIPTS = '.claude/skills/write-satellite-content/scripts/';
 const BUSINESS_REL = '.spec/shared/business';
-const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir>|record|cleanup>';
+const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir> [--lanes <lane,...>]|record|cleanup>';
 
 /** opus55-medium style folder label for a pin. */
 export const pinLabel = (pin: Pin): string => pin.model.replace('claude-', '').replace(/-/g, '') + '-' + pin.effort;
@@ -282,20 +283,22 @@ const reviewLogRel = (lane: LaneConfig): string =>
   workspaceRel(lane.target) + '/logs/writing/write-review-copy/' + today() + '-' + lane.project + '-' + lane.phase + '.md';
 const handoffDirRel = (lane: LaneConfig): string => workspaceRel(lane.target) + '/orchestrator/handoffs';
 
-function existingPathKeys(consumer: string, inputs: JsonObject): string[] {
-  return Object.entries(inputs)
-    .filter(([key, value]) => key.endsWith('_path') && typeof value === 'string' && fs.existsSync(path.join(consumer, value.replace(/^\//, ''))))
-    .map(([key]) => key);
-}
+const isPathKey = (key: string): boolean => key.endsWith('_path');
+const pathExists = (consumer: string, value: string): boolean => fs.existsSync(path.join(consumer, value.replace(/^\//, '')));
 
 function reviewHandoff(consumer: string, laneName: ReviewLane, handoffRel: string): JsonObject {
   const lane: LaneConfig = LANE_CONFIG[laneName];
   const entry = blueprintPhases(consumer, lane.target).find((phase) => phase.name === lane.phase) ?? fail(lane.target.blueprint + ' has no phase ' + lane.phase);
+  // Step 1.5 verifies every path it lists, so a path whose file is absent (voc
+  // research the skill reads only when it exists) is left out. The handoff itself
+  // is written just before validation.
   const inputs: JsonObject = {
+    ...Object.fromEntries(
+      Object.entries({ ...(entry.inputs ?? {}), ...lane.extraInputs, previous_phase_handoff_path: abs(lane.writerHandoffRel) }).filter(
+        ([key, value]) => !isPathKey(key) || pathExists(consumer, String(value)),
+      ),
+    ),
     phase_handoff_path: abs(handoffRel),
-    previous_phase_handoff_path: abs(lane.writerHandoffRel),
-    ...(entry.inputs ?? {}),
-    ...lane.extraInputs,
   };
   return {
     $schema: 'handoff-v1',
@@ -307,8 +310,7 @@ function reviewHandoff(consumer: string, laneName: ReviewLane, handoffRel: strin
     route: laneName,
     objective: 'Review the finished ' + laneName + ' copy for ' + lane.project + ' and fix concrete defects in place.',
     inputs,
-    // The handoff itself is written before validation; voc research is read only when it exists.
-    verified_inputs: ['phase_handoff_path', ...existingPathKeys(consumer, inputs).filter((key) => key !== 'phase_handoff_path')],
+    verified_inputs: Object.keys(inputs).filter(isPathKey),
     outputs: { deliverable_dir: abs(lane.copyRootRel) + '/', log_path: abs(reviewLogRel(lane)) },
   };
 }
@@ -457,6 +459,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
 // ---------------------------------------------------------------------------
 
 async function prepareConsumer(dir: string, pin: Pin | null): Promise<ReplayConsumer> {
+  fs.rmSync(dir, { recursive: true, force: true });
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
@@ -499,12 +502,12 @@ function readPacket(dir: string): Record<ReviewLane, LanePlants> {
   ) as Record<ReviewLane, LanePlants>;
 }
 
-async function runPinTest(packet: Record<ReviewLane, LanePlants>): Promise<number> {
+async function runPinTest(packet: Record<ReviewLane, LanePlants>, lanes: readonly ReviewLane[]): Promise<number> {
   const runs: PinTestRun[] = [];
   for (const pin of PIN_TESTS) {
     const label: string = pinLabel(pin);
     const consumer: ReplayConsumer = await prepareConsumer(path.join(EVIDENCE_ROOT, 'pin-test-' + label), pin);
-    for (const lane of LANES) {
+    for (const lane of lanes) {
       const laneDir: string = path.join(EVIDENCE_ROOT, 'pin-test', label, lane);
       try {
         runs.push({ pin: label, lane, ran: true, result: (await runLane(consumer, lane, packet[lane], laneDir, false)).result });
@@ -517,7 +520,7 @@ async function runPinTest(packet: Record<ReviewLane, LanePlants>): Promise<numbe
       log(summaryRow(runs[runs.length - 1]));
     }
   }
-  writeJson(path.join(EVIDENCE_ROOT, 'pin-test', 'results.json'), runs);
+  writeJson(path.join(EVIDENCE_ROOT, 'pin-test', 'results-' + lanes.join('-') + '.json'), runs);
   console.log(['pin | lane | tier | plants | edits | approved | acceptable | check | cost | wall', ...runs.map(summaryRow)].join('\n'));
   return runs.every((run) => run.ran) ? 0 : 1;
 }
@@ -571,9 +574,11 @@ async function main(): Promise<number> {
   const args: string[] = process.argv.slice(2);
   const caseName: string | null = argValue(args, '--case');
   const packet: string | null = argValue(args, '--packet');
+  const laneArg: string[] = (argValue(args, '--lanes') ?? LANES.join(',')).split(',');
+  const lanes: ReviewLane[] = LANES.filter((lane) => laneArg.includes(lane));
   if (caseName === 'cleanup') return cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT) ? 0 : 1;
   if (caseName === 'record') return runRecord();
-  if (caseName === 'pin-test' && packet !== null) return runPinTest(readPacket(path.resolve(packet)));
+  if (caseName === 'pin-test' && packet !== null && lanes.length === laneArg.length) return runPinTest(readPacket(path.resolve(packet)), lanes);
   console.error(USAGE);
   return 2;
 }
