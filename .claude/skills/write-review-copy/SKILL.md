@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Reviews finished copy the way a careful editor reads it and fixes concrete defects in place for website pages, landing pages, pitch sections and satellite bodies. It asks the writer brief's four questions of every passage, removes or narrows claims no record supports, leaves approved text and titles untouched, flags approved-text conflicts, and logs every edit with its before, after, source and reason.
-model: claude-sonnet-5-5
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Edit, Glob, Grep, Bash
 output-type: log
