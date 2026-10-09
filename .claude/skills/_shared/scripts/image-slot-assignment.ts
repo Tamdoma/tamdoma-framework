@@ -385,7 +385,7 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
             fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
             continue;
           }
-          if (decl.fill !== null) {
+          if (decl.fill !== null && doc.templateType === null) {
             fills.push({ page, section: sectionId, slot: decl.slot, identity: decl.fill });
             continue;
           }
