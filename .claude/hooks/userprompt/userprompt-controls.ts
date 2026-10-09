@@ -15,6 +15,9 @@ import { activeWorkspace, specPath } from '../infrastructure/paths';
 import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
 import { formatInvalidSelection } from '../infrastructure/phase-actor';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
+import { latestCompletedPhaseDispatch } from '../infrastructure/walk-receipt';
+import { openDeliverableProblems, recordDeliverableOutcome, runDeliverableVerification } from '../infrastructure/deliverable-verification';
+import { readResidueFreshness } from '../infrastructure/residue-triage';
 
 type HookStateControls = typeof import('../infrastructure/hook-state');
 type HookReadResult = Awaited<ReturnType<typeof readHookStdinJsonResult>>;
@@ -99,6 +102,41 @@ function checkpointDecision(prompt: string, phase: string): CheckpointDecision |
     : null;
 }
 
+function deliverableRefusal(gate: { blueprint: string; phase: string; skill: string }, controls: HookStateControls): string | null {
+  const fresh = readResidueFreshness();
+  const latest = latestCompletedPhaseDispatch(controls.readHookState(true), gate.blueprint, gate.phase);
+  if (latest === null) {
+    const recorded = openDeliverableProblems(controls.readHookState(true), { phase: gate.phase, skill: gate.skill }, fresh);
+    return recorded.length === 0 ? null : formatDeliverableRefusal(gate.phase, gate.skill, recorded, null);
+  }
+  const handoff = latest.handoff;
+  const logPath = typeof handoff.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
+  const verification = runDeliverableVerification(logPath, handoff as unknown as Record<string, unknown>, gate.skill);
+  recordDeliverableOutcome({
+    phase: gate.phase,
+    dispatchKey: latest.windowKey,
+    skill: gate.skill,
+    logPath,
+    failed: verification.failed,
+    unknown: verification.unknown
+  });
+  const open = openDeliverableProblems(controls.readHookState(true), { phase: gate.phase, dispatch: latest.windowKey }, fresh);
+  return open.length === 0 ? null : formatDeliverableRefusal(gate.phase, gate.skill, open, logPath);
+}
+
+function formatDeliverableRefusal(
+  phase: string,
+  skill: string,
+  problems: Array<{ kind: string; obligation: string; effect: string; evidence: string }>,
+  logPath: string | null
+): string {
+  const details = problems
+    .map((problem) => problem.kind === 'unknown' ? problem.evidence : `${problem.obligation} (${problem.effect})`)
+    .join('; ');
+  const capped = details.length > 1200 ? details.slice(0, 1200) + '...' : details;
+  return `Phase "${phase}" still fails verification for skill ${skill}: ${capped}. Evidence: ${logPath ?? 'none'}.`;
+}
+
 function handleCheckpoint(prompt: string, controls: HookStateControls): boolean {
   const gate = controls.getCheckpointGate();
   const actionable = gate && ['awaiting_user', 'reviewing', 'changes_requested'].includes(gate.status);
@@ -108,6 +146,18 @@ function handleCheckpoint(prompt: string, controls: HookStateControls): boolean 
   const decision = checkpointDecision(prompt, gate.phase);
   if (!decision) {
     return false;
+  }
+  if (decision.action === 'approve') {
+    const refusal = deliverableRefusal(gate, controls);
+    if (refusal !== null) {
+      emit('BLOCK', 'checkpoint-verification-blocked', refusal, {
+        phase: gate.phase,
+        skill: gate.skill,
+        action: decision.action
+      });
+      writeHookSpecificOutput('UserPromptSubmit', { additionalContext: refusal });
+      return true;
+    }
   }
   const resolution = controls.resolveCheckpointGate({ action: decision.action });
   if (resolution.status !== 'resolved') {
@@ -286,13 +336,13 @@ function handleTaskNotification(prompt: string, controls: HookStateControls): bo
 }
 
 function dispatchPrompt(prompt: string, controls: HookStateControls, sessionId: string | null): void {
-  if (drainCompletionNotices(sessionId, controls)) exitAllow();
   if (handleTaskNotification(prompt, controls)) exitAllow();
   if (handleCompactBoundary(prompt)) exitAllow();
   if (handleCheckpoint(prompt, controls)) exitAllow();
   if (handleResume(prompt, controls)) exitAllow();
   if (handleCheckpointOverride(prompt, controls)) exitAllow();
   if (handleParallelOverride(prompt, controls)) exitAllow();
+  if (drainCompletionNotices(sessionId, controls)) exitAllow();
   exitAllow();
 }
 
