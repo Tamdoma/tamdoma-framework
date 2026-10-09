@@ -83,6 +83,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
   website: {
     lane: 'website',
     acceptable_file: 'location-pages/summit.md',
+    acceptable_section: 'areas-served',
     extra_files: {},
     plants: [
       {
