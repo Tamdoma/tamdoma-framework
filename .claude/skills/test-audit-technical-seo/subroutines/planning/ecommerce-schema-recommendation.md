@@ -41,7 +41,7 @@ inputs:
     description: Prior audit path for comparison (optional)
   - key: analytics_config_path
     type: path
-    description: Analytics config path used by validation/security-audit to read security.csp_hints when analytics is in scope
+    description: Analytics config path used by analytics-in-scope audit flows
   variants:
   - when:
       scope: setup

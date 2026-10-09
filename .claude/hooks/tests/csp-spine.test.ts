@@ -24,7 +24,13 @@
  * - stage 6 loads the real pattern-emdash-worker.ts in process against a stub
  *   @emdash-cms/cloudflare package and asserts a redirect response carries the
  *   compiled Content-Security-Policy.
- * - stages 7-8 are labelled stand-ins owned by csp-effective-policy-check.
+ * - stage 7 runs the real check-effective-policy.ts CLI --built over the
+ *   site dist produced by ensureBuiltSite(); a scratch dist whose _headers
+ *   drops the youtube frame-src grant fails naming frame-src.
+ * - stage 8 replays the committed recordings/stage-8/capture.json through
+ *   the CLI --served mode. The capture is hand-written (door-proof shape)
+ *   until the live Worker run recaptures it; a mutated capture whose served
+ *   '/' policy drops the youtube frame-src token must fail.
  * - red case: a contribution dropped from the shipped headers must fail the
  *   stage-5 byte-equality check; the test simulates the drift and expects the
  *   drift check to flag it.
@@ -82,6 +88,17 @@ const VERIFY_FRESHNESS = path.join(
   'scripts',
   'verify-csp-freshness.ts',
 );
+const CHECK_EFFECTIVE_POLICY = path.join(
+  ROOT,
+  'skills',
+  '_shared',
+  'libraries',
+  'csp',
+  'scripts',
+  'check-effective-policy.ts',
+);
+const STAGE8_CAPTURE = path.join(FIXTURES, 'recordings', 'stage-8', 'capture.json');
+const FIXTURE_BASE_URL = 'https://csp-spine-fixture.tamdoma.workers.dev';
 
 // Generated artifacts inside the committed fixture site match biome's
 // .claude/**/*.ts include (e.g. .astro/content.d.ts, review-csp-contract.ts),
@@ -336,7 +353,7 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
 }
 
 // ---------------------------------------------------------------------------
-// Stage table: every spine stage listed once; 1-6 owned here, 7-8 stand-ins.
+// Stage table: every spine stage listed once; all eight are real or replayed.
 // ---------------------------------------------------------------------------
 describe('stage table', () => {
   const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
@@ -348,13 +365,9 @@ describe('stage table', () => {
     expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
-  test('owned stages are real or recorded, unowned stages are labelled stand-ins', () => {
+  test('every stage is real or recorded (no stand-ins remain)', () => {
     for (const s of stages.stages) {
-      if (s.n >= 7) {
-        expect(['stand-in', 'script-backed stand-in']).toContain(s.mode);
-      } else {
-        expect(['recording', 'real']).toContain(s.mode);
-      }
+      expect(['recording', 'real']).toContain(s.mode);
       expect(typeof s.name).toBe('string');
       expect(s.name.length).toBeGreaterThan(0);
       expect(typeof s.provenance).toBe('string');
@@ -661,7 +674,109 @@ describe('red case: missing contribution in shipped headers flags drift', () => 
 });
 
 // ---------------------------------------------------------------------------
-// Stages 7-8 stand-ins: owned by the csp-effective-policy-check leaf.
+// Stage 7 (real): check-effective-policy.ts --built over the stage-4 dist.
 // ---------------------------------------------------------------------------
-test.todo('stage 7: csp-effective-policy-check — effective-policy check on built output');
-test.todo('stage 8: csp-effective-policy-check — served-policy check on served response headers');
+interface CliFinding {
+  verdict: string;
+  directive: string;
+  request_url: string;
+  policy_source: string;
+  detail: string;
+}
+
+function runCheckEffectivePolicy(args: string[]): { status: number; stdout: string; stderr: string } {
+  const run = spawnSync('bun', [CHECK_EFFECTIVE_POLICY, ...args], { cwd: ROOT, encoding: 'utf8' });
+  return { status: run.status ?? -1, stdout: run.stdout, stderr: run.stderr };
+}
+
+function cliFindings(stdout: string, stderr: string): CliFinding[] {
+  const payload = stdout.trim() !== '' ? stdout : stderr;
+  return (JSON.parse(payload) as { findings: CliFinding[] }).findings;
+}
+
+describe('stage 7: effective-policy check on built output', () => {
+  test('the built dist passes --built with no findings', { timeout: 240000 }, () => {
+    ensureBuiltSite();
+    const run = runCheckEffectivePolicy([
+      '--built',
+      '--dist-root', path.join(SITE, 'dist'),
+      '--project-root', SITE,
+      '--base-url', FIXTURE_BASE_URL,
+    ]);
+    expect(run.status, run.stderr + run.stdout).toBe(0);
+    expect(cliFindings(run.stdout, run.stderr)).toHaveLength(0);
+  });
+
+  test('a dist whose _headers drops the youtube frame-src grant fails naming frame-src', { timeout: 240000 }, () => {
+    ensureBuiltSite();
+    const scratch = scratchDir('csp-spine-s7-');
+    try {
+      const dist = path.join(scratch, 'dist');
+      fs.cpSync(path.join(SITE, 'dist'), dist, { recursive: true });
+      const headersPath = path.join(dist, '_headers');
+      const headers = fs.readFileSync(headersPath, 'utf8');
+      const drifted = headers.replace(' https://www.youtube.com', '');
+      expect(drifted).not.toBe(headers);
+      fs.writeFileSync(headersPath, drifted);
+      const run = runCheckEffectivePolicy([
+        '--built',
+        '--dist-root', dist,
+        '--project-root', SITE,
+        '--base-url', FIXTURE_BASE_URL,
+      ]);
+      expect(run.status, run.stderr).toBe(1);
+      const findings = cliFindings(run.stdout, run.stderr);
+      expect(findings.some((finding) =>
+        finding.directive === 'frame-src'
+        && finding.request_url.includes('www.youtube.com'))).toBe(true);
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 8 (recording): replay the committed served-headers capture through
+// check-effective-policy.ts --served. Hand-written until the live run.
+// ---------------------------------------------------------------------------
+describe('stage 8: served-policy check replays the committed capture', () => {
+  test('the hand-written capture passes --served', () => {
+    expect(fs.existsSync(STAGE8_CAPTURE)).toBe(true);
+    const run = runCheckEffectivePolicy([
+      '--served',
+      '--capture', STAGE8_CAPTURE,
+      '--base-url', FIXTURE_BASE_URL,
+    ]);
+    expect(run.status, run.stderr + run.stdout).toBe(0);
+    expect(cliFindings(run.stdout, run.stderr)).toHaveLength(0);
+  });
+
+  test('a served / policy missing the youtube frame-src token fails the check', () => {
+    const capture = readJson(STAGE8_CAPTURE) as {
+      routes: { path: string; headers: Record<string, string> }[];
+    };
+    const mutated = JSON.parse(JSON.stringify(capture)) as typeof capture;
+    const route = mutated.routes.find((entry) => entry.path === '/');
+    if (route === undefined) throw new Error('stage-8 capture has no / route');
+    const original = route.headers['content-security-policy'];
+    route.headers['content-security-policy'] = original.replace(' https://www.youtube.com', '');
+    expect(route.headers['content-security-policy']).not.toBe(original);
+    const dir = scratchDir('csp-spine-s8-');
+    try {
+      const capturePath = path.join(dir, 'capture.json');
+      fs.writeFileSync(capturePath, JSON.stringify(mutated, null, 2) + '\n');
+      const run = runCheckEffectivePolicy([
+        '--served',
+        '--capture', capturePath,
+        '--base-url', FIXTURE_BASE_URL,
+      ]);
+      expect(run.status, run.stderr).toBe(1);
+      const findings = cliFindings(run.stdout, run.stderr);
+      expect(findings.some((finding) =>
+        finding.directive === 'frame-src'
+        && finding.request_url.includes('www.youtube.com'))).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

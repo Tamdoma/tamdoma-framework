@@ -384,6 +384,26 @@ const tlsFixture = async (fixture: Fixture, options: TlsFixtureOptions = {}): Pr
   };
 };
 
+const PUBLISHED_CSP_HEADER = "default-src 'self'; script-src 'self' https:; style-src 'self' 'unsafe-inline'";
+
+const writePublishedBuildIdentity = async (fixture: Fixture): Promise<void> => {
+  await writeJson(path.join(fixture.projectRoot, ".build-published.json"), {
+    site: "https://www.example.test",
+    base: "/",
+    built_root: path.join(fixture.projectRoot, "dist"),
+    build_id: "fixture-build",
+    built_at: "2026-06-11T00:00:00.000Z",
+    routes: ["/"],
+    csp: { header: PUBLISHED_CSP_HEADER, contributions_sha256: null },
+  });
+};
+
+const servedCspFetch = (header: string | null = PUBLISHED_CSP_HEADER): ((url: string) => Promise<Response>) =>
+  async () => new Response("", {
+    status: 200,
+    headers: header === null ? {} : { "content-security-policy": header },
+  });
+
 const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   await runPrep(fixture.prepHandoffPath);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
@@ -409,8 +429,12 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
+  await writePublishedBuildIdentity(fixture);
   globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
+    if (request.url.startsWith("https://www.example.test/")) {
+      return new Response("", { status: 200, headers: { "content-security-policy": PUBLISHED_CSP_HEADER } });
+    }
     if (request.url.includes("/dns_records?")) {
       return new Response(JSON.stringify({
         success: true,
@@ -453,6 +477,7 @@ const prepareConfirmedGoLiveConfig = async (fixture: Fixture, durabilityModel: "
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
+  await writePublishedBuildIdentity(fixture);
 };
 
 const installWranglerDeployFailure = async (): Promise<void> => {
@@ -2854,13 +2879,15 @@ test("prep bring_up and greenfield go_live complete without hand-authored config
   const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete goLiveHandoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, goLiveHandoff);
+  await writePublishedBuildIdentity(fixture);
   const client = createRollbackClient([], [], [], "active");
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client });
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
 
   expect(evidence.deploy_action).toBe("go_live");
   expect(evidence.cutover_summary.deleted_records).toEqual([]);
   expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  expect(evidence.csp_served_policy).toMatchObject({ skipped: false, expected_policy: PUBLISHED_CSP_HEADER });
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
@@ -2875,6 +2902,7 @@ test("go_live dry run previews domain actions without requiring config-sync comp
   expect(evidence.cutover_summary.deleted_records).toEqual([]);
   expect(evidence.custom_domain_results.every((entry) => entry.status === "dry_run_config_declared")).toBe(true);
   expect(evidence.liveness_check.skipped).toBe(true);
+  expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "dry_run" });
   expect(evidence.custom_domain_readiness?.skipped).toBe(true);
 });
 
@@ -2927,6 +2955,7 @@ test("go_live unconfirmed live preview emits occupied plan without config-sync s
 
   expect(evidence.cutover_summary.deleted_records.map((record) => record.id)).toEqual(["old-a"]);
   expect(evidence.custom_domain_results.every((entry) => entry.status === "planned_cutover_not_confirmed")).toBe(true);
+  expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "cutover_not_confirmed" });
   expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
   expect(requests.every((request) => request.method === "GET" && request.url.includes("/dns_records?"))).toBe(true);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
@@ -3080,7 +3109,7 @@ test("go_live config-declared success persists durable go-live wrangler config a
   const restoredRecords: DnsRecord[] = [];
   const client = createRollbackClient([], deletedRecordIds, restoredRecords, "active");
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client });
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
 
   const wranglerConfigPath = path.join(fixture.projectRoot, "wrangler.jsonc");
   const wranglerConfig = JSON.parse(await readFile(wranglerConfigPath, "utf8")) as {
@@ -3266,7 +3295,7 @@ test("go_live trims decorated provider records before evidence and snapshot vali
   const rollbackClient = createRollbackClient([], [], [], "active");
   const client: CfRestClient = { ...rollbackClient, dnsRecords: connector.dnsRecords };
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client });
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
   const snapshot = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"), "utf8"));
   const expectedRecord = {
     id: "legacy-a",
@@ -3681,6 +3710,91 @@ test("go_live readiness consumes configured liveness routes without probing omit
       { path: "/landing", status: 200 },
     ]);
   }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("go_live verifies the served CSP of the published build identity on every liveness route", async () => {
+  const fixture = await createFixture("go-live-csp-served-match");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes?: string[] } };
+  handoff.inputs.liveness_routes = ["/", "/about"];
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await prepareLiveGoLiveFixture(fixture);
+  const fetchedUrls: string[] = [];
+  const fetchServedCsp = async (url: string): Promise<Response> => {
+    fetchedUrls.push(url);
+    return new Response("", { status: 200, headers: { "content-security-policy": "default-src 'self'; script-src 'self' https:; style-src 'self' 'unsafe-inline'" } });
+  };
+
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
+    fetchServedCsp,
+  });
+
+  expect(fetchedUrls).toEqual(["https://www.example.test/", "https://www.example.test/about"]);
+  expect(evidence.csp_served_policy).toEqual({
+    skipped: false,
+    expected_policy: PUBLISHED_CSP_HEADER,
+    routes: [
+      { path: "/", url: "https://www.example.test/", status_code: 200, served_policy: PUBLISHED_CSP_HEADER, matches: true },
+      { path: "/about", url: "https://www.example.test/about", status_code: 200, served_policy: PUBLISHED_CSP_HEADER, matches: true },
+    ],
+  });
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("go_live halts when the served CSP differs from the published build identity", async () => {
+  const fixture = await createFixture("go-live-csp-mismatch");
+  await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+  const client = createRollbackClient([], [], [], "active");
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: () => client,
+    fetchServedCsp: servedCspFetch("default-src 'none'"),
+  })).rejects.toMatchObject({ code: "GO_LIVE_CSP_MISMATCH" });
+
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    context: { route: string; expected_policy: string; served_policy: string };
+  };
+  expect(deployError.error_code).toBe("GO_LIVE_CSP_MISMATCH");
+  expect(deployError.context.route).toBe("/");
+  expect(deployError.context.expected_policy).toBe(PUBLISHED_CSP_HEADER);
+  expect(deployError.context.served_policy).toBe("default-src 'none'");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+});
+
+test("go_live halts when the published build identity is missing", async () => {
+  const fixture = await createFixture("go-live-csp-identity-missing");
+  await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+  await rm(path.join(fixture.projectRoot, ".build-published.json"), { force: true });
+  const client = createRollbackClient([], [], [], "active");
+  let fetches = 0;
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: () => client,
+    fetchServedCsp: async (url) => {
+      fetches += 1;
+      return new Response("", { status: 200 });
+    },
+  })).rejects.toMatchObject({ code: "GO_LIVE_CSP_IDENTITY_MISSING" });
+
+  expect(fetches).toBe(0);
+});
+
+test("go_live dry run records the served-CSP check as skipped without fetching", async () => {
+  const fixture = await createFixture("go-live-csp-dry-run-skip");
+  await runPrep(fixture.prepHandoffPath);
+  installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+  let fetches = 0;
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, undefined, {
+    createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
+    fetchServedCsp: async () => {
+      fetches += 1;
+      return new Response("", { status: 200 });
+    },
+  });
+  expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "dry_run" });
+  expect(fetches).toBe(0);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
@@ -4937,6 +5051,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     custom_domain_results: [{ hostname: "www.example.test", status: "dry_run_config_declared" }],
     canonical_redirect_status: "skipped_no_redirect_hosts",
     liveness_check: { skipped: true, reason: "dry_run" },
+    csp_served_policy: { skipped: true, reason: "dry_run" },
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
   expect(validateWithSchema(deployErrorSchema, {
@@ -5512,6 +5627,7 @@ describe("emdash go-live", () => {
     const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
     delete handoff.inputs.dry_run;
     await writeJson(fixture.goLiveHandoffPath, handoff);
+    await writePublishedBuildIdentity(fixture);
   };
 
   const emdashGoLiveClient = (events: string[] = []): CfRestClient => ({
@@ -5558,6 +5674,7 @@ describe("emdash go-live", () => {
           gitCalls.push("verify");
           return true;
         },
+        fetchServedCsp: servedCspFetch(),
       });
 
       const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as {
@@ -7105,6 +7222,7 @@ cpSync("src-site", "dist", { recursive: true });
   const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete goLiveHandoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, goLiveHandoff);
+  await writePublishedBuildIdentity(fixture);
   const client: CfRestClient = {
     ...createRollbackClient([], [], [], "active"),
     triggerBuild: async () => "review-off-build",
@@ -7117,6 +7235,7 @@ cpSync("src-site", "dist", { recursive: true });
     pushProductionBranch: async () => true,
     verifyRemoteProductionCommit: async () => true,
     probeReviewWidget: successfulReviewOffProbe,
+    fetchServedCsp: servedCspFetch(),
   });
 
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;

@@ -349,6 +349,24 @@ export type HttpLivenessCheck =
     reason: string;
   };
 
+export type CspServedPolicyCheck =
+  | {
+    skipped: false;
+    expected_policy: string;
+    routes: Array<{
+      path: string;
+      url: string;
+      status_code: number;
+      served_policy: string | null;
+      matches: boolean;
+      error?: string;
+    }>;
+  }
+  | {
+    skipped: true;
+    reason: string;
+  };
+
 export type SitemapVerification =
   | {
     skipped: false;
@@ -491,6 +509,7 @@ export type GoLiveEvidence = {
   }>;
   canonical_redirect_status: string;
   liveness_check: HttpLivenessCheck;
+  csp_served_policy: CspServedPolicyCheck;
   custom_domain_readiness?: CustomDomainReadiness;
   emdash_site_url?: string;
   wrangler_invocations?: WranglerInvocation[];

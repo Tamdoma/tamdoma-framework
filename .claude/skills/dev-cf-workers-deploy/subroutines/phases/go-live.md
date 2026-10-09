@@ -37,3 +37,5 @@ inputs:
 # Go Live
 
 Run `scripts/run-go-live.ts` for the full production domain pipeline. This phase is operator-invoked, requires cutover confirmation, and remains blocked until the config-sync durability model is settled.
+
+A confirmed cutover fetches each liveness route on the canonical host and requires the served `Content-Security-Policy` to equal the published build identity's `csp.header` in `<project_root>/.build-published.json`; a mismatch halts `GO_LIVE_CSP_MISMATCH` and an absent identity halts `GO_LIVE_CSP_IDENTITY_MISSING`.

@@ -11,7 +11,9 @@ import {
   REVIEW_WIDGET_URL,
   ReviewCspSyntaxError,
   evaluatePolicyOccurrences,
+  parsePolicyList,
   parsePolicyOccurrences,
+  type ReviewCspPolicy,
   type ReviewCspPolicyOccurrence,
 } from "../../../../integrations/lens/review-csp-contract";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
@@ -24,6 +26,7 @@ import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
 import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, REVIEW_DEPLOY_EVIDENCE_NAME, REVIEW_OFF_EVIDENCE_NAME, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
   BringUpEvidence,
+  CspServedPolicyCheck,
   BringUpHandoff,
   ConfigSyncSmoke,
   CutoverPlanEntry,
@@ -1163,6 +1166,7 @@ type GoLiveDependencies = {
   resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   probeReviewWidget?: (url: string, expected: "absent") => Promise<ReviewAbsentProbe>;
+  fetchServedCsp?: (url: string) => Promise<Response>;
 };
 
 type RollbackState =
@@ -2935,6 +2939,81 @@ const attachEmdashGoLiveConfig = async ({
   return await readBackEmdashSiteUrl(client, config.worker.name, siteUrl);
 };
 
+const PUBLISHED_BUILD_IDENTITY_FILE = ".build-published.json";
+
+const serializeParsedCspPolicy = (policy: ReviewCspPolicy): string =>
+  policy.directives.map((directive) => [directive.name, ...directive.sources].join(" ")).join("; ");
+
+const normalizeServedCspText = (headerText: string): string | null => {
+  try {
+    return parsePolicyList(headerText).map(serializeParsedCspPolicy).join(", ");
+  } catch (error) {
+    if (error instanceof ReviewCspSyntaxError) return null;
+    throw error;
+  }
+};
+
+const readPublishedCspHeader = async (projectRoot: string): Promise<string> => {
+  const identityPath = path.join(projectRoot, PUBLISHED_BUILD_IDENTITY_FILE);
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(await readFile(identityPath, "utf8"));
+  } catch {
+    halt("GO_LIVE_CSP_IDENTITY_MISSING", "published build identity is absent or malformed", "phases/go-live", {
+      identity_path: identityPath,
+    });
+  }
+  const header = typeof parsed === "object" && parsed !== null && "csp" in parsed
+    ? (parsed as { csp?: { header?: unknown } }).csp?.header
+    : undefined;
+  const normalized = typeof header === "string" ? normalizeServedCspText(header) : null;
+  if (normalized === null || normalized === "") {
+    halt("GO_LIVE_CSP_IDENTITY_MISSING", "published build identity carries no csp.header policy", "phases/go-live", {
+      identity_path: identityPath,
+    });
+  }
+  return normalized;
+};
+
+const verifyServedCsp = async (
+  canonicalHost: string,
+  routes: string[],
+  expectedPolicy: string,
+  fetchServed: (url: string) => Promise<Response>,
+): Promise<Exclude<CspServedPolicyCheck, { skipped: true }>> => {
+  const verdicts: Array<{
+    path: string;
+    url: string;
+    status_code: number;
+    served_policy: string | null;
+    matches: boolean;
+    error?: string;
+  }> = [];
+  for (const route of routes) {
+    const url = new URL(route, `https://${canonicalHost}`).toString();
+    let statusCode = 0;
+    let servedPolicy: string | null = null;
+    let error: string | undefined;
+    try {
+      const response = await fetchServed(url);
+      statusCode = response.status;
+      const servedHeader = response.headers.get("content-security-policy");
+      servedPolicy = servedHeader === null ? null : normalizeServedCspText(servedHeader);
+    } catch (caught) {
+      error = caught instanceof Error ? caught.message : String(caught);
+    }
+    verdicts.push({
+      path: route,
+      url,
+      status_code: statusCode,
+      served_policy: servedPolicy,
+      matches: servedPolicy !== null && servedPolicy === expectedPolicy,
+      ...(error === undefined ? {} : { error }),
+    });
+  }
+  return { skipped: false, expected_policy: expectedPolicy, routes: verdicts };
+};
+
 export const runGoLive = async (
   handoffPath: string,
   readinessDependencies?: CustomDomainReadinessDependencies,
@@ -2977,6 +3056,7 @@ export const runGoLive = async (
       customDomainResults: GoLiveEvidence["custom_domain_results"],
       canonicalRedirectStatus: string,
       livenessCheck: HttpLivenessCheck,
+      cspServedPolicy: CspServedPolicyCheck,
       customDomainReadiness: CustomDomainReadiness | undefined,
       wranglerInvocations: BringUpEvidence["wrangler_invocations"],
       precutoverSnapshotPath?: string,
@@ -2998,6 +3078,7 @@ export const runGoLive = async (
         custom_domain_results: customDomainResults,
         canonical_redirect_status: canonicalRedirectStatus,
         liveness_check: livenessCheck,
+        csp_served_policy: cspServedPolicy,
         ...(customDomainReadiness === undefined ? {} : { custom_domain_readiness: customDomainReadiness }),
         ...(emdashSiteUrl === undefined ? {} : { emdash_site_url: emdashSiteUrl }),
         ...(wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
@@ -3015,6 +3096,7 @@ export const runGoLive = async (
       return await writeGoLiveEvidence(
         config.worker.custom_domains.map((hostname) => ({ hostname, status })),
         dryRun ? "dry_run_skipped" : "skipped_cutover_not_confirmed",
+        { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
         { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
         { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
         [],
@@ -3075,6 +3157,23 @@ export const runGoLive = async (
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
+    const expectedCspHeader = await readPublishedCspHeader(handoff.inputs.project_root);
+    const cspServedPolicy = await verifyServedCsp(
+      config.worker.canonical_host,
+      config.worker.liveness_routes ?? ["/"],
+      expectedCspHeader,
+      dependencies.fetchServedCsp ?? fetch,
+    );
+    const cspMismatch = cspServedPolicy.routes.find((route) => !route.matches);
+    if (cspMismatch !== undefined) {
+      halt("GO_LIVE_CSP_MISMATCH", `served Content-Security-Policy on ${cspMismatch.url} differs from the published build identity`, "phases/go-live", {
+        route: cspMismatch.path,
+        url: cspMismatch.url,
+        status_code: cspMismatch.status_code,
+        expected_policy: cspServedPolicy.expected_policy,
+        served_policy: cspMismatch.served_policy,
+      });
+    }
     const liveCommitSha = reviewOff.commitSha ?? config.live_commit_sha;
     config = {
       ...config,
@@ -3082,7 +3181,7 @@ export const runGoLive = async (
       go_live: { ...config.go_live, completed_at: new Date().toISOString() },
     };
     await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
-    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath, emdashSiteUrl);
+    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath, emdashSiteUrl);
   } catch (error) {
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {
