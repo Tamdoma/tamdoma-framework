@@ -600,3 +600,24 @@ test('offer check verifies its own components and ignores other offer and shared
     cleanup(f.root);
   }
 });
+
+test('publish retains unowned files and removes only retired published destinations', () => {
+  const f = baseFixture();
+  try {
+    const args: string[] = cliArgs(f.proj, f.spec, ['--bundle-root', f.bundle, '--compositions', f.comps]);
+    writeFile(f.proj, 'public/media/retained-migration.webp', 'consumer-owned');
+    expect(run(['map', ...args]).code).toBe(0);
+    expect(run(['publish', ...args]).code).toBe(0);
+    expect(fs.readFileSync(path.join(f.proj, 'public/media/retained-migration.webp'), 'utf8')).toBe('consumer-owned');
+    expect(fs.existsSync(path.join(f.proj, 'public/media/photos/card-1111aaaa.webp'))).toBe(true);
+    writeJson(f.comps, 'assignment-manifest.json', { slots: [] });
+    expect(run(['map', ...args]).code).toBe(0);
+    const rerun: RunResult = run(['publish', ...args]);
+    expect(rerun.code).toBe(0);
+    expect(JSON.parse(rerun.stdout).removed).toEqual(['media/photos/card-1111aaaa.webp']);
+    expect(fs.existsSync(path.join(f.proj, 'public/media/photos/card-1111aaaa.webp'))).toBe(false);
+    expect(fs.readFileSync(path.join(f.proj, 'public/media/retained-migration.webp'), 'utf8')).toBe('consumer-owned');
+  } finally {
+    cleanup(f.root);
+  }
+});
