@@ -489,6 +489,19 @@ const LOCAL_RESEARCH_DIRS = ['01-s1-research-build', '02-s2-research-reuse', '03
 const LOCAL_PLACES: readonly string[] = ['Summit', 'New Providence', 'Chatham', 'Berkeley Heights', 'Madison'];
 const CHECK_FACTS: string = path.join(repoRoot, SKILLS, RESEARCH_SKILL_NAME, 'scripts/check-local-facts.ts');
 type LocalStep = 's1' | 's2' | 's3';
+type LocalResearchLog = {
+  facts_decision: 'build' | 'reuse' | 'gap';
+  facts_calls: number;
+  facts_started: string;
+  facts_finished: string;
+};
+type LocalCaptureMeta = {
+  sessions: {
+    wall_ms: number;
+    total_cost_usd: number;
+    model_usage: Record<string, { inputTokens: number; outputTokens: number; cacheReadInputTokens: number; cacheCreationInputTokens: number }>;
+  }[];
+};
 
 const localSession = (dir: string): RecordedSession => sessionAt(LOCAL_REC, dir);
 const localBusiness = (step: LocalStep, ...rel: string[]): string => path.join(LOCAL_REC, 'snapshots', step, 'business', ...rel);
@@ -573,6 +586,36 @@ describe('stage 2: research', () => {
       expect(outside).toEqual([]);
     });
   }
+
+  test('local research logs calls and times, and capture metadata records session costs and tokens', () => {
+    const decisions: readonly [LocalStep, LocalResearchLog['facts_decision']][] = [['s1', 'build'], ['s2', 'reuse'], ['s3', 'gap']];
+    for (const [step, decision] of decisions) {
+      const text: string = fs.readFileSync(path.join(LOCAL_REC, 'snapshots', step, 'log.md'), 'utf8');
+      const log: LocalResearchLog = yaml.load(text.split(/^---$/m)[1], { schema: yaml.CORE_SCHEMA }) as LocalResearchLog;
+      expect(log.facts_decision, step).toBe(decision);
+      expect(Number.isInteger(log.facts_calls), step).toBe(true);
+      expect(log.facts_calls, step).toBeGreaterThanOrEqual(0);
+      expect(Number.isFinite(Date.parse(log.facts_started)), step).toBe(true);
+      expect(Number.isFinite(Date.parse(log.facts_finished)), step).toBe(true);
+      expect(Date.parse(log.facts_finished), step).toBeGreaterThanOrEqual(Date.parse(log.facts_started));
+    }
+    const meta: LocalCaptureMeta = readJson<LocalCaptureMeta>(path.join(LOCAL_REC, 'meta.json'));
+    expect(meta.sessions.length).toBe(7);
+    for (const session of meta.sessions) {
+      expect(session.wall_ms).toBeGreaterThan(0);
+      expect(session.total_cost_usd).toBeGreaterThan(0);
+      const usage: LocalCaptureMeta['sessions'][number]['model_usage'][string][] = Object.values(session.model_usage);
+      expect(usage.length).toBeGreaterThan(0);
+      for (const model of usage) {
+        const tokens: number[] = [model.inputTokens, model.outputTokens, model.cacheReadInputTokens, model.cacheCreationInputTokens];
+        for (const count of tokens) {
+          expect(Number.isInteger(count)).toBe(true);
+          expect(count).toBeGreaterThanOrEqual(0);
+        }
+        expect(tokens.reduce((sum: number, count: number): number => sum + count, 0)).toBeGreaterThan(0);
+      }
+    }
+  });
 
   test('local s1: the real check-local-facts prints usable, every entry field is filled and all five places have entries', () => {
     const result: RunResult = runScript(repoRoot, CHECK_FACTS, [localBusiness('s1', 'facts', 'local.md')]);
