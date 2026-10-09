@@ -58,3 +58,17 @@ test('sessionLogStatus reads the structured status frontmatter', () => {
   expect(sessionLogStatus(log)).toBe('halted');
   expect(sessionLogStatus(path.join(temporary, 'missing.md'))).toBeNull();
 });
+
+// log-facts-contract.md makes `status` optional; the effective status mirrors
+// `result`. A DONE/PARTIAL log written without `status` must still resolve.
+test('sessionLogStatus mirrors result when status is absent', () => {
+  const done: string = path.join(temporary, 'done-log.md');
+  fs.writeFileSync(done, '---\nskill: "dev-build-astro"\nresult: DONE\ncoverage: complete\n---\n\n# log\n');
+  expect(sessionLogStatus(done)).toBe('success');
+  const partial: string = path.join(temporary, 'partial-log.md');
+  fs.writeFileSync(partial, '---\nskill: "dev-build-astro"\nresult: "PARTIAL"\n---\n\n# log\n');
+  expect(sessionLogStatus(partial)).toBe('partial');
+  const bare: string = path.join(temporary, 'no-facts-log.md');
+  fs.writeFileSync(bare, '---\nskill: "dev-build-astro"\n---\n\n# log\n');
+  expect(sessionLogStatus(bare)).toBeNull();
+});

@@ -510,7 +510,10 @@ export function runVerdict(opts: {
   return 'non-blocking';
 }
 
-// Reads the status: field from a written session log's YAML frontmatter.
+// Reads the session log's effective status from YAML frontmatter. Per
+// .claude/skills/_shared/log-facts-contract.md, `status` is optional and
+// mirrors `result` when present, so a conforming `result: DONE` log with no
+// `status` line reads as 'success', never null.
 // Exported so replay tests can prove a halted route is never accepted.
 export function sessionLogStatus(logPath: string): string | null {
   if (!fs.existsSync(logPath)) return null;
@@ -518,7 +521,11 @@ export function sessionLogStatus(logPath: string): string | null {
   const frontmatter = text.match(/^---\n([\s\S]*?)\n---/);
   if (frontmatter === null) return null;
   const status = frontmatter[1].match(/^status:[ \t]*"?([A-Za-z_-]+)"?\s*$/m);
-  return status === null ? null : status[1];
+  if (status !== null) return status[1];
+  const result = frontmatter[1].match(/^result:[ \t]*"?([A-Za-z_-]+)"?\s*$/m);
+  if (result === null) return null;
+  const mirror: Record<string, string> = { DONE: 'success', PARTIAL: 'partial', FAILED: 'failed' };
+  return mirror[result[1].toUpperCase()] ?? null;
 }
 
 // Caller guarantees the file exists (missing transcript => failed earlier).
