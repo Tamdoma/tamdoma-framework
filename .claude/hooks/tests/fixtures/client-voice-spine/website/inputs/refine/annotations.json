@@ -1,0 +1,33 @@
+{
+  "pulledAtMs": 1791504000000,
+  "pulledAtIso": "2026-10-09T00:00:00.000Z",
+  "profile": "fixture",
+  "source": { "apiBaseUrl": "https://lens.example.com" },
+  "project": {
+    "id": "proj-hollow-brook-fixture",
+    "name": "Hollow Brook Physical Therapy",
+    "primaryHost": "hollowbrookpt.example",
+    "openCount": 1,
+    "annotationsUpdatedAt": 1791503900000
+  },
+  "filters": { "status": "open", "url": null },
+  "annotations": [
+    {
+      "id": "hb-a1",
+      "pageUrl": "https://hollowbrookpt.example/",
+      "pageTitle": "Physical Therapy in Summit, NJ",
+      "targetType": "text",
+      "target": {
+        "kind": "text",
+        "exact": "Physical therapy in Summit, NJ, one-on-one with the same therapist every visit.",
+        "prefix": "Hollow Brook Physical Therapy",
+        "suffix": "Every visit is a full hour"
+      },
+      "comment": "Replace this line with exactly: One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
+      "status": "open",
+      "createdAt": 1791503800000,
+      "updatedAt": 1791503800000,
+      "resolvedAt": null
+    }
+  ]
+}

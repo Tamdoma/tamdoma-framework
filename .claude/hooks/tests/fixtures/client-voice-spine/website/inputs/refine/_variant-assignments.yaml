@@ -1,0 +1,5 @@
+# FIXTURE: one planned homepage variant for the website refine case.
+project: hollow-brook
+variants:
+  - id: variant-01-plain
+    path: variant-01-plain.html
