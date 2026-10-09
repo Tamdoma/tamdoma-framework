@@ -189,7 +189,7 @@ function truncateAtMetadataBoundary(body: string): string {
   return fallbackIndex === -1 ? body : lines.slice(0, fallbackIndex).join('\n');
 }
 
-function parseSections(body: string, page: string): Map<string, string> {
+export function parseSections(body: string, page: string): Map<string, string> {
   const sections = new Map<string, string>();
   let currentId: string | null = null;
   let buffer: string[] = [];
@@ -820,4 +820,4 @@ function main(): void {
   }
 }
 
-main();
+if (import.meta.main) main();

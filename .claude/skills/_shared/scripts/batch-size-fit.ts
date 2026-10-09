@@ -4,12 +4,20 @@
 // by batch-lane's fit/create/repair emitters. The handoff-object constructor
 // and create's emitted-items rule live here once so create/repair/fit and the
 // emit backstop all serialize and measure the same bytes.
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSlotRender } from './context-build';
 import { checkFit, pageBodies, PAGE_COUNT, PAGE_USABLE } from './context-pages';
 import { unfinishedUnits } from './unit-outcomes';
+import { resolveInRepo } from '../libraries/repo-paths/index';
+
+// Untyped require: extract-template-family imports untyped .js composition
+// modules; a static import would pull them into the hooks tsconfig's checked
+// set. Same precedent as context-delivery.ts.
+const { parseSections } = require('../../dev-build-astro/scripts/extract-template-family') as {
+  parseSections: (body: string, page: string) => Map<string, string>;
+};
 
 export type Unit = Record<string, unknown>;
 
@@ -89,24 +97,20 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
   return { id, log, handoff };
 };
 
-// create's emitted-items rule: the manifest's units in manifest order
-// filtered to the batch's unit_ids intersect unfinishedUnits(manifestDir,
-// manifest) — a complete record stays complete only while its recorded
-// revisions still match disk, so a voided or missing artifact re-emits with
-// the batch. status is dropped and path/output_path are rebased under the
-// manifest output_dir.
-export const createBatchItems = (
+// The one item rule: the manifest's units in manifest order filtered to the
+// batch's unit_ids intersect the chosen ids. status is dropped and
+// path/output_path are rebased under the manifest output_dir.
+const batchItems = (
   b: { unit_ids: unknown[] },
-  manifestDir: string,
   manifest: Unit,
   outdirRel: string,
+  chosen: ReadonlySet<string>,
 ): Unit[] => {
   const ids = new Set(b.unit_ids.map(jqRender));
   const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
-  const unfinished = unfinishedUnits(manifestDir, { ...manifest, units });
   return units
     .filter((u) => ids.has(jqRender(u.unit_id)))
-    .filter((u) => unfinished.has(jqRender(u.unit_id)))
+    .filter((u) => chosen.has(jqRender(u.unit_id)))
     .map((u) => {
       const unit: Unit = { ...u };
       delete unit.status;
@@ -117,6 +121,65 @@ export const createBatchItems = (
       }
       return unit;
     });
+};
+
+// create's emitted-items rule: the chosen ids are unfinishedUnits(manifestDir,
+// manifest) — a complete record stays complete only while its recorded
+// revisions still match disk, so a voided or missing artifact re-emits with
+// the batch.
+export const createBatchItems = (
+  b: { unit_ids: unknown[] },
+  manifestDir: string,
+  manifest: Unit,
+  outdirRel: string,
+): Unit[] => {
+  const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
+  return batchItems(b, manifest, outdirRel, unfinishedUnits(manifestDir, { ...manifest, units }));
+};
+
+export interface SiblingHero {
+  unit_id: string;
+  route: string;
+  text: string;
+}
+
+// '/services/a/' -> '/services/'; '/' has no parent.
+const routeParent = (route: string): string | null => {
+  const trimmed = route.replace(/\/+$/, '');
+  return trimmed === '' ? null : trimmed.slice(0, trimmed.lastIndexOf('/') + 1);
+};
+
+// Hero text of every unselected manifest unit sharing this unit's route
+// parent, in manifest order. A sibling without a page file is skipped; a page
+// without a hero section refuses.
+const siblingHeroes = (unit: Unit, units: Unit[], outdirRel: string, selected: ReadonlySet<string>): SiblingHero[] => {
+  const parent = routeParent(jqRender(unit.route));
+  if (parent === null) return [];
+  return units
+    .filter((u) => jqTruthy(u.route) && jqTruthy(u.path) && !selected.has(jqRender(u.unit_id)))
+    .filter((u) => routeParent(jqRender(u.route)) === parent)
+    .flatMap((u) => {
+      const page = outdirRel + '/' + jqRender(u.path);
+      const abs = resolveInRepo(page);
+      if (!fileExists(abs)) return [];
+      const hero = parseSections(readFileSync(abs, 'utf8'), page).get('hero');
+      if (hero === undefined) throw new Error('SIBLING_HERO_MISSING:' + jqRender(u.unit_id));
+      return [{ unit_id: jqRender(u.unit_id), route: jqRender(u.route), text: hero }];
+    });
+};
+
+// rewrite's emitted-items rule: the chosen ids are the operator's selection,
+// regardless of outcome status. A unit carrying route also gets
+// sibling_heroes.
+export const rewriteBatchItems = (
+  b: { unit_ids: unknown[] },
+  manifest: Unit,
+  outdirRel: string,
+  selected: ReadonlySet<string>,
+): Unit[] => {
+  const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
+  return batchItems(b, manifest, outdirRel, selected).map((unit) =>
+    jqTruthy(unit.route) ? { ...unit, sibling_heroes: siblingHeroes(unit, units, outdirRel, selected) } : unit);
 };
 
 export type FitSlotResult =

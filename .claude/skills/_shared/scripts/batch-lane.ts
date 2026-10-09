@@ -4,12 +4,14 @@
 //
 // Usage:
 //   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]
+//   batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]
 //   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
 //   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]
 //   batch-lane.ts sync <manifest>
 // --batch-type scopes create/fit to assignment rows carrying that batch_type
 // (mixed-type files dispatch one subset per worker); partition validation
-// still covers the whole file. create/repair print one line per handoff:
+// still covers the whole file. rewrite emits the published batches filtered to
+// the selected units regardless of outcome status. create/rewrite/repair print one line per handoff:
 // <path> <unit-count>. fit checks each emitted batch against the real slot
 // render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts.
 // Exit 0 success, 1 failure, 2 usage.
@@ -36,6 +38,7 @@ import { gateReceiptDirs, type GateHandoffLike } from './gate-repairs';
 import {
   batchHandoffJson,
   createBatchItems,
+  rewriteBatchItems,
   fileExists,
   fitSlot,
   probeFit,
@@ -215,9 +218,16 @@ const blueprintOf = (envelope: Unit, who: string): string => {
   return jqRender(bp);
 };
 
-// create/fit shared loading: manifest + assignments, the partition check,
-// and the emitted per-batch items under create's identical item rule.
-const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?: string): {
+// Per-batch item rule, built once after the partition check from the loaded
+// manifest; create/fit use create's rule, rewrite its selection.
+type ItemsFor = (manifest: Unit, manifestDir: string, outdirRel: string) => (b: Batch) => Unit[];
+
+const createItemsFor: ItemsFor = (manifest, manifestDir, outdirRel) => (b) =>
+  createBatchItems(b, manifestDir, manifest, outdirRel);
+
+// create/fit/rewrite shared loading: manifest + assignments, the partition
+// check, and the emitted per-batch items under the caller's item rule.
+const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?: string, itemsFor: ItemsFor = createItemsFor): {
   blueprint: string;
   outdirRel: string;
   subject_identity: unknown;
@@ -253,25 +263,17 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
     }
   }
 
+  const items = itemsFor(manifest, dirname(mAbs), outdirRel);
   const emitted = batches
     .filter((b) => batchType === undefined || b.batch_type === batchType)
-    .map((b) => ({ batch_id: b.batch_id, items: createBatchItems(b, dirname(mAbs), manifest, outdirRel) }))
+    .map((b) => ({ batch_id: b.batch_id, items: items(b) }))
     .filter((b) => b.items.length > 0);
   return { blueprint, outdirRel, subject_identity: manifest.subject_identity, emitted };
 };
 
-const create = (args: string[]): void => {
-  if (args.length < 9 || args.length > 11) {
-    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
-    process.exit(2);
-  }
-  const [m, a, h, p, r, obj, l, phase, skill] = args.slice(0, 9);
-  const rest = args.slice(9);
-  if (rest.length > 0 && (rest.length !== 2 || rest[0] !== '--batch-type')) {
-    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
-    process.exit(2);
-  }
-  const batchType = rest[1];
+// create/rewrite shared emit over the published assignments.
+const emitDeclared = (positional: string[], who: string, batchType: string | undefined, itemsFor: ItemsFor): void => {
+  const [m, a, h, p, r, obj, l, phase, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
   const hAbs = absPath(h);
@@ -279,7 +281,7 @@ const create = (args: string[]): void => {
   mkdirSync(hAbs, { recursive: true });
 
   const objective = readFileSync(absPath(obj), 'utf8');
-  const { blueprint, outdirRel, subject_identity, emitted } = loadDeclaredBatches(mAbs, aAbs, 'create', batchType);
+  const { blueprint, outdirRel, subject_identity, emitted } = loadDeclaredBatches(mAbs, aAbs, who, batchType, itemsFor);
 
   emitHandoffs({
     batches: emitted,
@@ -297,6 +299,41 @@ const create = (args: string[]): void => {
     pool: workerPoolCapacity(skill),
     subject_identity,
   });
+};
+
+const create = (args: string[]): void => {
+  if (args.length < 9 || args.length > 11) {
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
+    process.exit(2);
+  }
+  const rest = args.slice(9);
+  if (rest.length > 0 && (rest.length !== 2 || rest[0] !== '--batch-type')) {
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
+    process.exit(2);
+  }
+  emitDeclared(args.slice(0, 9), 'create', rest[1], createItemsFor);
+};
+
+// Selection refusals run against the manifest after the partition check and
+// before any item is built or handoff written.
+const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir, outdirRel) => {
+  if (unitIds.some((id) => id === '')) fail('empty rewrite unit_ids');
+  const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
+  const known = new Set(units.map((u) => jqRender(u.unit_id)));
+  const unmatched = [...new Set(unitIds.filter((id) => !known.has(id)))];
+  if (unmatched.length > 0) fail('unmatched rewrite unit_ids: ' + unmatched.join(' '));
+  const duplicates = [...new Set(unitIds.filter((id, i) => unitIds.indexOf(id) !== i))];
+  if (duplicates.length > 0) fail('duplicate rewrite unit_ids: ' + duplicates.join(' '));
+  const selected = new Set(unitIds);
+  return (b) => rewriteBatchItems(b, manifest, outdirRel, selected);
+};
+
+const rewrite = (args: string[]): void => {
+  if (args.length !== 11 || args[9] !== '--units') {
+    process.stderr.write('usage: batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]\n');
+    process.exit(2);
+  }
+  emitDeclared(args.slice(0, 9), 'rewrite', undefined, rewriteItemsFor(args[10].split(',')));
 };
 
 // Check-only: loads manifest + assignments like create, runs the overhead
@@ -616,11 +653,12 @@ const main = (): void => {
   const [sub, ...rest] = process.argv.slice(2);
   try {
     if (sub === 'create') create(rest);
+    else if (sub === 'rewrite') rewrite(rest);
     else if (sub === 'repair') repair(rest);
     else if (sub === 'fit') fit(rest);
     else if (sub === 'sync') sync(rest);
     else {
-      process.stderr.write('usage: batch-lane.ts <create|repair|fit|sync> ...\n');
+      process.stderr.write('usage: batch-lane.ts <create|rewrite|repair|fit|sync> ...\n');
       process.exit(2);
     }
   } catch (err) {
