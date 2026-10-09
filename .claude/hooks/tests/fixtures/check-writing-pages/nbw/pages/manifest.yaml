@@ -1,0 +1,9 @@
+blueprint: national-business-website
+project: northwind-logistics
+units:
+  - unit_id: inventory-forecasting
+    unit_type: solution-page
+    path: solution-pages/inventory-forecasting.md
+    spec_path: __FIXTURE__/unit-specs/inventory-forecasting.yaml
+    route: /solutions/inventory-forecasting/
+    title: Inventory Forecasting for Distributors

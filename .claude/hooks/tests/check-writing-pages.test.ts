@@ -1,0 +1,210 @@
+/**
+ * check-writing-pages tests
+ *
+ * Runs checkWritingPages on three hand-written passing fixtures (LBW local
+ * service page, NBW national solution page, ECOM product page) and on copies
+ * with one planted defect each: leaked authoring labels, structure breaks,
+ * missing or blank sections and unsourced proper nouns. Also pins the retired
+ * rules (taxonomy particle, meta-description length) as passing, and spawns
+ * the CLI once against a temp project root.
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, describe, expect, test } from 'bun:test';
+import * as yaml from 'js-yaml';
+import { checkWritingPages, type WritingPageFinding, type WritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
+
+const FIXTURES: string = path.join(import.meta.dir, 'fixtures', 'check-writing-pages');
+const SCRIPT: string = path.join(import.meta.dir, '..', '..', 'skills', 'test-verify', 'scripts', 'check-writing-pages.ts');
+const PROHIBITIONS: string = path.join(import.meta.dir, '..', '..', 'skills', '_shared', 'constants', 'render-ready-prohibitions.json');
+const PREFIXES: string[] = (JSON.parse(fs.readFileSync(PROHIBITIONS, 'utf8')) as { authoring_label_prefixes: string[] }).authoring_label_prefixes;
+const FIXTURE_NAMES = ['lbw', 'nbw', 'ecom'] as const;
+type FixtureName = typeof FIXTURE_NAMES[number];
+
+type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
+type Fixture = { input: WritingPagesInput; unit: ManifestUnit; pageFile: string; specFile: string; evidenceDir: string };
+
+const tmpRoots: string[] = [];
+
+function tempDir(prefix: string): string {
+  const dir: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  tmpRoots.push(dir);
+  return dir;
+}
+
+// Copies a fixture to target and rewrites the manifest's __FIXTURE__ token to rootRef.
+function placeFixture(name: FixtureName, target: string, rootRef: string): void {
+  fs.cpSync(path.join(FIXTURES, name), target, { recursive: true });
+  const manifest: string = path.join(target, 'pages', 'manifest.yaml');
+  fs.writeFileSync(manifest, fs.readFileSync(manifest, 'utf8').replaceAll('__FIXTURE__', rootRef));
+}
+
+function fixture(name: FixtureName): Fixture {
+  const root: string = tempDir(`check-writing-pages-${name}-`);
+  placeFixture(name, root, root);
+  const manifestPath: string = path.join(root, 'pages', 'manifest.yaml');
+  const unit: ManifestUnit = (yaml.load(fs.readFileSync(manifestPath, 'utf8')) as { units: ManifestUnit[] }).units[0];
+  return {
+    input: { contentRoot: path.join(root, 'pages'), manifestPath, properNounEvidencePath: path.join(root, 'business') },
+    unit,
+    pageFile: path.join(root, 'pages', unit.path),
+    specFile: unit.spec_path,
+    evidenceDir: path.join(root, 'business'),
+  };
+}
+
+function editFile(file: string, edit: (source: string) => string): void {
+  const before: string = fs.readFileSync(file, 'utf8');
+  const after: string = edit(before);
+  expect(after, 'planted edit changed ' + file).not.toBe(before);
+  fs.writeFileSync(file, after);
+}
+
+const checksOf = (findings: WritingPageFinding[]): string[] => findings.map((finding) => `${finding.check}/${finding.kind}`);
+
+afterAll(() => {
+  for (const dir of tmpRoots) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('passing fixtures', () => {
+  for (const name of FIXTURE_NAMES) {
+    test(`${name} returns no findings`, () => {
+      expect(checkWritingPages(fixture(name).input)).toEqual([]);
+    });
+  }
+});
+
+describe('authoring-label-leak', () => {
+  for (const name of FIXTURE_NAMES) {
+    for (const prefix of PREFIXES) {
+      test(`${name}: "${prefix}" in a heading is one violation`, () => {
+        const fx: Fixture = fixture(name);
+        editFile(fx.pageFile, (page) => page.replace(/^## /m, `## ${prefix} `));
+        expect(checkWritingPages(fx.input)).toEqual([
+          expect.objectContaining({ page: fx.unit.path, unit_id: fx.unit.unit_id, check: 'authoring-label-leak', kind: 'violations' }),
+        ]);
+      });
+    }
+  }
+
+  test('lbw: a prefix in markdown anchor text is one violation', () => {
+    const fx: Fixture = fixture('lbw');
+    editFile(fx.pageFile, (page) => page.replace('[Book a cleaning](/contact/)', `[${PREFIXES[0]} Book a cleaning](/contact/)`));
+    expect(checkWritingPages(fx.input)).toEqual([
+      expect.objectContaining({ page: fx.unit.path, check: 'authoring-label-leak', kind: 'violations' }),
+    ]);
+  });
+});
+
+describe('retired rules stay retired', () => {
+  test('a heading starting with the title-cased parent slug passes', () => {
+    const fx: Fixture = fixture('lbw');
+    expect(fx.unit.route).toBe('/services/teeth-cleaning/');
+    editFile(fx.pageFile, (page) => page.replace('# Teeth Cleaning in Summit, NJ', '# Services Teeth Cleaning'));
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
+  test('a 175-character meta description passes', () => {
+    const fx: Fixture = fixture('lbw');
+    const description: string = 'Gentle teeth cleaning in Summit, NJ. '.repeat(5).slice(0, 175);
+    expect([...description].length).toBe(175);
+    editFile(fx.specFile, (spec) => spec.replace(/^ {4}description: .*$/m, `    description: "${description}"`));
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+});
+
+describe('structure and section coverage', () => {
+  test('missing METADATA delimiter is a structure violation', () => {
+    const fx: Fixture = fixture('lbw');
+    editFile(fx.pageFile, (page) => page.replace('<!-- METADATA -->\n', ''));
+    expect(checksOf(checkWritingPages(fx.input))).toContain('structure/violations');
+  });
+
+  test('a spec section with no marker is section-missing', () => {
+    const fx: Fixture = fixture('nbw');
+    editFile(fx.pageFile, (page) => page.replace('<!-- section: results -->\n', ''));
+    expect(checkWritingPages(fx.input)).toContainEqual(
+      expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections' }),
+    );
+  });
+
+  test('markers out of spec order are a structure violation', () => {
+    const fx: Fixture = fixture('ecom');
+    editFile(fx.pageFile, (page) => {
+      const care: string = page.slice(page.indexOf('<!-- section: care -->'), page.indexOf('<!-- section: faq -->'));
+      const faq: string = page.slice(page.indexOf('<!-- section: faq -->'), page.indexOf('<!-- section: cta -->'));
+      return page.replace(care + faq, faq + care);
+    });
+    expect(checksOf(checkWritingPages(fx.input))).toContain('structure/violations');
+  });
+
+  test('a frontmatter route that differs from the manifest is a structure violation', () => {
+    const fx: Fixture = fixture('lbw');
+    editFile(fx.pageFile, (page) => page.replace('route: "/services/teeth-cleaning/"', 'route: "/services/cleaning/"'));
+    expect(checksOf(checkWritingPages(fx.input))).toContain('structure/violations');
+  });
+
+  test('a section with only blank lines is section-missing', () => {
+    const fx: Fixture = fixture('ecom');
+    editFile(fx.pageFile, (page) => page.replace(/(<!-- section: care -->\n)[\s\S]*?(<!-- section: faq -->)/, '$1\n\n\n$2'));
+    expect(checkWritingPages(fx.input)).toContainEqual(
+      expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections' }),
+    );
+  });
+});
+
+describe('proper-noun-source', () => {
+  test('an authored page naming a person with no evidence record fails, then passes once the record exists', () => {
+    const fx: Fixture = fixture('lbw');
+    const teamFile: string = path.join(fx.evidenceDir, 'team.md');
+    const team: string = fs.readFileSync(teamFile, 'utf8');
+    fs.writeFileSync(teamFile, '# Dr. Alan Reyes, MD\n\n- display_name: Dr. Alan Reyes, MD\n- credentials: MD\n');
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings.length).toBeGreaterThan(0);
+    expect(findings.every((finding) => finding.check === 'proper-noun-source' && finding.kind === 'violations' && finding.page === fx.unit.path)).toBe(true);
+    fs.writeFileSync(teamFile, team);
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+});
+
+describe('CLI', () => {
+  test('prints findings and exits 0, 1 or 2 against a temp project root', () => {
+    const root: string = tempDir('check-writing-pages-cli-');
+    placeFixture('lbw', path.join(root, '.spec', 'fixture'), '/.spec/fixture');
+    fs.writeFileSync(path.join(root, '.spec', 'write.json'), JSON.stringify({
+      $schema: 'handoff-v1',
+      inputs: { manifest_path: '/.spec/fixture/pages/manifest.yaml', output_path: '/.spec/fixture/pages/' },
+    }));
+    const gate: string = path.join(root, '.spec', 'gate.json');
+    fs.writeFileSync(gate, JSON.stringify({
+      $schema: 'handoff-v1',
+      inputs: { phase_handoff_path: '/.spec/write.json', proper_noun_evidence_path: '/.spec/fixture/business/' },
+    }));
+    const env: Record<string, string> = Object.fromEntries(
+      Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && entry[0] !== 'TAMDOMA_TEST_SPEC_ROOT'),
+    );
+    const run = (args: string[]): { code: number; stdout: string; stderr: string } => {
+      const result = Bun.spawnSync(['bun', SCRIPT, ...args], { cwd: root, env: { ...env, CLAUDE_PROJECT_DIR: root } });
+      return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+    };
+
+    const clean = run([gate]);
+    expect(clean.code, clean.stderr).toBe(0);
+    expect(JSON.parse(clean.stdout)).toEqual({ findings: [] });
+
+    editFile(path.join(root, '.spec', 'fixture', 'pages', 'service-pages', 'teeth-cleaning.md'), (page) => page.replace(/^## /m, `## ${PREFIXES[0]} `));
+    const dirty = run([gate]);
+    expect(dirty.code, dirty.stderr).toBe(1);
+    expect((JSON.parse(dirty.stdout) as { findings: WritingPageFinding[] }).findings).toEqual([
+      expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'authoring-label-leak', kind: 'violations' }),
+    ]);
+
+    expect(run([]).code).toBe(2);
+    const missing: string = path.join(root, '.spec', 'missing.json');
+    const unreadable = run([missing]);
+    expect(unreadable.code).toBe(2);
+    expect(unreadable.stderr).toContain(missing);
+  });
+});
