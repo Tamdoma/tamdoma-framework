@@ -18,7 +18,7 @@
  *     reduced_motion: {video_requests, page_video_requests, poster_visible},
  *     autoplay_denied / decode_failure split by play() rejection name
  *     (NotAllowedError) vs video.error/MediaError/'error' event.
- *   content — attrs, no_autoplay, controls_present, plays, muted_false,
+ *   content — attrs, no_autoplay, controls_present, plays, paused_after_start, muted_false,
  *     seeked, caption_cues: {tracks, cue_count, active_cue_seen}, plus the
  *     same autoplay_denied / decode_failure split.
  * reduced_motion.video_requests counts serveStatic log hits for this item's
@@ -147,6 +147,21 @@ const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + ' v.scrollIntoView({ block: "center" });'
   + ' await new Promise((r) => setTimeout(r, 1200));'
   + ' return JSON.stringify({ ran: true, paused: v.paused, current_time: v.currentTime });'
+  + '})()';
+
+const CONTENT_PAUSE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
+  + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
+  + ' if (!v || !(v instanceof HTMLVideoElement) || v.paused || v.ended) return null;'
+  + ' v.scrollIntoView({ block: "center" });'
+  + ' const r = v.getBoundingClientRect();'
+  + ' return { x: r.left + 30, y: r.bottom - 30 };'
+  + '})())';
+
+const CONTENT_PAUSED_EXPR = (sel) => '(async () => {'
+  + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
+  + ' const time = v.currentTime;'
+  + ' await new Promise((r) => setTimeout(r, 500));'
+  + ' return JSON.stringify(v.paused && !v.ended && Math.abs(v.currentTime - time) < 0.05);'
   + '})()';
 
 // Poster visibility under reduced motion: element visible + poster attr +
@@ -417,6 +432,7 @@ async function probeContent(browser, url, item) {
     no_autoplay: 'unknown',
     controls_present: 'unknown',
     plays: 'unknown',
+    paused_after_start: 'unknown',
     muted_false: 'unknown',
     seeked: 'unknown',
     caption_cues: null,
@@ -467,6 +483,15 @@ async function probeContent(browser, url, item) {
       errorCode: rec.media_error_code,
       errorEvent: false,
     }));
+
+    if (rec.plays === true) {
+      const point = await evalOnPage(browser, target, CONTENT_PAUSE_POINT_EXPR(item.selector));
+      if (point !== null) {
+        // ponytail: targets Chromium's native button geometry; use a native-control locator if that layout changes.
+        await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
+        rec.paused_after_start = await evalOnPage(browser, target, CONTENT_PAUSED_EXPR(item.selector));
+      }
+    }
 
     const seek = await evalOnPage(browser, target, SEEK_EXPR(item.selector));
     rec.seeked = seek.ran === true ? seek.stuck === true : 'unknown';
