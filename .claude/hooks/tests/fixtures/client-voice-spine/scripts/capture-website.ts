@@ -777,8 +777,8 @@ function applyFinalizeWriteBack(consumer: string): void {
   const extract = yaml.load(fs.readFileSync(path.join(consumer, EXTRACT_MANIFEST_REL), 'utf8')) as { units: Array<{ unit_id: string; path: string }> };
   for (const unit of extract.units) {
     const file = path.join(consumer, SITE_REL, unit.path);
-    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { hero?: JsonObject; sections?: JsonObject[] };
-    const hero: JsonObject | undefined = data.hero ?? data.sections?.find((entry) => entry.sectionId === 'hero');
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { hero?: JsonObject; sections?: Record<string, JsonObject> };
+    const hero: JsonObject | undefined = data.hero ?? data.sections?.hero;
     if (hero === undefined) fail('finalize write-back: no hero entry in ' + unit.path);
     const image: JsonObject = {
       slot: 'hero',

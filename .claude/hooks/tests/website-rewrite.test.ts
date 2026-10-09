@@ -41,8 +41,8 @@ interface Item { unit_id: string; path: string; spec_path: string; source_paths?
 interface BatchHandoff { work: { items: Item[] }; outputs: { log_path: string } }
 interface WriterUnit { unit_id: string; path: string; spec_path: string; route: string }
 interface ExtractUnit { unit_id: string; path: string; spec_path: string; status: string }
-interface FinalizedEntry { sectionId: string; images?: unknown[]; image?: unknown }
-interface ExtractedPage { hero?: FinalizedEntry; sections?: FinalizedEntry[] }
+interface FinalizedEntry { images?: unknown[]; image?: unknown }
+interface ExtractedPage { hero?: FinalizedEntry; sections?: Record<string, FinalizedEntry> }
 interface Meta { sessions: { label: string; skill: string }[] }
 interface ScriptStep { label: string; argv: string[]; stdout: string }
 interface RunResult { code: number; stdout: string; stderr: string }
@@ -329,7 +329,7 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     expect(untouched.length).toBe(4);
     for (const unit of untouched) {
       const page: ExtractedPage = readJson<ExtractedPage>(recordedRel(dataRel(unit)));
-      const hero: FinalizedEntry | undefined = page.hero ?? page.sections?.find((entry) => entry.sectionId === 'hero');
+      const hero: FinalizedEntry | undefined = page.hero ?? page.sections?.hero;
       expect(hero?.images, dataRel(unit)).toBeArrayOfSize(1);
       expect(hero?.image, dataRel(unit)).toEqual(hero?.images?.[0]);
       expectSameHash(dataRel(unit));
