@@ -165,9 +165,9 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'repeated_passage',
         file: 'landing-page.md',
-        find: '**Supporting copy:** The review comes back as one page.',
-        replace: '**Supporting copy:** Ledgerline reconciles one past month of your books and sends back a one-page list of what was wrong and what it cost. The review comes back as one page.',
-        expect: { kind: 'at_most_once', text: 'Ledgerline reconciles one past month of your books and sends back a one-page list' },
+        find: 'The list shows what was wrong in your books for that month and what it cost you.',
+        replace: 'The list shows what was wrong in your books for that month and what it cost you.\n\nThe review comes back as one page. The list shows what was wrong in your books for that month and what it cost you.',
+        expect: { kind: 'at_most_once', text: 'The list shows what was wrong in your books for that month and what it cost you.' },
       },
       {
         kind: 'wrong_voice',
