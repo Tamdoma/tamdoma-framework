@@ -37,9 +37,10 @@ export function readWritingPagesInput(gateHandoffPath: string): WritingPagesInpu
   const gate = readParsed<GateHandoff>('gate handoff', gatePath, JSON.parse);
   const writePath = existingPath('inputs.phase_handoff_path', gate.inputs?.phase_handoff_path, gatePath);
   const write = readParsed<WriteHandoff>('inputs.phase_handoff_path', writePath, JSON.parse);
+  const contentRoot: string = existingPath('inputs.output_path', write.inputs?.output_path, writePath);
   return {
-    contentRoot: existingPath('inputs.output_path', write.inputs?.output_path, writePath),
-    manifestPath: existingPath('inputs.manifest_path', write.inputs?.manifest_path, writePath),
+    contentRoot,
+    manifestPath: existingPath('inputs.manifest_path', write.inputs?.manifest_path ?? join(contentRoot, 'manifest.yaml'), writePath),
     properNounEvidencePath: existingPath('inputs.proper_noun_evidence_path', gate.inputs?.proper_noun_evidence_path, gatePath)
   };
 }
