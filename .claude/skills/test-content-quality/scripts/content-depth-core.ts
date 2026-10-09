@@ -196,6 +196,7 @@ function parseVoice(value: unknown, filePath: string): UnitSpec['inputs']['voice
     throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec inputs.voice must be an object or null: ${filePath}`);
   }
   const vocabulary = (value as { vocabulary?: unknown }).vocabulary;
+  if (vocabulary === undefined) return { vocabulary: { use: [] } };
   if (typeof vocabulary !== 'object' || vocabulary === null || Array.isArray(vocabulary)) {
     throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec inputs.voice.vocabulary must be an object: ${filePath}`);
   }
