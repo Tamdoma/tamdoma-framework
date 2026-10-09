@@ -10,7 +10,7 @@
   "model": "claude-sonnet-5-5",
   "effort": "high",
   "source_revision": "d31f95d95ec3294413ce3724f40c46695428afe3",
-  "gate_text_sha256": "5585ba468e0ab0663597c87273512729bf9e798785164f875908792f4adf8cb9",
+  "gate_text_sha256": "9053a4fd64abe4a63a0303f160722f45a160d6c8bce84e9ef16da5c40bd2bc8d",
   "gate_file": ".claude/skills/dev-build-astro/subroutines/phases/fidelity-gate.md",
   "expected_verdict": "non-blocking",
   "replay": {
