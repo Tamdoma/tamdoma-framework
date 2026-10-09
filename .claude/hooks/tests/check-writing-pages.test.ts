@@ -194,6 +194,21 @@ describe('CLI', () => {
     expect(clean.code, clean.stderr).toBe(0);
     expect(JSON.parse(clean.stdout)).toEqual({ findings: [] });
 
+    fs.writeFileSync(path.join(root, '.spec', 'write.json'), JSON.stringify({
+      $schema: 'handoff-v1',
+      inputs: { output_path: '/.spec/fixture/pages/' },
+    }));
+    const derived = run([gate]);
+    expect(derived.code, derived.stderr).toBe(0);
+    expect(JSON.parse(derived.stdout)).toEqual({ findings: [] });
+
+    const manifest: string = path.join(root, '.spec', 'fixture', 'pages', 'manifest.yaml');
+    fs.renameSync(manifest, manifest + '.saved');
+    const missingManifest = run([gate]);
+    expect(missingManifest.code).toBe(2);
+    expect(missingManifest.stderr).toContain(manifest);
+    fs.renameSync(manifest + '.saved', manifest);
+
     editFile(path.join(root, '.spec', 'fixture', 'pages', 'service-pages', 'teeth-cleaning.md'), (page) => page.replace(/^## /m, `## ${PREFIXES[0]} `));
     const dirty = run([gate]);
     expect(dirty.code, dirty.stderr).toBe(1);
