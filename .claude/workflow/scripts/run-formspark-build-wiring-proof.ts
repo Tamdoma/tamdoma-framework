@@ -1169,8 +1169,9 @@ const SUBMIT_EVAL_CLICK = `(() => {
 })()`;
 
 export async function runProofCommand(argv: string[], timeoutMs: number): Promise<{ code: number | null; out: string; err: string }> {
-  const proc = Bun.spawnSync(argv, { stdout: 'pipe', stderr: 'pipe', timeout: timeoutMs });
-  return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
+  const proc = Bun.spawn(argv, { stdout: 'pipe', stderr: 'pipe', timeout: timeoutMs });
+  const [code, out, err] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+  return { code, out, err };
 }
 
 async function blepsisRun(args: string[], timeoutMs = 60_000): Promise<{ code: number | null; out: string; err: string }> {
