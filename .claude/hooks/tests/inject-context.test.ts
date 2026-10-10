@@ -828,6 +828,7 @@ test('dev-build-astro page-assembly-prep route emits its locked subroutine list'
     'analytics/gtm',
     'analytics/ga4-direct',
     'analytics/apply-config',
+    'prep/forms-provision',
     'phases/pre-page-gate',
     'prep/compute-batch-assignments',
   ];
