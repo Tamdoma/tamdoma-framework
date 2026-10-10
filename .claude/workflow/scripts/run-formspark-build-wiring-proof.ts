@@ -56,7 +56,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import yaml from 'js-yaml';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
-import { createAcceptanceConsumer, CONSUMER_ROOT, type AcceptanceConsumer } from './lib/context-acceptance-consumer';
+import { createAcceptanceConsumer, releaseConsumerMutex, CONSUMER_ROOT, type AcceptanceConsumer } from './lib/context-acceptance-consumer';
 
 const SKILL = 'test-formspark-prep-run';
 const ROUTE = 'formspark-prep-run';
@@ -887,6 +887,10 @@ async function main(): Promise<void> {
           }
           console.log('case ' + spec.name + ' [' + path.basename(root) + ']: ' + (entry.verdict.pass ? 'pass' : 'fail — ' + entry.verdict.failures.join('; ')));
         } finally {
+          // The mutex outlives one createAcceptanceConsumer call on purpose;
+          // releasing it here lets the next case on this root rebuild
+          // instead of flock-blocking on our own descriptor.
+          releaseConsumerMutex(root);
           giveRoot(root);
         }
       })();

@@ -60,6 +60,13 @@ type ConsumerLockApi = Library<{
 
 interface LaneLock { release(): void }
 
+const consumerDisposals = new Map<string, () => void>();
+
+export function releaseConsumerMutex(consumerRoot: string): void {
+  const dispose = consumerDisposals.get(consumerRoot);
+  if (dispose !== undefined) dispose();
+}
+
 function openLaneLockFd(lockPath: string, flag: number): LaneLock | null {
   fs.mkdirSync(path.dirname(lockPath), { recursive: true });
   const descriptor: number = fs.openSync(lockPath, 'a', 0o600);
@@ -333,7 +340,9 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
       emptyDirContents(consumerRoot);
       lock.release();
       disposed = true;
+      consumerDisposals.delete(consumerRoot);
     };
+    consumerDisposals.set(consumerRoot, dispose);
     return { root: consumerRoot, revision, env, dispose };
   } catch (error) {
     emptyDirContents(consumerRoot);
