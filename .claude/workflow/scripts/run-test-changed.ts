@@ -26,7 +26,12 @@ export interface ScriptOwnership {
 export interface Selection {
   selected: string[];
   unowned: string[];
+  changed: string[];
+  causes: Record<string, string[]>;
 }
+
+// Diff paths that never justify a verify run.
+const NON_CHANGE_PREFIXES = ['issues/', 'learnings/'];
 
 // Pure composition aliases (bodies made only of bun run invocations) are
 // preserved by their member commands, not by their name. Same shape as
@@ -101,7 +106,8 @@ export function selectScripts(
   }
 
   const folders = [...new Set([...owned.values()].flatMap((owner) => owner.folders))];
-  const changed = changedPaths.map(normalizeRepoPath).filter((changedPath) => changedPath !== '');
+  const changed = changedPaths.map(normalizeRepoPath)
+    .filter((changedPath) => changedPath !== '' && !NON_CHANGE_PREFIXES.some((prefix) => changedPath.startsWith(prefix)));
   const matched = new Set<string>();
   for (const changedPath of changed) {
     for (const folder of folders) {
@@ -109,13 +115,25 @@ export function selectScripts(
     }
   }
 
-  const selected = matched.size === 0 || changed.some((changedPath) => !folders.some((folder) => changedPath.startsWith(folder)))
-    ? leaves
-    : leaves.filter((name) => {
+  let selected: string[];
+  if (changed.length === 0) {
+    selected = [];
+  } else if (changed.some((changedPath) => !folders.some((folder) => changedPath.startsWith(folder)))) {
+    selected = leaves;
+  } else {
+    selected = leaves.filter((name) => {
       const owner = owned.get(name);
       return owner !== undefined && (owner.always || owner.folders.some((folder) => matched.has(folder)));
     });
-  return { selected, unowned };
+  }
+  const causes: Record<string, string[]> = {};
+  for (const name of selected) {
+    const owner = owned.get(name);
+    causes[name] = owner === undefined
+      ? []
+      : changed.filter((changedPath) => owner.folders.some((folder) => changedPath.startsWith(folder)));
+  }
+  return { selected, unowned, changed, causes };
 }
 
 export function changedPaths(root: string, base: string): string[] {
@@ -160,6 +178,7 @@ function runCli(argv: string[]): number {
 
   const scripts = (JSON.parse(fs.readFileSync(path.join(options.repo, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
   const ownership = loadOwnership(options.ownership);
+  const leaves = leafScriptNames(scripts);
   const selection = selectScripts(scripts, ownership, changedPaths(options.repo, base));
 
   if (selection.unowned.length > 0) {
@@ -174,7 +193,21 @@ function runCli(argv: string[]): number {
     return 0;
   }
 
-  console.log(`test:changed: running ${selection.selected.length} of ${leafScriptNames(scripts).length} leaf scripts`);
+  if (selection.selected.length === leaves.length) {
+    console.log(`test:changed: all ${leaves.length} leaf scripts selected by:`);
+    for (const changedPath of selection.changed) {
+      console.log(`  ${changedPath}`);
+    }
+    console.log('$ bun run framework:verify:core');
+    const run = spawnSync('bun', ['run', 'framework:verify:core'], { cwd: options.repo, stdio: 'inherit' });
+    return run.status ?? 1;
+  }
+
+  console.log(`test:changed: running ${selection.selected.length} of ${leaves.length} leaf scripts`);
+  for (const name of selection.selected) {
+    const paths = selection.causes[name];
+    console.log(paths.length === 0 ? `  ${name} (always)` : `  ${name} <- ${paths.join(', ')}`);
+  }
   const run = spawnSync('bun', ['run', '--sequential', '--no-exit-on-error', ...selection.selected], {
     cwd: options.repo,
     stdio: 'inherit'
