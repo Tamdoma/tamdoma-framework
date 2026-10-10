@@ -100,7 +100,7 @@ interface DoctorResult {
   steps: DoctorStep[];
   problems: Array<{ type: string; detail?: string }>;
   token?: { scopes: string[]; expiresAt: string | null };
-  workspace?: { id: string; plan: string; submissionsQuota: number; formCount: number } | null;
+  workspace?: { id: string; plan: string; submissionsQuota: number; formCount: number | null } | null;
   workspaces?: Array<{ id: string; plan: string; submissionsQuota: number; free: boolean }>;
 }
 

@@ -151,7 +151,7 @@ const doctor: IntegrationCommand = async (ctx) => {
   }
 
   const workspaceId = workspaceIdEnv !== null ? ctx.envValues[workspaceIdEnv]?.trim() || null : null;
-  let workspace: { id: string; plan: string; submissionsQuota: number; formCount: number } | null = null;
+  let workspace: { id: string; plan: string; submissionsQuota: number; formCount: number | null } | null = null;
   if (workspaceId === null || client === null || !workspacesStepOk) {
     steps.push({
       name: 'workspace',
@@ -177,14 +177,14 @@ const doctor: IntegrationCommand = async (ctx) => {
       if (found.submissionsQuota <= 0) {
         problems.push({ type: 'workspace-no-quota', detail: 'Configured workspace has no submissions quota.' });
       }
-      let formCount = 0;
+      let formCount: number | null = null;
       try {
         formCount = (await client.listAll('/forms?workspaceId=' + encodeURIComponent(found.id))).length;
       } catch (error) {
         problems.push({ type: 'forms-check-failed', detail: describeError(error) });
       }
       workspace = { ...found, formCount };
-      const ok = found.plan !== 'FREE' && found.submissionsQuota > 0;
+      const ok = found.plan !== 'FREE' && found.submissionsQuota > 0 && formCount !== null;
       steps.push({
         name: 'workspace',
         ok,
