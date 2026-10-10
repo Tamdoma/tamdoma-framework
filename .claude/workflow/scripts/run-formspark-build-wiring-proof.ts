@@ -1152,9 +1152,9 @@ export const SUBMIT_EVAL_FILL = (label: string, email: string): string => `(() =
   const f = document.querySelector('form');
   if (!f) return 'no-form';
   const set = (sel, v) => { const el = f.querySelector(sel); if (el) el.value = v; };
-  set('input[name="name"]', ${JSON.stringify('LABEL')});
-  set('input[name="email"]', ${JSON.stringify('EMAIL')});
-  set('textarea[name="message"], input[name="message"]', ${JSON.stringify('LABEL')} + ' body');
+  set('input[name="name"]', ${JSON.stringify(label)});
+  set('input[name="email"]', ${JSON.stringify(email)});
+  set('textarea[name="message"], input[name="message"]', ${JSON.stringify(label)} + ' body');
   window.__submits = [];
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) if (e.name.includes('submit-form.com')) window.__submits.push({name: e.name, dur: e.duration});
