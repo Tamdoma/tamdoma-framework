@@ -5,7 +5,7 @@
 // callers serving final bytes pass null and probe fields come back empty.
 // Page ops spawn `blepsis` from PATH (BLEPSIS_RUNTIME_DIR pins the daemon's
 // runtime dir). Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then
-// PATH probe.
+// PATH probe. Requires blepsis >= 8f3ec8e (full 32-hex target ids).
 // No usable browser -> "BROWSER_UNAVAILABLE" on stderr, exit code 3.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -339,15 +339,18 @@ function makeRuntimeDir() {
 
 export async function launchIsolatedBrowser() {
   const runtimeDir = makeRuntimeDir();
+  process.stderr.write('page-measure: runtime ' + runtimeDir + '\n');
   const binary = resolveBrowserBinary(process.env);
   const launched = binary ? await launchBrowser(binary, runtimeDir) : null;
   if (!launched) {
     rmSync(runtimeDir, { recursive: true, force: true });
+    process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\n');
     process.stderr.write('BROWSER_UNAVAILABLE\n');
     process.exit(3);
   }
   if (launched.blepsisMissing === true) {
     rmSync(runtimeDir, { recursive: true, force: true });
+    process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\n');
     process.stderr.write('BROWSER_UNAVAILABLE\n' + BLEPSIS_INSTALL + '\n');
     process.exit(3);
   }
@@ -358,6 +361,7 @@ export async function closeBrowser(browser) {
   await bc(browser.runtimeDir, ['stop']);
   await stopBrowser(browser.child);
   rmSync(browser.runtimeDir, { recursive: true, force: true });
+  process.stderr.write('page-measure: runtime removed ' + browser.runtimeDir + '\n');
 }
 
 // ---------------------------------------------------------------------------
@@ -380,6 +384,9 @@ async function activateTab(port, targetPrefix) {
 export async function openBlankTab(browser) {
   const opened = await bcOk(browser.runtimeDir, ['open_tab', 'about:blank']);
   const target = opened.match(/Opened new tab: (\S+)/)[1];
+  if (!/^[0-9A-F]{32}$/i.test(target)) {
+    throw new Error('blepsis open_tab returned a short target id "' + target + '"; page-measure requires blepsis >= 8f3ec8e (full target ids). ' + BLEPSIS_INSTALL);
+  }
   await activateTab(browser.port, target);
   return target;
 }
