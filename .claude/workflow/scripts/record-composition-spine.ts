@@ -13,15 +13,15 @@
  * checkChildTier.
  *
  * The consumer is rebuilt from this worktree's HEAD with
- * createAcceptanceConsumer (requires a clean worktree; --no-rebuild reuses
- * the existing consumer for reruns). Committed recordings are written last
+ * createAcceptanceConsumer per run (requires a clean worktree) and emptied
+ * when the run ends. Committed recordings are written last
  * under .claude/hooks/tests/fixtures/composition-spine/recordings/ so the
  * clean-tree check still precedes every write. Working evidence lands under
  * .temp/composition-spine-record/ during the run.
  *
  * Usage:
  *   bun .claude/workflow/scripts/record-composition-spine.ts
- *   bun .claude/workflow/scripts/record-composition-spine.ts --no-rebuild
+ *   bun .claude/workflow/scripts/record-composition-spine.ts --resume <stage>
  */
 
 import * as fs from 'fs';
@@ -39,6 +39,7 @@ import {
 import {
   CONSUMER_ROOT,
   createAcceptanceConsumer,
+  type AcceptanceConsumer,
 } from './lib/context-acceptance-consumer';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -50,8 +51,8 @@ const MAX_FOREIGN_WIPE_RETRIES = 3;
 
 const WORKSPACE = 'spine';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
-// Mutable: --resume adopts the surviving consumer's scratch dir from the
-// previous run's state file instead of materializing a fresh pid path.
+// Mutable: --resume adopts the previous run's scratch dir from its state
+// file instead of materializing a fresh pid path.
 let SCRATCH_REL = '.temp/composition-spine-' + process.pid;
 let OUTPUT_REL = SCRATCH_REL + '/compositions-out';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
@@ -69,9 +70,10 @@ const writerSpecDirRel = (): string => WS_REL + '/context/writing/spine/unit-spe
 
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
+// Throws (never exits) so the consumer's dispose in main's finally runs on
+// every failure path.
 function fail(message: string): never {
-  console.error('[record-composition-spine] ' + message);
-  process.exit(1);
+  throw new Error(message);
 }
 
 function log(message: string): void {
@@ -749,17 +751,22 @@ function serviceUnit(stageDir: string): { members: { unit_id: unknown }[]; conte
   };
 }
 
-async function ensureConsumer(rebuild: boolean, revision: string): Promise<void> {
-  if (rebuild) {
-    const status = runGit(['status', '--porcelain'], ROOT);
-    if (status !== '') {
-      fail('dirty worktree; commit before recording (recordings are written after the consumer build):\n' + status);
-    }
-    log('rebuilding trusted consumer at ' + CONSUMER);
-    await createAcceptanceConsumer({ root: ROOT });
-  } else if (!fs.existsSync(path.join(CONSUMER, '.claude'))) {
-    fail('--no-rebuild given but no consumer at ' + CONSUMER);
+// Build the trusted consumer once per run and seed it. The returned
+// consumer is disposed in main's finally.
+async function buildConsumer(): Promise<AcceptanceConsumer> {
+  const status = runGit(['status', '--porcelain'], ROOT);
+  if (status !== '') {
+    fail('dirty worktree; commit before recording (recordings are written after the consumer build):\n' + status);
   }
+  log('rebuilding trusted consumer at ' + CONSUMER);
+  const consumer = await createAcceptanceConsumer({ root: ROOT });
+  rematerializeConsumer();
+  return consumer;
+}
+
+// Re-seed after a foreign wipe emptied the consumer mid-run. No rebuild: the
+// run still holds the lane lock, so a second build would deadlock on it.
+function rematerializeConsumer(): void {
   seedSpec(new Date().toISOString());
   materializeLiveFixture();
 }
@@ -837,7 +844,6 @@ function writeStateFile(runDir: string, stage: string, handoffFiles: string[], w
 
 async function main(): Promise<void> {
   for (const key of STRIPPED_ENV_VARS) delete process.env[key];
-  const rebuild = !process.argv.includes('--no-rebuild');
   const resumeStage = process.argv.includes('--resume')
     ? process.argv[process.argv.indexOf('--resume') + 1]
     : null;
@@ -851,41 +857,73 @@ async function main(): Promise<void> {
   const stage2Dir = path.join(runDir, 'design-compose-batch');
   log('working dir ' + runDir);
 
-  let handoffFiles: string[] = [];
-  let writerTierFailures: { pass: boolean; failure: string | null; model: string | null; effort: string | null }[] = [];
+  let consumer: AcceptanceConsumer | null = null;
+  try {
+    let handoffFiles: string[] = [];
+    let writerTierFailures: { pass: boolean; failure: string | null; model: string | null; effort: string | null }[] = [];
 
-  if (resumeStage === 'stage1' || resumeStage === 'stage2') {
-    // Resume: find the newest previous run dir with a completed stage 0.
-    const prev = fs.readdirSync(WORK_ROOT)
-      .filter((d) => d !== path.basename(runDir))
-      .map((d) => path.join(WORK_ROOT, d))
-      .filter((d) => fs.existsSync(path.join(d, 'state.json')))
-      .sort()
-      .pop();
-    if (prev === undefined) fail('--resume ' + resumeStage + ': no previous run dir with state.json');
-    const state = readState(prev);
-    const prevStage0 = path.join(prev, 'write-content');
-    copyDir(prevStage0, stage0Dir);
-    writerTierFailures = state.writer_tier_failures;
-    SCRATCH_REL = state.scratch_rel;
-    OUTPUT_REL = state.output_rel;
-    if (rebuild) await ensureConsumer(true, revision);
-    if (!fs.existsSync(path.join(CONSUMER, writerContentRel(), 'manifest.yaml'))) {
-      log('consumer lost writer outputs (foreign wipe); restoring from the recorded stage-0 dir');
-      await ensureConsumer(false, revision);
-      restoreStage0ToConsumer(stage0Dir);
-    }
-    if (resumeStage === 'stage2') {
-      const prevStage1 = path.join(prev, 'page-planner');
-      copyDir(prevStage1, stage1Dir);
-      handoffFiles = state.handoff_files;
-      if (!fs.existsSync(path.join(CONSUMER, OUTPUT_REL, 'manifest.yaml'))) {
-        log('consumer lost planner outputs (foreign wipe); restoring from the recorded stage-1 dir');
-        restoreStage1ToConsumer(stage1Dir);
+    if (resumeStage === 'stage1' || resumeStage === 'stage2') {
+      // Resume: find the newest previous run dir with a completed stage 0.
+      const prev = fs.readdirSync(WORK_ROOT)
+        .filter((d) => d !== path.basename(runDir))
+        .map((d) => path.join(WORK_ROOT, d))
+        .filter((d) => fs.existsSync(path.join(d, 'state.json')))
+        .sort()
+        .pop();
+      if (prev === undefined) fail('--resume ' + resumeStage + ': no previous run dir with state.json');
+      const state = readState(prev);
+      const prevStage0 = path.join(prev, 'write-content');
+      copyDir(prevStage0, stage0Dir);
+      writerTierFailures = state.writer_tier_failures;
+      SCRATCH_REL = state.scratch_rel;
+      OUTPUT_REL = state.output_rel;
+      consumer = await buildConsumer();
+      if (!fs.existsSync(path.join(CONSUMER, writerContentRel(), 'manifest.yaml'))) {
+        log('fresh consumer has no writer outputs; restoring them from the recorded stage-0 dir');
+        restoreStage0ToConsumer(stage0Dir);
       }
-      log('resumed at stage 2 with ' + handoffFiles.length + ' handoff(s) from ' + prev);
+      if (resumeStage === 'stage2') {
+        const prevStage1 = path.join(prev, 'page-planner');
+        copyDir(prevStage1, stage1Dir);
+        handoffFiles = state.handoff_files;
+        if (!fs.existsSync(path.join(CONSUMER, OUTPUT_REL, 'manifest.yaml'))) {
+          log('fresh consumer has no planner outputs; restoring them from the recorded stage-1 dir');
+          restoreStage1ToConsumer(stage1Dir);
+        }
+        log('resumed at stage 2 with ' + handoffFiles.length + ' handoff(s) from ' + prev);
+      } else {
+        log('resumed at stage 1 from ' + prev);
+        for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+          try {
+            handoffFiles = await stage1(stage1Dir);
+            break;
+          } catch (error) {
+            if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+            log('stage 1 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+            copyDir(stage1Dir, path.join(runDir, 'attempts', 'stage1-attempt-' + attempt));
+            fs.rmSync(stage1Dir, { recursive: true, force: true });
+            rematerializeConsumer();
+            restoreStage0ToConsumer(stage0Dir);
+          }
+        }
+      }
+      writeStateFile(runDir, 'stage1', handoffFiles, writerTierFailures);
     } else {
-      log('resumed at stage 1 from ' + prev);
+      consumer = await buildConsumer();
+      for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+        try {
+          const writer = await stage0(stage0Dir);
+          writerTierFailures = writer.tierFailures;
+          break;
+        } catch (error) {
+          if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+          log('stage 0 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+          copyDir(stage0Dir, path.join(runDir, 'attempts', 'stage0-attempt-' + attempt));
+          fs.rmSync(stage0Dir, { recursive: true, force: true });
+          rematerializeConsumer();
+        }
+      }
+      writeStateFile(runDir, 'stage0', [], writerTierFailures);
       for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
         try {
           handoffFiles = await stage1(stage1Dir);
@@ -893,60 +931,32 @@ async function main(): Promise<void> {
         } catch (error) {
           if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
           log('stage 1 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
-          copyDir(stage1Dir, path.join(runDir, 'attempts', 'stage1-attempt-' + attempt));
-          fs.rmSync(stage1Dir, { recursive: true, force: true });
-          await ensureConsumer(false, revision);
+          copyDir(runDir, path.join(runDir, 'attempts', 'stage1-attempt-' + attempt));
+          rematerializeConsumer();
           restoreStage0ToConsumer(stage0Dir);
         }
       }
+      writeStateFile(runDir, 'stage1', handoffFiles, writerTierFailures);
     }
-    writeStateFile(runDir, 'stage1', handoffFiles, writerTierFailures);
-  } else {
-    await ensureConsumer(rebuild, revision);
-    for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
-      try {
-        const writer = await stage0(stage0Dir);
-        writerTierFailures = writer.tierFailures;
-        break;
-      } catch (error) {
-        if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
-        log('stage 0 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
-        copyDir(stage0Dir, path.join(runDir, 'attempts', 'stage0-attempt-' + attempt));
-        fs.rmSync(stage0Dir, { recursive: true, force: true });
-        await ensureConsumer(false, revision);
-      }
-    }
-    writeStateFile(runDir, 'stage0', [], writerTierFailures);
-    for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
-      try {
-        handoffFiles = await stage1(stage1Dir);
-        break;
-      } catch (error) {
-        if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
-        log('stage 1 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
-        copyDir(runDir, path.join(runDir, 'attempts', 'stage1-attempt-' + attempt));
-        await ensureConsumer(false, revision);
-        restoreStage0ToConsumer(stage0Dir);
-      }
-    }
-    writeStateFile(runDir, 'stage1', handoffFiles, writerTierFailures);
-  }
 
-  for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
-    try {
-      const result = await stage2(stage2Dir, handoffFiles);
-      finalize(runDir, stage0Dir, stage1Dir, stage2Dir, revision, handoffFiles, writerTierFailures, result.tierFailures, result.allTierPass);
-      break;
-    } catch (error) {
-      if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
-      log('stage 2 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
-      copyDir(stage2Dir, path.join(runDir, 'attempts', 'stage2-attempt-' + attempt));
-      fs.rmSync(stage2Dir, { recursive: true, force: true });
-      fs.mkdirSync(stage2Dir, { recursive: true });
-      await ensureConsumer(false, revision);
-      restoreStage0ToConsumer(stage0Dir);
-      restoreStage1ToConsumer(stage1Dir);
+    for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+      try {
+        const result = await stage2(stage2Dir, handoffFiles);
+        finalize(runDir, stage0Dir, stage1Dir, stage2Dir, revision, handoffFiles, writerTierFailures, result.tierFailures, result.allTierPass);
+        break;
+      } catch (error) {
+        if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+        log('stage 2 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+        copyDir(stage2Dir, path.join(runDir, 'attempts', 'stage2-attempt-' + attempt));
+        fs.rmSync(stage2Dir, { recursive: true, force: true });
+        fs.mkdirSync(stage2Dir, { recursive: true });
+        rematerializeConsumer();
+        restoreStage0ToConsumer(stage0Dir);
+        restoreStage1ToConsumer(stage1Dir);
+      }
     }
+  } finally {
+    consumer?.dispose();
   }
 }
 
@@ -967,7 +977,7 @@ function finalize(
   allTierPass: boolean,
 ): void {
   // Recordings land under the fixtures root only after all stages ran; the
-  // clean-tree check already ran inside ensureConsumer.
+  // clean-tree check already ran inside buildConsumer.
   const writerManifest = yaml.load(fs.readFileSync(path.join(stage0Dir, 'artifacts', 'content', 'manifest.yaml'), 'utf8')) as {
     units?: { unit_id?: unknown }[];
   };
@@ -1013,4 +1023,7 @@ function finalize(
   log('done');
 }
 
-main().catch((error) => fail((error as Error).message));
+main().catch((error) => {
+  console.error('[record-composition-spine] ' + (error as Error).message);
+  process.exit(1);
+});
