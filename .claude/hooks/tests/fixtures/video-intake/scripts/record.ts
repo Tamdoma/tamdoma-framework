@@ -69,8 +69,7 @@ const CLIP_COMMANDS = {
 const NL = String.fromCharCode(10);
 
 function fail(msg: string): never {
-  console.error('record-video-intake: ' + msg);
-  process.exit(1);
+  throw new Error('record-video-intake: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {

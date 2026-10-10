@@ -51,8 +51,7 @@ const CASES: Case[] = [
 ];
 
 function fail(msg: string): never {
-  console.error('record-motion-judge: ' + msg);
-  process.exit(1);
+  throw new Error('record-motion-judge: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {

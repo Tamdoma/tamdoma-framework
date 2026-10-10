@@ -41,8 +41,7 @@ const UNITS = [
 ];
 
 function fail(msg: string): never {
-  console.error('capture-writer-proof: ' + msg);
-  process.exit(1);
+  throw new Error('capture-writer-proof: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {

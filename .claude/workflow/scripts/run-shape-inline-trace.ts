@@ -139,8 +139,7 @@ export function generateInlineTraceSeeds(nowIso: string): Record<string, string>
 }
 
 function fail(message: string): never {
-  console.error('[run-shape-inline-trace] ' + message);
-  process.exit(1);
+  throw new Error('[run-shape-inline-trace] ' + message);
 }
 
 function argValue(args: string[], flag: string): string | null {

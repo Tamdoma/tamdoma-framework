@@ -61,8 +61,7 @@ const INJECTOR = '.claude/skills/_shared/scripts/inject-schema-facts.ts';
 const LOG_DIR = '/.spec/development/logs/dev-assemble-batch';
 
 function fail(msg: string): never {
-  console.error('capture: ' + msg);
-  process.exit(1);
+  throw new Error('capture: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {

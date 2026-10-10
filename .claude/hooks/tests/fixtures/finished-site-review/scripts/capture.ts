@@ -67,8 +67,7 @@ const SEEDED: Record<string, readonly { judgment: string; routes: readonly strin
 };
 
 function fail(msg: string): never {
-  console.error('capture: ' + msg);
-  process.exit(1);
+  throw new Error('capture: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {

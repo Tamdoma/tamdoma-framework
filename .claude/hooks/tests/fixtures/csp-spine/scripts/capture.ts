@@ -40,8 +40,7 @@ const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: 
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 function fail(msg: string): never {
-  console.error('capture: ' + msg);
-  process.exit(1);
+  throw new Error('capture: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {
