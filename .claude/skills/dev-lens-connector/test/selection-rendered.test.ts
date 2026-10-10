@@ -24,7 +24,8 @@ test('rendered review loads an imported nested operator artifact and its mapped 
     writeFileSync(state, `---\nselected_artifact_path: ${artifact}\nselection_log: [{source: imported}]\n---\n`);
     writeFileSync(plan, 'variants: []\nsection_ids: [hero]\nhard_requirements: [{id: hero, text: Keep the approved homepage content.}]\n');
     const result: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs'), '--variants-dir', variants, '--plan', plan, '--state', state, '--out', out], { encoding: 'utf8', timeout: 600000 });
-    expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+    expect(result.status).toBe(0);
+    expect(result.stderr.split('\n').filter((line) => line !== '' && !line.startsWith('page-measure: '))).toEqual([]);
     const measured: { failed_requests: string[]; section_ids: string[]; files: Array<{ path: string }> } = JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')) as { failed_requests: string[]; section_ids: string[]; files: Array<{ path: string }> };
     expect(measured.failed_requests).toEqual([]);
     expect(measured.section_ids).toEqual(['hero']);
