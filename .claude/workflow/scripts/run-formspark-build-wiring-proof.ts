@@ -912,7 +912,7 @@ function realCase(name: string, handler: (root: string) => Promise<RealOutcome>)
   REAL_CASE_HANDLERS.set('real-' + name, handler);
 }
 
-const REAL_SITE_URL = 'http://127.0.0.1:8143';
+const REAL_SITE_URL = 'http://localhost:8143';
 
 function check(assertions: RealAssert[], name: string, pass: boolean, detail?: string): void {
   assertions.push({ check: name, pass, ...(detail !== undefined ? { detail } : {}) });
@@ -1139,7 +1139,7 @@ async function serveDist(distAbs: string, port: number): Promise<() => void> {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     fs.createReadStream(file).pipe(res);
   });
-  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(port, resolve));
   return () => server.close();
 }
 
@@ -1204,7 +1204,7 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
     const targetId = (tab.out.match(/[0-9A-F]{8}/) ?? [null])[0];
     if (targetId === null) return { ok: false, raw: { ...observed, error: 'no target id: ' + tab.out + tab.err }, served: route };
     try {
-      blepsisRetry(['navigate', targetId, 'http://127.0.0.1:' + String(port) + route], 90_000);
+      blepsisRetry(['navigate', targetId, 'http://localhost:' + String(port) + route], 90_000);
       const email = 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid';
       const filled = blepsisRetry(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
       (observed.trace as string[]).push('fill: ' + filled.out.trim() + (filled.code === 0 ? '' : ' err=' + filled.err.slice(0, 200)));
