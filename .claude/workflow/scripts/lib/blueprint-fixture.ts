@@ -20,13 +20,23 @@ const LIB_DIR = __dirname;
 const FRAMEWORK_ROOT = path.resolve(LIB_DIR, '..', '..', '..', '..');
 const MPA_FIXTURE = path.join(FRAMEWORK_ROOT, '.claude', 'skills', 'dev-build-astro', 'test', 'mpa-navigation');
 
-export const RETAINED_FORMS: Record<string, { form_id: string; botpoison_public_key: string; workspace_id: string }> = {
+export const RETAINED_FORMS: Record<string, { form_id: string; botpoison_public_key: string }> = {
   'site/contact': {
     form_id: 'DflCxYxDi',
     botpoison_public_key: 'pk_13134554-8c05-400b-ae0e-0144ddd00756',
-    workspace_id: 'wS9HKynw',
   },
 };
+
+// Holder workspace for the retained fixtures (FORMSPARK_WORKSPACE_ID in the
+// holder .env). The receipt's top-level workspace_id must match it or
+// provision reports a mismatch.
+export const FIXTURE_WORKSPACE_ID = 'hgm2OQk4j';
+
+export const FIXTURE_RECIPIENTS_LIST = ['ijuras@gmail.com', 'tamdomadoo@gmail.com'];
+
+// sha256 of the consumer's trimmed spam-words.txt — loadSpamWords normalizes
+// before hashing, so this constant must match the stripped content.
+const SPAM_WORDS_SHA256 = 'faa6af2a36939c4124fedd144b942c59e1c1d4aa51f44fcd14047239e554a82c';
 
 export interface FixturePage {
   unit_id: string;
@@ -291,21 +301,25 @@ export function seedReceipt(bc: BlueprintConsumer, entries: Array<{
 }>): void {
   const rel = '.spec/shared/business/integrations/formspark.yaml';
   const doc = {
-    $schema: 'formspark-receipt-v1',
-    workspace_id: RETAINED_FORMS['site/contact'].workspace_id,
-    updated: new Date().toISOString(),
+    schema: 'formspark-receipt-v1',
+    workspace_id: FIXTURE_WORKSPACE_ID,
     entries: entries.map((e) => ({
       key: e.key,
       owner: e.owner,
-      form_id: e.form_id,
       name: 'Fixture ' + e.key,
+      form_id: e.form_id,
+      workspace_id: FIXTURE_WORKSPACE_ID,
       protection: e.protection ?? 'ready',
+      intent_at: '2026-10-10T00:00:00Z',
       botpoison_public_key: e.botpoison_public_key,
-      workspace_id: RETAINED_FORMS['site/contact'].workspace_id,
-      recipients: e.recipients ?? [],
-      spam_protection: 'botpoison',
-      applied: { spam_protection: 'botpoison', notification_emails: e.recipients ?? [] },
-      created: '2026-10-10T00:00:00Z',
+      recipients_confirmation: 'unknown',
+      applied: {
+        notification_emails: e.recipients ?? FIXTURE_RECIPIENTS_LIST,
+        custom_spam_words_sha256: SPAM_WORDS_SHA256,
+        automatic_spam_filter: true,
+        custom_honeypot: null,
+        email_threading: true,
+      },
     })),
   };
   consumerWrite(bc, rel, yaml.dump(doc));
