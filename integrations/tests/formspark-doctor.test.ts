@@ -229,6 +229,28 @@ describe('formspark doctor', () => {
     expect(problemTypes(result)).toContain('token-expired');
   });
 
+  test('reports an unavailable count and action-needed after form-list retries fail', async () => {
+    stubApi();
+    const healthyFetch: typeof fetch = globalThis.fetch;
+    let formListAttempts: number = 0;
+    globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      if (new URL(input as string).pathname === '/public/v1/forms') {
+        formListAttempts += 1;
+        return Promise.resolve(jsonResponse(500, { status: 500, code: 'internal_error', detail: 'provider unavailable' }));
+      }
+      return healthyFetch(input, init);
+    }) as typeof fetch;
+
+    const result: DoctorResult = await runDoctor(createContext());
+
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe('action-needed');
+    expect(step(result, 'workspace').ok).toBe(false);
+    expect(problemTypes(result)).toEqual(['forms-check-failed']);
+    expect(result.workspace).toEqual({ id: 'ws-paid', plan: 'BUNDLE_50000', submissionsQuota: 50000, formCount: null });
+    expect(formListAttempts).toBe(3);
+  });
+
   test('the serialized result never contains the token value', async () => {
     stubApi();
     const result = await runDoctor(createContext());
