@@ -229,7 +229,8 @@ export async function dispatchPrompt(
 const PROJECTS_DIR = path.join(os.homedir(), '.claude', 'projects');
 
 export function transcriptPathFor(consumerRoot: string, sessionId: string): string | null {
-  const key = consumerRoot.replace(/\//g, '-');
+  // Claude project dirs encode cwd with both '/' and '.' replaced by '-'.
+  const key = consumerRoot.replace(/[/.]/g, '-');
   const dir = path.join(PROJECTS_DIR, key);
   const file = path.join(dir, sessionId + '.jsonl');
   if (fs.existsSync(file)) return file;
