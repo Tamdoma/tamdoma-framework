@@ -55,6 +55,7 @@ export interface PlantSpec {
   offerSlug?: string;              // bound offer run: pages assemble under src/pages/<slug>/
   businessData?: { conversion: string; brief: string; info: string };
   analytics?: boolean;             // plant analytics-config + GA4 integrations lane
+  reserveOfferDir?: boolean;      // leave src/offers/<slug>/ creation to reserve-offer (real order)
 }
 
 const SECTION_COMPONENT: Record<string, string> = {
@@ -200,7 +201,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   }
   fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'layouts', 'BaseLayout.astro'),
     path.join(siteAbs, 'src', 'layouts', 'BaseLayout.astro'));
-  for (const f of ['PageHero.astro', 'ContentBlock.astro', 'NavMenu.astro', 'NoBfcache.astro', 'ContactForm.astro']) {
+  for (const f of ['PageHero.astro', 'ContentBlock.astro', 'NavMenu.astro', 'NoBfcache.astro', 'ContactForm.astro', 'Analytics.astro']) {
     fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'components', f), path.join(siteAbs, 'src', 'components', f));
   }
   fs.writeFileSync(path.join(siteAbs, 'src', 'components', 'CompSectionForm.astro'), COMP_SECTION_FORM);
@@ -228,7 +229,9 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     JSON.stringify({ ga4_measurement_id: 'G-FIXTURE1', spa_mode: false }, null, 2) + '\n');
 
   // Offer runs read components/data/tokens/fonts from src/offers/<slug>/.
-  if (spec.offerSlug !== undefined) {
+  // When reserveOfferDir is set the caller runs reserve-offer first (the real
+  // order) and this copy happens on a second pass.
+  if (spec.offerSlug !== undefined && spec.reserveOfferDir !== true) {
     const slugDir = path.join(siteAbs, 'src', 'offers', spec.offerSlug);
     fs.mkdirSync(path.join(slugDir, 'components'), { recursive: true });
     fs.mkdirSync(path.join(slugDir, 'data', '_approved'), { recursive: true });

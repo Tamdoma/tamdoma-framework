@@ -1183,6 +1183,8 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
   const stop = await serveDist(distAbs, port);
   const observed: Record<string, unknown> = { submits: [], formspark: [], redirects: [], trace: [] };
   try {
+    // launch is best-effort: the dedicated profile browser may already be
+    // running (launch then fails but tabs still work).
     const launch = blepsisRun(['launch'], 90_000);
     (observed.trace as string[]).push('launch: ' + (launch.out + launch.err).split('\n')[0]);
     const tab = blepsisRun(['open_tab', 'about:blank']);
@@ -1443,9 +1445,11 @@ realCase('landing-noform', async (root) => {
         info: '# Business\n\nFixture Business LLC.\n',
       },
       analytics: false,
+      reserveOfferDir: true,
     };
     const planted = plantFixtureProject(bc, spec);
-    // Reservation precedes page work in the real offer flow.
+    // Reservation precedes page work in the real offer flow — it owns the
+    // src/offers/<slug>/ folder creation.
     const reserve = Bun.spawnSync(['bun', '.claude/skills/dev-build-astro/scripts/reserve-offer.ts',
       '--workspace-root', '.spec/workspaces/landing-pages',
       '--slug', 'offer-z',
@@ -1456,6 +1460,8 @@ realCase('landing-noform', async (root) => {
       check(assertions, 'offer-z-reserved', false, reserve.stderr.toString().slice(0, 300) + reserve.stdout.toString().slice(0, 300));
       return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
     }
+    // Second pass fills the offer folder reserve-offer created.
+    plantFixtureProject(bc, { ...spec, reserveOfferDir: false });
     // Receipt lane starts absent on purpose: criterion 2 asserts the build
     // leaves it absent/entry-free.
     if (consumerExists(bc, RECEIPT_REL)) fs.rmSync(consumerPath(bc, RECEIPT_REL));
@@ -1494,6 +1500,7 @@ realCase('offer-chain', async (root) => {
     root,
     workspace: 'landing-pages',
     blueprint: 'landing-pages/advertising-landing-page',
+    bindings: { offer_slug: 'offer-a' },
   });
   plantCallLogShim(bc.consumer.root);
   try {
@@ -1506,6 +1513,7 @@ realCase('offer-chain', async (root) => {
       businessData: SITE_BUSINESS,
       analytics: false,
       offerSlug: 'offer-a',
+      reserveOfferDir: true,
     };
     const planted = plantFixtureProject(bc, spec);
     const offersRoot = '.spec/workspaces/landing-pages';
@@ -1532,6 +1540,8 @@ realCase('offer-chain', async (root) => {
         owner: 'offer/' + slug,
       }]);
       reserve(slug);
+      // Reserve owns src/offers/<slug>/; replant fills it for this leg.
+      plantFixtureProject(bc, { ...spec, offerSlug: slug, reserveOfferDir: false });
       // Re-enter the bound blueprint the way /admin-select-blueprint does for
       // a later offer, so the walk's offer_slug binding is current.
       rebindBlueprint(bc, { offer_slug: slug });
