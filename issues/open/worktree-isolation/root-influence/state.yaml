@@ -1,0 +1,32 @@
+slug: root-influence
+phase: plan.synthesis
+created: 2026-10-10
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#221"
+busy_since: 
+  A: 2026-10-10T21:09:57.494Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tC0
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/root-influence
+pane: 
+  A: wA:pS7
+  B: wA:pS8
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-root-influence--/2026-10-10T21-09-54-197Z_01a127a6-a195-774c-abff-bb4428c16034.jsonl
+prompted_at: 
+  A: 2026-10-10T21:09:57.494Z
+delivery_error: 
+  {}

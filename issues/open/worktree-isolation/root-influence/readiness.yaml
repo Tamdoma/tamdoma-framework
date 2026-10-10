@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: repo root lookup (P8)
+  command: git rev-parse --show-toplevel
+  identity: operator user ivan, local CLI, no credentials
+  target: scratch git dir on home with framework files
+  version: git 2.56.0, bun 1.4.2
+  date: '2026-10-10'
+  result: root and subdirectory both print the checkout root
+  cleanup: scratch removed
+  limits: CLAUDE_PROJECT_DIR mismatch not exercised
+  record: issues/chart/worktree-isolation/forks/proofs.md
+- operation: no-install resolution (P11)
+  command: bun --no-install -e "require('left-pad')" in a scratch dir with no node_modules and auto-install on
+  identity: operator user ivan, local CLI, no credentials
+  target: scratch dir on home
+  version: git 2.56.0, bun 1.4.2, util-linux flock
+  date: '2026-10-10'
+  result: exit 1 Cannot find, nothing fetched
+  cleanup: scratch removed
+  limits: package-level resolution only
+  record: issues/chart/worktree-isolation/forks/proofs.md

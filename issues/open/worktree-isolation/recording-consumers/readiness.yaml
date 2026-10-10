@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: git archive excluding issues/
+  command: git archive HEAD ':!issues' | tar -t
+  identity: operator user ivan, local CLI, no credentials
+  target: framework repo /home/ivan/Work/infra/tamdoma/framework
+  version: git 2.56.0
+  date: '2026-10-10'
+  result: 15759 entries, 0 under issues/
+  cleanup: none needed (read-only)
+  limits: extraction into a consumer plus bun install was not rerun
+  record: issues/chart/worktree-isolation/forks/proofs.md
+- operation: frozen copyfile install of the framework lockfile (P7)
+  command: bun install --frozen-lockfile --backend=copyfile
+  identity: operator user ivan, local CLI, no credentials
+  target: scratch dir on home
+  version: git 2.56.0, bun 1.4.2, util-linux flock
+  date: '2026-10-10'
+  result: exit 0, 619 packages in 2.08 s, 76.13 MiB exclusive of 1.20 GiB, link count 1
+  cleanup: scratch dir removed
+  limits: 76 MiB exclusive not broken down
+  record: issues/chart/worktree-isolation/forks/proofs.md
+- operation: lane lock (P10)
+  command: flock -n <lock> true while another process holds flock <lock> sleep; again after release
+  identity: operator user ivan, local CLI, no credentials
+  target: scratch dir on home
+  version: git 2.56.0, bun 1.4.2, util-linux flock
+  date: '2026-10-10'
+  result: exit 1 while held, exit 0 after release
+  cleanup: scratch removed
+  limits: Bun-side fd lock in the builder not exercised
+  record: issues/chart/worktree-isolation/forks/proofs.md

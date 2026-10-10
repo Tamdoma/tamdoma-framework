@@ -1,0 +1,32 @@
+slug: check-scratch
+phase: plan.synthesis
+created: 2026-10-10
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#221"
+busy_since: 
+  A: 2026-10-10T21:10:03.034Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tD1
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/check-scratch
+pane: 
+  A: wA:pS9
+  B: wA:pSA
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-check-scratch--/2026-10-10T21-09-59-737Z_01a127a6-b739-71e9-a8e7-c2d2ebebe30f.jsonl
+prompted_at: 
+  A: 2026-10-10T21:10:03.035Z
+delivery_error: 
+  {}

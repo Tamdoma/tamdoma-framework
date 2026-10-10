@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: ignored-entry listing (P9)
+  command: git status --porcelain --ignored and --ignored=matching --untracked-files=all
+  identity: operator user ivan, local CLI, no credentials
+  target: scratch git dir on home with framework files
+  version: git 2.56.0, bun 1.4.2
+  date: '2026-10-10'
+  result: an ignored directory prints as one line (!! .temp/), so children are listed directly
+  cleanup: scratch removed
+  limits: nested ignore files not exercised
+  record: issues/chart/worktree-isolation/forks/proofs.md

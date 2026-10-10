@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: bun install with the copyfile backend
+  command: bun install --backend=copyfile (typescript 5.9.3 in a scratch dir on the home btrfs volume)
+  identity: operator user ivan, local CLI, no credentials
+  target: local filesystem, home btrfs volume
+  version: bun 1.4.2
+  date: '2026-10-10'
+  result: exit 0; tsc.js link count 1; btrfs du 22.50 MiB total, 0.00 B exclusive, 20.47 MiB shared
+  cleanup: scratch dir removed and confirmed absent
+  limits: small package only; the full framework install and the frozen-lockfile path were not rerun
+  record: issues/chart/worktree-isolation/forks/proofs.md
+- operation: frozen copyfile install of the framework lockfile (P7)
+  command: bun install --frozen-lockfile --backend=copyfile
+  identity: operator user ivan, local CLI, no credentials
+  target: scratch git dir on home with framework files
+  version: git 2.56.0, bun 1.4.2
+  date: '2026-10-10'
+  result: exit 0, 619 packages in 2.08 s, 76.13 MiB exclusive of 1.20 GiB, link count 1
+  cleanup: scratch dir removed
+  limits: 76 MiB exclusive not broken down
+  record: issues/chart/worktree-isolation/forks/proofs.md
