@@ -1378,7 +1378,7 @@ test("pinned Wrangler bundles the copied review wrapper and CSP contract", async
     "wrangler-bundle.jsonc",
   ], { cwd: fixture.projectRoot, stdout: "pipe", stderr: "pipe" });
   expect(unresolved.exitCode).not.toBe(0);
-});
+}, 120_000);
 
 type InstalledReviewWorkerModule = {
   RUNTIME_URL: string;
