@@ -765,9 +765,10 @@ function readFormKeys(consumerRoot: string, spec: ProofCase): { written: boolean
   return { written: true, check: verifyFormKeys(text, expected), text };
 }
 
-function parseArgs(argv: string[]): { consumerRoots: string[]; only: string | null } {
+function parseArgs(argv: string[]): { consumerRoots: string[]; only: string | null; onlySet: Set<string> | null } {
   let consumerRoots: string[] | null = null;
   let only: string | null = null;
+  let onlySet: Set<string> | null = null;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--consumer-root') {
@@ -778,6 +779,10 @@ function parseArgs(argv: string[]): { consumerRoots: string[]; only: string | nu
       const value = argv[++i];
       if (value === undefined) throw new Error('--case takes a case name');
       only = value;
+    } else if (arg === '--cases') {
+      const value = argv[++i];
+      if (value === undefined) throw new Error('--cases takes a comma-separated list');
+      onlySet = new Set(value.split(',').filter(Boolean));
     } else if (arg === '--help' || arg === '-h') {
       console.log('usage: run-formspark-build-wiring-proof.ts [--consumer-root <abs> ...] [--case <name>]\n' +
         '  runs the live prep/forms-provision proof matrix across a pool of trusted consumer roots\n' +
@@ -788,7 +793,7 @@ function parseArgs(argv: string[]): { consumerRoots: string[]; only: string | nu
       throw new Error('unknown argument: ' + arg);
     }
   }
-  return { consumerRoots: consumerRoots ?? DEFAULT_CONSUMER_POOL, only };
+  return { consumerRoots: consumerRoots ?? DEFAULT_CONSUMER_POOL, only, onlySet };
 }
 
 // One case end-to-end inside its own consumer root: rebuild the consumer,
@@ -1949,8 +1954,13 @@ async function main(): Promise<void> {
   const pool = args.consumerRoots;
 
   const reportDir = '.temp/formspark-build-wiring-proof';
-  const prepCases = args.only === null ? CASES : CASES.filter((entry) => entry.name === args.only);
-  const realCases = args.only === null ? REAL_CASE_NAMES : REAL_CASE_NAMES.filter((name) => name === args.only);
+  const select = (name: string): boolean => {
+    if (args.only !== null) return name === args.only;
+    if (args.onlySet !== null) return args.onlySet.has(name);
+    return true;
+  };
+  const prepCases = CASES.filter((entry) => select(entry.name));
+  const realCases = REAL_CASE_NAMES.filter((name) => select(name));
   if (prepCases.length === 0 && realCases.length === 0) throw new Error('no case named ' + String(args.only));
   const items: SchedItem[] = [
     ...prepCases.map((spec) => ({ kind: 'prep' as const, spec })),
