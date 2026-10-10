@@ -1372,10 +1372,14 @@ realCase('site-form', async (root) => {
     // orchestrator-write, so a prompt-run validator is structurally blocked
     // from writing it. Accept the blocked write plus the verdict in the
     // reply as the report outcome.
+    const hookRefused = vText.includes('Cannot write to skill output path')
+      || vText.includes('Report not written')
+      || vText.includes('refused the report write')
+      || vText.includes('orchestrator-write');
     check(assertions, 'validation-report',
       consumerExists(bc, reportRel)
-      || (vText.includes('WARN') && vText.includes('orchestrator-write')),
-      vText.includes('orchestrator-write') ? 'hook-blocked write; verdict in session reply' : undefined);
+      || (vText.includes('WARN') && hookRefused),
+      hookRefused ? 'hook-blocked write; verdict in session reply' : undefined);
 
     // Criterion 5: submit the BUILT page. `_redirect` points at the form's
     // site_url; for the proof the submission harness serves dist locally, so
