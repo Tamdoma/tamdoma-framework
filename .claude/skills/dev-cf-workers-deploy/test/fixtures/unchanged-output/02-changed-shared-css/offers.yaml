@@ -5,6 +5,6 @@ offers:
     folders: [src/offers/offer-b/, public/offers/offer-b/]
     routes: [/offer-b]
     sitemap_urls: [/offer-b]
-    form_entries: [offer-b-lead]
+    form_entries: [offer/offer-b/lead]
     forms_key_env: FORM_ACCESS_KEY_OFFER_B
-    forms_source_ref: /.spec/shared/business/integrations/offers/offer-b/form-access-key.txt
+    forms_source_ref: /.spec/shared/business/integrations/formspark.yaml

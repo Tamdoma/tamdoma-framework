@@ -5811,8 +5811,9 @@ describe("emdash go-live", () => {
 // ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
 // specRootForConfig derives the spec root four levels above the project config
 // (<spec>/workspaces/<ws>/infrastructure/deploy.yaml), so the join registry and
-// intake artifacts live under <root>/.spec/shared/... next to the create flow's
-// registry, while offers.yaml lives under <root>/.spec/workspaces/<ws>/....
+// the formspark provision receipt live under <root>/.spec/shared/... next to the
+// create flow's registry, while offers.yaml lives under
+// <root>/.spec/workspaces/<ws>/....
 
 const joinSpecRootDir = (fixture: Fixture): string =>
   path.join(fixture.root, ".spec");
@@ -5826,8 +5827,15 @@ const joinOffersDir = (fixture: Fixture): string =>
 const joinRegistryPathFor = (fixture: Fixture): string =>
   path.join(joinSpecRootDir(fixture), "shared", "infrastructure", "deploy-accounts.yaml");
 
-const joinIntakePathFor = (fixture: Fixture, slug: string): string =>
-  path.join(joinSpecRootDir(fixture), "shared", "business", "integrations", "offers", slug, "form-access-key.txt");
+const joinReceiptPathFor = (fixture: Fixture): string =>
+  path.join(joinSpecRootDir(fixture), "shared", "business", "integrations", "formspark.yaml");
+
+// Provision receipt seed: every declared form_entries key resolves ready. Only
+// key and protection are read by the join prep gate.
+const joinReceipt = (...keys: string[]): Record<string, unknown> => ({
+  schema: "formspark-receipt-v1",
+  entries: keys.map((key) => ({ key, protection: "ready" })),
+});
 
 const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number; liveness_routes?: string[]; runtime?: "emdash" }): ProjectDeployConfig => ({
   _schema_version: "4.0.0",
@@ -5941,8 +5949,9 @@ const writeJoinOffers = async (fixture: Fixture): Promise<void> => {
         folders: ["src/offers/offer-a/", "public/offers/offer-a/"],
         routes: ["/offer-a"],
         sitemap_urls: ["/offer-a"],
-        form_entries: ["offer-a-lead"],
+        form_entries: ["offer/offer-a/lead"],
         forms_key_env: "FORM_ACCESS_KEY_OFFER_A",
+        forms_source_ref: "/.spec/shared/business/integrations/formspark.yaml",
       },
       {
         slug: "offer-b",
@@ -5950,8 +5959,9 @@ const writeJoinOffers = async (fixture: Fixture): Promise<void> => {
         routes: ["/offer-b"],
         optional_routes: ["/offer-b/privacy"],
         sitemap_urls: ["/offer-b"],
-        form_entries: ["offer-b-lead"],
+        form_entries: ["offer/offer-b/lead"],
         forms_key_env: "FORM_ACCESS_KEY_OFFER_B",
+        forms_source_ref: "/.spec/shared/business/integrations/formspark.yaml",
       },
     ],
   });
@@ -5965,8 +5975,7 @@ const writeJoinFixture = async (
   await writeFixtureRegistry(joinRegistryPathFor(fixture));
   await writeYaml(fixture.projectConfigPath, joinProjectConfig(overrides));
   await writeJoinOffers(fixture);
-  await mkdir(path.dirname(joinIntakePathFor(fixture, "offer-b")), { recursive: true });
-  await writeFile(joinIntakePathFor(fixture, "offer-b"), "form-id-offer-b\n");
+  await writeYaml(joinReceiptPathFor(fixture), joinReceipt("offer/offer-a/lead", "offer/offer-b/lead"));
   await writeJson(fixture.prepHandoffPath, {
     $schema: "handoff-v1",
     objective: "join prep for offer-b",
@@ -6273,9 +6282,9 @@ test("extension-phase prep handoff with offer_slug runs join", async () => {
   };
   handoff.subroutines = ["prep/emit-deploy-config"];
   await writeJson(fixture.prepHandoffPath, handoff);
-  await rm(joinIntakePathFor(fixture, "offer-b"));
+  await rm(joinReceiptPathFor(fixture));
 
-  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "FORM_INTAKE_MISSING" });
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "FORM_RECEIPT_MISSING" });
 
   expect(existsSync(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME))).toBe(true);
 });
@@ -6536,11 +6545,11 @@ test("join prep refuses an emdash hub when a protected live-built route is dropp
   expect(existsSync(logPath) && (await readFile(logPath, "utf8")).includes("DONE")).toBe(false);
 }, 300000);
 
-test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async () => {
-  const fixture = await createFixture("join-prep-intake-missing");
+test("join prep halts FORM_RECEIPT_MISSING naming the absent receipt", async () => {
+  const fixture = await createFixture("join-prep-receipt-missing");
   const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
   await writeJoinFixture(fixture, { live_commit_sha: liveSha });
-  await rm(joinIntakePathFor(fixture, "offer-b"));
+  await rm(joinReceiptPathFor(fixture));
   installJoinFetch();
 
   let thrown: unknown;
@@ -6551,11 +6560,40 @@ test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async ()
   }
   expect(thrown).toBeInstanceOf(DeployHalt);
   const haltError = thrown as DeployHalt;
-  expect(haltError.code).toBe("FORM_INTAKE_MISSING");
-  expect(haltError.context.missing).toContain("form-access-key.txt");
+  expect(haltError.code).toBe("FORM_RECEIPT_MISSING");
+  expect(haltError.context.forms_source_ref).toBe("/.spec/shared/business/integrations/formspark.yaml");
   expect(haltError.context.offer_slug).toBe("offer-b");
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
-  expect(deployError.error_code).toBe("FORM_INTAKE_MISSING");
+  expect(deployError.error_code).toBe("FORM_RECEIPT_MISSING");
+  expect(existsSync(path.join(fixture.logsDir, "unchanged-output.json"))).toBe(false);
+});
+
+test("join prep halts FORM_RECEIPT_NOT_READY naming the pending key", async () => {
+  const fixture = await createFixture("join-prep-receipt-pending");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  await writeYaml(joinReceiptPathFor(fixture), {
+    schema: "formspark-receipt-v1",
+    entries: [
+      { key: "offer/offer-a/lead", protection: "ready" },
+      { key: "offer/offer-b/lead", protection: "pending" },
+    ],
+  });
+  installJoinFetch();
+
+  let thrown: unknown;
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("FORM_RECEIPT_NOT_READY");
+  expect(haltError.context.protection).toBe("offer/offer-b/lead:pending");
+  expect(haltError.context.offer_slug).toBe("offer-b");
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("FORM_RECEIPT_NOT_READY");
   expect(existsSync(path.join(fixture.logsDir, "unchanged-output.json"))).toBe(false);
 });
 
