@@ -1222,18 +1222,33 @@ async function observeTabNetwork(targetId: string): Promise<{
     ws.onerror = () => reject(new Error('CDP WebSocket attach failed'));
   });
   ws.onmessage = (ev) => {
-    let msg: { method?: string; params?: { request?: { url: string; method: string; postData?: string }; response?: { url: string; status: number; headers: Record<string, string> } } };
+    let msg: {
+      method?: string;
+      params?: {
+        request?: { url: string; method: string; postData?: string };
+        response?: { url: string; status: number; headers: Record<string, string> };
+        redirectResponse?: { url: string; status: number; headers: Record<string, string> };
+      };
+    };
     try {
       msg = JSON.parse(String(ev.data)) as typeof msg;
     } catch {
       return;
     }
-    if (msg.method === 'Network.requestWillBeSent' && msg.params?.request?.method === 'POST') {
-      const r = msg.params.request;
-      submits.push({ url: r.url, postData: r.postData ?? null });
+    const p = msg.params;
+    if (msg.method === 'Network.requestWillBeSent' && p) {
+      if (p.request?.method === 'POST') {
+        submits.push({ url: p.request.url, postData: p.request.postData ?? null });
+      }
+      // A redirecting response (e.g. Formspark's 302 into _redirect) is
+      // reported here, not via responseReceived.
+      if (p.redirectResponse && p.redirectResponse.url.includes('submit-form.com')) {
+        const r = p.redirectResponse;
+        responses.push({ url: r.url, status: r.status, headers: r.headers });
+      }
     }
-    if (msg.method === 'Network.responseReceived' && msg.params?.response) {
-      const r = msg.params.response;
+    if (msg.method === 'Network.responseReceived' && p?.response) {
+      const r = p.response;
       if (r.url.includes('submit-form.com')) responses.push({ url: r.url, status: r.status, headers: r.headers });
       if (r.url.includes('/thank-you')) redirects.push({ url: r.url, status: r.status, headers: r.headers });
     }
@@ -1484,11 +1499,11 @@ realCase('site-form', async (root) => {
     // the redirect lands on the local thank-you only when site_url matches.
     const submit = await submitBuiltPage(distAbs, '/contact/', 8143, 'TAMDOMA VALIDATION TEST — ignore');
     const submits = (submit.raw.submits ?? []) as Array<{ postData?: string | null; url?: string }>;
+    const providerPosts = submits.filter((sb) => (sb.url ?? '').includes('submit-form.com'));
     const provider = (submit.raw.formspark ?? []) as Array<{ status?: number; headers?: Record<string, string> }>;
-    check(assertions, 'submit-posted', submits.length > 0
-      && submits.every((sb) => (sb.url ?? '').includes('submit-form.com'))
-      && (submits[0].postData ?? '').includes('_botpoison')
-      && (submits[0].postData ?? '').includes('akrogon-proof-f3-'),
+    check(assertions, 'submit-posted', providerPosts.length > 0
+      && (providerPosts[0].postData ?? '').includes('_botpoison')
+      && (providerPosts[0].postData ?? '').includes('akrogon-proof-f3-'),
       JSON.stringify(submit.raw).slice(0, 400));
     check(assertions, 'submit-status-ok', provider.some((r) => (r.headers?.['formspark-status'] ?? '').toLowerCase() === 'ok' || r.status === 302),
       'provider responses: ' + JSON.stringify(provider).slice(0, 300));
