@@ -2059,7 +2059,13 @@ async function runRealCase(name: string, consumerRoot: string): Promise<{ name: 
   }
   try {
     revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
-  } catch { /* consumer may be absent after a hard error */ }
+  } catch {
+    // The consumer git is often unborn (archive-only). Fall back to the
+    // framework revision the consumer was planted from.
+    try {
+      revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: FRAMEWORK_ROOT_DIR, encoding: 'utf8' }).trim();
+    } catch { /* leave unknown */ }
+  }
   const entry: ReportCase = {
     case: name,
     dispatch: outcome.dispatchSkills.join(', '),
