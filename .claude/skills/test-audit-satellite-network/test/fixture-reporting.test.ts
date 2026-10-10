@@ -31,3 +31,19 @@ test('run-fixtures --selfcheck prints per-fixture failure causes and exits non-z
   }
   expect(stderr).toContain('fixture failures:');
 });
+
+
+test('an inner-catch Lighthouse fixture preserves the command failure message and stack', () => {
+  const proc = Bun.spawnSync(['bun', runner, '--selfcheck'], {
+    cwd: repoRootDir,
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  const stdout = proc.stdout.toString();
+
+  expect(proc.exitCode).not.toBe(0);
+  expect(stdout).toContain('FAIL lighthouse accepts report json on non-zero exit');
+  expect(stdout).toMatch(/error: http:\/\/127\.0\.0\.1:\d+\//);
+  expect(stdout).toMatch(/at .*audit-core\.ts:\d+/);
+  expect(proc.stderr.toString()).toContain('lighthouse accepts report json on non-zero exit');
+});
