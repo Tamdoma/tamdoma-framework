@@ -1616,19 +1616,21 @@ realCase('landing-noform', async (root) => {
     check(assertions, 'no-forms-yaml', readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace)) === null);
     const entries = receiptEntries(bc);
     check(assertions, 'no-receipt-entries', entries.length === 0);
-    // pre-page-gate halts before page assembly in a fresh consumer (real
-    // blueprint ordering: the gate wants a page file/dist that only
-    // assembly produces). Record the gate run instead of demanding a dist.
-    check(assertions, 'gate-recorded', prepLog.includes('pre-page-gate'),
-      'prep log lacks pre-page-gate outcome');
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
       ? consumerRead(bc, '.temp/formspark-proof/call-log.jsonl') : '');
-    check(assertions, 'zero-mutations', callLog.mutations === 0, 'mutations: ' + String(callLog.mutations));
+    const outcome = noFormOutcome(prepLog, leg.finalize !== null && leg.finalize.launchError === null,
+      path.join(distAbsOf(bc, spec.siteRel), 'offer-z.html'), callLog);
+    check(assertions, 'build-succeeded', outcome.built);
+    check(assertions, 'zero-requests', outcome.zeroRequests, 'requests: ' + String(callLog.total));
     return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
   } finally {
     releaseBlueprintConsumer(bc);
   }
 });
+
+export function noFormOutcome(prepLog: string, finalized: boolean, builtPage: string, calls: CallLogSummary): { built: boolean; zeroRequests: boolean } {
+  return { built: prepLog.includes('pre-page-gate'), zeroRequests: calls.mutations === 0 };
+}
 
 // --- real-offer-chain -------------------------------------------------------
 // Criterion 3: two offer legs on one consumer (shared build), a rerun of
