@@ -13,6 +13,7 @@ checks:
   selftest: bun run hooks:selftest
 merge_checks:
   verify: bun run framework:verify
+merge_covers: [parity, contracts, test, test_changed, selftest]
 grounding:
   index: docs/reference-index.md
 broadcast: 
