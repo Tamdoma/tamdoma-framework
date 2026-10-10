@@ -92,6 +92,12 @@ inputs:
       description: "Path to the shared business lane (goals/conversion.md, campaigns/brief.md, business/info.md); read by prep/forms-provision for form purposes and recipients"
   variants:
     - when:
+        subroutines: ["prep/offer-reservation"]
+      required:
+        - key: offer_slug
+          type: string
+          description: "Offer namespace required only when reserving an offer"
+    - when:
         subroutines: ["phases/mockup-analysis"]
       required:
         - key: mockup_path
