@@ -1,0 +1,24 @@
+# Formspark integration
+
+Form provisioning and diagnosis for client sites through the Formspark public API: creates one named form per declared purpose with the standard agency settings (recipients, custom spam words, automatic spam filter, threading) and records the result in the client receipt.
+
+## Commands
+
+- `bun run integration formspark doctor` — config, env, token scope, and workspace checks (credential-tolerant)
+- `bun run integration formspark provision --input <path> --agent-acknowledged-write true` — validate the input file, create the missing forms, apply settings, and write the receipt entries (write)
+
+## Credentials
+
+All names are read from the `prod` profile and settings; values come from the root `.env`:
+
+- `FORMSPARK_TOKEN` — Formspark API token, sent as `Authorization: Bearer` (no session exchange; this integration declares no `auth` block)
+- `FORMSPARK_WORKSPACE_ID` — target workspace
+- `BOTPOISON_PUBLIC_KEY` — Botpoison public key recorded per form
+
+## Receipt
+
+`provision` writes `.spec/shared/business/integrations/formspark.yaml` (`formspark-receipt-v1`): one entry per form key with owner, form id, workspace id, protection state, and the applied settings snapshot.
+
+## Troubleshooting
+
+A `action-needed` result prints every problem and pending action as JSON on stdout; fix the named input fields or do the listed dashboard paste and rerun — provision is resumable.

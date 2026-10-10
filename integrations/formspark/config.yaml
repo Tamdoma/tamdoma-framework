@@ -1,0 +1,17 @@
+integration: formspark
+status: active
+
+profiles:
+  prod:
+    env_file: .env
+    credentials:
+      api_key_env: FORMSPARK_TOKEN
+
+commands:
+  - doctor
+  - provision
+
+settings:
+  base_url: https://api.formspark.io/public/v1
+  workspace_id_env: FORMSPARK_WORKSPACE_ID
+  botpoison_public_key_env: BOTPOISON_PUBLIC_KEY
