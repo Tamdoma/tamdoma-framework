@@ -5,8 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const skillDir = path.resolve(here, '..', '..');
+import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+const fx = createFixtureRoot(sourceDir, { installs: ['.'] });
+process.on('exit', () => fx.dispose());
+const here = fx.fixtureDir;
+const skillDir = path.resolve(sourceDir, '..', '..');
 const scriptsDir = path.join(skillDir, 'scripts');
 const distDir = path.join(here, 'dist-mpa');
 const NO_STORE = new Set(['/about', '/about.html']);
@@ -137,21 +142,6 @@ async function main() {
   let failed = false;
   const gateOutputs = [];
   console.log('mpa-navigation: fixture ' + here);
-
-  if (!fs.existsSync(path.join(here, 'node_modules'))) {
-    // existsSync misses a dangling symlink (copied fixture whose target went
-    // away); unlink it so bun install can create a real directory.
-    try {
-      if (fs.lstatSync(path.join(here, 'node_modules')).isSymbolicLink()) {
-        fs.rmSync(path.join(here, 'node_modules'), { force: true });
-      }
-    } catch { /* absent entirely */ }
-    console.log('mpa-navigation: installing fixture deps...');
-    const inst = await run('bun', ['install'], { cwd: here });
-    process.stdout.write(inst.stdout);
-    process.stderr.write(inst.stderr);
-    if (inst.code !== 0) { console.error('mpa-navigation: bun install failed'); process.exit(1); }
-  }
 
   // Stale generated types from a previous astro version poison config load under astro check.
   fs.rmSync(path.join(here, '.astro'), { recursive: true, force: true });

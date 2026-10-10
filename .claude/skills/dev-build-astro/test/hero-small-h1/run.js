@@ -4,7 +4,17 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+// The fresh root is the whole dev-build-astro skill: site/src/pages imports
+// a component from the sibling skill design-create-compositions six levels
+// up, which only resolves if the fixture sits at the same depth. The
+// sibling skill itself is linked into the root.
+const fx = createFixtureRoot(path.resolve(sourceDir, '..', '..'), { installs: ['test/hero-small-h1', 'test/hero-small-h1/site'] });
+process.on('exit', () => fx.dispose());
+fs.symlinkSync(path.resolve(sourceDir, '..', '..', '..', 'design-create-compositions'), path.join(fx.root, 'design-create-compositions'));
+const here = path.join(fx.fixtureDir, 'test', 'hero-small-h1');
 const siteDir = path.join(here, 'site');
 const distDir = path.join(siteDir, 'dist');
 const MIME = {
@@ -27,20 +37,6 @@ function run(cmd, args, opts = {}) {
     child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
     child.on('error', (e) => resolve({ code: 1, stdout, stderr: stderr + String(e) }));
   });
-}
-
-async function installDeps() {
-  try {
-    if (fs.lstatSync(path.join(siteDir, 'node_modules')).isSymbolicLink()) {
-      fs.rmSync(path.join(siteDir, 'node_modules'), { force: true });
-    }
-  } catch { /* absent entirely */ }
-  if (fs.existsSync(path.join(siteDir, 'node_modules'))) return;
-  console.log('hero-small-h1: installing site deps...');
-  const inst = await run('bun', ['install'], { cwd: siteDir });
-  process.stdout.write(inst.stdout);
-  process.stderr.write(inst.stderr);
-  if (inst.code !== 0) { console.error('hero-small-h1: bun install failed'); process.exit(1); }
 }
 
 async function build() {
@@ -92,7 +88,6 @@ function findTraces(dir) {
 }
 
 async function main() {
-  await installDeps();
   await build();
   const server = createServer();
   await new Promise((resolve, reject) => {

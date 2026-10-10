@@ -4,8 +4,13 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const generatorPath = path.join(here, '..', '..', 'scripts', 'generate-status-pages.mjs');
+import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+const fx = createFixtureRoot(sourceDir, { installs: ['.', 'projects/distinct-ga4', 'projects/owned-none', 'projects/shared-gtm'] });
+process.on('exit', () => fx.dispose());
+const here = fx.fixtureDir;
+const generatorPath = path.join(sourceDir, '..', '..', 'scripts', 'generate-status-pages.mjs');
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -87,21 +92,6 @@ function run(cmd, args, opts = {}) {
     child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
     child.on('error', (e) => resolve({ code: 1, stdout, stderr: stderr + String(e) }));
   });
-}
-
-async function installDeps(dir, name) {
-  // existsSync misses a dangling symlink; unlink it so bun install can create a real directory.
-  try {
-    if (fs.lstatSync(path.join(dir, 'node_modules')).isSymbolicLink()) {
-      fs.rmSync(path.join(dir, 'node_modules'), { force: true });
-    }
-  } catch { /* absent entirely */ }
-  if (fs.existsSync(path.join(dir, 'node_modules'))) return;
-  console.log('lead-trigger: ' + name + ' installing deps...');
-  const inst = await run('bun', ['install'], { cwd: dir });
-  process.stdout.write(inst.stdout);
-  process.stderr.write(inst.stderr);
-  if (inst.code !== 0) { console.error('lead-trigger: bun install failed for ' + name); process.exit(1); }
 }
 
 async function generate(projectDir, name) {
@@ -202,9 +192,6 @@ async function main() {
   let failed = false;
   console.log('lead-trigger: fixture ' + here);
   fs.rmSync(path.join(here, 'test-results'), { recursive: true, force: true });
-
-  await installDeps(here, 'lead-trigger');
-  for (const p of PROJECTS) await installDeps(path.join(here, 'projects', p.name), p.name);
 
   for (const p of PROJECTS) {
     const projectDir = path.join(here, 'projects', p.name);

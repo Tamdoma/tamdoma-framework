@@ -4,7 +4,12 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+const fx = createFixtureRoot(sourceDir, { installs: ['.', 'site'] });
+process.on('exit', () => fx.dispose());
+const here = fx.fixtureDir;
 const siteDir = path.join(here, 'site');
 const distDir = path.join(siteDir, 'dist');
 const MIME = {
@@ -27,20 +32,6 @@ function run(cmd, args, opts = {}) {
     child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
     child.on('error', (e) => resolve({ code: 1, stdout, stderr: stderr + String(e) }));
   });
-}
-
-async function installDeps() {
-  try {
-    if (fs.lstatSync(path.join(siteDir, 'node_modules')).isSymbolicLink()) {
-      fs.rmSync(path.join(siteDir, 'node_modules'), { force: true });
-    }
-  } catch { /* absent entirely */ }
-  if (fs.existsSync(path.join(siteDir, 'node_modules'))) return;
-  console.log('action-activation: installing site deps...');
-  const inst = await run('bun', ['install'], { cwd: siteDir });
-  process.stdout.write(inst.stdout);
-  process.stderr.write(inst.stderr);
-  if (inst.code !== 0) { console.error('action-activation: bun install failed'); process.exit(1); }
 }
 
 async function build() {
@@ -92,7 +83,6 @@ function findTraces(dir) {
 }
 
 async function main() {
-  await installDeps();
   await build();
   const server = createServer();
   await new Promise((resolve, reject) => {
