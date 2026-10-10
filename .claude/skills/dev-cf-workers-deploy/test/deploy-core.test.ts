@@ -21,7 +21,7 @@ import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-r
 import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient, type GithubRestClient } from "../scripts/libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "../scripts/libraries/hub-check";
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
@@ -7333,6 +7333,7 @@ test("gate wiring: URL capture equals dist capture", async () => {
     expect(urlRoute).toBeDefined();
     if (urlRoute === undefined) continue;
     expect(urlRoute.htmlNormalized).toBe(distRoute.htmlNormalized);
+    expect(urlRoute.documentStatus).toBe(distRoute.documentStatus);
     expect(urlRoute.responses.map(signature).sort()).toEqual(distRoute.responses.map(signature).sort());
     expect(urlRoute.formKeys).toEqual(distRoute.formKeys);
   }
@@ -7761,3 +7762,116 @@ for (const runtime of ["static", "emdash"] as const) {
     expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(built);
   });
 }
+
+// Chromium keeps %2F-joined dot segments in the request URL ("/%2E%2E%2F"
+// arrives verbatim), so resolveDistFile sees "/../secret.txt" after the
+// handler's decodeURIComponent. Literal "/../" and "/%2E%2E/" spellings are
+// normalized away by the URL parser before the request is made.
+test("disk capture refuses an encoded traversal request that escapes the dist root", async () => {
+  const parent = await mkdtemp(path.join(tmpdir(), "disk-capture-traversal-"));
+  const distDir = path.join(parent, "dist");
+  let servedDist: { url: string; close: () => void } | undefined;
+  try {
+    await mkdir(distDir, { recursive: true });
+    await writeFile(path.join(parent, "secret.txt"), "outside-the-dist-root");
+    await writeFile(
+      path.join(distDir, "index.html"),
+      '<!doctype html><img src="/%2E%2E%2Fsecret.txt"><script>fetch("/%2E%2E%2Fsecret.txt").catch(() => undefined);</script>',
+    );
+    const capture = await captureSite({ distDir });
+    const notFoundSha = createHash("sha256").update(Buffer.from("Not found")).digest("hex");
+    const secretSha = createHash("sha256").update(Buffer.from("outside-the-dist-root")).digest("hex");
+    const responses = capture.routes["/"].responses;
+    const traversal = responses.filter((r) => decodeURIComponent(new URL(r.url).pathname).split("/").includes(".."));
+    expect(traversal.length).toBeGreaterThanOrEqual(1);
+    for (const r of traversal) expect(r.sha256).toBe(notFoundSha);
+    expect(responses.some((r) => r.sha256 === secretSha)).toBe(false);
+    // The server path refuses the same spellings: http.get sends the raw
+    // request path, so the traversal reaches serveDistDir undecoded.
+    servedDist = await serveDistDir(distDir);
+    const port = Number(new URL(servedDist.url).port);
+    for (const reqPath of ["/%2E%2E%2Fsecret.txt", "/../secret.txt"]) {
+      const status = await new Promise<number>((resolve, reject) => {
+        const req = http.get({ host: "127.0.0.1", port, path: reqPath }, (res) => {
+          res.resume();
+          res.on("end", () => resolve(res.statusCode ?? 0));
+        });
+        req.on("error", reject);
+      });
+      expect(status).toBe(404);
+    }
+  } finally {
+    servedDist?.close();
+    await rm(parent, { recursive: true, force: true });
+  }
+}, 300000);
+
+test("disk capture resolveDistFile returns 404 for traversal pathnames", async () => {
+  const parent = await mkdtemp(path.join(tmpdir(), "disk-capture-resolve-"));
+  const distDir = path.join(parent, "dist");
+  try {
+    await mkdir(distDir, { recursive: true });
+    await writeFile(path.join(parent, "secret.txt"), "outside-the-dist-root");
+    await writeFile(path.join(distDir, "index.html"), "<!doctype html><h1>ok</h1>");
+    expect(resolveDistFile(distDir, "/../secret.txt")).toEqual({ status: 404 });
+    expect(resolveDistFile(distDir, decodeURIComponent("/%2e%2e%2fsecret.txt"))).toEqual({ status: 404 });
+    expect(resolveDistFile(distDir, "/index.html").status).toBe(200);
+  } finally {
+    await rm(parent, { recursive: true, force: true });
+  }
+}, 300000);
+
+// The page's only non-local requests are fetches to a second origin with a
+// per-width query so each navigation records a distinct external URL and
+// every route.fetch lands exactly once in responses.
+test("disk capture resolves local requests without route.fetch and matches server capture", async () => {
+  const parent = await mkdtemp(path.join(tmpdir(), "disk-capture-external-"));
+  const distDir = path.join(parent, "dist");
+  const externalBody = "external-asset-bytes";
+  const servedExternal = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/asset.txt") {
+      res.writeHead(200, { "content-type": "text/plain" }).end(externalBody);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  const observe = { routeFetchCount: 0 };
+  let servedDist: { url: string; close: () => void } | undefined;
+  try {
+    await mkdir(distDir, { recursive: true });
+    await writeFile(
+      path.join(distDir, "index.html"),
+      '<!doctype html><script>fetch("' + servedExternal.url + '/asset.txt?w=" + innerWidth).catch(() => undefined);</script>'
+        + '<img src="/missing.png">',
+    );
+    const capture = await captureSite({ distDir }, observe);
+    const externalSha = createHash("sha256").update(externalBody).digest("hex");
+    const notFoundSha = createHash("sha256").update(Buffer.from("Not found")).digest("hex");
+    const diskResponses = capture.routes["/"].responses;
+    const externalRecords = diskResponses.filter((r) => new URL(r.url).origin === new URL(servedExternal.url).origin);
+    expect(externalRecords.length).toBeGreaterThanOrEqual(1);
+    for (const r of externalRecords) expect(r.sha256).toBe(externalSha);
+    expect(observe.routeFetchCount).toBe(externalRecords.length);
+    const missing = diskResponses.find((r) => new URL(r.url).pathname === "/missing.png");
+    expect(missing?.sha256).toBe(notFoundSha);
+
+    servedDist = await serveDistDir(distDir);
+    const byUrl = await captureSite({ baseUrl: servedDist.url, routes: Object.keys(capture.routes) });
+    const signature = (r: { url: string; sha256: string }): string => {
+      const u = new URL(r.url);
+      return u.pathname + u.search + "=" + r.sha256;
+    };
+    for (const route of Object.keys(capture.routes)) {
+      const urlRoute = byUrl.routes[route];
+      expect(urlRoute).toBeDefined();
+      if (urlRoute === undefined) continue;
+      expect(urlRoute.documentStatus).toBe(capture.routes[route].documentStatus);
+      expect(urlRoute.responses.map(signature).sort()).toEqual(capture.routes[route].responses.map(signature).sort());
+    }
+  } finally {
+    servedDist?.close();
+    await servedExternal.close();
+    await rm(parent, { recursive: true, force: true });
+  }
+}, 300000);
