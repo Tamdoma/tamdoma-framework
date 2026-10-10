@@ -1,0 +1,23 @@
+# Opening map, slot A
+
+Spot checks at main abf845de2 (better-than-training, 2026-10-10): #185 still real (preflight/index.ts:87 `whoami --json`, pin 4.54.0); #193 still real (no html_handling in cf-workers-deploy/index.ts); #188 still real (run-drip-cadence.ts:773 `network-config.json`); #184 still real (audit-core.ts:144,925 `urls`); #192 still real (admin-factory-update SKILL.md has no effort:); #210 still real (issues/config.yaml has no merge_covers); #183 routes block lacks review-deploy (SKILL.md:203 lists subroutine only).
+
+## Proposed destinations
+D1 merge-gate (#207 umbrella, #208, #209, #210, #211, #212). Locks: verify-speed round 3 1a "no selector, no dependency map"; round 4 2a "recorded time no ceiling"; round 4 3 merge_covers was an akrogon leaf. Pitfall: #210 and #212 config changes live in issues/config.yaml, which leaves cannot touch (`akrogon phase` rejects issues/ diffs) -> operator step on main. #212 test_changed selector contradicts the round 3 lock; #211 budget contradicts round 4 2a. Forks: (a) which seconds-cheap suites (biome, typecheck, schema-version-bumps) join pre-merge `checks`; (b) fail-fast merge script vs keep full list (separate `framework:verify:gate` that exits on first lane fail, full list kept for repair); (c) test scratch rule: all test writes under os.tmpdir plus a guard, vs scanners skip .temp; (d) rebase-fragile recorded proofs (#207 class 3) in scope or own chart; (e) reopen the selector and budget locks or rule #211/#212-selector off route.
+D2 cf-deploy (#176, #177, #178, #183 workers; #185, #193 pages/satellite). Forks: #176 output_dir base (repo-root vs subdirectory-relative; pick one and make intake seed match); #178 preflight check remote branch vs bring-up pushes; #185 bump wrangler pin vs parse non-json whoami vs Cloudflare API /user/tokens/verify+accounts; #193 drop-trailing-slash on host vs emit trailing-slash URLs (sitemap currently mixes forms per report). Probes: wrangler whoami on 4.54.0 and target version (read-only, needs CF identity); html_handling behavior needs a throwaway Worker deploy with cleanup.
+D3 emdash-fleet-ops (#196, #197, #198, #200). Mostly settled by reports: FTS5 drop/rebuild around export, honor repo_subdirectory, quote ExecStart + escape %, Environment=PATH. Fork: FTS5 export strategy (drop virtual tables then rebuild after restore vs export per-table excluding virtual tables and re-create via EmDash search reindex). Probe: D1 export with FTS5 on throwaway D1.
+D4 emdash-convert (#186). Big fork: fit-check + minimum dev-build-astro version (refuse old sites) vs migration path vs preserve-site integration. Seebeyond production shop at stake.
+D5 analytics-apply (#179, #180) + gate path resolution (#181, general hook bug, own leaf). Fork: election/IDs as handoff inputs vs widen business-write window to analytics phases. #180: drop internal values from handoff schema, execute reads desired state from deliverable dir. Overlap check with analytics-setup (handed off 2026-10-07, privacy-context record).
+D6 satellite-maintenance (#184, #188, #194). #184 settled shape fix + real probe (403 bot pages: how judged?). #188 large: producers for pools/inventories + real ideation (model call) or rule out. #194: frozen networks config compat (read 0.5.0 for status only vs status skip on frozen) + blueprint rename state alias. Related charts satellite-network-operations (config pivots gated), satellite-update-loop.
+D7 framework-update-hygiene (#190, #192, #195, #191). #190 fileURLToPath + quoting; #192 pin effort on 9 skills vs guard exempts lane: script; #195 upstream 3 consumer fixes (each needs judging, not blind accept); #191 already decided by operator 2026-10-07 "2a" (operator runs install) -> remaining: message tells operator to run it, or allow `./blepsis install`.
+D8 storefront-quality (#201, #202, #203, #204, #205). Forks: #201 internal link check in which gate (dev-build-astro verify vs test-verify); #202 remote CDN image pattern + bytes gate; #203 stretched-link card contract; #204 first-screen rule + render check at 390x844; #205 product fact intake. Parallel leaves, one issue or epic.
+D9 #206 browser-core hidden tabs: belongs to blepsis repo (registered) if blepsis is the browser path now; flag for operator.
+
+## Practitioner questions
+- D1: what fraction of DEFECT bounces would cheap pre-merge checks catch (reporter: 6/12)? measure lint+typecheck runtime before adding.
+- D2: Cloudflare docs on assets html_handling default (auto-trailing-slash) - canonical URL must match the 200 form.
+- D3: Cloudflare D1 export docs state virtual tables unsupported.
+
+## Off route candidates
+- #191 install allow: operator already chose workaround.
+- #206 to blepsis repo.

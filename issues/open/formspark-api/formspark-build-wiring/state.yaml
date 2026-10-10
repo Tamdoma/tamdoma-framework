@@ -1,0 +1,32 @@
+slug: formspark-build-wiring
+phase: implement
+created: 2026-10-10
+repo: framework
+debate: "no"
+blocked-by: 
+  - formspark-integration
+sources: 
+  []
+busy_since: 
+  A: 2026-10-10T07:54:15.002Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tCQ
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-build-wiring
+pane: 
+  A: wA:pRN
+  B: wA:pRP
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-formspark-build-wiring--/2026-10-10T07-36-54-557Z_01a124be-501d-7076-adf9-f29557816ba2.jsonl
+prompted_at: 
+  A: 2026-10-10T07:54:15.002Z
+delivery_error: 
+  {}

@@ -195,3 +195,5 @@
 - 2026-10-09: Separate tree and manifest renames expose mixed revisions on interruption. Mechanism: staged conversion followed by multiple live-path renames. History: [photo-intake-revision-publication](history/2026-10-09-photo-intake-revision-publication.md).
 
 - 2026-10-09 — programmatic playback checks bypass inaccessible visitor controls. Exercise the reachable pause control before checking persistence. History: [mockup video pause control](history/2026-10-09-mockup-video-pause-control.md).
+
+- Provider pagination stubs must use the documented query parameter, or they can validate the same mistake as the client. 2026-10-10. History: [Formspark pagination contract](history/2026-10-10-formspark-pagination-contract.md).

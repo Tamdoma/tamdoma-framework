@@ -1,0 +1,70 @@
+inputs:
+  - kind: env
+    name: FORMSPARK_TOKEN
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Bearer token for every Formspark API call
+    consumers: [formspark-integration, formspark-build-wiring]
+    steps: Formspark dashboard -> API tokens -> create token with scopes workspaces:read, forms:read, forms:write, expiry Never; paste as FORMSPARK_TOKEN in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /me returns those scopes (proof P1)
+  - kind: env
+    name: FORMSPARK_WORKSPACE_ID
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Paid workspace where proof forms are created
+    consumers: [formspark-integration, formspark-build-wiring]
+    steps: Formspark dashboard -> workspace settings -> copy the paid workspace ID; paste as FORMSPARK_WORKSPACE_ID in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /workspaces shows it with plan BUNDLE_50000 and quota above zero (proof P2)
+  - kind: env
+    name: BOTPOISON_PUBLIC_KEY
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Botpoison public key written to receipt entries and page wiring
+    consumers: [formspark-integration, formspark-build-wiring]
+    steps: botpoison.com dashboard -> configuration -> copy the pk_ key; paste as BOTPOISON_PUBLIC_KEY in the holder .env. The secret key is pasted only in the Formspark dashboard, never in a file
+    source: holder repo .env (gitignored)
+    done: value present with pk_ prefix; browser submission accepted (proof P18)
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-10'
+      answer: 'Confirmed at handoff review 2026-10-10: operator "yes" to Q1 (grants, retained fixtures and cleanup as written). Basis: operator "4a, 5a - But you also need to test the submissions to the two emails that I gave you." (2026-10-10)'
+    principal: leaf implementer agent
+    account: Formspark workspace FORMSPARK_WORKSPACE_ID (plan BUNDLE_50000)
+    credential:
+      name: FORMSPARK_TOKEN
+      holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    targets: [Formspark workspace FORMSPARK_WORKSPACE_ID, retained fixtures DflCxYxDi uNRYbCWJe lVCzx1nRQ nqyUz0BsP]
+    fixtures:
+      - account: Formspark workspace FORMSPARK_WORKSPACE_ID
+        purpose: pending-path build proof and blueprint fixtures
+        marker: name prefix akrogon-proof-
+        naming: 'akrogon-proof-<YYYYMMDD>-<n> - <where> - <what> (client part akrogon-proof-<YYYYMMDD>-<n>)'
+        count: 3
+        cleanup:
+          - step: DELETE /forms/<id> for every form this leaf created, on success and on failure
+            identity: FORMSPARK_TOKEN
+        absence_check: GET /forms/<id> returns 404 and GET /forms?workspaceId lists no akrogon-proof form other than the four retained fixtures
+    operations: [GET /me, GET /workspaces, GET /forms, POST /forms, GET /forms/<id>, PATCH /forms/<id> (leaf-created forms; spamProtection BOTPOISON only on retained fixtures), DELETE /forms/<id> (leaf-created forms only), POST https://submit-form.com/<id> labeled tests to retained fixtures or leaf-created forms]
+    effects: creates and deletes test forms; labeled test submissions send emails to ijuras@gmail.com and tamdomadoo@gmail.com and use workspace quota; no public pages, billing, DNS or retention changes
+    bounds: at most 3 forms created; at most 3 labeled submissions; no PATCH or DELETE on the 11 existing forms; on the retained fixtures only reads and the no-op PATCH spamProtection BOTPOISON, never DELETE; retry only 429/5xx reads
+    stop_line: never touch forms not named akrogon-proof-, never create or change workspaces, tokens or billing, never handle the Botpoison secret, never submit to client forms
+retained:
+  - resources: [Formspark forms akrogon-proof-20261010-4 DflCxYxDi, akrogon-proof-20261010-5 uNRYbCWJe, akrogon-proof-20261010-6 lVCzx1nRQ, akrogon-proof-20261010-7 nqyUz0BsP]
+    purpose: pre-pasted Botpoison forms so leaf builds prove the ready path without an operator paste (operator 4a, 2026-10-10); shared by formspark-integration and formspark-build-wiring
+    owner: operator
+    remove_by: '2026-12-15'
+    cost: none beyond labeled test submissions against the 50000 bundle
+    exposure: public submit endpoint reachable by anyone holding the form ID; Botpoison and spam filter on
+    cleanup:
+      identity: chart door with FORMSPARK_TOKEN from the holder .env, or the operator in the Formspark dashboard
+      route: after both leaves land, the door deletes all four with DELETE /forms/<id> and confirms GET 404 plus absence from the workspace list; if a leaf is abandoned or remove_by passes, the operator deletes them in the dashboard
+    reason: both leaves reuse them for ready-path proofs and repair reruns until both land
+proofs:
+  - {operation: GET /me, command: proof runner fetch https://api.formspark.io/public/v1/me, identity: FORMSPARK_TOKEN (holder .env), target: Formspark public API v1, version: public v1 OpenAPI fetched 2026-10-10, date: '2026-10-10', result: '200 scopes forms:read forms:write workspaces:read, expiresAt null', cleanup: none, limits: no rotation behavior, record: issues/chart/formspark-api/proofs.md}
+  - {operation: GET /workspaces, command: proof runner GET /workspaces?limit=100, identity: FORMSPARK_TOKEN, target: Formspark public API v1, version: public v1, date: '2026-10-10', result: '200, workspace found, plan BUNDLE_50000, quota 49764', cleanup: none, limits: no cap or zero-quota behavior, record: issues/chart/formspark-api/proofs.md}
+  - {operation: GET /forms, command: proof runner GET /forms?workspaceId&limit=100, identity: FORMSPARK_TOKEN, target: Formspark public API v1, version: public v1, date: '2026-10-10', result: '200, 11 forms, hasMore false', cleanup: none, limits: pagination past 100 unproven, record: issues/chart/formspark-api/proofs.md}
+  - {operation: POST /forms + GET /forms/<id>, command: proof runner P4 P5 P7 P11 P13, identity: FORMSPARK_TOKEN, target: Formspark public API v1, version: public v1, date: '2026-10-10', result: '201 and exact read-back of name, workspaceId, notificationEmails (one and two), customSpamWords, automaticSpamFilter, customHoneypot, emailThreading; omitted recipients default to an account address', cleanup: 'test forms deleted (P8 P10 P12), retained fixtures kept', limits: name convention string not used on proof forms, record: issues/chart/formspark-api/proofs.md}
+  - {operation: PATCH /forms/<id>, command: proof runner P6 P9 P11 P16, identity: FORMSPARK_TOKEN, target: Formspark public API v1, version: public v1, date: '2026-10-10', result: 'BOTPOISON before paste 400 validation_error; after dashboard paste spamProtection already BOTPOISON and PATCH 200; recipients PATCH replaces the whole list', cleanup: forms deleted or retained, limits: none beyond fields tested, record: issues/chart/formspark-api/proofs.md}
+  - {operation: DELETE /forms/<id>, command: proof runner P8 P10 P12, identity: FORMSPARK_TOKEN, target: Formspark public API v1, version: public v1, date: '2026-10-10', result: '204, then GET 404 and absent from list', cleanup: self, limits: none, record: issues/chart/formspark-api/proofs.md}
+  - {operation: POST https://submit-form.com/<id>, command: proof runner P14 P15 P17 and Playwright P18, identity: none (public endpoint), target: Formspark submission endpoint, version: live 2026-10-10, date: '2026-10-10', result: 'ok and delivered to both confirmed recipients; unconfirmed recipients get nothing; no Botpoison token 403 spam; browser Botpoison submission 302 ok', cleanup: submissions remain in the fixture form, limits: 'P18 inbox arrival operator-confirmed 2026-10-10; delivery reached only confirmed recipients', record: issues/chart/formspark-api/proofs.md}

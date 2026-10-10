@@ -19,4 +19,16 @@ API: `https://api.formspark.io/public/v1`, OpenAPI fetched 2026-10-10. Grant: N5
 | P12 | DELETE /forms/ZwhgSp9Fp, GET, list | id | 204, GET 404, absent, N2 at 11 forms | cleanup | — |
 
 Cleanup: all three created IDs deleted and absent. No leftovers. Grant N5 form count used up.
-Not probed: email delivery to recipients (needs a real submission, locked out); submissions endpoints (out of grant). Team-member recipients dropped as a question: operator 2026-10-10 says clients add several receiver emails, not team members.
+Not probed then (superseded by P14-P18 below): email delivery to recipients; submissions endpoints (out of grant). Team-member recipients dropped as a question: operator 2026-10-10 says clients add several receiver emails, not team members.
+
+## Retained fixtures and delivery (2026-10-10, operator "4a, 5a - But you also need to test the submissions to the two emails that I gave you.")
+| ID | Call | Inputs | Observed | Proves | Does not prove |
+|---|---|---|---|---|---|
+| P13 | POST /forms x4, GET x4 | names akrogon-proof-20261010-4..7, notificationEmails [ijuras@gmail.com, tamdomadoo@gmail.com], full settings | 201, ids DflCxYxDi, uNRYbCWJe, lVCzx1nRQ, nqyUz0BsP; read-back exact | retained fixture set (readiness `retained`) | — |
+| P14 | POST https://submit-form.com/DflCxYxDi (JSON headers, labeled body), before recipient confirmation | labeled "TAMDOMA VALIDATION TEST — ignore" | 200, formspark-status ok; no email arrived. Each recipient got a Formspark confirmation email; operator clicked the link in both | a new recipient receives nothing until it confirms by email link | — |
+| P15 | same POST after both confirmations | labeled | 200 ok; operator screenshot: email from form akrogon-proof-20261010-4 received at both addresses | delivery to several confirmed recipients | — |
+| P16 | operator dashboard paste of N3 secret into all 4 fixtures, then GET, PATCH spamProtection BOTPOISON, GET | ids | GET before PATCH already BOTPOISON on all 4; PATCH 200 idempotent; read-back BOTPOISON | the dashboard paste itself enables Botpoison; PATCH is a no-op confirmation, read-back is the check | — |
+| P17 | POST submit-form.com/DflCxYxDi without Botpoison token | labeled | 403, formspark-status spam, "Rejected by spam protection" | protection is enforced server-side | — |
+| P18 | headless Chromium (playwright 1.x from framework node_modules), local page with `<script src="https://unpkg.com/@botpoison/browser">`, `data-botpoison-public-key` = BOTPOISON_PUBLIC_KEY, static POST to the fixture, `_redirect` localhost | labeled | submit-form.com 302, formspark-status ok, redirected to _redirect | the library's botpoison wiring passes on a protected form from a real browser on localhost | operator confirmed arrival in both inboxes 2026-10-10 |
+
+Retained: the 4 fixtures stay until both leaves land (readiness `retained`). Grant: 4 retained forms, submissions limited to labeled tests to fixtures.

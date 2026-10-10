@@ -28,3 +28,8 @@ Recorded with B final-shape check (slots/form-source-final-check-B.md):
 - Offers: shared goals give intent only. Each offer picks its purposes from its own campaign brief, copy and field mapping; keys stay `offer/<slug>/<purpose>`.
 - The chosen keys are handed by the main agent to provisioning, then to page assembly and forms/formspark.
 - A lead notification address in conversion.md feeds the form settings fork only when explicitly stated; never taken from a field list or "from" address.
+
+## Amendment 2026-10-10: form names
+Operator (verbatim): "we need to create a naming convention for these forms ... Make that an elegant change that the agent always picks up. Client - Where - What" (example "Above N Beyond Office Cleaning - Website - Lead Form"), then "6 - yes".
+- The provisioning input carries three required parts per form: client (business name from /.spec/shared/business/business/), where (`Website` for site scope, the offer's name from its campaign brief for offer scope), what (purpose label, e.g. Lead Form). The integration builds `<client> - <where> - <what>` and refuses an empty part or a name over 128 chars before any POST. The agent never writes the name string.
+- The name is set at creation only. It is not part of drift checks, and a name change never creates a form. Proof fixtures keep akrogon-proof names.

@@ -1,0 +1,132 @@
+# Design: formspark-build-wiring
+
+## Binding decisions, verbatim
+Source chart: issues/chart/formspark-api (CHART.md, proofs.md). Each fork's Taken section and amendments follow verbatim. In account-binding, the "Reshaped by provenance" section and the 2026-10-10 amendment supersede the shared agency record, rollover, workspaces:write and workspace-create proof lines of the original Taken text. In form-settings Q1, "Probe whether team members also receive emails" is superseded by the 2026-10-10 amendment (question dropped).
+
+Exclusions for this leaf: API calls, receipt writing, settings comparison and room checks belong to formspark-integration; this leaf only calls `provision` and reads the receipt.
+
+### Fork: spam-protection (issues/chart/formspark-api/forks/spam-protection.md)
+
+#### Taken
+Operator 2026-10-08: "1a |"
+The agent runs every API step; for a protected form it pauses once with the exact dashboard paste (secret X into form Y), then PATCHes spamProtection and reads it back before the form counts as protected. One Botpoison key pair per client, reused across that client's forms. Binding: read-back is mandatory; a skipped paste never ships as protected; existing protected forms untouched; the per-form paste is a pending human prerequisite with the operator as owner. Foreclosed: honeypot-only (1b), dashboard browser automation (1c).
+
+### Fork: coverage (issues/chart/formspark-api/forks/coverage.md)
+
+#### Taken
+Operator 2026-10-08: "1a"
+Scope is new builds through framework blueprints: advertising landing page (unbound and offer-bound on static and EmDash hubs), local-business, national-brand and ecommerce websites, global template. Each proven by its real dispatch path with a test form, including a no-form control and a two-offer rerun with no duplicate creation. A read-only check lists every Formspark workspace the token sees and flags free-plan ones. Existing client sites untouched; their migration is a later chart. Foreclosed: client adoption check (1b), client rewire and redeploy (1c).
+
+### Fork: account-binding (issues/chart/formspark-api/forks/account-binding.md)
+
+#### Taken
+Operator 2026-10-08: "1a - we already have this. Why is that a concern via the API? We have it all in one workspace now. And then we max out the forms 100 and then we create a new workspace. Is that a problem?" After clarification (1a per-client vs 1d shared with rollover): "1d"
+Binding shape, with B final-check corrections (A,B):
+- One shared paid agency workspace, used until it holds 100 forms. One authoritative agency record names `current` and optional `pending` workspace IDs; never chosen by name or list order.
+- Before form creation: paginated form count and plan/submissionsQuota of `current`. Rollover only on confirmed form-cap (100, or quota_exceeded confirmed by recount as the form cap). Exhausted submission quota halts with the dashboard bundle-purchase step for that workspace; no rollover for it.
+- Rollover is serialized: a recorded `pending` ID is always resumed before any POST /workspaces; an uncertain POST is reconciled before retry. New workspace recorded as `pending`, operator prints-and-halts upgrade step; `current` switches only after the exact pending ID reads back paid with usable quota.
+- Each created form's workspaceId is read back and must equal `current`; stored with the form.
+- No auto-switch on 404, scope or token errors; halt with code, workspace ID and repair step.
+- Token: integrations profile env FORMSPARK_TOKEN, scopes workspaces:read, workspaces:write, forms:read, forms:write; expiry Never; operator owns rotation; never in generated sites. Holder location: open (provenance/mechanism fork).
+- Workspace-create proof: admin owner (operator) named before creation, fixture ID recorded, operator deletes in dashboard, authenticated paginated listing confirms absence; handoff held until then.
+Foreclosed: per-client workspace (1a), operator-made workspaces only (1c).
+
+#### Reshaped by provenance
+2026-10-08: provenance 1a replaces the agency record and agent rollover. The operator sets FORMSPARK_WORKSPACE_ID per client. On the 100-form cap or exhausted submissions the agent halts and prints the step: create and upgrade a workspace in the dashboard, paste its ID. Doctor still verifies the workspace reads back paid with usable quota before any write, and each created form's workspaceId is read back. The workspace-create proof and workspaces:write need drop out unless a later fork needs them.
+
+#### Amendment 2026-10-10 (systems review)
+Operator: "3a". The cap halt applies only when the build needs new forms. Room is checked against the count of missing keys before any POST, so a full workspace with zero missing keys keeps building and 99 forms + 2 missing halts before creating either. The provider's cap response is still handled.
+
+### Fork: provenance (issues/chart/formspark-api/forks/provenance.md)
+
+#### Taken
+2026-10-08, operator: "1a | 2a" after round 4 and a clarification round.
+- Operator correction (verbatim): "update the .env.example With all the variables that you need, we will be filling them out manually on a per-client basis. We're not going to be saving any tokens inside of the framework itself."
+- Q1 (1a, reshaped): nothing saved in the framework. Each client repo's `.env` holds FORMSPARK_TOKEN, FORMSPARK_WORKSPACE_ID and BOTPOISON_PUBLIC_KEY, filled manually by the operator. The integration reads them as ambient profile values like Lens. No shared agency record, no lock, no agent workspace creation. Framework `.env.example` lists the three names (done 2026-10-08).
+- Q2 (2a): one `/.spec/shared/business/integrations/formspark.yaml` per client repo, written only by the Formspark integration, replaces both form-access-key.txt paths. Entries: logical form key, owner, form_id, workspace_id, protection pending|ready, botpoison public key. Provisioning runs once in build prep before page batches and the intake check. Pages wire only their own exact entry when ready, keeping per-offer isolation (page-assembly.md:92-104). forms/formspark stays wiring; finalize stays the only forms.yaml writer. Reruns read each form in its recorded workspace.
+- Reason: operator keeps tokens out of the framework; per-client env removes the shared record and its race.
+- Limits: a repo cloned without `.spec` cannot recover its form IDs; deferred.
+
+### Fork: form-identity (issues/chart/formspark-api/forks/form-identity.md)
+
+#### Taken
+2026-10-08, operator: "1a | 2a |".
+- Q1 (1a): one Formspark form per declared purpose within a scope (site, or one offer). Placements, pages and variants of one purpose reuse its ID. An offer may declare several purposes; offers never share an entry. Only purposes the build actually renders get forms. Explicit persisted keys (e.g. `site/contact`, `offer/<slug>/lead`) chosen once in prep and saved in formspark.yaml; name or route edits never create a new form. Leaf must align forms-config/validator matching to route + action and check the selected entry (forms-config.md:68-71, form-integration.md:70-76).
+- Q2 (2a): stale forms.yaml line after a route rename is existing finalize behavior; off route.
+
+#### Amendment: form purpose source
+2026-10-09, operator (verbatim): "One thing I forgot to add that inside of the info gathering process which would not be coupled in any way to the form building, but there will be the main goals and the metrics that already exist on the website, so check it. After you check it, this is how many forms in general we will need. o I just want to make sure that the main agent will be aware of that and then it will be actually handing it off to the subroutine properly. So the goals will be written in the info gathering phase or inside of the business shared business folders, right? Information, and then this is the how many forms will need to be used."
+Recorded with B final-shape check (slots/form-source-final-check-B.md):
+- Build prep reads `/.spec/shared/business/goals/conversion.md` (written in info gathering, free text, also the analytics goal source). It reads the whole file, not only CTA headings, and lists the purposes that are real website forms. Outbound booking tools (Calendly, Tebra, EMR), PDFs and phone CTAs are not forms. The analytics keyword table is not reused for this.
+- Prep checks that list against the forms the build actually renders. Only confirmed Formspark purposes are created. An unclear purpose halts before any form is created. A rendered form with no listed purpose halts.
+- Offers: shared goals give intent only. Each offer picks its purposes from its own campaign brief, copy and field mapping; keys stay `offer/<slug>/<purpose>`.
+- The chosen keys are handed by the main agent to provisioning, then to page assembly and forms/formspark.
+- A lead notification address in conversion.md feeds the form settings fork only when explicitly stated; never taken from a field list or "from" address.
+
+#### Amendment 2026-10-10: form names
+Operator (verbatim): "we need to create a naming convention for these forms ... Make that an elegant change that the agent always picks up. Client - Where - What" (example "Above N Beyond Office Cleaning - Website - Lead Form"), then "6 - yes".
+- The provisioning input carries three required parts per form: client (business name from /.spec/shared/business/business/), where (`Website` for site scope, the offer's name from its campaign brief for offer scope), what (purpose label, e.g. Lead Form). The integration builds `<client> - <where> - <what>` and refuses an empty part or a name over 128 chars before any POST. The agent never writes the name string.
+- The name is set at creation only. It is not part of drift checks, and a name change never creates a form. Proof fixtures keep akrogon-proof names.
+
+### Fork: completion-evidence (issues/chart/formspark-api/forks/completion-evidence.md)
+
+#### Taken
+2026-10-09, operator: "1a". Keep the 2026-09-18 lock. Done = API read-back (form ID, workspaceId, BOTPOISON, settings) + deterministic browser wiring tests + real blueprint dispatch proof (no-form control, two offers, rerun). Delivery reported unverified; protected forms stay WARN. "ready" in formspark.yaml means setup verified. Charting API proofs still run before handoff.
+
+#### Amendment 2026-10-10
+Operator (verbatim): "4a, 5a - But you also need to test the submissions to the two emails that I gave you."
+- This is the separate authorization the 2026-09-18 lock required. Labeled test submissions ("TAMDOMA VALIDATION TEST — ignore") to akrogon-proof fixtures with recipients ijuras@gmail.com and tamdomadoo@gmail.com are allowed in charting and in leaf proofs. Client forms still get no live submissions.
+- Charting proofs P14-P18: delivery to both confirmed recipients, protection enforced, browser Botpoison submission accepted.
+- New fact: each new recipient must click a Formspark confirmation link before it receives anything (P14). Done for a client form therefore reports unconfirmed recipients instead of claiming delivery.
+- Retained fixtures 4a: four pre-pasted forms akrogon-proof-20261010-4..7 stay until both leaves land; leaves reuse them for ready-path builds and create new forms only for the pending path, deleting them after.
+
+### Fork: form-settings (issues/chart/formspark-api/forks/form-settings.md)
+
+#### Taken
+2026-10-09, operator (verbatim): "1a - This is who the emails go to, am I correct? If yes, I'm leaning towards A. But we will need to include the botpoison private key, by default | 2 - here are the custom words that must be inserted every time: <list> . Put this into a library or something and use it when the formspark subroutine fires. |"
+- Q1 (1a): notificationEmails = the people who get each lead email. Source is explicit lead routing in goals/conversion.md, bound per purpose; missing/PENDING/unclear halts before any create naming the purpose. Never omit on POST; full list read back and compared; rerun drift halts. Probe whether workspace team members also receive emails.
+- Q2 (operator list): every new form gets customSpamWords from `.claude/skills/_shared/libraries/formspark/spam-words.txt` (operator list saved 2026-10-09, then filtered on operator request "remove all of the potential words that are not spam ... be very strict": 18 terms a real lead could write removed, 141 terms, 2266 of 2560 chars). Plus automaticSpamFilter true, customHoneypot null, emailThreading true, all read back. Provider matching on substrings means a real lead containing a listed term is dropped; operator accepted the list as mandatory.
+- Q3 (operator "3a"): every new form gets Botpoison by default. Agent creates the form, pauses for the operator's per-form dashboard paste of the Botpoison secret, then PATCHes BOTPOISON and reads back. The secret never goes in .env or any file.
+
+#### Amendment 2026-10-10 (systems review, slots/system-review-merged.md)
+Operator: "1a | 2 - let's test multiple emails. The clients usually want to add multiple receiver emails (not team member emails). emails to test: ijuras@gmail.com, tamdomadoo@gmail.com | 3a"
+- D1 1a: rerun verification compares an existing form to the settings recorded at its creation, not the latest spam-word library or conversion.md. Re-applying a new policy to old forms is a separate operation the operator asks for. Real provider drift from the recorded settings still halts.
+- D2: recipients are a list of client receiver emails per purpose (often several). Proven at configuration level by P11 (create with two, PATCH replaces the whole list, read-back exact). Delivery to recipients stays unverified under the 2026-09-18 lock. The team-member question is dropped.
+- D3 3a: recorded in account-binding.md.
+
+### Systems review 2026-10-10 (issues/chart/formspark-api/slots/system-review-merged.md, adopted with operator answers "1a | 2 ... | 3a")
+- K1 One new prep/forms-provision routine, not folded into offer-reservation or code.
+- K2 formspark.yaml and forms.yaml both stay: provider resource before pages vs rendered use after assembly.
+- K3 The Botpoison paste gate stays before page wiring.
+- C2 One stop with the full list.
+- C5 Protected forms end as setup verified plus WARN delivery-unverified; WARN is not a repair request.
+- C6 Old form-access-key.txt files removed outright, no compatibility layer. source_ref points to formspark.yaml; the validator checks the selected key's entry: form_id, owner/scope, recorded workspace and ready state.
+
+## Standing design
+/home/ivan/.claude/skills/chart-issues/assets/standing-design.md. Interpretation for this leaf:
+- The blueprint proofs are real dispatches of the real build routes, not stand-ins; model stages may replay output recorded from one real run per the chain rule, with capture command and date.
+- Formspark calls in proofs go through the real integration with the holder `.env` token. Ready-path builds seed the receipt with retained fixtures (readiness `retained`) because a leaf cannot wait for an operator paste; the pending path uses one new form, deleted after.
+- Browser evidence uses Playwright headless Chromium with trace on, as a consumer-repo dev dependency (already present in the framework).
+- Removing intake references deletes the outdated fixtures and expectations with their reason, keeping tests that guard real past regressions (offer isolation, two-offer actions).
+
+## Leaf architecture
+Owned surfaces:
+- New `.claude/skills/dev-build-astro/subroutines/prep/forms-provision.md`, registered in `dev-build-astro/SKILL.md` (subroutine table and routing) and placed in `page-assembly-prep` (SKILL.md:301-309) before `phases/pre-page-gate`. That one route serves unbound and offer-bound builds; with `offer_slug` bound it provisions only that offer's keys. Compositions and components exist by then, so rendered forms are known, and it runs before the first receipt consumer (page assembly). (A,B)
+- `.claude/skills/_shared/subroutines/forms/formspark.md`: input `form_key` replaces `form_id`, `source_ref` and the dashboard Botpoison question; reads the receipt entry; refuses a missing, `pending` or other-scope entry; always emits the Botpoison wiring with the entry's public key (Botpoison is on every form).
+- `.claude/skills/_shared/schemas/forms-config.md` and `.claude/skills/_shared/subroutines/validation/form-integration.md`: entries carry `form_key`; `source_ref` is the receipt path. Link 1 matches rendered to declared by route plus action (forms-config.md:68-69 and form-integration.md:70-72 today demand exactly one entry per action, which breaks shared IDs; finalize already merges by (action, source), forms-declaration.md:62-64). Link 2 checks the selected key's entry: form ID equal, owner equals the page scope, workspace recorded, `ready`. `form_key` travels unchanged through the page-assembly collector and finalize/forms-declaration. Delivery probe keeps the protected WARN. (A,B)
+- `form-access-key.txt` removal: `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` (info-gathering intake requirement :453-457 and :1118-1123, plus every other reference), `dev-build-astro/subroutines/prep/offer-reservation.md` and its required `form_intake_path` input (SKILL.md:389), `scripts/reserve-offer.ts` (`forms_source_ref` records the receipt path without requiring the file to exist), `.claude/hooks/tests/validate-handoff-schema.test.ts` (form_intake_path expectations :5323-5347), (A,B) `subroutines/phases/page-assembly.md`, `subroutines/finalize/forms-declaration.md`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` (join-prep FORM_INTAKE_MISSING fallback), `.claude/workflow/scripts/run-offer-reservation-proof.ts` and the fixtures under `dev-build-astro/test/offer-*`, `dev-cf-workers-deploy/test/` and `.claude/workflow/scripts/check-offer-reservation-proof.test.ts`.
+- Website blueprints `local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md` and `.claude/workspaces/global/blueprints/_template.md`: name the prep step and the receipt where they list business inputs and form outputs.
+
+prep/forms-provision process:
+1. Read conversion.md whole (not the analytics keyword table). List purposes that are real website forms; booking tools, PDFs and phone CTAs are not forms. Offers pick purposes from their own campaign brief, copy and field mapping.
+2. Compare with the forms the build renders (compositions and page plans). Halt items: unclear purpose, rendered form with no listed purpose, missing or PENDING lead recipients for a purpose (recipients only when conversion.md states them explicitly).
+3. Build the provision input: `client` = business name from `/.spec/shared/business/business/`; per form `key` (`site/<purpose>` or `offer/<slug>/<purpose>`), `owner`, `where` (`Website`, or the offer's name from its campaign brief), `what` (purpose label), `recipients`.
+4. Run `bun run integration formspark provision --input <file> --agent-acknowledged-write true` and parse stdout JSON `status` (formspark-integration result contract). `action-needed`: halt the build once with the prep halt items plus `actions`, `problems` and `recipients_confirmation_unknown`. `ready`: pass the key per rendered form to page assembly and carry `recipients_confirmation_unknown` to the final report. No stdout JSON means a provider or config failure: halt with the stderr error. (A,B)
+5. A build with no forms makes no call.
+
+Proof naming: new proof forms use client `akrogon-proof-<YYYYMMDD>-<n>` so names stay inside the grant marker. (A,B)
+
+Proof fixtures: a minimal fixture consumer project per blueprint path inside the worktree (receipts under its untracked `.spec`), env from the holder `.env`. Ready path: receipt seeded with retained fixtures `akrogon-proof-20261010-4..7` (IDs in readiness `retained`), whose `applied` block must match their real settings (recipients ijuras@gmail.com and tamdomadoo@gmail.com, spam words sha256 of the library file, filter true, honeypot null, threading true). Pending path: one new key, then the created form is deleted with absence read-back.
+
+Exclusions: no change to the integration code; no client repo writes; no migration of existing client sites (coverage 1a); no route-rename cleanup (form-identity 2a); `key_env` stays as is.
+Dependency: blocked-by formspark-integration (command, input, exit statuses, receipt schema).
