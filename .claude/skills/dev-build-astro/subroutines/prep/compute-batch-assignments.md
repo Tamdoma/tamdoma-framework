@@ -171,7 +171,7 @@ HALT: FORMSPARK_KEY_MISSING:<route>
 
 — the map is stale or incomplete; rerun `prep/forms-provision` before dispatching batches.
 
-`batch-lane.ts create`/`fit` carry `units[]` rows verbatim into `work.items` (`batchItems` spreads each unit and drops only `status`), so `form_keys` reaches every batch worker without a script edit — the worker reads its key, `form_id`, and `botpoison_public_key` from its own unit entry and never touches the map; forms/formspark resolves the current receipt.
+`batch-lane.ts create`/`fit` carry `units[]` rows verbatim into `work.items` (`batchItems` spreads each unit and drops only `status`), so `form_keys` reaches every batch worker without a script edit — the worker reads its key and owner from its own unit entry and never touches the map; forms/formspark resolves provider fields and readiness from the current receipt.
 
 ### Step 4.5: Write Manifest
 
