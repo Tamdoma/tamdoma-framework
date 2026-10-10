@@ -146,6 +146,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
 } {
   const consumer = bc.consumer.root;
   const siteAbs = consumerPath(bc, spec.siteRel);
+  fs.mkdirSync(siteAbs, { recursive: true });
 
   // 1. Skeleton: kit files from the committed mpa-navigation fixture.
   for (const f of ['astro.config.mjs', 'sitemap-finalizer.cjs', 'site-url.cjs', 'build-origin.cjs',
