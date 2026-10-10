@@ -8,6 +8,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 const sourceRoot = path.resolve(__dirname, '../../..');
 const akrogonBase = process.env.AKROGON_BASE ?? 'HEAD';
 const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- --';
+const stageRunner = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts');
+const stagedVerifyBody = `${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core`;
 const fastBaseline = [
   'bun:verify-pin',
   'hooks:parity',
@@ -397,13 +399,83 @@ test('traversal reaches scripts inside --sequential and --parallel lists and the
   }
 });
 
-test('framework:verify stays wrapped by the root-state guard over fast plus core', () => {
+test('framework:verify stays wrapped by the root-state guard over the staged runner', () => {
   // Sentinel-change behavior is proven by the run-with-root-state-guard describe
   // in run-with-root-state-guard.test.ts; this asserts the guarded wrapper text.
   expect(
     script(current, 'framework:verify'),
     'framework:verify body'
-  ).toBe(`${guardCommand} bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core`);
+  ).toBe(stagedVerifyBody);
+});
+
+test('a red fast stage stops the staged verify run before core starts', () => {
+  const root = fixtureRoot('verify-stages-fast-red-', {
+    'verify': `bun ${stageRunner} -- bun run fast -- bun run core`,
+    'fast': 'bun run --sequential --no-exit-on-error fast-ok fast-bad-a fast-bad-b',
+    'core': 'bun run --sequential --no-exit-on-error core-ran',
+    'fast-ok': 'exit 0',
+    'fast-bad-a': 'exit 1',
+    'fast-bad-b': 'exit 1',
+    'core-ran': 'bun -e "require(\'fs\').writeFileSync(\'core-ran.txt\',\'x\')"'
+  });
+
+  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
+  const output = result.stdout + result.stderr;
+
+  expect(result.status, 'verify with a red fast stage should exit non-zero').not.toBe(0);
+  expect(output, 'run output should name fast-bad-a').toContain('fast-bad-a');
+  expect(output, 'run output should name fast-bad-b').toContain('fast-bad-b');
+  expect(output, 'fast stage line should report exit code').toMatch(/verify-stage fast wall_time=\S+s exit_code=1/);
+  expect(output, 'core stage line should report not_run').toContain('verify-stage core not_run');
+  expect(output, 'output should state core did not run').toContain('core did not run: fast failed');
+  expect(fs.existsSync(path.join(root, 'core-ran.txt')), 'core script should not have run').toBe(false);
+});
+
+test('a green fast stage plus one red core lane runs every core lane and exits non-zero', () => {
+  const root = fixtureRoot('verify-stages-core-red-', {
+    'verify': `bun ${stageRunner} -- bun run fast -- bun run core`,
+    'fast': 'bun run --sequential --no-exit-on-error fast-ok',
+    'core': 'bun run --sequential --no-exit-on-error core-a core-bad core-b',
+    'fast-ok': 'exit 0',
+    'core-a': 'bun -e "require(\'fs\').writeFileSync(\'core-a.txt\',\'x\')"',
+    'core-bad': 'exit 7',
+    'core-b': 'bun -e "require(\'fs\').writeFileSync(\'core-b.txt\',\'x\')"'
+  });
+
+  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
+  const output = result.stdout + result.stderr;
+
+  expect(result.status, 'verify with a red core lane should exit non-zero').toBe(7);
+  expect(output, 'run output should name core-bad').toContain('core-bad');
+  expect(output, 'fast stage line should report success').toMatch(/verify-stage fast wall_time=\S+s exit_code=0/);
+  expect(output, 'core stage line should report exit code').toMatch(/verify-stage core wall_time=\S+s exit_code=7/);
+  expect(fs.existsSync(path.join(root, 'core-a.txt')), 'core lane before the failure should have run').toBe(true);
+  expect(fs.existsSync(path.join(root, 'core-b.txt')), 'core lane after the failure should have run').toBe(true);
+});
+
+test('a green staged verify run prints a wall time and exit code line per stage', () => {
+  const root = fixtureRoot('verify-stages-green-', {
+    'verify': `bun ${stageRunner} -- bun run fast -- bun run core`,
+    'fast': 'bun run --sequential --no-exit-on-error fast-ok',
+    'core': 'bun run --sequential --no-exit-on-error core-ok',
+    'fast-ok': 'exit 0',
+    'core-ok': 'exit 0'
+  });
+
+  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
+  const output = result.stdout + result.stderr;
+
+  expect(result.status, 'green staged verify run status').toBe(0);
+  expect(output, 'fast stage line should report wall time and exit code').toMatch(/verify-stage fast wall_time=\S+s exit_code=0/);
+  expect(output, 'core stage line should report wall time and exit code').toMatch(/verify-stage core wall_time=\S+s exit_code=0/);
+  expect(output, 'green run should print no not_run lines').not.toContain('not_run');
+});
+
+test('the staged verify runner rejects a command line with no stage groups', () => {
+  const result: SpawnSyncReturns<string> = spawnSync('bun', [stageRunner], { encoding: 'utf8' });
+
+  expect(result.status, 'no-stages wrapper status').toBe(1);
+  expect(result.stderr, 'no-stages usage error').toContain('Usage: run-verify-stages.ts -- <command> [args...]');
 });
 
 test('framework:verify:core is six lanes with each script reached exactly once', () => {

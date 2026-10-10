@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import { spawn, spawnSync, type ChildProcess, type SpawnSyncReturns } from 'child_process';
 import { describe, expect, test } from 'bun:test';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
@@ -52,10 +52,10 @@ test('hooks public wrapper invokes one guard over only hooks core', () => {
   expect(value.includes('framework:verify'), 'hooks public wrapper should not invoke framework verification').toBe(false);
 });
 
-test('framework public wrapper invokes one guard over sequential fast and core', () => {
+test('framework public wrapper invokes one guard over the staged fast/core runner', () => {
   const value = script('framework:verify');
   expect(occurrences(value, guardCommand), 'framework public guard count').toBe(1);
-  expect(value, 'framework public script').toBe(`${guardCommand} bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core`);
+  expect(value, 'framework public script').toBe(`${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core`);
   expect(value.includes('hooks:verify'), 'framework public wrapper should not invoke hooks verification directly').toBe(false);
 });
 
@@ -311,6 +311,10 @@ test('destructive child fails both guarded public package entry points', () => {
     fs.mkdirSync(repoPathsDir, { recursive: true });
     fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
     fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts'),
+      path.join(scriptsDir, 'run-verify-stages.ts')
+    );
+    fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'paths.ts'),
       path.join(infrastructureDir, 'paths.ts')
     );
@@ -335,8 +339,8 @@ test('destructive child fails both guarded public package entry points', () => {
         scripts: {
           'hooks:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core',
           'hooks:verify:core': 'bun destructive.ts',
-          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core',
-          'framework:verify:fast': 'true',
+          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core',
+          'framework:verify:fast': 'bun destructive.ts && exit 3',
           'framework:verify:core': 'bun destructive.ts'
         }
       }),
@@ -356,10 +360,108 @@ test('destructive child fails both guarded public package entry points', () => {
       });
       expect(result.status, `${publicScript} destructive fixture status`).toBe(1);
       expect(result.stderr, `${publicScript} guard diagnostic`).toContain('was absent and was materialized');
+      if (publicScript === 'framework:verify') {
+        expect(result.stderr, `${publicScript} should report the red stage child`).toContain('child exited with code 3');
+        expect(result.stdout, `${publicScript} should not run core after red fast`).toContain('verify-stage framework:verify:core not_run');
+      }
       expect(fs.existsSync(sentinelPath), `${publicScript} guard should remain detection-only`).toBe(true);
     }
   });
 });
+
+const stageRunner = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts');
+
+interface StageRunResult {
+  status: number | null;
+  signal: NodeJS.Signals | null;
+  output: string;
+}
+
+// Waits for `readyFile` (the stage child's start marker), kills the detached
+// process group with `signal`, then collects the wrapper's outcome.
+function killStagedRun(root: string, signal: NodeJS.Signals, readyFile: string): Promise<StageRunResult> {
+  return new Promise((resolve, reject) => {
+    const child: ChildProcess = spawn(
+      'bun',
+      [stageRunner, '--', 'bun', 'sleep.ts', '--', 'bun', 'run', 'second'],
+      { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    let output = '';
+    const append = (chunk: Buffer): void => { output += chunk.toString(); };
+    child.stdout?.on('data', append);
+    child.stderr?.on('data', append);
+    let killed = false;
+    const poll = setInterval(() => {
+      if (killed || child.pid === undefined || !fs.existsSync(readyFile)) return;
+      killed = true;
+      process.kill(-child.pid, signal);
+    }, 25);
+    child.on('close', (status: number | null, exitSignal: NodeJS.Signals | null) => {
+      clearInterval(poll);
+      resolve({ status, signal: exitSignal, output });
+    });
+    child.on('error', (error: Error) => {
+      clearInterval(poll);
+      reject(error);
+    });
+  });
+}
+
+function stagedSignalFixture(): { root: string; readyFile: string } {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-stages-signal-'));
+  const readyFile = path.join(root, 'stage-started.txt');
+  fs.writeFileSync(
+    path.join(root, 'sleep.ts'),
+    `import * as fs from 'fs';\nfs.writeFileSync(${JSON.stringify(readyFile)}, 'started');\nawait new Promise(() => {});\n`,
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ scripts: { 'second': 'exit 0' } }),
+    'utf8'
+  );
+  return { root, readyFile };
+}
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  test(`process-group ${signal} prints the stage line and re-raises the signal`, async () => {
+    const { root, readyFile } = stagedSignalFixture();
+    try {
+      const result = await killStagedRun(root, signal, readyFile);
+
+      expect(result.signal, `wrapper should terminate by ${signal}`).toBe(signal);
+      expect(result.output, 'stage line should name the trapped signal').toContain(`signal=${signal}`);
+      expect(result.output, 'skipped stage should report not_run').toContain('verify-stage second not_run');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 15000);
+}
+
+test('a stage child killed alone prints its signal line and exits non-zero', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-stages-child-kill-'));
+  try {
+    const result = await new Promise<StageRunResult>((resolve, reject) => {
+      const child: ChildProcess = spawn(
+        'bun',
+        [stageRunner, '--', 'bun', '-e', 'process.kill(process.pid,\'SIGTERM\')', '--', 'bun', 'run', 'second'],
+        { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }
+      );
+      let output = '';
+      const append = (chunk: Buffer): void => { output += chunk.toString(); };
+      child.stdout?.on('data', append);
+      child.stderr?.on('data', append);
+      child.on('close', (status: number | null, signal: NodeJS.Signals | null) => resolve({ status, signal, output }));
+      child.on('error', reject);
+    });
+
+    expect(result.output, 'stage line should name the child signal').toMatch(/verify-stage \S+ wall_time=\S+s signal=SIGTERM/);
+    expect(result.output, 'skipped stage should report not_run').toContain('verify-stage second not_run');
+    expect(result.signal === null && result.status !== 0, 'wrapper should exit non-zero without re-raising').toBe(true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}, 15000);
 
 test('parallel --no-exit-on-error waits for slow child and preserves failing exit code', () => {
   withProjectRoot((root) => {
