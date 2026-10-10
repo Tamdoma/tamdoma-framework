@@ -317,11 +317,12 @@ bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts map \
   --spec-root <repo root> \
   [--bundle-root <bundle_path>] \
   [--compositions <composition_maps_path>] \
+  [--design-system <design_system_path>] \
   [--offer-slug <offer_slug>] \
   [--map-path <site_media_map_path>]
 ```
 
-Record the returned `map_path` as `site_media_map_path`. Resolve media identities through that map's `entries` and use its `favicon_url` for chrome. This plans URLs without copying bytes. Propagate a non-zero exit and its named error. Phase 4D.4 uses the same bundle, compositions, offer and map bindings. This default route creates its own map and requires no earlier blueprint prep route.
+Record the returned `map_path` as `site_media_map_path`. Resolve media identities through that map's `entries` and use its `favicon_url` for chrome. This plans URLs without copying bytes. Propagate a non-zero exit and its named error. Persist the bundle, compositions, design-system, offer and map bindings for Phase 4D.4, which uses those same values. This default route creates its own map and requires no earlier blueprint prep route.
 
 ### Phase 4: Content Extraction
 
@@ -682,7 +683,7 @@ After parsing and creating data files:
 
 Execute `phases/site-media-publish` after media asset integration and before image prop wiring. It recomputes the media plan written inline during Phase 3D, hash-verifies staged sources, copies owned destinations under `public/media/`, rewrites data-file identity values to mapped `url`s, and sweeps only owned destinations. Requires the committed `site-media-map.json`; a missing or stale map halts (`SITE_MEDIA_MAP_MISSING`, `SITE_MEDIA_MAP_STALE`).
 
-**Inputs:** `output_path`, `site_media_map_path`, plus optional `bundle_path`, `composition_maps_path`, `offer_slug`, and `data_files_path`.
+**Inputs:** `output_path`, `site_media_map_path`, plus optional `bundle_path`, `composition_maps_path`, `design_system_path`, `offer_slug`, and `data_files_path`. Forward the Phase 3D `design_system_path` unchanged to publish's `--design-system` flag.
 
 **Reference:** `phases/site-media-publish.md`
 
