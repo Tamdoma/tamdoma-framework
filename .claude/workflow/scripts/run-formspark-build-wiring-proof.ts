@@ -1579,8 +1579,10 @@ realCase('offer-chain', async (root) => {
         owner: 'offer/' + slug,
       }]);
       reserve(slug);
-      // Reserve owns src/offers/<slug>/; replant fills it for this leg.
-      plantFixtureProject(bc, { ...spec, offerSlug: slug, reserveOfferDir: false });
+      // Reserve owns src/offers/<slug>/; replant fills it for this leg. The
+      // fixture page set must be this leg's routes or forms-provision halts
+      // on the route/binding mismatch (real gate).
+      plantFixtureProject(bc, { ...spec, offerSlug: slug, pages: OFFER_PAGES(slug), reserveOfferDir: false });
       // Re-enter the bound blueprint the way /admin-select-blueprint does for
       // a later offer, so the walk's offer_slug binding is current.
       rebindBlueprint(bc, { offer_slug: slug });
