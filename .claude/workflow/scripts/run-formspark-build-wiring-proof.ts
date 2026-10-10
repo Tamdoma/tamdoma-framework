@@ -53,6 +53,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import yaml from 'js-yaml';
@@ -1193,9 +1194,59 @@ async function blepsisRetry(args: string[], timeoutMs = 60_000): Promise<{ code:
   return blepsisRun(args, timeoutMs);
 }
 
-// Headless submission of one built page to its declared Formspark action.
-// Playwright is resolved inside a stage dir with its own package.json — the
-// framework repo carries no playwright dependency.
+// CDP network observer attached to the same Chrome blepsis drives. blepsis
+// `network` only prints performance entries; the submission proof needs the
+// real request body and response status/headers, so a dedicated WebSocket
+// enables the Network domain and records provider traffic verbatim.
+interface CdpTarget { id: string; webSocketDebuggerUrl?: string }
+interface CdpPost { url: string; postData: string | null }
+interface CdpResponse { url: string; status: number; headers: Record<string, string> }
+
+async function observeTabNetwork(targetId: string): Promise<{
+  submits: CdpPost[];
+  responses: CdpResponse[];
+  redirects: CdpResponse[];
+  close: () => void;
+}> {
+  const devtoolsFile = process.env.CDP_PORT_FILE ?? path.join(os.homedir(), '.blepsis/runtime/DevToolsActivePort');
+  const port = (await Bun.file(devtoolsFile).text()).split('\n')[0].trim();
+  const targets = (await (await fetch('http://127.0.0.1:' + port + '/json')).json()) as CdpTarget[];
+  const target = targets.find((t) => t.id.startsWith(targetId));
+  if (!target?.webSocketDebuggerUrl) throw new Error('CDP target not found for ' + targetId);
+  const submits: CdpPost[] = [];
+  const responses: CdpResponse[] = [];
+  const redirects: CdpResponse[] = [];
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise<void>((resolve, reject) => {
+    ws.onopen = () => resolve();
+    ws.onerror = () => reject(new Error('CDP WebSocket attach failed'));
+  });
+  ws.onmessage = (ev) => {
+    let msg: { method?: string; params?: { request?: { url: string; method: string; postData?: string }; response?: { url: string; status: number; headers: Record<string, string> } } };
+    try {
+      msg = JSON.parse(String(ev.data)) as typeof msg;
+    } catch {
+      return;
+    }
+    if (msg.method === 'Network.requestWillBeSent' && msg.params?.request?.method === 'POST') {
+      const r = msg.params.request;
+      submits.push({ url: r.url, postData: r.postData ?? null });
+    }
+    if (msg.method === 'Network.responseReceived' && msg.params?.response) {
+      const r = msg.params.response;
+      if (r.url.includes('submit-form.com')) responses.push({ url: r.url, status: r.status, headers: r.headers });
+      if (r.url.includes('/thank-you')) redirects.push({ url: r.url, status: r.status, headers: r.headers });
+    }
+  };
+  ws.send(JSON.stringify({ id: 1, method: 'Network.enable', params: {} }));
+  return { submits, responses, redirects, close: () => ws.close() };
+}
+
+// Headless submission of one built page to its declared Formspark action via
+// the blepsis connector. All status evidence is observed: the provider POST
+// body and response status/headers come from the CDP network observer; the
+// thank-you landing is redirect evidence only. The click is never retried —
+// a timed-out click may already have consumed the bounded submission.
 async function submitBuiltPage(distAbs: string, route: string, port: number, label: string): Promise<{
   ok: boolean;
   raw: Record<string, unknown>;
@@ -1203,43 +1254,48 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
 }> {
   const shotPath = path.join(FRAMEWORK_ROOT_DIR, '.temp/formspark-build-wiring-proof/submission-screenshot.png');
   const stop = await serveDist(distAbs, port);
-  const observed: Record<string, unknown> = { submits: [], formspark: [], redirects: [], trace: [] };
+  const observed: Record<string, unknown> = { submits: [], formspark: [], redirects: [], trace: [], landing: null };
+  const trace = observed.trace as string[];
+  const fail = (why: string): { ok: boolean; raw: Record<string, unknown>; served: string } => {
+    observed.error = why;
+    return { ok: false, raw: observed, served: route };
+  };
   try {
-    // launch is best-effort: the dedicated profile browser may already be
-    // running (launch then fails but tabs still work).
     const launch = await blepsisRun(['launch'], 90_000);
-    (observed.trace as string[]).push('launch: ' + (launch.out + launch.err).split('\n')[0]);
+    trace.push('launch: ' + (launch.out + launch.err).split('\n')[0]);
     const tab = await blepsisRun(['open_tab', 'about:blank']);
     const targetId = (tab.out.match(/[0-9A-F]{8}/) ?? [null])[0];
-    if (targetId === null) return { ok: false, raw: { ...observed, error: 'no target id: ' + tab.out + tab.err }, served: route };
+    if (targetId === null) return fail('no target id: ' + tab.out + tab.err);
+    const net = await observeTabNetwork(targetId);
+    observed.submits = net.submits;
+    observed.formspark = net.responses;
     try {
-      await blepsisRetry(['navigate', targetId, 'http://localhost:' + String(port) + route], 90_000);
+      const nav = await blepsisRetry(['navigate', targetId, 'http://localhost:' + String(port) + route], 90_000);
+      if (nav.code !== 0) return fail('navigate: ' + (nav.err + nav.out).slice(0, 300));
       const email = 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid';
       const filled = await blepsisRetry(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
-      (observed.trace as string[]).push('fill: ' + filled.out.trim() + (filled.code === 0 ? '' : ' err=' + filled.err.slice(0, 200)));
-      await blepsisRetry(['eval', targetId, SUBMIT_EVAL_CLICK]);
-      // Poll the landing URL for the _redirect landing (submission evidence).
+      trace.push('fill: ' + filled.out.trim() + (filled.code === 0 ? '' : ' err=' + filled.err.slice(0, 200)));
+      if (filled.code !== 0 || !filled.out.includes('filled')) return fail('fill failed: ' + filled.out.trim() + ' ' + filled.err.slice(0, 200));
+      const verify = await blepsisRetry(['eval', targetId, '(() => { const f = document.querySelector("form"); return JSON.stringify({name: f.querySelector("input[name=name]").value, email: f.querySelector("input[name=email]").value, valid: f.reportValidity()}); })()']);
+      trace.push('verify: ' + verify.out.trim());
+      if (!verify.out.includes(email)) return fail('filled values not at boundary: ' + verify.out.trim().slice(0, 200));
+      const click = await blepsisRun(['eval', targetId, SUBMIT_EVAL_CLICK]);
+      trace.push('click: ' + click.out.trim() + (click.code === 0 ? '' : ' err=' + click.err.slice(0, 200)));
+      if (click.code !== 0) return fail('click command failed: ' + click.err.slice(0, 200));
       let landing = '';
       for (let i = 0; i < 30 && !landing.includes('thank-you'); i++) {
         await Bun.sleep(2000);
         landing = (await blepsisRetry(['eval', targetId, 'location.href'])).out.trim();
       }
-      const submits = await blepsisRun(['eval', targetId, 'JSON.stringify(window.__submits ?? [])']);
-      const network = await blepsisRun(['network', targetId]);
+      observed.landing = landing;
+      observed.redirects = net.redirects.concat(landing ? [{ url: landing, status: -1, headers: {} }] : []);
       const shot = await blepsisRun(['screenshot', targetId, shotPath]);
-      try {
-        observed.submits = JSON.parse(submits.out.trim() || '[]') as unknown[];
-      } catch {
-        observed.submits = [{ parse_error: submits.out.trim().slice(0, 200) }];
-      }
-      const landed = landing.includes('thank-you');
-      observed.redirects = [{ url: landing }];
-      observed.formspark = [{ url: 'submit-form.com', status: landed ? 302 : null, formspark_status: landed ? 'ok' : null }];
-      (observed.trace as string[]).push('landing: ' + landing);
-      (observed.trace as string[]).push('network: ' + network.out.trim().slice(0, 400));
-      (observed.trace as string[]).push('screenshot: ' + shot.out.trim() + (fs.existsSync(shotPath) ? ' saved ' + shotPath : ''));
-      return { ok: landed, raw: observed, served: route };
+      trace.push('landing: ' + landing);
+      trace.push('screenshot: ' + shot.out.trim() + (fs.existsSync(shotPath) ? ' saved ' + shotPath : ''));
+      const provider = net.responses.find((r) => r.url.includes('submit-form.com'));
+      return { ok: net.submits.length > 0 && provider !== undefined && landing.includes('thank-you'), raw: observed, served: route };
     } finally {
+      net.close();
       await blepsisRun(['stop', targetId]);
     }
   } finally {
@@ -1427,12 +1483,15 @@ realCase('site-form', async (root) => {
     // site_url; for the proof the submission harness serves dist locally, so
     // the redirect lands on the local thank-you only when site_url matches.
     const submit = await submitBuiltPage(distAbs, '/contact/', 8143, 'TAMDOMA VALIDATION TEST — ignore');
-    const submits = (submit.raw.submits ?? []) as Array<{ postData?: string; url?: string }>;
-    const headers = (submit.raw.formspark ?? []) as Array<{ status?: number; formspark_status?: string | null }>;
-    check(assertions, 'submit-posted', submit.ok && submits.length > 0
-      && (submits[0].postData ?? '').includes('_botpoison'),
+    const submits = (submit.raw.submits ?? []) as Array<{ postData?: string | null; url?: string }>;
+    const provider = (submit.raw.formspark ?? []) as Array<{ status?: number; headers?: Record<string, string> }>;
+    check(assertions, 'submit-posted', submits.length > 0
+      && submits.every((sb) => (sb.url ?? '').includes('submit-form.com'))
+      && (submits[0].postData ?? '').includes('_botpoison')
+      && (submits[0].postData ?? '').includes('akrogon-proof-f3-'),
       JSON.stringify(submit.raw).slice(0, 400));
-    check(assertions, 'submit-status-ok', headers.some((h) => h.formspark_status === 'ok' || h.status === 302));
+    check(assertions, 'submit-status-ok', provider.some((r) => (r.headers?.['formspark-status'] ?? '').toLowerCase() === 'ok' || r.status === 302),
+      'provider responses: ' + JSON.stringify(provider).slice(0, 300));
     consumerWrite(bc, '.temp/formspark-proof/submission.json', JSON.stringify(submit.raw, null, 2));
 
     return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) , blueprint: bc.blueprint };
