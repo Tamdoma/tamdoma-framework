@@ -646,7 +646,7 @@ async function main(): Promise<void> {
     written.push(".gitignore");
   }
 
-  const install = Bun.spawnSync([process.execPath, "install"], { cwd: projectDir, stdout: "pipe", stderr: "pipe" });
+  const install = Bun.spawnSync([process.execPath, "install", "--backend=copyfile"], { cwd: projectDir, stdout: "pipe", stderr: "pipe" });
   if (install.exitCode !== 0) {
     throw new CodedError("WRITE_PROFILE_FAILED", "bun install failed in " + projectDir + ": " + install.stderr.toString().slice(-500));
   }

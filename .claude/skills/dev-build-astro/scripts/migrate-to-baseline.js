@@ -732,7 +732,7 @@ function stepDeps(pkgPath, baseline) {
 
 function installerFor(projectDir) {
   if (fs.existsSync(path.join(projectDir, 'bun.lockb')) || fs.existsSync(path.join(projectDir, 'bun.lock'))) {
-    return { cmd: 'bun', args: ['install'] };
+    return { cmd: 'bun', args: ['install', '--backend=copyfile'] };
   }
   if (fs.existsSync(path.join(projectDir, 'package-lock.json')) || !fs.existsSync(path.join(projectDir, 'pnpm-lock.yaml'))) {
     return { cmd: 'npm', args: ['install', '--no-audit', '--no-fund'] };
