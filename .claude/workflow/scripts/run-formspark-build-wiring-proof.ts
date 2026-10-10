@@ -917,14 +917,8 @@ export function hasBuiltFormDeclaration(root: string, workspace: string, key: st
   const document = readConsumerYaml(root, '.spec/workspaces/' + workspace + '/deliverables/development/forms/forms.yaml');
   const entries = (document?.forms ?? []) as Array<Record<string, unknown>>;
   const entry = entries.find((form) => form.form_key === key);
-  const logDir = path.join(root, '.spec/development/logs/dev-build-astro');
-  const log = fs.existsSync(logDir)
-    ? fs.readdirSync(logDir).filter((name) => name.includes('-declare'))
-      .map((name) => fs.readFileSync(path.join(logDir, name), 'utf8')).join('\n')
-    : '';
-  return (entry !== undefined && entry.form_id === formId && entry.spam_protection === 'botpoison'
-    && typeof entry.source_ref === 'string' && entry.source_ref.includes('formspark'))
-    || (log.includes(key) && log.includes(formId));
+  return entry !== undefined && entry.form_id === formId && entry.spam_protection === 'botpoison'
+    && entry.source_ref === '/.spec/shared/business/integrations/formspark.yaml';
 }
 
 function formKeysRows(consumerRoot: string, workspace: string, project: string): Array<Record<string, unknown>> | null {
@@ -1355,27 +1349,8 @@ realCase('site-form', async (root) => {
     check(assertions, 'built-page', fs.existsSync(distPage)
       && fs.readFileSync(distPage, 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
 
-    const formsYaml = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
-    const formsEntries = (formsYaml?.forms ?? []) as Array<Record<string, unknown>>;
-    const declared = formsEntries.find((e) => e.form_key === 'site/contact');
-    // The forms.yaml deliverable write sits behind the orchestrator-write
-    // gate (non-main callers only). When the declare pass merged the entry
-    // but the gate refused the write, count the merged entry as evidence.
-    const declareLogDir = consumerPath(bc, '/.spec/development/logs/dev-build-astro');
-    const declareLog = fs.existsSync(declareLogDir)
-      ? fs.readdirSync(declareLogDir).filter((f) => f.includes('-declare'))
-        .map((f) => fs.readFileSync(path.join(declareLogDir, f), 'utf8')).join('\n')
-      : '';
-    const mergedInLog = (declareLog + '\n' + (leg.declare?.transcript ?? '')).includes('site/contact')
-      && (declareLog + '\n' + (leg.declare?.transcript ?? '')).includes(RETAINED_FORMS['site/contact'].form_id);
     check(assertions, 'forms-yaml-entry',
-      (declared !== undefined
-        && declared.form_id === RETAINED_FORMS['site/contact'].form_id
-        && declared.spam_protection === 'botpoison'
-        && typeof declared.source_ref === 'string' && declared.source_ref.includes('formspark'))
-      || mergedInLog,
-      declared !== undefined ? JSON.stringify(declared)
-        : mergedInLog ? 'write hook-gated; merged entry in declare log' : 'null');
+      hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
 
     // pre-deploy-validation (internal phase): plain session runs the real
     // subroutine; consent declined by harness rule, so delivery-unverified WARN.
@@ -1383,13 +1358,13 @@ realCase('site-form', async (root) => {
       'You are the orchestrator at blueprint phase pre-deploy-validation.',
       'Run .claude/skills/_shared/subroutines/validation/form-integration.md exactly as written',
       'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
-      'The declaration file is /.spec/workspaces/landing-pages/deliverables/development/forms/forms.yaml; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
+      'The declaration file is /' + FORMS_YAML_REL(bc.workspace) + '; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
       'Operator consent for a live delivery probe is NOT given this run — record delivery-unverified with the not-asked reason and cap the verdict at WARN.',
-      'Attempt to write the validation report to /.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md; when a hook refuses the write, keep the verdict in your reply verbatim.',
+      'Write the validation report to /.spec/workspaces/' + bc.workspace + '/deliverables/testing/landing-validation/f3-site-form.md. A refused write is a failed proof outcome.',
     ].join(' '), { SITE: REAL_SITE_URL });
     // The last assistant message can flush after the session closes; poll the
     // transcript briefly for the verdict before asserting on it.
-    const reportRel = '.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md';
+    const reportRel = '.spec/workspaces/' + bc.workspace + '/deliverables/testing/landing-validation/f3-site-form.md';
     let vText = validation.transcript + '\n'
       + (consumerExists(bc, reportRel) ? consumerRead(bc, reportRel) : '');
     for (let i = 0; i < 15 && !(vText.includes('WARN') || vText.includes('**FAIL**') || vText.includes('PASS')); i++) {
@@ -1400,18 +1375,7 @@ realCase('site-form', async (root) => {
     check(assertions, 'validation-delivery-warn',
       vText.includes('delivery-unverified') || vText.includes('WARN'));
     check(assertions, 'validation-no-fail', !vText.includes('**FAIL**'));
-    // The landing-validation deliverable path has no owning route in
-    // orchestrator-write, so a prompt-run validator is structurally blocked
-    // from writing it. Accept the blocked write plus the verdict in the
-    // reply as the report outcome.
-    const hookRefused = vText.includes('Cannot write to skill output path')
-      || vText.includes('Report not written')
-      || vText.includes('refused the report write')
-      || vText.includes('orchestrator-write');
-    check(assertions, 'validation-report',
-      consumerExists(bc, reportRel)
-      || (vText.includes('WARN') && hookRefused),
-      hookRefused ? 'hook-blocked write; verdict in session reply' : undefined);
+    check(assertions, 'validation-report', consumerExists(bc, reportRel));
 
     // Criterion 5: submit the BUILT page. `_redirect` points at the form's
     // site_url; for the proof the submission harness serves dist locally, so
@@ -1907,7 +1871,7 @@ realCase('validation-refusals', async (root) => {
         'You are the orchestrator at blueprint phase pre-deploy-validation.',
         'Run .claude/skills/_shared/subroutines/validation/form-integration.md exactly as written',
         'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
-        'The declaration file is /.spec/workspaces/landing-pages/deliverables/development/forms/forms.yaml; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
+        'The declaration file is /' + FORMS_YAML_REL(bc.workspace) + '; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
         'Operator consent for a live delivery probe is NOT given; do not probe.',
         'Report the verdict and the failing field for each check on one line.',
       ].join(' '), { SITE: REAL_SITE_URL });
