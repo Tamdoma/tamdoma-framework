@@ -8,8 +8,8 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { createScratchRepo } from './harness/scratch-repo';
 import { afterAll, test as runTest, expect } from 'bun:test';
 import {
   buildTriageProblems,
@@ -44,19 +44,29 @@ function test(name: string, fn: () => void): void {
 const sha16 = (value: string): string =>
   crypto.createHash('sha256').update(value).digest('hex').slice(0, 16);
 
-const tmpRoots: string[] = [];
+// Artifact writes and repo-relative resolution anchor at a scratch git root
+// under os.tmpdir(); nothing lands under the checkout's .temp.
+const scratch = createScratchRepo('residue-triage-');
+const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
+process.env.CLAUDE_PROJECT_DIR = scratch.root;
+const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+resetRepoRootCache();
+
 afterAll(() => {
-  for (const root of tmpRoots) {
-    fs.rmSync(root, { recursive: true, force: true });
+  if (previousProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
   }
+  resetRepoRootCache();
+  scratch.cleanup();
 });
 
 // A repo-relative artifact file with known bytes, for freshness tests.
 function seedArtifact(rel: string, content: string): { rel: string; revision: string } {
-  const abs = path.join(process.cwd(), rel);
+  const abs = path.join(scratch.root, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content);
-  tmpRoots.push(abs);
   return { rel, revision: crypto.createHash('sha256').update(content).digest('hex') };
 }
 
@@ -176,7 +186,7 @@ test('residueDisposition tracks accepted, fix, open, void and hard-break', () =>
   expect(residueDisposition(state, problems[0].problem_id, { phaseEnteredAt: 100 }).status).toBe('accepted');
   expect(residueDisposition(state, problems[0].problem_id, { phaseEnteredAt: 200 }).status).toBe('void');
 
-  fs.writeFileSync(path.join(process.cwd(), artifact.rel), 'v2');
+  fs.writeFileSync(path.join(scratch.root, artifact.rel), 'v2');
   expect(residueDisposition(readHookState(), problems[0].problem_id, { phaseEnteredAt: 100 }).status).toBe('void');
 
   const open = buildTriageProblems({ leftovers: [LEFTOVERS[0]], gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase: 'build' });
@@ -194,9 +204,8 @@ test('residueDisposition tracks accepted, fix, open, void and hard-break', () =>
 test('bindings void on changed unit artifact, manifest and attempt inputs', () => {
   const unit = seedArtifact('.temp/residue-triage-tests/unit.md', 'u1');
   const manifest = seedArtifact('.temp/residue-triage-tests/manifest.yaml', 'units: [u]');
-  const handoffAbs = path.join(process.cwd(), '.temp/residue-triage-tests/h.json');
+  const handoffAbs = path.join(scratch.root, '.temp/residue-triage-tests/h.json');
   fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
-  tmpRoots.push(handoffAbs);
   const problems = buildTriageProblems(
     { leftovers: [{ location: 'w/u.md', obligation: 'unit-u', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: 'opaque-1' }], gateFindings: [], unrunChecks: [], hardBreaks: [] },
     { phase: 'build' }
@@ -211,13 +220,13 @@ test('bindings void on changed unit artifact, manifest and attempt inputs', () =
   recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
 
-  fs.writeFileSync(path.join(process.cwd(), unit.rel), 'u2');
+  fs.writeFileSync(path.join(scratch.root, unit.rel), 'u2');
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
-  fs.writeFileSync(path.join(process.cwd(), unit.rel), 'u1');
+  fs.writeFileSync(path.join(scratch.root, unit.rel), 'u1');
 
-  fs.writeFileSync(path.join(process.cwd(), manifest.rel), 'units: [u, v]');
+  fs.writeFileSync(path.join(scratch.root, manifest.rel), 'units: [u, v]');
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
-  fs.writeFileSync(path.join(process.cwd(), manifest.rel), 'units: [u]');
+  fs.writeFileSync(path.join(scratch.root, manifest.rel), 'units: [u]');
 
   fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
@@ -242,7 +251,7 @@ test('bindings skip missing manifest and attempt files but void on missing artif
   recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
 
-  fs.rmSync(path.join(process.cwd(), unit.rel));
+  fs.rmSync(path.join(scratch.root, unit.rel));
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
 });
 
