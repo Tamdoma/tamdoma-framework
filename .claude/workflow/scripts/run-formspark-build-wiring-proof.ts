@@ -27,7 +27,7 @@
  * the provision subprocess; the receipt seed writes $FORMSPARK_WORKSPACE_ID
  * and $BOTPOISON_PUBLIC_KEY into the consumer receipt verbatim — provision's
  * drift check and form-keys.yaml need the real workspace id and public key.
- * FORMSPARK_TOKEN is never read by this script. CALL_LOG travels per-session
+ * FORMSPARK_TOKEN authenticates pending-form cleanup. CALL_LOG travels per-session
  * on the launch env, never on process.env (cases share the runner process).
  *
  * Fetch call-log: BUN_OPTIONS does not exist in bun (verified 1.4.2), so the
@@ -42,7 +42,7 @@
  * for failed calls).
  *
  * pending-path deliberately stops after the action-needed halt: the
- * operator-paste, rerun and DELETE cleanup are run manually by A. Report
+ * operator-paste and rerun are run manually by A; created forms are cleaned up. Report
  * lands at <pool[0]>/.temp/formspark-build-wiring-proof/report.json and each
  * case's evidence stays in its own consumer root; the script exits nonzero
  * on any case failure.
@@ -56,6 +56,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import yaml from 'js-yaml';
+import { createClient } from '../../../integrations/formspark/client';
+import { loadReceipt } from '../../../integrations/formspark/receipt';
+import { cleanupProofForm } from './lib/formspark-proof-cleanup';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
 import { createAcceptanceConsumer, releaseConsumerMutex, CONSUMER_ROOT, type AcceptanceConsumer } from './lib/context-acceptance-consumer';
 
@@ -1593,7 +1596,6 @@ realCase('pending-path', async (root) => {
     blueprint: 'website/local-business-website',
   });
   plantCallLogShim(bc.consumer.root);
-  let createdFormId: string | null = null;
   try {
     const spec: PlantSpec = {
       siteRel: 'website/f3-pending',
@@ -1602,9 +1604,9 @@ realCase('pending-path', async (root) => {
       siteUrl: REAL_SITE_URL,
       pages: SITE_PAGES,
       businessData: {
-        conversion: '# Conversion\n\n- pending-probe: the site form for this build is a real website form (Formspark). Recipients: ijuras@gmail.com, tamdomadoo@gmail.com.\n',
+        conversion: '# Conversion\n\n- contact: the site form for this build is a real website form (Formspark). Recipients: ijuras@gmail.com, tamdomadoo@gmail.com.\n',
         brief: SITE_BUSINESS.brief,
-        info: SITE_BUSINESS.info,
+        info: '# Business\n\nClient: akrogon-proof-20261010-2.\n',
       },
       analytics: true,
     };
@@ -1627,7 +1629,6 @@ realCase('pending-path', async (root) => {
     check(assertions, 'no-assignments', assignmentsRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
     const entries = receiptEntries(bc);
     const pendingEntry = entries.find((e) => typeof e.key === 'string' && String(e.key).startsWith('site/'));
-    createdFormId = typeof pendingEntry?.form_id === 'string' ? pendingEntry.form_id : null;
     check(assertions, 'pending-entry-recorded', pendingEntry !== undefined
       && (pendingEntry.protection === 'pending' || pendingEntry.protection === 'action-needed'),
       JSON.stringify(pendingEntry ?? null));
@@ -1635,18 +1636,27 @@ realCase('pending-path', async (root) => {
       transcripts.includes('recipients') || transcripts.includes('FORMSPARK_PROVISION_ACTION_NEEDED'));
     return { assertions, dispatchSkills: dispatchSkills(leg) };
   } finally {
-    // Grant accounting cleanup: the leaf-created form is deleted here, not
-    // left for the operator (B's handoff preserves cleanup evidence).
-    if (createdFormId !== null) {
-      const out = Bun.spawnSync(['bun', 'run', 'integrations/scripts/integration.ts', 'formspark',
-        'form', 'delete', createdFormId], { cwd: FRAMEWORK_ROOT_DIR, stdout: 'pipe', stderr: 'pipe' });
-      if (out.exitCode !== 0) {
-        assertions.push({ check: 'pending-cleanup-delete', pass: false, detail: out.stderr.toString().slice(0, 300) });
-      } else {
-        assertions.push({ check: 'pending-cleanup-delete', pass: true, detail: 'deleted ' + createdFormId });
+    try {
+      // The empty seed makes every persisted ID here a leaf-created resource,
+      // including IDs written before a build leg fails.
+      const workspaceId: string | undefined = process.env.FORMSPARK_WORKSPACE_ID;
+      if (workspaceId === undefined || workspaceId.trim() === '') throw new Error('Missing FORMSPARK_WORKSPACE_ID for pending cleanup');
+      const receipt = loadReceipt(bc.consumer.root);
+      for (const entry of receipt.entries) {
+        if (entry.form_id !== null) {
+          const client = createClient({ integration: 'formspark', profile: 'prod', args: {},
+            artifactDir: path.join(bc.consumer.root, '.temp/integrations/formspark'),
+            apiKey: process.env.FORMSPARK_TOKEN ?? null, envValues: {},
+            settings: { base_url: 'https://api.formspark.io/public/v1' }, missingCredentialEnv: null,
+            config: { integration: 'formspark', status: 'active' } });
+          await cleanupProofForm(client, entry.form_id, workspaceId);
+          assertions.push({ check: 'pending-cleanup-absence', pass: true,
+            detail: entry.form_id + ': authenticated GET 404 and workspace list absence' });
+        }
       }
+    } finally {
+      releaseBlueprintConsumer(bc);
     }
-    releaseBlueprintConsumer(bc);
   }
 });
 
