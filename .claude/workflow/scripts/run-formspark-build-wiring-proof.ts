@@ -1378,10 +1378,6 @@ function dispatchSkills(outcome: {
   return names;
 }
 
-function caseIdOf(name: string): string {
-  return 'real-site-' + name.replace(/^landing-/, '').replace(/^offer-/, 'offer-');
-}
-
 function legTranscripts(outcome: {
   prep: PhaseRunResult;
   assemble: PhaseRunResult[];
@@ -1588,7 +1584,7 @@ realCase('landing-noform', async (root) => {
     // inventory outcome; 'zero provision calls' means nothing was
     // provisioned for this no-form build.
     const prepLog = fs.readdirSync(consumerPath(bc, '/.spec/development/logs/dev-build-astro'))
-      .filter((f) => f.includes(caseIdOf('real-landing-noform')) && f.includes('-prep'))
+      .filter((f) => f.includes('real-site-noform') && f.includes('-prep'))
       .map((f) => fs.readFileSync(consumerPath(bc, '/.spec/development/logs/dev-build-astro/' + f), 'utf8'))
       .join('\n');
     check(assertions, 'no-form-dispatch', prepLog.includes('forms-provision')
