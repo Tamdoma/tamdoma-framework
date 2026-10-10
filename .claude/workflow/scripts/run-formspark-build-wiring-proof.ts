@@ -682,9 +682,11 @@ function plantCase(consumerRoot: string, spec: ProofCase): void {
   writeFile(consumerRoot, spec.project_rel + '/src/pages/index.astro', '---\n---\n');
   writeFile(consumerRoot, spec.unit_specs_rel + '/.gitkeep', '');
 
+  // Same normalization as settings.loadSpamWords: the API stores the
+  // payload trimmed, so the receipt must record the stripped-body hash.
   const spamWordsSha256 = crypto
     .createHash('sha256')
-    .update(fs.readFileSync(path.join(consumerRoot, SPAM_WORDS_PATH), 'utf8'))
+    .update(fs.readFileSync(path.join(consumerRoot, SPAM_WORDS_PATH), 'utf8').trim())
     .digest('hex');
   const entries = spec.receipt_entries.map((entry) => {
     if (entry.startsWith('pending:')) return receiptEntry(entry.slice('pending:'.length), 'pending', spamWordsSha256);

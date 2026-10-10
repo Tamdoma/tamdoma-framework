@@ -22,7 +22,11 @@ export interface AppliedSettings {
 }
 
 export function loadSpamWords(repoRoot: string): string {
-  return fs.readFileSync(path.join(repoRoot, '.claude', 'skills', '_shared', 'libraries', 'formspark', 'spam-words.txt'), 'utf8');
+  // The API stores the payload trimmed (proof: read-back sha256 of the raw
+  // file never matches; of the stripped body it does), so the library
+  // normalizes once at load: create payload, recorded hash, and drift
+  // compare all then agree.
+  return fs.readFileSync(path.join(repoRoot, '.claude', 'skills', '_shared', 'libraries', 'formspark', 'spam-words.txt'), 'utf8').trim();
 }
 
 export function sha256Hex(value: string): string {
