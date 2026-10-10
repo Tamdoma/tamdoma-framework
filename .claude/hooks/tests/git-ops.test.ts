@@ -17,6 +17,10 @@ import { afterAll, expect, test } from 'bun:test';
 const tmpDir = setupTmpRepo();
 const origDir = process.env.CLAUDE_PROJECT_DIR;
 process.env.CLAUDE_PROJECT_DIR = tmpDir;
+// repoRoot() refuses when CLAUDE_PROJECT_DIR and cwd resolve to different
+// git checkouts, so cwd must live inside the fixture repo.
+const origCwd = process.cwd();
+process.chdir(tmpDir);
 
 const {
   sanitizeCommitMessage, gitStatusPorcelain, gitStageFiles, gitCommitOnly
@@ -46,6 +50,7 @@ afterAll(() => {
   } else {
     delete process.env.CLAUDE_PROJECT_DIR;
   }
+  process.chdir(origCwd);
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 

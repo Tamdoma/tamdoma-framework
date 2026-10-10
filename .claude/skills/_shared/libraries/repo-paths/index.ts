@@ -1,3 +1,4 @@
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -38,10 +39,31 @@ function walkUpFind(startDir: string): string | null {
   return null;
 }
 
+// Real git toplevel of a directory, or null when it is not inside a
+// checkout (non-git dir, nonexistent dir, or git missing entirely).
+function gitToplevel(dir: string): string | null {
+  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' });
+  if (r.status !== 0) return null;
+  try {
+    return fs.realpathSync(r.stdout.trim());
+  } catch {
+    return null;
+  }
+}
+
 export function detectRepoRoot(): string {
   if (cachedRepoRoot) return cachedRepoRoot;
 
   if (process.env.CLAUDE_PROJECT_DIR) {
+    const envTop = gitToplevel(process.env.CLAUDE_PROJECT_DIR);
+    if (envTop !== null) {
+      const cwdTop = gitToplevel(process.cwd());
+      if (cwdTop !== null && envTop !== cwdTop) {
+        throw new Error(
+          `CLAUDE_PROJECT_DIR ${process.env.CLAUDE_PROJECT_DIR} resolves to git checkout ${envTop}, which differs from the current directory's checkout ${cwdTop}. Unset CLAUDE_PROJECT_DIR or run inside that checkout.`
+        );
+      }
+    }
     cachedRepoRoot = process.env.CLAUDE_PROJECT_DIR;
     cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
     return cachedRepoRoot;
