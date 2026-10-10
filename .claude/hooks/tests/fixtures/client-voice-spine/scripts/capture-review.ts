@@ -30,8 +30,10 @@
  * record/pin-test use a fresh mkdtemp under os.tmpdir() as the evidence
  * root (printed at run start) unless --evidence-root names one.
  *
- * Sessions run one at a time and are never retried. pin-test and record leave
- * the consumers in place; run --case cleanup afterwards. The worktree must be
+ * Sessions run one at a time and are never retried. When the run ends its
+ * consumer trees are removed; a caller-named --evidence-root keeps the
+ * record/pin-test and failures/ evidence, a default root is removed on
+ * success and kept as the failure holder on failure. The worktree must be
  * clean and committed: the consumer archives HEAD.
  */
 import * as fs from 'node:fs';
@@ -76,6 +78,7 @@ import {
   CONSUMER_TOKEN,
   declaredPin,
   fail,
+  finishEvidenceRun,
   LANDING_FIXTURE_SOURCE,
   lastAssistantText,
   log,
@@ -104,6 +107,8 @@ import {
 
 // Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in main.
 let EVIDENCE_ROOT: string;
+// Consumer evidence dirs (pin-test-<pin>, record-<pin>) created this run.
+const CONSUMER_DIRS: string[] = [];
 const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 export const REVIEW_RECORDING_ROOT: string = path.join(SPINE, 'review');
 const LANES: readonly ReviewLane[] = ['website', 'landing', 'pitch', 'satellite'];
@@ -465,6 +470,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
 // ---------------------------------------------------------------------------
 
 async function prepareConsumer(dir: string, pin: Pin | null): Promise<ReplayConsumer> {
+  CONSUMER_DIRS.push(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
@@ -595,12 +601,24 @@ async function main(): Promise<number> {
     console.error(USAGE);
     return 2;
   }
+  const ownedRoot: boolean = evidenceFlag === null;
   EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'copy-review-step-')));
   log('evidence root: ' + EVIDENCE_ROOT);
-  if (caseName === 'record') return runRecord();
-  if (packet !== null && lanes.length === laneArg.length) return runPinTest(readPacket(path.resolve(packet)), lanes);
-  console.error(USAGE);
-  return 2;
+  let status = 0;
+  try {
+    if (caseName === 'record') status = await runRecord();
+    else if (packet !== null && lanes.length === laneArg.length) status = await runPinTest(readPacket(path.resolve(packet)), lanes);
+    else {
+      console.error(USAGE);
+      return 2;
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+    status = 1;
+  } finally {
+    status = finishEvidenceRun(EVIDENCE_ROOT, CONSUMER_DIRS, ownedRoot, status === 0) || status;
+  }
+  return status;
 }
 
 if (import.meta.main) process.exit(await main());

@@ -11,8 +11,10 @@
  * for write-draft-pitch-copy, verifies one dispatch at claude-sonnet-5-5/high,
  * and writes recordings/stage-4-pitch/<case>/. Every consumer is built before
  * the first session. The evidence root is a fresh mkdtemp under os.tmpdir()
- * (printed at run start); the evidence dirs and the consumer trust entries
- * are removed afterwards, on success and on failure. Cases run sequentially.
+ * (printed at run start); the consumer trust entries are removed afterwards
+ * on success and on failure. On success the evidence dirs and the root are
+ * removed; on failure they are kept as the failure-evidence holder and their
+ * paths are printed. Cases run sequentially.
  */
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -262,12 +264,21 @@ function parseCases(argv: readonly string[]): readonly CaseName[] {
 const cases = parseCases(process.argv);
 EVIDENCE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'));
 console.log('evidence root: ' + EVIDENCE_ROOT);
+let failed = true;
 try {
   // Recordings land in this tree and dirty it, so every consumer is built from the clean HEAD before the first session.
   const consumers: [CaseName, ReplayConsumer][] = [];
   for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(caseName))]);
   for (const [caseName, consumer] of consumers) await captureCase(caseName, consumer);
+  failed = false;
 } finally {
-  for (const caseName of cases) fs.rmSync(evidenceDirFor(caseName), { recursive: true, force: true });
+  if (failed) {
+    for (const caseName of cases) {
+      if (fs.existsSync(evidenceDirFor(caseName))) console.log('failure evidence kept at ' + evidenceDirFor(caseName));
+    }
+  } else {
+    for (const caseName of cases) fs.rmSync(evidenceDirFor(caseName), { recursive: true, force: true });
+    fs.rmSync(EVIDENCE_ROOT, { recursive: true, force: true });
+  }
   removeTrustEntries(EVIDENCE_ROOT);
 }

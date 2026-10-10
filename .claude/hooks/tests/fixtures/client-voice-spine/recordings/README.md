@@ -35,7 +35,7 @@ Run from a clean committed worktree, logged in to Claude:
 
 To capture one case, replace `all` with `accept` or `missing-prospect-noun`.
 
-Every case's consumer is built from the committed HEAD under a fresh mkdtemp under `os.tmpdir()` (printed at run start) at `<evidence-root>/<case>-sonnet55-high` before the first session, because a written recording dirties the tree. The spine test and spine fixtures are deleted from each consumer before launch, so the child cannot read the assertions. Cases then run one after another. The directories and their `~/.claude.json` trust entries are removed on success and on failure.
+Every case's consumer is built from the committed HEAD under a fresh mkdtemp under `os.tmpdir()` (printed at run start) at `<evidence-root>/<case>-sonnet55-high` before the first session, because a written recording dirties the tree. The spine test and spine fixtures are deleted from each consumer before launch, so the child cannot read the assertions. Cases then run one after another. The `~/.claude.json` trust entries are removed on success and on failure; the evidence dirs and the root are removed on success, and kept and printed as the failure-evidence holder on failure.
 
 ## Caveats
 

@@ -41,7 +41,7 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --c
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case sab
 ```
 
-Sessions run one at a time and are never retried. A failed session fails the run, and the completed sessions are kept under a sibling `local-area-facts-failures-` mkdtemp printed in the failure log line. Cleanup deletes the evidence root and its `~/.claude.json` trust entries on success and on failure, then runs the absence check. After a run, check `blepsis list_tabs` for browser tabs the research child left open.
+Sessions run one at a time and are never retried. A failed session fails the run, and the completed sessions are kept under `<evidence-root>/failure-<case>-<stamp>` printed in the failure log line. Cleanup deletes the case dir and the `~/.claude.json` trust entries on success and on failure, then runs the absence check; the evidence root is removed once nothing is kept under it. After a run, check `blepsis list_tabs` for browser tabs the research child left open.
 
 ## Restart boundaries
 

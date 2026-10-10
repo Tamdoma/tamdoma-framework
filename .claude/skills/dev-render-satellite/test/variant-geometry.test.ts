@@ -3,7 +3,7 @@
  * every header x hero combo through renderPage with a fixed fixture ctx, inlines
  * the generated stylesheet via page.setContent, and asserts pairwise >=24px
  * separation at 1440x900 plus no horizontal overflow at 360x800. Headless
- * Chromium, trace retained under os.tmpdir(), no video.
+ * Chromium, trace retained under a printed os.tmpdir() dir, no video.
  * Hierarchy/columns/footer render in the same matrix with structural
  * assertions; those slots do not move header/title geometry.
  *
@@ -330,6 +330,7 @@ test('retains trace and closes browser', async () => {
   await ready.catch(() => {});
   if (context) {
     const traceDir = mkdtempSync(join(tmpdir(), 'variant-geometry-'));
+    console.log('variant-geometry evidence retained at ' + traceDir);
     await context.tracing.stop({ path: resolve(traceDir, 'trace.zip') });
     await context.close();
     writeFileSync(

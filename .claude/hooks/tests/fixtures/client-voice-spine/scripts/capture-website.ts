@@ -79,12 +79,10 @@ import {
   type WorkspaceTarget,
 } from './capture-shared';
 
-// Kept-evidence roots: fresh mkdtemp dirs under os.tmpdir() resolved in
-// main; the failure root is created lazily only when a case fails.
-let failureRoot: string | undefined;
-function failureDir(): string {
-  if (failureRoot === undefined) failureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'website-writing-failures-'));
-  return failureRoot;
+// Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
+// Failure evidence lands inside it, so the root survives as the failure holder.
+function failureDir(evidenceRoot: string, caseName: string): string {
+  return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
 }
 const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/website');
 const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
@@ -734,7 +732,7 @@ async function runCase(run: CaseRun, caseName: CaseName): Promise<void> {
   else await runRepair(run);
 }
 
-async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void> {
+async function capture(caseNames: CaseName[], evidenceRoot: string, evidenceDir: string): Promise<void> {
   const consumer = await createReplayConsumer(evidenceDir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
@@ -747,10 +745,11 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
     try {
       await runCase(run, caseName);
     } catch (error) {
-      // Cleanup deletes the consumer: keep the partial run outside the
-      // recordings and outside the absence-checked folder for the mismatch report.
-      writeRecording(path.join(failureDir(), caseName), run);
-      log('failure evidence kept at ' + path.join(failureDir(), caseName));
+      // Cleanup deletes the consumer: keep the partial run inside the
+      // evidence root, outside the absence-checked case dir.
+      const dest: string = failureDir(evidenceRoot, caseName);
+      writeRecording(path.join(dest, caseName), run);
+      log('failure evidence kept at ' + path.join(dest, caseName));
       throw error;
     }
 
@@ -783,7 +782,7 @@ async function main(): Promise<number> {
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
-    await capture(caseNames, evidenceDir);
+    await capture(caseNames, evidenceRoot, evidenceDir);
   } catch (error) {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;

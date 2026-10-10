@@ -19,7 +19,10 @@
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case cleanup --evidence-root <dir>
  *
  * record uses a fresh mkdtemp under os.tmpdir() as the evidence root
- * (printed at run start) unless --evidence-root names one.
+ * (printed at run start) unless --evidence-root names one. When the run
+ * ends the consumer is removed; a caller-named root keeps the website/
+ * evidence, a default root is removed on success and kept as the failure
+ * holder on failure.
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
  */
@@ -36,6 +39,7 @@ import {
   cleanup,
   declaredPin,
   fail,
+  finishEvidenceRun,
   log,
   mergeAvailableModels,
   PARENT,
@@ -57,6 +61,8 @@ import {
 
 // Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in main.
 let EVIDENCE_ROOT: string;
+// Consumer evidence dirs created this run.
+const CONSUMER_DIRS: string[] = [];
 const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 const FIXTURE_DIR: string = path.join(SPINE, 'verify', 'website');
 const TARGET: WorkspaceTarget = { workspace: 'website', blueprint: 'local-business-website' };
@@ -99,6 +105,7 @@ function verifyHandoff(): JsonObject {
 
 // Same steps as capture-review.ts prepareConsumer(dir, null), which is not exported.
 async function prepareConsumer(dir: string): Promise<ReplayConsumer> {
+  CONSUMER_DIRS.push(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
@@ -160,7 +167,7 @@ async function runRecord(): Promise<number> {
     writeMeta(caseDir, consumer, pin, [outcome]);
   } catch (error) {
     writeText(path.join(caseDir, 'error.txt'), (error instanceof Error ? (error.stack ?? error.message) : String(error)) + '\n');
-    log('failure evidence kept at ' + path.relative(ROOT, caseDir) + ' and ' + path.relative(ROOT, root));
+    log('failure evidence kept at ' + path.relative(ROOT, caseDir));
     throw error;
   }
   fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
@@ -181,13 +188,23 @@ async function main(): Promise<number> {
     EVIDENCE_ROOT = path.resolve(evidenceFlag);
     return cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT) ? 0 : 1;
   }
-  if (caseName === 'record') {
-    EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'copy-gates-cleanup-')));
-    log('evidence root: ' + EVIDENCE_ROOT);
-    return runRecord();
+  if (caseName !== 'record') {
+    console.error(USAGE);
+    return 2;
   }
-  console.error(USAGE);
-  return 2;
+  const ownedRoot: boolean = evidenceFlag === null;
+  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'copy-gates-cleanup-')));
+  log('evidence root: ' + EVIDENCE_ROOT);
+  let status = 0;
+  try {
+    status = await runRecord();
+  } catch (error) {
+    console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+    status = 1;
+  } finally {
+    status = finishEvidenceRun(EVIDENCE_ROOT, CONSUMER_DIRS, ownedRoot, status === 0) || status;
+  }
+  return status;
 }
 
 if (import.meta.main) process.exit(await main());
