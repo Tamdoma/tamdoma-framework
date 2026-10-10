@@ -32,7 +32,7 @@ inputs:
       description: "Per-form thank-you route passed through to forms/formspark"
     - key: offer_slug
       type: string
-      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring takes form_key and owner from the unit's form_keys entry and resolves current ready receipt fields in forms/formspark and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
+      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring takes form_key from the unit's form_keys entry and owner from the bound page scope and resolves current ready receipt fields in forms/formspark and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
 outputs:
   - key: page_files
     type: array
@@ -100,7 +100,7 @@ entry to be ready for this page scope. Invoke `forms/formspark`
 per form-bearing offer page with:
 
 - `form_key`: the entry's `key` (`offer/<slug>/<purpose>`)
-- `owner`: the entry's `owner` (`offer/<slug>`)
+- `owner`: `offer/<offer_slug>` from the bound page scope, independently of the map row
 - `form_name`: the form's human-readable name
 - `thank_you_path`: `/<slug>/thank-you`
 - `variant`: `main` on `src/pages/<slug>/index.astro`, the variant id on each
@@ -201,7 +201,7 @@ For each CUSTOM page:
    - `"subsection"`: Split content, render overflow partition as a separate visual block below the parent section using `contentArea.overflow` classes
    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
-6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` and page-scope `owner` from the unit's `form_keys` entry, plus pass-through `site_url` and `thank_you_path`. The routine resolves `form_id`, `source_ref`, and `botpoison_public_key` from the current ready receipt — never from a separate artifact, and never hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
+6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` from the unit's `form_keys` entry and `owner` from the page scope (`site`, or `offer/<offer_slug>` when bound), plus pass-through `site_url` and `thank_you_path`. The routine resolves `form_id`, `source_ref`, and `botpoison_public_key` from the current ready receipt — never from a separate artifact, and never hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
 7. **Record the page binding** — append the page's `{route, data_file, template, sources}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/_approved/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), and `sources` lists the route file plus the data and template files (non-null only, sorted).
 
 **Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. `key` is the section's resolved consumer ID: for a `content_source` with exactly one consumer it is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`); for an N:1 writer source shared by multiple CUSTOM consumers it is the derived `<content_source>--<slug>` from `kit/contracts.md` Section C (matched via the section's `props.eyebrow` first and `props.heading` second); an explicit `consumer` field overrides both, and multi-source and props-only sections are always keyed by it. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.

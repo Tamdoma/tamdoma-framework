@@ -128,8 +128,8 @@ Invoke subroutine: forms/formspark
 
 ## Notes
 
-- **Receipt provenance:** the unit's `form_keys` supplies `form_key` and
-  page scope. Step 1 resolves provider fields from the current receipt;
+- **Receipt provenance:** the unit's `form_keys` supplies `form_key`.
+  The caller supplies page scope independently from its site/offer handoff. Step 1 resolves provider fields from the current receipt;
   the routine never trusts a transported ID or public key as proof of
   readiness.
 - **Delivery verification:** `validation/form-integration` consumes the same
