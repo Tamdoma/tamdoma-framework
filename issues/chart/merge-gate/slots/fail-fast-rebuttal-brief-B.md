@@ -1,0 +1,5 @@
+# Rebuttal brief: fail-fast, slot B
+
+Read only /home/ivan/Work/infra/tamdoma/framework/issues/chart/merge-gate/slots/fail-fast-merged.md. Return disagreements only, with evidence (path:line, tier, date). Say "none" if none. A merge tag citing your slot for a line you did not write is a disagreement. No repo edits.
+
+Return to exactly: /home/ivan/Work/infra/tamdoma/framework/issues/chart/merge-gate/slots/fail-fast-rebuttal-B.md

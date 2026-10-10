@@ -1,5 +1,5 @@
 slug: formspark-build-wiring
-phase: implement
+phase: check.fix
 created: 2026-10-10
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-10T07:54:15.002Z
+  A: 2026-10-10T10:21:18.122Z
 busy_notified: 
   {}
 attempts: 
@@ -16,7 +16,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCQ
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-formspark-build-wiring--/2026-10-10T07-36-54-557Z_01a124be-501d-7076-adf9-f29557816ba2.jsonl
 prompted_at: 
-  A: 2026-10-10T07:54:15.002Z
+  A: 2026-10-10T10:21:18.123Z
 delivery_error: 
   {}

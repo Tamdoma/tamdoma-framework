@@ -1,0 +1,13 @@
+# Load flakes: proposed final shape, 2026-10-10
+
+Operator answer, verbatim: "1a - but only where the server isn't needed. | 2a | 3a | 4a | 5a"
+
+A observation 2026-10-10: after `bun install --frozen-lockfile` at the root, node_modules/bun/package.json says 1.4.2-canary.20261008.1+620b50f, `node_modules/.bin/bun --version` prints 1.4.3 and `--revision` prints 1.4.3-canary.1+620b50f6a. A string compare of `--version` against package.json:242 fails on the correct runtime.
+
+Proposed Taken:
+0. Agreed first step: the audit runner (run-fixtures.ts:3290,3770) prints message and stack per failed fixture, keeps cleanup in finally and keeps collecting every failure. Shared browser state (audit-core.ts:1041-1047) stays unproven until those errors show a path.
+1. 1a, scoped by the operator: for `{ distDir }` captures, requests to the local site origin are answered from disk inside the Playwright route handler (file bytes, sha256, existing MIME table, existing route mapping, document status, redirects). The local http server and route.fetch stay wherever the server is needed: `{ baseUrl }` remote captures and any request leaving the local origin. Proof: digests, missing routes, external requests, document status and the protected-route refusal match the server path on the same dist. 9a2eaadc1 stays for the remaining server path.
+2. 2a: package scripts that run suites starting child processes pass `bun test --timeout <ms>` sized from measured valid runs (bunfig `[test] timeout` is not honored). deploy-core.test.ts:1342 gets a per-test deadline covering both dry-runs (:1352, :1369). The 47 apply-change-routes timeouts are re-run on the pinned Bun with child start and exit recorded before any change to those tests.
+3. 3a: blepsis `open` returns the full target id and target commands accept a full id without pages.json, refreshing from the browser. page-measure.mjs:382-387 uses the full id and logs runtime dir and teardown. Change lands in the blepsis repo first; the framework pins that blepsis commit. Missing-cache refusal stays for prefix use.
+4. 4a: framework:verify starts by checking the running Bun build against the pinned package: the revision hash of `bun --revision` must equal the hash suffix in node_modules/bun/package.json version, and package.json:242 must match the installed package. Mismatch stops with a named error. Root `bun install` done 2026-10-10 by A.
+5. 5a: a repair is proven by either (a) the failure reproduced, then passing, or (b) the failing code path removed (path:line) plus a test showing the replacement gives the same results. Both end with one full parallel framework:verify recording Bun revision and /proc/loadavg plus /proc/pressure totals.

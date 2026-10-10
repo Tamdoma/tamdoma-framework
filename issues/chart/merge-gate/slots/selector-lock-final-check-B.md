@@ -1,0 +1,7 @@
+# R1. The select-all shortcut needs to preserve entry checks outside core
+
+The selector's candidate set is every reachable leaf outside fast, not specifically the leaves of `framework:verify:core`. Load-flakes Taken 4 adds a package-script Bun-build check at the start of `framework:verify`. If that check is outside fast, it enters the selector's candidate set, has no existing skill-folder owner, and is absent from the core alias. It can therefore make selection fail as unowned. Merely assigning it an owner would still let the proposed select-all shortcut skip it.
+
+Define this composition before handoff: keep unconditional entry checks outside the selectable universe and run them before either execution branch, or explicitly execute selected leaves outside core alongside the core shortcut. Prove that the shortcut runs every selected leaf, including the new Bun-build check where it belongs, and that the real final package scripts have no unowned candidates. The existing synthetic owned/unowned-path tests alone do not cover this interaction.
+
+Evidence: `issues/chart/merge-gate/slots/selector-lock-final-shape.md:6,7` retains full-verify reachability while replacing the all-leaf list with core. `.claude/workflow/scripts/run-test-changed.ts:44-47` excludes fast but does not restrict candidates to core. Named source: `issues/chart/merge-gate/forks/load-flakes.md`, Taken 4, adds the package-script runtime assertion at verify entry. Tier: better-than-training for selector source, operator for the settled runtime-check contract. Date: 2026-10-10.

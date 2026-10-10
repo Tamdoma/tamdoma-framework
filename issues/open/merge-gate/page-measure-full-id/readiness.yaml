@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis open_tab then eval by full target id with pages.json removed
+    command: "blepsis --port <p> open_tab about:blank; rm pages.json; blepsis --port <p> eval <full id> '1 + 1'; blepsis stop <id>"
+    identity: local user ivan, PATH blepsis (/home/ivan/Work/infra/blepsis/blepsis)
+    target: headless Google Chrome 154.0.8037.57 with throwaway profile, HOME and BLEPSIS_RUNTIME_DIR
+    version: blepsis 8f3ec8e
+    date: '2026-10-10'
+    result: 32-hex id printed, eval returned 2 without pages.json, pages.json refreshed, stop exit 0
+    cleanup: Chrome killed, temp dir removed, no process left on the profile
+    limits: does not prove page-measure caller code, parallel-load isolation, or the original race
+    record: issues/chart/merge-gate/forks/load-flakes.md
