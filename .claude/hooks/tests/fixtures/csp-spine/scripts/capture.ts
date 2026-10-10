@@ -2,10 +2,11 @@
 /**
  * CSP-spine recording driver (csp-contribution-compiler brief-5, plan D9).
  *
- * Rebuilds nothing: rsyncs the worktree's .claude into the lane-dedicated
- * trusted consumer at .temp/proof-34b/consumer-csp-spine so the run's skill
- * docs match this lane, then runs one real 'claude -p' session for stage 1
- * through launchSkillSession (skipPermissions: false, parent model
+ * Builds the lane-dedicated trusted consumer at
+ * .temp/proof-34b/consumer-csp-spine from this worktree's committed HEAD per
+ * run (createAcceptanceConsumer; deleted when the run ends) so the run's
+ * skill docs match this lane, then runs one real 'claude -p' session for
+ * stage 1 through launchSkillSession (skipPermissions: false, parent model
  * claude-sonnet-5-5, effort medium).
  *
  * Usage:
@@ -25,7 +26,7 @@ import {
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
-import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // Private consumer for this lane: the trusted consumer dir pattern at a
@@ -53,30 +54,15 @@ function copyFile(src: string, dest: string): void {
   fs.copyFileSync(src, dest);
 }
 
-// Sync the lane's .claude + dependency manifests into the consumer so the
-// recorded run sees exactly this worktree's skill docs and hooks.
-function syncConsumer(): void {
-  if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json'))) {
-    fs.mkdirSync(path.join(CONSUMER, '.claude'), { recursive: true });
-    acceptConsumerTrust(CONSUMER);
-    execFileSync('git', ['init', '-q'], { cwd: CONSUMER });
-  }
-  for (const dir of ['.claude', 'integrations', 'shared']) {
-    const rsync = spawnSync(
-      'rsync',
-      ['-a', '--exclude', 'settings.local.json', ROOT + '/' + dir + '/', CONSUMER + '/' + dir + '/'],
-      { encoding: 'utf8' },
-    );
-    if (rsync.status !== 0) fail('rsync ' + dir + ' failed: ' + rsync.stderr);
-  }
-  for (const rel of ['package.json', 'bun.lock', 'bunfig.toml', 'biome.json', 'tsconfig.base.json', 'tsconfig.hooks.json', 'tsconfig.skills.json']) {
-    const src = path.join(ROOT, rel);
-    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(CONSUMER, rel));
-  }
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
-  if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
+// Build the consumer from this worktree's committed HEAD so the recorded
+// run sees exactly this lane's skill docs and hooks; the builder owns the
+// read-only trust check, the .claude sync, injector rewrite, git init and
+// bun install, and empties the consumer on dispose.
+async function syncConsumer(): Promise<AcceptanceConsumer> {
+  const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
   // Clear stale orchestration leases left by earlier crashed sessions.
-  fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  return consumer;
 }
 
 function skillPin(skill: string): { model: string; effort: string } {
@@ -168,69 +154,73 @@ function seedConversionMd(): void {
 }
 
 async function stage1(): Promise<void> {
-  syncConsumer();
-  seedConversionMd();
-  const recDir = path.join(ROOT, REC_REL, 'stage-1');
-  fs.rmSync(recDir, { recursive: true, force: true });
-  const outDirRel = SPINE_TMP + '/out-analytics';
-  fs.mkdirSync(path.join(CONSUMER, outDirRel), { recursive: true });
-  const logRel = SPINE_TMP + '/logs/analytics.log.md';
+  const consumer = await syncConsumer();
+  try {
+    seedConversionMd();
+    const recDir = path.join(ROOT, REC_REL, 'stage-1');
+    fs.rmSync(recDir, { recursive: true, force: true });
+    const outDirRel = SPINE_TMP + '/out-analytics';
+    fs.mkdirSync(path.join(CONSUMER, outDirRel), { recursive: true });
+    const logRel = SPINE_TMP + '/logs/analytics.log.md';
 
-  const handoff = {
-    $schema: 'handoff-v1',
-    id: 'csp-spine-analytics',
-    skill: 'arch-create-analytics-config',
-    mode: 'direct',
-    route: 'default',
-    objective: [
-      'Produce the analytics configuration for the csp-spine fixture (plan mode).',
-      'The privacy-context record keeps Clarity on.',
-      'Write analytics-config.yaml whose security block carries security.csp_contributions',
-      '(typed list: producer, origin, directive, source, request_kind, applicability)',
-      'plus security.csp_posture, and no security.headers and no csp_hints.',
-    ].join(' '),
-    inputs: {
-      project_slug: 'csp-spine-fixture',
-      privacy_context_path: INPUTS_REL + '/privacy-context.yaml',
-      client_name: 'CSP Spine Fixture',
-      website_url: 'https://fixture.example.test',
-      mode: 'plan',
-    },
-    verified_inputs: ['project_slug', 'privacy_context_path', 'client_name', 'website_url', 'mode'],
-    outputs: { deliverable_dir: outDirRel, log_path: logRel },
-    user_confirmation: { proceed: true },
-  };
-  const handoffRel = SPINE_TMP + '/handoffs/analytics.json';
-  writeJson(path.join(CONSUMER, handoffRel), handoff);
-  writeJson(path.join(recDir, 'handoff.json'), handoff);
+    const handoff = {
+      $schema: 'handoff-v1',
+      id: 'csp-spine-analytics',
+      skill: 'arch-create-analytics-config',
+      mode: 'direct',
+      route: 'default',
+      objective: [
+        'Produce the analytics configuration for the csp-spine fixture (plan mode).',
+        'The privacy-context record keeps Clarity on.',
+        'Write analytics-config.yaml whose security block carries security.csp_contributions',
+        '(typed list: producer, origin, directive, source, request_kind, applicability)',
+        'plus security.csp_posture, and no security.headers and no csp_hints.',
+      ].join(' '),
+      inputs: {
+        project_slug: 'csp-spine-fixture',
+        privacy_context_path: INPUTS_REL + '/privacy-context.yaml',
+        client_name: 'CSP Spine Fixture',
+        website_url: 'https://fixture.example.test',
+        mode: 'plan',
+      },
+      verified_inputs: ['project_slug', 'privacy_context_path', 'client_name', 'website_url', 'mode'],
+      outputs: { deliverable_dir: outDirRel, log_path: logRel },
+      user_confirmation: { proceed: true },
+    };
+    const handoffRel = SPINE_TMP + '/handoffs/analytics.json';
+    writeJson(path.join(CONSUMER, handoffRel), handoff);
+    writeJson(path.join(recDir, 'handoff.json'), handoff);
 
-  const prompt = 'Invoke the Skill tool with skill "arch-create-analytics-config" and args "' + handoffRel + '". Then stop.';
-  await runSession(prompt, recDir, 'arch-create-analytics-config');
+    const prompt = 'Invoke the Skill tool with skill "arch-create-analytics-config" and args "' + handoffRel + '". Then stop.';
+    await runSession(prompt, recDir, 'arch-create-analytics-config');
 
-  // The child resolves the handoff's relative output path against the repo
-  // root, not the consumer cwd: check the consumer path first, then the
-  // repo-root resolution it actually used.
-  const candidates = [
-    path.join(CONSUMER, outDirRel, 'analytics-config.yaml'),
-    path.join(ROOT, outDirRel, 'analytics-config.yaml'),
-  ];
-  const produced = candidates.find((p) => fs.existsSync(p));
-  if (produced === undefined) {
-    fail('skill did not write analytics-config.yaml at ' + candidates.join(' or ') + ' (check session output)');
+    // The child resolves the handoff's relative output path against the repo
+    // root, not the consumer cwd: check the consumer path first, then the
+    // repo-root resolution it actually used.
+    const candidates = [
+      path.join(CONSUMER, outDirRel, 'analytics-config.yaml'),
+      path.join(ROOT, outDirRel, 'analytics-config.yaml'),
+    ];
+    const produced = candidates.find((p) => fs.existsSync(p));
+    if (produced === undefined) {
+      fail('skill did not write analytics-config.yaml at ' + candidates.join(' or ') + ' (check session output)');
+    }
+    copyFile(produced, path.join(recDir, 'output', 'analytics-config.yaml'));
+    const logCandidates = [path.join(CONSUMER, logRel), path.join(ROOT, logRel)];
+    const log = logCandidates.find((p) => fs.existsSync(p));
+    if (log !== undefined) copyFile(log, path.join(recDir, 'log.md'));
+    writeJson(path.join(recDir, 'meta.json'), {
+      stage: 1,
+      skill: 'arch-create-analytics-config',
+      captured_at: new Date().toISOString(),
+      claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim(),
+      revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
+      launch: { ...LAUNCH, prompt },
+    });
+    console.log('stage-1 captured: ' + produced);
+  } finally {
+    consumer.dispose();
   }
-  copyFile(produced, path.join(recDir, 'output', 'analytics-config.yaml'));
-  const logCandidates = [path.join(CONSUMER, logRel), path.join(ROOT, logRel)];
-  const log = logCandidates.find((p) => fs.existsSync(p));
-  if (log !== undefined) copyFile(log, path.join(recDir, 'log.md'));
-  writeJson(path.join(recDir, 'meta.json'), {
-    stage: 1,
-    skill: 'arch-create-analytics-config',
-    captured_at: new Date().toISOString(),
-    claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim(),
-    revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
-    launch: { ...LAUNCH, prompt },
-  });
-  console.log('stage-1 captured: ' + produced);
 }
 
 const stage = process.argv[process.argv.indexOf('--stage') + 1];

@@ -2,10 +2,11 @@
 /**
  * schema-spine capture driver (brief-6 D10).
  *
- * Rebuilds the trusted consumer at .temp/proof-34b/consumer-schema-spine from THIS worktree's
- * .claude (buildConsumer shape copied from run-batch-lane-trace.ts:400-412:
- * cp -a .claude, rewriteInjectors, integrations, package.json/bun.lock,
- * bun install), seeds the schema-spine project inputs, then runs four real
+ * Rebuilds the shared trusted consumer at .temp/proof-34b/consumer from
+ * this worktree's committed HEAD per run via createAcceptanceConsumer
+ * (read-only trust check, git archive of HEAD, injector rewrite, git init,
+ * bun install; the consumer is emptied when the run ends), seeds the
+ * schema-spine project inputs, then runs four real
  * 'claude -p' sessions through launchSkillSession with skipPermissions:false
  * and the pinned parent launch model sonnet / effort high:
  *
@@ -15,9 +16,9 @@
  *   --stage worker              dev-assemble-batch on the batch-lane create
  *                               handoff whose items carry injected schema_facts
  *
- * The consumer path is shared across leaf lanes; wrap invocations in
- *   flock /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-schema-spine.flock
- * so a sibling lane's rebuild cannot wipe the seeded run mid-flight.
+ * The consumer path is shared across leaf lanes; the builder serializes
+ * rebuilds on consumer.flock and holds it for the run's duration, so a
+ * sibling lane's build cannot wipe the seeded run mid-flight.
  *
  * Producer recordings save session.json + transcript-child.jsonl + captures/ +
  * the written schema-recommendations.md + meta.json. The worker recording adds
@@ -36,7 +37,7 @@ import {
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
-import { checkConsumerTrust } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
+import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
 import schemaPlan from '../../../../../skills/_shared/libraries/schema-plan/index.js';
 
 const { parseSchemaPlan } = schemaPlan as {
@@ -90,38 +91,12 @@ function copyDir(src: string, dest: string): void {
   }
 }
 
-// Copied from run-batch-lane-trace.ts buildConsumer: SKILL.md injectors embed
-// the source-tree toplevel; rewrite them to the consumer path.
-function rewriteInjectors(consumer: string): void {
-  const skillsDir = path.join(consumer, '.claude', 'skills');
-  const needle = '$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts';
-  const replacement = consumer + '/.claude/skills/_shared/scripts/inject-context.ts';
-  if (!fs.existsSync(skillsDir)) return;
-  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const skillMd = path.join(skillsDir, entry.name, 'SKILL.md');
-    if (!fs.existsSync(skillMd)) continue;
-    const content = fs.readFileSync(skillMd, 'utf8');
-    if (!content.includes(needle)) continue;
-    fs.writeFileSync(skillMd, content.split(needle).join(replacement), 'utf8');
-  }
-}
-
-// buildConsumer (run-batch-lane-trace.ts:400-412) applied to the trusted path:
-// whole-folder rebuild keeps the worktree's .claude the run's skill docs.
-function buildConsumer(): void {
-  checkConsumerTrust(CONSUMER);
-  fs.rmSync(CONSUMER, { recursive: true, force: true });
-  fs.mkdirSync(CONSUMER, { recursive: true });
-  execFileSync('cp', ['-a', '.claude', CONSUMER + '/.claude'], { cwd: ROOT });
-  rewriteInjectors(CONSUMER);
-  execFileSync('cp', ['-a', 'integrations', CONSUMER + '/integrations'], { cwd: ROOT });
-  for (const file of ['package.json', 'bun.lock']) {
-    fs.copyFileSync(path.join(ROOT, file), path.join(CONSUMER, file));
-  }
-  const install = spawnSync('bun', ['install', '--silent'], { cwd: CONSUMER, encoding: 'utf8' });
-  if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  execFileSync('git', ['init', '-q'], { cwd: CONSUMER });
+// Whole-folder rebuild of the shared trusted consumer from this worktree's
+// committed HEAD: the builder owns the read-only trust check, the HEAD
+// archive, injector rewrite, git init and bun install, and empties the
+// consumer on dispose.
+async function buildConsumer(): Promise<AcceptanceConsumer> {
+  return createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
 }
 
 function seedBase(): void {
@@ -513,14 +488,19 @@ const stage = process.argv[process.argv.indexOf('--stage') + 1];
 if (stage === undefined) fail('usage: capture.ts --stage ' + [...Object.keys(PRODUCERS), 'worker'].join('|'));
 // Always rebuild inside the consumer.flock: sibling lanes rebuild this shared
 // path from their own (older) HEADs under the same lock, so a stale copy is
-// guaranteed content unless this lane rebuilds it first.
-buildConsumer();
-seedBase();
-if (stage === 'all' || stage in PRODUCERS) {
-  for (const key of stage === 'all' ? Object.keys(PRODUCERS) : [stage]) {
-    await producerStage(PRODUCERS[key]);
+// guaranteed content unless this lane rebuilds it first. The builder holds
+// that flock for the run's duration.
+const consumer = await buildConsumer();
+try {
+  seedBase();
+  if (stage === 'all' || stage in PRODUCERS) {
+    for (const key of stage === 'all' ? Object.keys(PRODUCERS) : [stage]) {
+      await producerStage(PRODUCERS[key]);
+    }
   }
-}
-if (stage === 'all' || stage === 'worker') {
-  await workerStage();
+  if (stage === 'all' || stage === 'worker') {
+    await workerStage();
+  }
+} finally {
+  consumer.dispose();
 }

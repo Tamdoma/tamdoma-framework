@@ -5,9 +5,10 @@
  * Records one real 'claude -p' session through launchSkillSession
  * (skipPermissions: false, parent model claude-sonnet-5-5, effort medium,
  * --allowedTools Skill) dispatching Skill: test-verify over the committed
- * built-site fixture selected by SITE_REVIEW_CASE (default 'unacceptable'). The consumer at
- * .temp/proof-34b/consumer-site-review is rsynced from this worktree first so
- * the run's skill docs match this lane.
+ * built-site fixture selected by SITE_REVIEW_CASE (default 'unacceptable').
+ * The consumer at .temp/proof-34b/consumer-site-review is built from this
+ * worktree's committed HEAD per run (createAcceptanceConsumer; deleted when
+ * the run ends) so the run's skill docs match this lane.
  *
  * The producer side is fabricated under the consumer's
  * .temp/proof-34b/site-review/: a dev-assemble-batch handoff naming the
@@ -33,11 +34,12 @@ import {
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
-import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // Private consumer for this lane (see composition-spine capture.ts): trusted
 // dir under the registered repo's .temp/, never inside the worktree's .git.
+// Trust was accepted once at this path; the builder only reads the trust store.
 const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review';
 const KIT_FIXTURE_REL = '.claude/skills/test-verify/kit/fixtures/finished-site-review';
 const CASE = process.env.SITE_REVIEW_CASE ?? 'unacceptable';
@@ -99,35 +101,16 @@ function copyDir(src: string, dest: string): void {
   }
 }
 
-// Sync the lane's .claude + dependency manifests into the consumer so the
-// recorded run sees exactly this worktree's skill docs and hooks.
-function syncConsumer(): void {
-  if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json'))) {
-    fs.mkdirSync(path.join(CONSUMER, '.claude'), { recursive: true });
-    acceptConsumerTrust(CONSUMER);
-    execFileSync('git', ['init', '-q'], { cwd: CONSUMER });
-  }
-  for (const dir of ['.claude', 'integrations', 'shared']) {
-    const src = path.join(ROOT, dir);
-    if (!fs.existsSync(src)) continue;
-    const rsync = spawnSync(
-      'rsync',
-      // --delete: stale consumer copies (e.g. directory-format fixture
-      // siblings left by an earlier shape) must not survive into the run.
-      ['-a', '--delete', '--exclude', 'settings.local.json', src + '/', CONSUMER + '/' + dir + '/'],
-      { encoding: 'utf8' },
-    );
-    if (rsync.status !== 0) fail('rsync ' + dir + ' failed: ' + rsync.stderr);
-  }
-  for (const rel of ['package.json', 'bun.lock', 'bunfig.toml', 'biome.json', 'tsconfig.base.json', 'tsconfig.hooks.json', 'tsconfig.skills.json']) {
-    const src = path.join(ROOT, rel);
-    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(CONSUMER, rel));
-  }
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
-  if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
+// Build the consumer from this worktree's committed HEAD so the recorded
+// run sees exactly this lane's skill docs and hooks; the builder owns the
+// read-only trust check, the .claude sync, injector rewrite, git init and
+// bun install, and empties the consumer on dispose.
+async function syncConsumer(): Promise<AcceptanceConsumer> {
+  const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
   // Clear stale orchestration leases left by earlier crashed sessions.
-  fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
   clearStalePendingLogs();
+  return consumer;
 }
 
 // Completed dispatch notices linger as pending_log_reads in the shared
@@ -796,48 +779,52 @@ function reportSeeded(): void {
 }
 
 async function main(): Promise<void> {
-  syncConsumer();
-  const recDir = path.join(ROOT, REC_REL);
-  fs.rmSync(recDir, { recursive: true, force: true });
+  const consumer = await syncConsumer();
+  try {
+    const recDir = path.join(ROOT, REC_REL);
+    fs.rmSync(recDir, { recursive: true, force: true });
 
-  fabricateProducerTree(CASE);
-  const handoff = buildHandoff();
-  const handoffRel = LANE_REL + '/handoffs/test-verify.json';
-  writeJson(path.join(CONSUMER, handoffRel), handoff);
-  preflight(handoffRel);
-  writeJson(path.join(recDir, 'handoff.json'), handoff);
-  // Snapshot the fabricated producer inputs for provenance and replay
-  // materialization (findings cite these consumer-relative /.temp paths).
-  copyDir(LANE_ABS, path.join(recDir, 'inputs'));
+    fabricateProducerTree(CASE);
+    const handoff = buildHandoff();
+    const handoffRel = LANE_REL + '/handoffs/test-verify.json';
+    writeJson(path.join(CONSUMER, handoffRel), handoff);
+    preflight(handoffRel);
+    writeJson(path.join(recDir, 'handoff.json'), handoff);
+    // Snapshot the fabricated producer inputs for provenance and replay
+    // materialization (findings cite these consumer-relative /.temp paths).
+    copyDir(LANE_ABS, path.join(recDir, 'inputs'));
 
-  const prompt = 'Invoke the Skill tool with skill "test-verify" and args "' + handoffRel + '". Then stop.';
-  await runSession(prompt, recDir, 'test-verify');
+    const prompt = 'Invoke the Skill tool with skill "test-verify" and args "' + handoffRel + '". Then stop.';
+    await runSession(prompt, recDir, 'test-verify');
 
-  const runDir = path.join(CONSUMER, RUN_REL);
-  const logPath = path.join(runDir, 'test-verify.log.md');
-  if (fs.existsSync(logPath)) copyFile(logPath, path.join(recDir, 'log.md'));
-  else console.error('capture: gate log missing at ' + logPath);
-  copyDir(runDir, path.join(recDir, 'output'));
-  if (!fs.existsSync(path.join(recDir, 'output', 'findings.json'))) {
-    console.error('capture: findings.json missing under ' + path.join(recDir, 'output'));
+    const runDir = path.join(CONSUMER, RUN_REL);
+    const logPath = path.join(runDir, 'test-verify.log.md');
+    if (fs.existsSync(logPath)) copyFile(logPath, path.join(recDir, 'log.md'));
+    else console.error('capture: gate log missing at ' + logPath);
+    copyDir(runDir, path.join(recDir, 'output'));
+    if (!fs.existsSync(path.join(recDir, 'output', 'findings.json'))) {
+      console.error('capture: findings.json missing under ' + path.join(recDir, 'output'));
+    }
+    if (!fs.existsSync(path.join(recDir, 'output', 'repairs.json'))) {
+      console.error('capture: repairs.json missing under ' + path.join(recDir, 'output'));
+    }
+
+    writeJson(path.join(recDir, 'meta.json'), {
+      skill: 'test-verify',
+      route: 'render-minimal',
+      phase: 'development-render-verify',
+      source: { ...LAUNCH, claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim() },
+      revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
+      captured_at: new Date().toISOString(),
+      capture_command: 'bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts',
+      launch: { ...LAUNCH, prompt },
+    });
+
+    reportSeeded();
+    console.log('review-' + CASE + ' captured under ' + recDir);
+  } finally {
+    consumer.dispose();
   }
-  if (!fs.existsSync(path.join(recDir, 'output', 'repairs.json'))) {
-    console.error('capture: repairs.json missing under ' + path.join(recDir, 'output'));
-  }
-
-  writeJson(path.join(recDir, 'meta.json'), {
-    skill: 'test-verify',
-    route: 'render-minimal',
-    phase: 'development-render-verify',
-    source: { ...LAUNCH, claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim() },
-    revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
-    captured_at: new Date().toISOString(),
-    capture_command: 'bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts',
-    launch: { ...LAUNCH, prompt },
-  });
-
-  reportSeeded();
-  console.log('review-' + CASE + ' captured under ' + recDir);
 }
 
 await main();

@@ -6,7 +6,9 @@
  * free-structure guidance, then one dev-extract-batch run over its output.
  * Mirrors composition-spine/scripts/capture.ts session mechanics
  * (launchSkillSession, skipPermissions: false, parent claude-sonnet-5-5 /
- * effort medium, --allowedTools Skill, lane consumer-u4).
+ * effort medium, --allowedTools Skill, lane consumer-u4). The lane consumer
+ * is built from this worktree's committed HEAD per run via
+ * createAcceptanceConsumer and deleted when the run ends.
  *
  * Usage (in order):
  *   bun .claude/hooks/tests/fixtures/writer-proof/scripts/capture-writer-proof.ts --writer
@@ -23,7 +25,7 @@ import {
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
-import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const PROOF_REL = '.claude/hooks/tests/fixtures/writer-proof';
@@ -53,30 +55,16 @@ function copyFile(src: string, dest: string): void {
   fs.copyFileSync(src, dest);
 }
 
-function syncConsumer(): void {
-  if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json'))) {
-    fs.mkdirSync(path.join(CONSUMER, '.claude'), { recursive: true });
-    acceptConsumerTrust(CONSUMER);
-    execFileSync('git', ['init', '-q'], { cwd: CONSUMER });
-  }
-  for (const dir of ['.claude', 'integrations', 'shared']) {
-    const rsync = spawnSync(
-      'rsync',
-      ['-a', '--exclude', 'settings.local.json', ROOT + '/' + dir + '/', CONSUMER + '/' + dir + '/'],
-      { encoding: 'utf8' },
-    );
-    if (rsync.status !== 0) fail('rsync ' + dir + ' failed: ' + rsync.stderr);
-  }
-  for (const rel of ['package.json', 'bun.lock', 'bunfig.toml', 'biome.json', 'tsconfig.base.json', 'tsconfig.hooks.json', 'tsconfig.skills.json']) {
-    const src = path.join(ROOT, rel);
-    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(CONSUMER, rel));
-  }
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
-  if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  fs.rmSync(path.join(CONSUMER, '.spec'), { recursive: true, force: true });
-  fs.rmSync(path.join(CONSUMER, TMP), { recursive: true, force: true });
-  fs.rmSync(path.join(CONSUMER, '.temp', 'hook-capture'), { recursive: true, force: true });
-  fs.rmSync(path.join(CONSUMER, '.temp', 'gate-route-binding'), { recursive: true, force: true });
+// Build the lane consumer from this worktree's committed HEAD; the builder
+// owns the read-only trust check, the .claude sync, injector rewrite, git
+// init and bun install, and empties the consumer on dispose.
+async function syncConsumer(): Promise<AcceptanceConsumer> {
+  const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
+  fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
+  fs.rmSync(path.join(consumer.root, TMP), { recursive: true, force: true });
+  fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });
+  fs.rmSync(path.join(consumer.root, '.temp', 'gate-route-binding'), { recursive: true, force: true });
+  return consumer;
 }
 
 function skillPin(skill: string): { model: string; effort: string } {
@@ -149,54 +137,58 @@ function writeMeta(recordingDir: string, stage: string, skill: string, prompt: s
 }
 
 async function writer(): Promise<void> {
-  syncConsumer();
-  const recDir = path.join(ROOT, PROOF_REL, 'recordings', 'writer');
-  fs.rmSync(recDir, { recursive: true, force: true });
-  fs.mkdirSync(recDir, { recursive: true });
-  const outDirRel = TMP + '/out-writer';
-  const logRel = TMP + '/logs/write-batch-b1.log.md';
-  const items = UNITS.map((unit) => ({
-    unit_id: unit.unit_id,
-    unit_type: unit.unit_type,
-    spec_path: PROOF_REL + '/inputs/' + unit.spec,
-    output_path: outDirRel + '/' + unit.unit_id + '.md',
-  }));
-  const handoff = {
-    $schema: 'handoff-v1',
-    id: 'writer-proof-b1',
-    mode: 'direct',
-    skill: 'write-batch',
-    objective: [
-      'Write one page per unit for the writer-proof fixture (water-heater-repair service page, water-heater-plans pricing page).',
-      'Cover varied content: upfront service prices, feature highlights, a small spec comparison, two captioned project photos, and a booking call to action.',
-      'Use exactly the link targets from each unit spec internal_links (including /contact/ for the booking action).',
-      'Reference project images under /public/ paths (project media convention).',
-      'Choose the markdown structure each section content needs; the wireframe role is a hint. Use section markers, frontmatter, and the METADATA boundary per the kit.',
-      'Record per-unit results in the log frontmatter units[].',
-    ].join(' '),
-    inputs: { batch_id: 1, output_path: outDirRel + '/' },
-    verified_inputs: ['output_path'],
-    outputs: { deliverable_dir: outDirRel + '/', log_path: logRel },
-    work: { batchId: 'b1', parallel_max: 1, items },
-    user_confirmation: { proceed: true },
-  };
-  const handoffRel = TMP + '/handoffs/write.json';
-  writeJson(path.join(CONSUMER, handoffRel), handoff);
-  writeJson(path.join(recDir, 'handoff.json'), handoff);
+  const consumer = await syncConsumer();
+  try {
+    const recDir = path.join(ROOT, PROOF_REL, 'recordings', 'writer');
+    fs.rmSync(recDir, { recursive: true, force: true });
+    fs.mkdirSync(recDir, { recursive: true });
+    const outDirRel = TMP + '/out-writer';
+    const logRel = TMP + '/logs/write-batch-b1.log.md';
+    const items = UNITS.map((unit) => ({
+      unit_id: unit.unit_id,
+      unit_type: unit.unit_type,
+      spec_path: PROOF_REL + '/inputs/' + unit.spec,
+      output_path: outDirRel + '/' + unit.unit_id + '.md',
+    }));
+    const handoff = {
+      $schema: 'handoff-v1',
+      id: 'writer-proof-b1',
+      mode: 'direct',
+      skill: 'write-batch',
+      objective: [
+        'Write one page per unit for the writer-proof fixture (water-heater-repair service page, water-heater-plans pricing page).',
+        'Cover varied content: upfront service prices, feature highlights, a small spec comparison, two captioned project photos, and a booking call to action.',
+        'Use exactly the link targets from each unit spec internal_links (including /contact/ for the booking action).',
+        'Reference project images under /public/ paths (project media convention).',
+        'Choose the markdown structure each section content needs; the wireframe role is a hint. Use section markers, frontmatter, and the METADATA boundary per the kit.',
+        'Record per-unit results in the log frontmatter units[].',
+      ].join(' '),
+      inputs: { batch_id: 1, output_path: outDirRel + '/' },
+      verified_inputs: ['output_path'],
+      outputs: { deliverable_dir: outDirRel + '/', log_path: logRel },
+      work: { batchId: 'b1', parallel_max: 1, items },
+      user_confirmation: { proceed: true },
+    };
+    const handoffRel = TMP + '/handoffs/write.json';
+    writeJson(path.join(CONSUMER, handoffRel), handoff);
+    writeJson(path.join(recDir, 'handoff.json'), handoff);
 
-  const prompt = 'Invoke the Skill tool with skill "write-batch" and args "' + handoffRel + '". Then stop.';
-  await runSession(prompt, recDir, 'write-batch');
+    const prompt = 'Invoke the Skill tool with skill "write-batch" and args "' + handoffRel + '". Then stop.';
+    await runSession(prompt, recDir, 'write-batch');
 
-  for (const unit of UNITS) {
-    const produced = path.join(CONSUMER, outDirRel, unit.unit_id + '.md');
-    if (!fs.existsSync(produced)) fail('worker did not write ' + produced);
-    copyFile(produced, path.join(recDir, 'output', unit.unit_id + '.md'));
+    for (const unit of UNITS) {
+      const produced = path.join(CONSUMER, outDirRel, unit.unit_id + '.md');
+      if (!fs.existsSync(produced)) fail('worker did not write ' + produced);
+      copyFile(produced, path.join(recDir, 'output', unit.unit_id + '.md'));
+    }
+    const log = path.join(CONSUMER, logRel);
+    if (!fs.existsSync(log)) fail('worker did not write log ' + log);
+    copyFile(log, path.join(recDir, 'output', 'log.md'));
+    writeMeta(recDir, 'writer-proof/writer', 'write-batch', prompt);
+    console.log('writer-proof writer captured: ' + path.join(recDir, 'output'));
+  } finally {
+    consumer.dispose();
   }
-  const log = path.join(CONSUMER, logRel);
-  if (!fs.existsSync(log)) fail('worker did not write log ' + log);
-  copyFile(log, path.join(recDir, 'output', 'log.md'));
-  writeMeta(recDir, 'writer-proof/writer', 'write-batch', prompt);
-  console.log('writer-proof writer captured: ' + path.join(recDir, 'output'));
 }
 
 async function extract(): Promise<void> {
@@ -212,71 +204,75 @@ async function extract(): Promise<void> {
       fail('writer output missing; run --writer first');
     }
   }
-  syncConsumer();
-  const recDir = path.join(ROOT, PROOF_REL, 'recordings', 'extract');
-  fs.rmSync(recDir, { recursive: true, force: true });
-  fs.mkdirSync(recDir, { recursive: true });
-  const outDirRel = TMP + '/out-extract';
-  const logRel = TMP + '/logs/dev-extract-batch-b1.log.md';
-  const componentMapRel = SPINE_FAMILY + '/component-library/_component-map.json';
-  const componentRels = [
-    SPINE_FAMILY + '/component-library/sections/SectionContent.astro',
-    SPINE_FAMILY + '/component-library/sections/SectionStats.astro',
-    SPINE_FAMILY + '/component-library/sections/SectionCta.astro',
-  ];
-  const items = UNITS.map((unit) => ({
-    unit_id: unit.unit_id,
-    unit_type: 'page',
-    spec_path: PROOF_REL + '/recordings/writer/output/' + unit.unit_id + '.md',
-    path: outDirRel + '/' + unit.unit_id + '.json',
-    output_path: outDirRel + '/' + unit.unit_id + '.json',
-    context_paths: [
-      PROOF_REL + '/inputs/compositions/' + unit.unit_id + '.json',
-      componentMapRel,
-      ...componentRels,
-    ],
-  }));
-  writeJson(path.join(recDir, 'inputs', 'manifest.json'), {
-    blueprint: 'writer-proof',
-    units: items.map((u) => ({ unit_id: u.unit_id, path: u.path, spec_path: u.spec_path })),
-  });
-  const handoff = {
-    $schema: 'handoff-v1',
-    id: 'writer-proof-extract-b1',
-    mode: 'direct',
-    skill: 'dev-extract-batch',
-    objective: [
-      'Extract page-local content for the writer-proof fixture (water-heater-repair, water-heater-plans).',
-      'Write one JSON page-data file per unit with CUSTOM entries under a top-level sections map keyed by consumer ID.',
-      'Every entry carries sectionId (the consumer ID), parseStatus "structured", component (the composition comp-* id), and a blocks array (possibly empty).',
-      'Parse each listed writer source separately keeping heading and unit boundaries; truncate writer files at the METADATA boundary; project the ordered groups into one entry per consumer.',
-      'Preserve structure, never flatten into prose: price tables become items [{service, price}]; feature H3 rows become blocks [{heading, content}]; spec tables become rows [[cell, ...]]; gallery images become images [{src, alt, caption}].',
-      'Allowed entry keys: blocks, items, rows, images — exactly the SectionContent Props. Store every H1 and H2 as a block heading; invent no other content keys.',
-      'Keep section H2s; HTML comments never enter entries. Record per-unit results in the log frontmatter units[].',
-    ].join(' '),
-    inputs: { batch_id: 1, output_path: outDirRel + '/' },
-    verified_inputs: ['output_path'],
-    outputs: { deliverable_dir: outDirRel + '/', log_path: logRel },
-    work: { batchId: 'b1', parallel_max: 1, items },
-    user_confirmation: { proceed: true },
-  };
-  const handoffRel = TMP + '/handoffs/extract.json';
-  writeJson(path.join(CONSUMER, handoffRel), handoff);
-  writeJson(path.join(recDir, 'handoff.json'), handoff);
+  const consumer = await syncConsumer();
+  try {
+    const recDir = path.join(ROOT, PROOF_REL, 'recordings', 'extract');
+    fs.rmSync(recDir, { recursive: true, force: true });
+    fs.mkdirSync(recDir, { recursive: true });
+    const outDirRel = TMP + '/out-extract';
+    const logRel = TMP + '/logs/dev-extract-batch-b1.log.md';
+    const componentMapRel = SPINE_FAMILY + '/component-library/_component-map.json';
+    const componentRels = [
+      SPINE_FAMILY + '/component-library/sections/SectionContent.astro',
+      SPINE_FAMILY + '/component-library/sections/SectionStats.astro',
+      SPINE_FAMILY + '/component-library/sections/SectionCta.astro',
+    ];
+    const items = UNITS.map((unit) => ({
+      unit_id: unit.unit_id,
+      unit_type: 'page',
+      spec_path: PROOF_REL + '/recordings/writer/output/' + unit.unit_id + '.md',
+      path: outDirRel + '/' + unit.unit_id + '.json',
+      output_path: outDirRel + '/' + unit.unit_id + '.json',
+      context_paths: [
+        PROOF_REL + '/inputs/compositions/' + unit.unit_id + '.json',
+        componentMapRel,
+        ...componentRels,
+      ],
+    }));
+    writeJson(path.join(recDir, 'inputs', 'manifest.json'), {
+      blueprint: 'writer-proof',
+      units: items.map((u) => ({ unit_id: u.unit_id, path: u.path, spec_path: u.spec_path })),
+    });
+    const handoff = {
+      $schema: 'handoff-v1',
+      id: 'writer-proof-extract-b1',
+      mode: 'direct',
+      skill: 'dev-extract-batch',
+      objective: [
+        'Extract page-local content for the writer-proof fixture (water-heater-repair, water-heater-plans).',
+        'Write one JSON page-data file per unit with CUSTOM entries under a top-level sections map keyed by consumer ID.',
+        'Every entry carries sectionId (the consumer ID), parseStatus "structured", component (the composition comp-* id), and a blocks array (possibly empty).',
+        'Parse each listed writer source separately keeping heading and unit boundaries; truncate writer files at the METADATA boundary; project the ordered groups into one entry per consumer.',
+        'Preserve structure, never flatten into prose: price tables become items [{service, price}]; feature H3 rows become blocks [{heading, content}]; spec tables become rows [[cell, ...]]; gallery images become images [{src, alt, caption}].',
+        'Allowed entry keys: blocks, items, rows, images — exactly the SectionContent Props. Store every H1 and H2 as a block heading; invent no other content keys.',
+        'Keep section H2s; HTML comments never enter entries. Record per-unit results in the log frontmatter units[].',
+      ].join(' '),
+      inputs: { batch_id: 1, output_path: outDirRel + '/' },
+      verified_inputs: ['output_path'],
+      outputs: { deliverable_dir: outDirRel + '/', log_path: logRel },
+      work: { batchId: 'b1', parallel_max: 1, items },
+      user_confirmation: { proceed: true },
+    };
+    const handoffRel = TMP + '/handoffs/extract.json';
+    writeJson(path.join(CONSUMER, handoffRel), handoff);
+    writeJson(path.join(recDir, 'handoff.json'), handoff);
 
-  const prompt = 'Invoke the Skill tool with skill "dev-extract-batch" and args "' + handoffRel + '". Then stop.';
-  await runSession(prompt, recDir, 'dev-extract-batch');
+    const prompt = 'Invoke the Skill tool with skill "dev-extract-batch" and args "' + handoffRel + '". Then stop.';
+    await runSession(prompt, recDir, 'dev-extract-batch');
 
-  for (const unit of UNITS) {
-    const produced = path.join(CONSUMER, outDirRel, unit.unit_id + '.json');
-    if (!fs.existsSync(produced)) fail('worker did not write ' + produced);
-    copyFile(produced, path.join(recDir, 'output', 'page-data', unit.unit_id + '.json'));
+    for (const unit of UNITS) {
+      const produced = path.join(CONSUMER, outDirRel, unit.unit_id + '.json');
+      if (!fs.existsSync(produced)) fail('worker did not write ' + produced);
+      copyFile(produced, path.join(recDir, 'output', 'page-data', unit.unit_id + '.json'));
+    }
+    const log = path.join(CONSUMER, logRel);
+    if (!fs.existsSync(log)) fail('worker did not write log ' + log);
+    copyFile(log, path.join(recDir, 'output', 'log.md'));
+    writeMeta(recDir, 'writer-proof/extract', 'dev-extract-batch', prompt);
+    console.log('writer-proof extract captured: ' + path.join(recDir, 'output', 'page-data'));
+  } finally {
+    consumer.dispose();
   }
-  const log = path.join(CONSUMER, logRel);
-  if (!fs.existsSync(log)) fail('worker did not write log ' + log);
-  copyFile(log, path.join(recDir, 'output', 'log.md'));
-  writeMeta(recDir, 'writer-proof/extract', 'dev-extract-batch', prompt);
-  console.log('writer-proof extract captured: ' + path.join(recDir, 'output', 'page-data'));
 }
 
 const command = process.argv[2];
