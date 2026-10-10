@@ -223,9 +223,10 @@ describe('client writes', () => {
 
 describe('client.listAll', () => {
   test('follows nextCursor across pages and concatenates data', async () => {
-    const calls = stubFetch((call) => {
+    const calls = stubFetch((call, attempt) => {
       const url = new URL(call.url);
-      const cursor = url.searchParams.get('cursor');
+      const cursor = url.searchParams.get('startingAfter');
+      expect(cursor).toBe(attempt === 1 ? null : 'cur-2');
       if (cursor === null) {
         return jsonResponse(200, { data: [{ id: 'a' }, { id: 'b' }], hasMore: true, nextCursor: 'cur-2' });
       }
@@ -242,12 +243,12 @@ describe('client.listAll', () => {
     expect(first.pathname).toBe('/public/v1/forms');
     expect(first.searchParams.get('limit')).toBe('100');
     expect(first.searchParams.get('workspaceId')).toBe('w-1');
-    expect(first.searchParams.get('cursor')).toBeNull();
+    expect(first.searchParams.get('startingAfter')).toBeNull();
 
     const second = new URL(calls[1]!.url);
     expect(second.searchParams.get('limit')).toBe('100');
     expect(second.searchParams.get('workspaceId')).toBe('w-1');
-    expect(second.searchParams.get('cursor')).toBe('cur-2');
+    expect(second.searchParams.get('startingAfter')).toBe('cur-2');
   });
 
   test('throws when hasMore is true but nextCursor is absent', async () => {
