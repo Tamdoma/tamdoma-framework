@@ -1,0 +1,205 @@
+---
+name: prep/forms-provision
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Derives provision keys for every Formspark-bound form the build renders,
+  runs bun run integration formspark provision once, and publishes
+  form-keys.yaml (form-keys-v1) joining provision receipt IDs to rendered
+  routes, so batch workers wire every form from its key-resolved entry.
+inputs:
+  required:
+    - key: output_path
+      type: path
+      path_class: workspace-artifact-root
+      description: "Astro project root anchoring the running build"
+  optional:
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory scanned for form-bearing sections"
+    - key: business_data_path
+      type: path
+      description: "Path to the shared business lane; reads goals/conversion.md, campaigns/brief.md, and business/info.md under it"
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug; when present only offer/<slug>/<purpose> keys are provisioned, when absent site/<purpose> keys"
+outputs_written:
+  - path: "/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml"
+    description: "Provision key map (form-keys-v1) joining each rendered form's key, owner, form_id, and botpoison_public_key to its routes"
+outputs:
+  - key: form_keys_path
+    type: path
+    description: "Resolved path to form-keys.yaml in the unit-specs lane"
+  - key: provision_result
+    type: object
+    description: "Parsed provision stdout result (status, entries, actions, problems, info)"
+---
+
+# Subroutine: prep/forms-provision
+
+## Purpose
+
+Provision every Formspark-bound form the build renders before page batches
+run. The subroutine derives each form's `<purpose>` key from the composition
+maps and the business briefs, runs the Formspark integration's provision
+command once, and publishes `form-keys.yaml` (`form-keys-v1`) in the
+unit-specs lane. `prep/compute-batch-assignments` later joins the map onto
+manifest units so batch workers receive `form_keys` in `work.items` and
+never read the receipt themselves.
+
+## When to Use
+
+Invoke on the `page-assembly-prep` route after `analytics/apply-config` and
+before `phases/pre-page-gate`. Compositions and components exist by then, so
+the rendered-form inventory is complete, and the run finishes before the
+first receipt consumer (page assembly).
+
+## Input
+
+| Input | Type | Required | Description |
+|-------|------|----------|-------------|
+| `output_path` | path | Yes | Astro project root anchoring the running build |
+| `composition_maps_path` | path | No | Composition maps directory; the source of the rendered-form inventory |
+| `business_data_path` | path | No | Shared business lane root supplying `goals/conversion.md`, `campaigns/brief.md`, `business/info.md` |
+| `offer_slug` | string | No | Bound offer slug; scopes keys to `offer/<offer_slug>/<purpose>` |
+
+## Process
+
+### Step 1: Form Inventory and Input Validation
+
+Enumerate the forms the build renders from the composition maps under
+`composition_maps_path` (`custom/*.json` and `templates/*.json`).
+
+- **Form-bearing marker:** a section is form-bearing when its `binding.props`
+  (or declared component props) carries a bound `action` prop — a submission
+  endpoint — with its paired submit prop, per the composition contract's "form
+  CTA needs a submit-label prop and an action" rule. Record the form's
+  rendered route: the composition's `page` route for custom maps, and each
+  `pages[]` member's projected route for template maps.
+- **Alternate provider:** a form section explicitly marked for a provider
+  other than Formspark is skipped — Formspark is the default. Such a form is
+  not provisioned here and does not halt.
+
+Derive each form's fields:
+
+- **`<purpose>` slug** — lowercase-hyphenated (`contact`, `lead`,
+  `quote`), resolved by joining the form's rendered purpose against
+  `goals/conversion.md` under `business_data_path`, which lists the
+  conversion intents that are real website forms (booking tools, PDFs, and
+  phone CTAs are not forms). Only confirmed Formspark purposes are created.
+- **`client`** — the business name from `business/info.md`.
+- **`where`** — `Website` for site scope; the offer's name from
+  `campaigns/brief.md` for offer scope.
+- **`what`** — the purpose label (e.g., `Lead Form`).
+- **`recipients`** — lead notification addresses only when the briefs state
+  them explicitly; never inferred from field lists or sender addresses.
+- **`key`** — `site/<purpose>` for site scope, or
+  `offer/<offer_slug>/<purpose>` when `offer_slug` is bound; every segment
+  lowercase hyphenated. `owner` is `site` or `offer/<offer_slug>`,
+  matching the key's scope exactly (the receipt's owner rule).
+
+Collect every malformed key, missing or unclear purpose, and missing-recipients
+case and report ALL of them in one halt — before any provision call:
+
+```
+HALT: FORMSPARK_INPUT_PROBLEMS
+- <problem 1: form at <route>, reason>
+- <problem 2>
+```
+
+The operator fixes the briefs and reruns; no partial creates ever happen.
+
+### Step 2: Provision
+
+Write the provision input JSON to `.temp/integrations/formspark/provision-input.json`
+under the repo root, per `integrations/formspark/input.ts`:
+
+```json
+{
+  "client": "<business name>",
+  "forms": [
+    { "key": "site/contact", "owner": "site", "where": "Website",
+      "what": "Lead Form", "recipients": ["leads@example.com"] }
+  ]
+}
+```
+
+Then run at the repo root:
+
+```bash
+bun run integration formspark provision \
+  --input .temp/integrations/formspark/provision-input.json \
+  --agent-acknowledged-write true
+```
+
+The `prod` profile reads the repo-root `.env` (`FORMSPARK_TOKEN`,
+`FORMSPARK_WORKSPACE_ID`, `BOTPOISON_PUBLIC_KEY`); ambient environment
+overrides (`integrations/_internal/profiles.ts`). Parse the stdout result
+JSON (`ok`/`status`, `entries`, `actions`, `problems`, `info`,
+`recipients_confirmation_unknown`, `artifact`).
+
+### Step 3: Publish form-keys.yaml
+
+- `ok: true` → for each result `entries[]` item, join its `form_id` with
+  the receipt entry it names (`/.spec/shared/business/integrations/formspark.yaml`,
+  `formspark-receipt-v1`) for `botpoison_public_key`, and write:
+
+```yaml
+$schema: form-keys-v1
+forms:
+  - key: site/contact
+    owner: site
+    form_id: "<result entry's form_id>"
+    botpoison_public_key: "<receipt entry's botpoison_public_key>"
+    routes: [/contact/]        # this key's inventory routes
+```
+
+to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`
+(`[workspace]`/`[project]` resolved from the running handoff). The map is
+read-only downstream: compute-batch-assignments stamps each row minus
+`routes` onto manifest units as `form_keys`, and `forms/formspark` wires
+from that entry — neither re-reads the receipt.
+
+- `ok: false` / `status: action-needed` → one halt printing the result's
+  `problems[]` and `actions[]` verbatim (dashboard paste steps included):
+
+```
+HALT: FORMSPARK_PROVISION_ACTION_NEEDED
+problems: [...]
+actions: [...]
+```
+
+One stop; the operator acts and reruns — provision is resumable.
+
+- Non-JSON stdout or a thrown command → `HALT: FORMSPARK_PROVISION_FAILED`
+  naming the run's `artifact` path under `.temp/integrations/formspark/`.
+- **No rendered forms** → skip the call entirely (zero network), write
+  nothing, return DONE.
+- `recipients_confirmation_unknown` entries → log one WARN line per entry
+  (`WARN: recipients unconfirmed for <key>`) and continue; they never halt.
+
+## Output
+
+`form-keys.yaml` (`form-keys-v1`) in the unit-specs lane, or nothing when
+no forms are rendered. The provision input and the run artifact stay under
+`.temp/integrations/formspark/`.
+
+## Validation Checklist
+
+- [ ] Every Formspark-bound rendered form got exactly one key; alternate-provider forms were skipped
+- [ ] `<purpose>` resolved against `goals/conversion.md`; unclear or unlisted purposes collected before any call
+- [ ] `key`/`owner` scope matched (`site/<purpose>` with `site`, `offer/<slug>/<purpose>` with `offer/<slug>`)
+- [ ] All input problems reported in one `FORMSPARK_INPUT_PROBLEMS` halt — zero provision calls
+- [ ] Provision ran once with `--agent-acknowledged-write true` at the repo root
+- [ ] `form-keys.yaml` carries `$schema: form-keys-v1` and `{key, owner, form_id, botpoison_public_key, routes[]}` per form
+- [ ] `action-needed` halted once with `problems[]`+`actions[]` verbatim; non-JSON/throw halted with the artifact path
+- [ ] No rendered forms → zero network, nothing written, DONE
+- [ ] `recipients_confirmation_unknown` logged as WARN, never halted
+- [ ] No `forms.yaml`, `offers.yaml`, or receipt write — single-writer rules stand
+
+## Return Values
+
+- **DONE** — map written, or no forms rendered (nothing written)
+- **HALT: FORMSPARK_INPUT_PROBLEMS** — all malformed/unclear/missing input cases, before any provision call
+- **HALT: FORMSPARK_PROVISION_ACTION_NEEDED** — result `ok: false`/`action-needed`; prints `problems[]` and `actions[]` verbatim
+- **HALT: FORMSPARK_PROVISION_FAILED** — non-JSON or thrown provision run; names the artifact path

@@ -157,6 +157,22 @@ Stage the candidate beside the canonical `unit-specs` lane path:
 
 Set `batch_assignments_path` to the canonical `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml`, which matches the `unit-specs/_batch-assignments.yaml` pattern in `validate-spec-path.ts`; the candidate sits beside it until the Step 4.6 fit check publishes it.
 
+### Step 4.4: Join Form Keys onto Manifest Units
+
+When `prep/forms-provision` published `form-keys.yaml` (`form-keys-v1`) in the unit-specs lane (`/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`), read it before writing the manifest. If the file is absent, skip this step entirely — the build renders no provisioned forms.
+
+Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key}` — `routes` stays in the map and is not carried to the unit. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
+
+Re-enumerate the composition maps' form-bearing sections (the same inventory rule `prep/forms-provision` used — a section whose `binding.props` carries a bound `action` plus its submit prop, alternate-provider forms excluded). Any such form-bearing route with no matching `form-keys.yaml` entry halts:
+
+```
+HALT: FORMSPARK_KEY_MISSING:<route>
+```
+
+— the map is stale or incomplete; rerun `prep/forms-provision` before dispatching batches.
+
+`batch-lane.ts create`/`fit` carry `units[]` rows verbatim into `work.items` (`batchItems` spreads each unit and drops only `status`), so `form_keys` reaches every batch worker without a script edit — the worker reads its key, `form_id`, and `botpoison_public_key` from its own unit entry and never touches the map or the receipt.
+
 ### Step 4.5: Write Manifest
 
 Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires:
@@ -175,6 +191,11 @@ units:
     path: src/pages/about.astro
     status: pending
     schema_facts: {...}  # per Step 2.2, only when schema_recommendations_path is bound
+    form_keys:           # per Step 4.4, only on form-bearing units
+      - key: site/contact
+        owner: site
+        form_id: "<provisioned form id>"
+        botpoison_public_key: "<receipt public key>"
   # ... one unit per page
 ```
 
@@ -208,6 +229,7 @@ Total batches: [N]
 - [ ] `family-membership.ts check` ran before page enumeration (exit 0, or named errors reported to producers); rerun on the consumed revision before extraction dispatch
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
+- [ ] `form-keys.yaml` present → every form-bearing route's unit stamped with `form_keys` (map row minus `routes`); an unstamped form-bearing route halted `FORMSPARK_KEY_MISSING:<route>`
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row
 - [ ] `schema_recommendations_path` bound → injector ran and every planned route's `schema_facts` is attached to its unit row (`SCHEMA_FACTS_MISSING` halts dispatch)
 - [ ] CUSTOM page-mockup artifacts map only to the matching `page_id` unit

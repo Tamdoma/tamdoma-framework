@@ -84,6 +84,12 @@ inputs:
     - key: dist_root
       type: path
       description: "Absolute path of the published build root (from `.build-published.json`); required for built-output gates."
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug for join-mode (offer) builds; scopes pages, media map, analytics, and forms provision to /<offer_slug>"
+    - key: business_data_path
+      type: path
+      description: "Path to the shared business lane (goals/conversion.md, campaigns/brief.md, business/info.md); read by prep/forms-provision for form purposes and recipients"
   variants:
     - when:
         subroutines: ["phases/mockup-analysis"]
@@ -233,6 +239,8 @@ context_loading:
         libraries: []
       prep/compute-content-batch-assignments:
         libraries: []
+      prep/forms-provision:
+        libraries: []
       prep/offer-reservation:
         libraries: []
       prep/shared-data-prepass:
@@ -305,6 +313,7 @@ routes:
     - analytics/gtm
     - analytics/ga4-direct
     - analytics/apply-config
+    - prep/forms-provision
     - phases/pre-page-gate
     - prep/compute-batch-assignments
   page-assembly-finalize:
@@ -386,6 +395,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, site_url, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
+| `prep/forms-provision` | Derives Formspark provision keys for rendered forms, runs the provision integration once, and publishes form-keys.yaml (form-keys-v1) for batch workers. | The local plan needs the prep/forms-provision route entry before pre-page-gate. | ordered-only | composition_maps_path, business_data_path, offer_slug | see subroutine outputs |
 | `prep/offer-reservation` | Single-writer reservation of one offer's slug, folders and routes into offers.yaml (offers-v1) before any offer artifact is written. Refuses collisions with other offers or the built site. | Join-mode handoff binds offer_slug before content extraction. | ordered-only | workspace, offer_slug, output_path, forms_source_ref, variants | see subroutine outputs |
 | `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets, meta-lookup) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, ia_path, meta_mapping_path, design_system_path | see subroutine outputs |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing Astro project edits. | Focused existing-project change without the full build DAG. | no | output_path, project_name | affected_files, matched_template_classes |
