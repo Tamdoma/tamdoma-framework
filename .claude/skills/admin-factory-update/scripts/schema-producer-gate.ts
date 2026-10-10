@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import {
   analyzeSchemaChanges,
   parseNameStatusZ,
+  UsageError,
   type SchemaChange,
   type SchemaChangeInput,
   type SchemaVersionAnalysis,
@@ -17,8 +18,11 @@ import {
   runGit,
 } from "./schema-version-check";
 
+const USAGE = "usage: schema-producer-gate.ts [--base <ref>], base ref from --base or AKROGON_BASE";
+
 type ProducerSnapshot = {
-  readonly main_ref: string;
+  readonly base_input: string;
+  readonly base_ref: string;
   readonly head_ref: string;
   readonly merge_base: string;
   readonly indexInputs: readonly SchemaChangeInput[];
@@ -27,7 +31,8 @@ type ProducerSnapshot = {
 
 type ProducerGateResult = SchemaVersionAnalysis & {
   readonly baseline: {
-    readonly main_ref: string;
+    readonly base_input: string;
+    readonly base_ref: string;
     readonly head_ref: string;
     readonly merge_base: string;
   };
@@ -90,16 +95,17 @@ const captureUntrackedInputs = (cwd: string): readonly SchemaChangeInput[] => {
     }));
 };
 
-const captureProducerSnapshot = (cwd: string): ProducerSnapshot => {
-  const mainRef = resolveCommit(cwd, "main", "Producer gate requires a resolvable local main branch");
+const captureProducerSnapshot = (cwd: string, base: string): ProducerSnapshot => {
+  const baseRef = resolveCommit(cwd, base, `Producer gate requires a resolvable base ref ${base}`);
   const headRef = resolveCommit(cwd, "HEAD", "Producer gate requires a resolvable HEAD commit");
   const mergeBase = runGit(
     cwd,
-    ["merge-base", "main", "HEAD"],
-    "Producer gate requires a merge base between local main and HEAD",
+    ["merge-base", base, "HEAD"],
+    `Producer gate requires a merge base between ${base} and HEAD`,
   ).toString("utf8").trim();
   return {
-    main_ref: mainRef,
+    base_input: base,
+    base_ref: baseRef,
     head_ref: headRef,
     merge_base: mergeBase,
     indexInputs: captureIndexInputs(cwd, mergeBase),
@@ -121,15 +127,16 @@ const mergeEvidence = (
   return pathOrder === 0 ? compareText(JSON.stringify(left), JSON.stringify(right)) : pathOrder;
 });
 
-export const runProducerGate = (cwd: string): ProducerGateResult => {
-  const snapshot = captureProducerSnapshot(cwd);
+export const runProducerGate = (cwd: string, opts: { readonly base: string }): ProducerGateResult => {
+  const snapshot = captureProducerSnapshot(cwd, opts.base);
   const index = analyzeSchemaChanges(snapshot.indexInputs);
   const worktree = analyzeSchemaChanges(snapshot.worktreeInputs);
   const unbumped_paths = [...new Set([...index.unbumped_paths, ...worktree.unbumped_paths])]
     .sort(compareText);
   return {
     baseline: {
-      main_ref: snapshot.main_ref,
+      base_input: snapshot.base_input,
+      base_ref: snapshot.base_ref,
       head_ref: snapshot.head_ref,
       merge_base: snapshot.merge_base,
     },
@@ -140,9 +147,22 @@ export const runProducerGate = (cwd: string): ProducerGateResult => {
   };
 };
 
+const resolveBase = (argv: readonly string[], env: NodeJS.ProcessEnv): string => {
+  if (argv.length === 2 && argv[0] === "--base") {
+    return argv[1];
+  }
+  if (argv.length === 0) {
+    const envBase: string = (env.AKROGON_BASE ?? "").trim();
+    if (envBase.length > 0) {
+      return envBase;
+    }
+  }
+  throw new UsageError(argv.length, USAGE);
+};
+
 if (import.meta.main) {
   try {
-    const result = runProducerGate(process.cwd());
+    const result = runProducerGate(process.cwd(), { base: resolveBase(process.argv.slice(2), process.env) });
     if (result.unbumped_paths.length > 0) {
       process.stderr.write(`${JSON.stringify({
         error: "SchemaVersionBumpRequired",
