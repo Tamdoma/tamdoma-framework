@@ -24,14 +24,14 @@
  * writes evidence.json carrying launch_error. Verdicts belong to
  * check-variant-count-proofs.ts; this script records raw evidence only.
  *
- * The consumer path is shared across parallel leaf lanes whose rebuilds
- * ignore the flock. Before rebuilding, main() waits for 60s of consecutive
- * consumer idleness (no live 'claude -p' inside CONSUMER); every dispatch
- * re-checks that our seeded workspace is still intact so a mid-run wipe
- * fails fast with launch_error instead of burning capture timeouts.
+ * The dedicated consumer lane is rebuilt from the leaf HEAD per run by
+ * createAcceptanceConsumer (per-lane flock serializes rebuilds) and emptied
+ * by consumer.dispose() at run end. Every dispatch re-checks that the seeded
+ * workspace is still intact so a mid-run wipe fails fast with launch_error
+ * instead of burning capture timeouts.
  *
  * Usage:
- *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|conflict|all [--evidence-dir <abs>] [--keep-consumer]
+ *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|conflict|all [--evidence-dir <abs>]
  *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --help
  */
 
@@ -44,9 +44,9 @@ import { CONSUMER_ROOT, createAcceptanceConsumer } from './lib/context-acceptanc
 import { parseBlueprintPhases } from '../../hooks/infrastructure/phase-actor';
 
 const LEAF_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-// Dedicated consumer beside the shared one: sibling lanes rebuild the shared
-// path without taking the flock, which wiped multi-session walks mid-run.
-// One-time operator trust for this path (proof 35a) precedes the first record.
+// Dedicated consumer lane beside the shared root: rebuilt per run and emptied
+// at run end by consumer.dispose(). One-time operator trust for this path
+// (proof 35a) precedes the first record.
 const CONSUMER = path.join(path.dirname(CONSUMER_ROOT), 'consumer-variant-count');
 const EVIDENCE_DEFAULT = path.join(LEAF_ROOT, '.temp', 'variant-count-proofs', 'evidence');
 const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
@@ -58,7 +58,7 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 type CaseName = (typeof CASE_NAMES)[number];
 
 const USAGE = [
-  'usage: run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|conflict|all [--evidence-dir <abs>] [--keep-consumer]',
+  'usage: run-variant-count-proofs.ts --case one-design|mini-blueprint|targeted|conflict|all [--evidence-dir <abs>]',
   '       run-variant-count-proofs.ts --help',
 ].join('\n');
 
@@ -375,32 +375,9 @@ function walkHandoffs(prefix: string, opts: { count?: number; supplied?: boolean
 }
 
 // ---------------------------------------------------------------------------
-// shared-consumer coexistence: sibling lanes rebuild this path without
-// taking the flock, so gate the rebuild on idleness and fail fast on wipes.
+// per-lane flock serializes consumer rebuilds; a wipe by anything outside
+// the flock still fails fast at the next dispatch.
 // ---------------------------------------------------------------------------
-
-async function waitConsumerIdle(): Promise<void> {
-  const deadline = Date.now() + 120 * 60_000;
-  let idleSince = Date.now();
-  for (;;) {
-    let busy: string | null = null;
-    const out = Bun.spawnSync(['pgrep', '-af', 'claude -p'], { stdout: 'pipe', stderr: 'pipe' }).stdout.toString();
-    for (const line of out.split('\n').filter(Boolean)) {
-      const pid = line.split(' ')[0];
-      try {
-        if (fs.readlinkSync('/proc/' + pid + '/cwd') === CONSUMER) busy = 'claude -p ' + pid;
-      } catch { /* exited */ }
-    }
-    if (busy === null) {
-      if (Date.now() - idleSince >= 60_000) return;
-    } else {
-      idleSince = Date.now();
-      console.log('[run-variant-count-proofs] consumer busy: ' + busy);
-    }
-    if (Date.now() > deadline) throw new Error('consumer ' + CONSUMER + ' stayed busy for 120min; rerun');
-    await Bun.sleep(20_000);
-  }
-}
 
 function requireConsumerIntact(label: string): void {
   if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json')) ||
@@ -858,42 +835,44 @@ async function main(): Promise<void> {
   }
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: LEAF_ROOT, encoding: 'utf8' }).trim();
 
-  await waitConsumerIdle();
-  await createAcceptanceConsumer({ consumerRoot: CONSUMER });
+  const consumer = await createAcceptanceConsumer({ consumerRoot: CONSUMER });
   const cases: CaseName[] = caseArg === 'all' ? [...CASE_NAMES] : [caseArg as CaseName];
   let failures = 0;
-
-  for (const name of cases) {
-    const caseDir = path.join(evidenceDir, 'cases', name);
-    fs.mkdirSync(path.join(caseDir, 'handoffs'), { recursive: true });
-    const started = Date.now();
-    let caseEvidence: Record<string, unknown> = {};
-    let launchError: string | null = null;
-    try {
-      caseEvidence = name === 'targeted'
-        ? await runTargetedCase(caseDir)
-        : name === 'conflict'
-          ? await runConflictCase(caseDir)
-          : await runWalkCase(name as 'one-design' | 'mini-blueprint', caseDir);
-    } catch (error) {
-      launchError = (error as Error).message;
+  try {
+    for (const name of cases) {
+      const caseDir = path.join(evidenceDir, 'cases', name);
+      fs.mkdirSync(path.join(caseDir, 'handoffs'), { recursive: true });
+      const started = Date.now();
+      let caseEvidence: Record<string, unknown> = {};
+      let launchError: string | null = null;
+      try {
+        caseEvidence = name === 'targeted'
+          ? await runTargetedCase(caseDir)
+          : name === 'conflict'
+            ? await runConflictCase(caseDir)
+            : await runWalkCase(name as 'one-design' | 'mini-blueprint', caseDir);
+      } catch (error) {
+        launchError = (error as Error).message;
+      }
+      const finished = Date.now();
+      writeJson(path.join(caseDir, 'evidence.json'), {
+        case: name,
+        argv: buildArgv({ consumer: CONSUMER, prompt: '', ...PROOF_PIN, skipPermissions: false }),
+        cwd: CONSUMER,
+        started_at: new Date(started).toISOString(),
+        finished_at: new Date(finished).toISOString(),
+        wall_seconds: (finished - started) / 1000,
+        model: PROOF_PIN.model,
+        leaf_revision: revision,
+        consumer_revision: revision,
+        ...(launchError !== null ? { launch_error: launchError } : {}),
+        ...caseEvidence,
+      });
+      console.log((launchError === null ? 'PASS' : 'FAIL') + ' ' + name);
+      if (launchError !== null) failures++;
     }
-    const finished = Date.now();
-    writeJson(path.join(caseDir, 'evidence.json'), {
-      case: name,
-      argv: buildArgv({ consumer: CONSUMER, prompt: '', ...PROOF_PIN, skipPermissions: false }),
-      cwd: CONSUMER,
-      started_at: new Date(started).toISOString(),
-      finished_at: new Date(finished).toISOString(),
-      wall_seconds: (finished - started) / 1000,
-      model: PROOF_PIN.model,
-      leaf_revision: revision,
-      consumer_revision: revision,
-      ...(launchError !== null ? { launch_error: launchError } : {}),
-      ...caseEvidence,
-    });
-    console.log((launchError === null ? 'PASS' : 'FAIL') + ' ' + name);
-    if (launchError !== null) failures++;
+  } finally {
+    consumer.dispose();
   }
   process.exit(failures === 0 ? 0 : 1);
 }
