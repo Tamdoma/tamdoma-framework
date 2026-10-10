@@ -239,6 +239,7 @@ describe('client.listAll', () => {
     expect(calls).toHaveLength(2);
 
     const first = new URL(calls[0]!.url);
+    expect(first.pathname).toBe('/public/v1/forms');
     expect(first.searchParams.get('limit')).toBe('100');
     expect(first.searchParams.get('workspaceId')).toBe('w-1');
     expect(first.searchParams.get('cursor')).toBeNull();

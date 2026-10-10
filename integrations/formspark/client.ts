@@ -127,7 +127,7 @@ export function createClient(ctx: IntegrationContext): FormsparkClient {
           url.searchParams.set('cursor', cursor);
         }
 
-        const pagePath = `${url.pathname}${url.search}`;
+        const pagePath = `${path.split('?')[0]}${url.search}`;
         const response = await request('GET', pagePath, undefined, true);
         if (!response.ok) {
           throw await readApiError('GET', pagePath, response);
