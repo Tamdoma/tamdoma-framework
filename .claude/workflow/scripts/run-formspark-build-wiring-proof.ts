@@ -1177,7 +1177,12 @@ function blepsisRun(args: string[], timeoutMs = 60_000): { code: number | null; 
 // WebSocket is retried once after a short pause.
 function blepsisRetry(args: string[], timeoutMs = 60_000): { code: number | null; out: string; err: string } {
   const first = blepsisRun(args, timeoutMs);
-  const dropped = (first.err + first.out).includes('CDP WebSocket dropped');
+  const body = first.err + first.out;
+  const dropped = body.includes('CDP WebSocket dropped')
+    || body.includes('"retryable":true')
+    || body.includes('retryable: true')
+    || body.includes('ERR_CONNECTION_REFUSED')
+    || body.includes('Timeout:');
   if (!dropped) return first;
   const pause = Bun.spawnSync(['sleep', '3']);
   if (pause.exitCode !== 0) { /* best effort */ }
