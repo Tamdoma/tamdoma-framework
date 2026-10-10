@@ -381,6 +381,8 @@ export function createBatchHandoffs(bc: BlueprintConsumer, spec: {
   phase: string;
   skill: string;
 }): string[] {
+  const dir = consumerPath(bc, spec.handoffDirRel);
+  const before = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
   const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
     spec.manifestRel, spec.assignmentsRel, spec.handoffDirRel,
     spec.idPrefix, spec.round, spec.objectiveRel,
@@ -389,8 +391,9 @@ export function createBatchHandoffs(bc: BlueprintConsumer, spec: {
     throw new Error('blueprint-run: batch-lane create refused: ' + out.stderr.toString().slice(0, 800)
       + out.stdout.toString().slice(0, 400));
   }
-  const dir = consumerPath(bc, spec.handoffDirRel);
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  // Only handoffs this invocation created belong to this leg; the dir
+  // persists between legs and stale files would be redispatched.
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && !before.has(f)).sort();
   // batch-lane emits the envelope but never stamps skipped_phases; the
   // orchestrator attaches them at dispatch, so the runner does the same here.
   const skips = skippedPhaseNames(bc, spec.phase);
