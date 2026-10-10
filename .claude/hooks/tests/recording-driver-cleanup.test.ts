@@ -1,0 +1,48 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, expect, test } from 'bun:test';
+
+const root: string = path.resolve(import.meta.dir, '../../..');
+const scratch: string = fs.mkdtempSync(path.join(os.tmpdir(), 'recording-cleanup-'));
+const fixtureDrivers: readonly string[] = [
+  'csp-spine/scripts/capture.ts',
+  'declared-surfaces/scripts/capture.ts',
+  'finished-site-review/scripts/capture.ts',
+  'gate-route-binding/scripts/record-build-verify.ts',
+  'image-slot-assignment/scripts/capture.ts',
+  'motion-probe-judgment/scripts/record.ts',
+  'schema-spine/scripts/capture.ts',
+  'video-intake/scripts/record.ts',
+  'writer-proof/scripts/capture-writer-proof.ts',
+];
+const drivers: readonly string[] = [
+  ...fixtureDrivers.map((driver: string): string => '.claude/hooks/tests/fixtures/' + driver),
+  '.claude/workflow/scripts/run-shape-inline-trace.ts',
+];
+
+afterAll((): void => fs.rmSync(scratch, { recursive: true, force: true }));
+
+function driverFunction(file: string, name: string): string {
+  const source: string = fs.readFileSync(path.join(root, file), 'utf8');
+  const match: RegExpMatchArray | null = source.match(new RegExp('^(?:async )?function ' + name + '\\([\\s\\S]*?^}', 'm'));
+  if (match === null) throw new SyntaxError('Missing driver function ' + name + ' in ' + file);
+  return match[0];
+}
+
+for (const [index, driver] of drivers.entries()) {
+  test(driver + ' failure unwinds through cleanup', (): void => {
+    const lane: string = path.join(scratch, String(index));
+    fs.mkdirSync(lane);
+    fs.writeFileSync(path.join(lane, 'installed.txt'), 'consumer');
+    const runner: string = path.join(scratch, 'failure-' + index + '.ts');
+    fs.writeFileSync(runner, [
+      'import * as fs from "fs";',
+      driverFunction(driver, 'fail'),
+      'try { fail("proof output missing"); } finally { fs.rmSync(' + JSON.stringify(lane) + ', { recursive: true }); }',
+    ].join('\n'));
+    const result: Bun.SpawnSyncReturns<Buffer> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
+    expect(result.exitCode).toBe(1);
+    expect(fs.existsSync(lane)).toBe(false);
+  });
+}
