@@ -1168,15 +1168,19 @@ const SUBMIT_EVAL_CLICK = `(() => {
   return 'clicked';
 })()`;
 
-function blepsisRun(args: string[], timeoutMs = 60_000): { code: number | null; out: string; err: string } {
-  const proc = Bun.spawnSync(['blepsis', ...args], { stdout: 'pipe', stderr: 'pipe', timeout: timeoutMs });
+export async function runProofCommand(argv: string[], timeoutMs: number): Promise<{ code: number | null; out: string; err: string }> {
+  const proc = Bun.spawnSync(argv, { stdout: 'pipe', stderr: 'pipe', timeout: timeoutMs });
   return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
+}
+
+async function blepsisRun(args: string[], timeoutMs = 60_000): Promise<{ code: number | null; out: string; err: string }> {
+  return runProofCommand(['blepsis', ...args], timeoutMs);
 }
 
 // Parallel blepsis sessions race on the shared per-tab daemon; a dropped
 // WebSocket is retried once after a short pause.
-function blepsisRetry(args: string[], timeoutMs = 60_000): { code: number | null; out: string; err: string } {
-  const first = blepsisRun(args, timeoutMs);
+async function blepsisRetry(args: string[], timeoutMs = 60_000): Promise<{ code: number | null; out: string; err: string }> {
+  const first = await blepsisRun(args, timeoutMs);
   const body = first.err + first.out;
   const dropped = body.includes('CDP WebSocket dropped')
     || body.includes('"retryable":true')
@@ -1184,8 +1188,7 @@ function blepsisRetry(args: string[], timeoutMs = 60_000): { code: number | null
     || body.includes('ERR_CONNECTION_REFUSED')
     || body.includes('Timeout:');
   if (!dropped) return first;
-  const pause = Bun.spawnSync(['sleep', '3']);
-  if (pause.exitCode !== 0) { /* best effort */ }
+  await Bun.sleep(3000);
   return blepsisRun(args, timeoutMs);
 }
 
@@ -1203,26 +1206,26 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
   try {
     // launch is best-effort: the dedicated profile browser may already be
     // running (launch then fails but tabs still work).
-    const launch = blepsisRun(['launch'], 90_000);
+    const launch = await blepsisRun(['launch'], 90_000);
     (observed.trace as string[]).push('launch: ' + (launch.out + launch.err).split('\n')[0]);
-    const tab = blepsisRun(['open_tab', 'about:blank']);
+    const tab = await blepsisRun(['open_tab', 'about:blank']);
     const targetId = (tab.out.match(/[0-9A-F]{8}/) ?? [null])[0];
     if (targetId === null) return { ok: false, raw: { ...observed, error: 'no target id: ' + tab.out + tab.err }, served: route };
     try {
-      blepsisRetry(['navigate', targetId, 'http://localhost:' + String(port) + route], 90_000);
+      await blepsisRetry(['navigate', targetId, 'http://localhost:' + String(port) + route], 90_000);
       const email = 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid';
-      const filled = blepsisRetry(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
+      const filled = await blepsisRetry(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
       (observed.trace as string[]).push('fill: ' + filled.out.trim() + (filled.code === 0 ? '' : ' err=' + filled.err.slice(0, 200)));
-      blepsisRetry(['eval', targetId, SUBMIT_EVAL_CLICK]);
+      await blepsisRetry(['eval', targetId, SUBMIT_EVAL_CLICK]);
       // Poll the landing URL for the _redirect landing (submission evidence).
       let landing = '';
       for (let i = 0; i < 30 && !landing.includes('thank-you'); i++) {
         await Bun.sleep(2000);
-        landing = blepsisRetry(['eval', targetId, 'location.href']).out.trim();
+        landing = (await blepsisRetry(['eval', targetId, 'location.href'])).out.trim();
       }
-      const submits = blepsisRun(['eval', targetId, 'JSON.stringify(window.__submits ?? [])']);
-      const network = blepsisRun(['network', targetId]);
-      const shot = blepsisRun(['screenshot', targetId, shotPath]);
+      const submits = await blepsisRun(['eval', targetId, 'JSON.stringify(window.__submits ?? [])']);
+      const network = await blepsisRun(['network', targetId]);
+      const shot = await blepsisRun(['screenshot', targetId, shotPath]);
       try {
         observed.submits = JSON.parse(submits.out.trim() || '[]') as unknown[];
       } catch {
@@ -1236,7 +1239,7 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
       (observed.trace as string[]).push('screenshot: ' + shot.out.trim() + (fs.existsSync(shotPath) ? ' saved ' + shotPath : ''));
       return { ok: landed, raw: observed, served: route };
     } finally {
-      blepsisRun(['stop', targetId]);
+      await blepsisRun(['stop', targetId]);
     }
   } finally {
     stop();
