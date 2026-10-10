@@ -1580,13 +1580,17 @@ realCase('landing-noform', async (root) => {
 
     const transcripts = legTranscripts(leg);
     check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
-    check(assertions, 'no-form-dispatch', !transcripts.includes('forms/formspark'));
+    // 'forms/formspark' appears in skill docs the session reads; the real
+    // signal is the forms-provision subroutine ever running.
+    check(assertions, 'no-form-dispatch', !transcripts.includes('prep/forms-provision')
+      && !transcripts.includes('forms-provision: DONE'));
     check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
     check(assertions, 'no-forms-yaml', readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace)) === null);
     const entries = receiptEntries(bc);
     check(assertions, 'no-receipt-entries', entries.length === 0);
+    // The offer-bound build emits /<slug>.html, not index.html.
     check(assertions, 'build-succeeded', leg.finalize !== null && leg.finalize.launchError === null
-      && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'index.html')));
+      && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'offer-z.html')));
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
       ? consumerRead(bc, '.temp/formspark-proof/call-log.jsonl') : '');
     check(assertions, 'zero-mutations', callLog.mutations === 0, 'mutations: ' + String(callLog.mutations));
