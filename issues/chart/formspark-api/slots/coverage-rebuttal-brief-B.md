@@ -1,0 +1,1 @@
+Read only /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/coverage-merged.md. Return disagreements only, with evidence. Write to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/coverage-rebuttal-B.md

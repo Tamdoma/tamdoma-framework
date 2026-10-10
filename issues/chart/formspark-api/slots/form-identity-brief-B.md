@@ -1,0 +1,6 @@
+# Fork notes brief, slot B: form identity
+Write blind fork notes per /home/ivan/.claude/skills/chart-issues/assets/questions.md "Blind peer exchange" (five parts, per question). Edit nothing but the return file.
+Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/INTAKE.md. Question and Carries only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/form-identity.md. Taken sections only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/spam-protection.md, coverage.md, account-binding.md (including "Reshaped by provenance"), provenance.md.
+Operator correction (verbatim, 2026-10-08): "update the .env.example With all the variables that you need, we will be filling them out manually on a per-client basis. We're not going to be saving any tokens inside of the framework itself."
+Inspect how many distinct forms each blueprint (advertising landing, local/national/ecommerce website, global template) actually renders today, how form_name/variant/offer slugs and the (action, source) merge key relate, and what a stable logical key must survive (reruns, variants, renamed pages).
+Return to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/form-identity-B.md

@@ -1,0 +1,83 @@
+ 1:  c707aecac =  1:  403f3d9fa feat: shared image-slot assignment stage (U1)
+ 2:  87016fdf7 =  2:  925f6a7f4 feat: audit resolves image-slot assignments and hands off the manifest (U2)
+ 3:  77d891059 =  3:  4670754b4 feat: pre-assembly image-slot recheck in image-prop-wiring (U3)
+ 4:  3b1cc7969 =  4:  0d6164dde docs: name IMAGE_SLOT_RECHECK_FAILED in image-prop-wiring halt table
+ 5:  b0f8453f0 !  5:  84c23549d u4: image-slot-assignment fixture pack, capture script, real audit+repair recordings, stage-3 wired real
+    @@ .claude/hooks/tests/fixtures/media-intake/stage-3-assignment.standin.json (delet
+     
+      ## .claude/hooks/tests/media-intake-spine.test.ts ##
+     @@
+    -  *   | 5. Video group: builder output for video uses, then the typed video group through staging and the adapter | mockup-video-delivery | Builder replays a recorded real run. The extension of staging and the adapter runs real. |
+       *   | 6. Site publisher: assignment manifest and pool to `public/`, then a fixture Astro build that consumes the URLs | site-media-publisher | real |
+       *
+    -- * Stage 1 runs real here (photo-intake-optimizer); stages 2-6 are labelled
+    -- * hand-written stand-ins until each owner leaf lands and replaces its own.
+    -+ * Stage 1 runs real here (photo-intake-optimizer); stage 3 replays the two
+    -+ * committed real-run recordings plus runs assign/check real
+    -+ * (image-slot-assignment); stages 2 and 4-6 are labelled hand-written
+    -+ * stand-ins until each owner leaf lands and replaces its own.
+    +  * Stages 1-2 run real here (photo-intake-optimizer, video-intake-optimizer);
+    +- * stages 3-6 are labelled hand-written stand-ins until each owner leaf lands
+    +- * and replaces its own.
+    ++ * stage 3 replays the assignment recordings and runs assign/check real.
+    ++ * Stages 4-6 remain labelled hand-written stand-ins.
+       */
+      import { describe, expect, test } from 'bun:test';
+    - import { createHash } from 'node:crypto';
+    -@@ .claude/hooks/tests/media-intake-spine.test.ts: import * as fs from 'node:fs';
+    + import { spawnSync } from 'node:child_process';
+    +@@ .claude/hooks/tests/media-intake-spine.test.ts: import { createRequire } from 'node:module';
+      import * as os from 'node:os';
+      import * as path from 'node:path';
+      import sharp from 'sharp';
+    @@ .claude/hooks/tests/media-intake-spine.test.ts: import * as fs from 'node:fs';
+        MANAGED_PHOTOS_REL,
+        PHOTO_MAP_REL,
+     @@ .claude/hooks/tests/media-intake-spine.test.ts: import {
+    - } from '../../skills/_shared/scripts/photo-intake-optimizer';
+    + } from '../../skills/_shared/scripts/video-intake-optimizer';
+      
+      const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
+     +const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
+    @@ .claude/hooks/tests/media-intake-spine.test.ts: import {
+     +const ISA_SCRIPT = path.join(REPO_ROOT, '.claude', 'skills', '_shared', 'scripts', 'image-slot-assignment.ts');
+     +const ISA_SESSION_TRACE = path.join(REPO_ROOT, '.claude', 'workflow', 'scripts', 'lib', 'session-trace.ts');
+      
+    + const require_ = createRequire(import.meta.url);
+    + const FFMPEG = require_('ffmpeg-static') as string;
+    +@@ .claude/hooks/tests/media-intake-spine.test.ts: const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
+    + const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
+    + 
+      const STANDINS: { file: string; owner: string }[] = [
+    -   { file: 'stage-2-video-intake.standin.json', owner: 'video-intake-optimizer' },
+     -  { file: 'stage-3-assignment.standin.json', owner: 'image-slot-assignment' },
+        { file: 'stage-4-mockup-bundle.standin.json', owner: 'mockup-asset-bundle' },
+        { file: 'stage-5-video-group.standin.json', owner: 'mockup-video-delivery' },
+        { file: 'stage-6-site-publisher.standin.json', owner: 'site-media-publisher' }
+     @@ .claude/hooks/tests/media-intake-spine.test.ts: describe('media intake spine', () => {
+    -     expect(map.entries.find((e) => e.source_path.endsWith('hero/home.jpg'))!.width).toBe(1920);
+    +     expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
+        }, { timeout: 120000 });
+      
+    --  test('C9 stages 2-6: labelled hand-written stand-ins await their owners', () => {
+    -+  test('C9 stages 2,4-6: labelled hand-written stand-ins await their owners', () => {
+    +-  test('C9 stages 3-6: labelled hand-written stand-ins await their owners', () => {
+    ++  test('C9 stages 4-6: labelled hand-written stand-ins await their owners', () => {
+          for (const { file, owner } of STANDINS) {
+            const abs = path.join(FIXTURE_DIR, file);
+            expect(fs.existsSync(abs), `${file} committed`).toBe(true);
+ 6:  2ed81961b =  6:  9b51395de fix: carry assignment_manifest_path on compose read units and planner manifest
+ 7:  8d9ff79bd =  7:  c4d78a665 chore: cite stage-3 test changes for U4
+ 8:  c9e24a8c2 =  8:  3d72695e7 test: require a template assignment despite composition media_path
+ 9:  64139cf66 =  9:  eac33453f fix: require assignment records for filled template slots
+10:  75507608e = 10:  46c53a03a test: cover assignment recheck on template family data
+11:  166e01858 = 11:  ba3b78c9b fix: join wired template assignments by entity identity
+12:  6cd32f215 = 12:  56bf34509 test: audit projects with no supplied photo map
+13:  e9ad4d216 = 13:  e115164af fix: report missing photo maps as empty pools
+14:  0853c514f = 14:  86ffae1b9 test: preserve reviewed custom-page photo reuse
+15:  d6c632a07 = 15:  b5e28005d fix: allow reviewed custom-page image reuse
+16:  9d22fbdb7 = 16:  7b24f4bd3 test: replay recorded template repair through pre-assembly checks
+17:  ff1f02340 = 17:  4388f2477 fix: assignment manifest proposes, composition fill satisfies
+18:  854e7a009 = 18:  c44fc2f17 test: re-record audit and repair under corrected gap semantics
+19:  5ab432e3d = 19:  89e099094 fix: template slots bind per entity through the assignment manifest
+20:  b8e818987 = 20:  5a17f9c56 chore: cite fixture golden change

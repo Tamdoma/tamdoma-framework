@@ -1,0 +1,9 @@
+proof: consumer=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/excluded-worker-stop/.temp/proof-34b/excluded-worker-stop
+proof: parent launched model=claude-sonnet-5-5 effort=medium skipPermissions=false tools=Task,TaskStop
+proof: dispatch open+bound task=a91e99835a2bb7a87
+proof: select_exit=0 retired_c_mid_run
+proof: stop_mid_run_exit=3
+proof: fired at 3 ticks
+proof: parent_done session=404d7a88-69b3-47df-bf4a-837970d08da9
+proof: taskstop_attested capture=taskstop-toolu_01NT3gRYzN1NDGbkpvEia37u.json
+proof: worker tier check failed: effort-mismatch

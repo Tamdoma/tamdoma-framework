@@ -1,0 +1,28 @@
+ 1:  9ca84908b =  1:  99cd430b6 feat(writing): local route saves place facts for LBW research
+ 2:  8e398e451 =  2:  8020c6793 feat(writing): website review checks local claims against assigned area facts
+ 3:  a80690ecc =  3:  c491c47cc feat(writing): prep allocates distinct area facts to area-using units
+ 4:  61cd6f4e8 =  4:  2be0b1473 fix(writing): allocator quotes date-like strings in rewritten specs
+ 5:  9959f49ad =  5:  c5f854712 fix(writing): allocator reads spec inputs through a named record
+ 6:  48d7fe7e4 =  6:  1cf24892e test(writing): local area facts seven-session capture driver
+ 7:  286c3f2e2 =  7:  8af5aaa3b fix(writing): local capture takes the S7 rewrite unit id from the S4 specs
+ 8:  ce58e3076 =  8:  48161cef4 fix(writing): location pages take one area entry per covered place
+ 9:  6ad1bd35a =  9:  5336b4567 fix(writing): local facts check rejects invisible spaces
+10:  e56cac08d = 10:  b1d545dc5 test(writing): record the seven-session local area facts chain
+11:  751a42d5d ! 11:  4cc05c6ab test(writing): replay local area facts recording in the spine and review tests
+    @@ .claude/hooks/tests/client-voice-spine.test.ts: import * as path from 'path';
+     @@ .claude/hooks/tests/client-voice-spine.test.ts: import {
+      } from './fixtures/client-voice-spine/review-plants';
+      import { REVIEW_RECORDING_ROOT, stage4Files } from './fixtures/client-voice-spine/scripts/capture-review';
+    - import { CONSUMER_TOKEN, declaredPin, readTree, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
+    + import { CONSUMER_TOKEN, declaredPin, readTree, restore, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
+     +import {
+     +  CONFLICT_PLACE,
+     +  CONFLICT_ROW,
+12:  5d62c0aa4 = 12:  2a2da9c1e test(writing): verify local research logging evidence
+13:  428b90f81 = 13:  d5f88e20a fix(writing): prep takes area-fact places from the current folder, not the saved facts
+14:  27e62d70b = 14:  697ee5fa0 test(writing): local capture adds a place after research before prep
+15:  da1cd67c0 = 15:  e1cf728d9 test(writing): rerecord the local area facts chain after the prep place fix
+16:  7aa00770a = 16:  e3dd4d45d test(writing): prove prep reports a place added after research
+17:  083b71b01 = 17:  4b49e4829 test(writing): SAB capture case for service-area area facts
+18:  67abdb198 = 18:  5098b37ae test(writing): record the SAB service-area area facts capture
+19:  009ef5366 = 19:  e8bf27dca test(writing): prove SAB service-area pages get their own county's area facts

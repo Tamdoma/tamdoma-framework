@@ -1,0 +1,47 @@
+diff --git i/.claude/hooks/checksums.json w/.claude/hooks/checksums.json
+index c39736a0a..0b82b292a 100644
+--- i/.claude/hooks/checksums.json
++++ w/.claude/hooks/checksums.json
+@@ -107,8 +107,9 @@
+     "tests/check-shape-inline-trace.test.ts": "8e35205ba02fef85841e3ce36f1e8c49ec3adc7e8134d6ee30257cade3aefc85",
+     "tests/check-slot-scratch-run.test.ts": "83120469f0b2dabb994d4efb13b29243baf68456bed2f01e8490fb42b75f7e7b",
+     "tests/checksum-utils.test.ts": "4522de69c5439309d8744a89375b647bf8bec7a2dc08742ad4df7dbdb03c9e62",
+-    "tests/composition-authority-spine.test.ts": "ed46641f4c695d0b7ba50992bda53d7f566ff5a525ade43d68ffc482c5f23d67",
+-    "tests/composition-spine.test.ts": "6ba30c2984ffcfa65a3cca9b1dff63661013388bdd9bd9f1e4a2d4ad015fcc8c",
++    "tests/client-voice-spine.test.ts": "7d31e149585d5d25a9d4a3342e957ce98323aed3fc49befa1d52c8415caed099",
++    "tests/composition-authority-spine.test.ts": "98bcf18076b324683474d2dea9b7827618caf0859e31092c9a946c27e8b8372a",
++    "tests/composition-spine.test.ts": "73b5955b964c33ba2e68aefcb970058998a7128f7e0b0bc2e1f819a1610347fb",
+     "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+     "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+     "tests/content-path-matching.test.ts": "4c222d5102e6fc7b5f5ba93f7610f56e262ab0713db4100e0fa94ff177abb587",
+@@ -142,10 +143,12 @@
+     "tests/extension-verify-gates.test.ts": "34f152ae45b9bcbbb68fdf7f7c5a9e51eedc04e1d9aeb22632bc5051d66c0210",
+     "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+     "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
++    "tests/family-membership-spine.test.ts": "6ba30c2984ffcfa65a3cca9b1dff63661013388bdd9bd9f1e4a2d4ad015fcc8c",
+     "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
+     "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
+     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "2f7fce6dfd3f73f4a08bbcd9f2fc6e4f9f22d49b6efd91a0613453c7bfe0c623",
+     "tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts": "455dcbeda5644a53d9ecca361c9178d6e954c200dba24112cfa8b1f27683b54d",
++    "tests/fixtures/client-voice-spine/replay.ts": "427cb7d9ff4a333bd15d0e24a4293733fe3aec9cdebf7b3c6b3bcb37b1de2042",
+     "tests/fixtures/context-acceptance/scratch-hook.ts": "9a0e63292d7195b10a68f5f8b1346b72618bd0e353382662f424cbe409b81465",
+     "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/inner-content-styles.ts": "c8c1e07f94357c89eedf636a7e6482f3efdeeadbf58bf6af2a3bc52844fcb08d",
+     "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/markdown.ts": "60a503e109ed3dcf9757c024841d4f86b99f43339ef28058ff67b3e1d1974e4b",
+@@ -183,6 +186,8 @@
+     "tests/inject-context.test.ts": "aa2ab033200eabf3f95549250e28b366b7628eab653769a417c8873eb715b269",
+     "tests/internal-gate-function.test.ts": "508d84a5bbcb4243dd9d5c7822f1d7d8508207969f887d10b1341164cef7c29e",
+     "tests/internal-gate-proof-resume.test.ts": "09c295d01b3c0fa9468f23c973a6c04f8c5acaf9c4a3eed73b6ab553adee1fde",
++    "tests/landing-writer-context.test.ts": "06709e889163f940014e5db78cef8b86d60219a88dd55f1e481f99c1989da1b0",
++    "tests/landing-writer-voice.test.ts": "e00e2fcde6b4af201808fc74a639a45358d088ffe99e4eaa6242f3a24f19ae1a",
+     "tests/log-facts-contract.test.ts": "bacc46966066f25715ec48fdc1a235c033359c8006d9f7a933d5361e735149fe",
+     "tests/log-facts.test.ts": "e981166bdca7f7af8584b8a4f13c164aeeb7296792d2240441ff1cb72adc9649",
+     "tests/manifest-deterministic.test.ts": "a242472abf12bcca519333287ea9c2630d90384bb882c77b8067f3f51f58e420",
+@@ -228,7 +233,7 @@
+     "tests/satellite-replay-consumer.test.ts": "79988d803284c30b970f024c7d9b229315efaa10a07df710c4dfaba888da169e",
+     "tests/scan-context-loading.ts": "1217c84c41f1c6151f01e56aeb5875e3087d90e76d205ae8ae2d2693aaca8a2d",
+     "tests/scan-mojibake.ts": "15e8496ad929162490ec394215829b4c7098491a3274368ce42c25e99233cbed",
+-    "tests/scan-section-shape-alignment.test.ts": "5705eef11e32cb08a8e517ecf7582bff4e4f1ba5cafb49ae6a5be4c877a6ee3b",
++    "tests/scan-section-shape-alignment.test.ts": "05237ee25818afa82b7fef79346418582221a93a4166e991c7450ffe36a4e27a",
+     "tests/scan-skill-shape.test.ts": "84655cab3f2a3fb50ba2e6476f71e1c30f8283906c156d4184e346a8210c90b7",
+     "tests/secret-field-registry.test.ts": "4f91c9ace8668a194e4269969d9c760dc25e62cb5da48d2a2c890a29492ebf0f",
+     "tests/selection-fields.test.ts": "172474645eacfdfc2d16ee463d4dd32fef677caeb17bbc31b254e66c4b2b7b75",

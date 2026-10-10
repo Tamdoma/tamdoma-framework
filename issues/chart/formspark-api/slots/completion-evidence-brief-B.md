@@ -1,0 +1,5 @@
+# Fork notes brief, slot B: completion evidence
+Write blind fork notes per /home/ivan/.claude/skills/chart-issues/assets/questions.md "Blind peer exchange" (five parts, per question). Edit nothing but the return file.
+Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/INTAKE.md. Question and Carries only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/completion-evidence.md. Taken sections only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/spam-protection.md, coverage.md, account-binding.md, provenance.md, form-identity.md.
+Inspect the 2026-09-18 lock and the current validation path (_shared/subroutines/validation/form-integration.md, dev-build-astro offer-forms tests). Say whether a live submission would reopen that lock, what it would add (spam filters, Botpoison pairing, notification delivery), and its costs (quota, lead inbox noise, cleanup via DELETE /submissions).
+Return to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/completion-evidence-B.md

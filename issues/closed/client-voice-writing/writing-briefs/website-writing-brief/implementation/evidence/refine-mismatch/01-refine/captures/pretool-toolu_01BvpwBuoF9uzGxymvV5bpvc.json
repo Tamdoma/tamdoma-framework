@@ -1,0 +1,17 @@
+{
+  "session_id": "eb57342b-460a-4b40-9f78-a2d8a925cfbc",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-website-writing-brief-u5--temp-client-voice-website-writing-brief-refine-opus-5-5-medium-consumer/eb57342b-460a-4b40-9f78-a2d8a925cfbc.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "044fd55e-24ff-44cd-abc5-23eef6ea73a9",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-mockup",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-refine-001.json"
+  },
+  "tool_use_id": "toolu_01BvpwBuoF9uzGxymvV5bpvc"
+}

@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "command": "bun test --isolate ./.claude/hooks/tests/retirement-dispatch.test.ts ./.claude/hooks/tests/stop-excluded-worker.test.ts ./.claude/hooks/tests/retirement-signals.test.ts ./.claude/hooks/tests/unit-outcome-spine.test.ts ./.claude/skills/_shared/scripts/retirement-retry.test.ts",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B/criteria.log"
+  },
+  "parity": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B/parity.log"
+  },
+  "contracts": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B/contracts.log"
+  },
+  "test": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B/test.log"
+  },
+  "test_changed": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c ': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B/test_changed.log"
+  },
+  "selftest": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B/selftest.log"
+  }
+}

@@ -1,0 +1,364 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/retirement-signals.test.ts:
+(pass) excluded-only HALT retires; selected, mixed, shared, unknown keep blocking [3.63ms]
+(pass) verification gates retire excluded-only and block the rest [0.60ms]
+(pass) effort and deferred writers retire excluded-only inside the mutation [0.95ms]
+(pass) retired signals read as retired, never accepted or passed [0.13ms]
+(pass) selection migrates pre-existing excluded-only signals to retired [22.90ms]
+(pass) selection migration drops retired findings' triage problems without acceptance [19.19ms]
+(pass) concurrent signal lands exactly once, retired or blocking [323.14ms]
+(pass) halt runbook names the retirement case [0.07ms]
+
+.claude/hooks/tests/stop-excluded-worker.test.ts:
+(pass) unknown task id is refused naming the id [18.81ms]
+(pass) running excluded worker reports awaiting-stop with a TaskStop instruction [19.70ms]
+(pass) clean dispatch refuses without force and proceeds with it [43.72ms]
+(pass) completed excluded worker with still output confirms and records [42.09ms]
+(pass) stillness check fails when output changes mid-poll [0.22ms]
+(pass) close stays refused until termination is confirmed [0.56ms]
+[tamdoma][BLOCK][unconfirmed-termination] Write collides with an unconfirmed excluded worker output path=.spec/workspaces/website/deliverables/design/mockups/fixture-site/variant-a.html refusal=unconfirmed-termination .spec/workspaces/website/orchestrator/han…
+(pass) colliding forked write stays refused until confirmation [1.35ms]
+[tamdoma][BLOCK][unconfirmed-termination] Write collides with an unconfirmed excluded worker output path=.spec/workspaces/website/deliverables/design/mockups/fixture-site/variant-a.html refusal=unconfirmed-termination .spec/workspaces/website/orchestrator/han…
+(pass) completed excluded window still blocks another worker until confirmation [0.69ms]
+[tamdoma][BLOCK][unconfirmed-termination] Write collides with an unconfirmed excluded worker output path=.spec/workspaces/website/deliverables/design/mockups/fixture-site/variant-a.html refusal=unconfirmed-termination .spec/workspaces/website/orchestrator/han…
+(pass) expired excluded window still blocks another worker until confirmation [0.74ms]
+[tamdoma][BLOCK][unconfirmed-termination] Write collides with an unconfirmed excluded worker output path=.spec/workspaces/website/deliverables/design/mockups/fixture-site/variant-a.html refusal=unconfirmed-termination .spec/workspaces/website/orchestrator/han…
+(pass) unattested completion stays blocking even when forced [38.82ms]
+(pass) taskstop capture attests termination without other evidence [40.37ms]
+(pass) unbound receipt ids resolve and record the real task id [40.29ms]
+(pass) full-window stillness catches off-target writes [1523.20ms]
+(pass) posttool stamps forked on receipt and false on plain results [92.47ms]
+(pass) lease-refused receipt stashes real unbound ids [43.53ms]
+(pass) never-forked dispatches do not block close or writes [0.47ms]
+
+.claude/hooks/tests/residue-gate-runner.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-two-fail.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-two-fail.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-two-fail…
+197 |     const dispatch = seedDispatch('two-fail');
+198 |     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+199 | 
+200 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+201 | 
+202 |     expect(marker('fail-a')).toBe('ran');
+                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "ran"
+Received: null
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:202:30)
+(fail) residue gate runner > two failing gates are both recorded with full untruncated output [3.02ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-rerun-first.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-rerun-first.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-rerun…
+224 |       { id: 'flaky-b', type: 'script', script: 'scripts/flaky-b.ts', blocking: true }
+225 |     ]);
+226 |     const first = seedDispatch('rerun-first');
+227 |     writeLog(first.log_path, 'status: success', 'Coverage: complete');
+228 |     completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: directHandoff(first.log_path) });
+229 |     expect(Object.keys(listPendingVerificationGates()).length).toBe(2);
+                                                                     ^
+error: expect(received).toBe(expected)
+
+Expected: 2
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:229:64)
+(fail) residue gate runner > passing rerun resolves only its own gate findings [0.60ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-skipped.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-skipped.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-skipped.m…
+(pass) residue gate runner > binding-skipped gate runs nothing and records no problem [0.47ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-delivery.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-delivery.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-delivery…
+263 |       handoff: directHandoff(dispatch.log_path),
+264 |       effortEvidence: { kind: 'fork', transcriptPath: path.join(project.root, 'missing-transcript.jsonl') }
+265 |     });
+266 | 
+267 |     const facts = Object.values(readHookState(true).hard_breaks ?? {});
+268 |     expect(facts.some((fact) => fact.boundary === 'context-delivery')).toBe(true);
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:268:72)
+(fail) residue gate runner > failed context delivery records a context-delivery fact, not an execution fact [0.41ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-residue.md
+(pass) residue gate runner > residue log records leftover problems and no execution fact [0.80ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-retire.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-retire.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-retire.md;…
+300 |     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+301 | 
+302 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+303 | 
+304 |     const state = readHookState(true);
+305 |     expect(state.retired_signals?.map((signal: { kind: string }) => signal.kind)).toEqual(['verification']);
+                                                                                        ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "verification",
+- ]
++ undefined
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:305:83)
+(fail) residue gate runner > excluded-only gate failure retires without a triage problem [0.89ms]
+(pass) residue gate runner > recordRunnerUnknown records one unknown problem [0.17ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-skip-unknown.md
+330 | 
+331 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+332 | 
+333 |     expect(marker('skipped-a')).toBeNull();
+334 |     const unknowns = readTriageProblems().filter((problem) => problem.kind === 'unknown');
+335 |     expect(unknowns.length).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:335:29)
+(fail) residue gate runner > residue log records unknowns for applicable gates that never ran [0.57ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-skip-then-run.md
+345 |     writeScript('late-run.ts', PASS_SCRIPT);
+346 |     writeGates([{ id: 'late-run', type: 'script', script: 'scripts/late-run.ts', blocking: true }]);
+347 |     const first = seedDispatch('skip-then-run');
+348 |     writeLog(first.log_path, 'status: partial', 'Coverage: residue: sidebar missing');
+349 |     completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: directHandoff(first.log_path) });
+350 |     expect(readTriageProblems().filter((problem) => problem.kind === 'unknown').length).toBe(1);
+                                                                                              ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:350:89)
+(fail) residue gate runner > rerun that executes the gate clears its unknown [0.68ms]
+[tamdoma][INFO][pending-log-cleared-missing] Skill returned without writing its log; treating the run as killed resolvedPath=.spec/testing/logs/test-residue-runner/residue-killed-unknown.md declaredPath=.spec/testing/logs/test-residue-runner/residue-killed-un…
+364 | 
+365 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: directHandoff(dispatch.log_path) });
+366 | 
+367 |     expect(marker('killed-gate')).toBeNull();
+368 |     const unknowns = readTriageProblems().filter((problem) => problem.kind === 'unknown');
+369 |     expect(unknowns.length).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:369:29)
+(fail) residue gate runner > killed run records unknowns for applicable gates [0.53ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-bind.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-bind.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-bind.md; out…
+380 |     (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-bind' }] };
+381 | 
+382 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+383 | 
+384 |     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+385 |     expect(problems.length).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:385:29)
+(fail) residue gate runner > checker problem binds unit artifacts; editing one voids acceptance [0.64ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-bind-leftover.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-bind-leftover.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-bin…
+405 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+406 | 
+407 |     const problems = readTriageProblems().filter((problem) => problem.kind === 'leftover');
+408 |     expect(problems.length).toBe(1);
+409 |     expect(problems[0].obligation).toBe('u-bind');
+410 |     expect(Object.keys(problems[0].bindings?.artifacts ?? {})).toEqual([seed.unitRel]);
+                                                                     ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "triage-bind-leftover/out/unit.txt",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:410:64)
+(fail) residue gate runner > leftover unit findings bind that unit only [0.81ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-build-bind.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-build-bind.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-build-…
+448 |     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
+449 | 
+450 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+451 | 
+452 |     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+453 |     expect(problems.length).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:453:29)
+(fail) residue gate runner > dist-using gate binds the published build; edited output voids acceptance [0.53ms]
+540 |   const lockPath: string = outcomesPath(manifestDir) + '.lock';
+541 |   const native: OutcomeLockApi = dlopen('libc.so.6', {
+542 |     flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+543 |     __errno_location: { args: [], returns: FFIType.ptr },
+544 |   });
+545 |   const descriptor: number = openSync(lockPath, 'a', 0o600);
+                                   ^
+error: ENOENT: no such file or directory, open '/tmp/akrogon-1000/residue-triage-a59c540a6f49/stop-excluded-worker-jyXeRd/triage-eval-scope/unit-outcomes.json.lock'
+      at evaluateAttempt (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/skills/_shared/scripts/unit-outcomes.ts:545:30)
+      at seedFailedUnitOutcome (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:159:3)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:471:5)
+(fail) residue gate runner > checker binds evaluator request scope; new manifest revision voids [0.97ms]
+540 |   const lockPath: string = outcomesPath(manifestDir) + '.lock';
+541 |   const native: OutcomeLockApi = dlopen('libc.so.6', {
+542 |     flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+543 |     __errno_location: { args: [], returns: FFIType.ptr },
+544 |   });
+545 |   const descriptor: number = openSync(lockPath, 'a', 0o600);
+                                   ^
+error: ENOENT: no such file or directory, open '/tmp/akrogon-1000/residue-triage-a59c540a6f49/stop-excluded-worker-jyXeRd/triage-eval-left/unit-outcomes.json.lock'
+      at evaluateAttempt (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/skills/_shared/scripts/unit-outcomes.ts:545:30)
+      at seedFailedUnitOutcome (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:159:3)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:505:5)
+(fail) residue gate runner > leftover unit findings bind evaluator scope; new request voids [0.29ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-ev-dist.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-ev-dist.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-ev-dist.m…
+538 |     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
+539 | 
+540 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+541 | 
+542 |     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+543 |     expect(problems.length).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:543:29)
+(fail) residue gate runner > evidence gate on dist binds the build [0.54ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-nobuild.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-nobuild.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-nobuild.m…
+558 |     const handoff = directHandoff(dispatch.log_path, { project_path: seed.projectPath });
+559 | 
+560 |     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+561 | 
+562 |     const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+563 |     expect(problems.length).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:563:29)
+(fail) residue gate runner > gate without dist args binds no build; rebuild voids [0.48ms]
+(pass) residue gate runner > recordLeftoverProblems saves residue obligations and unit findings [0.22ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-accept-first.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log not found: .spec/testing/logs/test-residue-runner/residue-accept-first.md; output.log_path: Output not found: .spec/testing/logs/test-residue-runner/residue-acce…
+596 |   const h1: ParsedHandoff = { ...directHandoff(first.log_path), work: { items: [{ unit_id: 'unit-1', output_path: artifactRel }] } };
+597 |   fs.mkdirSync(path.dirname(path.join(project.root, first.handoff_path)), { recursive: true });
+598 |   fs.writeFileSync(path.join(project.root, first.handoff_path), JSON.stringify(h1));
+599 |   completeDispatch(first, { skillName: SKILL, argsPath: first.handoff_path, handoff: h1 });
+600 |   const problem = readTriageProblems().find((item) => item.kind === 'checker')!;
+601 |   recordAnswer(problem.problem_id, 'good enough', 'good enough', 'operator', { phase: 'direct-mode', enteredAt: null });
+                     ^
+TypeError: undefined is not an object (evaluating 'problem.problem_id')
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:601:16)
+(fail) B-F2: identical checker rerun cannot accept a changed artifact revision [0.52ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-input-currency-failed.md
+635 |   completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+636 |   const problem = readTriageProblems().find((item) => item.obligation === 'u-currency')!;
+637 |   recordAnswer(problem.problem_id, 'good enough', 'accept original requirements', 'operator', { phase: 'direct-mode', enteredAt: null });
+638 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+639 |   fs.writeFileSync(spec, 'revised requirements');
+640 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+                                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "void"
+Received: "accepted"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:640:78)
+(fail) B-F2: failed unit acceptance pins spec, context and attempt revisions [1.17ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-input-currency-not_run.md
+635 |   completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+636 |   const problem = readTriageProblems().find((item) => item.obligation === 'u-currency')!;
+637 |   recordAnswer(problem.problem_id, 'good enough', 'accept original requirements', 'operator', { phase: 'direct-mode', enteredAt: null });
+638 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+639 |   fs.writeFileSync(spec, 'revised requirements');
+640 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+                                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "void"
+Received: "accepted"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:640:78)
+(fail) B-F2: not_run unit acceptance pins spec, context and attempt revisions [0.70ms]
+
+.claude/hooks/tests/unit-outcome-spine.test.ts:
+(pass) recorded kind: extraction-review > stage 1: seeded snapshot materializes whole [0.48ms]
+(pass) recorded kind: extraction-review > stage 2: readLogFacts reproduces the recorded facts [0.02ms]
+(pass) recorded kind: satellite-update > stage 1: seeded snapshot materializes whole [0.30ms]
+(pass) recorded kind: satellite-update > stage 2: readLogFacts reproduces the recorded facts
+(pass) recorded kind: rendered-review > stage 1: seeded snapshot materializes whole [0.83ms]
+(pass) recorded kind: rendered-review > stage 2: readLogFacts reproduces the recorded facts
+(pass) recorded kind stages 3-4: extraction-review > stage 3: evaluateAttempt reproduces recorded dispositions [0.98ms]
+(pass) recorded kind stages 3-4: extraction-review > stage 4: recorded done units are complete; nothing unfinished [0.69ms]
+(pass) recorded kind stages 3-4: satellite-update > stage 3: evaluateAttempt reproduces recorded dispositions [0.31ms]
+(pass) recorded kind stages 3-4: satellite-update > stage 4: recorded done units are complete; nothing unfinished [0.46ms]
+(pass) recorded kind stages 3-4: rendered-review > stage 3: evaluateAttempt reproduces recorded dispositions [0.71ms]
+(pass) recorded kind stages 3-4: rendered-review > stage 4: recorded done units are complete; nothing unfinished [0.54ms]
+(pass) stage 1-4: ordinary-batch stand-in (hand-written fixture) > stage 1: stand-in snapshot materializes whole (no uncommitted bytes) [0.28ms]
+(pass) stage 1-4: ordinary-batch stand-in (hand-written fixture) > stage 2: readLogFacts parses both round logs under their handoff contexts [0.17ms]
+(pass) stage 1-4: ordinary-batch stand-in (hand-written fixture) > stages 3-4: dispositions across two attempts; next round carries only failed and unresolved [1.89ms]
+(pass) stage 5: triage report replay (residue-triage) > recording carries report, problems, session and capture [0.26ms]
+(pass) stage 5: triage report replay (residue-triage) > recorded bytes hash to the recorded shas [0.13ms]
+(pass) stage 5: triage report replay (residue-triage) > report lists every problem with all fields and fix for the unproven [0.25ms]
+(pass) stage 6: acceptance + disposition, real (residue-triage) > hand-written answers record one acceptance and route one fix [0.32ms]
+(pass) stage 6: acceptance + disposition, real (residue-triage) > dispositions agree: accepted, fix, open [0.29ms]
+(pass) stage 6: acceptance + disposition, real (residue-triage) > hand-written answer drives the real acceptance CLI [16.95ms]
+(pass) stage 7: selection retirement + confirmed termination > replays the recorded harness termination [0.97ms]
+[tamdoma][BLOCK][retired-dispatch] Dispatch writes a retired design; selection retired it handoff_path=.spec/h.json retired_path=.spec/workspaces/site/deliverables/design/mockups/demo/c.html
+(pass) stage 7: selection retirement + confirmed termination > retirement runs real: c refused, b allowed [22.30ms]
+(pass) stage 7: selection retirement + confirmed termination > termination confirms through the real path on replayed bytes [42.66ms]
+(todo) stage 8 stand-in > stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)
+
+1 tests todo:
+(todo) stage 8 stand-in > stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)
+
+
+17 tests failed:
+(fail) residue gate runner > two failing gates are both recorded with full untruncated output [3.02ms]
+(fail) residue gate runner > passing rerun resolves only its own gate findings [0.60ms]
+(fail) residue gate runner > failed context delivery records a context-delivery fact, not an execution fact [0.41ms]
+(fail) residue gate runner > excluded-only gate failure retires without a triage problem [0.89ms]
+(fail) residue gate runner > residue log records unknowns for applicable gates that never ran [0.57ms]
+(fail) residue gate runner > rerun that executes the gate clears its unknown [0.68ms]
+(fail) residue gate runner > killed run records unknowns for applicable gates [0.53ms]
+(fail) residue gate runner > checker problem binds unit artifacts; editing one voids acceptance [0.64ms]
+(fail) residue gate runner > leftover unit findings bind that unit only [0.81ms]
+(fail) residue gate runner > dist-using gate binds the published build; edited output voids acceptance [0.53ms]
+(fail) residue gate runner > checker binds evaluator request scope; new manifest revision voids [0.97ms]
+(fail) residue gate runner > leftover unit findings bind evaluator scope; new request voids [0.29ms]
+(fail) residue gate runner > evidence gate on dist binds the build [0.54ms]
+(fail) residue gate runner > gate without dist args binds no build; rebuild voids [0.48ms]
+(fail) B-F2: identical checker rerun cannot accept a changed artifact revision [0.52ms]
+(fail) B-F2: failed unit acceptance pins spec, context and attempt revisions [1.17ms]
+(fail) B-F2: not_run unit acceptance pins spec, context and attempt revisions [0.70ms]
+
+ 52 pass
+ 1 todo
+ 17 fail
+ 252 expect() calls
+Ran 70 tests across 4 files. [2.45s]

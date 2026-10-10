@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts:
+(pass) page-kind subroutines read only brief fields > (a) every editorial_identity.<x> and supplied_facts.<x> named in subroutines is a schema property [0.53ms]
+(pass) page-kind subroutines read only brief fields > (b) no retired field name appears in subroutines, kit or the batch skill [0.27ms]
+(pass) create handoff over a real prepared brief > (c) the prepared brief and the injected writer context carry no ban list [198.72ms]
+
+ 3 pass
+ 0 fail
+ 11 expect() calls
+Ran 3 tests across 1 file. [206.00ms]

@@ -1,0 +1,33 @@
+slug: selected-page-rewrite
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  - website-writing-brief
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tCF
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selected-page-rewrite
+pane: 
+  A: wA:pR7
+  B: wA:pR8
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T08:14:40.299Z

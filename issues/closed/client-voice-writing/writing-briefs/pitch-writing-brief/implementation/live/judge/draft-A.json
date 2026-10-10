@@ -1,0 +1,36 @@
+{
+  "pitch_id": "northgate-hollow-brook",
+  "client_slug": "hollow-brook",
+  "genre": "audit",
+  "markdownFields": ["headline", "body"],
+  "sections": [
+    {
+      "id": "s1",
+      "clip_kind": "hook-intro",
+      "headline": "Your surgeon sent you to the right place",
+      "body": "At Hollow Brook we know most of our patients come to us after surgery. About 70% are referred by their surgeon, and we take that trust seriously from the first call.",
+      "narration": "At Hollow Brook we know most of our patients come to us after surgery. About 70 percent are referred by their surgeon, and we take that trust seriously from the first call."
+    },
+    {
+      "id": "s2",
+      "clip_kind": "talking-points-reveal",
+      "headline": "Yes, you see the same therapist every visit",
+      "body": "Our patients ask us one question more than any other: do I get the same therapist? At Hollow Brook the answer is always yes. You see the same therapist from evaluation to discharge, one-on-one for the full hour.",
+      "narration": "Our patients ask us one question more than any other: do I get the same therapist? At Hollow Brook the answer is always yes. You see the same therapist from evaluation to discharge, one-on-one for the full hour."
+    },
+    {
+      "id": "s3",
+      "clip_kind": "talking-points-reveal",
+      "headline": "Care that feels like family",
+      "body": "We are a neighborhood clinic. We listen first, we move at your pace, and we celebrate every milestone with you.",
+      "narration": "We are a neighborhood clinic. We listen first, we move at your pace, and we celebrate every milestone with you."
+    },
+    {
+      "id": "s4",
+      "clip_kind": "cta-outro",
+      "headline": "Book your first visit",
+      "body": "Call our front desk today and start your recovery with a team that knows your name.",
+      "narration": "Call our front desk today and start your recovery with a team that knows your name."
+    }
+  ]
+}

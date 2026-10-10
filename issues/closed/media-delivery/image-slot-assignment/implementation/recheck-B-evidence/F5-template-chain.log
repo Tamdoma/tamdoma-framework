@@ -1,0 +1,56 @@
+{
+  "source": "Brief C3 two-entity template outcome, expanded recorded service template; live repair writes one manifest source to the shared section and content-extraction Step 3b preserves that same binding for both entities",
+  "initial_assign": {
+    "exit": 0,
+    "stdout": "{\"manifest_path\":\"/tmp/akrogon-1000/image-slot-assignmen-ac0548907dd4/tmpf7d6wny7/compositions/assignment-manifest.json\",\"assigned\":2,\"gaps\":2}\n",
+    "stderr": ""
+  },
+  "initial_manifest": {
+    "revision": "df1b9def721cc855",
+    "pool_revision": "r",
+    "slots": [
+      {
+        "page": "heating",
+        "section": "hero",
+        "slot": "image",
+        "assigned": {
+          "source_identity": ".spec/shared/business/media/photos/team-a.jpg",
+          "derivative_hash": "derivative-team-a",
+          "pool_revision": "r"
+        }
+      },
+      {
+        "page": "plumbing",
+        "section": "hero",
+        "slot": "image",
+        "assigned": {
+          "source_identity": ".spec/shared/business/media/photos/team-b.jpg",
+          "derivative_hash": "derivative-team-b",
+          "pool_revision": "r"
+        }
+      }
+    ]
+  },
+  "shared_media_path": ".spec/shared/business/media/photos/team-b.jpg",
+  "wired_src_for_both": "/images/team-b.webp",
+  "composition_after_repair": {
+    "exit": 0,
+    "stdout": "[]\n",
+    "stderr": ""
+  },
+  "wired_after_repair": {
+    "exit": 1,
+    "stdout": "[\n  {\n    \"page\": \"/heating/\",\n    \"section\": \"hero\",\n    \"slot\": \"image\",\n    \"code\": \"shared_identity\"\n  },\n  {\n    \"page\": \"/plumbing/\",\n    \"section\": \"hero\",\n    \"slot\": \"image\",\n    \"code\": \"shared_identity\"\n  }\n]\n",
+    "stderr": ""
+  },
+  "next_audit_assign": {
+    "exit": 0,
+    "stdout": "{\"manifest_path\":\"/tmp/akrogon-1000/image-slot-assignmen-ac0548907dd4/tmpf7d6wny7/compositions/assignment-manifest.json\",\"assigned\":2,\"gaps\":2}\n",
+    "stderr": ""
+  },
+  "next_audit_check": {
+    "exit": 1,
+    "stdout": "[\n  {\n    \"page\": \"heating\",\n    \"section\": \"hero\",\n    \"slot\": \"image\",\n    \"code\": \"shared_identity\"\n  },\n  {\n    \"page\": \"plumbing\",\n    \"section\": \"hero\",\n    \"slot\": \"image\",\n    \"code\": \"shared_identity\"\n  }\n]\n",
+    "stderr": ""
+  }
+}

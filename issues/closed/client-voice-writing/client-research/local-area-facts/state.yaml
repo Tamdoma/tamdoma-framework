@@ -1,0 +1,35 @@
+slug: local-area-facts
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  - voc-research-step
+  - selected-page-rewrite
+  - copy-review-step
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tCK
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/local-area-facts
+pane: 
+  A: wA:pRD
+  B: wA:pRE
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T19:41:04.326Z

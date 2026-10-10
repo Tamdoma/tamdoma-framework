@@ -177,3 +177,21 @@
 
 - 2026-10-08: a nested `bun test --isolate` under `bun run --sequential` can stall permanently on an unreaped zombie child of a subprocess-spawning test — mechanism: runner prints `killed 1 dangling process`, spins at ~87% CPU with a `Z`-state `bun` child, never exits; check `ps` for the zombie before blaming the leaf, SIGTERM the test pid to recover; see learnings/history/2026-10-08-bun-test-isolate-zombie-stall.md.
 - 2026-10-08: a live capture child can read the replay test inside its consumer and write to the assertions — mechanism: `createReplayConsumer` archives HEAD, test included, and an unsure child greps the tree for its output name; delete the replay test and fixtures from the consumer before launch and scan child tool calls for test reads; see learnings/history/2026-10-08-capture-child-reads-replay-test.md.
+
+- 2026-10-08: prose dispatch examples can drift outside frontmatter route checks — mechanism: an orchestrator example teaches foundation-verify although the resolver declares foundation; inspect example route references against the live dispatch contract and require a concrete reader consequence before blocking; see learnings/history/2026-10-08-foundation-example-route-drift.md.
+
+- CSS request collection can lose inline URLs and referring-page meta policy context. 2026-10-08. History: `history/2026-10-08-csp-css-request-context.md`.
+
+- Sampling a directory's existing files once does not prove unchanged membership during a stillness interval. 2026-10-08. History: `history/2026-10-08-excluded-worker-stop-directory-membership.md`.
+
+- 2026-10-08: Model recording prose can become an unintended layout contract when a replay parser requires exact headings and labels. Judge report content and validate structured state. Mechanism: fixed Markdown field extraction. History: [residue-triage-prose-proof-layout](history/2026-10-08-residue-triage-prose-proof-layout.md).
+
+- 2026-10-08: Registry-driven gate activation can leave manual report checklists asserting obsolete packaging failures. Mechanism: live launch rules and static checklists evolve separately. History: [gate-activation-packaging-checklist-drift](history/2026-10-08-gate-activation-packaging-checklist-drift.md).
+
+- 2026-10-08: Joint reference synthesis must preserve destination order or exclude order-sensitive units. Mechanism: source traversal can fabricate correct ordering for a downstream relationship check. History: [agent-content-extraction-joint-step-order](history/2026-10-08-agent-content-extraction-joint-step-order.md).
+
+- Verification-to-triage lifecycle preserves every failure, dispatch identity and filter metadata through approval and dispatch expiry (2026-10-09). History: [case and evidence](history/2026-10-09-deliverable-outcome-lifecycle.md).
+
+- 2026-10-09: Separate tree and manifest renames expose mixed revisions on interruption. Mechanism: staged conversion followed by multiple live-path renames. History: [photo-intake-revision-publication](history/2026-10-09-photo-intake-revision-publication.md).
+
+- 2026-10-09 — programmatic playback checks bypass inaccessible visitor controls. Exercise the reachable pause control before checking persistence. History: [mockup video pause control](history/2026-10-09-mockup-video-pause-control.md).

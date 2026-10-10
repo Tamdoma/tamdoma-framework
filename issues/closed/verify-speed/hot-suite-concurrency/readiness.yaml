@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun test --parallel=N
+    command: "bun test --parallel=2 ./t (two scratch files sleeping 1 s; one sets a global, the other asserts it unset and has one failing test)"
+    identity: operator local shell, no secrets
+    target: scratch test folder in the session scratchpad
+    version: Bun 1.4.2+744846f84
+    date: '2026-10-08'
+    result: 3 tests over 2 files in 1020 ms, files ran at once, no global leak, exit 1 with the failure listed
+    cleanup: scratch directory only
+    limits: not run on render-satellite's files or under lane load
+    record: issues/chart/verify-speed/forks/verify-shape.md

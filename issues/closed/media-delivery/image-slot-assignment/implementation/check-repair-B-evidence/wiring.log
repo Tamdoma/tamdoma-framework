@@ -1,0 +1,19 @@
+[PASS] base-variant-skip
+[PASS] component-not-found-halt
+[PASS] composition-override-precedence
+[PASS] custom-multi-slot
+[PASS] custom-singular
+[PASS] idempotent-rerun
+[PASS] missing-asset-halt
+[PASS] missing-source-halt
+[PASS] satellite-page-slots
+[PASS] schema-version-mismatch-halt
+[PASS] slot-recheck-assigned
+[PASS] slot-recheck-shared-identity
+[PASS] slot-recheck-unassigned
+[PASS] template-singular
+[PASS] treatment-passthrough
+[PASS] unsafe-backslash-path-halt
+[PASS] unsafe-path-halt
+[PASS] unverifiable-ts-data
+[PASS] image-prop-wiring fixtures verified

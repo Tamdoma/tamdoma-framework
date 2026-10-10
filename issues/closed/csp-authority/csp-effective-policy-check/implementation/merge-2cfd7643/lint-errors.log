@@ -1,0 +1,51 @@
+$ biome lint . "--diagnostic-level=error" "--max-diagnostics=10"
+.claude/skills/_shared/libraries/csp/effective-policy.ts:350:36 lint/suspicious/useIterableCallbackReturn ━━━━━━━━━━
+
+  × This callback passed to forEach() iterable method should not return a value.
+  
+    348 │     pushEach('form', [element.getAttribute('action')]);
+    349 │   }
+  > 350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+        │                                    ^^^^^^^
+    351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+    352 │   return metaTexts;
+  
+  i Either remove this return or remove the returned value.
+  
+    348 │     pushEach('form', [element.getAttribute('action')]);
+    349 │   }
+  > 350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+        │                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+    352 │   return metaTexts;
+  
+
+.claude/skills/_shared/libraries/csp/effective-policy.ts:351:34 lint/suspicious/useIterableCallbackReturn ━━━━━━━━━━
+
+  × This callback passed to forEach() iterable method should not return a value.
+  
+    349 │   }
+    350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+  > 351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+        │                                  ^^^^^^^
+    352 │   return metaTexts;
+    353 │ }
+  
+  i Either remove this return or remove the returned value.
+  
+    349 │   }
+    350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+  > 351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+        │                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    352 │   return metaTexts;
+    353 │ }
+  
+
+Checked 1266 files in 722ms. No fixes applied.
+Found 2 errors.
+lint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
+error: script "lint" exited with code 1

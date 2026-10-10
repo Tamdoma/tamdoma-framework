@@ -1,0 +1,29 @@
+Fixture: existing template-singular + assignment manifest for its hero
+Exit: 1
+[FAIL] template expected pass
+================================================================
+       COMPOSITION COVERAGE VERIFICATION
+================================================================
+Project: /tmp/akrogon-1000/image-slot-assignmen-ac0548907dd4/image-prop-wiring-template-IlWa7O/project
+Compositions: /tmp/akrogon-1000/image-slot-assignmen-ac0548907dd4/image-prop-wiring-template-IlWa7O/composition-maps
+Mode: STRICT
+
+--- Component Map ---
+  Loaded _component-map.json from /tmp/akrogon-1000/image-slot-assignmen-ac0548907dd4/image-prop-wiring-template-IlWa7O/project/_component-map.json
+  Known components: 1
+
+--- Content Mapping Coverage ---
+  Total sections: 1
+  Mapped sections: 1 (100%)
+
+--- Render Coverage Report ---
+  Written to: /tmp/akrogon-1000/image-slot-assignmen-ac0548907dd4/image-prop-wiring-template-IlWa7O/project/.render-coverage-report.json
+  Orphan keys: 0 (0 violations, 0 warnings)
+  Atom validation: 0 template(s) with atoms, 0 invalid atom ref(s), 0 missing role registration(s)
+  Canonical dataSource datasets: 0
+  Image prop wiring: 1/1 required slots filled, 1 normalized image(s)
+
+[FAIL] Composition coverage: 1 violation(s)
+
+  - IMAGE_SLOT_UNASSIGNED: page plumbing section hero slot hero: missing
+

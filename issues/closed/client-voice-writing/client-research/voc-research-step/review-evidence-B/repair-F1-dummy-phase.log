@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts:
+(pass) production blueprint checkpoint cadence matches the reviewed exact sets [9.73ms]
+(pass) checkpoint audit accounts for every blueprint source including non-production fixtures [0.90ms]
+(pass) website/local-business-website: research immediately follows info-gathering [0.66ms]
+(pass) website/national-brand-website: research immediately follows info-gathering [0.57ms]
+(pass) website/ecommerce-website: research immediately follows info-gathering [0.58ms]
+(pass) landing-pages/advertising-landing-page: research immediately follows info-gathering [1.39ms]
+
+ 6 pass
+ 0 fail
+ 34 expect() calls
+Ran 6 tests across 1 file. [26.00ms]

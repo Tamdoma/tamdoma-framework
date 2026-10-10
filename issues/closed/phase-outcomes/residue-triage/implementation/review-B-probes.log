@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+../../../../../../../../../tmp/akrogon-1000/residue-triage-a59c540a6f49/review-B-residue-8l03ptpr/close.test.ts:
+F1 real manifest close after CLI acceptance: {"accept":"{\n  \"recorded\": [\n    \"90b203f725bd7f7f\"\n  ],\n  \"routed\": [],\n  \"open\": [],\n  \"refused\": []\n}\n","status":1,"stderr":"advance-phase: refused: failed record .spec/orchestrator/handoffs/h-1-units.json is not superseded for phase units: uncovered units: u1\n","failure":"verification gate failed: pricing-check"}
+F2 artifact changed after checker acceptance: {"location":"checker:pricing-check:a01a040c313bac61","evidence_revision":"a01a040c313bac61","disposition":{"status":"accepted","current":true}}
+F3 phase reentry after real CLI acceptance: {"admissionBlocks":[],"closeRefusals":["triage checker 90b203f725bd7f7f (units) for phase units (disposition: void)","required gate pricing-check for phase units has no run record in this entry"]}
+F5 operator changes answer to fix: {"summary":"{\n  \"recorded\": [],\n  \"routed\": [\n    \"90b203f725bd7f7f\"\n  ],\n  \"open\": [],\n  \"refused\": []\n}\n","answer":"fix","disposition":{"status":"accepted","current":true}}
+F4 reconciliation on rejected live checker: {"block":null,"checkerAnswer":"fix"}
+(pass) review-B: accepted checker still blocks real manifest close and stays accepted after artifact edit [297.91ms]
+
+../../../../../../../../../tmp/akrogon-1000/residue-triage-a59c540a6f49/review-B-residue-8l03ptpr/runner.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-review-B-unknown.md
+F6 applicable gate skipped on residue: {"marker":null,"problems":[{"kind":"leftover","obligation":"sidebar missing"}]}
+(pass) review-B: residue skips applicable gate without reporting unknown [2.14ms]
+
+ 2 pass
+ 58 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 2 tests across 2 files. [326.00ms]

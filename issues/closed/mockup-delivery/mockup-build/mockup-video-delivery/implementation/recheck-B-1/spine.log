@@ -1,0 +1,26 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/media-intake-spine.test.ts:
+(pass) media intake spine > C9 stage 1: photo intake runs real and produces the managed pool and map [95.36ms]
+(pass) media intake spine > U5 stage 2: video intake runs a real ffmpeg encode and publishes the map entry [194.60ms]
+(pass) media intake spine > C9 unowned stages: labelled hand-written stand-ins await their owners [0.09ms]
+(pass) media intake spine > stage 3a audit: recorded findings replay through the real checker to the same gaps [105.67ms]
+(pass) media intake spine > stage 3a repair: recorded composition holds the manifest-assigned identity [0.20ms]
+(pass) media intake spine > stage 3a provenance: recordings carry model/date/revision/command and child tier replays [1.60ms]
+(pass) media intake spine > stage 3b: assign + check run real on the fixture pack [144.49ms]
+(pass) recorded template repair passes pre-assembly only with its assigned slot and bytes [516.31ms]
+(pass) two-member template family binds distinct picks through assignment, repair, extraction and re-audit [365.33ms]
+(pass) media intake spine > stage 4: mockup bundle > each recorded session parses, dispatched the stage skill, and passes its tier pin [6.89ms]
+(pass) media intake spine > stage 4: mockup bundle > no Write/Edit in a design-variant-batch transcript targets a binary extension [0.96ms]
+(pass) media intake spine > stage 4: mockup bundle > connected replay: recorded sources and assets reproduce the recorded delivery; recorded pages resolve inside it [208.49ms]
+(pass) media intake spine > stage 4: mockup bundle > F4: a fresh capture map includes the brand logo beside its pool entries [202.12ms]
+(pass) media intake spine > stage 4: mockup bundle > connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation [204.40ms]
+(pass) media intake spine > stage 4: mockup bundle > recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix [0.23ms]
+(pass) media intake spine > stage 5: video group > each recorded session parses, dispatched the stage skill, and passes its tier pin [4.21ms]
+(pass) media intake spine > stage 5: video group > no Write/Edit in a design-variant-batch transcript targets a binary extension [1.87ms]
+(pass) media intake spine > stage 5: video group > connected replay: the recorded media tree reproduces the recorded video groups and pages resolve video refs [5.49ms]
+
+ 18 pass
+ 0 fail
+ 332 expect() calls
+Ran 18 tests across 1 file. [2.09s]

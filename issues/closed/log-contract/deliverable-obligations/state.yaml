@@ -1,0 +1,37 @@
+slug: deliverable-obligations
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - log-facts-reader
+  - residue-triage
+sources: 
+  - "Tamdoma/tamdoma-framework#130"
+  - "Tamdoma/tamdoma-framework#136"
+  - "Tamdoma/tamdoma-framework#142"
+  - "Tamdoma/tamdoma-framework#182"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tC5
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deliverable-obligations
+pane: 
+  A: wA:pQK
+  B: wA:pQM
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T07:59:01.676Z

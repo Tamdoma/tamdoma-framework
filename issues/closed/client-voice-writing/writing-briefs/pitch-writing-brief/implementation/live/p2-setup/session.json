@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"dev-create-pitch\" and args \".temp/p/setup.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief/.temp/client-voice/pitch-writing-brief/p2-setup-opus55-medium/consumer",
+  "session_id": "e66b62f2-c688-4f9c-9d1c-88dcc81572e8",
+  "dispatches": [
+    {
+      "session_id": "e66b62f2-c688-4f9c-9d1c-88dcc81572e8",
+      "skill": "dev-create-pitch",
+      "handoff_path": ".temp/p/setup.json",
+      "tool_use_id": "toolu_016yodwqtEV3DEnavEYRyzAf",
+      "agent_id": "a84a91993bee0c27c",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pitch-writing-brief--temp-client-voice-pitch-writing-brief-p2-setup-opus55-medium-consumer/e66b62f2-c688-4f9c-9d1c-88dcc81572e8/subagents/agent-a84a91993bee0c27c.jsonl",
+      "dispatched_at": "2026-10-08T12:42:18.010Z",
+      "stopped_at": "2026-10-08T12:42:29.726Z"
+    }
+  ]
+}

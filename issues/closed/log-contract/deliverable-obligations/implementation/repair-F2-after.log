@@ -1,0 +1,51 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/deliverable-verification.test.ts:
+Deliverable Verification Lifecycle Tests
+==================================================
+
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route default entry finalize/brand-tokens): .tmp/deliverable-verification-Lmy7MJ/missing/tokens.yaml
+(pass) exact #130 log with a missing declared output fails naming that path [28.53ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route default entry finalize/brand-tokens): .tmp/deliverable-verification-Lmy7MJ/missing/invariant.yaml
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route default entry finalize/brand-tokens): .tmp/deliverable-verification-Lmy7MJ/missing/invariant.yaml
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route default entry finalize/brand-tokens): .tmp/deliverable-verification-Lmy7MJ/missing/invariant.yaml
+(pass) deliverable bullet format changes nothing about the verdict [0.46ms]
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+(pass) #182 bare backticked names pass when every obligation exists [0.19ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route default entry finalize/brand-tokens): .tmp/deliverable-verification-Lmy7MJ/deliverables/late.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+(pass) missing file obligation fails; created file passes [0.21ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (unit u2 output_path): .tmp/deliverable-verification-Lmy7MJ/batch/u2.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (6 checks)
+(pass) log-only batch passes only when every unit output exists [0.40ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route manifest-only entry targeted/regenerate-manifest-only): .tmp/deliverable-verification-Lmy7MJ/brandpack/06-images/image-manifest.json; obl…
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (7 checks)
+(pass) directory obligation proves the directory, not its contents [0.29ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: obligation: Obligation not found (route default entry finalize/brand-tokens): .tmp/deliverable-verification-Lmy7MJ/nested/a/b/deep.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+(pass) nested declared output resolves as stated [0.22ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: unknown: design-create-design-system/finalize/brand-tokens outputs_written has unresolved template: [output_path]
+(pass) unresolved template obligation is unknown and fails [0.10ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: unknown: log facts unresolved: result has value "BOGUS"; allowed: DONE|PARTIAL|FAILED
+(pass) unreadable log facts are unknown and fail [0.13ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: placeholder: Placeholder text found in /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deliverable-obligations/.tmp/deliverable-verification-Lmy7MJ/deliverables/todo.md…
+(pass) placeholder text in an existing obligation still fails [0.16ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: output.deliverable_path: Output not found: .tmp/deliverable-verification-Lmy7MJ/missing/handoff-out.md
+(pass) missing handoff output is a structured failure [0.08ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: log_exists: Log file is empty; deliverable_dir: Deliverable directory is empty; unknown: log facts unresolved: log is in neither the facts format nor the old Coverage-line forma…
+(pass) empty log and legacy directory checks retain their failed paths [0.18ms]
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+(pass) runDeliverableVerification resolves .spec obligation via test spec root [0.17ms]
+(pass) resolveRepoRelativePath routes .spec through test spec root [0.06ms]
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (3 checks)
+[tamdoma][WARN][shared-promotion-missing-handoff] Shared output promotion requires a handoff path skill=design-create-design-system logPath=.tmp/deliverable-verification-Lmy7MJ/logs/shared.md
+(pass) evaluateVerificationDisposition blocks shared outputs when handoff path is missing [0.72ms]
+(pass) two failed attempts leave two records; scoped recheck clears only its own [1.18ms]
+(pass) openDeliverableProblems filters by dispatch and skips accepted [0.71ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: unknown: design-create-design-system/finalize/brand-tokens outputs_written has unresolved template: [output_path]; unknown: log facts unresolved: result has value "BOGUS"; allow…
+(pass) unknown checks retain each finding and attempt through a scoped recheck [1.18ms]
+
+ 18 pass
+ 0 fail
+ 56 expect() calls
+Ran 18 tests across 1 file. [50.00ms]

@@ -1,0 +1,20 @@
+[capture-website] check-refine-freshness: {
+  "ok": true,
+  "review": "accepted",
+  "variant": "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html",
+  "files": [
+    {
+      "path": "variant-01-plain.html",
+      "sha256": "3ddbe5acbad36ea399c37f9a44d409928c1054361085b2e1eab420f423c1499b"
+    }
+  ]
+}
+[capture-website] validate-handoff design-create-mockup: VALID
+[capture-website] release-session-lease: No session lease held
+[capture-website] failure evidence kept at .temp/client-voice/website-writing-failures/refine
+TypeError: JSON.parse(fs.readFileSync(path.join(consumer, applied.slice(1)), "utf8")).at is not a function. (In 'JSON.parse(fs.readFileSync(path.join(consumer, applied.slice(1)), "utf8")).at(-1)', 'JSON.parse(fs.readFileSync(path.join(consumer, applied.slice(1)), "utf8")).at' is undefined)
+    at refineSyncHandoff (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/website-writing-brief/.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts:425:15)
+    at runRefine (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/website-writing-brief/.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts:617:14)
+    at async capture (unknown)
+    at async main (unknown)
+[capture-website] absence check: case dir absent=true evidence root absent=true trust entries under root=0

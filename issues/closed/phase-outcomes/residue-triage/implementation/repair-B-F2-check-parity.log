@@ -1,0 +1,36 @@
+[0.01ms] ".env"
+bun install v1.4.2 (744846f84)
+
+Checked 613 installs across 715 packages (no changes) [8.00ms]
+$ bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/hooks/tests/enforcement-parity.test.ts:
+(pass) posttool-skill-baseline: skill_completion_sets_pending_log [70.84ms]
+(pass) posttool-skill-baseline: skill_halt_sets_pending_halt [62.48ms]
+(pass) posttool-skill-baseline: non_skill_tool_passthrough [32.10ms]
+(pass) pretool-skill-baseline: blocked_missing_handoff [83.66ms]
+(pass) pretool-skill-baseline: blocked_invalid_handoff_path [81.12ms]
+(pass) pretool-skill-baseline: allowed_valid_handoff [93.22ms]
+(pass) pretool-skill-baseline: non_skill_tool_passthrough [16.61ms]
+(pass) pretool-skill-baseline: non_framework_skill_passthrough [42.88ms]
+(pass) pretool-skill-baseline: allowed_positional_no_args [80.59ms]
+(pass) pretool-skill-baseline: allowed_slot_dispatch_writes_record [90.59ms]
+(pass) pretool-skill-baseline: blocked_occupied_slot [47.01ms]
+(pass) pretool-skill-baseline: blocked_unmapped_slot [80.89ms]
+(pass) write-edit-baseline: write_to_temp_directory_allowed [20.55ms]
+(pass) write-edit-baseline: write_to_unmatched_spec_path_allowed [19.72ms]
+(pass) write-edit-baseline: write_to_protected_spec_path_blocked [18.71ms]
+(pass) write-edit-baseline: write_to_protected_spec_core_blocked [19.92ms]
+(pass) write-edit-baseline: read_tool_passthrough [17.22ms]
+(pass) write-edit-baseline: write_deliverable_quoting_coming_soon_allowed [20.44ms]
+(pass) write-edit-baseline: write_deliverable_coming_soon_allowed [19.88ms]
+(pass) write-edit-baseline: write_deliverable_quoting_bracket_name_allowed [19.06ms]
+(pass) write-edit-baseline: write_partner_identity_bracket_name_blocked [19.32ms]
+(pass) write-edit-baseline: write_partner_identity_valid_slug_allowed [19.99ms]
+(pass) write-edit-baseline: write_workspace_state_quoting_client_placeholder_allowed [24.35ms]
+
+ 23 pass
+ 0 fail
+ 23 expect() calls
+Ran 23 tests across 1 file. [1011.00ms]

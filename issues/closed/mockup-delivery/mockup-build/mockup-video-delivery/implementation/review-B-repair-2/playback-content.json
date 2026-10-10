@@ -1,0 +1,42 @@
+{
+  "schema": "playback-probe-v1",
+  "artifact": {
+    "path": "variant-01-content.html",
+    "sha256": "4dac691b4ddded7d54e45907cb38106392349d4cc37ac6a067629e1494b43555"
+  },
+  "items": [
+    {
+      "id": "demo-content",
+      "use_id": "demo-content",
+      "role": "content",
+      "selector": "#content-video",
+      "status": "measured",
+      "attrs": {
+        "muted": false,
+        "playsinline": false,
+        "loop": false,
+        "preload": "metadata",
+        "autoplay_attr": false,
+        "controls": true,
+        "poster": "assets/poster.png",
+        "src": "assets/content.mp4",
+        "data_src": null
+      },
+      "no_autoplay": true,
+      "controls_present": true,
+      "plays": true,
+      "paused_after_start": true,
+      "muted_false": true,
+      "seeked": true,
+      "caption_cues": {
+        "tracks": 1,
+        "cue_count": 2,
+        "active_cue_seen": true
+      },
+      "play_rejected_name": null,
+      "media_error_code": null,
+      "autoplay_denied": false,
+      "decode_failure": false
+    }
+  ]
+}

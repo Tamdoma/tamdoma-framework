@@ -1,0 +1,26 @@
+[capture-website] check-refine-freshness: {
+  "ok": true,
+  "review": "accepted",
+  "variant": "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html",
+  "files": [
+    {
+      "path": "variant-01-plain.html",
+      "sha256": "3ddbe5acbad36ea399c37f9a44d409928c1054361085b2e1eab420f423c1499b"
+    }
+  ]
+}
+[capture-website] validate-handoff design-create-mockup: VALID
+[capture-website] release-session-lease: No session lease held
+[capture-website] validate-handoff write-content: VALID
+[capture-website] release-session-lease: Released session lease held by 0d63bd8e-8f16-4528-9775-6e1a02c94f66 (last seen 2026-10-09T05:10:12.532Z)
+[capture-website] refine: wall_ms=293990 total_cost_usd=1.4498404
+[capture-website] refine-sync: wall_ms=22156 total_cost_usd=0.2822559
+[capture-website] recorded .claude/hooks/tests/fixtures/client-voice-spine/website/refine case_wall_ms=316374
+[capture-website] gate-repairs run-dir: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/website-writing-brief/.temp/client-voice/website-writing-brief/refine-opus-5-5-medium+repair-sonnet-5-5-high/consumer/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001
+[capture-website] gate-repairs emit: WRITTEN /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/website-writing-brief/.temp/client-voice/website-writing-brief/refine-opus-5-5-medium+repair-sonnet-5-5-high/consumer/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/repairs.json 1
+[capture-website] batch-lane repair: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/website-writing-brief/.temp/client-voice/website-writing-brief/refine-opus-5-5-medium+repair-sonnet-5-5-high/consumer/.spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json 1
+[capture-website] validate-handoff write-batch: VALID
+[capture-website] release-session-lease: Released session lease held by 39dfe7e3-d4e5-4eac-bfb3-628c99203ff8 (last seen 2026-10-09T05:10:56.461Z)
+[capture-website] repair-1: wall_ms=34030 total_cost_usd=0.26040640000000004
+[capture-website] recorded .claude/hooks/tests/fixtures/client-voice-spine/website/repair case_wall_ms=34198
+[capture-website] absence check: case dir absent=true evidence root absent=true trust entries under root=0

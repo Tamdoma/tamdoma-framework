@@ -1,0 +1,71 @@
+$ bun test ./.claude/skills/write-satellite-content/test/
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts:
+e2e stdout file: /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/readable-outbound-links-e2e-ZMZLvR/stdout.txt
+
+.claude/skills/write-satellite-content/test/assemble-page.test.ts:
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+
+.claude/skills/write-satellite-content/test/batch-admission.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+56 | function schemaPath(): string {
+57 |   return '.claude/schemas/operator-invariant.schema.yaml';
+58 | }
+59 | 
+60 | function loadSchema(): Record<string, unknown> {
+61 |   return yaml.load(defaultReadFile(schemaPath())) as Record<string, unknown>;
+                        ^
+ENOENT: no such file or directory, open '/tmp/akrogon-1000/satellite-writing-br-4725d332b14a/prep-live-plan-tdmgJs/.claude/schemas/operator-invariant.schema.yaml'
+    path: "/tmp/akrogon-1000/satellite-writing-br-4725d332b14a/prep-live-plan-tdmgJs/.claude/schemas/operator-invariant.schema.yaml",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at loadSchema (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/infrastructure/operator-invariants.ts:61:20)
+      at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/infrastructure/operator-invariants.ts:76:115
+      at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/infrastructure/enforcement/rules/handoff-schema.ts:17:41
+-------------------------------
+
+
+.claude/skills/write-satellite-content/test/content-batch-schemas.test.ts:
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+
+.claude/skills/write-satellite-content/test/finalize-network.test.ts:
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+
+.claude/skills/write-satellite-content/test/writer-handoff-no-layout-key.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+56 | function schemaPath(): string {
+57 |   return '.claude/schemas/operator-invariant.schema.yaml';
+58 | }
+59 | 
+60 | function loadSchema(): Record<string, unknown> {
+61 |   return yaml.load(defaultReadFile(schemaPath())) as Record<string, unknown>;
+     ^
+ENOENT: no such file or directory, open '/tmp/akrogon-1000/satellite-writing-br-4725d332b14a/prep-live-plan-tdmgJs/.claude/schemas/operator-invariant.schema.yaml'
+    path: "/tmp/akrogon-1000/satellite-writing-br-4725d332b14a/prep-live-plan-tdmgJs/.claude/schemas/operator-invariant.schema.yaml",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at readFileSync (unknown:1:1)
+      at loadSchema (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/infrastructure/operator-invariants.ts:61:20)
+-------------------------------
+
+
+ 240 pass
+ 2 fail
+ 2 errors
+ 3521 expect() calls
+Ran 242 tests across 19 files. [18.63s]
+error: script "test:satellite-content" exited with code 1

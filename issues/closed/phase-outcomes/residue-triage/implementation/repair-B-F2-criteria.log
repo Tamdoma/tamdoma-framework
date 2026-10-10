@@ -1,0 +1,192 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/residue-triage.test.ts:
+(pass) buildTriageProblems builds one record per problem with stable ids [0.41ms]
+(pass) recommend returns harmless only with evidence and uncertainty [0.03ms]
+(pass) recordAnswer accepts, routes and refuses [0.98ms]
+(pass) per-finding gates coexist and resolve independently [0.27ms]
+(pass) singleton-shaped calls keep old behavior [0.13ms]
+(pass) legacy singleton disk field migrates to the map on read [0.06ms]
+(pass) recordHardBreak is idempotent and writers record facts [0.85ms]
+(pass) residueDisposition tracks accepted, fix, open, void and hard-break [0.68ms]
+(pass) bindings void on changed unit artifact, manifest and attempt inputs [0.68ms]
+(pass) bindings skip missing manifest and attempt files but void on missing artifact [0.31ms]
+(pass) canonicalJson is stable under key order [0.03ms]
+
+.claude/hooks/tests/residue-gate-runner.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-two-fail.md
+[tamdoma][WARN][verification-gate-fail] Gate "fail-a" FAILED for test-residue-runner. Fix issues before proceeding. gateId=fail-a skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+[tamdoma][WARN][verification-gate-fail] Gate "fail-b" FAILED for test-residue-runner. Fix issues before proceeding. gateId=fail-b skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+(pass) residue gate runner > two failing gates are both recorded with full untruncated output [29.95ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-rerun-first.md
+[tamdoma][WARN][verification-gate-fail] Gate "flaky-a" FAILED for test-residue-runner. Fix issues before proceeding. gateId=flaky-a skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+[tamdoma][WARN][verification-gate-fail] Gate "flaky-b" FAILED for test-residue-runner. Fix issues before proceeding. gateId=flaky-b skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+[tamdoma][WARN][verification-gate-fail] Gate "flaky-a" FAILED for test-residue-runner. Fix issues before proceeding. gateId=flaky-a skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+[tamdoma][INFO][verification-gate-resolved] Previously failing gate "flaky-b" now passes - unblocked gateId=flaky-b skill=test-residue-runner
+(pass) residue gate runner > passing rerun resolves only its own gate findings [47.19ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-skipped.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: output.deliverable_dir: Output not found: .spec/testing/deliv
+(pass) residue gate runner > binding-skipped gate runs nothing and records no problem [1.49ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-delivery.md
+(pass) residue gate runner > failed context delivery records a context-delivery fact, not an execution fact [0.72ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-residue.md
+(pass) residue gate runner > residue log records leftover problems and no execution fact [0.59ms]
+(pass) residue gate runner > recordRunnerUnknown records one unknown problem [0.11ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-skip-unknown.md
+(pass) residue gate runner > residue log records unknowns for applicable gates that never ran [0.66ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-skip-then-run.md
+[tamdoma][INFO][verification-gate-pass] Gate "late-run" passed gateId=late-run skill=test-residue-runner
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: output.deliverable_dir: Output not found: .spec/testing/deliv
+(pass) residue gate runner > rerun that executes the gate clears its unknown [7.07ms]
+[tamdoma][INFO][pending-log-cleared-missing] Skill returned without writing its log; treating the run as killed resolvedPath=.spec/testing/logs/test-residue-runner/residue-killed-unknown.md declaredPath=.spec/testing/logs/test-residue-runner/residue-killed-un…
+(pass) residue gate runner > killed run records unknowns for applicable gates [0.63ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-bind.md
+[tamdoma][WARN][verification-gate-fail] Gate "bind-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=bind-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+(pass) residue gate runner > checker problem binds unit artifacts; editing one voids acceptance [20.43ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-bind-leftover.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: output.deliverable_dir: Output not found: .spec/testing/deliv
+(pass) residue gate runner > leftover unit findings bind that unit only [3.11ms]
+(pass) residue gate runner > recordLeftoverProblems saves residue obligations and unit findings [0.43ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-accept-first.md
+[tamdoma][WARN][verification-gate-fail] Gate "repeat-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=repeat-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+[tamdoma][WARN][verification-gate-fail] Gate "repeat-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=repeat-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+(pass) B-F2: identical checker rerun cannot accept a changed artifact revision [26.47ms]
+
+.claude/hooks/tests/residue-disposition-branches.test.ts:
+[tamdoma][BLOCK][verification-gate] Verification gate "g1" finding f2 failed for test-residue-close. Re-run skill "test-residue-close" to fix and clear the gate. Script: s.sh findings=[object Object]
+(pass) admission branch > accepted finding admits; second finding from the same gate still blocks [0.79ms]
+[tamdoma][BLOCK][pending-halt] Pending HALT from test-residue-close: token. Get inputs, then PROCEED (disposition: open) skill=test-residue-close missing=token
+(pass) admission branch > halt without acceptance blocks; accepted halt defers [0.35ms]
+(pass) close branch > open problem refuses; accepted admits; fix and void refuse [0.42ms]
+(pass) close branch > required gate without a run record refuses naming the gate [0.64ms]
+(pass) close branch > gate run against changed bytes does not cover the close [0.16ms]
+(pass) close branch > effort break refuses while live; execution break skips once superseded [0.39ms]
+(pass) close branch > failed window covered by a later clean record supersedes its break [0.32ms]
+(pass) close branch > leftover refuses while its log window failed; skips once clean [0.32ms]
+(pass) reconcile branch > mismatch effort problem blocks; no failure proceeds [0.17ms]
+(pass) reconcile branch > log problems block until accepted [0.19ms]
+[tamdoma][BLOCK][verification-gate] Verification gate "gb" finding f1 failed for test-residue-close. Re-run skill "test-residue-close" to fix and clear the gate. Script: s.sh; Verification gate "gc" finding f1 failed for test-residue-close. Re-run skill "test…
+(pass) same verdict > admission and close agree on accepted, fix and open [0.61ms]
+(pass) same verdict > acceptance writes no retirement record [0.19ms]
+
+.claude/hooks/tests/residue-hard-break.test.ts:
+[tamdoma][BLOCK][handoff-missing] Skill test-verify requires handoff JSON path as argument. skill=test-verify
+(pass) refused handoff records a contract-input fact; pass-through records none [26.73ms]
+(pass) all four categories are reported and never offered [0.43ms]
+(pass) acceptance attempts for every category are refused without writes [0.32ms]
+(pass) classification ignores names: a hard-break-named checker stays eligible [0.14ms]
+
+.claude/hooks/tests/residue-repair.test.ts:
+(pass) B-F3: a passing rerun removes a checker retained after acceptance [0.43ms]
+(pass) A-F1: rebuilt effort evidence keeps one occurrence and clears it [0.25ms]
+(pass) B-F4: reconciliation evaluates open, accepted and rejected checker findings [0.30ms]
+
+.claude/hooks/tests/phase-advance-replays.test.ts:
+(pass) r1: stale completion after the slot moved on is refused [47.24ms]
+(pass) restart-1: reopened phase_entered_at refuses the old opened_at [164.25ms]
+(pass) restart-2: missing phase_entered_at stops progression and refuses advance [184.34ms]
+(pass) restart-3: opened_at equal to phase_entered_at is refused [163.07ms]
+(pass) r2: partial coverage blocks, failed record requires superseding dispatch [524.33ms]
+(pass) r3: failed gate record refuses close; superseding gate with clean repairs.json closes [577.01ms]
+(pass) r5: log-only gate runs bind <log_dir>/<id>; a bare log-dir receipt does not close [333.29ms]
+(pass) r6: bare log-dir receipt alone and a foreign-id subdir both refuse [202.13ms]
+(pass) r4: one record finishes while another is still open; close requires named manifest [331.38ms]
+(pass) refusal: --from a non-current phase [19.64ms]
+(pass) refusal: missing phase_entered_at names the state file and repair path [22.23ms]
+(pass) refusal: checkpoint phase cannot close via advance-phase [21.53ms]
+(pass) refusal: plain phase advances on completion, not via CLI [21.06ms]
+(pass) refusal: repairs_with phase missing --gate-handoff [23.20ms]
+(pass) refusal: parallelizable phase missing --manifest [20.26ms]
+(pass) refusal: pending_halt signal blocks close [181.91ms]
+(pass) refusal: manifest coverage incomplete names the missing unit [190.68ms]
+(pass) refusal: gate close without bound repairs.json [173.43ms]
+(pass) refusal: gate close with non-empty repairs list [169.10ms]
+(pass) refusal: dual-flag phase needs both --manifest and --gate-handoff [38.63ms]
+(pass) refusal: dual-flag close needs coverage plus an accepted envelope [493.51ms]
+(pass) refusal: pending_verification_gate for the phase blocks the close [179.90ms]
+(pass) refusal: single-dispatch phase advances on the first completion only [340.62ms]
+(pass) close: TTL-old completed generation plus superseding repair still closes [351.50ms]
+(pass) refusal: --gate-handoff is not the latest-opened record [329.79ms]
+(pass) registry: overlapping blueprint dispatch on the same window key is refused [135.07ms]
+(pass) registry: expired unfinished record still blocks the close [87.69ms]
+(pass) registry: deleted phase records mean the old close path refuses [209.27ms]
+(pass) cohort: first member close records waiting, second member close advances [343.69ms]
+(pass) cohort: hook completion of a non-parallelizable member leaves the tracker [298.02ms]
+(pass) cohort: mixed slot, ordinary hook completion first, CLI close advances once [346.68ms]
+(pass) cohort: mixed slot, parallelizable hook completion first, CLI close advances once [349.28ms]
+(pass) gate: checkpoint completion sets the gate; CLI close is refused; APPROVE advances [502.96ms]
+(pass) gate: two racing approvals advance once [483.37ms]
+(pass) gate: verification gate failure blocks progression and the recovery dispatch advances [294.95ms]
+(pass) bind: receipt rejects leave the record untouched [258.13ms]
+(pass) race: two concurrent closes; one advances, the other is already-left [239.96ms]
+(pass) race: close refused while a checkpoint gate is live, approval still advances once [537.87ms]
+(pass) selection: enter-blueprint writes the managed tuple; edits to tuple fields are blocked [88.55ms]
+(pass) selection: blueprint_bindings edit is blocked, and write with changed tuple is blocked [63.72ms]
+(pass) entry phases: --at a declared phase selects its index; undeclared is refused [56.62ms]
+(pass) entry phases: --at with no value is a usage error [15.94ms]
+(pass) bind trio: missing binding refuses; provided binding flows into the drafted handoff; re-entry overwrites [92.94ms]
+(pass) effort: forked pinned dispatch defers progression until evidence verifies, then closes [5250.95ms]
+(pass) effort: unverified fork evidence blocks progression at the completion itself [5211.92ms]
+(pass) offer-bind: invalid project binding values refuse with state unchanged [66.12ms]
+(pass) offer-walk: a real walk to completed leaves a receipt with every dispatch path [413.76ms]
+(pass) offer-walk: an unwritable walks dir refuses entry with state and hook-state unchanged [22.94ms]
+(pass) offer-walk: walking the same slug twice writes a second receipt and keeps the first [462.14ms]
+(pass) offer-walk: re-entry clears the mockup selection while the route fields survive [43.80ms]
+(pass) offer-walk: re-entry clears extension selection while offers re-resolve unchanged [37.92ms]
+(pass) accept: failed manifest record closes after CLI acceptance without superseding dispatch [251.66ms]
+(pass) accept: failed plain phase closes after CLI acceptance [240.58ms]
+(pass) accept: failed gate record closes after CLI acceptance with bound repairs [473.22ms]
+
+.claude/workflow/scripts/check-residue-acceptance.test.ts:
+(pass) mixed answers record one acceptance and route the other [19.76ms]
+(pass) ambiguous lines stay open while matched answers record [16.04ms]
+(pass) hard-break acceptance is refused and writes nothing for it [17.55ms]
+(pass) accepted checker deletes its gate entries in the same operation [15.21ms]
+(pass) stale report revision leaves the problem open [14.30ms]
+(pass) print-report dumps state problems; reruns stay single [50.59ms]
+(pass) usage and schema errors exit 1 [45.70ms]
+(pass) B-F5: a fix answer revokes the earlier CLI acceptance [33.22ms]
+(pass) B-F3: re-entry blocks admission after the CLI removes an accepted finding [48.67ms]
+
+.claude/workflow/scripts/check-residue-triage-proof.test.ts:
+(pass) residue-triage proof replay > fixture dir carries recorded evidence [0.06ms]
+(pass) residue-triage proof replay > evidence records schema, pin, session and capture [0.26ms]
+(pass) residue-triage proof replay > child tier replays and the reporter read the instructions [0.69ms]
+(pass) residue-triage proof replay > recorded bytes hash to the recorded shas [0.18ms]
+(pass) residue-triage proof replay > report lists every problem with all fields and fix for the unproven [0.28ms]
+(pass) residue-triage proof replay > hand-written answer drives the real CLI; dispositions agree [19.16ms]
+
+.claude/hooks/tests/unit-outcome-spine.test.ts:
+(pass) recorded kind: extraction-review > stage 1: seeded snapshot materializes whole [1.03ms]
+(pass) recorded kind: extraction-review > stage 2: readLogFacts reproduces the recorded facts [0.02ms]
+(pass) recorded kind: satellite-update > stage 1: seeded snapshot materializes whole [0.57ms]
+(pass) recorded kind: satellite-update > stage 2: readLogFacts reproduces the recorded facts
+(pass) recorded kind: rendered-review > stage 1: seeded snapshot materializes whole [1.03ms]
+(pass) recorded kind: rendered-review > stage 2: readLogFacts reproduces the recorded facts
+(pass) recorded kind stages 3-4: extraction-review > stage 3: evaluateAttempt reproduces recorded dispositions [1.33ms]
+(pass) recorded kind stages 3-4: extraction-review > stage 4: recorded done units are complete; nothing unfinished [0.94ms]
+(pass) recorded kind stages 3-4: satellite-update > stage 3: evaluateAttempt reproduces recorded dispositions [0.43ms]
+(pass) recorded kind stages 3-4: satellite-update > stage 4: recorded done units are complete; nothing unfinished [0.45ms]
+(pass) recorded kind stages 3-4: rendered-review > stage 3: evaluateAttempt reproduces recorded dispositions [0.77ms]
+(pass) recorded kind stages 3-4: rendered-review > stage 4: recorded done units are complete; nothing unfinished [0.56ms]
+(pass) stage 1-4: ordinary-batch stand-in (hand-written fixture) > stage 1: stand-in snapshot materializes whole (no uncommitted bytes) [0.28ms]
+(pass) stage 1-4: ordinary-batch stand-in (hand-written fixture) > stage 2: readLogFacts parses both round logs under their handoff contexts [0.16ms]
+(pass) stage 1-4: ordinary-batch stand-in (hand-written fixture) > stages 3-4: dispositions across two attempts; next round carries only failed and unresolved [1.65ms]
+(pass) stage 5: triage report replay (residue-triage) > recording carries report, problems, session and capture [0.23ms]
+(pass) stage 5: triage report replay (residue-triage) > recorded bytes hash to the recorded shas [0.18ms]
+(pass) stage 5: triage report replay (residue-triage) > report lists every problem with all fields and fix for the unproven [0.19ms]
+(pass) stage 6: acceptance + disposition, real (residue-triage) > hand-written answers record one acceptance and route one fix [0.63ms]
+(pass) stage 6: acceptance + disposition, real (residue-triage) > dispositions agree: accepted, fix, open [0.52ms]
+(pass) stage 6: acceptance + disposition, real (residue-triage) > hand-written answer drives the real acceptance CLI [19.97ms]
+(todo) stages 7-8 stand-ins > stage 7: selection retirement + confirmed termination of an excluded worker (excluded-worker-stop)
+(todo) stages 7-8 stand-ins > stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)
+
+2 tests todo:
+(todo) stages 7-8 stand-ins > stage 7: selection retirement + confirmed termination of an excluded worker (excluded-worker-stop)
+(todo) stages 7-8 stand-ins > stage 8: close + Skill admission + effort reconciliation over stage 3, 6, 7 outputs (phase-close-obligations)
+
+ 133 pass
+ 2 todo
+ 0 fail
+ 759 expect() calls
+Ran 135 tests across 9 files. [22.61s]

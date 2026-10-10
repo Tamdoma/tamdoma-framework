@@ -1,0 +1,41 @@
+{
+  "schema": "playback-probe-v1",
+  "artifact": {
+    "path": "variant-01-bg.html",
+    "sha256": "0e7b942e6ef485370eb0a3aa627e62ef31b3a2da71f68ffc338fe06b4be8b114"
+  },
+  "items": [
+    {
+      "id": "hero-loop",
+      "use_id": "hero-loop",
+      "role": "background",
+      "selector": "#bg-video",
+      "status": "measured",
+      "attrs": {
+        "muted": true,
+        "playsinline": true,
+        "loop": true,
+        "preload": "none",
+        "autoplay_attr": false,
+        "controls": false,
+        "poster": "assets/poster.png",
+        "src": null,
+        "data_src": "assets/background.mp4"
+      },
+      "autoplayed_on_screen": true,
+      "paused_persists": true,
+      "reduced_motion": {
+        "video_requests": 0,
+        "page_video_requests": 0,
+        "poster_visible": true,
+        "src_bound": false,
+        "reduced_motion_matches": true
+      },
+      "play_rejected_name": null,
+      "media_error_code": null,
+      "autoplay_denied": false,
+      "decode_failure": false,
+      "controls_after_denial": null
+    }
+  ]
+}

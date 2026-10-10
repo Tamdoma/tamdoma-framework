@@ -1,0 +1,55 @@
+grep -rln "solo: true" /home/ivan/Work/infra/tamdoma/framework/issues/open/
+grep -rln "solo merge" /home/ivan/Work/infra/tamdoma/framework/issues/closed/
+grep -rln "solo attempt\|, solo\." /home/ivan/Work/infra/tamdoma/framework/issues/open /home/ivan/Work/infra/tamdoma/framework/issues/closed --include=review-B.md
+grep -rln -i "solo" /home/ivan/Work/infra/tamdoma/framework/issues/open /home/ivan/Work/infra/tamdoma/framework/issues/closed --include=review-B.md
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/mockup-delivery/lens-mockup-delivery/lens-review-hub-publish/state.yaml
+/home/ivan/Work/infra/tamdoma/framework/issues/open/mockup-delivery/mockup-build/motion-coverage-probes/state.yaml
+/home/ivan/Work/infra/tamdoma/framework/issues/open/repair-owners/foundation-check-split/state.yaml
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verifier-boundaries/schema-machine-plan/state.yaml
+/home/ivan/Work/infra/tamdoma/framework/issues/open/client-voice-writing/client-research/business-output-authority/state.yaml
+/home/ivan/Work/infra/tamdoma/framework/issues/open/client-voice-writing/writing-briefs/satellite-writing-brief/state.yaml
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/brief.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/plan.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/brief-4.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/solo-causes.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/report.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/ac4-searches.log
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/bash-capabilities/bash-guard-removal/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/workflow-point-repairs/apply-change-routes/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/analytics-setup/docs-source-identity/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/components-shape-batch/shape-batch-retire/implementation/report.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/components-shape-batch/shape-batch-retire/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/candidate-binding-check/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/finished-site-review/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/mockup-delivery/mockup-build/motion-coverage-probes/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/repair-owners/gate-run-receipts/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/split-phase-gates/internal-gate-function/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verifier-boundaries/schema-machine-plan/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verifier-boundaries/verifier-function-repairs/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/analytics-setup/lookup-tools-webfetch/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/candidate-binding-check/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/family-membership-resolver/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/finished-site-review/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/csp-authority/csp-contribution-compiler/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/log-contract/log-facts-reader/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/mockup-delivery/lens-mockup-delivery/lens-review-hub-publish/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/mockup-delivery/mockup-build/motion-coverage-probes/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/selection-active-set/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/unit-outcome-evaluator/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/repair-owners/gate-run-receipts/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/split-phase-gates/gate-route-binding/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/split-phase-gates/internal-gate-function/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verifier-boundaries/schema-machine-plan/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verifier-boundaries/verifier-function-repairs/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-gate/test-cleanup-hooks/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/bash-capabilities/bash-guard-removal/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/placeholder-scope/placeholder-binding-scope/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/workflow-point-repairs/apply-change-routes/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/workflow-point-repairs/offer-prep-route/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/workflow-point-repairs/point-fixes/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/analytics-setup/docs-source-identity/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/analytics-setup/lookup-tools-webfetch/review-B.md
+/home/ivan/Work/infra/tamdoma/framework/issues/closed/components-shape-batch/shape-batch-retire/review-B.md

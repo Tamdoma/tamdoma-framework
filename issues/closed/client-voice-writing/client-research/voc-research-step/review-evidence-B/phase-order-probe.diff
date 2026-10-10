@@ -1,0 +1,93 @@
+diff --git i/.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md w/.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md
+index 9c77a6bc0..186ca878a 100644
+--- i/.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md
++++ w/.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md
+@@ -19,15 +19,15 @@ phases:
+     skill: manual
+     checkpoint: true
+     actor: user
+-  - name: info-gathering-research
+-    skill: write-research-voc
+-    checkpoint: true
+-    route: default
+   - name: copy-prep
+     skill: write-draft-landing-copy
+     checkpoint: false
+     scope: prep
+     route: prep
++  - name: info-gathering-research
++    skill: write-research-voc
++    checkpoint: true
++    route: default
+   - name: copy-execution
+     skill: write-draft-landing-copy
+     checkpoint: false
+diff --git i/.claude/workspaces/website/blueprints/ecommerce-website.md w/.claude/workspaces/website/blueprints/ecommerce-website.md
+index 03be5295d..3ac7e4f48 100644
+--- i/.claude/workspaces/website/blueprints/ecommerce-website.md
++++ w/.claude/workspaces/website/blueprints/ecommerce-website.md
+@@ -14,14 +14,14 @@ phases:
+   - name: info-gathering
+     skill: manual
+     checkpoint: true
+-  - name: info-gathering-research
+-    skill: write-research-voc
+-    checkpoint: false
+-    route: default
+   - name: information-architecture
+     skill: arch-create-ia
+     checkpoint: true
+     route: ecommerce
++  - name: info-gathering-research
++    skill: write-research-voc
++    checkpoint: false
++    route: default
+   - name: wireframing
+     skill: arch-create-wireframe
+     checkpoint: false
+diff --git i/.claude/workspaces/website/blueprints/local-business-website.md w/.claude/workspaces/website/blueprints/local-business-website.md
+index 8e8400129..4cef997da 100644
+--- i/.claude/workspaces/website/blueprints/local-business-website.md
++++ w/.claude/workspaces/website/blueprints/local-business-website.md
+@@ -16,14 +16,14 @@ phases:
+     skill: manual
+     checkpoint: true
+     actor: user
+-  - name: info-gathering-research
+-    skill: write-research-voc
+-    checkpoint: false
+-    route: default
+   - name: information-architecture
+     skill: arch-create-ia
+     checkpoint: true
+     route: default
++  - name: info-gathering-research
++    skill: write-research-voc
++    checkpoint: false
++    route: default
+   - name: wireframing
+     skill: arch-create-wireframe
+     checkpoint: false
+diff --git i/.claude/workspaces/website/blueprints/national-brand-website.md w/.claude/workspaces/website/blueprints/national-brand-website.md
+index 0223ab128..aa792f284 100644
+--- i/.claude/workspaces/website/blueprints/national-brand-website.md
++++ w/.claude/workspaces/website/blueprints/national-brand-website.md
+@@ -14,14 +14,14 @@ phases:
+   - name: info-gathering
+     skill: manual
+     checkpoint: true
+-  - name: info-gathering-research
+-    skill: write-research-voc
+-    checkpoint: false
+-    route: default
+   - name: information-architecture
+     skill: arch-create-ia
+     checkpoint: true
+     route: national-brand
++  - name: info-gathering-research
++    skill: write-research-voc
++    checkpoint: false
++    route: default
+   - name: wireframing
+     skill: arch-create-wireframe
+     checkpoint: false

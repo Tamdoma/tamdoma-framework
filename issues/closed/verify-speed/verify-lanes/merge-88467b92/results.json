@@ -1,0 +1,44 @@
+[
+  {
+    "name": "parity",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'",
+    "exit": 0,
+    "seconds": 1.89,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/verify-lanes/merge-88467b92/parity.log"
+  },
+  {
+    "name": "contracts",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'",
+    "exit": 0,
+    "seconds": 5.69,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/verify-lanes/merge-88467b92/contracts.log"
+  },
+  {
+    "name": "test",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'",
+    "exit": 0,
+    "seconds": 7.45,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/verify-lanes/merge-88467b92/test.log"
+  },
+  {
+    "name": "test_changed",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c ': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify'",
+    "exit": 0,
+    "seconds": 7.36,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/verify-lanes/merge-88467b92/test_changed.log"
+  },
+  {
+    "name": "selftest",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+    "exit": 0,
+    "seconds": 154.7,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/verify-lanes/merge-88467b92/selftest.log"
+  },
+  {
+    "name": "merge_verify",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run framework:verify'",
+    "exit": 0,
+    "seconds": 685.4,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/verify-lanes/merge-88467b92/merge_verify.log"
+  }
+]

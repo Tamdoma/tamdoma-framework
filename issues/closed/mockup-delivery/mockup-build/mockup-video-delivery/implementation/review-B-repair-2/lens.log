@@ -1,0 +1,28 @@
+grants[0] target matches Lens Upload Verification
+staged: 3 files, provenance /tmp/akrogon-1000/mockup-video-deliver-87077cd8b55f/prove-mockup-video-Kulror/bundle/assets/provenance.json
+video_groups: lens-proof
+local mp4: assets/videos/clips/lens-proof.mp4 39302 bytes sha256 59e7a64d7ac3877e6e1b144584c811d6a7213a0a75ef5ffd8e6cf9ee7f9089d5
+preflight: remote files = 0
+upload runner: exit 0
+upload runner wrote: assets/provenance.json
+upload runner wrote: assets/videos/clips/lens-proof-en.vtt
+upload runner wrote: assets/videos/clips/lens-proof.mp4
+upload runner wrote: assets/videos/clips/lens-proof.webp
+remote files after upload = 4
+  assets/provenance.json
+  assets/videos/clips/lens-proof-en.vtt
+  assets/videos/clips/lens-proof.mp4
+  assets/videos/clips/lens-proof.webp
+GET assets/videos/clips/lens-proof.mp4 -> 200 content-type=video/mp4 bytes=39302 sha256=59e7a64d7ac3877e6e1b144584c811d6a7213a0a75ef5ffd8e6cf9ee7f9089d5
+GET assets/videos/clips/lens-proof.mp4 Range bytes=0-1023 -> 206 content-range=bytes 0-1023/39302 bytes=1024
+GET assets/videos/clips/lens-proof-en.vtt -> 200 content-type=text/vtt
+DELETE assets/provenance.json -> 200
+DELETE assets/videos/clips/lens-proof-en.vtt -> 200
+DELETE assets/videos/clips/lens-proof.mp4 -> 200
+DELETE assets/videos/clips/lens-proof.webp -> 200
+remote files after delete = 0
+GET assets/provenance.json after delete -> 404
+GET assets/videos/clips/lens-proof-en.vtt after delete -> 404
+GET assets/videos/clips/lens-proof.mp4 after delete -> 404
+GET assets/videos/clips/lens-proof.webp after delete -> 404
+PROOF PASSED

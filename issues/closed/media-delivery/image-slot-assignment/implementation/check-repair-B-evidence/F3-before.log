@@ -1,0 +1,54 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/image-slot-assignment.test.ts:
+(pass) assign writes manifest covering every declared slot on every instantiated page [2.84ms]
+(pass) reviewed media_path entries hash real bytes and carry pool_revision reviewed [0.52ms]
+(pass) pool picks carry the map revision and never reuse a source_identity per slot across entities [0.45ms]
+(pass) assign normalizes singular image with media_path to images[] in place [0.56ms]
+(pass) when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick [0.63ms]
+(pass) unresolvable writer manifest still assigns custom pages; template slots stay gaps [0.71ms]
+(pass) check reports suggestion_only, empty_plural and missing on a pre-assign composition tree [0.23ms]
+(pass) check reports empty_pool when a required pick cannot be made from an empty pool [0.17ms]
+(pass) check reports shared_identity when one source_identity binds the same slot on two pages [0.18ms]
+(pass) check runs the same predicate on wired src/data entries [0.47ms]
+(pass) CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps [32.51ms]
+(pass) CLI check exits 0 on a clean tree and 1 when gaps exist [61.29ms]
+(pass) CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr [89.32ms]
+(pass) assign leaves composition media_path values verbatim [0.62ms]
+(pass) manifest exists on disk at compositions_dir/assignment-manifest.json [0.36ms]
+(pass) template composition media_path cannot replace a missing entity assignment [0.22ms]
+506 |           images: [{ slot: assigned.slot, src: '/images/' + page + '.webp' }],
+507 |         },
+508 |       });
+509 |     }
+510 |     const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data });
+511 |     expect(gaps.filter((g) => g.page === 'alpha' || g.page === 'beta')).toEqual([]);
+                                                                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "code": "missing",
++     "page": "alpha",
++     "section": "hero",
++     "slot": "image",
++   },
++   {
++     "code": "missing",
++     "page": "beta",
++     "section": "hero",
++     "slot": "image",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 14
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/image-slot-assignment/.claude/hooks/tests/image-slot-assignment.test.ts:511:73)
+(fail) wired template data joins the assignment by writer entity identity [1.28ms]
+
+ 16 pass
+ 1 fail
+ 90 expect() calls
+Ran 17 tests across 1 file. [221.00ms]

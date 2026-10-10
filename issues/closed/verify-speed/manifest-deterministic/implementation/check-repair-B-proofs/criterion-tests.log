@@ -1,0 +1,16 @@
+[0.02ms] ".env"
+bun install v1.4.2 (744846f84)
+
+Checked 613 installs across 715 packages (no changes) [9.00ms]
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/manifest-deterministic.test.ts:
+(pass) manifest-deterministic > legacy regenerations touching far-apart entries conflict only on the timestamp line [19.65ms]
+(pass) manifest-deterministic > deterministic regenerations touching far-apart entries rebase cleanly [17.03ms]
+(pass) manifest-deterministic > regenerations giving the same file different contents still conflict on its entry [17.93ms]
+(pass) manifest-deterministic > running the generator twice over unchanged hook files is byte-identical [35.68ms]
+
+ 4 pass
+ 0 fail
+ 17 expect() calls
+Ran 4 tests across 1 file. [100.00ms]

@@ -1,0 +1,66 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts:
+(pass) production blueprint checkpoint cadence matches the reviewed exact sets [9.75ms]
+(pass) checkpoint audit accounts for every blueprint source including non-production fixtures [0.89ms]
+124 |     const phases: ReturnType<typeof parseBlueprintPhases> = parseBlueprintPhases(blueprint);
+125 |     if (phases === null) throw new Error(`Cannot parse blueprint ${blueprint}`);
+126 |     const names: string[] = phases.map((phase) => phase.name);
+127 |     const infoIndex: number = names.indexOf('info-gathering');
+128 |     expect(infoIndex).toBeGreaterThanOrEqual(0);
+129 |     expect(names[infoIndex + 1]).toBe('info-gathering-research');
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "info-gathering-research"
+Received: "information-architecture"
+
+      at <anonymous> (/tmp/akrogon-1000/voc-research-step-4d2fa954133b/tmp.RewoWM4rgx/.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts:129:34)
+(fail) website/local-business-website: research immediately follows info-gathering [0.75ms]
+124 |     const phases: ReturnType<typeof parseBlueprintPhases> = parseBlueprintPhases(blueprint);
+125 |     if (phases === null) throw new Error(`Cannot parse blueprint ${blueprint}`);
+126 |     const names: string[] = phases.map((phase) => phase.name);
+127 |     const infoIndex: number = names.indexOf('info-gathering');
+128 |     expect(infoIndex).toBeGreaterThanOrEqual(0);
+129 |     expect(names[infoIndex + 1]).toBe('info-gathering-research');
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "info-gathering-research"
+Received: "information-architecture"
+
+      at <anonymous> (/tmp/akrogon-1000/voc-research-step-4d2fa954133b/tmp.RewoWM4rgx/.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts:129:34)
+(fail) website/national-brand-website: research immediately follows info-gathering [0.73ms]
+124 |     const phases: ReturnType<typeof parseBlueprintPhases> = parseBlueprintPhases(blueprint);
+125 |     if (phases === null) throw new Error(`Cannot parse blueprint ${blueprint}`);
+126 |     const names: string[] = phases.map((phase) => phase.name);
+127 |     const infoIndex: number = names.indexOf('info-gathering');
+128 |     expect(infoIndex).toBeGreaterThanOrEqual(0);
+129 |     expect(names[infoIndex + 1]).toBe('info-gathering-research');
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "info-gathering-research"
+Received: "information-architecture"
+
+      at <anonymous> (/tmp/akrogon-1000/voc-research-step-4d2fa954133b/tmp.RewoWM4rgx/.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts:129:34)
+(fail) website/ecommerce-website: research immediately follows info-gathering [0.56ms]
+124 |     const phases: ReturnType<typeof parseBlueprintPhases> = parseBlueprintPhases(blueprint);
+125 |     if (phases === null) throw new Error(`Cannot parse blueprint ${blueprint}`);
+126 |     const names: string[] = phases.map((phase) => phase.name);
+127 |     const infoIndex: number = names.indexOf('info-gathering');
+128 |     expect(infoIndex).toBeGreaterThanOrEqual(0);
+129 |     expect(names[infoIndex + 1]).toBe('info-gathering-research');
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "info-gathering-research"
+Received: "copy-prep"
+
+      at <anonymous> (/tmp/akrogon-1000/voc-research-step-4d2fa954133b/tmp.RewoWM4rgx/.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts:129:34)
+(fail) landing-pages/advertising-landing-page: research immediately follows info-gathering [1.14ms]
+
+ 2 pass
+ 4 fail
+ 34 expect() calls
+Ran 6 tests across 1 file. [27.00ms]

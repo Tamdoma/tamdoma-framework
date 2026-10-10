@@ -1,0 +1,12 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/record-satellite-write-stage.test.ts:
+(pass) failed setup attempt removes scratch and trust without a model call [78.10ms]
+(pass) failed session attempt removes scratch and trust without a model call [63.41ms]
+(pass) failed tier attempt removes scratch and trust without a model call [57.35ms]
+(pass) pre-existing scratch is refused and preserved [50.79ms]
+
+ 4 pass
+ 0 fail
+ 15 expect() calls
+Ran 4 tests across 1 file. [259.00ms]

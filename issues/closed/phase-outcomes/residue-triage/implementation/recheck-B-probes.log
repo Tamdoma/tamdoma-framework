@@ -1,0 +1,18 @@
+bun test v1.4.2 (744846f84)
+
+../../../../../../../../../tmp/akrogon-1000/residue-triage-a59c540a6f49/review-B-recheck-4e4znhgl/runner.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-review-first.md
+[tamdoma][WARN][verification-gate-fail] Gate "repeat-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=repeat-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+[tamdoma][WARN][verification-gate-fail] Gate "repeat-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=repeat-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+R-F2 rebound acceptance: {"sameProblemId":["65ee623516db5fb4"],"oldBinding":{"artifacts":{"review-artifact.txt":"3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe"},"attempt":{"path":".spec/orchestrator/handoffs/residue-review-first.json","id":"handoff-residue-direct","inputs_sha":"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"}},"newBinding":{"artifacts":{"review-artifact.txt":"fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990"},"attempt":{"path":".spec/orchestrator/handoffs/residue-review-second.json","id":"handoff-residue-direct","inputs_sha":"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"}},"acceptance":{"problem_id":"65ee623516db5fb4","operator_words":"good enough","recommendation":"fix","evidence_revision":"0c8af085b73a7ff9","operator":"operator","date":"2026-10-08T17:13:22.211Z","phase":"direct-mode","entered_at":null},"disposition":{"status":"accepted","current":true}}
+(pass) recheck-B: rerunning identical checker output resurrects a void acceptance [31.12ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-build-only.md
+[tamdoma][WARN][verification-gate-fail] Gate "build-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=build-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+R-F2 ordinary build: {"bindings":{"artifacts":{},"attempt":{"path":".spec/orchestrator/handoffs/residue-build-only.json","id":"handoff-residue-direct","inputs_sha":"fada413b427df21a377ef6a86df20b1614ec33bb5b1a58fa9f5ee30708f8476a"}},"disposition":{"status":"accepted","current":true}}
+(pass) recheck-B: a non-unit build artifact is not bound [11.19ms]
+
+ 2 pass
+ 12 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [84.00ms]

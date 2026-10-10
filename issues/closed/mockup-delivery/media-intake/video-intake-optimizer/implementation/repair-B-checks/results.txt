@@ -1,0 +1,8 @@
+hooks-typecheck: exit=0; command=bun run hooks:typecheck
+skills-typecheck: exit=0; command=bun run skills:typecheck
+video-typecheck: exit=0; command=node_modules/.bin/tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --types bun .claude/skills/_shared/scripts/video-intake-optimizer.ts .claude/hooks/tests/fixtures/video-intake/scripts/record.ts
+parity: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'
+contracts: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'
+test: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'
+test_changed: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c ': "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify'
+selftest: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'

@@ -1,0 +1,35 @@
+slug: voc-research-step
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  - business-output-authority
+  - website-writing-brief
+  - landing-writing-brief
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tCD
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/voc-research-step
+pane: 
+  A: wA:pR3
+  B: wA:pR4
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T08:52:36.066Z

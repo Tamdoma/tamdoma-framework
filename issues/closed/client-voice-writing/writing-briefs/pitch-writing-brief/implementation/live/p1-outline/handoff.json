@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "p1-outline",
+  "skill": "dev-create-pitch",
+  "mode": "direct",
+  "route": "outline",
+  "objective": "Run the outline route for the Northgate pitch to Hollow Brook Physical Therapy. The source manifest from setup is at pitch/hollow-brook/source-manifest.json. Write the pitch outline JSON under pitch/hollow-brook/.",
+  "inputs": {
+    "pitch_id": "northgate-hollow-brook",
+    "client_slug": "hollow-brook",
+    "genre": "audit",
+    "output_root": "pitch/hollow-brook/",
+    "business_data_path": ".spec/shared/business/"
+  },
+  "verified_inputs": [
+    "pitch_id",
+    "client_slug",
+    "genre",
+    "output_root",
+    "business_data_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "pitch/hollow-brook/",
+    "log_path": ".temp/p/logs/outline.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

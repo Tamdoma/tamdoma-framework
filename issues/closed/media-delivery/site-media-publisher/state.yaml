@@ -1,0 +1,37 @@
+slug: site-media-publisher
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - mockup-asset-bundle
+  - mockup-video-delivery
+  - image-slot-assignment
+sources: 
+  - "Tamdoma/tamdoma-framework#151"
+  - "Tamdoma/tamdoma-framework#161"
+  - "Tamdoma/tamdoma-framework#162"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:tCN
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/site-media-publisher
+pane: 
+  A: wA:pRH
+  B: wA:pRJ
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-10T01:22:59.473Z

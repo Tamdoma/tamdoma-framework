@@ -16,3 +16,11 @@ seats:
     pane: wA:pMS
     harness: codex
     session: 01a11a38-c07e-7c30-9b7e-ec399e703bc0
+  - seat: A
+    pane: wA:pMT
+    harness: claude
+    session: 43e3bbdc-fc05-46e7-83a1-c5bd1f3b35d9
+  - seat: C
+    pane: wA:pPW
+    harness: claude
+    session: 7fdd281f-226a-459a-a689-093d20a05a69

@@ -1,0 +1,39 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/residue-repair.test.ts:
+(pass) B-F3: a passing rerun removes a checker retained after acceptance [0.91ms]
+(pass) A-F1: rebuilt effort evidence keeps one occurrence and clears it [0.46ms]
+38 |     leftovers: [], gateFindings: [{ gateId: 'g', finding_id: 'f', skill: 's', location: 'checker:g:f', obligation: 'build', effect: 'e', evidence: 'out', uncertainty: '', evidence_revision: 'f' }],
+39 |     unrunChecks: [], hardBreaks: []
+40 |   }, { phase: 'build' });
+41 |   const target: { skill: string; phase: string } = { skill: 's', phase: 'build' };
+42 |   saveTriageProblems(problems);
+43 |   expect(reconcileBlocked(readHookState(), 'session:tool', 'logs/build.md', target)).toContain('open');
+                                                                                          ^
+error: Received value must be an array type, or both received and expected values must be strings.
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-repair.test.ts:43:86)
+(fail) B-F4: reconciliation evaluates open, accepted and rejected checker findings [0.38ms]
+
+ 2 pass
+ 1 fail
+ 6 expect() calls
+Ran 3 tests across 1 file. [39.00ms]
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/effort-evidence-reconcile.test.ts:
+219 |   const transcript: string = writeForkTranscript(label, AGENT, SESSION, [
+220 |     { type: 'user', sessionId: SESSION, isSidechain: false, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: start, content: 'ok' }] } },
+221 |     { type: 'assistant', sessionId: SESSION, isSidechain: false, effort: EXPECTED.effort, version: '2.1.280', message: { role: 'assistant', model: EXPECTED.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'next', name: 'Skill', input: {} }] } }
+222 |   ]);
+223 |   const dispatchId: string = SESSION + ':' + start;
+224 |   putPendingInlineCompletion(dispatchId, { session_id: SESSION, skill: SKILL, start_tool_use_id: start, transcript_path: transcript, expected: EXPECTED, ctx: { skillName: SKILL, argsPath: handoffRel(label) } });
+        ^
+TypeError: putPendingInlineCompletion is not a function. (In 'putPendingInlineCompletion(dispatchId, { session_id: SESSION, skill: SKILL, start_tool_use_id: start, transcript_path: transcript, expected: EXPECTED, ctx: { skillName: SKILL, argsPath: handoffRel("checker-inline") } })', 'putPendingInlineCompletion' is undefined)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/effort-evidence-reconcile.test.ts:224:3)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/effort-evidence-reconcile.test.ts:51:7)
+(fail) B-F4: a checker-blocked inline completion remains pending until acceptance [0.96ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+Ran 1 test across 1 file. [47.00ms]

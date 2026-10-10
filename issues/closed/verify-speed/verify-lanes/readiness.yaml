@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun run --parallel --no-exit-on-error over --sequential lanes
+    command: "bun run core (core = bun run --parallel --no-exit-on-error lane-a lane-b; lanes bun run --sequential --no-exit-on-error, a2 exits 3, b2 exits 5)"
+    identity: operator local shell, no secrets
+    target: scratch package.json in the session scratchpad
+    version: Bun 1.4.2+744846f84
+    date: '2026-10-08'
+    result: lanes ran concurrently, a3 ran after a2 failed, every line labelled lane and script, outer exit 3
+    cleanup: scratch directory only, nothing created outside it
+    limits: not run on the real suite or under load; not run on the pinned Bun from bun-spawnsync-stall
+    record: issues/chart/verify-speed/forks/verify-shape.md

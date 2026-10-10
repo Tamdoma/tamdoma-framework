@@ -1,0 +1,29 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/validate-handoff-schema.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+56 | function schemaPath(): string {
+57 |   return '.claude/schemas/operator-invariant.schema.yaml';
+58 | }
+59 | 
+60 | function loadSchema(): Record<string, unknown> {
+61 |   return yaml.load(defaultReadFile(schemaPath())) as Record<string, unknown>;
+                        ^
+ENOENT: no such file or directory, open '/tmp/akrogon-1000/satellite-writing-br-4725d332b14a/orchestrator-wrapper-tJcNr1/.claude/schemas/operator-invariant.schema.yaml'
+    path: "/tmp/akrogon-1000/satellite-writing-br-4725d332b14a/orchestrator-wrapper-tJcNr1/.claude/schemas/operator-invariant.schema.yaml",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at loadSchema (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/infrastructure/operator-invariants.ts:61:20)
+      at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/infrastructure/operator-invariants.ts:76:115
+-------------------------------
+
+
+ 70 pass
+ 1 fail
+ 1 error
+ 202 expect() calls
+Ran 71 tests across 6 files. [1.57s]

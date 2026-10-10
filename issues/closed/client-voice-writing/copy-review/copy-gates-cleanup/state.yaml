@@ -1,0 +1,34 @@
+slug: copy-gates-cleanup
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  - gate-run-receipts
+  - copy-review-step
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tCM
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/copy-gates-cleanup
+pane: 
+  A: wA:pRF
+  B: wA:pRG
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T15:51:35.117Z

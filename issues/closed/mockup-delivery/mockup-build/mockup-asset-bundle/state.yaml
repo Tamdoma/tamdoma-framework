@@ -1,0 +1,37 @@
+slug: mockup-asset-bundle
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - photo-intake-optimizer
+sources: 
+  - "Tamdoma/tamdoma-framework#123"
+  - "Tamdoma/tamdoma-framework#126"
+  - "Tamdoma/tamdoma-framework#127"
+  - "Tamdoma/tamdoma-framework#129"
+  - "Tamdoma/tamdoma-framework#145"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:tCC
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-asset-bundle
+pane: 
+  A: wA:pR1
+  B: wA:pR2
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T12:21:57.669Z

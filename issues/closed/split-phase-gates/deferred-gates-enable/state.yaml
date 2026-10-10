@@ -1,0 +1,36 @@
+slug: deferred-gates-enable
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - gate-route-binding
+  - dist-root-binding
+  - schema-machine-plan
+  - verifier-function-repairs
+sources: 
+  - "Tamdoma/tamdoma-framework#172"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tC4
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deferred-gates-enable
+pane: 
+  A: wA:pQG
+  B: wA:pQH
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T18:54:53.400Z

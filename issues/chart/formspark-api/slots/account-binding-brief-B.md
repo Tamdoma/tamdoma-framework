@@ -1,0 +1,5 @@
+# Fork notes brief, slot B: account binding
+Write blind fork notes per /home/ivan/.claude/skills/chart-issues/assets/questions.md "Blind peer exchange" (five parts). Edit nothing but the return file.
+Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/INTAKE.md. Question and Carries only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/account-binding.md. Taken sections only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/spam-protection.md, /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/coverage.md. Operator docs: https://documentation.formspark.io/api/ (overview, api-tokens, reference, errors), https://formspark.io pricing/limits pages.
+Consider: one agency workspace vs workspace per client (who upgrades, cost evidence only where recorded), how the workspace ID is chosen and stored per client, token holder/env name under the integrations profile mechanism, rotation/expiry, and what a free-plan or wrong-workspace failure looks like.
+Return to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/account-binding-B.md

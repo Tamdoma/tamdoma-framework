@@ -1,0 +1,39 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/image-slot-assignment.test.ts:
+(pass) assign writes manifest covering every declared slot on every instantiated page [2.67ms]
+(pass) reviewed media_path entries hash real bytes and carry pool_revision reviewed [0.60ms]
+(pass) pool picks carry the map revision and never reuse a source_identity per slot across entities [0.41ms]
+(pass) assign normalizes singular image with media_path to images[] in place [0.37ms]
+(pass) when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick [0.66ms]
+(pass) unresolvable writer manifest still assigns custom pages; template slots stay gaps [0.56ms]
+(pass) check reports suggestion_only, empty_plural and missing on a pre-assign composition tree [0.22ms]
+(pass) check reports empty_pool when a required pick cannot be made from an empty pool [0.17ms]
+(pass) check reports shared_identity when one source_identity binds the same slot on two pages [0.19ms]
+(pass) check runs the same predicate on wired src/data entries [0.48ms]
+(pass) CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps [31.65ms]
+(pass) CLI check exits 0 on a clean tree and 1 when gaps exist [61.26ms]
+(pass) CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr [88.74ms]
+(pass) assign leaves composition media_path values verbatim [0.63ms]
+(pass) manifest exists on disk at compositions_dir/assignment-manifest.json [0.34ms]
+(pass) template composition media_path cannot replace a missing entity assignment [0.24ms]
+(pass) wired template data joins the assignment by writer entity identity [0.69ms]
+517 | test('a missing photo map is an empty pool for assignment and slot checking', () => {
+518 |   const f = makeFixture([]);
+519 |   try {
+520 |     rmSync(f.poolMap);
+521 |     const assigned = run(['assign', '--compositions', f.compositions, '--pool-map', f.poolMap]);
+522 |     expect(assigned.code).toBe(0);
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/image-slot-assignment/.claude/hooks/tests/image-slot-assignment.test.ts:522:27)
+(fail) a missing photo map is an empty pool for assignment and slot checking [29.75ms]
+
+ 17 pass
+ 1 fail
+ 91 expect() calls
+Ran 18 tests across 1 file. [249.00ms]

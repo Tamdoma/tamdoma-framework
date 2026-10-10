@@ -1,0 +1,68 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/image-slot-assignment.test.ts:
+(pass) assign writes manifest covering every declared slot on every instantiated page [2.48ms]
+(pass) reviewed media_path entries hash real bytes and carry pool_revision reviewed [0.65ms]
+(pass) pool picks carry the map revision and never reuse a source_identity per slot across entities [0.38ms]
+(pass) assign normalizes singular image with media_path to images[] in place [0.32ms]
+(pass) when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick [0.58ms]
+(pass) unresolvable writer manifest still assigns custom pages; template slots stay gaps [0.53ms]
+(pass) check reports suggestion_only, empty_plural and missing on a pre-assign composition tree [0.21ms]
+(pass) check reports empty_pool when a required pick cannot be made from an empty pool [0.17ms]
+(pass) check reports shared_identity when one source_identity binds the same slot on two pages [0.16ms]
+(pass) check runs the same predicate on wired src/data entries [0.42ms]
+(pass) CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps [33.63ms]
+(pass) CLI check exits 0 on a clean tree and 1 when gaps exist [59.20ms]
+(pass) CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr [88.80ms]
+(pass) assign leaves composition media_path values verbatim [0.79ms]
+(pass) manifest exists on disk at compositions_dir/assignment-manifest.json [0.33ms]
+(pass) template composition media_path cannot replace a missing entity assignment [0.22ms]
+(pass) wired template data joins the assignment by writer entity identity [0.62ms]
+(pass) a missing photo map is an empty pool for assignment and slot checking [60.39ms]
+542 |       writeJson(path.join(data, 'pages', page + '.json'), {
+543 |         sections: { hero: { component: 'comp-hero', images: [{ slot: 'hero', src: '/images/shared.webp' }] } },
+544 |       });
+545 |     }
+546 |     const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data });
+547 |     expect(gaps.filter((g) => g.page === 'about' || g.page === 'contact' || g.page === '/about/' || g.page === '/contact/')).toEqual([]);
+                                                                                                                                   ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "code": "shared_identity",
++     "page": "/about/",
++     "section": "hero",
++     "slot": "hero",
++   },
++   {
++     "code": "shared_identity",
++     "page": "/contact/",
++     "section": "hero",
++     "slot": "hero",
++   },
++   {
++     "code": "shared_identity",
++     "page": "about",
++     "section": "hero",
++     "slot": "hero",
++   },
++   {
++     "code": "shared_identity",
++     "page": "contact",
++     "section": "hero",
++     "slot": "hero",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 26
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/image-slot-assignment/.claude/hooks/tests/image-slot-assignment.test.ts:547:126)
+(fail) reviewed custom pages may reuse a photo in compositions and wired data [0.54ms]
+
+ 18 pass
+ 1 fail
+ 95 expect() calls
+Ran 19 tests across 1 file. [279.00ms]

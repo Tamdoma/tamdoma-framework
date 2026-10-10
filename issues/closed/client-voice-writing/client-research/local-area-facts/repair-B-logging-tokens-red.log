@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/client-voice-spine.test.ts:
+603 |     expect(meta.sessions.length).toBe(7);
+604 |     for (const session of meta.sessions) {
+605 |       expect(session.wall_ms).toBeGreaterThan(0);
+606 |       expect(session.total_cost_usd).toBeGreaterThan(0);
+607 |       const usage: LocalCaptureMeta['sessions'][number]['model_usage'][string][] = Object.values(session.model_usage);
+608 |       expect(usage.length).toBeGreaterThan(0);
+                                 ^
+error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/local-area-facts/.claude/hooks/tests/client-voice-spine.test.ts:608:28)
+(fail) stage 2: research > local research logs calls and times, and capture metadata records session costs and tokens [0.70ms]
+
+ 0 pass
+ 127 filtered out
+ 1 fail
+ 22 expect() calls
+Ran 1 test across 1 file. [56.00ms]

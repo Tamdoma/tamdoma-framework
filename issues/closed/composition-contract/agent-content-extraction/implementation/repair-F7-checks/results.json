@@ -1,0 +1,32 @@
+[
+  {
+    "name": "parity",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/agent-content-extraction/implementation/repair-F7-checks/parity.log"
+  },
+  {
+    "name": "contracts",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/agent-content-extraction/implementation/repair-F7-checks/contracts.log"
+  },
+  {
+    "name": "test",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/agent-content-extraction/implementation/repair-F7-checks/test.log"
+  },
+  {
+    "name": "test_changed",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c ': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify' ",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/agent-content-extraction/implementation/repair-F7-checks/test_changed.log"
+  },
+  {
+    "name": "selftest",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/agent-content-extraction/implementation/repair-F7-checks/selftest.log"
+  }
+]

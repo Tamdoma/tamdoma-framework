@@ -1,0 +1,62 @@
+[0.01ms] ".env"
+bun install v1.4.2 (744846f84)
+
+Checked 613 installs across 715 packages (no changes) [8.00ms]
+$ bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/hooks/tests/enforcement-parity.test.ts:
+(pass) posttool-skill-baseline: skill_completion_sets_pending_log [130.66ms]
+(pass) posttool-skill-baseline: skill_halt_sets_pending_halt [126.43ms]
+(pass) posttool-skill-baseline: non_skill_tool_passthrough [20.76ms]
+(pass) pretool-skill-baseline: blocked_missing_handoff [174.42ms]
+(pass) pretool-skill-baseline: blocked_invalid_handoff_path [163.26ms]
+(pass) pretool-skill-baseline: allowed_valid_handoff [175.19ms]
+(pass) pretool-skill-baseline: non_skill_tool_passthrough [17.54ms]
+(pass) pretool-skill-baseline: non_framework_skill_passthrough [128.20ms]
+(pass) pretool-skill-baseline: allowed_positional_no_args [165.87ms]
+(pass) pretool-skill-baseline: allowed_slot_dispatch_writes_record [171.49ms]
+(pass) pretool-skill-baseline: blocked_occupied_slot [138.67ms]
+(pass) pretool-skill-baseline: blocked_unmapped_slot [168.58ms]
+(pass) write-edit-baseline: write_to_temp_directory_allowed [22.29ms]
+(pass) write-edit-baseline: write_to_unmatched_spec_path_allowed [23.18ms]
+(pass) write-edit-baseline: write_to_protected_spec_path_blocked [21.72ms]
+(pass) write-edit-baseline: write_to_protected_spec_core_blocked [22.41ms]
+(pass) write-edit-baseline: read_tool_passthrough [18.46ms]
+(pass) write-edit-baseline: write_deliverable_quoting_coming_soon_allowed [21.62ms]
+(pass) write-edit-baseline: write_deliverable_coming_soon_allowed [23.33ms]
+(pass) write-edit-baseline: write_deliverable_quoting_bracket_name_allowed [21.38ms]
+(pass) write-edit-baseline: write_partner_identity_bracket_name_blocked [19.84ms]
+(pass) write-edit-baseline: write_partner_identity_valid_slug_allowed [20.11ms]
+(pass) write-edit-baseline: write_workspace_state_quoting_client_placeholder_allowed [21.17ms]
+
+ 23 pass
+ 0 fail
+ 23 expect() calls
+Ran 23 tests across 1 file. [1.83s]
+$ bun .claude/workflow/scripts/contracts-verify.ts
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/diff-vs-prior-run.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md has malformed outputs_written[2] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/findings-consolidate.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/toxicity-tiering.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/toxicity-tiering.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[2] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[3] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[4] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[5] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[6] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[7] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[8] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[2] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-client-report.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-team-report.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)
+contracts: ok

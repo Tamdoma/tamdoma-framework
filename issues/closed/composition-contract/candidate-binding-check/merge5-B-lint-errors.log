@@ -1,0 +1,78 @@
+$ biome lint . "--diagnostic-level=error"
+.claude/hooks/tests/client-voice-spine.test.ts:43:7 lint/suspicious/noShadowRestrictedNames ━━━━━━━━━━
+
+  × Do not shadow the global "escape" property.
+  
+    42 │ // Same token list as landing-writer-context.test.ts, applied to the recorded child transcript.
+  > 43 │ const escape = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+       │       ^^^^^^
+    44 │ const pathTokens: string[] = ['joanna-wiebe-methodology', 'framework/rule-of-one', 'validation/rule-of-one', 'validation/seven-sweeps'];
+    45 │ const wordTokens: string[] = [
+  
+  i Consider renaming this variable. It's easy to confuse the origin of variables when they're named after a known global.
+  
+
+.claude/hooks/tests/landing-writer-context.test.ts:28:7 lint/suspicious/noShadowRestrictedNames ━━━━━━━━━━
+
+  × Do not shadow the global "escape" property.
+  
+    26 │ interface Forbidden { label: string; pattern: RegExp }
+    27 │ 
+  > 28 │ const escape = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+       │       ^^^^^^
+    29 │ 
+    30 │ const pathTokens: string[] = [
+  
+  i Consider renaming this variable. It's easy to confuse the origin of variables when they're named after a known global.
+  
+
+.claude/skills/_shared/libraries/csp/effective-policy.ts:350:36 lint/suspicious/useIterableCallbackReturn ━━━━━━━━━━
+
+  × This callback passed to forEach() iterable method should not return a value.
+  
+    348 │     pushEach('form', [element.getAttribute('action')]);
+    349 │   }
+  > 350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+        │                                    ^^^^^^^
+    351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+    352 │   return metaTexts;
+  
+  i Either remove this return or remove the returned value.
+  
+    348 │     pushEach('form', [element.getAttribute('action')]);
+    349 │   }
+  > 350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+        │                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+    352 │   return metaTexts;
+  
+
+.claude/skills/_shared/libraries/csp/effective-policy.ts:351:34 lint/suspicious/useIterableCallbackReturn ━━━━━━━━━━
+
+  × This callback passed to forEach() iterable method should not return a value.
+  
+    349 │   }
+    350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+  > 351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+        │                                  ^^^^^^^
+    352 │   return metaTexts;
+    353 │ }
+  
+  i Either remove this return or remove the returned value.
+  
+    349 │   }
+    350 │   root.querySelectorAll('[style]').forEach(() => push('inline-style', documentBase.href, documentBase));
+  > 351 │   root.querySelectorAll('style').forEach(() => push('inline-style-element', documentBase.href, documentBase));
+        │                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    352 │   return metaTexts;
+    353 │ }
+  
+
+Checked 1263 files in 752ms. No fixes applied.
+Found 4 errors.
+lint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
+error: script "lint" exited with code 1

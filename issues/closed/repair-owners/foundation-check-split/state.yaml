@@ -1,0 +1,33 @@
+slug: foundation-check-split
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - gate-run-receipts
+sources: 
+  - "Tamdoma/tamdoma-framework#164"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tBH
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/foundation-check-split
+pane: 
+  A: wA:pPE
+  B: wA:pPD
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T11:29:44.381Z

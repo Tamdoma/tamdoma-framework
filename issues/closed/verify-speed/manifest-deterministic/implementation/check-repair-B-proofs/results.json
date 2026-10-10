@@ -1,0 +1,44 @@
+[
+  {
+    "name": "criterion-tests",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && bun test --isolate ./.claude/hooks/tests/manifest-deterministic.test.ts",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/criterion-tests.log"
+  },
+  {
+    "name": "typecheck",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && bun run hooks:typecheck",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/typecheck.log"
+  },
+  {
+    "name": "parity",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/parity.log"
+  },
+  {
+    "name": "contracts",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/contracts.log"
+  },
+  {
+    "name": "test",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/test.log"
+  },
+  {
+    "name": "test_changed",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c ': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify' ",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/test_changed.log"
+  },
+  {
+    "name": "selftest",
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+    "exit": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/verify-speed/manifest-deterministic/implementation/check-repair-B-proofs/selftest.log"
+  }
+]

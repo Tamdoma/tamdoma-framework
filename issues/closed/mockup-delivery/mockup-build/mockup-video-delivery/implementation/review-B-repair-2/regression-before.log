@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/playback-probe.test.ts:
+24 |         schema: 'playback-probe-map-v1',
+25 |         artifact: { path: entry.artifact, sha256: createHash('sha256').update(readFileSync(path.join(root, entry.artifact))).digest('hex') },
+26 |         items: [{ id: 'bg-loop', use_id: 'bg-loop', role: 'background', selector: 'video[data-use-id="bg-loop"]' }]
+27 |       };
+28 |       const record = await runPlaybackProbe(browser, server.origin + '/' + entry.artifact, map, server.requests);
+29 |       expect(record.items[0].paused_persists, entry.source).toBe(entry.expected);
+                                                                 ^
+error: regressions/variant-01-hidden-toggle.html
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-video-delivery/.claude/hooks/tests/playback-probe.test.ts:29:61)
+(fail) real recorded background controls must be reachable to prove visitor pause [37935.64ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [37.95s]

@@ -1,0 +1,41 @@
+{
+  "schema": "playback-probe-v1",
+  "artifact": {
+    "path": "pages/variant-01-dock-ledger.html",
+    "sha256": "c51dfa586d63a559375c24f968f8ef0a1f982168ce262d3b1a6a0d329e7499b3"
+  },
+  "items": [
+    {
+      "id": "intro-clip",
+      "use_id": "intro-clip",
+      "role": "content",
+      "selector": "video[data-use-id=\"intro-clip\"]",
+      "status": "measured",
+      "attrs": {
+        "muted": false,
+        "playsinline": false,
+        "loop": false,
+        "preload": "metadata",
+        "autoplay_attr": false,
+        "controls": true,
+        "poster": "/assets/videos/tour/intro-clip-f91f0815.webp",
+        "src": "/assets/videos/tour/intro-clip-f91f0815.mp4",
+        "data_src": null
+      },
+      "no_autoplay": true,
+      "controls_present": true,
+      "plays": true,
+      "muted_false": true,
+      "seeked": true,
+      "caption_cues": {
+        "tracks": 1,
+        "cue_count": 3,
+        "active_cue_seen": true
+      },
+      "play_rejected_name": null,
+      "media_error_code": null,
+      "autoplay_denied": false,
+      "decode_failure": false
+    }
+  ]
+}

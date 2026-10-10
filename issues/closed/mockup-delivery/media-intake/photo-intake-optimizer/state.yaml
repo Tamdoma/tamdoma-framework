@@ -1,0 +1,37 @@
+slug: photo-intake-optimizer
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - residue-triage
+sources: 
+  - "Tamdoma/tamdoma-framework#123"
+  - "Tamdoma/tamdoma-framework#126"
+  - "Tamdoma/tamdoma-framework#127"
+  - "Tamdoma/tamdoma-framework#129"
+  - "Tamdoma/tamdoma-framework#145"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 3
+verdict: 
+  {}
+tab: wA:tC6
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/photo-intake-optimizer
+pane: 
+  A: wA:pQN
+  B: wA:pQP
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T03:16:32.930Z

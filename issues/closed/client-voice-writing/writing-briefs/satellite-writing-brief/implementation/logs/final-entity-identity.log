@@ -1,0 +1,8 @@
+$ bun test ./.claude/skills/arch-define-entity/test/
+bun test v1.4.3-canary.1 (bd599f5af)
+E2E_TEMP_ROOT /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/editorial-identity-e2e-5YHJpF
+
+ 27 pass
+ 0 fail
+ 931 expect() calls
+Ran 27 tests across 3 files. [1.57s]

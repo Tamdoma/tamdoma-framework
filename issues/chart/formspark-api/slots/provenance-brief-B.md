@@ -1,0 +1,5 @@
+# Fork notes brief, slot B: provenance and mechanism
+Write blind fork notes per /home/ivan/.claude/skills/chart-issues/assets/questions.md "Blind peer exchange" (five parts, per question). Edit nothing but the return file.
+Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/INTAKE.md. Question and Carries only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/provenance.md. Taken sections only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/spam-protection.md, coverage.md, account-binding.md.
+Inspect how consumer installs receive integration credentials today (e.g. /home/ivan/Work/personal/MDConsultingNY/clinique-la-roya has integrations/ and .env.example; do not read any .env values), how admin-factory-update ships integrations/, and which existing state locations could hold a machine-wide non-secret record without inventing a new mechanism.
+Return to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/provenance-B.md

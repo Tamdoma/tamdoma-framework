@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/effort-evidence-reconcile.test.ts:
+(pass) B-F4: a checker-blocked inline completion remains pending until acceptance [74.29ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=/.spec/testing/logs/test-reconcile-worker/reconcile-delivery-persisted.md
+(pass) lagging fork with persisted delivery reconciles without losing its delivery verdict [34.50ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=/.spec/testing/logs/test-reconcile-worker/reconcile-delivery-complete.md
+(pass) lagging fork with complete delivery reconciles without losing its delivery verdict [36.21ms]
+(pass) cleared dispatch with latest unverified record stays untouched and gains no failure [34.32ms]
+(pass) deferred dispatch with still-incomplete transcript appends nothing and second run is identical [70.89ms]
+(pass) deferred dispatch whose transcript completed upgrades to verified and applies the progression once [75.06ms]
+(pass) deferred dispatch rebuilding to mismatch appends and writes the failure [33.80ms]
+(pass) unclassifiable deferred target stays skipped [34.00ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=/.spec/testing/logs/test-reconcile-worker/reconcile-retired.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/reconcile-retired.json:1791477346488 no declared outputs, skipping
+(pass) deferred dispatch retired by a verified re-run is not replayed [34.40ms]
+
+ 9 pass
+ 0 fail
+ 69 expect() calls
+Ran 9 tests across 1 file. [473.00ms]

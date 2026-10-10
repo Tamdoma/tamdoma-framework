@@ -1,0 +1,3 @@
+proof: consumer=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/excluded-worker-stop/.temp/proof-34b/excluded-worker-stop
+proof: parent launched model=claude-sonnet-5-5 effort=medium skipPermissions=false tools=Task,TaskStop
+proof: worker launch never appeared in the parent transcript

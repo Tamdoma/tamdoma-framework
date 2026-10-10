@@ -1,0 +1,12 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/residue-gate-runner.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-selection-race.md
+[tamdoma][WARN][verification-gate-fail] Gate "race-fail" FAILED for test-residue-runner. Fix issues before proceeding. gateId=race-fail skill=test-residue-runner output=Exxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+(pass) residue gate runner > selection at the finding write boundary leaves no retired checker problem [39.83ms]
+
+ 1 pass
+ 21 filtered out
+ 0 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [78.00ms]

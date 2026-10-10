@@ -1,0 +1,44 @@
+ 1:  55aabb1cb =  1:  d0d1e7fd9 feat: declared-background surface_foreground reader; drop fixed surface trio (U1)
+ 2:  6dc3d1a27 =  2:  642d4c6dd feat(compositions): three-state background contract, remove parity enforcement
+ 3:  90f49bab4 =  3:  14b22d30e design-create-components: consume declared-surfaces three-state background contract
+ 4:  aaf782e1c =  4:  fcfbf214b dev-build-astro: consume declared-surfaces three-state background contract
+ 5:  4fd8c2edf =  5:  b1b603a74 test-verify: text-contrast measurement subroutine over published dist (U5)
+ 6:  7a4e91604 !  6:  ca9a7bceb record: declared-surfaces criterion-8 runs + offline replay (U6)
+    @@ Metadata
+      ## Commit message ##
+         record: declared-surfaces criterion-8 runs + offline replay (U6)
+     
+    - ## .claude/hooks/checksums.json ##
+    -@@
+    -     "tests/csp-compiler.test.ts": "26d96815bf15856c7476ef3f40d4f87bda27f2c4149c0fdc94c550f5e0628c80",
+    -     "tests/csp-spine.test.ts": "3e2b8cee37ce6666687cb70caa07a146241f37a21623a4b2f4c8c7236527ed2d",
+    -     "tests/declared-output-window.test.ts": "293c4e5cbb92c2bee187fc6affc0506c75b6ab72b316b65f653d9e4f9717adcc",
+    -+    "tests/declared-surfaces.test.ts": "a971b57f1f80efb26f7aa68e57b4384a7ca5d94768f5dd44bf164fa534f641d0",
+    -     "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+    -     "tests/deliverable-verification.test.ts": "2f9d0b70ff2019a184d5811d9133bbe16c0801ae75a67f53bc44e66b3bae635e",
+    -     "tests/direct-variant-route.test.ts": "44f888bdc7243e224e01fbaf8594d346538ca023e56ae54bd0e1e39b230f431f",
+    -
+      ## .claude/hooks/tests/declared-surfaces.test.ts (new) ##
+     @@
+     +/**
+ 7:  29bac88da =  7:  0aab0670f dev-build-astro: declared-surfaces fixture site + e2e contrast proof (U7)
+ 8:  94f35e78c =  8:  28924675f test: cite fixture rewrites for declared-surfaces three-state contract (U2)
+ 9:  594dfcb43 =  9:  0a49acad1 test: reproduce website large-heading token rejection
+10:  ca262ff41 = 10:  254c3a78a fix: defer website pair thresholds to rendered contrast measurement
+11:  94df0b2bc = 11:  6cfc52064 test: reproduce root-background false contrast pass
+12:  878e8150f = 12:  db03e1f7b fix: include html in contrast background resolution
+13:  705658c01 = 13:  95e238644 test: reproduce opacity above opaque contrast background
+14:  5c37755fb = 14:  80195468e fix: resolve ancestor opacity before background compositing
+15:  ccd39acd6 = 15:  77ef12f57 fix: carry declared backgrounds through mockup instructions
+16:  58e6fee3c ! 16:  8075a2eb2 chore: regenerate context-loading-coverage for text-contrast subroutine
+    @@ .claude/hooks/tests/context-loading-coverage.md
+     +| test-verify | conditional | 2 | 16 | always: []<br>verify/component-coverage: []<br>verify/content-extraction-coverage: []<br>verify/content-writing-coverage: []<br>verify/css-output-coverage: []<br>verify/image-coverage: []<br>verify/invariant-adherence: []<br>verify/meta-content-coverage: []<br>verify/mockup-content-coverage: []<br>verify/nav-render-coverage: []<br>verify/proper-noun-consistency: []<br>verify/redirect-continuity: []<br>verify/remediation-coverage: []<br>verify/render-coverage: []<br>verify/report-coverage: []<br>verify/substrate-coverage: ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md, ../_shared/libraries/r0-intel-method/input-distillation.md<br>verify/text-contrast-measurement: [] |
+      | write-batch | no_libraries | 0 | 0 | - |
+      | write-content | conditional | 3 | 29 | always: []<br>full: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>conversion/cta-vectorization: libraries/seo-conversion-blueprint.md<br>finalize/sync-manifest: []<br>prep/extract-unit-specs: []<br>prep/init-manifest: []<br>research/competitor-analysis: []<br>research/entity-extraction: libraries/seo-conversion-blueprint.md<br>research/page-section-intelligence: libraries/seo-conversion-blueprint.md<br>seo/blueprint-application: libraries/seo-conversion-blueprint.md<br>structure/paragraph-validation: libraries/seo-conversion-blueprint.md<br>targeted/apply-change: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>targeted/missing-sections: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>targeted/violations: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/buying-guide: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/case-study-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/category-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/commerce-functional: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/comparison-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/core-about: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/core-contact: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/core-homepage: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/core-pricing: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/industry-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/legal-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/location-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/product-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/resource-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/service-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md<br>units/solution-page: libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md |
+    - | write-draft-landing-copy | conditional | 1 | 12 | always: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md<br>full: []<br>extraction/voc-phrases: []<br>framework/rule-of-one: []<br>prep/awareness-stage-classifier: []<br>prep/section-sequence-planner: []<br>prep/trust-signal-planner: []<br>prep/voc-research-synthesis: []<br>sections/benefits: []<br>sections/hero: []<br>targeted/apply-change: []<br>validation/rule-of-one: []<br>validation/seven-sweeps: [] |
+    + | write-draft-landing-copy | no_libraries | 0 | 0 | - |
+17:  4032645f8 = 17:  f73d2714e test: raise repo-scan timeout in strategy-output-relocation
+18:  5e5e4379a <  -:  --------- chore: checksums for scan-test timeout edit
+19:  2d2fc8261 = 18:  afafad49e test: cite regenerated context-loading coverage
+20:  c59546726 = 19:  6452a58b9 test: re-record shape-inline trace on integrated component instructions
+21:  ee8ff248e = 20:  e2d3cfa0b test: cite shape-inline re-record per changed file

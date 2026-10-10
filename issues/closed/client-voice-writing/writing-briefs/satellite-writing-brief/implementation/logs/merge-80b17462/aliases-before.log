@@ -1,0 +1,41 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/verify-aliases.test.ts:
+(pass) verify-aliases > framework:verify:fast is one sequential no-exit-on-error list of exactly the baseline [0.09ms]
+265 |   }
+266 | 
+267 |   expect(
+268 |     { missingFast, orphaned, missingNames },
+269 |     'fast steps, base core test files and base core script names missing from framework:verify'
+270 |   ).toEqual({ missingFast: [], orphaned: [], missingNames: [] });
+          ^
+error: fast steps, base core test files and base core script names missing from framework:verify
+
+  {
+    "missingFast": [],
+    "missingNames": [],
+-   "orphaned": [],
++   "orphaned": [
++     ".claude/skills/write-satellite-content/test/banned-word-fragment.test.ts",
++   ],
+  }
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/hooks/tests/verify-aliases.test.ts:270:5)
+(fail) verify-aliases > framework:verify closure preserves fast baseline, base core files and base core names [26.46ms]
+(pass) verify-aliases > no test file sits under two core scripts [4.22ms]
+(pass) verify-aliases > conflict detector names the file and both covering scripts [0.09ms]
+(pass) verify-aliases > expansion finds bun test after && and reports files a dropped script orphaned [0.07ms]
+(pass) verify-aliases > sequential no-exit-on-error run names every failing step and exits non-zero [11.37ms]
+(pass) verify-aliases > traversal reaches scripts inside --sequential and --parallel lists and their .claude leaf paths [0.30ms]
+(pass) verify-aliases > framework:verify stays wrapped by the root-state guard over fast plus core
+(pass) verify-aliases > framework:verify:core is five lanes with each script reached exactly once [0.25ms]
+(pass) verify-aliases > parallel no-exit-on-error run names every failing lane script and exits non-zero [16.12ms]
+(pass) verify-aliases > emdash-kit install, unit and e2e stay in one lane in today order [0.13ms]
+
+ 10 pass
+ 1 fail
+ 31 expect() calls
+Ran 11 tests across 1 file. [78.00ms]

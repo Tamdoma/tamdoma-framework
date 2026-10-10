@@ -1,0 +1,13 @@
+$ bun test ./.claude/skills/arch-differentiate-satellite-anatomy/test/
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/skills/arch-differentiate-satellite-anatomy/test/page-records-e2e.test.ts:
+page-records e2e temp run: /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/page-records-e2e-dAHJoN
+
+.claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts:
+arch-differentiate-satellite-anatomy acceptance passed with v1 archetype pools, provider file pipeline, and production Jaccard threshold contract.
+
+ 14 pass
+ 0 fail
+ 2157 expect() calls
+Ran 14 tests across 3 files. [831.00ms]

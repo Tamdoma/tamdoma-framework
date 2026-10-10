@@ -1,0 +1,62 @@
+[
+  {
+    "path": "artifacts/_sample-list.yaml",
+    "capture_equal": true,
+    "sha256": "a35693ee2c652df6647d53ad970946b5bcb7321d44d12ed29d84f5b3ed087a0e"
+  },
+  {
+    "path": "artifacts/_section-inventory.yaml",
+    "capture_equal": true,
+    "sha256": "80eb6b4b33592db5aeb8c1ad017078dcd35cdf82d892266a0d0e03a1ab682228"
+  },
+  {
+    "path": "artifacts/content/manifest.yaml",
+    "capture_equal": true,
+    "sha256": "da132541025812c3e47ad4e74e00c95d6776277075043ad2f324e9ec2162c296"
+  },
+  {
+    "path": "artifacts/handoff.json",
+    "capture_equal": true,
+    "sha256": "12d0d1ce2a4f7efcd7b651a3bb446f90003cfea1b1e79f05e3fa14f17a43a8ce"
+  },
+  {
+    "path": "artifacts/shape-manifests/about.yaml",
+    "capture_equal": true,
+    "sha256": "7f885a8aec95eb2f28532a89bd18b6c3aea7d30d0df173fb43d497b8464b34d2"
+  },
+  {
+    "path": "artifacts/shape-manifests/homepage.yaml",
+    "capture_equal": true,
+    "sha256": "12b393138552801804725658338fa5ab1ca7176268c0139892b58d2c4428fdac"
+  },
+  {
+    "path": "artifacts/shape-manifests/location-a.yaml",
+    "capture_equal": true,
+    "sha256": "a0ce0864d9bc11b1a04da714b50809d07d9931bfb99c57fc7712632098421259"
+  },
+  {
+    "path": "artifacts/shape-manifests/product-a.yaml",
+    "capture_equal": true,
+    "sha256": "23acb38978f0bf096becda12cef7384f8321048c0c8be44865800305a0fa8bb3"
+  },
+  {
+    "path": "artifacts/shape-manifests/service-a.yaml",
+    "capture_equal": true,
+    "sha256": "d2751c47842a3fa32c2cb563336325cf0ab9c08f7f7c66be8640d5ca3d28bbbc"
+  },
+  {
+    "path": "child-transcript.jsonl",
+    "capture_equal": true,
+    "sha256": "90ba41ee2d5ed4070cbbfcdfbcb801e5a3aeb98e75b7ef29beaa570d7882aa2b"
+  },
+  {
+    "path": "evidence.json",
+    "capture_equal": true,
+    "sha256": "82d0dfc437f1bea8902e2ef3c400461a089f63ef36853800693a32764e12c59a"
+  },
+  {
+    "path": "trace-receipt.json",
+    "capture_equal": true,
+    "sha256": "e1edf616a83c9f99d2de30f2c3f701c2888da2caf1b85c3dbdb590306670b569"
+  }
+]

@@ -1,0 +1,66 @@
+=== js-off-hidden ===
+
+
+=== overflow-360 ===
+
+
+=== reduced-motion-hidden ===
+
+
+=== pass ===
+
+
+=== console-error ===
+
+
+=== low-contrast ===
+
+
+=== root-absolute ===
+
+
+=== no-motion ===
+
+
+=== stray-html-skipped ===
+
+
+=== two-actions ===
+
+
+=== approved-nav ===
+
+
+=== two-variants ===
+
+
+=== probe-pass ===
+
+
+=== playback-content ===
+
+
+=== probe-no-effect ===
+
+
+=== probe-unmapped ===
+
+
+=== missing-output ===
+
+
+=== single-no-requirements ===
+PLAN_REQUIREMENTS_MISSING: variant-01.html — single-artifact review requires section_ids or hard_requirements in the plan
+
+=== missing-browser ===
+BROWSER_UNAVAILABLE
+
+=== playback-no-map ===
+
+
+=== playback-background-reduced-motion ===
+
+
+=== playback-corrupt ===
+
+

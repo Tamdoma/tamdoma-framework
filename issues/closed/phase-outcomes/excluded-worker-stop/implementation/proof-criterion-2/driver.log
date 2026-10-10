@@ -1,0 +1,16 @@
+proof: consumer=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/excluded-worker-stop/.temp/proof-34b/excluded-worker-stop
+proof: parent launched model=claude-sonnet-5-5 effort=low skipPermissions=false tools=Task,TaskStop
+proof: dispatch open+bound task=a35620c0963a1792d
+proof: select_exit=0 retired_c_mid_run
+proof: stop_mid_run_exit=3
+proof: fired at 3 ticks
+proof: parent_done session=ed4aa78c-9572-434b-aa6e-516cbacee27b
+proof: taskstop_attested capture=taskstop-toolu_015up9F3cjwKSkU86emAGyhH.json
+proof: worker_tier sonnet-5-5/low
+proof: worker bash_in_flight
+proof: stop_confirm_exit=0
+proof: ticks_at_confirm=3
+proof: watch 90s frozen no_tripped no_process
+proof: cleanup consumer_absent
+proof: recording written to /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/excluded-worker-stop/.claude/hooks/tests/fixtures/outcome-spine/stage-7
+proof: staging kept at /tmp/akrogon-1000/excluded-worker-stop-f466d7e496f2/stop-proof-stage-O2Kp5P (under TMPDIR for audit)

@@ -1,0 +1,33 @@
+slug: pitch-writing-brief
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  - landing-writing-brief
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tBP
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-writing-brief
+pane: 
+  A: wA:pPP
+  B: wA:pPQ
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T23:09:32.277Z

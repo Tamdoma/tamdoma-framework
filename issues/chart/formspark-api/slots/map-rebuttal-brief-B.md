@@ -1,0 +1,2 @@
+# Rebuttal brief, slot B
+Read only /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/map-merged.md. Return disagreements only (with evidence: tier, source, date) about anything misattributed, missing or wrong, especially option (b) API-only protection and the reading of "all workspaces" in fork 7. Note the operator corrections listed at the top, including the Formspark docs links. Write to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/map-rebuttal-B.md

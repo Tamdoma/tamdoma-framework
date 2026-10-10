@@ -1,0 +1,6 @@
+[capture-research] validate-handoff write-research-voc: VALID
+[capture-research] release-session-lease: No session lease held
+[capture-research] check-voc-research exited 0: empty
+[capture-research] research: wall_ms=64319 total_cost_usd=0.5537735
+[capture-research] recorded .claude/hooks/tests/fixtures/client-voice-spine/research/empty case_wall_ms=64453
+[capture-research] absence check: case dir absent=true evidence root absent=false trust entries under root=0

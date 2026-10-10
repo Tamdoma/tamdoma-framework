@@ -1,0 +1,25 @@
+{
+  "session_id": "72d37e10-b5f9-43fd-894a-722ae7557d78",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-landing-writing-brief-u3--temp-client-voice-landing-writing-brief-neutral-sonnet-5-5-high-consumer/72d37e10-b5f9-43fd-894a-722ae7557d78.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-writing-brief-u3/.temp/client-voice/landing-writing-brief/neutral-sonnet-5-5-high/consumer",
+  "prompt_id": "bd3afc7a-d61e-447b-879f-85c02d988b08",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-neutral-copy-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-landing-copy",
+    "status": "forked",
+    "agentId": "ab3c38f473ea25972",
+    "result": "DONE\nLog: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-08-month-end-close-review-prep.md"
+  },
+  "tool_use_id": "toolu_01DKwFbNzbQQMZjE2QYye9nJ",
+  "duration_ms": 65895
+}

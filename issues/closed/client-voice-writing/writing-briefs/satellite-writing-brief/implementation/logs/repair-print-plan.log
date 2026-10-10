@@ -1,0 +1,17 @@
+satellite-live-replay plan
+evidence-dir: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.temp/satellite-live-replay/012cdaaf5a8661c0624d12ed179cd266e42afc5a
+fault: page_id=site-1/rita-ranch url_path=/thermostatic-mixing-valves/rita-ranch sentence="Our SERP strategy and conversion funnel keep this service visible in search results."
+phases (13 routed):
+  01 foundation-init         script   skill=arch-plan-satellite-network  .claude/skills/arch-plan-satellite-network/scripts/init.ts
+  02 network-research        session  skill=arch-discover-providers      Skill session on a blueprint handoff (default route) [model=claude-opus-5-5 effort=medium]
+  03 network-plan            script   skill=arch-plan-satellite-network  .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts
+  04 content-prep            session  skill=write-satellite-content      Skill session on a blueprint handoff (prep route: script + chrome.json) [model=claude-sonnet-5-5 effort=high]
+  05 content-writing         batch    skill=write-satellite-batch        one meta-batch-slot-N session per batch-lane create handoff [model=claude-opus-5-5 effort=medium]
+  06 content-finalize        script   skill=write-satellite-content      .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_id>
+  07 content-verify          gate     skill=write-satellite-content      .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff>; fault + repair round
+  08 network-photo-gate      script   skill=dev-render-satellite         .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <network_id> --reply skip
+  09 network-build           script   skill=dev-render-satellite         .claude/skills/dev-render-satellite/scripts/run-sites.ts --network <network_id>
+  10 review-prep             script   skill=test-audit-satellite-network .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts <network_id>
+  11 network-rendered-review batch    skill=test-rendered-satellite-batch one meta-batch-slot-N session per batch-lane create handoff [model=claude-opus-5-5 effort=medium]
+  12 network-review-verify   gate     skill=test-audit-satellite-network .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff>
+  13 network-human-gate      stop     skill=manual                       checkpoint; left pending, never approved or dispatched

@@ -1,0 +1,39 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/residue-gate-runner.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-input-currency-failed.md
+606 |   completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+607 |   const problem = readTriageProblems().find((item) => item.obligation === 'u-currency')!;
+608 |   recordAnswer(problem.problem_id, 'good enough', 'accept original requirements', 'operator', { phase: 'direct-mode', enteredAt: null });
+609 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+610 |   fs.writeFileSync(spec, 'revised requirements');
+611 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+                                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "void"
+Received: "accepted"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:611:78)
+(fail) B-F2: failed unit acceptance pins spec, context and attempt revisions [8.80ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-residue-runner/residue-input-currency-not_run.md
+606 |   completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+607 |   const problem = readTriageProblems().find((item) => item.obligation === 'u-currency')!;
+608 |   recordAnswer(problem.problem_id, 'good enough', 'accept original requirements', 'operator', { phase: 'direct-mode', enteredAt: null });
+609 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('accepted');
+610 |   fs.writeFileSync(spec, 'revised requirements');
+611 |   expect(residueDisposition(readHookState(true), problem.problem_id).status).toBe('void');
+                                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "void"
+Received: "accepted"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-gate-runner.test.ts:611:78)
+(fail) B-F2: not_run unit acceptance pins spec, context and attempt revisions [2.02ms]
+
+ 0 pass
+ 18 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [68.00ms]

@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/residue-repair.test.ts:
+10 | test('A-F1: rebuilt effort evidence keeps one occurrence and clears it', (): void => {
+11 |   const first: EffortFailure = { skill: 'test-worker', phase: 'build', handoff_path: null, status: 'mismatch', record_id: 'first-record' };
+12 |   const second: EffortFailure = { ...first, record_id: 'rebuilt-record' };
+13 |   setEffortFailure('session:tool', first);
+14 |   setEffortFailure('session:tool', second);
+15 |   expect(Object.keys(readHookState().hard_breaks ?? {})).toHaveLength(1);
+                                                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 2
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/residue-repair.test.ts:15:58)
+(fail) A-F1: rebuilt effort evidence keeps one occurrence and clears it [0.81ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

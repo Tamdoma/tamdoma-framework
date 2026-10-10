@@ -1,0 +1,36 @@
+slug: copy-review-step
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  - website-writing-brief
+  - landing-writing-brief
+  - pitch-writing-brief
+  - satellite-writing-brief
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tCE
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/copy-review-step
+pane: 
+  A: wA:pR5
+  B: wA:pR6
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T14:41:46.811Z

@@ -1,0 +1,25 @@
+Deliberate break: disable runImageSlotRecheck in child verifier via temporary Node preload. Production files unchanged.
+Exit: 1
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/media-intake-spine.test.ts:
+324 |     writeData([image]);
+325 |     const complete = verify();
+326 |     expect(complete.exitCode, complete.output).toBe(0);
+327 |     writeData([]);
+328 |     const missingSlot = verify();
+329 |     expect(missingSlot.exitCode).toBe(1);
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/image-slot-assignment/.claude/hooks/tests/media-intake-spine.test.ts:329:34)
+(fail) recorded template repair passes pre-assembly only with its assigned slot and bytes [153.62ms]
+
+ 0 pass
+ 6 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [180.00ms]

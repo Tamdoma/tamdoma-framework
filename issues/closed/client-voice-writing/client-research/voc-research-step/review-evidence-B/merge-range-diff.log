@@ -1,0 +1,209 @@
+ 1:  f39289551 =  1:  38536c0e8 feat(research): add write-research-voc skill, research file format and check script
+ 2:  f5888d0de =  2:  ecfdfdb59 fix(research): the draft goes under the declared deliverable_dir, which the write window covers
+ 3:  e4075f990 =  3:  baeb2eec4 test(hooks): tests read blueprint phase positions instead of literal indices
+ 4:  2122d5470 =  4:  2bc0810fc feat(landing): landing writer reads customer words from the research file
+ 5:  6c07b5eee =  5:  ac9c4d5fb feat(blueprints): run info-gathering-research after info-gathering
+ 6:  feca2826a !  6:  f43ac5994 feat(website): prep puts customer-words research in source_paths or stops
+    @@ .claude/hooks/tests/website-writer-context.test.ts: describe('approved marker le
+     
+      ## .claude/skills/write-content/SKILL.md ##
+     @@ .claude/skills/write-content/SKILL.md: inputs:
+    -     - key: neutral_draft_approval
+    -       type: string
+    -       description: "Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it"
+    +     - key: rewrite_unit_ids
+    +       type: array
+    +       description: "Unit ids for a prep rewrite: re-spec only these units and mark the manifest, leaving other specs, units[] and batch assignments untouched"
+     +    - key: no_customer_words_approval
+     +      type: string
+     +      description: "Who approved drafting without customer words, when and why, as the operator recorded it"
+ 7:  cabbe47fc !  7:  3162605a0 docs(research): batch, unit-spec and journey-strategy docs name the research file and phase
+    @@ .claude/extensions/journey-strategy-buildout/extension.yaml
+      ## .claude/skills/write-batch/SKILL.md ##
+     @@ .claude/skills/write-batch/SKILL.md: Everything you need is above. The injected context carries the parent's quickref
+      
+    - **Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the writer brief. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. When a repair item flags text inside an approved marker or an approved-copy exact-wording line on the page, leave that text byte-identical and add a `## Approved-text conflicts` section to the log naming the unit, the passage, the flagged item and the approval source. No verification re-read.
+    + A unit that carries `sibling_heroes` is a rewrite. It uses create-mode reads, and its page repeats no passage of any sibling's hero `text`. Add a `## Rewritten units` section to the log listing, per rewrite unit, its `spec_path`, every path read for it, and each sibling's `unit_id` with its hero `text` verbatim.
+      
+     -Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, in order, and they are the only business-folder files you read. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+     +Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, then its customer-words research file, in order, and they are the only business-folder files you read. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+ 8:  83fd08ac8 !  8:  692016d5c test(research): capture drivers for research, website and landing with customer words
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts
+       *   refine   design-create-mockup mockup-refine on the recorded happy homepage,
+       *            then the write-content apply-change writer sync of its content edits,
+       *            then the blueprint's refine coverage run on final.html
+    -  *   repair   gate-repairs emit + batch-lane repair from a FIXTURE finding inside
+    -  *            the refine approved block, then a write-batch slot dispatch
+    +@@
+    +  *            sha256 snapshots before and after. Runs alone,
+    +  *            under its own evidence root.
+       *
+     - * Usage:
+    -- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair>[+<case>...]
+    +- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|refine|repair|rewrite>[+<case>...]
+     + * happy, stop and neutral seed voc/research.md from the committed
+     + * research/build/01-research/research-after.md (capture-research.ts --case build).
+       *
+     - * Cases joined with + run in order in one consumer: later cases continue from
+     - * the earlier cases' live state instead of reseeding from their recordings.
+     + * Usage:
+    -+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair>[+<case>...]
+    ++ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite>[+<case>...]
+     + *     [--evidence-root <dir>]   default: <worktree>/.temp/client-voice/website-writing-brief
+     + *
+     + * Cases joined with + run in order in one consumer. The prep-only cases
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: impo
+      const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
+     -const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-brief');
+     +const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-brief');
+    + const REWRITE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'selected-page-rewrite');
+      const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-failures');
+      const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/website');
+      const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
+     +const RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md');
+      const TOKENS_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spine/live/design-system/tokens.yaml');
+      
+    --const CASES = ['happy', 'stop', 'neutral', 'refine', 'repair'] as const;
+    -+const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair'] as const;
+    +-const CASES = ['happy', 'stop', 'neutral', 'refine', 'repair', 'rewrite'] as const;
+    ++const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair', 'rewrite'] as const;
+      type CaseName = (typeof CASES)[number];
+     +const PREP_ONLY_CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
+     +type PrepCaseName = (typeof PREP_ONLY_CASES)[number];
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: impo
+     +  'no-voc-approved': 'sonnet-5-5-high',
+        refine: 'opus-5-5-medium',
+        repair: 'sonnet-5-5-high',
+    - };
+    +   rewrite: 'sonnet-5-5-high',
+     @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: const REPLAY_TEST_RELS: readonly string[] = [
+    -   '.claude/hooks/tests/client-voice-spine.test.ts',
+        '.claude/hooks/tests/website-writer-voice.test.ts',
+        '.claude/hooks/tests/website-writer-context.test.ts',
+    +   '.claude/hooks/tests/website-rewrite.test.ts',
+     +  '.claude/hooks/tests/research-voc-context.test.ts',
+     +  '.claude/hooks/tests/voc-research-check.test.ts',
+     +  '.claude/hooks/tests/landing-writer-voice.test.ts',
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: func
+        if (caseName === 'refine' || caseName === 'repair') restoreWorkspace(consumer, 'happy');
+        if (caseName === 'refine') seedRefineInputs(consumer);
+        if (caseName === 'repair') restoreWorkspace(consumer, 'refine');
+    +@@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: function seedConsumer(consumer: string, caseName: CaseName): void {
+        writeWorkspaceState(consumer, 'content-writing-prep');
+      }
+      
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: func
+      // ---------------------------------------------------------------------------
+      
+     -function prepHandoff(caseName: CaseName): JsonObject {
+    --  const withVoicePath = caseName === 'happy';
+    -+function prepHandoff(caseName: PrepCaseName): JsonObject {
+    -+  const withVoicePath = caseName === 'happy' || caseName === 'no-voc' || caseName === 'no-voc-approved';
+    +-  const withVoicePath = caseName === 'happy' || caseName === 'rewrite';
+    ++function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
+    ++  const withVoicePath = caseName === 'happy' || caseName === 'rewrite' || caseName === 'no-voc' || caseName === 'no-voc-approved';
+    +   const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : INPUTS_REL;
+        const inputs: JsonObject = {
+          output_path: abs(CONTENT_REL) + '/',
+    -     ia_path: abs(INPUTS_REL) + '/ia/ia.md',
+     @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: function prepHandoff(caseName: CaseName): JsonObject {
+          business_data_path: abs(BUSINESS_REL) + '/',
+          ...(withVoicePath ? { brand_voice_path: abs(VOICE_REL) } : {}),
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: func
+          if (fs.existsSync(path.join(src, part))) record(consumer, path.join(src, part), path.join(caseDir, 'artifacts', 'workspaces', WORKSPACE, part));
+        }
+      }
+    -@@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: function removeTrustEntries(prefix: string): void {
+    -   fs.writeFileSync(store, JSON.stringify(data, null, 2) + '\n', 'utf8');
+    - }
+    - 
+    --function cleanup(evidenceDir: string): boolean {
+    -+function cleanup(evidenceRoot: string, evidenceDir: string): boolean {
+    -   fs.rmSync(evidenceDir, { recursive: true, force: true });
+    --  if (fs.existsSync(EVIDENCE_ROOT) && fs.readdirSync(EVIDENCE_ROOT).length === 0) fs.rmSync(EVIDENCE_ROOT, { recursive: true });
+    --  removeTrustEntries(EVIDENCE_ROOT);
+    -+  if (fs.existsSync(evidenceRoot) && fs.readdirSync(evidenceRoot).length === 0) fs.rmSync(evidenceRoot, { recursive: true });
+    -+  removeTrustEntries(evidenceRoot);
+    -   const keys = spawnSync('jq', ['-r', '.projects | keys[]', path.join(os.homedir(), '.claude.json')], { encoding: 'utf8' });
+    -   if (keys.status !== 0) {
+    -     console.error('[capture-website] absence check: jq failed: ' + keys.stderr);
+    -     return false;
+    -   }
+    --  const trusted = keys.stdout.split('\n').filter((key) => key.startsWith(EVIDENCE_ROOT));
+    -+  const trusted = keys.stdout.split('\n').filter((key) => key.startsWith(evidenceRoot));
+    -   const evidenceGone = spawnSync('test', ['!', '-e', evidenceDir]).status === 0;
+    --  const rootGone = spawnSync('test', ['!', '-e', EVIDENCE_ROOT]).status === 0;
+    -+  const rootGone = spawnSync('test', ['!', '-e', evidenceRoot]).status === 0;
+    -   log('absence check: case dir absent=' + evidenceGone + ' evidence root absent=' + rootGone + ' trust entries under root=' + trusted.length);
+    -   return evidenceGone && trusted.length === 0;
+    - }
+     @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: function writeRecording(dir: string, run: CaseRun): void {
+      }
+      
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: func
+     -  else if (caseName === 'stop' || caseName === 'neutral') await runPrepOnly(run, caseName);
+     +  else if (isPrepCase(caseName)) await runPrepOnly(run, caseName);
+        else if (caseName === 'refine') await runRefine(run);
+    +   else if (caseName === 'rewrite') await runRewrite(run);
+        else await runRepair(run);
+    - }
+     @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
+      }
+      
+    @@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: asyn
+          return 2;
+        }
+        const caseNames = parts as CaseName[];
+    --  const evidenceDir = path.join(EVIDENCE_ROOT, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
+    -+  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? DEFAULT_EVIDENCE_ROOT);
+    -+  const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
+    +@@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: async function main(): Promise<number> {
+    +     console.error('capture-website.ts: --case rewrite runs alone');
+    +     return 2;
+    +   }
+    +-  const evidenceRoot = caseNames[0] === 'rewrite' ? REWRITE_ROOT : EVIDENCE_ROOT;
+    ++  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? (caseNames[0] === 'rewrite' ? REWRITE_ROOT : DEFAULT_EVIDENCE_ROOT));
+    +   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
+        let status = 0;
+        try {
+    -     await capture(caseNames, evidenceDir);
+    -@@ .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: async function main(): Promise<number> {
+    -     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+    -     status = 1;
+    -   } finally {
+    --    if (!cleanup(evidenceDir)) status = 1;
+    -+    if (!cleanup(evidenceRoot, evidenceDir)) status = 1;
+    -   }
+    -   return status;
+    - }
+ 9:  a55c6709e =  9:  f530cda7b test(landing): no-voc capture cases seed the recorded empty research file
+10:  08b34eb08 = 10:  6745034d1 fix(research): capture drafts go under the workspace user lane
+11:  cc0b0119e = 11:  feeb42458 test(research): record live build, reuse and refresh research runs
+12:  50babe689 = 12:  eab447b14 test(research): record live empty research run on the invented business
+13:  13a59dd2c = 13:  bfd7edb53 test(client-voice): re-record website and landing lanes with customer-words research
+14:  6031b8049 ! 14:  8c18201bf test(spine): stage 2 replays research recordings
+    @@ .claude/hooks/tests/client-voice-spine.test.ts: const webSpec = (unit: WebUnit):
+      });
+      
+      describe('stage 3: prep', () => {
+    --  test.todo('stage 3 prep: blocked until voc-research-step, local-area-facts, selected-page-rewrite merge');
+    -+  test.todo('stage 3 prep: blocked until local-area-facts, selected-page-rewrite merge');
+    +-  test.todo('stage 3 prep: blocked until voc-research-step, local-area-facts merge');
+    ++  test.todo('stage 3 prep: blocked until local-area-facts merge');
+      
+        describe('website lane (replayed happy prep)', () => {
+          const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
+    @@ .claude/hooks/tests/client-voice-spine.test.ts: describe('stage 3: prep', () =>
+              expect(refused.exitCode).toBe(2);
+              expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
+     @@ .claude/hooks/tests/client-voice-spine.test.ts: describe('stage 3: prep', () => {
+    -       }
+    -     }, { timeout: 60000 });
+    +       expect(fs.readFileSync(path.join(site, 'dist', rel.replace(/\.json$/, ''), 'index.html'), 'utf8')).toContain(TOKEN);
+    +     }, { timeout: 120000 });
+        });
+     +
+     +  describe('website lane (replayed no-voc prep: no voc/research.md, no approval)', () => {
+15:  297fe1c28 = 15:  6f666b2b9 fix(research): declare empty library targets for both research subroutines
+16:  701bd6988 = 16:  2e9c3f21e test(blueprints): enforce research immediately after info gathering
+ -:  --------- > 17:  9b49ea69e fix(research): seed customer words for the rewrite capture

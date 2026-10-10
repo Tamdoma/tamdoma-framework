@@ -1,0 +1,103 @@
+unit_id: "summit"
+unit_type: "location-page"
+content_origin: authored
+output_relpath: "location-pages/summit.md"
+route: "/locations/summit/"
+
+inputs:
+  seo:
+    title: "Physical Therapist in Summit, NJ"
+    description: "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
+    keywords:
+      - "physical therapist summit nj"
+      - "physical therapy near summit station"
+
+  business:
+    name: "Hollow Brook Physical Therapy"
+    type: "PLB"
+    phone: "(908) 555-0142"
+    email: "hello@hollowbrookpt.example"
+    founded: 2014
+    usps:
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
+      - "You see the same therapist from your evaluation to your discharge."
+      - "Most commercial insurance plans are accepted, and self-pay is $145 per visit."
+
+  team:
+    people:
+      - display_name: "Dana Kessler"
+        aliases: ["Dana"]
+        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
+        affiliations: []
+        role: "Owner. Orthopaedics and sports."
+      - display_name: "Maya Ortiz"
+        aliases: ["Maya"]
+        credentials: ["PT", "DPT"]
+        affiliations: []
+        role: "Physical therapist. Pelvic floor and vestibular."
+      - display_name: "Sam Whitfield"
+        aliases: ["Sam"]
+        credentials: []
+        affiliations: []
+        role: "Front desk and insurance."
+
+  voice:
+    sources: ["/.spec/shared/business/brand/voice.md"]
+    neutral_draft_approval: null
+
+  sections:
+    - "hero"
+    - "location-details"
+    - "areas-served"
+    - "cta"
+
+  section_contracts:
+    hero: "H1 from unit spec title; hook line; one value paragraph; primary CTA link."
+    location-details: "address, parking, transit and hours."
+    areas-served: "one short paragraph naming nearby towns patients come from."
+    cta: "one closing paragraph with a contact call to action."
+
+  content_research: null
+
+  internal_links:
+    - to_route: "/services/sports-injury/"
+      anchor_text: "Sports injury rehabilitation"
+    - to_route: "/contact/"
+      anchor_text: "Contact us"
+    - to_route: "/"
+      anchor_text: "Hollow Brook Physical Therapy"
+
+  location_details:
+    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
+    phone: "(908) 555-0142"
+    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+    parking: "Free lot behind the building, entrance on Maple Street"
+    transit: "Two blocks from Summit train station"
+    neighborhoods:
+      - "New Providence"
+      - "Chatham"
+      - "Berkeley Heights"
+      - "Madison"
+    landmarks:
+      - "Summit train station"
+    services:
+      - "Sports Injury Rehabilitation"
+      - "Post-surgical rehabilitation"
+      - "Pelvic floor therapy"
+      - "Vestibular and balance therapy"
+
+  primary_service: null
+  primary_location: "Summit"
+  target_word_count: null
+
+source:
+  path: "/.temp/website-inputs/ia/ia.md"
+  section: "Page Inventory: Summit | /locations/summit/ | LOCATION"
+  notes: "Neighborhoods are the nearby towns the owner names as patient sources (Summit itself is the clinic town). Only the Sports Injury Rehabilitation service has a page in the IA; link only that one."
+
+batch:
+  batch_id: 1
+  sequence: 2
+
+status: pending
+reason: null

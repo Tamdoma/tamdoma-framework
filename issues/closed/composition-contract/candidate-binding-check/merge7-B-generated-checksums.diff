@@ -1,0 +1,32 @@
+diff --git i/.claude/hooks/checksums.json w/.claude/hooks/checksums.json
+index c39736a0a..f71a3c34c 100644
+--- i/.claude/hooks/checksums.json
++++ w/.claude/hooks/checksums.json
+@@ -107,8 +107,8 @@
+     "tests/check-shape-inline-trace.test.ts": "8e35205ba02fef85841e3ce36f1e8c49ec3adc7e8134d6ee30257cade3aefc85",
+     "tests/check-slot-scratch-run.test.ts": "83120469f0b2dabb994d4efb13b29243baf68456bed2f01e8490fb42b75f7e7b",
+     "tests/checksum-utils.test.ts": "4522de69c5439309d8744a89375b647bf8bec7a2dc08742ad4df7dbdb03c9e62",
+-    "tests/composition-authority-spine.test.ts": "ed46641f4c695d0b7ba50992bda53d7f566ff5a525ade43d68ffc482c5f23d67",
+-    "tests/composition-spine.test.ts": "6ba30c2984ffcfa65a3cca9b1dff63661013388bdd9bd9f1e4a2d4ad015fcc8c",
++    "tests/composition-authority-spine.test.ts": "98bcf18076b324683474d2dea9b7827618caf0859e31092c9a946c27e8b8372a",
++    "tests/composition-spine.test.ts": "73b5955b964c33ba2e68aefcb970058998a7128f7e0b0bc2e1f819a1610347fb",
+     "tests/conditional-consumer-ts-binding.test.ts": "824e556fc9a9b3b1d0870f2979214c748d56992e62f1d63895cc69ebce5aa82f",
+     "tests/content-authority-normalizer.test.ts": "7acd319090e3ad2f42bbdbf31fd7ed482593b4c4d9dd1132c5c28838ddff0da3",
+     "tests/content-path-matching.test.ts": "4c222d5102e6fc7b5f5ba93f7610f56e262ab0713db4100e0fa94ff177abb587",
+@@ -142,6 +142,7 @@
+     "tests/extension-verify-gates.test.ts": "34f152ae45b9bcbbb68fdf7f7c5a9e51eedc04e1d9aeb22632bc5051d66c0210",
+     "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+     "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
++    "tests/family-membership-spine.test.ts": "6ba30c2984ffcfa65a3cca9b1dff63661013388bdd9bd9f1e4a2d4ad015fcc8c",
+     "tests/family-resolver.test.ts": "4d0ade650387818ed0c8c97b3655e6e435f96aec87e7d693ce8f97f7e9b5741a",
+     "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
+     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "2f7fce6dfd3f73f4a08bbcd9f2fc6e4f9f22d49b6efd91a0613453c7bfe0c623",
+@@ -228,7 +229,7 @@
+     "tests/satellite-replay-consumer.test.ts": "79988d803284c30b970f024c7d9b229315efaa10a07df710c4dfaba888da169e",
+     "tests/scan-context-loading.ts": "1217c84c41f1c6151f01e56aeb5875e3087d90e76d205ae8ae2d2693aaca8a2d",
+     "tests/scan-mojibake.ts": "15e8496ad929162490ec394215829b4c7098491a3274368ce42c25e99233cbed",
+-    "tests/scan-section-shape-alignment.test.ts": "5705eef11e32cb08a8e517ecf7582bff4e4f1ba5cafb49ae6a5be4c877a6ee3b",
++    "tests/scan-section-shape-alignment.test.ts": "05237ee25818afa82b7fef79346418582221a93a4166e991c7450ffe36a4e27a",
+     "tests/scan-skill-shape.test.ts": "84655cab3f2a3fb50ba2e6476f71e1c30f8283906c156d4184e346a8210c90b7",
+     "tests/secret-field-registry.test.ts": "4f91c9ace8668a194e4269969d9c760dc25e62cb5da48d2a2c890a29492ebf0f",
+     "tests/selection-fields.test.ts": "172474645eacfdfc2d16ee463d4dd32fef677caeb17bbc31b254e66c4b2b7b75",

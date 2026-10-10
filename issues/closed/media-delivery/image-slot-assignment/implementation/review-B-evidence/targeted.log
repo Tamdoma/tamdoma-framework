@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/image-slot-assignment.test.ts:
+(pass) assign writes manifest covering every declared slot on every instantiated page [2.60ms]
+(pass) reviewed media_path entries hash real bytes and carry pool_revision reviewed [0.51ms]
+(pass) pool picks carry the map revision and never reuse a source_identity per slot across entities [0.37ms]
+(pass) assign normalizes singular image with media_path to images[] in place [0.33ms]
+(pass) when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick [0.58ms]
+(pass) unresolvable writer manifest still assigns custom pages; template slots stay gaps [0.54ms]
+(pass) check reports suggestion_only, empty_plural and missing on a pre-assign composition tree [0.22ms]
+(pass) check reports empty_pool when a required pick cannot be made from an empty pool [0.16ms]
+(pass) check reports shared_identity when one source_identity binds the same slot on two pages [0.17ms]
+(pass) check runs the same predicate on wired src/data entries [0.46ms]
+(pass) CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps [33.93ms]
+(pass) CLI check exits 0 on a clean tree and 1 when gaps exist [64.63ms]
+(pass) CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr [85.85ms]
+(pass) assign leaves composition media_path values verbatim [0.53ms]
+(pass) manifest exists on disk at compositions_dir/assignment-manifest.json [0.31ms]
+
+.claude/hooks/tests/media-intake-spine.test.ts:
+(pass) media intake spine > C9 stage 1: photo intake runs real and produces the managed pool and map [92.88ms]
+(pass) media intake spine > C9 stages 2,4-6: labelled hand-written stand-ins await their owners [0.06ms]
+(pass) media intake spine > stage 3a audit: recorded findings replay through the real checker to the same gaps [31.02ms]
+(pass) media intake spine > stage 3a repair: recorded composition holds the manifest-assigned identity [0.20ms]
+(pass) media intake spine > stage 3a provenance: recordings carry model/date/revision/command and child tier replays [1.38ms]
+(pass) media intake spine > stage 3b: assign + check run real on the fixture pack [65.60ms]
+
+ 21 pass
+ 0 fail
+ 156 expect() calls
+Ran 21 tests across 2 files. [429.00ms]

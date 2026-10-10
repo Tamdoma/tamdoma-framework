@@ -1,0 +1,41 @@
+$ tsc --noEmit -p tsconfig.hooks.json
+$ tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --types bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts .claude/skills/admin-factory-update/scripts/schema-version-check.ts .claude/skills/admin-factory-update/scripts/analyze-schema-versions.ts .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts .claude/skills/admin-factory-update/scripts/root-files.ts .claude/skills/admin-factory-update/scripts/print-framework-block.ts .claude/skills/admin-factory-update/test/run-fixtures.ts .claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts .claude/skills/_shared/libraries/csp/scripts/write-policy.ts .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts .claude/skills/arch-create-wireframe/scripts/verify-section-traceability-fixtures.ts .claude/skills/admin-factory-update/test/replay-consumer.ts .claude/skills/admin-factory-update/test/run-with-genesis.ts .claude/skills/dev-render-satellite/scripts/ambient.d.ts .claude/skills/dev-render-satellite/scripts/render-sites.ts .claude/skills/dev-render-satellite/scripts/run-sites.ts .claude/skills/dev-render-satellite/scripts/render-page.ts .claude/skills/dev-render-satellite/scripts/tokens-css.ts .claude/skills/dev-render-satellite/scripts/site-dist.ts .claude/skills/dev-render-satellite/scripts/render-bundle-entry.ts .claude/skills/dev-render-satellite/scripts/freeze-renderer.ts .claude/skills/dev-render-satellite/scripts/check-colour-allowlist.ts .claude/skills/dev-render-satellite/scripts/variant-assignment.ts .claude/skills/dev-render-satellite/templates/context.ts .claude/skills/dev-render-satellite/templates/styles.ts .claude/skills/dev-render-satellite/test/fixture-ctx.ts .claude/skills/dev-render-satellite/test/render-fixture-run.ts .claude/skills/dev-render-satellite/test/record-expectations.ts .claude/skills/dev-render-satellite/test/run-render-sites.test.ts .claude/skills/dev-render-satellite/test/variant-assignment.test.ts .claude/skills/dev-render-satellite/test/render-page.test.ts .claude/skills/dev-render-satellite/test/variant-geometry.test.ts .claude/skills/test-audit-satellite-network/scripts/network-near-similarity.ts .claude/skills/test-audit-satellite-network/scripts/calibrate-similarity.ts .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts .claude/skills/dev-render-satellite/scripts/apply-review-repair.ts .claude/skills/_shared/libraries/satellite-review-records.ts .claude/skills/_shared/libraries/satellite-site-capture.ts .claude/skills/dev-cf-workers-deploy/scripts/libraries/emdash-profile.ts .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts .claude/skills/dev-cf-workers-deploy/scripts/libraries/access-gate.ts .claude/skills/dev-cf-workers-deploy/scripts/run-access-gate.ts .claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts .claude/skills/admin-emdash-fleet/kit/fleet-watch/plan-watch.ts .claude/skills/admin-emdash-fleet/kit/fleet-watch/worker.ts .claude/skills/admin-emdash-fleet/scripts/backup-site.ts .claude/skills/admin-emdash-fleet/scripts/health-site.ts .claude/skills/admin-emdash-fleet/scripts/run-alert-test.ts .claude/skills/admin-emdash-fleet/scripts/run-backup.ts .claude/skills/admin-emdash-fleet/scripts/run-health.ts .claude/skills/admin-emdash-fleet/scripts/run-register.ts .claude/skills/admin-emdash-fleet/scripts/run-restore-drill.ts .claude/skills/admin-emdash-fleet/scripts/run-schedule-install.ts .claude/skills/admin-emdash-fleet/scripts/run-setup.ts .claude/skills/admin-emdash-fleet/scripts/run-watch-install.ts .claude/skills/admin-emdash-fleet/scripts/write-health-heartbeat.ts .claude/skills/admin-emdash-fleet/scripts/write-heartbeat.ts .claude/skills/admin-emdash-fleet/scripts/libraries/backup-store.ts .claude/skills/admin-emdash-fleet/scripts/libraries/cf-builds.ts .claude/skills/admin-emdash-fleet/scripts/libraries/contracts.ts .claude/skills/admin-emdash-fleet/scripts/libraries/deployed-commit.ts .claude/skills/admin-emdash-fleet/scripts/libraries/fleet.ts .claude/skills/admin-emdash-fleet/scripts/libraries/halt.ts .claude/skills/admin-emdash-fleet/scripts/libraries/health-checks.ts .claude/skills/admin-emdash-fleet/scripts/libraries/health-graphql.ts .claude/skills/admin-emdash-fleet/scripts/libraries/health-rules.ts .claude/skills/admin-emdash-fleet/test/alert-test.test.ts .claude/skills/admin-emdash-fleet/test/backup-site.test.ts .claude/skills/admin-emdash-fleet/test/backup-store.test.ts .claude/skills/admin-emdash-fleet/test/export-tool.test.ts .claude/skills/admin-emdash-fleet/test/fleet.test.ts .claude/skills/admin-emdash-fleet/test/health-checks.test.ts .claude/skills/admin-emdash-fleet/test/health-rules.test.ts .claude/skills/admin-emdash-fleet/test/plan-watch.test.ts .claude/skills/admin-emdash-fleet/test/register.test.ts .claude/skills/admin-emdash-fleet/test/restore-drill.test.ts .claude/skills/admin-emdash-fleet/test/run-backup.test.ts .claude/skills/admin-emdash-fleet/test/run-health.test.ts .claude/skills/admin-emdash-fleet/test/schedule-install.test.ts .claude/skills/admin-emdash-fleet/test/setup.test.ts .claude/skills/admin-emdash-fleet/test/watch-install.test.ts .claude/skills/dev-build-emdash/scripts/run-upgrade.ts .claude/skills/dev-build-emdash/scripts/libraries/upgrade-plan.ts .claude/skills/dev-build-emdash/test/upgrade.test.ts
+PASS docs: CANONICAL_VARIANT_UNKNOWN documented
+PASS docs: canonical-data-sources variant list
+PASS docs: related-page-routes documented
+PASS docs: CANONICAL_FRAMING_LITERAL documented
+PASS docs: GEO_SURFACE_MULTIPLE documented
+PASS docs: ORPHAN_SECTION documented
+PASS positive-local-business
+PASS positive-framing-no-eyebrow
+PASS positive-related-page-routes
+PASS positive-videos
+PASS related-page-routes-default-variant-negative
+PASS links-empty-negative
+PASS media-empty-negative
+PASS framing-missing-negative
+PASS framing-literal-negative
+PASS framing-unresolved-negative
+PASS unsafe-manifest-path-negative
+PASS unsafe-manifest-external-url-negative
+PASS unsafe-manifest-public-path-negative
+PASS variant-unknown-negative
+PASS videos-duplicate-slot-negative
+[PASS] canonical section coherence fixtures verified
+PASS all-3-present-accepted
+PASS shared-hard-requirement-section-accepted
+PASS isolated-repair-recheck
+PASS repaired-then-converged-halted
+PASS single-variant-not-applicable-accepted
+PASS single-variant-distinct-rejected
+PASS two-variant-not-applicable-rejected
+PASS zero-variants
+PASS probe-null-accepted
+PASS probe-path-accepted
+PASS probe-empty-string-rejected
+PASS playback-probe-null-accepted
+PASS playback-probe-path-accepted
+PASS playback-probe-empty-string-rejected
+PASS accepted-mismatch
+PASS second-repair-per-variant
+PASS repaired-then-converged-not-halted

@@ -1,0 +1,42 @@
+{
+  "criteria": {
+    "command": "bun test --isolate ./.claude/hooks/tests/retirement-dispatch.test.ts ./.claude/hooks/tests/stop-excluded-worker.test.ts ./.claude/hooks/tests/retirement-signals.test.ts ./.claude/hooks/tests/unit-outcome-spine.test.ts ./.claude/skills/_shared/scripts/retirement-retry.test.ts",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/criteria.log"
+  },
+  "parity": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/parity.log"
+  },
+  "contracts": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/contracts.log"
+  },
+  "test": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/test.log"
+  },
+  "test_changed": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c ': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/test_changed.log"
+  },
+  "selftest": {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/selftest.log"
+  },
+  "hooks_typecheck": {
+    "command": "bun run hooks:typecheck",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/hooks_typecheck.log"
+  },
+  "skills_typecheck": {
+    "command": "bun run skills:typecheck",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-outcomes/excluded-worker-stop/implementation/repair-B-F4/skills_typecheck.log"
+  }
+}

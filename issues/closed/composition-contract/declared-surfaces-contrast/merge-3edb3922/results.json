@@ -1,0 +1,50 @@
+[
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-3edb3922/01.log",
+    "head": "e2d3cfa0bb309440ea4080ed92d4ca6802782efa",
+    "base": "549d758279771d0701095237900a4ba0c76896d2",
+    "duration_s": 1.93
+  },
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-3edb3922/02.log",
+    "head": "e2d3cfa0bb309440ea4080ed92d4ca6802782efa",
+    "base": "549d758279771d0701095237900a4ba0c76896d2",
+    "duration_s": 5.95
+  },
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-3edb3922/03.log",
+    "head": "e2d3cfa0bb309440ea4080ed92d4ca6802782efa",
+    "base": "549d758279771d0701095237900a4ba0c76896d2",
+    "duration_s": 7.86
+  },
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c ': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-3edb3922/04.log",
+    "head": "e2d3cfa0bb309440ea4080ed92d4ca6802782efa",
+    "base": "549d758279771d0701095237900a4ba0c76896d2",
+    "duration_s": 7.86
+  },
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-3edb3922/05.log",
+    "head": "e2d3cfa0bb309440ea4080ed92d4ca6802782efa",
+    "base": "549d758279771d0701095237900a4ba0c76896d2",
+    "duration_s": 164.32
+  },
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run framework:verify'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/merge-3edb3922/06.log",
+    "head": "e2d3cfa0bb309440ea4080ed92d4ca6802782efa",
+    "base": "549d758279771d0701095237900a4ba0c76896d2",
+    "duration_s": 621.54
+  }
+]

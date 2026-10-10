@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git rebase over a regenerated JSON manifest
+    command: "git rebase a (throwaway repo; 12-entry manifest; branches change entries 1 and 12, with and without a _generated line; then both change entry 5)"
+    identity: operator local shell, no secrets
+    target: throwaway repo in the session scratchpad
+    version: git 2.56.0
+    date: '2026-10-08'
+    result: conflict with the timestamp line, clean without it, conflict kept when both change the same entry
+    cleanup: scratch repo removed and checked absent
+    limits: entries 11 lines apart; adjacent entries can still conflict in one hunk; not run on the real manifest
+    record: issues/chart/verify-speed/forks/verify-shape.md

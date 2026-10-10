@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/phase-actor.test.ts:
+
+Phase Actor Tests
+==================================================
+
+resolvePhaseActor:
+
+parseBlueprintPhases:
+
+getCurrentPhaseActor:
+
+Browser Packs Phase Field Tests
+==================================================
+[hook] Auto-created root .spec/ from template
+
+ 178 pass
+ 3 todo
+ 0 fail
+ 739 expect() calls
+Ran 181 tests across 9 files. [3.98s]

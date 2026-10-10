@@ -1,0 +1,23 @@
+diff --git i/.claude/hooks/checksums.json w/.claude/hooks/checksums.json
+index 41b431544..25d8bdc76 100644
+--- i/.claude/hooks/checksums.json
++++ w/.claude/hooks/checksums.json
+@@ -124,7 +124,8 @@
+     "tests/contracts-verify.test.ts": "c852e26cce51735827b8ea6ddac903d04a214715c934fbc4bfc2bedfc7ff5491",
+     "tests/csp-build-materialization.test.ts": "1fe1a2ee7973e06da1a2214ffe353f92054fbecce0da6bcd2e16d859abffbeae",
+     "tests/csp-compiler.test.ts": "26d96815bf15856c7476ef3f40d4f87bda27f2c4149c0fdc94c550f5e0628c80",
+-    "tests/csp-spine.test.ts": "3e2b8cee37ce6666687cb70caa07a146241f37a21623a4b2f4c8c7236527ed2d",
++    "tests/csp-effective-policy.test.ts": "fcc4a3e34c3cc09eb3e5aa61ca63109970e2262a0eca2ebe61a5d8d311fa343b",
++    "tests/csp-spine.test.ts": "7d1d8e1d3ac79fbb87aa739467de30475615d1cdec70bb2c68e8391c6a9aed19",
+     "tests/declared-output-window.test.ts": "293c4e5cbb92c2bee187fc6affc0506c75b6ab72b316b65f653d9e4f9717adcc",
+     "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+     "tests/deliverable-verification.test.ts": "2f9d0b70ff2019a184d5811d9133bbe16c0801ae75a67f53bc44e66b3bae635e",
+@@ -271,7 +272,7 @@
+     "tests/validate-handoff-fixtures.test.ts": "f8a2620527a84ceb75e208fe173c7329aba3e9096d098e6a9684ab78d3e43059",
+     "tests/validate-handoff-schema-at-most-one.test.ts": "8869b898f46848b8bd8c25f43d74f2c01d955489ff816f15b689b907663ac4d6",
+     "tests/validate-handoff-schema-landing.test.ts": "f07274dbea17f7a8c3481b9ba812d1d53801b9e7de94905e42d6736a195a248f",
+-    "tests/validate-handoff-schema.test.ts": "014598d44b4d5d1a570a130510073f7682cf0ddbf9ee2815f4e86e646a0a3fe6",
++    "tests/validate-handoff-schema.test.ts": "d563f0a45c96e75bacce40937b003f80cd55184428893a385bdc8fc998c9a47e",
+     "tests/validate-log-route.test.ts": "facf0d9f580a49a8ea365b4bbda224c4c052871ccedd1e75ae0f475943fa21d2",
+     "tests/validate-orchestrator-work.test.ts": "9d6daa990520b03c7622757017fc6d8682ad30cc8af15ce7ff1ec51b2c1cb2fd",
+     "tests/validate-paragraph-rhythm.test.ts": "32fdfb14654e7734c524878d4ce276c7f5a3dbbc050ff08615dc5a1faf1f401e",

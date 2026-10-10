@@ -1,0 +1,211 @@
+{
+  "status": "pass",
+  "mode": "variant-fan-out",
+  "checked_files": [
+    "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+  ],
+  "failed_files": [],
+  "matched_count": 24,
+  "missing_count": 0,
+  "skipped": [
+    {
+      "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+      "line": 18,
+      "text": "[Contact us](/contact/)",
+      "status": "SKIPPED:BELOW_MIN_PROSE_CHARS",
+      "reason": "below MIN_PROSE_CHARS=12"
+    }
+  ],
+  "reports": [
+    {
+      "mockup_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html",
+      "status": "pass",
+      "sentences": [
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 14,
+          "text": "Physical therapy in Summit, NJ, one-on-one with the same therapist every visit.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 16,
+          "text": "Every visit is a full hour with a licensed physical therapist.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 16,
+          "text": "No aides run your exercises and no one is double-booked.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 16,
+          "text": "We accept most commercial insurance plans, and self-pay is $145 per visit.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 18,
+          "text": "[Contact us](/contact/)",
+          "status": "SKIPPED:BELOW_MIN_PROSE_CHARS",
+          "reason": "below MIN_PROSE_CHARS=12"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 24,
+          "text": "You are with a licensed physical therapist for your full visit.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 24,
+          "text": "Nobody hands you off to an aide, and nobody splits their attention between two patients.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 27,
+          "text": "You see the same therapist from your evaluation to your discharge.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 27,
+          "text": "They know where you started and where you want to get back to.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 33,
+          "text": "Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 33,
+          "text": "Before you are discharged, you do return-to-sport testing.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 33,
+          "text": "[Sports injury rehabilitation](/services/sports-injury/)",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 36,
+          "text": "We also treat people after surgery, such as joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 36,
+          "text": "We offer pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 36,
+          "text": "And we offer balance therapy for dizziness, vertigo (including BPPV) and fall risk in older adults.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 36,
+          "text": "[Our Summit clinic](/locations/summit/)",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 41,
+          "text": "\"I was scared to bend my knee after the replacement.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 41,
+          "text": "Dana never rushed me, and by week ten I was back on the stairs at the station.\"",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 43,
+          "text": "R.M., New Providence",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 45,
+          "text": "\"Every other place handed me off to an aide.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 45,
+          "text": "Here it was the same therapist, every time, the whole hour.\"",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 47,
+          "text": "J.T., Chatham",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 52,
+          "text": "Call us at [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example).",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 52,
+          "text": "Sam Whitfield runs our front desk and insurance.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        },
+        {
+          "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+          "line": 52,
+          "text": "[Contact us](/contact/) to book your first visit.",
+          "status": "MATCHED",
+          "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html"
+        }
+      ],
+      "invented": [
+        "doctype html> physical therapy in summit, nj hollow brook physical therapy physical therapy in summit, nj, one-on-one with the same therapist every visit.",
+        "contact us what makes us different one therapist, the whole hour you are with a licensed physical therapist for your full visit.",
+        "our services sports injury rehabilitation running injuries, tennis and golf elbow, ankle sprains and hamstring strains.",
+        "sports injury rehabilitation also at our summit clinic we also treat people after surgery, such as joint replacement, acl reconstruction, rotator cuff repair and spinal surgery.",
+        "our summit clinic what patients say \"i was scared to bend my knee after the replacement.",
+        "dana never rushed me, and by week ten i was back on the stairs at the station.\" r.m., new providence \"every other place handed me off to an aide.",
+        "here it was the same therapist, every time, the whole hour.\" j.t., chatham ready to get started?"
+      ]
+    }
+  ]
+}

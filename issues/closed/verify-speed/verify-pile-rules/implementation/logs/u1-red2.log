@@ -1,0 +1,38 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/verify-aliases.test.ts:
+(pass) verify-aliases > framework:verify:fast is one sequential no-exit-on-error list of exactly the baseline [0.06ms]
+(pass) verify-aliases > framework:verify closure preserves fast baseline, base core files and base core names [27.16ms]
+250 |   ).toEqual({ missingFast: [], orphaned: [], missingNames: [] });
+251 | });
+252 | 
+253 | test('no test file sits under two core scripts', () => {
+254 |   const conflicts = findConflicts(coreCoverage(current, 'framework:verify:core', worktreeTree(sourceRoot)));
+255 |   expect(conflicts, 'test files covered by more than one core script (file: scripts)').toEqual([]);
+                                                                                             ^
+error: test files covered by more than one core script (file: scripts)
+
+- []
++ [
++   ".claude/skills/design-create-mockup/test/refine-freshness.test.ts: test:variant-plan, test:variant-review",
++   ".claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts: test:content-prep-live-plan, test:satellite-content",
++   ".claude/workspaces/seo/satellite-network/test/satellite-ledger-concurrency.test.ts: test:satellite-ledger-concurrency, test:satellite-network",
++   ".claude/workspaces/seo/satellite-network/test/satellite-ledger-instructions.test.ts: test:satellite-ledger-instructions, test:satellite-network",
++   ".claude/workspaces/seo/satellite-network/test/satellite-ledger-write-paths.test.ts: test:satellite-ledger-write-paths, test:satellite-network",
++ ]
+
+- Expected  - 1
++ Received  + 7
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verify-pile-rules/.claude/hooks/tests/verify-aliases.test.ts:255:88)
+(fail) verify-aliases > no test file sits under two core scripts [3.18ms]
+(pass) verify-aliases > conflict detector names the file and both covering scripts [0.08ms]
+(pass) verify-aliases > expansion finds bun test after && and reports files a dropped script orphaned [0.06ms]
+(pass) verify-aliases > sequential no-exit-on-error run names every failing step and exits non-zero [12.67ms]
+(pass) verify-aliases > traversal reaches scripts inside --sequential and --parallel lists and their .claude leaf paths [0.37ms]
+(pass) verify-aliases > framework:verify stays wrapped by the root-state guard over fast plus core [0.01ms]
+
+ 7 pass
+ 1 fail
+ 18 expect() calls
+Ran 8 tests across 1 file. [63.00ms]

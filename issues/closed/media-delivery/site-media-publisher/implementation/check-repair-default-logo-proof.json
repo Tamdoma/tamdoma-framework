@@ -1,0 +1,17 @@
+{
+  "commands": [
+    {
+      "command": "bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts map --project-path /tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/project --spec-root /tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/spec --design-system /tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/design-system",
+      "exit": 0,
+      "stdout": "{\"map_path\":\"/tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/project/public/site-media-map.json\",\"revision\":\"e608a25f4aa768aee086c11592bb2339af012c8b12658213d78142980cca0576\"}\n",
+      "stderr": ""
+    },
+    {
+      "command": "bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts publish --project-path /tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/project --spec-root /tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/spec --design-system /tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/design-system",
+      "exit": 0,
+      "stdout": "{\"copied\":[\"media/brand/acme-wordmark.svg\"],\"removed\":[],\"map_path\":\"/tmp/akrogon-1000/site-media-publisher-08b4da6590f0/default-logo-7pf_ae0m/project/public/site-media-map.json\",\"rewritten\":[{\"file\":\"shared/site-chrome.json\",\"from\":\"/.spec/shared/business/brand/assets/acme-wordmark.svg\",\"to\":\"/media/brand/acme-wordmark.svg\"}],\"warnings\":[]}\n",
+      "stderr": ""
+    }
+  ],
+  "result": "map before chrome exists; representative prepass chrome then publish rewrites logo and copies exact bytes; undeclared brand excluded"
+}

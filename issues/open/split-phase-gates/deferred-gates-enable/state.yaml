@@ -1,7 +1,0 @@
-slug: deferred-gates-enable
-phase: plan.synthesis
-created: '2026-10-06'
-repo: framework
-debate: 'no'
-blocked-by: [gate-route-binding, dist-root-binding, schema-machine-plan, verifier-function-repairs]
-sources: ["Tamdoma/tamdoma-framework#172"]

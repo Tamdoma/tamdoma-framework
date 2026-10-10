@@ -1,0 +1,45 @@
+slug: agent-content-extraction
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - section-content-authority
+  - candidate-binding-check
+  - log-facts-reader
+  - dist-root-binding
+sources: 
+  - "Tamdoma/tamdoma-framework#139"
+  - "Tamdoma/tamdoma-framework#140"
+  - "Tamdoma/tamdoma-framework#141"
+  - "Tamdoma/tamdoma-framework#153"
+  - "Tamdoma/tamdoma-framework#154"
+  - "Tamdoma/tamdoma-framework#155"
+  - "Tamdoma/tamdoma-framework#157"
+  - "Tamdoma/tamdoma-framework#163"
+  - "Tamdoma/tamdoma-framework#165"
+  - "Tamdoma/tamdoma-framework#171"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tC2
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/agent-content-extraction
+pane: 
+  A: wA:pQC
+  B: wA:pQD
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T23:45:14.927Z

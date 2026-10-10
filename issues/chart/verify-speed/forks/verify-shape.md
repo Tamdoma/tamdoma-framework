@@ -2,25 +2,14 @@
 
 ## Question
 
-Round 3 (after the operator's elegance question, 2026-10-08):
+Round 4 (held items from round 1, 2026-10-08). Round 3 text is recorded under Taken.
 
-Q1. Keep one full verify as the proof and share it across a batch, with no dependency map?
-- 1a (recommended) Yes. No selector at merge. One full run covers every leaf in the batch.
-- 1b Keep the map route: a separate measured chart for affected-test selection.
+Q1. Speed up the two slowest suites inside themselves (variant-review cases run concurrently; render-satellite files via `bun test --parallel`), and in this handoff or later?
+Q2. What done time does the lanes leaf prove: a recorded number only, or a pass/fail ceiling?
+Q3. Merge runs `hooks:selftest` (about 100 s) and parity/contracts in `checks`, then again inside `framework:verify`. Remove the repeat, and where (akrogon or config)?
+Q4. Print a per-script timing ranking on every run, or rely on the leaf's recorded run?
 
-Q2. Fix batching in this handoff?
-- 2a (recommended) Framework leaf: first reproduce a timestamp-only conflict and list why recent batches broke, then make the manifest deterministic (drop `_generated`), then record leaves per verify.
-- 2b Chart separately later.
-
-Q3. Run the full verify in five parallel lanes: the 4 heavy suites one each, and "rest" = today's core list minus those 4, kept sequential?
-- 3a (recommended) Yes. `framework:verify:core` itself becomes the parallel alias. Done needs a recorded full run with host load and an overlap check of shared paths.
-- 3b No lanes; batching only.
-
-Q4. Shrink the pile without new bookkeeping?
-- 4a (recommended) Remove the 4 double-run files; one alias-test assertion that no test file sits in two core scripts; review rule that a moved check names its cheaper retained proof; the otf-asset case as the first move. No size/time manifest, no deletion by pass history.
-- 4b Also a one-time audit leaf over the 4 browser suites.
-
-Held for the next round: hot-suite concurrency inside render-satellite and variant-review, merge duplicate checks, timing ranking, done time.
+Operator 2026-10-08 constraint carried: hand off the round 3 work immediately to unblock the queue.
 
 ### Carries
 - verify-gate gate-composition 2c (full verify every merge), 3b (package.json aliases, no executable inventory), reporting-main-run 1a reason (every failure shown, non-zero exit) and 2a (no nightly). Reopened only: the `--sequential` mechanism of reporting-main-run 1a.
@@ -52,6 +41,12 @@ Probe P2 · `bun test --parallel=2` (A, 2026-10-08)
 - Result: 3 tests over 2 files in 1020 ms (files ran at once), no global leak, exit 1 with the failure listed.
 - Cleanup: scratch only. Limits: not run on render-satellite's files.
 
+Probe P3 · manifest rebase (A, 2026-10-08, requested by B)
+- Command: throwaway repo, a 12-entry JSON manifest; branches a and b change entries 1 and 12; `git rebase a` from b, once with a per-branch `_generated` line and once without; then both branches change entry 5 differently.
+- Identity: operator's local shell, no secrets. Version: git 2.56.0.
+- Result: with the timestamp line, conflict on the manifest; without it, clean rebase; same entry changed two ways, conflict kept.
+- Cleanup: scratch repo removed, checked absent. Limits: entries were 11 lines apart; adjacent entries can still conflict in one hunk (B); not run on the real manifest.
+
 Rebuttal points kept: time estimates (about 9 min with lanes, about 7 with both hot suites) are projections, not measurements (B). Concurrent variant cases add browser load; the leaf must compare timing on a full run (B). 330 s < 370 s is from separate runs, so leaving out cf-workers-deploy is a scope choice (B). Its 60 s wait may sit in the test's own fetch fixture (`deploy-core.test.ts:6276`), not production code (C). A one-lane-per-script check does not prove each test file runs once (B).
 
 Systemic exchange: slots/systemic-B.md, systemic-C.md, merged slots/systemic-merged.md, rebuttals slots/systemic-rebuttal-B.md, systemic-rebuttal-C.md.
@@ -71,6 +66,15 @@ Elegance exchange: slots/elegance-B.md, elegance-C.md, merged slots/elegance-mer
 - better-than-training · `site-nav-e2e-run.ts:550-563` (B) · render already launches one browser per site; lanes add contention, so the speedup is unmeasured until a recorded run.
 - better-than-training · akrogon `merge-issue/SKILL.md:63` (B) · a red batch dissolves to solo; that can add one failed run before the solo runs.
 - better-than-training · `generate-checksums.ts:53-67` (A,B) · current-time `_generated` on every regeneration. A plausible batch breaker, not yet shown to be the cause (B).
+
+Round 4 exchange (A seat moved to wA:pMT; C re-spawned in wA:pPW on Fable 5.1, forked from the former C session, 2026-10-08): slots/round4-A.md, round4-B.md, round4-C.md, merged slots/round4-merged.md, rebuttals slots/round4-rebuttal-B.md, round4-rebuttal-C.md.
+- better-than-training · point-fixes and family-membership-resolver `merge-verify.log` (2026-10-07, read 2026-10-08) (A,B,C) · fast 109 s (selftest 101 s), core about 1770 s, about 31 min serial. variant-review 469 s, render-satellite 409 s (site-nav 368-371 s, one test), cf-workers-deploy 336 s, audit-satellite-network 126 s; the other 125 scripts sum to 431 s (C).
+- Projection, not measurement (A,B,C; B rebuttal F2 "idealized"): five lanes ≈ 109 s + 469 s ≈ 9.6 min. Concurrent variant cases would move the critical path to rest 431 s (38 s gain); render `--parallel` saves at most 38 s (B,C).
+- better-than-training · `review-variants.mjs:379-386` (B rebuttal F1) · cases run as serial children; not every case launches Chrome (`:188-198`). The 13-case count is from the 2026-10-07 revision.
+- better-than-training · akrogon `merge-issue/SKILL.md:41,47,51`, `src/config.ts:47,234-240` (B,C) · merge runs every `checks` then `merge_checks` on stack and solo paths; repeat ≈ 106 s per merge run, mostly selftest. Config cannot remove it (gate-composition 1a), framework cannot (reporting-main-run 1a). `merge_checks` defaults to `{}`.
+- practitioner · Christian Bruckmayer (Shopify), "Keeping Developers Happy with a Fast CI", 2021-02-24, re-read 2026-10-08 (B) · find repeated expensive work from command durations and profile before optimizing.
+- practitioner · Fowler, "Continuous Integration" (2024), read 2026-10-08 (C) · ten-minute build is a target, not a gate.
+- Rebuttal points kept: a green recorded run proves protection, not speed; a run near 31 min is reported as speed not met (B F3). Merge log retention is not an akrogon contract; the lanes leaf keeps its raw log and summary (B F5). A leaf that raises a heavy suite's time sorts its run log's `Done in` lines into its plan under the 4a review rule (C 1). The akrogon issue lists which registered repos define `merge_checks` (C 2).
 
 Pitfalls over the work's lifetime:
 - A new script lands in no lane or two → a check that the lanes' union equals the core set with each script once.
@@ -95,3 +99,11 @@ Taken round 3, operator 2026-10-08: "1a | 2a | 3a | 4a |"
 - 2a: framework leaf. Binding order: reproduce a timestamp-only `checksums.json` rebase conflict on synthetic revisions, list causes of recent solo merges from `issues/` evidence, make the manifest deterministic (drop `_generated`), keep real hash differences and genuine conflicts (no auto-resolve), record leaves per verify after. Find the manifest's consumers before changing entries.
 - 3a: `framework:verify:core` itself becomes `bun run --parallel --no-exit-on-error` over five lanes: render-satellite, variant-review, cf-workers-deploy, audit-satellite-network one each, and "rest" = today's core list minus those 4, `--sequential --no-exit-on-error`, same order (emdash-kit install → unit → e2e kept). Alias test asserts the lanes' union equals the core set, each script once. Done: one recorded full `framework:verify` with per-script times and host load, plus an overlap check of shared write paths. A suite failing only beside another is fixed in that suite.
 - 4a: remove the 4 double-run files from gate invocations (keep standalone commands); one alias-test assertion that no test file sits in two core scripts; review rule that a moved check names its cheaper retained proof and a planted defect shows it fails; first move is variant-review `otf-asset` to a filesystem-level test. No size/time manifest. No deletion by pass history.
+
+Taken round 4, operator 2026-10-08, verbatim: "1b | 2a | 3 - fix it now immediately | 4a"
+- 1b: hot-suite leaf (framework) in this handoff, blocked-by the lanes leaf. variant-review self-test cases run as bounded concurrent async children (cap 4), each with its own plan, output dir and env; per-case deadlines kept (120 s, missing-browser 60 s, `review-variants.mjs:384-386,413-418`) and the leaf states the per-case timeout it keeps under concurrency and records the slowest case; termination awaited before `finally` cleanup and a failed or timed-out child leaves no owned server or browser; every failure listed, non-zero exit kept (A,B,C). render-satellite runs `bun test --parallel=<N>` with explicit N, relying on its implied `--isolate` for `process.chdir` and `process.env` writes (`photo-gate.test.ts:59`, `render-frozen-tight-list.test.ts:183`, `chrome-copy-e2e-run.ts:103-107`); file-level fixed `.temp` roots checked distinct (C). "rest" splits into two lanes by measured halves only when the run after those two changes shows rest longest; emdash-kit install → unit → e2e stays in one lane in order, shared writes re-audited across both rest lanes, and the final recorded run covers the split (B). Done: one recorded full run in the 2a format, lane by lane against the lanes leaf's run.
+- 2a: the lanes leaf records wall time, lane times, per-script times, host load, revision, Bun version and exit status beside the 31 min serial baseline; no pass/fail ceiling; a run near the baseline is reported as speed not met.
+- 3: akrogon leaf in this handoff (destination akrogon) plus one operator config step on framework main. New optional repo key `merge_covers: [<checks names>]`: at merge B runs every `checks` command not named there, then every `merge_checks`; a zod refine in `src/config.ts` refuses a name not in `checks` and refuses a non-empty `merge_covers` with empty `merge_checks`; prose change in `merge-issue/SKILL.md:41,51` (stack, solo, red, `rerun`), `check-issue` and implement passes unchanged (C). Coverage is declared, never inferred from command strings (B; C accepted). Done covers default (empty) behavior, invalid names, empty `merge_checks`, mixed covered and uncovered checks, and red and rerun on stack and solo (B). Operator step after it lands: `merge_covers: [parity, contracts, test, test_changed, selftest]` in framework `issues/config.yaml`; each runs inside `framework:verify:fast` (`package.json:154`); `test_changed`'s `AKROGON_BASE` assertion is no longer evaluated at merge, harmless because merge refreshes the base (`merge-issue/SKILL.md:41`) (C). Saves about 106 s per merge run. Rejected: "merge_checks replaces checks whenever defined" (silent meaning change for future repos).
+- Final-shape check: slots/round4-final-shape.md, slots/round4-final-check-B.md, slots/round4-final-check-C.md.
+- 4a: nothing new printed; the lanes leaf stores its raw log and a sorted ranking; a leaf that raises a heavy suite's time pastes the sorted `Done in` lines into its plan under the 4a review rule.
+

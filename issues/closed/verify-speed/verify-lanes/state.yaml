@@ -1,0 +1,33 @@
+slug: verify-lanes
+phase: merged
+created: 2026-10-08
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#199"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tBW
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verify-lanes
+pane: 
+  A: wA:pP0
+  B: wA:pQ1
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T10:13:34.230Z

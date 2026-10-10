@@ -1,0 +1,39 @@
+$ bun test ./.claude/skills/arch-plan-satellite-network/test/
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/skills/arch-plan-satellite-network/test/appended-page-records-e2e.test.ts:
+appended-page-records-e2e- temp run: /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/appended-page-records-e2e-EXalfD
+unknown format "date-time" ignored in schema at path "#/properties/generated_at"
+unknown format "date-time" ignored in schema at path "#/properties/generated_at"
+unknown format "uri" ignored in schema at path "#/properties/target_url"
+unknown format "uri" ignored in schema at path "#/properties/target_url"
+unknown format "uri" ignored in schema at path "#/properties/replace_url"
+unknown format "uri" ignored in schema at path "#/properties/replace_url"
+unknown format "uri" ignored in schema at path "#/$defs/dilutor_candidate/properties/url"
+unknown format "uri" ignored in schema at path "#/$defs/dilutor_candidate/properties/url"
+unknown format "date-time" ignored in schema at path "#/properties/generated_at"
+unknown format "date-time" ignored in schema at path "#/properties/generated_at"
+unknown format "uri" ignored in schema at path "#/properties/target_url"
+unknown format "uri" ignored in schema at path "#/properties/target_url"
+unknown format "uri" ignored in schema at path "#/properties/replace_url"
+unknown format "uri" ignored in schema at path "#/properties/replace_url"
+unknown format "uri" ignored in schema at path "#/$defs/dilutor_candidate/properties/url"
+unknown format "uri" ignored in schema at path "#/$defs/dilutor_candidate/properties/url"
+prepare-briefs command: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/node_modules/bun/bin/bun.exe /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief/.claude/skills/write-satellite-content/scripts/prepare-briefs.ts page-records-e2e-2026-q1
+prepare-briefs exit: 0
+prepare-briefs cwd: /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/appended-page-records-e2e-EXalfD
+appended-page-records-unplaceable- temp run: /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/appended-page-records-unplaceable-BfdRAB
+unknown format "date-time" ignored in schema at path "#/properties/generated_at"
+unknown format "date-time" ignored in schema at path "#/properties/generated_at"
+unknown format "uri" ignored in schema at path "#/properties/target_url"
+unknown format "uri" ignored in schema at path "#/properties/target_url"
+unknown format "uri" ignored in schema at path "#/properties/replace_url"
+unknown format "uri" ignored in schema at path "#/properties/replace_url"
+unknown format "uri" ignored in schema at path "#/$defs/dilutor_candidate/properties/url"
+unknown format "uri" ignored in schema at path "#/$defs/dilutor_candidate/properties/url"
+appended-page-records-collision- temp run: /tmp/akrogon-1000/satellite-writing-br-4725d332b14a/appended-page-records-collision-MUnlqp
+
+ 127 pass
+ 0 fail
+ 1235 expect() calls
+Ran 127 tests across 8 files. [11.42s]

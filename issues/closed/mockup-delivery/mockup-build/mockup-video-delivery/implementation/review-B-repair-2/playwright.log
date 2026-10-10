@@ -1,0 +1,19 @@
+
+Running 12 tests using 1 worker
+
+(node:2723197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:196:7 › variant-01-dock-ledger background bg-loop autoplay muted, pause persists (2.5s)
+  ✓   2 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:299:7 › variant-01-dock-ledger background bg-loop reduced motion: poster, zero video requests (1.7s)
+  ✓   3 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:361:7 › variant-01-dock-ledger background bg-loop autoplay denied: poster + play affordance (2.7s)
+  ✓   4 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:425:7 › variant-01-dock-ledger content silent-tour no autoplay, unmuted play, seek, cues (2.8s)
+  ✓   5 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:425:7 › variant-01-dock-ledger content intro-clip no autoplay, unmuted play, seek, cues (3.5s)
+  ✓   6 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:539:3 › variant-01-dock-ledger text alternatives render (483ms)
+  ✓   7 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:196:7 › variant-02-harbor-signal background bg-loop autoplay muted, pause persists (2.4s)
+  ✓   8 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:299:7 › variant-02-harbor-signal background bg-loop reduced motion: poster, zero video requests (1.6s)
+  ✓   9 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:361:7 › variant-02-harbor-signal background bg-loop autoplay denied: poster + play affordance (2.7s)
+  ✓  10 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:425:7 › variant-02-harbor-signal content intro-clip no autoplay, unmuted play, seek, cues (3.5s)
+  ✓  11 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:425:7 › variant-02-harbor-signal content silent-tour no autoplay, unmuted play, seek, cues (2.8s)
+  ✓  12 .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:539:3 › variant-02-harbor-signal text alternatives render (492ms)
+
+  12 passed (28.6s)

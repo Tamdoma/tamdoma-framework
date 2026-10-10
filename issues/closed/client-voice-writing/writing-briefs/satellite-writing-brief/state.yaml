@@ -1,0 +1,33 @@
+slug: satellite-writing-brief
+phase: merged
+created: 2026-10-07
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#189"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tBQ
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief
+pane: 
+  A: wA:pPR
+  B: wA:pPS
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-08T13:51:19.479Z

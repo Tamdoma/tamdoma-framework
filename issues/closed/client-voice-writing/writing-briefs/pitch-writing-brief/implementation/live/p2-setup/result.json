@@ -1,0 +1,10 @@
+{
+  "proof": "p2-setup",
+  "revision": "bccf49b8566fc13a1e58113da3a79f664e309e13",
+  "tier": {
+    "pass": true,
+    "failure": null
+  },
+  "written": [],
+  "log": false
+}

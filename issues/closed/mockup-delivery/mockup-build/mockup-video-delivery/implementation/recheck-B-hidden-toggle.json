@@ -1,0 +1,41 @@
+{
+  "schema": "playback-probe-v1",
+  "artifact": {
+    "path": "pages/variant-01-dock-ledger.html",
+    "sha256": "c51dfa586d63a559375c24f968f8ef0a1f982168ce262d3b1a6a0d329e7499b3"
+  },
+  "items": [
+    {
+      "id": "bg-loop",
+      "use_id": "bg-loop",
+      "role": "background",
+      "selector": "video[data-use-id=\"bg-loop\"]",
+      "status": "measured",
+      "attrs": {
+        "muted": true,
+        "playsinline": true,
+        "loop": true,
+        "preload": "none",
+        "autoplay_attr": false,
+        "controls": false,
+        "poster": "/assets/videos/hero/bg-loop-0e4eb514.webp",
+        "src": "/assets/videos/hero/bg-loop-0e4eb514.mp4",
+        "data_src": "/assets/videos/hero/bg-loop-0e4eb514.mp4"
+      },
+      "autoplayed_on_screen": true,
+      "paused_persists": true,
+      "reduced_motion": {
+        "video_requests": 0,
+        "page_video_requests": 2,
+        "poster_visible": true,
+        "src_bound": false,
+        "reduced_motion_matches": true
+      },
+      "play_rejected_name": null,
+      "media_error_code": null,
+      "autoplay_denied": false,
+      "decode_failure": false,
+      "controls_after_denial": null
+    }
+  ]
+}

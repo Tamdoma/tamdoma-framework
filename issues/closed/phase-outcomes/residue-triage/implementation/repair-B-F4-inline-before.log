@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/effort-evidence-reconcile.test.ts:
+227 |   }, { phase: 'direct-mode' });
+228 |   saveTriageProblems(problems);
+229 |   const blocked: SpawnSyncReturns<string> = runReconcile();
+230 |   expect(blocked.status, blocked.stderr).toBe(0);
+231 |   expect(reconcileSummary(blocked.stdout).results[dispatchId]).toContain('blocked:checker');
+232 |   expect(readHookState(true).pending_inline_completions?.[dispatchId]).toBeDefined();
+                                                                             ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/effort-evidence-reconcile.test.ts:232:72)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage/.claude/hooks/tests/effort-evidence-reconcile.test.ts:51:7)
+(fail) B-F4: a checker-blocked inline completion remains pending until acceptance [45.69ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [92.00ms]

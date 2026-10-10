@@ -1,0 +1,44 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/userprompt-deliverable-gate.test.ts:
+(pass) A with an unresolved failure is refused naming phase plus check; phase unchanged [25.07ms]
+(pass) A with no armed checkpoint behaves as today [18.52ms]
+(pass) A after the files are fixed clears and proceeds [25.77ms]
+(pass) accepted failure lets A proceed [22.63ms]
+(pass) A resolves with a notice pending and the notice still drains after [44.07ms]
+(pass) A preserves a failed placeholder check until its inventory file is repaired [39.63ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: unknown: log facts unresolved: result has value "BOGUS"; allowed: DONE|PARTIAL|FAILED
+264 | 
+265 |   const refused: ReturnType<typeof runPrompt> = runPrompt('A');
+266 | 
+267 |   expect(refused.status).toBe(0);
+268 |   expect(String(refused.stdout)).toContain(PHASE);
+269 |   expect(String(refused.stdout)).toContain('BOGUS');
+                                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "BOGUS"
+Received: "[tamdoma][INFO][checkpoint-resolved] User responded with APPROVE for checkpoint phase=phase-x skill=test-u3-worker action=approve\n{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"Checkpoint approved for \\\"phase-x\\\"; next phase may proceed.\"}}\n"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deliverable-obligations/.claude/hooks/tests/userprompt-deliverable-gate.test.ts:269:34)
+(fail) A refuses an unknown check with expired dispatch [21.06ms]
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: unknown: log facts unresolved: result has value "BOGUS"; allowed: DONE|PARTIAL|FAILED
+264 | 
+265 |   const refused: ReturnType<typeof runPrompt> = runPrompt('A');
+266 | 
+267 |   expect(refused.status).toBe(0);
+268 |   expect(String(refused.stdout)).toContain(PHASE);
+269 |   expect(String(refused.stdout)).toContain('BOGUS');
+                                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "BOGUS"
+Received: "[tamdoma][INFO][checkpoint-resolved] User responded with APPROVE for checkpoint phase=phase-x skill=test-u3-worker action=approve\n{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"Checkpoint approved for \\\"phase-x\\\"; next phase may proceed.\"}}\n"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deliverable-obligations/.claude/hooks/tests/userprompt-deliverable-gate.test.ts:269:34)
+(fail) A refuses an unknown check with unparsable handoff [19.10ms]
+
+ 6 pass
+ 2 fail
+ 38 expect() calls
+Ran 8 tests across 1 file. [231.00ms]

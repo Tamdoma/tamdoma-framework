@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/image-slot-assignment.test.ts:
+(pass) assign writes manifest covering every declared slot on every instantiated page [2.59ms]
+(pass) reviewed media_path entries hash real bytes and carry pool_revision reviewed [0.57ms]
+(pass) pool picks carry the map revision and never reuse a source_identity per slot across entities [0.48ms]
+(pass) assign normalizes singular image with media_path to images[] in place [0.52ms]
+(pass) when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick [0.75ms]
+(pass) unresolvable writer manifest still assigns custom pages; template slots stay gaps [0.62ms]
+(pass) check reports suggestion_only, empty_plural and missing on a pre-assign composition tree [0.22ms]
+(pass) check reports empty_pool when a required pick cannot be made from an empty pool [0.18ms]
+(pass) check reports shared_identity when one source_identity binds the same slot on two pages [0.18ms]
+(pass) check runs the same predicate on wired src/data entries [0.50ms]
+(pass) CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps [33.18ms]
+(pass) CLI check exits 0 on a clean tree and 1 when gaps exist [62.20ms]
+(pass) CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr [89.63ms]
+(pass) assign leaves composition media_path values verbatim [0.72ms]
+(pass) manifest exists on disk at compositions_dir/assignment-manifest.json [0.39ms]
+(pass) template composition media_path cannot replace a missing entity assignment [0.24ms]
+(pass) a manifest pick never satisfies an unfilled composition slot (F5) [0.43ms]
+(pass) wired template data joins the assignment by writer entity identity [0.61ms]
+(pass) a missing photo map is an empty pool for assignment and slot checking [59.71ms]
+(pass) reviewed custom pages may reuse a photo in compositions and wired data [0.48ms]
+
+.claude/hooks/tests/media-intake-spine.test.ts:
+(pass) media intake spine > C9 stage 1: photo intake runs real and produces the managed pool and map [93.45ms]
+(pass) media intake spine > C9 stages 2,4-6: labelled hand-written stand-ins await their owners [0.12ms]
+(pass) media intake spine > stage 3a audit: recorded findings replay through the real checker to the same gaps [31.95ms]
+(pass) media intake spine > stage 3a repair: recorded composition holds the manifest-assigned identity [0.23ms]
+(pass) media intake spine > stage 3a provenance: recordings carry model/date/revision/command and child tier replays [1.44ms]
+(pass) media intake spine > stage 3b: assign + check run real on the fixture pack [66.89ms]
+(pass) recorded template repair passes pre-assembly only with its assigned slot and bytes [326.17ms]
+
+ 27 pass
+ 0 fail
+ 177 expect() calls
+Ran 27 tests across 2 files. [818.00ms]

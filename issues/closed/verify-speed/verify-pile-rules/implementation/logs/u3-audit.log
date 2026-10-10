@@ -1,0 +1,48 @@
+$ bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-design-impeccable/test/
+PASS 01-pass-clean
+PASS 02-hard-fail-gradient-text
+PASS 03-requires-calibration-nested-cards
+PASS 04-non-renderable-svg
+PASS 05-waived-finding
+PASS 07-hard-fail-side-tab
+PASS 08-hard-fail-ai-color-palette
+PASS 09-hard-fail-overused-font
+PASS 11-hard-fail-gray-on-color
+PASS 12-requires-calibration-monotonous-spacing
+PASS 14-requires-calibration-icon-tile-stack
+PASS 15-client-font-exempted
+PASS 16-client-font-unlisted
+PASS smoke-website-audit
+PASS smoke-landing-pages-audit
+PASS smoke-single-phase-audit
+PASS smoke-phase-triple-audit
+PASS smoke-phase-triple-misnamed-content-verify
+PASS smoke-pitch-design-audit-non-applicable
+PASS allocate-empty-parent-attempt-1
+PASS allocate-gap-fills-2
+PASS allocate-precreated-advances
+PASS allocate-failed-run-counts-used
+PASS allocate-ignores-other-phase
+PASS allocate-concurrent-distinct
+PASS resolve-missing-with-complete-sibling
+PASS resolve-other-phase-complete-does-not-satisfy
+PASS resolve-other-run-does-not-satisfy
+PASS resolve-complete-pair-ok
+PASS allocate-spec-leading-slash-repo-root
+PASS allocate-spec-slashless-equivalent
+PASS allocate-absolute-path-unchanged
+bun test v1.4.3-canary.1 (bd599f5af)
+
+.claude/skills/test-audit-design-impeccable/test/run-fixtures-aggregation.test.ts:
+(pass) run-fixtures names two seeded failing cases and exits non-zero [0.26ms]
+(pass) run-fixtures keeps collecting past a failing case [0.08ms]
+
+.claude/skills/test-audit-design-impeccable/test/disallowed-assets.test.ts:
+(pass) reports otf, ttf and eot anywhere under assets with variant-relative paths [0.33ms]
+(pass) matches uppercase extensions and ignores allowed ones [0.08ms]
+(pass) ignores font files outside assets and a missing assets dir [0.03ms]
+
+ 5 pass
+ 0 fail
+ 8 expect() calls
+Ran 5 tests across 2 files. [8.00ms]

@@ -1,0 +1,17 @@
+[
+  {
+    "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile'",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/recheck-B-be569c84a/01.log"
+  },
+  {
+    "command": "bun test --isolate ./.claude/hooks/tests/check-shape-inline-trace.test.ts",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/recheck-B-be569c84a/02.log"
+  },
+  {
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/composition-contract/declared-surfaces-contrast/recheck-B-be569c84a/03.log"
+  }
+]

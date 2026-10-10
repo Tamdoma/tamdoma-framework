@@ -1,0 +1,37 @@
+slug: image-slot-assignment
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  - photo-intake-optimizer
+  - residue-triage
+  - family-membership-resolver
+sources: 
+  - "Tamdoma/tamdoma-framework#151"
+  - "Tamdoma/tamdoma-framework#161"
+  - "Tamdoma/tamdoma-framework#162"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:tCA
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/image-slot-assignment
+pane: 
+  A: wA:pQX
+  B: wA:pQY
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-09T11:23:02.683Z

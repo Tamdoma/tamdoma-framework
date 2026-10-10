@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/image-slot-assignment.test.ts:
+(pass) assign writes manifest covering every declared slot on every instantiated page [2.93ms]
+(pass) reviewed media_path entries hash real bytes and carry pool_revision reviewed [0.59ms]
+(pass) pool picks carry the map revision and never reuse a source_identity per slot across entities [0.42ms]
+(pass) assign normalizes singular image with media_path to images[] in place [0.36ms]
+(pass) when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick [0.67ms]
+(pass) unresolvable writer manifest still assigns custom pages; template slots stay gaps [0.83ms]
+(pass) check reports suggestion_only, empty_plural and missing on a pre-assign composition tree [0.28ms]
+(pass) check reports empty_pool when a required pick cannot be made from an empty pool [0.18ms]
+(pass) check reports shared_identity when one source_identity binds the same slot on two pages [0.26ms]
+(pass) check runs the same predicate on wired src/data entries [0.55ms]
+(pass) CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps [31.64ms]
+(pass) CLI check exits 0 on a clean tree and 1 when gaps exist [60.19ms]
+(pass) CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr [85.13ms]
+(pass) assign leaves composition media_path values verbatim [0.63ms]
+(pass) manifest exists on disk at compositions_dir/assignment-manifest.json [0.32ms]
+(pass) template composition media_path cannot replace a missing entity assignment [0.22ms]
+(pass) wired template data joins the assignment by writer entity identity [0.52ms]
+
+ 17 pass
+ 0 fail
+ 90 expect() calls
+Ran 17 tests across 1 file. [214.00ms]

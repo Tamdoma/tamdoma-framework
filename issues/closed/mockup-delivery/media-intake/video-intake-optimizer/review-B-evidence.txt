@@ -1,0 +1,8 @@
+Review probe, 2026-10-09. Real project-local ffmpeg output, optimizer and approval gate.
+missing-review {"holds":[{"use_id":"interview","reason":"content/uncertain use with audio has no listening review (video revision d34813189be27d206e0e9dacfd509c155f856071ef4ab4cc50f5e2b9949a9e30, caption revision a79175cbb7addb41345eb4c3b5cd1bc42a7e80323f78b3677089d324a3198e62)","remedy":"record a listening review naming reviewer, audio track, video revision and caption revision"}],"files":[]}
+partial-review {"produced":1,"held":0,"review":{"reviewer":"operator","audio_track":"0:a:0","video_revision":"d34813189be27d206e0e9dacfd509c155f856071ef4ab4cc50f5e2b9949a9e30","caption_revision":"a79175cbb7addb41345eb4c3b5cd1bc42a7e80323f78b3677089d324a3198e62","speech_or_meaningful_sound":true,"captions_cover_whole_track":false,"date":"2026-10-09"}}
+baseline-gate {"approved":true}
+changed-source-caption-gate {"approved":true}
+changed-role-gate {"approved":true}
+interrupted interrupt comparison
+old-map-during-rerun {"sameRevision":true,"outputExists":true,"hashStillMatches":false}

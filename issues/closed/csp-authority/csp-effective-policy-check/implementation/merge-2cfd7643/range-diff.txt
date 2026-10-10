@@ -1,0 +1,14 @@
+ 1:  a6d3badbd =  1:  12a0728c4 csp: add effective-policy evaluator and check-effective-policy CLI (U1)
+ 2:  18abe3989 =  2:  bf7db4466 csp: map inline-script to the script-src-elem chain (U1 repair)
+ 3:  a6675d8da =  3:  34564b9f9 csp: implement spine stages 7-8 effective/served policy checks (U2)
+ 4:  e412e3ec6 =  4:  2ec2183b9 test-audit-technical-seo: replace analytics CSP hints oracle with effective-policy check (U3)
+ 5:  4baa36229 =  5:  dfb263be0 csp: verify served policy against published build identity at go-live (U4)
+ 6:  4ecc7e34b =  6:  fd08b1f05 csp: land live Worker proof capture as spine stage-8 recording (U5)
+ 7:  4e8effeb3 =  7:  2eeaaed01 csp: update leaf manifest expectations for dist_root input swap (U3 follow-up)
+ 8:  73a4ac795 =  8:  404c9d159 csp: cite fixture updates for stage 7-8 and live recapture
+ 9:  3a0732a56 =  9:  fa466d8fd test(csp): reproduce style element directive errors
+10:  f034a59f5 = 10:  171cdd852 fix(csp): evaluate style elements through style-src-elem
+11:  ebfdb629f = 11:  012a260ac test(csp): reproduce missing child-src iframe fallback
+12:  413483a2d = 12:  565590e09 fix(csp): honor child-src in iframe fallback
+13:  e0e632001 = 13:  45ba45186 docs(csp): require the supplied dist root for audit
+14:  d9bd88769 = 14:  137b343aa csp: validate dist root against published build identity in effective-policy CLI (F1)

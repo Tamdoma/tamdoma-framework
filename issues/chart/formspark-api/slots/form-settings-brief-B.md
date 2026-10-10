@@ -1,0 +1,5 @@
+# Fork notes brief, slot B: form settings
+Write blind fork notes per /home/ivan/.claude/skills/chart-issues/assets/questions.md "Blind peer exchange" (five parts, per question). Edit nothing but the return file.
+Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/INTAKE.md. Question and Carries only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/form-settings.md. Taken sections and amendments only: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/forks/spam-protection.md, coverage.md, account-binding.md, provenance.md, form-identity.md, completion-evidence.md.
+Inspect Formspark docs (notification email, spam protection, email notification settings) for the default recipient of a form created via API, client conversion.md files under /home/ivan/Work/personal/MDConsultingNY for how lead recipients are stated, and current framework wiring for honeypot/spam words (_shared/libraries/formspark/INDEX.md, forms/formspark.md). No .env reads, no authenticated calls.
+Return to: /home/ivan/Work/infra/tamdoma/framework/issues/chart/formspark-api/slots/form-settings-B.md
