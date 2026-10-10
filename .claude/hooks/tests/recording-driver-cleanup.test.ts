@@ -68,3 +68,29 @@ for (const driver of ['record-mockup-bundle.ts', 'record-mockup-video.ts']) {
     expect(fs.existsSync(lane)).toBe(false);
   });
 }
+
+test('successful composition capture reports evidence that survives disposal', (): void => {
+  const source: string = '.claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts';
+  const project: string = path.join(scratch, 'success-source');
+  const lane: string = path.join(scratch, 'success-consumer');
+  const runner: string = path.join(scratch, 'success.ts');
+  fs.mkdirSync(project);
+  fs.mkdirSync(lane);
+  fs.writeFileSync(runner, [
+    'import * as fs from "fs"; import * as path from "path";',
+    'const ROOT = ' + JSON.stringify(project) + ', CONSUMER = ' + JSON.stringify(lane) + ';',
+    'const REC_REL = "recordings", FAMILY_REL = "family", SPINE_TMP = "runtime", LAUNCH = {};',
+    'const spawnSync = () => ({ stdout: "fixture-version" }), execFileSync = () => "fixture-revision";',
+    'async function buildConsumer() { return { dispose() { fs.rmSync(CONSUMER, { recursive: true }); } }; }',
+    'async function runSession() { const file = path.join(CONSUMER, SPINE_TMP, "out-composer/templates/service.json"); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ template: "service" })); }',
+    ...['fail', 'writeJson', 'copyFile', 'copyDir', 'stage2'].map((name: string): string => driverFunction(source, name)),
+    'await stage2();',
+  ].join('\n'));
+  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
+  expect(result.exitCode, result.stderr.toString()).toBe(0);
+  expect(fs.existsSync(lane)).toBe(false);
+  const line: string = result.stdout.toString().trim();
+  const reported: string = line.slice(line.indexOf(': ') + 2);
+  expect(fs.existsSync(reported), reported).toBe(true);
+  expect(fs.readFileSync(reported, 'utf8')).toBe('{"template":"service"}');
+});
