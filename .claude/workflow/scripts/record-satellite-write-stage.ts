@@ -11,6 +11,8 @@
  * finalize-network.ts and verify-network.ts then run, verify must accept, and
  * checkChildTier must pass for every dispatch. The recording is written last
  * and the scratch consumer plus its ~/.claude.json trust keys are removed.
+ * The scratch consumer root is a fresh mkdtemp under os.tmpdir(), printed at
+ * run start.
  *
  * Usage: bun .claude/workflow/scripts/record-satellite-write-stage.ts
  * A failed run exits 1 after removing its scratch consumer and trust keys.
@@ -52,9 +54,11 @@ export const NETWORK_ID = 'summit-notes-2026-q4';
 export const SITE_ID = 'site-1';
 export const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
 
-const SCRATCH_REL = '.temp/client-voice/satellite-writing-brief';
-const SCRATCH_ROOT: string = path.join(ROOT, SCRATCH_REL);
-const EVIDENCE_DIR: string = path.join(SCRATCH_ROOT, 'write-sonnet-high');
+// Consumer-relative scratch label kept for log lines; the real root is a
+// per-run mkdtemp under os.tmpdir() assigned in record().
+const SCRATCH_LABEL = 'client-voice/satellite-writing-brief';
+let SCRATCH_ROOT: string;
+let EVIDENCE_DIR: string;
 const SLOT = 'meta-batch-slot-6';
 const EXPECTED_TIER: Tier = { model: 'claude-sonnet-5-5', effort: 'high' };
 const GRANT = '2026-10-07 operator grant, client-voice-writing';
@@ -304,8 +308,8 @@ function cleanup(): void {
     ? Object.keys(readJson<{ projects?: Record<string, unknown> }>(store).projects ?? {})
       .filter((key) => key === SCRATCH_ROOT || key.startsWith(SCRATCH_ROOT + path.sep)).length
     : 0;
-  log('cleanup check: test ! -e ' + SCRATCH_REL + ' -> ' + (fs.existsSync(SCRATCH_ROOT) ? 'FAIL (exists)' : 'ok (absent)'));
-  log('cleanup check: ~/.claude.json projects keys under ' + SCRATCH_REL + ' -> ' + remainingKeys);
+  log('cleanup check: test ! -e ' + SCRATCH_ROOT + ' -> ' + (fs.existsSync(SCRATCH_ROOT) ? 'FAIL (exists)' : 'ok (absent)'));
+  log('cleanup check: ~/.claude.json projects keys under ' + SCRATCH_ROOT + ' -> ' + remainingKeys);
   if (fs.existsSync(SCRATCH_ROOT) || remainingKeys !== 0) fail('cleanup incomplete');
 }
 
@@ -364,7 +368,9 @@ async function recordAttempt(startedAt: number): Promise<void> {
 
 async function record(): Promise<void> {
   const startedAt: number = Date.now();
-  if (fs.existsSync(SCRATCH_ROOT)) fail(SCRATCH_REL + ' already exists; remove it and its ~/.claude.json project keys first');
+  SCRATCH_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-write-stage-'));
+  EVIDENCE_DIR = path.join(SCRATCH_ROOT, 'write-sonnet-high');
+  log('scratch root: ' + SCRATCH_ROOT + ' (' + SCRATCH_LABEL + ')');
   try {
     await recordAttempt(startedAt);
   } catch (error) {

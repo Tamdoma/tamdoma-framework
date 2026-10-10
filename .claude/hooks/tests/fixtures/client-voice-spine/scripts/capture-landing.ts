@@ -24,7 +24,7 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
- *     [--evidence-root <dir>]   default: <worktree>/.temp/client-voice/landing-writing-brief (the grant marker)
+ *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (the grant marker)
  *
  * Cases joined with + run in order in one consumer. Each case reseeds the
  * business folder, the campaign brief and the workspace before it runs, so
@@ -51,8 +51,13 @@ import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmat
 import { LANDING_FIXTURE_SOURCE as FIXTURE_SOURCE } from './capture-shared';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-brief');
-const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-failures');
+// Kept-evidence roots: a fresh mkdtemp per run (assigned in main); failure
+// evidence is created lazily only when a case fails.
+let failureRoot: string | undefined;
+function failureDir(): string {
+  if (failureRoot === undefined) failureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'landing-writing-failures-'));
+  return failureRoot;
+}
 const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/landing');
 const RESEARCH_SOURCE: string = path.join(RECORDING_ROOT, 'happy', '01-research', 'research-after.md');
 const EMPTY_RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/empty/01-research/research-after.md');
@@ -655,8 +660,8 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
     } catch (error) {
       // Cleanup deletes the consumer: keep the partial run outside the
       // recordings and outside the absence-checked folder for the mismatch report.
-      writeRecording(path.join(FAILURE_ROOT, caseName), run);
-      log('failure evidence kept at ' + path.relative(ROOT, path.join(FAILURE_ROOT, caseName)));
+      writeRecording(path.join(failureDir(), caseName), run);
+      log('failure evidence kept at ' + path.join(failureDir(), caseName));
       throw error;
     }
 
@@ -676,7 +681,8 @@ async function main(): Promise<number> {
     return 2;
   }
   const caseNames = parts as CaseName[];
-  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? DEFAULT_EVIDENCE_ROOT);
+  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'landing-writing-brief-')));
+  log('evidence root: ' + evidenceRoot);
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {

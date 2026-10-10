@@ -37,12 +37,14 @@
  *
  * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
  * from HEAD per run (a clean worktree is required) and emptied when the
- * run ends.
+ * run ends. The consumer's .temp/mockup-video is a symlink to a
+ * fresh mkdtemp under os.tmpdir(), removed at process exit.
  *
  *   bun .claude/workflow/scripts/record-mockup-video.ts
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { execFileSync, spawnSync } from 'child_process';
@@ -81,7 +83,21 @@ const MAX_FOREIGN_WIPE_RETRIES = 3;
 
 const WORKSPACE = 'mockup';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
+// Contract path inside the consumer: handoffs and recordings keep the
+// consumer-relative .temp/mockup-video strings, while the dir itself is a
+// symlink to a per-run mkdtemp under os.tmpdir() so the bytes never sit in
+// the checkout's .temp tree.
 const SCRATCH_REL = '.temp/mockup-video';
+const SCRATCH_ABS = path.join(CONSUMER, SCRATCH_REL);
+let scratchRoot: string | null = null;
+
+function resetScratch(): void {
+  if (scratchRoot !== null) fs.rmSync(scratchRoot, { recursive: true, force: true });
+  scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-video-'));
+  fs.rmSync(SCRATCH_ABS, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(SCRATCH_ABS), { recursive: true });
+  fs.symlinkSync(scratchRoot, SCRATCH_ABS, 'dir');
+}
 const OUTPUT_REL = WS_REL + '/deliverables/design/mockups/' + WORKSPACE;
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const LOG_DIR_REL = WS_REL + '/logs/design';
@@ -511,7 +527,7 @@ function encodeMp4(abs: string, args: string[], label: string): void {
 // content dir, IA, brand assets, the source photo pool, and the source video
 // pool.
 async function materializeSeeds(): Promise<void> {
-  fs.rmSync(path.join(CONSUMER, SCRATCH_REL), { recursive: true, force: true });
+  resetScratch();
   fs.rmSync(path.join(CONSUMER, MEDIA_REL), { recursive: true, force: true });
   fs.rmSync(path.join(CONSUMER, OUTPUT_REL), { recursive: true, force: true });
   // Prior-run leftovers collide: a DONE log at the declared log_path blocks
@@ -1244,6 +1260,10 @@ async function runWalk(): Promise<WalkResult> {
   const { folders } = buildDeliveryFolders(outDir, finDir, staged, groups);
   return { stages, handoffFiles, folders, photoCount: pool.photoCount, poolPaths: pool.poolPaths, videoGroups: pool.videoGroups };
 }
+
+process.on('exit', () => {
+  if (scratchRoot !== null) fs.rmSync(scratchRoot, { recursive: true, force: true });
+});
 
 async function main(): Promise<void> {
   for (const key of STRIPPED_ENV_VARS) delete process.env[key];

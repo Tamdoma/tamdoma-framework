@@ -18,7 +18,8 @@
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts --case <build|reuse|refresh|empty>[+<case>...]
  *
- * Cases joined with + run in order in one consumer. build and empty reseed the
+ * The evidence root is a fresh mkdtemp under os.tmpdir(), printed at run
+ * start. Cases joined with + run in order in one consumer. build and empty reseed the
  * business folder; reuse and refresh continue from the live voc/research.md.
  * Every case clears the workspace (context, logs, handoffs) first, so each
  * recording holds only its own session. After each session the driver runs
@@ -51,8 +52,14 @@ import { createReplayConsumer, type ReplayConsumer } from '../../../../../workfl
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'voc-research-step');
-const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'voc-research-failures');
+// Kept-evidence roots: fresh mkdtemp dirs under os.tmpdir() assigned in
+// main; the failure root is created lazily only when a case fails.
+let EVIDENCE_ROOT: string;
+let failureRoot: string | undefined;
+function failureDir(): string {
+  if (failureRoot === undefined) failureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'voc-research-failures-'));
+  return failureRoot;
+}
 const SPINE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 const FIXTURE_ROOT: string = path.join(SPINE_ROOT, 'research');
 const WEBSITE_BUSINESS: string = path.join(SPINE_ROOT, 'website', 'business');
@@ -585,8 +592,8 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
     } catch (error) {
       // Cleanup deletes the consumer: keep the partial run outside the
       // recordings and outside the absence-checked folder for the mismatch report.
-      writeRecording(path.join(FAILURE_ROOT, caseName), run);
-      log('failure evidence kept at ' + path.relative(ROOT, path.join(FAILURE_ROOT, caseName)));
+      writeRecording(path.join(failureDir(), caseName), run);
+      log('failure evidence kept at ' + path.join(failureDir(), caseName));
       throw error;
     }
 
@@ -606,6 +613,8 @@ async function main(): Promise<number> {
     return 2;
   }
   const caseNames = parts as CaseName[];
+  EVIDENCE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'voc-research-step-'));
+  log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir = path.join(EVIDENCE_ROOT, caseNames.map((c) => c + '-' + CASE_PIN).join('+'));
   let status = 0;
   try {

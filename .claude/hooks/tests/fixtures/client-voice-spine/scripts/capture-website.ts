@@ -31,7 +31,7 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite>[+<case>...]
- *     [--evidence-root <dir>]   default: <worktree>/.temp/client-voice/website-writing-brief
+ *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (rewrite cases get their own prefix)
  *
  * Cases joined with + run in order in one consumer. The prep-only cases
  * (happy, stop, neutral, no-voc, no-voc-approved) reseed the business folder
@@ -44,6 +44,7 @@
  * and on failure, then runs the absence check.
  */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -78,9 +79,13 @@ import {
   type WorkspaceTarget,
 } from './capture-shared';
 
-const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-brief');
-const REWRITE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'selected-page-rewrite');
-const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'website-writing-failures');
+// Kept-evidence roots: fresh mkdtemp dirs under os.tmpdir() resolved in
+// main; the failure root is created lazily only when a case fails.
+let failureRoot: string | undefined;
+function failureDir(): string {
+  if (failureRoot === undefined) failureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'website-writing-failures-'));
+  return failureRoot;
+}
 const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/website');
 const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
 const RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md');
@@ -703,8 +708,8 @@ function writeMeta(caseDir: string, caseName: CaseName, captureCases: string, ru
 }
 
 // ---------------------------------------------------------------------------
-function cleanup(evidenceRoot: string, evidenceDir: string): boolean {
-  return cleanupEvidence(evidenceRoot, evidenceDir) && (evidenceRoot !== REWRITE_ROOT || !fs.existsSync(evidenceRoot));
+function cleanup(evidenceRoot: string, evidenceDir: string, expectAbsent: boolean): boolean {
+  return cleanupEvidence(evidenceRoot, evidenceDir) && (!expectAbsent || !fs.existsSync(evidenceRoot));
 }
 
 // ---------------------------------------------------------------------------
@@ -744,8 +749,8 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
     } catch (error) {
       // Cleanup deletes the consumer: keep the partial run outside the
       // recordings and outside the absence-checked folder for the mismatch report.
-      writeRecording(path.join(FAILURE_ROOT, caseName), run);
-      log('failure evidence kept at ' + path.relative(ROOT, path.join(FAILURE_ROOT, caseName)));
+      writeRecording(path.join(failureDir(), caseName), run);
+      log('failure evidence kept at ' + path.join(failureDir(), caseName));
       throw error;
     }
 
@@ -771,7 +776,10 @@ async function main(): Promise<number> {
     console.error('capture-website.ts: --case rewrite runs alone');
     return 2;
   }
-  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? (caseNames[0] === 'rewrite' ? REWRITE_ROOT : DEFAULT_EVIDENCE_ROOT));
+  const rewrite = caseNames[0] === 'rewrite';
+  const customRoot = argValue(args, '--evidence-root') !== null;
+  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), rewrite ? 'selected-page-rewrite-' : 'website-writing-brief-')));
+  log('evidence root: ' + evidenceRoot);
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
@@ -780,7 +788,7 @@ async function main(): Promise<number> {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;
   } finally {
-    if (!cleanup(evidenceRoot, evidenceDir)) status = 1;
+    if (!cleanup(evidenceRoot, evidenceDir, rewrite && !customRoot)) status = 1;
   }
   return status;
 }

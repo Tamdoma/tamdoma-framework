@@ -25,7 +25,7 @@
 //
 // Env contract:
 //   MOCKUP_VIDEO_PROOF_DIR   - evidence dir for request logs and the
-//     denial-context trace (default: <repo>/.temp/mockup-video-e2e; never
+//     denial-context trace (default: $TMPDIR/mockup-video-e2e; never
 //     inside the committed fixtures). Per-test trace artifacts land under
 //     the playwright --output dir the runner passes.
 //   MOCKUP_VIDEO_WALK_JSON   - path to the walk contract (default: the

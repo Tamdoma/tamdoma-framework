@@ -32,11 +32,11 @@ Needs a clean committed tree, the operator's Claude Code login, and `claude-sonn
 bun .claude/workflow/scripts/record-satellite-write-stage.ts
 ```
 
-The recorder builds a scratch consumer at `.temp/client-voice/satellite-writing-brief/write-sonnet-high` from `HEAD`, writes `availableModels: ["claude-sonnet-5-5"]` into its settings, removes `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` and `CLAUDE_CODE_EFFORT_LEVEL` from the env, places the seed, advances the workspace to `content-writing`, runs the real `prepare-briefs.ts`, writes `chrome.json` itself, dispatches the batch handoff through `meta-batch-slot-6` (claude-sonnet-5-5/high), runs the real `finalize-network.ts` and `verify-network.ts` (must accept), and requires `checkChildTier` to pass. It writes `recording/` last, deletes the scratch folder and the matching `~/.claude.json` project keys, then prints the cleanup check:
+The recorder builds a scratch consumer at `<scratch>/write-sonnet-high` from `HEAD`, where `<scratch>` is a fresh mkdtemp under `os.tmpdir()` printed at run start, writes `availableModels: ["claude-sonnet-5-5"]` into its settings, removes `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` and `CLAUDE_CODE_EFFORT_LEVEL` from the env, places the seed, advances the workspace to `content-writing`, runs the real `prepare-briefs.ts`, writes `chrome.json` itself, dispatches the batch handoff through `meta-batch-slot-6` (claude-sonnet-5-5/high), runs the real `finalize-network.ts` and `verify-network.ts` (must accept), and requires `checkChildTier` to pass. It writes `recording/` last, deletes the scratch folder and the matching `~/.claude.json` project keys, then prints the cleanup check:
 
 ```sh
-test ! -e .temp/client-voice/satellite-writing-brief
-jq -r '.projects | keys[]' ~/.claude.json | grep -c '.temp/client-voice/satellite-writing-brief'   # 0
+test ! -e <scratch>
+jq -r '.projects | keys[]' ~/.claude.json | grep -c '<scratch>'   # 0
 ```
 
 A failed attempt exits 1 with its error after removing its scratch folder and trust keys. If cleanup also fails, both errors are reported. A scratch folder present before invocation is refused and preserved.

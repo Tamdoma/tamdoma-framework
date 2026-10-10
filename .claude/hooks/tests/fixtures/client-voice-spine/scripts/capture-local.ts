@@ -24,10 +24,12 @@
  *   S2    write-content prep create on the SAB IA with local/sab-inputs/
  *
  * Usage: see USAGE below. The worktree must be clean and committed for a fresh
- * run: the consumer archives HEAD. Cleanup deletes .temp/client-voice/local-area-facts/
- * and its ~/.claude.json trust entries on success and on failure.
+ * run: the consumer archives HEAD. The evidence root is a fresh mkdtemp
+ * under os.tmpdir() (printed at run start); cleanup deletes it and its
+ * ~/.claude.json trust entries on success and on failure.
  */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -84,8 +86,14 @@ const LOCAL: string = path.join(SPINE, 'local');
 const RECORDING: string = path.join(LOCAL, 'recording');
 const SAB_INPUTS: string = path.join(LOCAL, 'sab-inputs');
 const SAB_RECORDING: string = path.join(LOCAL, 'sab-recording');
-const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'local-area-facts');
-const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'local-area-facts-failures');
+// Kept-evidence roots: fresh mkdtemp dirs under os.tmpdir() assigned in
+// main; the failure root is created lazily only when a case fails.
+let EVIDENCE_ROOT: string;
+let failureRoot: string | undefined;
+function failureDir(): string {
+  if (failureRoot === undefined) failureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'local-area-facts-failures-'));
+  return failureRoot;
+}
 
 const RESEARCH_SKILL = 'write-research-voc';
 const RESEARCH_PHASE = 'info-gathering-research';
@@ -145,7 +153,7 @@ const USAGE: string = [
   '  sab    seed (SAB variant), S1 research build (route local), S2 prep create on the SAB IA',
   '',
   '--from S<n>  resume at step n (1-7 for local, 1-2 for sab) on the intact consumer and run state under',
-  '             .temp/client-voice/local-area-facts/<case>-<pin>/',
+  '             <evidence-root>/<case>-<pin>/ (evidence root printed at run start)',
 ].join('\n');
 
 /** A script run kept in scripts.json, with its exit status and both streams. */
@@ -664,8 +672,8 @@ async function capture(evidenceDir: string, from: number, command: string, caseN
     }
   } catch (error) {
     // Cleanup deletes the consumer: keep the completed sessions outside the evidence root.
-    writeRecording(FAILURE_ROOT, state, command, caseName);
-    log('failure evidence kept at ' + path.relative(ROOT, FAILURE_ROOT));
+    writeRecording(failureDir(), state, command, caseName);
+    log('failure evidence kept at ' + failureDir());
     throw error;
   }
   writeRecording(state.recording, state, command, caseName);
@@ -687,6 +695,8 @@ async function main(): Promise<number> {
     console.error(USAGE);
     return 2;
   }
+  EVIDENCE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'local-area-facts-'));
+  log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir: string = path.join(EVIDENCE_ROOT, caseName + '-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
   const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts ' + args.join(' ');
   let status = 0;
