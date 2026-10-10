@@ -967,7 +967,7 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   inputs: Record<string, unknown>;
   objective: string;
 }): Promise<PhaseRunResult> {
-  const logRel = '/.spec/development/logs/dev-build-astro/' + spec.id + '.md';
+  const logRel = '/.spec/development/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-' + spec.id + '.md';
   const handoff = makeBlueprintHandoff(bc, {
     id: spec.id,
     skill: 'dev-build-astro',
@@ -1069,7 +1069,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
           workspace: bc.workspace,
           project_name: opts.spec.projectName,
           output_path: opts.planted.siteRel,
-          form_entries_log: '/.spec/development/logs/dev-build-astro/' + opts.caseName + '-finalize.md',
+          form_entries_log: '/.spec/development/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-' + opts.caseName + '-finalize.md',
           ...(opts.spec.offerSlug !== undefined ? { offer_slug: opts.spec.offerSlug } : {}),
         },
         objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty.',
@@ -1202,7 +1202,7 @@ const OFFER_PAGES = (slug: string): FixturePage[] => [
 ];
 
 const SITE_BUSINESS = {
-  conversion: '# Conversion\n\n- contact: the site contact form is a real website form (Formspark).\n- lead: the offer lead form is a real website form (Formspark).\n',
+  conversion: '# Conversion\n\n- contact: the site contact form is a real website form (Formspark). Recipients: ijuras@gmail.com, tamdomadoo@gmail.com.\n- lead: the offer lead form is a real website form (Formspark). Recipients: ijuras@gmail.com, tamdomadoo@gmail.com.\n',
   brief: '# Campaigns\n\nOffer offer-a: Fixture Offer A.\nOffer offer-b: Fixture Offer B.\n',
   info: '# Business\n\nFixture Business LLC.\n',
 };
@@ -1554,7 +1554,7 @@ realCase('pending-path', async (root) => {
       siteUrl: REAL_SITE_URL,
       pages: SITE_PAGES,
       businessData: {
-        conversion: '# Conversion\n\n- pending-probe: the site form for this build is a real website form (Formspark).\n',
+        conversion: '# Conversion\n\n- pending-probe: the site form for this build is a real website form (Formspark). Recipients: ijuras@gmail.com, tamdomadoo@gmail.com.\n',
         brief: SITE_BUSINESS.brief,
         info: SITE_BUSINESS.info,
       },
