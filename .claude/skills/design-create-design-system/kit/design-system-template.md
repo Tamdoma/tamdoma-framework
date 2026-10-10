@@ -4,6 +4,7 @@ skill: design-create-design-system
 status: draft
 project: [project-name]
 theme-mode: [dark|light|both]
+logo: [LOGO_FILE_PATH_OR_"text logo"]  # spec-rooted path to the declared logo asset, or the literal "text logo" flag; the site-media publisher reads this key as the brand-lane declaration
 ---
 
 # Design System: "[CREATIVE_SYSTEM_NAME]"

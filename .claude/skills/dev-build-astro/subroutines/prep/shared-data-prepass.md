@@ -232,7 +232,7 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 **Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Include the contact block under `footer.contact` as well.
 
 **Logo resolution order:**
-1. When `design_system_path` is provided and the design-system deliverable records a logo path, that recorded path wins and is used verbatim as `logo.src`.
+1. When `design_system_path` is provided and the deliverable's `design-system.md` frontmatter `logo:` records a file path, that recorded path wins and is used verbatim as `logo.src` (the site-media publisher declares the same file as a brand-lane member via `--design-system` and rewrites the recorded path at publish).
 2. When the recorded logo value is the `"text logo"` flag, emit `{ "type": "text", "text": <business name> }` instead of a `src`.
 3. Otherwise resolve from the brand-assets lane through the committed `site-media-map.json`: the brand-assets file's identity maps to a `media/brand/<basename>` url; set `logo.src` to that map `url`. The bytes are published under `public/media/brand/` by `phases/site-media-publish` at finalize; this step declares the URL only.
 4. When no logo source resolves, emit `{ "type": "text", "text": <business name> }` and log `INFO: no logo asset resolved - using text logo`.

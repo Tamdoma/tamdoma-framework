@@ -85,6 +85,7 @@ export interface PublisherInput {
   specRoot: string;
   bundleRoot?: string;
   compositionsDir?: string;
+  designSystem?: string;
   offerSlug?: string;
   mapPath?: string;
 }
@@ -228,6 +229,41 @@ const sanitizeUseId = (useId: string): string => {
 // Declared chrome/SEO dependency names (plan reference closure): these are in
 // the reference set even when no page literal names them (favicon, logo, og).
 const CHROME_SEO_NAME = /^(?:logo|favicon|og(?:-image)?)[\w.-]*\.[a-z0-9]+$/i;
+
+const TEXT_LOGO = /^["']?text logo["']?$/i;
+
+/** Declared brand refs: the design-system deliverable records its logo path in
+ * design-system.md frontmatter (`logo:`), a spec-rooted or spec-relative path,
+ * or the "text logo" flag. File-path values are declared brand-lane members
+ * regardless of basename (B-F7); the identity written back to site-chrome is
+ * the recorded string minus its optional repo-root leading slash, matching the
+ * spec-relative shape prepass emits. */
+const declaredBrandRefs = (designSystem: string | undefined, specRoot: string, warnings: string[]): Set<string> => {
+  const refs = new Set<string>();
+  if (designSystem === undefined) return refs;
+  const abs = path.resolve(designSystem);
+  // Accept the deliverable dir or any file inside it (tokens.yaml); the logo
+  // declaration lives in design-system.md's frontmatter.
+  const file = fs.existsSync(abs) && fs.statSync(abs).isFile()
+    ? (path.basename(abs) === 'design-system.md' ? abs : path.join(path.dirname(abs), 'design-system.md'))
+    : path.join(abs, 'design-system.md');
+  if (!fs.existsSync(file)) return refs;
+  const text = fs.readFileSync(file, 'utf8');
+  const fm = text.startsWith('---') ? text.slice(3, text.indexOf('\n---', 3)) : '';
+  const line = fm.split('\n').find((l) => /^\s*logo\s*:/.test(l));
+  if (line === undefined) return refs;
+  const value = line.slice(line.indexOf(':') + 1).trim();
+  if (value === '' || TEXT_LOGO.test(value)) return refs;
+  const specRel = value.replace(/^"|'|"|'$/g, '').replace(/^\/+/, '');
+  const resolved = path.resolve(specRoot, specRel);
+  const under = toPosix(path.relative(specRoot, resolved));
+  if (under.startsWith('..') || path.isAbsolute(under) || !fs.existsSync(resolved)) {
+    warnings.push('SITE_MEDIA_LOGO_UNRESOLVED: design-system logo ' + value + ' resolves to no file under the spec root');
+    return refs;
+  }
+  refs.add(under);
+  return refs;
+};
 
 // Text surfaces inside a staged bundle whose literals enumerate asset refs:
 // pages, any assets/ text file (css url(), js strings, svg hrefs), root html.
@@ -383,11 +419,14 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
     });
   }
 
+  const declared = declaredBrandRefs(input.designSystem, specRoot, warnings);
   const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
   for (const rel of walkRel(brandDir, specRoot)) {
-    // Brand lane carries declared chrome/SEO assets only (B-F3); a full
-    // directory mirror would ship assets no page or chrome declares.
-    if (!CHROME_SEO_NAME.test(path.posix.basename(rel))) continue;
+    // Brand lane carries declared chrome/SEO assets only (B-F3): chrome/SEO
+    // basenames plus any file the design-system deliverable declares by path
+    // (B-F7 — declared names are arbitrary). A full directory mirror would
+    // ship assets no page or chrome declares.
+    if (!CHROME_SEO_NAME.test(path.posix.basename(rel)) && !declared.has(rel)) continue;
     const bytes = fs.readFileSync(path.join(specRoot, rel));
     push({
       identity: rel,
@@ -555,7 +594,9 @@ const rewriteDataFiles = (
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v, file)]));
     }
     if (typeof value !== 'string' || value === '') return value;
-    const direct = identityToUrl.get(value);
+    // Repo-root-style values ("/​.spec/...") name the same identity as their
+    // spec-relative form; both must rewrite.
+    const direct = identityToUrl.get(value) ?? (value.startsWith('/') ? identityToUrl.get(value.slice(1)) : undefined);
     if (direct !== undefined) {
       rewritten.push({ file, from: value, to: direct });
       return direct;
@@ -740,13 +781,15 @@ const flagValue = (argv: string[], flag: string): string | undefined => {
 };
 
 const USAGE = 'usage: site-media-publisher.ts map|publish|check --project-path <root> --spec-root <spec> '
-  + '[--bundle-root <dir>] [--compositions <dir>] [--offer-slug <slug>] [--map-path <file>]';
+  + '[--bundle-root <dir>] [--compositions <dir>] [--design-system <dir-or-design-system.md>] '
+  + '[--offer-slug <slug>] [--map-path <file>]';
 
 const parseInput = (argv: string[]): PublisherInput => ({
   projectPath: flagValue(argv, '--project-path') ?? '',
   specRoot: flagValue(argv, '--spec-root') ?? '',
   bundleRoot: flagValue(argv, '--bundle-root'),
   compositionsDir: flagValue(argv, '--compositions'),
+  designSystem: flagValue(argv, '--design-system'),
   offerSlug: flagValue(argv, '--offer-slug'),
   mapPath: flagValue(argv, '--map-path'),
 });

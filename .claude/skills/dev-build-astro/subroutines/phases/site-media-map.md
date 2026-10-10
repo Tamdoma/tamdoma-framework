@@ -22,6 +22,9 @@ inputs:
     - key: offer_slug
       type: string
       description: "Bound offer slug (join mode). When present, every planned destination scopes under public/offers/<slug>/media/ and map url values carry the /offers/<slug>/ prefix."
+    - key: design_system_path
+      type: path
+      description: "Design system deliverable directory (or its design-system.md). Its frontmatter `logo:` path declares a brand-lane member regardless of basename; forwards to --design-system."
     - key: site_media_map_path
       type: path
       description: "Committed map location consumed by phases/site-media-publish and the Gate 1 URL check. Default <output_path>/public/site-media-map.json; record it so downstream steps bind the same file."
@@ -54,6 +57,7 @@ Invoke on the `data-extraction-prep` route between `phases/content-collections` 
 | `bundle_path` | path | No | Reviewed mockup bundle root; absent = no bundle lane |
 | `composition_maps_path` | path | No | Composition maps directory; locates `assignment-manifest.json` (absent file = no assignments, not an error) |
 | `offer_slug` | string | No | Bound offer slug; scopes destinations under `public/offers/<slug>/media/` |
+| `design_system_path` | path | No | Design system deliverable dir (or its design-system.md); `logo:` frontmatter path declares a brand member |
 | `site_media_map_path` | path | No | Committed map location for downstream consumers; default `<output_path>/public/site-media-map.json` |
 
 ## Process
@@ -68,12 +72,14 @@ bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts map \
   --spec-root <repo root> \
   [--bundle-root <bundle_path>] \
   [--compositions <composition_maps_path>] \
+  [--design-system <design_system_path>] \
   [--offer-slug <offer_slug>] \
   [--map-path <site_media_map_path>]
 ```
 
 - `--spec-root` is the repository root; the script resolves the pool (`photo-map.json`, `video-map.json`, managed derivatives) under it and never opens the raw-upload source directories.
 - `--bundle-root` absent means no bundle lane; `--compositions` absent or without `assignment-manifest.json` means no slot assignments; neither is an error at map time.
+- `--design-system` binds the brand-lane declaration: a `logo:` file path in the deliverable's `design-system.md` frontmatter is planned and published even when its basename is not `logo*`/`favicon*`/`og*`. The `"text logo"` flag and absent/missing deliverables declare nothing. A declared path that resolves to no file under the spec root warns `SITE_MEDIA_LOGO_UNRESOLVED` instead of planning phantom bytes. Pass the identical value to publish, or the recomputed plan goes `SITE_MEDIA_MAP_STALE`.
 - On success the command exits 0 and writes the map file.
 
 ### Step 2: Map file shape contract

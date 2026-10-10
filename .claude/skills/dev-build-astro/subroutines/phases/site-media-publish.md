@@ -22,6 +22,9 @@ inputs:
     - key: offer_slug
       type: string
       description: "Bound offer slug (join mode). Destinations and map urls scope under public/offers/<slug>/media/."
+    - key: design_system_path
+      type: path
+      description: "Design system deliverable directory (or its design-system.md); `logo:` frontmatter path declares a brand-lane member. Must match the value used by phases/site-media-map or the recomputed plan goes SITE_MEDIA_MAP_STALE."
     - key: site_media_map_path
       type: path
       description: "Committed map file written by phases/site-media-map. Default <output_path>/public/site-media-map.json; forwards to --map-path."
@@ -58,6 +61,7 @@ Invoke on the `data-extraction-finalize` route after `phases/media-asset-integra
 | `bundle_path` | path | No | Reviewed mockup bundle root; must match the lane used at map time |
 | `composition_maps_path` | path | No | Composition maps directory; locates `assignment-manifest.json` (absent tolerated) |
 | `offer_slug` | string | No | Bound offer slug; scopes destinations under `public/offers/<slug>/media/` |
+| `design_system_path` | path | No | Design system deliverable; must match the value used at map time |
 | `site_media_map_path` | path | No | Committed map file; default `<output_path>/public/site-media-map.json` |
 | `data_files_path` | path | No | Data-file root for the rewrite pass; default `<output_path>/src/data/` |
 
@@ -73,11 +77,12 @@ bun .claude/skills/dev-build-astro/scripts/site-media-publisher.ts publish \
   --spec-root <repo root> \
   [--bundle-root <bundle_path>] \
   [--compositions <composition_maps_path>] \
+  [--design-system <design_system_path>] \
   [--offer-slug <offer_slug>] \
   [--map-path <site_media_map_path>]
 ```
 
-Pass the same `--bundle-root`, `--compositions`, and `--offer-slug` values used by `phases/site-media-map`; a mismatch surfaces as `SITE_MEDIA_MAP_STALE`.
+Pass the same `--bundle-root`, `--compositions`, `--design-system`, and `--offer-slug` values used by `phases/site-media-map`; a mismatch surfaces as `SITE_MEDIA_MAP_STALE`. `--design-system` re-declares the brand lane (the design-system `logo:` path), so publish plans the identical set.
 
 ### Step 2: What publish does
 

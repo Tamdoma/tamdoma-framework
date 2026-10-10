@@ -352,7 +352,7 @@ Before completing, verify:
 
 ### Design System Validation
 - [ ] Both design-system.md AND tokens.yaml created
-- [ ] All frontmatter fields populated (no placeholders)
+- [ ] All frontmatter fields populated (no placeholders), including `logo:` carrying the logo file path or the "text logo" flag verbatim from the input
 - [ ] Design principles section has 3-5 principles
 - [ ] Color system includes surfaces, typography, brand, semantic colors
 - [ ] All text colors meet WCAG 2.1 AA contrast (4.5:1 body, 3:1 large)

@@ -230,6 +230,75 @@ test('map writes public/site-media-map.json and exits 0 via the CLI', () => {
   }
 });
 
+// B-F7: the design-system deliverable declares a logo by path (arbitrary
+// basename). The declared file is a brand-lane member even when its basename
+// fails the chrome/SEO name filter; an undeclared brand file stays out, and
+// publish must rewrite the recorded source path in site-chrome.json.
+test('design-system-declared logo enters the brand lane without a chrome basename', () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      brand: { 'acme-wordmark.svg': 'custom-logo-bytes', 'unused-emblem.svg': 'unused-bytes' },
+    });
+    writeJson(spec, VIDEO_USES, { uses: [] });
+    const ds = path.join(root, 'design-system');
+    writeFile(ds, 'design-system.md',
+      '---\nproject: test\nlogo: "/' + BRAND_DIR + '/acme-wordmark.svg"\n---\n# ds\n');
+    const proj = makeProject(root);
+    writeJson(proj, 'src/data/shared/site-chrome.json', {
+      logo: { src: '/' + BRAND_DIR + '/acme-wordmark.svg', alt: 'Acme' },
+    });
+    const res = run(['map', ...cliArgs(proj, spec, ['--design-system', ds])]);
+    expect(res.code).toBe(0);
+    const map = readMap(proj);
+    expect(map.entries[BRAND_DIR + '/acme-wordmark.svg'].url).toBe('/media/brand/acme-wordmark.svg');
+    expect(map.entries[BRAND_DIR + '/unused-emblem.svg']).toBeUndefined();
+    const pub = run(['publish', ...cliArgs(proj, spec, ['--design-system', ds])]);
+    expect(pub.code).toBe(0);
+    expect(fs.existsSync(path.join(proj, 'public/media/brand/acme-wordmark.svg'))).toBe(true);
+    const chrome = JSON.parse(fs.readFileSync(path.join(proj, 'src/data/shared/site-chrome.json'), 'utf8'));
+    expect(chrome.logo.src).toBe('/media/brand/acme-wordmark.svg');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('design-system "text logo" declares no brand bytes; map keeps the name-filter baseline', () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      brand: { 'acme-wordmark.svg': 'custom-logo-bytes' },
+    });
+    writeJson(spec, VIDEO_USES, { uses: [] });
+    const ds = path.join(root, 'design-system');
+    writeFile(ds, 'design-system.md', '---\nlogo: "text logo"\n---\n# ds\n');
+    const proj = makeProject(root);
+    const res = run(['map', ...cliArgs(proj, spec, ['--design-system', ds])]);
+    expect(res.code).toBe(0);
+    const map = readMap(proj);
+    expect(map.entries[BRAND_DIR + '/acme-wordmark.svg']).toBeUndefined();
+    expect(map.files).toHaveLength(0);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('design-system logo declared but missing on disk warns instead of planning phantom bytes', () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, { brand: {} });
+    writeJson(spec, VIDEO_USES, { uses: [] });
+    const ds = path.join(root, 'design-system');
+    writeFile(ds, 'design-system.md', '---\nlogo: "' + BRAND_DIR + '/gone.svg"\n---\n# ds\n');
+    const proj = makeProject(root);
+    const res = run(['map', ...cliArgs(proj, spec, ['--design-system', ds])]);
+    expect(res.code).toBe(0);
+    expect(res.stderr).toContain('SITE_MEDIA_LOGO_UNRESOLVED');
+  } finally {
+    cleanup(root);
+  }
+});
+
 test('map is deterministic: identical inputs give byte-identical JSON', () => {
   const f = baseFixture();
   try {
