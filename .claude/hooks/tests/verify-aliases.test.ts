@@ -9,14 +9,15 @@ const sourceRoot = path.resolve(__dirname, '../../..');
 const akrogonBase = process.env.AKROGON_BASE ?? 'HEAD';
 const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- --';
 const fastBaseline = [
+  'bun:verify-pin',
   'hooks:parity',
-  'hooks:selftest',
   'contracts:verify',
   'hooks:typecheck',
   'hooks:typecheck:state-fixtures',
   'skills:typecheck',
   'fingerprint:typecheck',
   'lint',
+  'test:schema-version-bumps',
   'validators:verify-secret-env',
   'validators:verify-secret-env-index'
 ];
@@ -243,11 +244,22 @@ describe('verify-aliases', () => {
 const current = manifestAt('worktree');
 const base = manifestAt(akrogonBase);
 
-test('framework:verify:fast is one sequential no-exit-on-error list of exactly the baseline', () => {
+test('framework:verify:fast is cheap plus hooks:selftest, and cheap is exactly the baseline', () => {
   expect(
     script(current, 'framework:verify:fast'),
     'framework:verify:fast body'
+  ).toBe('bun run --sequential --no-exit-on-error framework:verify:cheap hooks:selftest');
+  expect(
+    script(current, 'framework:verify:cheap'),
+    'framework:verify:cheap body'
   ).toBe(`bun run --sequential --no-exit-on-error ${fastBaseline.join(' ')}`);
+});
+
+test('test:schema-version-bumps is reached exactly once in the framework:verify closure', () => {
+  const laneClosures = ['framework:verify:fast', 'framework:verify:core']
+    .map((lane) => reachableScriptNames(current.scripts, lane));
+  const hits = laneClosures.filter((closure) => closure.has('test:schema-version-bumps')).length;
+  expect(hits, 'lane closures containing test:schema-version-bumps').toBe(1);
 });
 
 test('framework:verify closure preserves fast baseline, base core files and base core names', () => {

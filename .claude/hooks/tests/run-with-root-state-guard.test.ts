@@ -83,9 +83,9 @@ test('hooks core includes the focused strict fixture-helper check', () => {
   expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck:state-fixtures'), 'hooks core strict helper check').toBe(true);
 });
 
-test('framework fast runs the sequential baseline checks', () => {
+test('framework fast runs the cheap group then the hooks selftest', () => {
   const value = script('framework:verify:fast');
-  expect(value, 'framework fast script').toBe('bun run --sequential --no-exit-on-error hooks:parity hooks:selftest contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint validators:verify-secret-env validators:verify-secret-env-index');
+  expect(value, 'framework fast script').toBe('bun run --sequential --no-exit-on-error framework:verify:cheap hooks:selftest');
 });
 
 test('hooks core keeps standalone hooks typecheck', () => {

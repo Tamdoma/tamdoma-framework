@@ -19,8 +19,19 @@ const V2: string = "version: 2.0.0" + NL + "name: example" + NL;
 
 type GateResult = { exitCode: number; stdout: string; stderr: string };
 
-const runGate = (cwd: string): GateResult => {
-  const result = spawnSync("bun", [GATE], { cwd: cwd, encoding: "utf8", timeout: 120000 });
+const BASE_ARGS: readonly string[] = ["--base", "main"];
+
+// Every run strips AKROGON_BASE from the inherited env (the seat exports it)
+// so only an explicit opts.env can reach the gate. Calls without opts supply
+// --base main, the migration default for existing cases.
+const runGate = (cwd: string, opts?: { args?: readonly string[]; env?: Record<string, string> }): GateResult => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env["AKROGON_BASE"];
+  if (opts !== undefined && opts.env !== undefined) {
+    for (const key of Object.keys(opts.env)) { env[key] = opts.env[key]; }
+  }
+  const args: readonly string[] = opts === undefined || opts.args === undefined ? BASE_ARGS : opts.args;
+  const result = spawnSync("bun", [GATE].concat(args as string[]), { cwd: cwd, env: env, encoding: "utf8", timeout: 120000 });
   if (result.error !== undefined) {
     throw new Error("gate spawn failed: " + result.error.message);
   }
@@ -50,10 +61,10 @@ const writeSchema = (dir: string, rel: string, content: string): void => {
 };
 
 type GateFailure = { error: string; context: { unbumped_paths?: string[] } };
-type GateReport = { unbumped_paths: string[]; evidence: { kind: string; path?: string; postPath?: string; version?: string }[] };
+type GateReport = { unbumped_paths: string[]; baseline?: { base_input: string; base_ref: string; head_ref: string; merge_base: string }; evidence: { kind: string; path?: string; postPath?: string; version?: string }[] };
 
-const expectFlagged = (label: string, dir: string, named: string): void => {
-  const run: GateResult = runGate(dir);
+const expectFlagged = (label: string, dir: string, named: string, opts?: { args?: readonly string[]; env?: Record<string, string> }): void => {
+  const run: GateResult = runGate(dir, opts);
   if (run.exitCode !== 1) {
     throw new Error(label + ": expected exit 1, got " + String(run.exitCode) + " out=" + run.stdout.slice(0, 500));
   }
@@ -67,8 +78,8 @@ const expectFlagged = (label: string, dir: string, named: string): void => {
   process.stdout.write(label + "-ok" + NL);
 };
 
-const expectClean = (label: string, dir: string): GateReport => {
-  const run: GateResult = runGate(dir);
+const expectClean = (label: string, dir: string, opts?: { args?: readonly string[]; env?: Record<string, string> }): GateReport => {
+  const run: GateResult = runGate(dir, opts);
   if (run.exitCode !== 0) {
     throw new Error(label + ": expected exit 0, got " + String(run.exitCode) + " err=" + run.stderr.slice(0, 500));
   }
@@ -156,6 +167,55 @@ const expectClean = (label: string, dir: string): GateReport => {
   writeSchema(dir, renamed, V1_EDITED);
   git(dir, ["add", "-A"]);
   expectFlagged("schema-gate-renamed-unbumped", dir, renamed);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// AKROGON_BASE alone (no flag) flags a committed unbumped change.
+{
+  const dir: string = repo();
+  git(dir, ["checkout", "-b", "work"]);
+  writeSchema(dir, SCHEMA, V1_EDITED);
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-m", "schema edit"]);
+  expectFlagged("schema-gate-env-base-committed", dir, SCHEMA, { args: [], env: { AKROGON_BASE: "main" } });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// No base at all fails with a UsageError naming AKROGON_BASE and --base.
+{
+  const dir: string = repo();
+  const run: GateResult = runGate(dir, { args: [] });
+  if (run.exitCode !== 1) {
+    throw new Error("schema-gate-missing-base: expected exit 1, got " + String(run.exitCode));
+  }
+  const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+  if (parsed.error !== "UsageError") {
+    throw new Error("schema-gate-missing-base: expected UsageError, got " + run.stderr.slice(0, 300));
+  }
+  if (!run.stderr.includes("AKROGON_BASE") || !run.stderr.includes("--base")) {
+    throw new Error("schema-gate-missing-base: stderr must name AKROGON_BASE and --base, got " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-missing-base-ok" + NL);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// --base naming a non-main ref flags an unbumped worktree change; a bogus
+// AKROGON_BASE alongside proves the flag wins over the env.
+{
+  const dir: string = repo();
+  writeSchema(dir, SCHEMA, V1_EDITED);
+  expectFlagged("schema-gate-flag-base-worktree", dir, SCHEMA, { args: ["--base", "HEAD"], env: { AKROGON_BASE: "no-such-ref" } });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// A clean run reports baseline.base_input and baseline.base_ref in stdout.
+{
+  const dir: string = repo();
+  const report: GateReport = expectClean("schema-gate-baseline-fields", dir, { args: ["--base", "HEAD"] });
+  const expectedHead: string = git(dir, ["rev-parse", "HEAD"]);
+  if (report.baseline === undefined || report.baseline.base_input !== "HEAD" || report.baseline.base_ref !== expectedHead || report.baseline.head_ref !== expectedHead) {
+    throw new Error("schema-gate-baseline-fields: bad baseline " + JSON.stringify(report.baseline));
+  }
   rmSync(dir, { recursive: true, force: true });
 }
 
