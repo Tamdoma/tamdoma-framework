@@ -368,8 +368,8 @@ export async function closeBrowser(browser) {
 // Page ops
 // ---------------------------------------------------------------------------
 
-/** Bring a backgrounded tab to the front so Page.captureScreenshot produces frames. */
-async function activateTab(port, targetPrefix) {
+/** Bring a backgrounded tab to the front so Page.captureScreenshot produces frames and page-visible work (IntersectionObserver delivery) runs. Headless Chrome re-hides the tab between ops, so callers re-activate close to the observation. */
+export async function activateTab(port, targetPrefix) {
   try {
     const res = await fetch('http://127.0.0.1:' + port + '/json/list');
     const pages = await res.json();

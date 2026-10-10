@@ -30,7 +30,7 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
 import {
-  bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
+  activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
   navigateTab, openBlankTab, setViewport,
 } from '../../../../_shared/libraries/page-measure.mjs';
 
@@ -40,6 +40,11 @@ const PROBE_WIDTH = 360;
 const STATES = new Set(['initial', 'scrolled', 'controlled']);
 const KINDS = new Set(['toggle', 'modal']);
 const SETTLE_MS = 600;
+// Scrolled states wait for post-scroll visibility with a bounded poll: a
+// fixed settle races IntersectionObserver callbacks that land a frame after
+// the scroll, reading pre-class state under load (motion-probe reveal
+// mismatch). The poll ends early once the target reads visible.
+const SCROLL_SETTLE_MS = 3000;
 
 // ---------------------------------------------------------------------------
 // In-page eval source. Each expression returns a JSON string.
@@ -131,8 +136,16 @@ function reachSnapExpr(selector, withScroll) {
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
     + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
     + (withScroll ? 'if (el) el.scrollIntoView({block: "center"});' : '')
-    + 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
-    + 'return JSON.stringify({ snap: __mpSnap(' + JSON.stringify(selector) + ') });'
+    + (withScroll
+      ? 'let s = __mpSnap(' + JSON.stringify(selector) + ');'
+      + ' for (const d = Date.now() + ' + SCROLL_SETTLE_MS + ';'
+      + '   !s.visible && Date.now() < d;) {'
+      + '   await new Promise((r) => setTimeout(r, 100));'
+      + '   s = __mpSnap(' + JSON.stringify(selector) + ');'
+      + ' }'
+      : 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
+      + 'const s = __mpSnap(' + JSON.stringify(selector) + ');')
+    + 'return JSON.stringify({ snap: s });'
     + '})()';
 }
 
@@ -370,6 +383,10 @@ async function probeItem(browser, url, item) {
 
     let after = before;
     if (item.state === 'scrolled') {
+      // Headless Chrome re-hides the tab between ops; a hidden document stops
+      // IntersectionObserver delivery, so re-activate right before the
+      // scroll+snap eval closes the window where the class can never land.
+      await activateTab(browser.port, target);
       after = await measureTarget(browser, target, item.target, true);
     } else if (item.state === 'controlled') {
       const res = await probeControls(browser, target, item.target, item.controls ?? []);
