@@ -9,8 +9,8 @@
  * slot_dispatches entry for the session. Raw captured hook stdin never counts
  * as evidence. Exits 0 only on full match.
  *
- * Usage: bun .claude/workflow/scripts/check-effort-guard-live.ts --scratch-root <dir> --receipts <runs.json>
- * Writes .temp/effort-dispatch-guard/live-run.json relative to the worktree root.
+ * Usage: bun .claude/workflow/scripts/check-effort-guard-live.ts --scratch-root <dir> --receipts <runs.json> [--artifact <path>]
+ * Default artifact: live-run.json inside a fresh mkdtemp under os.tmpdir().
  */
 
 import * as fs from 'fs';
@@ -20,7 +20,7 @@ import { defaultRoot } from './shared-utils';
 
 const DEFAULT_SCRATCH = '.temp/effort-dispatch-guard-live';
 const DEFAULT_RECEIPTS = path.join('.temp', 'effort-dispatch-guard', 'runs.json');
-const ARTIFACT_REL = path.join('.temp', 'effort-dispatch-guard', 'live-run.json');
+const ARTIFACT_NAME = 'live-run.json';
 const TRANSCRIPT_WAIT_MS = 30_000;
 
 interface RunReceipt {
@@ -212,6 +212,14 @@ function checkReceipt(
   };
 }
 
+// Omitted --artifact writes live-run.json into a fresh mkdtemp under os.tmpdir().
+export function resolveArtifactPath(args: string[]): string {
+  return path.resolve(
+    argValue(args, '--artifact')
+      ?? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'effort-guard-artifact-')), ARTIFACT_NAME)
+  );
+}
+
 async function main(): Promise<void> {
   const root = defaultRoot();
   const args = process.argv.slice(2);
@@ -246,7 +254,7 @@ async function main(): Promise<void> {
     pass: runs.every((run) => run.pass),
     runs
   };
-  const artifactPath = path.resolve(root, ARTIFACT_REL);
+  const artifactPath = resolveArtifactPath(args);
   fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
   fs.writeFileSync(artifactPath, JSON.stringify(artifact, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify({ pass: artifact.pass, runs: runs.map((run) => ({ run: run.run, pass: run.pass, failures: run.failures })) }));

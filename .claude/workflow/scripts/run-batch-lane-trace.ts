@@ -9,12 +9,13 @@
  * check-batch-lane-trace.ts --receipt.
  *
  * Usage: bun .claude/workflow/scripts/run-batch-lane-trace.ts [--out-dir <dir>] [--scratch-root <dir>]
- * Default run root: .temp/batch-lane-trace; run dir = <root>/<head7>-<timestamp>.
+ * Default run root: a fresh mkdtemp under os.tmpdir(); run dir = <root>/<head7>-<timestamp>.
  * Exits 2 when the framework worktree is dirty (label 'live' must reflect HEAD).
  */
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import * as yaml from 'js-yaml';
@@ -36,7 +37,6 @@ const PHASE = 'content-writing';
 const MODEL = 'sonnet';
 const EFFORT = 'high';
 const MUTATION_LINE = '## TODO: confirm pricing';
-const DEFAULT_RUN_ROOT = path.join('.temp', 'batch-lane-trace');
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
@@ -494,7 +494,11 @@ async function main(): Promise<void> {
   delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 
   const args = process.argv.slice(2);
-  const runRoot = path.resolve(argValue(args, '--out-dir') ?? argValue(args, '--scratch-root') ?? DEFAULT_RUN_ROOT);
+  const runRoot = path.resolve(
+    argValue(args, '--out-dir')
+      ?? argValue(args, '--scratch-root')
+      ?? fs.mkdtempSync(path.join(os.tmpdir(), 'batch-lane-trace-'))
+  );
 
   assertCleanTree();
   const head = runGit(['rev-parse', 'HEAD'], ROOT);

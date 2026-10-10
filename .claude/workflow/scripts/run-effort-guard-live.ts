@@ -3,15 +3,18 @@
  * RUN EFFORT GUARD LIVE - builds one isolated scratch consumer per guard
  * outcome (copied .claude/ plus integrations/, the run's fork worker
  * test-live-batch or test-live-batch-low, seeded .spec/) and drives four live
- * 'claude -p --output-format json' dispatches of meta-batch-slot-1. Writes one
- * receipt per run to .temp/effort-dispatch-guard/runs.json relative to the
- * worktree root; each receipt records its own consumer path.
+ * 'claude -p --output-format json' dispatches of meta-batch-slot-1. Each
+ * receipt records its own consumer path; hook captures route to that
+ * consumer via TAMDOMA_CAPTURE_DIR.
  *
- * Usage: bun .claude/workflow/scripts/run-effort-guard-live.ts [--scratch-root <dir>]
+ * Usage: bun .claude/workflow/scripts/run-effort-guard-live.ts [--scratch-root <dir>] [--receipts <path>]
+ * Default scratch root: a fresh mkdtemp under os.tmpdir(); default receipts
+ * file: <scratchRoot>/runs.json.
  */
 
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { defaultRoot } from './shared-utils';
 
@@ -19,11 +22,9 @@ const SLOT = 'meta-batch-slot-1';
 const WORKER = 'test-live-batch';
 const WORKER_LOW = 'test-live-batch-low';
 const WORKER_EFFORT: Record<string, string> = { [WORKER]: 'medium', [WORKER_LOW]: 'low' };
-const DEFAULT_SCRATCH = '.temp/effort-dispatch-guard-live';
-const RECEIPTS_REL = path.join('.temp', 'effort-dispatch-guard', 'runs.json');
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
 
-interface RunSpec {
+export interface RunSpec {
   run: string;
   worker: string;
   env_overrides: Record<string, string>;
@@ -160,7 +161,7 @@ function buildScratch(root: string, scratch: string, run: RunSpec): void {
   );
 }
 
-async function runClaude(scratch: string, run: RunSpec): Promise<RunReceipt> {
+export async function runClaude(scratch: string, run: RunSpec): Promise<RunReceipt> {
   const handoffRel = '/.spec/orchestrator/handoffs/live-' + run.run + '.json';
   const prompt = 'Invoke the Skill tool with skill "' + SLOT + '" and args "' + handoffRel + '". Then stop.';
   const argv = ['claude', '-p', '--output-format', 'json', prompt, '--dangerously-skip-permissions'];
@@ -169,6 +170,7 @@ async function runClaude(scratch: string, run: RunSpec): Promise<RunReceipt> {
   delete env.TAMDOMA_TEST_SPEC_ROOT;
   delete env.CLAUDE_CODE_EFFORT_LEVEL;
   env.TAMDOMA_CAPTURE_HOOK_STDIN = '1';
+  env.TAMDOMA_CAPTURE_DIR = path.join(scratch, '.temp');
   for (const [key, value] of Object.entries(run.env_overrides)) {
     env[key] = value;
   }
@@ -233,9 +235,24 @@ async function runClaude(scratch: string, run: RunSpec): Promise<RunReceipt> {
   };
 }
 
+export interface RunPaths {
+  scratchRoot: string;
+  receiptsPath: string;
+}
+
+// Omitted flags default to a fresh mkdtemp under os.tmpdir(); receipts
+// follow the scratch root unless --receipts names a path.
+export function resolvePaths(args: string[]): RunPaths {
+  const scratchRoot = path.resolve(
+    argValue(args, '--scratch-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'effort-guard-live-scratch-'))
+  );
+  const receiptsPath = path.resolve(argValue(args, '--receipts') ?? path.join(scratchRoot, 'runs.json'));
+  return { scratchRoot, receiptsPath };
+}
+
 async function main(): Promise<void> {
   const root = defaultRoot();
-  const scratchRoot = path.resolve(argValue(process.argv.slice(2), '--scratch-root') ?? path.join(root, DEFAULT_SCRATCH));
+  const { scratchRoot, receiptsPath } = resolvePaths(process.argv.slice(2));
   fs.rmSync(scratchRoot, { recursive: true, force: true });
   fs.mkdirSync(scratchRoot, { recursive: true });
   console.log('scratch consumers under: ' + scratchRoot);
@@ -263,7 +280,6 @@ async function main(): Promise<void> {
     console.log('  reconcile: ' + (reconcileLine ?? 'exit ' + (reconcile.status ?? reconcile.error)));
   }
 
-  const receiptsPath = path.resolve(root, RECEIPTS_REL);
   fs.mkdirSync(path.dirname(receiptsPath), { recursive: true });
   fs.writeFileSync(receiptsPath, JSON.stringify(receipts, null, 2) + '\n', 'utf8');
   console.log('receipts: ' + receiptsPath);
