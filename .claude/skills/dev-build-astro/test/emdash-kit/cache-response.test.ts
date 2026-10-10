@@ -1,11 +1,20 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import type { APIContext } from "astro";
 import memoryCache from "astro/cache/memory";
 import { createContext } from "astro/middleware";
 import { createRequire } from "node:module";
 import path from "node:path";
+// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
 const require = createRequire(import.meta.url);
+// The Cloudflare provider import below resolves inside a per-run fresh root
+// so the committed fixture never gains a node_modules tree.
+const siteFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "site"));
+const siteDir: string = siteFx.fixtureDir;
+afterAll((): void => {
+  siteFx.dispose();
+});
 const astroRoot: string = path.dirname(require.resolve("astro/package.json"));
 const { AstroCache, applyCacheHeaders } = await import(path.join(astroRoot, "dist/core/cache/runtime/cache.js")) as {
   AstroCache: new (provider: ReturnType<typeof memoryCache>) => APIContext["cache"];
@@ -59,7 +68,7 @@ test("the real middleware and Astro cache preserve same-URL draft publication an
 });
 
 test("the installed Cloudflare provider emits edge cache headers only for the successful page", async () => {
-  const { default: cloudflareCache } = await import(path.join(import.meta.dir, "site/node_modules/@astrojs/cloudflare/dist/cache/provider.js")) as { default: () => ReturnType<typeof memoryCache> };
+  const { default: cloudflareCache } = await import(path.join(siteDir, "node_modules/@astrojs/cloudflare/dist/cache/provider.js")) as { default: () => ReturnType<typeof memoryCache> };
   const provider: ReturnType<typeof memoryCache> = cloudflareCache();
   const request: Request = new Request("https://cache.invalid/new-page");
   for (const status of [404, 200]) {

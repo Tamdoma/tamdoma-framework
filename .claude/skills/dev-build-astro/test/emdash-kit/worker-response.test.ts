@@ -2,8 +2,14 @@ import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
-const SITE = path.resolve(import.meta.dir, "site");
+// The site's dependencies install into a per-run fresh root: miniflare is
+// required through the site's own package.json and the worker bundle
+// resolves fixture imports against the installed copy.
+const siteFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "site"));
+const SITE: string = siteFx.fixtureDir;
 
 const requireFromSite = createRequire(path.join(SITE, "package.json"));
 const { Miniflare, convertV4MiniflareOptions } = requireFromSite("miniflare") as {
@@ -53,6 +59,7 @@ const mf = new Miniflare(
 const origin = await mf.ready;
 afterAll(async () => {
   await mf.dispose();
+  siteFx.dispose();
 });
 
 // The compiled header the worker stamps on every response it serves; the
