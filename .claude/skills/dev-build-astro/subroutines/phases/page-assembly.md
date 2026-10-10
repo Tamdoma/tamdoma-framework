@@ -94,7 +94,9 @@ provision fields from its own unit's `form_keys` entry (the `form-keys.yaml`
 row `{key, owner, form_id, botpoison_public_key}` that
 `prep/compute-batch-assignments` stamped onto the manifest unit). When a
 rendered form has no `form_keys` entry, `HALT: FORMSPARK_KEY_MISSING:<route>` —
-never fall back to a shared entry or invent an ID. Invoke `forms/formspark`
+never fall back to a shared entry or invent an ID. `forms/formspark` resolves
+`/.spec/shared/business/integrations/formspark.yaml` and requires the selected
+entry to be ready for this page scope. Invoke `forms/formspark`
 per form-bearing offer page with:
 
 - `form_key`: the entry's `key` (`offer/<slug>/<purpose>`)
