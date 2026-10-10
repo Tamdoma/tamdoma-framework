@@ -31,7 +31,7 @@ test('offer-scoping runner reports every failing case', () => {
     const dup = {
       slug: 'offer-a',
       variants: ['a'],
-      intakePath: '/.spec/shared/business/integrations/offers/offer-a/form-access-key.txt',
+      formsSourceRef: '/.spec/shared/business/integrations/formspark.yaml',
       reservedAt: '2026-11-01T09:00:00Z',
     };
     for (const name of ['two-offer-chain', 'two-offer-media']) {

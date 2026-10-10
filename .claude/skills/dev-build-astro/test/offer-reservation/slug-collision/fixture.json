@@ -4,11 +4,11 @@
     "variants": [
       "a"
     ],
-    "intakePath": "/.spec/shared/business/integrations/offers/offer-b/form-access-key.txt",
+    "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
     "reservedAt": "2026-10-01T09:00:00Z"
   },
   "seeds": {
-    "workspace/deliverables/development/offers.yaml": "$schema: offers-v1\noffers:\n  - slug: offer-b\n    reserved_at: \"2026-09-15T09:00:00Z\"\n    folders: [src/offers/offer-b/, public/offers/offer-b/]\n    routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you]\n    optional_routes: [/offer-b/privacy]\n    sitemap_urls: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/privacy]\n    form_entries: [offer-b-lead]\n    forms_key_env: FORM_ACCESS_KEY_OFFER_B\n    forms_source_ref: /.spec/shared/business/integrations/offers/offer-b/form-access-key.txt\n"
+    "workspace/deliverables/development/offers.yaml": "$schema: offers-v1\noffers:\n  - slug: offer-b\n    reserved_at: \"2026-09-15T09:00:00Z\"\n    folders: [src/offers/offer-b/, public/offers/offer-b/]\n    routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you]\n    optional_routes: [/offer-b/privacy]\n    sitemap_urls: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/privacy]\n    form_entries: []\n    forms_key_env: FORM_ACCESS_KEY_OFFER_B\n    forms_source_ref: /.spec/shared/business/integrations/formspark.yaml\n"
   },
   "expect": {
     "ok": false,

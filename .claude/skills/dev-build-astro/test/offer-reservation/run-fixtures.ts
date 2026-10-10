@@ -3,7 +3,7 @@
  * run-fixtures.ts — fixture runner for scripts/reserve-offer.ts.
  *
  * Each case dir holds fixture.json:
- *   input   — slug, variants, intakePath, reservedAt for reserveOffer()
+ *   input   — slug, variants, formsSourceRef, reservedAt for reserveOffer()
  *   seeds   — map of "<workspace|project>/<rel>" -> file content to plant
  *   expect  — { ok: true, offers: [...] } asserting the full parsed offers.yaml
  *             or { ok: false, kind, value, owner, messageIncludes } for a halt
@@ -20,7 +20,7 @@ const OFFERS_REL = join('deliverables', 'development', 'offers.yaml');
 interface ExpectOk { ok: true; offers: OfferEntry[] }
 interface ExpectHalt { ok: false; kind: 'slug' | 'folder' | 'route'; value: string; owner: string; messageIncludes: string }
 interface Fixture {
-  input: { slug: string; variants: string[]; intakePath: string; reservedAt: string };
+  input: { slug: string; variants: string[]; formsSourceRef: string; reservedAt: string };
   seeds?: Record<string, string>;
   expect: ExpectOk | ExpectHalt;
 }
@@ -68,7 +68,7 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     projectRoot,
     slug: fixture.input.slug,
     variants: fixture.input.variants,
-    intakePath: fixture.input.intakePath,
+    formsSourceRef: fixture.input.formsSourceRef,
     reservedAt: fixture.input.reservedAt,
   });
 

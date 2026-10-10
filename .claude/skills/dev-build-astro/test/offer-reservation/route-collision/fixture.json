@@ -4,7 +4,7 @@
     "variants": [
       "a"
     ],
-    "intakePath": "/.spec/shared/business/integrations/offers/pricing/form-access-key.txt",
+    "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
     "reservedAt": "2026-10-01T09:00:00Z"
   },
   "seeds": {

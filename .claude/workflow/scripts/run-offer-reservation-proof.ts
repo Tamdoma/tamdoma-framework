@@ -41,7 +41,7 @@ const PROJECT_ROOT = SCRATCH_DIR + '/project';
 const HANDOFF_PATH = SCRATCH_DIR + '/handoff.json';
 const LOG_PATH = SCRATCH_DIR + '/run-log.md';
 const REPORT_PATH = SCRATCH_DIR + '/report.json';
-const INTAKE_PATH = '.spec/shared/business/integrations/offers/' + SLUG + '/form-access-key.txt';
+const SOURCE_REF = '/.spec/shared/business/integrations/formspark.yaml';
 const OFFERS_YAML = '.spec/workspaces/' + WORKSPACE + '/deliverables/development/offers.yaml';
 const LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
 
@@ -88,10 +88,10 @@ const HANDOFF = {
     workspace: WORKSPACE,
     offer_slug: SLUG,
     output_path: PROJECT_ROOT,
-    form_intake_path: '/' + INTAKE_PATH,
+    forms_source_ref: SOURCE_REF,
     variants: VARIANTS,
   },
-  verified_inputs: ['workspace', 'offer_slug', 'output_path', 'form_intake_path', 'variants'],
+  verified_inputs: ['workspace', 'offer_slug', 'output_path', 'forms_source_ref', 'variants'],
   outputs: { log_path: LOG_PATH },
   user_confirmation: { proceed: true },
 } as const;
@@ -155,14 +155,13 @@ function writeFile(absPath: string, content: string): void {
   fs.writeFileSync(absPath, content);
 }
 
-// Scratch skill, project fixture and intake artifact all live under the
-// consumer. The intake file is a placeholder; reserve-offer records its path
-// as forms_source_ref and nothing reads a credential value.
+// Scratch skill and project fixture live under the consumer. No intake
+// artifact is planted: forms_source_ref records the provision receipt path
+// verbatim and nothing reads it here.
 function plantFixture(consumer: AcceptanceConsumer): void {
   writeFile(path.join(consumer.root, '.claude/skills', SKILL, 'SKILL.md'), SKILL_MD);
   writeFile(path.join(consumer.root, '.claude/skills', SKILL, 'subroutines/scratch/pad.md'), PAD_MD);
   writeFile(path.join(consumer.root, PROJECT_ROOT, 'src/pages/index.astro'), '---\n---\n');
-  writeFile(path.join(consumer.root, INTAKE_PATH), 'offer-reservation proof fixture; not a real credential\n');
   writeFile(path.join(consumer.root, HANDOFF_PATH), JSON.stringify(HANDOFF, null, 2) + '\n');
 }
 
@@ -179,7 +178,7 @@ async function main(): Promise<void> {
     const expected: OfferProofExpected = {
       slug: SLUG,
       forms_key_env: 'FORM_ACCESS_KEY_OFFER_PROOF',
-      forms_source_ref: '/' + INTAKE_PATH,
+      forms_source_ref: SOURCE_REF,
       routes: EXPECTED_ROUTES,
     };
 

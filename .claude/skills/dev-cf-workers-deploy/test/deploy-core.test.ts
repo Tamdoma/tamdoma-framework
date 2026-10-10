@@ -6778,7 +6778,7 @@ const reserveJoinOffers = async (fixture: Fixture): Promise<void> => {
       projectRoot: fixture.projectRoot,
       slug,
       variants: ["a"],
-      intakePath: `/.spec/shared/business/integrations/offers/${slug}/form-access-key.txt`,
+      formsSourceRef: '/.spec/shared/business/integrations/formspark.yaml',
       reservedAt,
     });
     if (!result.ok) throw new Error(`reserveOffer(${slug}) failed: ${result.message}`);

@@ -5,11 +5,11 @@
       "a",
       "b"
     ],
-    "intakePath": "/.spec/shared/business/integrations/offers/offer-b/form-access-key.txt",
+    "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
     "reservedAt": "2026-10-01T09:00:00Z"
   },
   "seeds": {
-    "workspace/deliverables/development/offers.yaml": "$schema: offers-v1\noffers:\n  - slug: offer-a\n    reserved_at: \"2026-09-01T09:00:00Z\"\n    folders: [src/offers/offer-a/, public/offers/offer-a/]\n    routes: [/offer-a, /offer-a/v/a, /offer-a/v/b, /offer-a/disclaimer, /offer-a/thank-you]\n    optional_routes: [/offer-a/privacy]\n    sitemap_urls: [/offer-a, /offer-a/v/a, /offer-a/v/b, /offer-a/disclaimer, /offer-a/privacy]\n    form_entries: [offer-a-lead]\n    forms_key_env: FORM_ACCESS_KEY_OFFER_A\n    forms_source_ref: /.spec/shared/business/integrations/offers/offer-a/form-access-key.txt\n",
+    "workspace/deliverables/development/offers.yaml": "$schema: offers-v1\noffers:\n  - slug: offer-a\n    reserved_at: \"2026-09-01T09:00:00Z\"\n    folders: [src/offers/offer-a/, public/offers/offer-a/]\n    routes: [/offer-a, /offer-a/v/a, /offer-a/v/b, /offer-a/disclaimer, /offer-a/thank-you]\n    optional_routes: [/offer-a/privacy]\n    sitemap_urls: [/offer-a, /offer-a/v/a, /offer-a/v/b, /offer-a/disclaimer, /offer-a/privacy]\n    form_entries: []\n    forms_key_env: FORM_ACCESS_KEY_OFFER_A\n    forms_source_ref: /.spec/shared/business/integrations/formspark.yaml\n",
     "project/src/pages/index.astro": "---\n---\n<html>home</html>\n",
     "project/src/pages/contact.astro": "---\n---\n<html>contact</html>\n"
   },
@@ -37,11 +37,9 @@
           "/offer-a/disclaimer",
           "/offer-a/privacy"
         ],
-        "form_entries": [
-          "offer-a-lead"
-        ],
+        "form_entries": [],
         "forms_key_env": "FORM_ACCESS_KEY_OFFER_A",
-        "forms_source_ref": "/.spec/shared/business/integrations/offers/offer-a/form-access-key.txt",
+        "forms_source_ref": "/.spec/shared/business/integrations/formspark.yaml",
         "optional_routes": [
           "/offer-a/privacy"
         ]
@@ -67,11 +65,9 @@
           "/offer-b/disclaimer",
           "/offer-b/privacy"
         ],
-        "form_entries": [
-          "offer-b-lead"
-        ],
+        "form_entries": [],
         "forms_key_env": "FORM_ACCESS_KEY_OFFER_B",
-        "forms_source_ref": "/.spec/shared/business/integrations/offers/offer-b/form-access-key.txt",
+        "forms_source_ref": "/.spec/shared/business/integrations/formspark.yaml",
         "optional_routes": [
           "/offer-b/privacy"
         ]

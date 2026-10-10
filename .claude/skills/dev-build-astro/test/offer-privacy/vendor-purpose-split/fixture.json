@@ -1,9 +1,7 @@
 {
   "seeds": {
     "project/src/pages/privacy.astro": "---\nexport const prerender = true;\n---\n<html>shared privacy</html>\n",
-    "project/src/data/_approved/pages/privacy.json": "{\"vendors\":[{\"name\":\"formspark\",\"purposes\":[\"form-delivery\",\"lead-notification\"]},{\"name\":\"cloudflare\",\"purposes\":[\"hosting\"]}]}\n",
-    "spec/shared/business/integrations/offers/offer-a/form-access-key.txt": "AAAA1111\n",
-    "spec/shared/business/integrations/offers/offer-b/form-access-key.txt": "BBBB2222\n"
+    "project/src/data/_approved/pages/privacy.json": "{\"vendors\":[{\"name\":\"formspark\",\"purposes\":[\"form-delivery\",\"lead-notification\"]},{\"name\":\"cloudflare\",\"purposes\":[\"hosting\"]}]}\n"
   },
   "offers": [
     {
@@ -58,7 +56,6 @@
   "variantRedirect": {
     "slug": "offer-b",
     "variant": "a",
-    "formName": "Offer B Lead",
     "siteUrl": "https://hub.example.com"
   }
 }

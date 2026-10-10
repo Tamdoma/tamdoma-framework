@@ -9,13 +9,13 @@
     {
       "slug": "offer-a",
       "variants": ["a", "b"],
-      "intakePath": "/.spec/shared/business/integrations/offers/offer-a/form-access-key.txt",
+      "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
       "reservedAt": "2026-09-01T09:00:00Z"
     },
     {
       "slug": "offer-b",
       "variants": ["a", "b"],
-      "intakePath": "/.spec/shared/business/integrations/offers/offer-b/form-access-key.txt",
+      "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
       "reservedAt": "2026-10-01T09:00:00Z"
     }
   ]
