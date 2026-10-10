@@ -109,6 +109,28 @@ export function releaseBlueprintConsumer(bc: BlueprintConsumer): void {
   releaseConsumerMutex(bc.consumer.root);
 }
 
+// Pool roots persist untracked residue across cases (.spec deliverables,
+// logs, unit outcomes, built sites). Each real case starts from a clean
+// slate so stale artifacts cannot satisfy assertions or collide with fresh
+// dispatch windows.
+export function wipeCaseResidue(consumerRoot: string, workspace: string, siteRel: string, projectName: string): void {
+  const wipe = [
+    siteRel,
+    '.temp/f3-handoffs',
+    '.temp/f3-fixtures',
+    '.temp/formspark-proof',
+    '.temp/formspark-build-wiring-proof',
+    '.spec/development/logs',
+    '.spec/workspaces/' + workspace + '/deliverables',
+    '.spec/workspaces/' + workspace + '/context/development/' + projectName,
+    '.spec/shared/business/integrations/formspark.yaml',
+  ];
+  for (const rel of wipe) {
+    const abs = path.join(consumerRoot, rel);
+    if (fs.existsSync(abs)) fs.rmSync(abs, { recursive: true });
+  }
+}
+
 // Re-enter the active blueprint with new bindings (the real
 // /admin-select-blueprint re-entry for a bound walk) and refresh the resolved
 // phase list on the handle.

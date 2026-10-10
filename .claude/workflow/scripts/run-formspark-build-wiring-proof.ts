@@ -886,6 +886,7 @@ import {
   syncBatchManifest,
   reevaluateBatchOutcome,
   openProofOutputWindow,
+  wipeCaseResidue,
   type BlueprintConsumer,
 } from './lib/blueprint-run';
 import {
@@ -1326,6 +1327,7 @@ realCase('site-form', async (root) => {
       businessData: SITE_BUSINESS,
       analytics: true,
     };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
     const planted = plantFixtureProject(bc, spec);
     seedReceipt(bc, [{
       key: 'site/contact',
@@ -1464,6 +1466,7 @@ realCase('landing-noform', async (root) => {
       analytics: true,
       reserveOfferDir: true,
     };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
     const planted = plantFixtureProject(bc, spec);
     // Reservation precedes page work in the real offer flow — it owns the
     // src/offers/<slug>/ folder creation.
@@ -1532,6 +1535,7 @@ realCase('offer-chain', async (root) => {
       offerSlug: 'offer-a',
       reserveOfferDir: true,
     };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
     const planted = plantFixtureProject(bc, spec);
     const offersRoot = '.spec/workspaces/landing-pages';
 
@@ -1585,7 +1589,7 @@ realCase('offer-chain', async (root) => {
     check(assertions, 'offer-a-clean', legA.prep.launchError === null
       && legA.assemble.every((r) => r.launchError === null)
       && legA.finalize !== null && legA.finalize.launchError === null);
-    const offerAPage = spec.siteRel + '/src/pages/offer-a/index.astro';
+    const offerAPage = spec.siteRel + '/src/pages/offer-a.astro';
     check(assertions, 'offer-a-page-wired', consumerExists(bc, offerAPage)
       && consumerRead(bc, offerAPage).includes('submit-form.com/' + FIXTURES.offerBLead.form_id));
     const offerAKey = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName)
@@ -1597,7 +1601,7 @@ realCase('offer-chain', async (root) => {
     check(assertions, 'offer-b-clean', legB.prep.launchError === null
       && legB.assemble.every((r) => r.launchError === null)
       && legB.finalize !== null && legB.finalize.launchError === null);
-    const offerBPage = spec.siteRel + '/src/pages/offer-b/index.astro';
+    const offerBPage = spec.siteRel + '/src/pages/offer-b.astro';
     check(assertions, 'offer-b-page-wired', consumerExists(bc, offerBPage)
       && consumerRead(bc, offerBPage).includes('submit-form.com/' + FIXTURES.offerCLead.form_id));
     check(assertions, 'offer-a-preserved', consumerExists(bc, offerAPage)
@@ -1662,6 +1666,7 @@ realCase('pending-path', async (root) => {
     // Empty receipt: provision must create the form, find protection pending
     // (no dashboard email confirmation), and report FORMSPARK_PROVISION_ACTION_NEEDED.
     seedReceipt(bc, []);
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
     const planted = plantFixtureProject(bc, spec);
     const leg = await runBlueprintBuildLeg(bc, {
       caseName: 'real-pending',
@@ -1731,6 +1736,7 @@ realCase('wire-refusals', async (root) => {
       businessData: SITE_BUSINESS,
       analytics: false,
     };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
     const planted = plantFixtureProject(bc, spec);
 
     const variants: Array<{ name: string; key: string; owner: string; protection: string | null }> = [
@@ -1846,6 +1852,7 @@ realCase('validation-refusals', async (root) => {
       businessData: SITE_BUSINESS,
       analytics: false,
     };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
     plantFixtureProject(bc, spec);
     // A project-authored compliant contact page + real build, so the
     // validator inspects built output rather than page sources.
