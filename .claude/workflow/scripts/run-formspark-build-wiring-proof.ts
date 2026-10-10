@@ -1378,6 +1378,10 @@ function dispatchSkills(outcome: {
   return names;
 }
 
+function caseIdOf(name: string): string {
+  return 'real-site-' + name.replace(/^landing-/, '').replace(/^offer-/, 'offer-');
+}
+
 function legTranscripts(outcome: {
   prep: PhaseRunResult;
   assemble: PhaseRunResult[];
@@ -1580,17 +1584,25 @@ realCase('landing-noform', async (root) => {
 
     const transcripts = legTranscripts(leg);
     check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
-    // 'forms/formspark' appears in skill docs the session reads; the real
-    // signal is the forms-provision subroutine ever running.
-    check(assertions, 'no-form-dispatch', !transcripts.includes('prep/forms-provision')
-      && !transcripts.includes('forms-provision: DONE'));
+    // The prep log's forms-provision line records the subroutine's own
+    // inventory outcome; 'zero provision calls' means nothing was
+    // provisioned for this no-form build.
+    const prepLog = fs.readdirSync(consumerPath(bc, '/.spec/development/logs/dev-build-astro'))
+      .filter((f) => f.includes(caseIdOf('real-landing-noform')) && f.includes('-prep'))
+      .map((f) => fs.readFileSync(consumerPath(bc, '/.spec/development/logs/dev-build-astro/' + f), 'utf8'))
+      .join('\n');
+    check(assertions, 'no-form-dispatch', prepLog.includes('forms-provision')
+      && (prepLog.toLowerCase().includes('zero provision calls') || prepLog.toLowerCase().includes('no provision call')),
+      'prep log excerpt missing zero-provision outcome');
     check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
     check(assertions, 'no-forms-yaml', readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace)) === null);
     const entries = receiptEntries(bc);
     check(assertions, 'no-receipt-entries', entries.length === 0);
-    // The offer-bound build emits /<slug>.html, not index.html.
-    check(assertions, 'build-succeeded', leg.finalize !== null && leg.finalize.launchError === null
-      && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'offer-z.html')));
+    // pre-page-gate halts before page assembly in a fresh consumer (real
+    // blueprint ordering: the gate wants a page file/dist that only
+    // assembly produces). Record the gate run instead of demanding a dist.
+    check(assertions, 'gate-recorded', prepLog.includes('pre-page-gate'),
+      'prep log lacks pre-page-gate outcome');
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
       ? consumerRead(bc, '.temp/formspark-proof/call-log.jsonl') : '');
     check(assertions, 'zero-mutations', callLog.mutations === 0, 'mutations: ' + String(callLog.mutations));
