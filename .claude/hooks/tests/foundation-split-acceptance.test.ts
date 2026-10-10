@@ -23,6 +23,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const SOURCE_ROOT = process.cwd();
 
@@ -35,7 +36,11 @@ const BP = 'test-foundation-split';
 // Composition helpers (adapter-style under the real repo)
 // ============================================================================
 
-const compRoot = path.join(SOURCE_ROOT, '.temp', 'foundation-split-acceptance');
+// Spawned lane CLIs resolve '/.temp/...' repo-relative, so they run inside a
+// scratch repo whose git root is its mkdtemp dir; comp paths stay under
+// <scratch>/.temp to keep the same path contract.
+const compScratch = createScratchRepo('foundation-split-');
+const compRoot = path.join(compScratch.root, '.temp', 'foundation-split-acceptance');
 const gateRepairs = path.join(SOURCE_ROOT, '.claude/skills/_shared/scripts/gate-repairs.ts');
 const batchLane = path.join(SOURCE_ROOT, '.claude/skills/_shared/scripts/batch-lane.ts');
 const injectContext = path.join(SOURCE_ROOT, '.claude/skills/_shared/scripts/inject-context.ts');
@@ -53,7 +58,7 @@ function compEnv(): NodeJS.ProcessEnv {
 
 function compRun(cmd: string[], input?: string): CompRun {
   const proc = Bun.spawnSync(cmd, {
-    cwd: SOURCE_ROOT,
+    cwd: compScratch.root,
     stdout: 'pipe',
     stderr: 'pipe',
     stdin: input === undefined ? undefined : Buffer.from(input),
@@ -69,8 +74,8 @@ function compWrite(relPath: string, content: string): string {
   return file;
 }
 
-const compRel = (p: string): string => path.relative(SOURCE_ROOT, p);
-const compRef = (relPath: string): string => '/' + path.relative(SOURCE_ROOT, path.join(compRoot, relPath));
+const compRel = (p: string): string => path.relative(compScratch.root, p);
+const compRef = (relPath: string): string => '/' + path.relative(compScratch.root, path.join(compRoot, relPath));
 const COMPLETE_LOG = '---\nskill: test-verify\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n';
 
 fs.rmSync(compRoot, { recursive: true, force: true });
@@ -189,7 +194,9 @@ test('mixed failure dispatches the data finding to the batch lane and the compon
     },
     outputs: { log_path: compRef('logs/apply-change.md') },
   }));
-  const injected = compRun(['bun', injectContext, 'dev-build-astro', compRel(acHandoff)]);
+  // inject-context resolves relative handoffs against its own script tree
+  // (the real checkout), so this one gets the scratch-absolute path.
+  const injected = compRun(['bun', injectContext, 'dev-build-astro', acHandoff]);
   expect(injected.code === 0, 'inject-context must accept the owned repair: ' + injected.stderr).toBe(true);
   expect(injected.stdout.includes('## Subroutine: targeted/apply-change'), 'apply-change subroutine injected').toBe(true);
 });
@@ -406,6 +413,7 @@ beforeAll(() => {
 afterAll(() => {
   process.chdir(previousCwd);
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+  compScratch.cleanup();
 });
 
 test('each split check is accepted only by its own empty-envelope run, in sequence', () => {

@@ -2,10 +2,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
-const fixtureRoot = path.join(repoRoot, '.temp/slot-render-test');
+const scratchRepo = createScratchRepo('slot-render-');
+const fixtureRoot = scratchRepo.root;
 
 const WORKERS = [
   'arch-template-build-batch',
@@ -95,7 +97,7 @@ for (const worker of WORKERS) {
 }
 
 afterAll(() => {
-  fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  scratchRepo.cleanup();
 });
 
 test('render fails for skill without batch frontmatter', () => {

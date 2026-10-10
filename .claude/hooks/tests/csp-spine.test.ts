@@ -36,10 +36,12 @@
  *   drift check to flag it.
  *
  * No network in the test itself: astro build uses the fixture's installed
- * deps, runPrep runs dry-run in-process. Scratch state lives under .temp/.
+ * deps, runPrep runs dry-run in-process. Scratch state lives in per-run
+ * mkdtemp roots outside the checkout (os.tmpdir / scratch repos).
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -47,6 +49,8 @@ import { load as loadYaml } from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
+import { createScratchRepo } from './harness/scratch-repo';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
 import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
@@ -157,8 +161,7 @@ interface PolicyRun {
 }
 
 function scratchDir(prefix: string): string {
-  fs.mkdirSync(path.join(REPO, '.temp'), { recursive: true });
-  return fs.mkdtempSync(path.join(REPO, '.temp', prefix));
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
 function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?: string }): PolicyRun {
@@ -281,19 +284,22 @@ interface PrepFixture {
   logsDir: string;
 }
 
-function prepFixturePaths(name: string): PrepFixture {
-  const root = path.join('.temp', 'csp-spine-tests', name + '-' + process.pid + '-' + Date.now());
+function prepFixturePaths(scratchRoot: string, name: string): PrepFixture {
+  const rel = path.join('.temp', 'csp-spine-tests', name + '-' + process.pid + '-' + Date.now());
   return {
-    root,
-    projectConfigPath: path.join(root, '.spec', 'workspaces', 'website', 'infrastructure', 'deploy.yaml'),
-    prepHandoffPath: path.join(root, 'prep-handoff.json'),
-    logsDir: path.join(root, 'logs'),
+    root: scratchRoot,
+    projectConfigPath: path.join(rel, '.spec', 'workspaces', 'website', 'infrastructure', 'deploy.yaml'),
+    prepHandoffPath: path.join(rel, 'prep-handoff.json'),
+    logsDir: path.join(rel, 'logs'),
   };
 }
 
 async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
-  const fixture = prepFixturePaths('prep');
-  fs.rmSync(fixture.root, { recursive: true, force: true });
+  // runPrep resolves repo-relative fields against repoRoot(), so pin it to a
+  // scratch repo for the in-process call; fixture.root is the scratch root
+  // and callers remove it wholesale.
+  const scratch = createScratchRepo('csp-spine-');
+  const fixture = prepFixturePaths(scratch.root, 'prep');
   const handoff = {
     $schema: 'handoff-v1',
     objective: 'emit Workers deploy config',
@@ -321,9 +327,19 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
     },
     outputs: { log_path: path.join(fixture.logsDir, 'prep.log') },
   };
-  fs.mkdirSync(path.dirname(fixture.prepHandoffPath), { recursive: true });
-  fs.writeFileSync(fixture.prepHandoffPath, JSON.stringify(handoff, null, 2) + '\n');
-  await runPrep(fixture.prepHandoffPath);
+  const handoffAbs = path.join(scratch.root, fixture.prepHandoffPath);
+  fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+  fs.writeFileSync(handoffAbs, JSON.stringify(handoff, null, 2) + '\n');
+  const savedProjectDir = process.env.CLAUDE_PROJECT_DIR;
+  process.env.CLAUDE_PROJECT_DIR = scratch.root;
+  resetRepoRootCache();
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } finally {
+    if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+    else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
+    resetRepoRootCache();
+  }
   return fixture;
 }
 
