@@ -696,6 +696,7 @@ function plantCallLogShim(consumerRoot: string): string {
   const shimRel = '.temp/formspark-build-wiring-proof/fetch-call-log-shim.ts';
   // The shim lands in the consumer through the HEAD archive; copy it into the
   // scratch dir so the proof asserts the committed file, not the worktree's.
+  fs.mkdirSync(path.dirname(path.join(consumerRoot, shimRel)), { recursive: true });
   fs.copyFileSync(path.join(consumerRoot, SHIM_SOURCE), path.join(consumerRoot, shimRel));
   const bunfigPath = path.join(consumerRoot, 'bunfig.toml');
   const bunfig = fs.existsSync(bunfigPath) ? fs.readFileSync(bunfigPath, 'utf8') : '';
