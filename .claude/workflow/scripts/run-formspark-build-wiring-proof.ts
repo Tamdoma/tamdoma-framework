@@ -1097,7 +1097,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         // The forms.yaml write needs an output window over the deliverables
         // path; without deliverable_dir the orchestrator-write hook blocks it.
         deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development/forms',
-        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty.',
+        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty. Write the forms.yaml file through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
       });
     }
   }
