@@ -24,6 +24,7 @@ import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type Hu
 import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
+const fixtureRoots: string[] = [];
 import { buildAtCommit, captureSite, compareSites, discardBuildTree, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
@@ -674,6 +675,7 @@ const installLiveBringUpStubs = async (
 
 const fixturePaths = (name: string): Fixture => {
   const root = mkdtempSync(path.join(tmpdir(), `dev-cf-workers-deploy-${name}-`));
+  fixtureRoots.push(root);
   process.env.CLAUDE_PROJECT_DIR = root;
   process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(root, ".spec");
   resetRepoRootCache();
@@ -936,12 +938,13 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   process.env = { ...originalEnv };
   resetRepoRootCache();
   globalThis.fetch = originalFetch;
   Bun.spawn = originalSpawn;
   Bun.sleep = originalSleep;
+  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
 test("writeJsonAtomic preserves formatted JSON output", async () => {
@@ -7735,7 +7738,9 @@ test("capture resolves past a request the server never answers", async () => {
 }, 300000);
 
 test("gate wiring: buildAtCommit builds each recorded commit in its own worktree", async () => {
-  const repoDir = path.join(await mkdtemp(path.join(tmpdir(), "gate-build-at-commit-")), "repo");
+  const root: string = await mkdtemp(path.join(tmpdir(), "gate-build-at-commit-"));
+  fixtureRoots.push(root);
+  const repoDir = path.join(root, "repo");
   await mkdir(path.join(repoDir, "src-site"), { recursive: true });
   await gitInProject(repoDir, ["init", "-q"]);
   await gitInProject(repoDir, ["config", "user.email", "fixture@example.test"]);

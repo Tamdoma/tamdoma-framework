@@ -4,7 +4,7 @@
  * renderer against the unmodified audit pipeline.
  */
 
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
 	existsSync,
@@ -24,6 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const RUNNER = join(HERE, "render-fixture-run.ts");
 const RUNS = mkdtempSync(join(tmpdir(), "render-sites-tests-"));
+afterAll(() => rmSync(RUNS, { recursive: true, force: true }));
 const NETWORK_ID = "fixture-network-2026-q1";
 
 interface ChildResult {

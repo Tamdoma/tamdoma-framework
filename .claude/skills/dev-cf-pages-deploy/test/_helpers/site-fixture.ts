@@ -1,3 +1,4 @@
+import { afterEach } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import os from "os";
 import path from "path";
@@ -9,6 +10,11 @@ import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from "../.
 import { treeHash } from "../../../_shared/libraries/tree-hash";
 import { BUILD_REPORT_PATH, BUILD_SUMMARY_PATH } from "../../scripts/libraries/paths";
 import type { SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
+
+const fixtureRoots: string[] = [];
+afterEach(async () => {
+  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
+});
 
 export type Fixture = {
   root: string;
@@ -29,6 +35,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   const siteId = options.siteId ?? "site-1";
   const networkId = "test-network-2026-q2";
   const root = await mkdtemp(path.join(os.tmpdir(), `dev-cf-pages-deploy-${name}-`));
+  fixtureRoots.push(root);
   const networkRoot = path.join(root, "network");
   const siteRoot = path.join(networkRoot, siteId);
   const dist = path.join(siteRoot, "07-build", "dist");
