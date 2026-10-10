@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdtemp, readFile, writeFile } from "fs/promises";
+import { tmpdir } from "os";
 import path from "path";
 import ledgerSchema from "../../../../workspaces/seo/satellite-network/schemas/ledger.schema.json";
 import { writeJsonAtomic } from "../../scripts/libraries/atomic-write";
 
 test("concurrent ledger writes keep valid JSON on Windows", async () => {
-  const root = path.join(".temp", "dev-cf-pages-deploy-tests", `ledger-${process.pid}-${Date.now()}`);
+  const root = await mkdtemp(path.join(tmpdir(), "ledger-"));
   const ledgerPath = path.join(root, "ledger.json");
-  await mkdir(root, { recursive: true });
   const base = {
     _schema_version: "0.3.0",
     network_id: "test-network-2026-q2",

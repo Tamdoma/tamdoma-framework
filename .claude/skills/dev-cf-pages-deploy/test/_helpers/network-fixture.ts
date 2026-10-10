@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "fs/promises";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createHash } from "crypto";
@@ -86,7 +87,7 @@ export const setupNetwork = async (
   specs: SiteSpec[],
   controls: OfflineControls = { liveness: {}, kill_parent_after: null },
 ): Promise<NetFixture> => {
-  const root = path.resolve(".temp", "network-deploy-tests", name + "-" + process.pid + "-" + Date.now());
+  const root = await mkdtemp(path.join(os.tmpdir(), "network-deploy-tests-" + name + "-"));
   const networkRoot = path.join(root, "network");
   const specRoot = path.join(root, ".spec");
   const configPath = path.join(networkRoot, "satellite-network-config.json");

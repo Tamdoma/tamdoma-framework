@@ -1,4 +1,5 @@
-import { chmod, mkdir, readFile, rm, writeFile } from "fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { LEGACY_BUILD_PHASE } from "../../../_shared/libraries/build-record";
@@ -27,7 +28,7 @@ const writeJson = async (filePath: string, value: object): Promise<void> => {
 export const createFixture = async (name: string, options: { dryRun?: boolean; skipLiveness?: boolean; state?: SiteState; siteId?: string; strategy?: "round_robin" | "sticky"; hostingLabel?: string } = {}): Promise<Fixture> => {
   const siteId = options.siteId ?? "site-1";
   const networkId = "test-network-2026-q2";
-  const root = path.join(".temp", "dev-cf-pages-deploy-tests", `${name}-${process.pid}-${Date.now()}`);
+  const root = await mkdtemp(path.join(os.tmpdir(), `dev-cf-pages-deploy-${name}-`));
   const networkRoot = path.join(root, "network");
   const siteRoot = path.join(networkRoot, siteId);
   const dist = path.join(siteRoot, "07-build", "dist");
@@ -36,7 +37,6 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   const ledgerPath = networkLedgerPath(networkId);
   const handoffPath = path.join(root, "handoff.json");
   const binDir = path.resolve(root, "bin");
-  await rm(root, { recursive: true, force: true });
   await mkdir(path.join(dist, "_astro"), { recursive: true });
   await writeFile(path.join(dist, "index.html"), [
     "<!doctype html>",

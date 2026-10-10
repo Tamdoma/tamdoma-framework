@@ -9,10 +9,12 @@ import { spawnSync } from "node:child_process";
 import {
 	existsSync,
 	mkdirSync,
+	mkdtempSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
@@ -21,7 +23,7 @@ import { RENDERER_VERSION } from "../scripts/render-sites";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const RUNNER = join(HERE, "render-fixture-run.ts");
-const RUNS = join(REPO, ".temp", "render-sites-tests");
+const RUNS = mkdtempSync(join(tmpdir(), "render-sites-tests-"));
 const NETWORK_ID = "fixture-network-2026-q1";
 
 interface ChildResult {
@@ -72,8 +74,8 @@ function runChild(
 	name: string,
 	extra: string[] = [],
 ): { root: string; result: ChildResult; stderr: string } {
-	const root = join(RUNS, name);
-	rmSync(root, { recursive: true, force: true });
+	const root = join(RUNS, name + "-" + Date.now());
+	mkdirSync(root, { recursive: true });
 	const proc = spawnSync("bun", [RUNNER, root, ...extra], {
 		encoding: "utf8",
 		timeout: 300_000,

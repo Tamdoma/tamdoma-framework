@@ -13,9 +13,9 @@ import {
 
 // AC8.4: route-aware admission. Each new-route handoff plus a legacy handoff
 // runs the real inject-context script and the real handoff-schema enforcement
-// rule. Handoff args use the framework "/..." repo-root-relative convention
-// (parseHandoffFile treats a leading slash as repo-relative, never absolute);
-// the spec root is an explicit tmp dir. Run with "bun test <file>".
+// rule. Handoff files live under a spec-root mkdtemp and pass as absolute
+// paths (inject-context resolves "/.temp/..." under its own anchor, which must
+// never be the checkout). Run with "bun test <file>".
 
 const REPO = path.resolve(__dirname, "../../../..");
 const INJECT = path.join(
@@ -25,17 +25,17 @@ const INJECT = path.join(
 const FIXTURE_DIR =
   ".claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key";
 const NETWORK_ROOT = "seo/satellite-network/test-net";
-const HANDOFF_DIR = ".temp/batch-admission";
+const HANDOFF_DIR = "batch-admission";
 
 let specRoot = "";
 let savedSpecRoot: string | undefined;
 
 function handoffPath(name: string): string {
-  return "/" + HANDOFF_DIR + "/" + name + ".json";
+  return "/.spec/" + HANDOFF_DIR + "/" + name + ".json";
 }
 
 function writeHandoff(name: string, handoff: Record<string, unknown>): string {
-  const file = path.join(REPO, HANDOFF_DIR, name + ".json");
+  const file = path.join(specRoot, HANDOFF_DIR, name + ".json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(handoff, null, 2) + "\n");
   return handoffPath(name);
@@ -70,7 +70,6 @@ function setup(): void {
 function cleanup(): void {
   if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
   else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpecRoot;
-  fs.rmSync(path.join(REPO, HANDOFF_DIR), { recursive: true, force: true });
   fs.rmSync(specRoot, { recursive: true, force: true });
   resetWorkspaceCache();
 }

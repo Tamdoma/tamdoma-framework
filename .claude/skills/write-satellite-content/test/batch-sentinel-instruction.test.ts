@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 // AC2/AC3: the body-link sentinel rule lives only in the batch worker SKILL and
@@ -16,7 +17,7 @@ const INJECT = path.join(
   ".claude/skills/_shared/scripts/inject-context.ts"
 );
 const SENTINEL = "[[" + "BODY_LINK" + "_HOST]]";
-const HANDOFF_DIR = ".temp/batch-sentinel";
+const HANDOFF_DIR = "batch-sentinel";
 const NETWORK_ROOT = "seo/satellite-network/test-net";
 
 const BATCH_ITEMS = [
@@ -63,16 +64,25 @@ const BATCH_HANDOFF = {
   work: { batchId: "b1", parallel_max: 4, items: BATCH_ITEMS },
 };
 
-const HANDOFF_ARG = "/" + HANDOFF_DIR + "/batch.json";
+// The handoff file lives under a spec-root mkdtemp so "/.spec/..." args
+// resolve inside it and nothing writes under the checkout.
+const HANDOFF_ARG = "/.spec/" + HANDOFF_DIR + "/batch.json";
+
+let specRoot = "";
+let savedSpecRoot: string | undefined;
 
 function setup(): void {
-  const file = path.join(REPO, HANDOFF_DIR, "batch.json");
+  specRoot = fs.mkdtempSync(path.join(os.tmpdir(), "batch-sentinel-spec-"));
+  savedSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  const file = path.join(specRoot, HANDOFF_DIR, "batch.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(BATCH_HANDOFF, null, 2) + "\n");
 }
 
 function cleanup(): void {
-  fs.rmSync(path.join(REPO, HANDOFF_DIR), { recursive: true, force: true });
+  if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+  else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpecRoot;
+  fs.rmSync(specRoot, { recursive: true, force: true });
 }
 
 beforeAll(setup);
@@ -82,6 +92,7 @@ function render(slot: string): { exit: number; stdout: string; stderr: string } 
   const proc = spawnSync("bun", [INJECT, "--render", slot, HANDOFF_ARG], {
     cwd: REPO,
     encoding: "utf8",
+    env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot },
   });
   return {
     exit: proc.status ?? 1,

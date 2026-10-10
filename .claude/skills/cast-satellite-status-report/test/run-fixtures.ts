@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { runDryRun } from '../scripts/run-dry-run';
 import { runPerNetwork } from '../scripts/run-per-network';
 import { gatherNetworkState } from '../scripts/gather-network-state';
@@ -14,8 +16,11 @@ import { wallClockMedian } from './asserters/wall-clock-median';
 import type { StatusHandoff } from '../scripts/lib/state-types';
 import { treeHashSync } from '../../_shared/libraries/tree-hash';
 
-const tempRoot = '.temp/cast-satellite-status-report';
-const repoRoot = process.cwd();
+// checkoutRoot is where repo-relative skill assets resolve; tempRoot is the
+// scratch repo the fixture runs inside (CLAUDE_PROJECT_DIR + cwd).
+const checkoutRoot = process.cwd();
+const tempRoot = mkdtempSync(join(tmpdir(), 'cast-satellite-status-report-'));
+const repoRoot = tempRoot;
 const networkId = 'fixture-network-2026-q2';
 const networkRoot = join(tempRoot, 'network');
 const artifactRoot = join('seo', 'satellite-network', networkId);
@@ -101,7 +106,10 @@ function withCwd(path: string, action: () => CaseResult): CaseResult {
 }
 
 function reset(siteCount = 10): void {
-  rmSync(tempRoot, { recursive: true, force: true });
+  for (const entry of readdirSync(tempRoot)) {
+    if (entry === '.claude' || entry === 'node_modules') continue;
+    rmSync(join(tempRoot, entry), { recursive: true, force: true });
+  }
   rmSync(artifactRoot, { recursive: true, force: true });
   mkdirSync(networkRoot, { recursive: true });
   writeConfig(siteCount);
@@ -295,7 +303,7 @@ function absoluteHandoff(overrides: Partial<StatusHandoff['inputs']> = {}, outpu
 }
 
 function canonicalHandoff(): StatusHandoff {
-  const canonicalOutputPath = join(tempRoot, 'canonical-output', 'STATUS.html');
+  const canonicalOutputPath = join(tempRoot, '.temp', 'canonical-output', 'STATUS.html');
   return {
     $schema: 'handoff-v1',
     inputs: {
@@ -308,7 +316,7 @@ function canonicalHandoff(): StatusHandoff {
     },
     outputs: {
       output_path: canonicalRepoPath(canonicalOutputPath),
-      log_path: canonicalRepoPath(join(tempRoot, 'canonical-status-report.log.json'))
+      log_path: canonicalRepoPath(join(tempRoot, '.temp', 'canonical-status-report.log.json'))
     }
   };
 }
@@ -484,10 +492,10 @@ function run(): CaseResult[] {
       'scripts/lib/halt-codes.ts',
       'scripts/run-per-network.ts',
       'scripts/run-dry-run.ts'
-    ].map((rel) => readFileSync(join('.claude/skills/cast-satellite-status-report', rel), 'utf8')).join('');
+    ].map((rel) => readFileSync(join(checkoutRoot, '.claude/skills/cast-satellite-status-report', rel), 'utf8')).join('');
     results.push({
       name: 'OPERATOR_DS_REMOVAL',
-      status: !scanned.includes('OPERATOR_DS_') && !scanned.includes('lib/tokens') && !scanned.includes('operator_ds_root') && existsSync('.claude/skills/cast-satellite-status-report/data/status.css') ? 'pass' : 'fail'
+      status: !scanned.includes('OPERATOR_DS_') && !scanned.includes('lib/tokens') && !scanned.includes('operator_ds_root') && existsSync(join(checkoutRoot, '.claude/skills/cast-satellite-status-report/data/status.css')) ? 'pass' : 'fail'
     });
   }
 
@@ -570,15 +578,15 @@ function run(): CaseResult[] {
 
   reset();
   const canonical = runPerNetwork(canonicalHandoff());
-  results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
+  results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, '.temp', 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, '.temp', 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
 
   reset();
-  const rulesPath = join('.claude', 'skills', 'cast-satellite-status-report', 'data', 'risk-register-defaults.json');
+  const rulesPath = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'risk-register-defaults.json');
   const rules = readFileSync(rulesPath, 'utf8');
   results.push(withTemporaryText(rulesPath, rules.replace('"_rules_version": "1.0.0"', '"_rules_version": "2.0.0"'), () => (
     expectHalt('RULES_VERSION_DRIFT', 'RULES_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' })))
   )));
-  const stateSchemaPath = join('.claude', 'skills', 'cast-satellite-status-report', 'data', 'network-state.schema.json');
+  const stateSchemaPath = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'network-state.schema.json');
   const stateSchema = readFileSync(stateSchemaPath, 'utf8');
   results.push(withTemporaryText(stateSchemaPath, stateSchema.replace('"_state_model_version": { "const": "1.0.0" }', '"_state_model_version": { "const": "2.0.0" }'), () => (
     expectHalt('STATE_MODEL_VERSION_DRIFT', 'NETWORK_STATE_MODEL_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' })))
@@ -597,7 +605,16 @@ function removeFixtureArtifacts(): void {
 }
 
 const previousNodeEnv = process.env.NODE_ENV;
+const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
 process.env.NODE_ENV = 'test';
+// Resolve handoff path fields against the scratch root; the .claude symlink
+// keeps file-relative skill lookups working for schema/template reads.
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+process.env.TAMDOMA_TEST_SPEC_ROOT = join(tempRoot, '.spec');
+symlinkSync(join(checkoutRoot, '.claude'), join(tempRoot, '.claude'), 'dir');
+resetRepoRootCache();
+process.chdir(tempRoot);
 let results: CaseResult[];
 let runCompleted = false;
 let cleanupFailure: unknown;
@@ -607,6 +624,12 @@ try {
 } finally {
   if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
   else process.env.NODE_ENV = previousNodeEnv;
+  if (previousProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+  else process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
+  if (previousSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+  else process.env.TAMDOMA_TEST_SPEC_ROOT = previousSpecRoot;
+  resetRepoRootCache();
+  process.chdir(checkoutRoot);
   try {
     rmSync(tempRoot, { recursive: true, force: true });
     removeFixtureArtifacts();

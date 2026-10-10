@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateSitemap, SitemapGenerationError } from '../scripts/generate-sitemap';
@@ -9,7 +10,12 @@ import type { PoolPaths, QuestionRecord } from '../../../workspaces/seo/satellit
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 
 const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'question-records-'));
 const fixtureDir = path.join(skillRoot, 'test', 'fixtures');
+
+afterAll(() => {
+  fs.rmSync(scratchRoot, { recursive: true, force: true });
+});
 const qaDir = path.join(fixtureDir, 'local-qa');
 const geography = { city: 'Phoenix', region: 'AZ', country: 'US' };
 const newline = String.fromCharCode(10);
@@ -54,7 +60,7 @@ function capturedSitemapError(run: () => void): SitemapGenerationError {
 }
 
 function mutatedRecordsInput(name: string, mutate: (records: PageRecord[]) => void): Parameters<typeof generateSitemap>[0] {
-  const tempDir = path.join(skillRoot, '..', '..', '..', '.temp', 'arch-differentiate-satellite-anatomy', name);
+  const tempDir = path.join(scratchRoot, name);
   fs.rmSync(tempDir, { recursive: true, force: true });
   fs.mkdirSync(tempDir, { recursive: true });
   const file = readJson<{ _schema_version: string; records: PageRecord[] }>(path.join(skillRoot, 'data', 'page-records', 'hvac.json'));
@@ -98,7 +104,7 @@ function slugifyGroup(value: string): string {
 }
 
 function mutatedQuestionsInput(name: string, mutate: (questions: QuestionRecord[]) => void): Parameters<typeof generateSitemap>[0] {
-  const tempDir = path.join(skillRoot, '..', '..', '..', '.temp', 'arch-differentiate-satellite-anatomy', name);
+  const tempDir = path.join(scratchRoot, name);
   fs.rmSync(tempDir, { recursive: true, force: true });
   fs.mkdirSync(tempDir, { recursive: true });
   const pool = readJson<{ _schema_version: string; questions: QuestionRecord[] }>(path.join(qaDir, 'qa-questions.json'));

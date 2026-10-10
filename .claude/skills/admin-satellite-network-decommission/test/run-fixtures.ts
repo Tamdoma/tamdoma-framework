@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 
-import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { runTeardown, TeardownHalt } from "../scripts/teardown-core";
@@ -16,9 +19,18 @@ interface CaseResult {
 
 type TestRun = () => Promise<void>;
 
-const fixtureSource = path.resolve(".claude", "skills", "admin-satellite-network-decommission", "test", "fixtures", "teardown-fixture");
-const peerMockRoot = path.resolve(".claude", "skills", "admin-satellite-network-decommission", "test", "fixtures", "peer-skill-mocks");
-const tempRoot = path.resolve(".temp", "admin-satellite-network-decommission");
+// checkoutRoot holds the real .claude; tempRoot is the scratch repo the
+// fixture runs inside (CLAUDE_PROJECT_DIR + cwd) so nothing writes under the
+// checkout. The .claude symlink keeps file-relative skill asset reads.
+const checkoutRoot = process.cwd();
+const tempRoot = await mkdtemp(path.join(tmpdir(), "admin-satellite-network-decommission-"));
+const fixtureSource = path.join(checkoutRoot, ".claude", "skills", "admin-satellite-network-decommission", "test", "fixtures", "teardown-fixture");
+const peerMockRoot = path.join(checkoutRoot, ".claude", "skills", "admin-satellite-network-decommission", "test", "fixtures", "peer-skill-mocks");
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(tempRoot, ".spec");
+symlinkSync(path.join(checkoutRoot, ".claude"), path.join(tempRoot, ".claude"), "dir");
+resetRepoRootCache();
+process.chdir(tempRoot);
 const fixtureNow = "2026-05-09T12:00:00.000Z";
 const fixtureLater = "2026-06-10T12:00:00.000Z";
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictSchema: false });
@@ -148,8 +160,10 @@ const readLedger = async (networkRoot: string): Promise<{ readonly tear_down_sta
   readJson<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }>(path.join(networkRoot, "ledger.json"));
 
 const run = async (): Promise<readonly CaseResult[]> => {
-  await rm(tempRoot, { recursive: true, force: true });
-  await mkdir(tempRoot, { recursive: true });
+  for (const entry of await readdir(tempRoot)) {
+    if (entry === ".claude" || entry === "node_modules") continue;
+    await rm(path.join(tempRoot, entry), { recursive: true, force: true });
+  }
   process.env.TAMDOMA_TEARDOWN_FIXTURE_MODE = "1";
   process.env.CF_TEST_ACCOUNT_ID = "acc-1";
   process.env.CF_TEST_API_TOKEN = "test-token";
@@ -522,7 +536,13 @@ const run = async (): Promise<readonly CaseResult[]> => {
   return results;
 };
 
-const results = await run();
-for (const result of results) console.log(`${result.status.toUpperCase()} ${result.tier} ${result.name}`);
+let results: readonly CaseResult[] = [];
+try {
+  results = await run();
+  for (const result of results) console.log(`${result.status.toUpperCase()} ${result.tier} ${result.name}`);
+} finally {
+  process.chdir(checkoutRoot);
+  await rm(tempRoot, { recursive: true, force: true });
+}
 const failed = results.filter((result) => result.status === "fail");
 if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(", ")}`);

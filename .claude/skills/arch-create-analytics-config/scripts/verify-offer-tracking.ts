@@ -25,8 +25,9 @@
  * offer-tracking.json. Browser library loads dynamically like the parity
  * script does at l.30.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import yaml from 'js-yaml';
 const { chromium } = await import('@playwright/test');
@@ -403,8 +404,15 @@ function buildSelfCases(): SelfCase[] {
 }
 
 async function selfTest(fixturesDir: string): Promise<number> {
-  const repoRoot = path.resolve(import.meta.dir, '..', '..', '..', '..');
-  const outRoot = path.join(repoRoot, '.temp', 'offer-tracking-selftest');
+  const outRoot = mkdtempSync(path.join(os.tmpdir(), 'offer-tracking-selftest-'));
+  try {
+    return await runSelfCases(fixturesDir, outRoot);
+  } finally {
+    rmSync(outRoot, { recursive: true, force: true });
+  }
+}
+
+async function runSelfCases(fixturesDir: string, outRoot: string): Promise<number> {
   const cases = buildSelfCases();
   let failures = 0;
   for (const c of cases) {
@@ -442,7 +450,7 @@ async function selfTest(fixturesDir: string): Promise<number> {
       server.close();
     }
   }
-  console.log('self-test artifacts: ' + outRoot);
+  console.log('self-test artifacts (removed at exit): ' + outRoot);
   return failures ? 1 : 0;
 }
 

@@ -12,8 +12,7 @@ import type { PageMapEntry } from '../../_shared/libraries/page-map/index.js';
 import { ChangelogHalt } from '../scripts/lib/halt-codes';
 import { parseHandoff, type HandoffEnvelope } from '../scripts/lib/types';
 
-const tempRoot = '.temp/cast-draft-changelog-fixtures';
-const humanizerTempRoot = '.temp/cast-draft-changelog';
+const tempRoot = mkdtempSync(join(tmpdir(), 'cast-draft-changelog-fixtures-'));
 
 interface CaseResult {
   name: string;
@@ -23,6 +22,10 @@ interface CaseResult {
 function writeText(path: string, value: string): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, value);
+}
+
+function humanizerTempFiles(): string[] {
+  return readdirSync(tmpdir()).filter((entry) => entry.startsWith('cast-draft-changelog-'));
 }
 
 function workspace(name: string): string {
@@ -102,12 +105,13 @@ function dryRunContractCases(): CaseResult[] {
   {
     const root = workspace('terse-honest-bullets');
     change(root, 'src/lib/pricing.ts', 'export const price = 2;\n');
+    const humanizerBefore = humanizerTempFiles();
     const changelog = runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]'));
     results.push({ name: 'TERSE_HONEST_BULLETS_PASS', status: changelog.bodyMarkdown.includes('Pricing display') ? 'pass' : 'fail' });
     results.push({ name: 'HUMANIZER_ENVELOPE_BODY_ONLY', status: humanizerEnvelope(changelog.bodyMarkdown).includes('deliverable_type:') ? 'fail' : 'pass' });
     const deliverableDir = join(root, '.spec', 'broadcasting', 'deliverables', 'client-changelog');
     results.push({ name: 'DRY_RUN_NO_DELIVERABLE_DIR_WRITE', status: existsSync(deliverableDir) ? 'fail' : 'pass' });
-    const leakedFiles = existsSync(humanizerTempRoot) ? readdirSync(humanizerTempRoot).filter((file) => file.endsWith('.md')) : [];
+    const leakedFiles = humanizerTempFiles().filter((entry) => !humanizerBefore.includes(entry));
     results.push({ name: 'HUMANIZER_TEMP_FILE_CLEANUP', status: leakedFiles.length === 0 ? 'pass' : 'fail' });
   }
 
@@ -555,12 +559,8 @@ function run(): CaseResult[] {
   ];
 }
 
-rmSync(tempRoot, { recursive: true, force: true });
-rmSync(humanizerTempRoot, { recursive: true, force: true });
 const results = run();
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
 rmSync(tempRoot, { recursive: true, force: true });
-rmSync(humanizerTempRoot, { recursive: true, force: true });
-if (existsSync(join('.temp', 'cast-draft-changelog-fixtures'))) rmSync(join('.temp', 'cast-draft-changelog-fixtures'), { recursive: true, force: true });
 if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);

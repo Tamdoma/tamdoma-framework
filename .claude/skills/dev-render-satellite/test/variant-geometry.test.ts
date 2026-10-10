@@ -3,7 +3,7 @@
  * every header x hero combo through renderPage with a fixed fixture ctx, inlines
  * the generated stylesheet via page.setContent, and asserts pairwise >=24px
  * separation at 1440x900 plus no horizontal overflow at 360x800. Headless
- * Chromium, trace retained at .temp/variant-geometry/trace.zip, no video.
+ * Chromium, trace retained under os.tmpdir(), no video.
  * Hierarchy/columns/footer render in the same matrix with structural
  * assertions; those slots do not move header/title geometry.
  *
@@ -12,8 +12,9 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { renderPage, type PageSource } from '../scripts/render-page';
@@ -328,8 +329,7 @@ describe('pinned offsets clear sticky headers plus margin', () => {
 test('retains trace and closes browser', async () => {
   await ready.catch(() => {});
   if (context) {
-    const traceDir = resolve('.temp/variant-geometry');
-    mkdirSync(traceDir, { recursive: true });
+    const traceDir = mkdtempSync(join(tmpdir(), 'variant-geometry-'));
     await context.tracing.stop({ path: resolve(traceDir, 'trace.zip') });
     await context.close();
     writeFileSync(

@@ -13,17 +13,21 @@
  * --scenario old-pin | removed-module  sandboxed regressions (see brief C14).
  *
  * Usage: bun record-expectations.ts [runRoot] [--record v | --scenario name]
+ * [runRoot] defaults to a fresh dir under os.tmpdir(), removed at exit. A
+ * positional runRoot is recreated before the run and kept for the caller.
  */
 
 import { spawnSync } from "node:child_process";
 import {
 	existsSync,
 	mkdirSync,
+	mkdtempSync,
 	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -648,8 +652,9 @@ async function main(): Promise<number> {
 	const positional = argv.filter(
 		(a, i) => !a.startsWith("--") && !valueFlags.has(argv[i - 1] ?? ""),
 	);
+	const callerOwned = positional[0] !== undefined;
 	const runRoot = resolve(
-		positional[0] ?? join(REPO, ".temp", "renderer-expectations"),
+		positional[0] ?? mkdtempSync(join(tmpdir(), "renderer-expectations-")),
 	);
 	const recordIdx = argv.indexOf("--record");
 	const scenarioIdx = argv.indexOf("--scenario");
@@ -690,6 +695,7 @@ async function main(): Promise<number> {
 		return reportCheckResults(await runAllChecks(checks));
 	} finally {
 		process.chdir(REPO);
+		if (!callerOwned) rmSync(runRoot, { recursive: true, force: true });
 	}
 }
 
