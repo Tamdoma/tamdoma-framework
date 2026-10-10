@@ -221,7 +221,7 @@ async function stage1(): Promise<void> {
       revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
       launch: { ...LAUNCH, prompt },
     });
-    console.log('stage-1 captured: ' + produced);
+    console.log('stage-1 captured: ' + path.join(recDir, 'output', 'analytics-config.yaml'));
   } finally {
     consumer.dispose();
   }

@@ -236,7 +236,7 @@ async function stageDesignSystem(): Promise<void> {
     copyFile(tokensProduced, path.join(ROOT, FAMILY_REL, 'design-system', 'tokens.yaml'));
     copyFile(docProduced, path.join(ROOT, FAMILY_REL, 'design-system', 'design-system.md'));
     writeMeta(recDir, 'design-system', 'design-create-design-system', prompt);
-    console.log('design-system captured: ' + tokensProduced);
+    console.log('design-system captured: ' + path.join(recDir, 'output', 'tokens.yaml'));
   } finally {
     consumer.dispose();
   }
@@ -305,7 +305,7 @@ async function stageComposer(): Promise<void> {
     const log = path.join(CONSUMER, DS_TMP, 'logs', 'composer.log.md');
     if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
     writeMeta(recDir, 'composer', 'design-create-compositions', prompt);
-    console.log('composer captured: ' + producedJson.join(', '));
+    console.log('composer captured: ' + path.join(recDir, 'output'));
   } finally {
     consumer.dispose();
   }
@@ -362,7 +362,7 @@ async function stageComponents(): Promise<void> {
     const log = path.join(CONSUMER, DS_TMP, 'logs', 'components.log.md');
     if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
     writeMeta(recDir, 'components', 'design-create-components', prompt);
-    console.log('components captured: ' + outAbs);
+    console.log('components captured: ' + path.join(recDir, 'output'));
   } finally {
     consumer.dispose();
   }

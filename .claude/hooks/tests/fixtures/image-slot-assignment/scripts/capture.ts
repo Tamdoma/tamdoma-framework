@@ -539,7 +539,7 @@ async function stageRepair(): Promise<void> {
     const log = path.join(CONSUMER, WS_REL, 'user', 'isa-repair-b1-log.md');
     if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
     writeMeta(recDir, 'repair', REPAIR_SKILL, prompt, repairTier);
-    console.log('repair captured: ' + produced);
+    console.log('repair captured: ' + path.join(recDir, 'output', 'templates', 'service.json'));
   } finally {
     consumer.dispose();
   }

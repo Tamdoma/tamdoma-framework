@@ -246,7 +246,7 @@ async function stage2(): Promise<void> {
       revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
       launch: { ...LAUNCH, prompt },
     });
-    console.log('stage-2 captured: ' + produced);
+    console.log('stage-2 captured: ' + path.join(recDir, 'output', 'templates', 'service.json'));
   } finally {
     consumer.dispose();
   }
@@ -406,7 +406,7 @@ async function stage10(): Promise<void> {
       revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
       launch: { ...LAUNCH, prompt },
     });
-    console.log('stage-10 captured: ' + produced);
+    console.log('stage-10 captured: ' + path.join(recDir, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'));
   } finally {
     consumer.dispose();
   }
