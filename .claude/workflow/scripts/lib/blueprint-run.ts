@@ -186,7 +186,10 @@ export async function dispatchSkill(
   handoffRel: string,
   extraEnv?: Record<string, string>,
 ): Promise<SessionRecord> {
-  const prompt = 'Invoke the Skill tool with skill "' + skill + '" and args "' + handoffRel + '". Then stop.';
+  const prompt = 'Invoke the Skill tool with skill "' + skill + '" and args "' + handoffRel + '". '
+    + 'When a hook blocks your run-log write, fix the log: keep it under 2400 characters and list '
+    + 'only subroutine ids that exist as files under the skill subroutines directory in local_plans. '
+    + 'Retry the write until it lands. Then stop.';
   try {
     return await launchSkillSession({
       consumer: bc.consumer.root,
