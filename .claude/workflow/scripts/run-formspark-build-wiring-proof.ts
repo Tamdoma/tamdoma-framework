@@ -1168,13 +1168,22 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
   }
   const stop = await serveDist(distAbs, port);
   try {
-    const out = Bun.spawnSync(['bun', 'submit.mjs', 'http://127.0.0.1:' + String(port) + route, label], {
-      cwd: stage, stdout: 'pipe', stderr: 'pipe', timeout: 120_000,
+    // Async spawn: spawnSync would freeze the event loop and the local server
+    // could never answer the page's requests.
+    const proc = Bun.spawn(['bun', 'submit.mjs', 'http://127.0.0.1:' + String(port) + route, label], {
+      cwd: stage, stdout: 'pipe', stderr: 'pipe',
     });
-    if (out.exitCode !== 0) {
-      return { ok: false, raw: { error: out.stderr.toString().slice(0, 500) }, served: route };
+    const kill = setTimeout(() => proc.kill(), 120_000);
+    const [stdout, stderr] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ]);
+    await proc.exited;
+    clearTimeout(kill);
+    if (proc.exitCode !== 0) {
+      return { ok: false, raw: { error: stderr.slice(0, 2000) }, served: route };
     }
-    return { ok: true, raw: JSON.parse(out.stdout.toString().trim()) as Record<string, unknown>, served: route };
+    return { ok: true, raw: JSON.parse(stdout.trim()) as Record<string, unknown>, served: route };
   } finally {
     stop();
   }
