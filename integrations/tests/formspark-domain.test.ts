@@ -6,8 +6,6 @@ import { buildFormName, parseProvisionInput } from '../formspark/input';
 import type { Problem } from '../formspark/input';
 import { createPayload, diffApplied, loadSpamWords, sha256Hex, toApplied } from '../formspark/settings';
 import type { AppliedSettings, FormCreateFields } from '../formspark/settings';
-import provision from '../formspark/commands/provision';
-import type { IntegrationContext } from '../_internal/types';
 
 const REPO_ROOT = process.cwd();
 const SPAM_WORDS_PATH = path.join(REPO_ROOT, '.claude', 'skills', '_shared', 'libraries', 'formspark', 'spam-words.txt');
@@ -301,23 +299,3 @@ describe('diffApplied', () => {
   });
 });
 
-describe('command stubs', () => {
-  const ctx = {
-    integration: 'formspark',
-    profile: 'prod',
-    args: {},
-    artifactDir: '/tmp',
-    apiKey: null,
-    envValues: {},
-    settings: {},
-    missingCredentialEnv: null,
-    config: { integration: 'formspark', status: 'active' }
-  } as unknown as IntegrationContext;
-
-  test.each([['provision', provision]])('%s returns the not-implemented result shape', async (_name, command) => {
-    const result = await command(ctx);
-    expect(result.ok).toBe(false);
-    expect(result.status).toBe('action-needed');
-    expect(result.problems).toEqual([{ type: 'not-implemented' }]);
-  });
-});

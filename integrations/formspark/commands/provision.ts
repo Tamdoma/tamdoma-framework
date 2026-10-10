@@ -1,11 +1,7 @@
 import type { IntegrationCommand } from '../../_internal/types';
-import '../input';
-import '../settings';
+import { repoRootFromContext } from '../receipt';
+import { runProvision } from '../provision-run';
 
-const provision: IntegrationCommand = async () => ({
-  ok: false,
-  status: 'action-needed',
-  problems: [{ type: 'not-implemented' }]
-});
+const provision: IntegrationCommand = async (ctx) => runProvision(repoRootFromContext(ctx), ctx);
 
 export default provision;
