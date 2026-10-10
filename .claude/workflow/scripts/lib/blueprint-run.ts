@@ -327,6 +327,15 @@ export function createBatchHandoffs(bc: BlueprintConsumer, spec: {
       + out.stdout.toString().slice(0, 400));
   }
   const dir = consumerPath(bc, spec.handoffDirRel);
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
-    .map((f) => spec.handoffDirRel + '/' + f);
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  // batch-lane emits the envelope but never stamps skipped_phases; the
+  // orchestrator attaches them at dispatch, so the runner does the same here.
+  const skips = skippedPhaseNames(bc, spec.phase);
+  for (const f of files) {
+    const file = path.join(dir, f);
+    const handoff = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+    handoff.skipped_phases = skips;
+    fs.writeFileSync(file, JSON.stringify(handoff, null, 2) + '\n');
+  }
+  return files.map((f) => spec.handoffDirRel + '/' + f);
 }
