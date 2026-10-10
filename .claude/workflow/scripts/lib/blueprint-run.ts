@@ -421,6 +421,13 @@ export function syncBatchManifest(bc: BlueprintConsumer, manifestRel: string): v
 export function reevaluateBatchOutcome(bc: BlueprintConsumer, batchHandoffRel: string, logRel: string): void {
   const handoff = JSON.parse(consumerRead(bc, batchHandoffRel)) as Record<string, unknown>;
   handoff.id = String(handoff.id) + '-reeval';
+  // The batch's declared log_path already holds a DONE log by the time a
+  // re-eval dispatches; log-collision blocks a second dispatch on that
+  // path. Give the re-eval its own log path.
+  const outputs = handoff.outputs as Record<string, unknown> | undefined;
+  if (outputs && typeof outputs.log_path === 'string' && outputs.log_path.endsWith('.md')) {
+    outputs.log_path = outputs.log_path.replace(/\.md$/, '-reeval.md');
+  }
   const reevalRel = batchHandoffRel.replace(/\.json$/, '') + '-reeval.json';
   consumerWrite(bc, reevalRel, JSON.stringify(handoff, null, 2) + '\n');
   const expr = [
