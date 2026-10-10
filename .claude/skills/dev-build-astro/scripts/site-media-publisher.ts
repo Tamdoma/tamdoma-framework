@@ -32,6 +32,7 @@ import { createHash } from 'node:crypto';
 import Ajv, { type ValidateFunction } from 'ajv';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { parseYamlObject, splitFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import {
   type BundleFileEntry,
   resolveReviewedBundle,
@@ -230,7 +231,11 @@ const sanitizeUseId = (useId: string): string => {
 // the reference set even when no page literal names them (favicon, logo, og).
 const CHROME_SEO_NAME = /^(?:logo|favicon|og(?:-image)?)[\w.-]*\.[a-z0-9]+$/i;
 
-const TEXT_LOGO = /^["']?text logo["']?$/i;
+const TEXT_LOGO = /^text logo$/i;
+const validateBrandDeclaration: ValidateFunction<{ logo?: string | null }> = new Ajv().compile({
+  type: 'object',
+  properties: { logo: { type: ['string', 'null'] } },
+});
 
 /** Declared brand refs: the design-system deliverable records its logo path in
  * design-system.md frontmatter (`logo:`), a spec-rooted or spec-relative path,
@@ -249,12 +254,15 @@ const declaredBrandRefs = (designSystem: string | undefined, specRoot: string, w
     : path.join(abs, 'design-system.md');
   if (!fs.existsSync(file)) return refs;
   const text = fs.readFileSync(file, 'utf8');
-  const fm = text.startsWith('---') ? text.slice(3, text.indexOf('\n---', 3)) : '';
-  const line = fm.split('\n').find((l) => /^\s*logo\s*:/.test(l));
-  if (line === undefined) return refs;
-  const value = line.slice(line.indexOf(':') + 1).trim();
-  if (value === '' || TEXT_LOGO.test(value)) return refs;
-  const specRel = value.replace(/^"|'|"|'$/g, '').replace(/^\/+/, '');
+  const frontmatter = splitFrontmatter(text);
+  if (frontmatter === null) return refs;
+  const declaration = parseYamlObject(frontmatter.frontmatter);
+  if (!validateBrandDeclaration(declaration)) {
+    throw new Error('SITE_MEDIA_LOGO_INVALID:' + file + ' ' + JSON.stringify(validateBrandDeclaration.errors));
+  }
+  const value: string | null | undefined = declaration.logo;
+  if (value === undefined || value === null || value === '' || TEXT_LOGO.test(value)) return refs;
+  const specRel = value.replace(/^\/+/, '');
   const resolved = path.resolve(specRoot, specRel);
   const under = toPosix(path.relative(specRoot, resolved));
   if (under.startsWith('..') || path.isAbsolute(under) || !fs.existsSync(resolved)) {
