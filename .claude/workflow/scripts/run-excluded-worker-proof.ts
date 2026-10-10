@@ -47,8 +47,7 @@ const MOCKUPS_REL = '.spec/workspaces/' + WS + '/deliverables/design/mockups/dem
 const WORKER_HANDOFF_REL = '.spec/workspaces/' + WS + '/orchestrator/handoffs/worker.json';
 
 function fail(msg: string): never {
-  console.error('proof: ' + msg);
-  process.exit(1);
+  throw new Error(msg);
 }
 
 function log(msg: string): void {
@@ -391,4 +390,9 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+try {
+  await main();
+} catch (error) {
+  console.error('proof: ' + (error as Error).message);
+  process.exit(1);
+}

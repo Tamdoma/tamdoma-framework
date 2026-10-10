@@ -760,7 +760,12 @@ async function buildConsumer(): Promise<AcceptanceConsumer> {
   }
   log('rebuilding trusted consumer at ' + CONSUMER);
   const consumer = await createAcceptanceConsumer({ root: ROOT });
-  rematerializeConsumer();
+  try {
+    rematerializeConsumer();
+  } catch (error) {
+    consumer.dispose();
+    throw error;
+  }
   return consumer;
 }
 
