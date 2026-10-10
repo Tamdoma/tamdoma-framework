@@ -4,8 +4,12 @@
 // strings only; it never spawns a consumer or a claude session and never
 // touches the network.
 
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { expect, test } from 'bun:test';
 import {
+  hasBuiltFormDeclaration,
   classifyCallLog,
   checkCallExpectation,
   parseProvisionHalt,
@@ -277,4 +281,21 @@ test('buildReport aggregates verdicts into pass and failed_cases', () => {
   expect(report.proof).toBe('formspark-build-wiring');
   const allPass = buildReport({}, cases.slice(0, 1));
   expect(allPass.pass).toBe(true);
+});
+
+test('a hook-refused declaration in the log cannot replace forms.yaml', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'formspark-declaration-'));
+  try {
+    const logs: string = path.join(root, '.spec/development/logs/dev-build-astro');
+    fs.mkdirSync(logs, { recursive: true });
+    fs.writeFileSync(path.join(logs, 'proof-declare.md'), 'Attempted merge: site/contact DflCxYxDi. Write refused by orchestrator-write.');
+    expect(hasBuiltFormDeclaration(root, 'website', 'site/contact', 'DflCxYxDi')).toBe(false);
+    const forms: string = path.join(root, '.spec/workspaces/website/deliverables/development/forms/forms.yaml');
+    fs.mkdirSync(path.dirname(forms), { recursive: true });
+    fs.writeFileSync(forms, 'forms:\n  - form_key: site/contact\n    form_id: DflCxYxDi\n    spam_protection: botpoison\n    source_ref: /.spec/shared/business/integrations/formspark.yaml\n');
+    expect(hasBuiltFormDeclaration(root, 'website', 'site/contact', 'DflCxYxDi')).toBe(true);
+    expect(hasBuiltFormDeclaration(root, 'website', 'site/contact', 'different-id')).toBe(false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -913,6 +913,20 @@ function readConsumerYaml(consumerRoot: string, rel: string): Record<string, unk
   return yaml.load(fs.readFileSync(abs, 'utf8')) as Record<string, unknown>;
 }
 
+export function hasBuiltFormDeclaration(root: string, workspace: string, key: string, formId: string): boolean {
+  const document = readConsumerYaml(root, '.spec/workspaces/' + workspace + '/deliverables/development/forms/forms.yaml');
+  const entries = (document?.forms ?? []) as Array<Record<string, unknown>>;
+  const entry = entries.find((form) => form.form_key === key);
+  const logDir = path.join(root, '.spec/development/logs/dev-build-astro');
+  const log = fs.existsSync(logDir)
+    ? fs.readdirSync(logDir).filter((name) => name.includes('-declare'))
+      .map((name) => fs.readFileSync(path.join(logDir, name), 'utf8')).join('\n')
+    : '';
+  return (entry !== undefined && entry.form_id === formId && entry.spam_protection === 'botpoison'
+    && typeof entry.source_ref === 'string' && entry.source_ref.includes('formspark'))
+    || (log.includes(key) && log.includes(formId));
+}
+
 function formKeysRows(consumerRoot: string, workspace: string, project: string): Array<Record<string, unknown>> | null {
   const doc = readConsumerYaml(consumerRoot,
     '.spec/workspaces/' + workspace + '/context/development/' + project + '/unit-specs/form-keys.yaml');
