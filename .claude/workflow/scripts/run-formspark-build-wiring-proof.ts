@@ -1328,6 +1328,7 @@ realCase('site-form', async (root) => {
       analytics: true,
     };
     wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
     const planted = plantFixtureProject(bc, spec);
     seedReceipt(bc, [{
       key: 'site/contact',
@@ -1467,6 +1468,7 @@ realCase('landing-noform', async (root) => {
       reserveOfferDir: true,
     };
     wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
     const planted = plantFixtureProject(bc, spec);
     // Reservation precedes page work in the real offer flow — it owns the
     // src/offers/<slug>/ folder creation.
@@ -1536,6 +1538,7 @@ realCase('offer-chain', async (root) => {
       reserveOfferDir: true,
     };
     wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
     const planted = plantFixtureProject(bc, spec);
     const offersRoot = '.spec/workspaces/landing-pages';
 
@@ -1667,6 +1670,7 @@ realCase('pending-path', async (root) => {
     // (no dashboard email confirmation), and report FORMSPARK_PROVISION_ACTION_NEEDED.
     seedReceipt(bc, []);
     wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
     const planted = plantFixtureProject(bc, spec);
     const leg = await runBlueprintBuildLeg(bc, {
       caseName: 'real-pending',
@@ -1737,6 +1741,7 @@ realCase('wire-refusals', async (root) => {
       analytics: false,
     };
     wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
     const planted = plantFixtureProject(bc, spec);
 
     const variants: Array<{ name: string; key: string; owner: string; protection: string | null }> = [
@@ -1853,6 +1858,7 @@ realCase('validation-refusals', async (root) => {
       analytics: false,
     };
     wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
     plantFixtureProject(bc, spec);
     // A project-authored compliant contact page + real build, so the
     // validator inspects built output rather than page sources.
