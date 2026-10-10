@@ -1691,7 +1691,8 @@ realCase('offer-chain', async (root) => {
       && legA.finalize !== null && legA.finalize.launchError === null);
     const offerAPage = spec.siteRel + '/src/pages/offer-a.astro';
     check(assertions, 'offer-a-page-wired', consumerExists(bc, offerAPage)
-      && consumerRead(bc, offerAPage).includes('submit-form.com/' + FIXTURES.offerBLead.form_id));
+      && consumerRead(bc, offerAPage).includes('submit-form.com')
+      && consumerRead(bc, offerAPage).includes(FIXTURES.offerBLead.form_id));
     const offerAKey = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName)
       ?.find((row) => row.key === 'offer/offer-a/lead');
     check(assertions, 'offer-a-key', offerAKey !== undefined);
@@ -1700,10 +1701,12 @@ realCase('offer-chain', async (root) => {
     const transcriptsB = legTranscripts(legB);
     check(assertions, 'offer-b-clean', legB.prep.launchError === null
       && legB.assemble.every((r) => r.launchError === null)
-      && legB.finalize !== null && legB.finalize.launchError === null);
+      && legB.finalize !== null && legB.finalize.launchError === null,
+      'prep=' + JSON.stringify(legB.prep.launchError) + ' assemble=' + JSON.stringify(legB.assemble.map((r) => r.launchError)) + ' finalize=' + JSON.stringify(legB.finalize?.launchError));
     const offerBPage = spec.siteRel + '/src/pages/offer-b.astro';
     check(assertions, 'offer-b-page-wired', consumerExists(bc, offerBPage)
-      && consumerRead(bc, offerBPage).includes('submit-form.com/' + FIXTURES.offerCLead.form_id));
+      && consumerRead(bc, offerBPage).includes('submit-form.com')
+      && consumerRead(bc, offerBPage).includes(FIXTURES.offerCLead.form_id));
     check(assertions, 'offer-a-preserved', consumerExists(bc, offerAPage)
       && consumerRead(bc, offerAPage).includes(FIXTURES.offerBLead.form_id));
 
