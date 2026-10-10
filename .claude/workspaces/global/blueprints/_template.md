@@ -122,6 +122,8 @@ phases:
 
 Within `development-data-extraction-finalize` the media publish stage `phases/site-media-publish` runs the publisher (`site-media-publisher.ts publish`) between `phases/media-asset-integration` and `phases/image-prop-wiring`.
 
+Within `development-page-assembly-prep` the provision stage `prep/forms-provision` runs between `analytics/apply-config` and `phases/pre-page-gate`, provisioning Formspark forms into `unit-specs/form-keys.yaml`.
+
 ## Verification Phases
 
 Insert explicit `test-verify` phases when a preceding phase:

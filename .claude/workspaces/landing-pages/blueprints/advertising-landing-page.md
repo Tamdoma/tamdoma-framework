@@ -431,8 +431,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 |-- voc/
 |   `-- research.md        # Written by info-gathering-research, not by the owner
 |-- integrations/
-|   |-- form-access-key.txt
-|   `-- ad-pixel-config.md
+|   `-- ad-pixel-config.md     # provision writes formspark.yaml here (see Phase 4c)
 `-- competitors/
     `-- swipe-file/
 ```
@@ -454,7 +453,6 @@ Every skill phase receives deterministic deliverable verification before the orc
 - `/.spec/shared/business/campaigns/brief.md`
 - `/.spec/shared/business/goals/audience.md`
 - `/.spec/shared/business/goals/conversion.md`
-- `/.spec/shared/business/integrations/form-access-key.txt`
 - `/.spec/shared/business/integrations/ad-pixel-config.md`
 - `/.spec/shared/business/legal/privacy-context.yaml`
 
@@ -856,6 +854,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 #### Phase 4c: Development Page Assembly
 - **YAML:** `development-page-assembly-prep` → `development-page-assembly` → `development-page-assembly-finalize`
 - **Skills:** dev-build-astro (routes `page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch
+- **Prep order:** inside `development-page-assembly-prep`, `prep/forms-provision` runs between `analytics/apply-config` and `phases/pre-page-gate`
 - **Scope:** `page-assembly-prep` / `page-assembly` / `page-assembly-finalize`
 - **Type:** log
 - **Checkpoint:** No
@@ -867,19 +866,22 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - All Phase 4b outputs
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+- `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/campaigns/brief.md` (form intents and recipients for `prep/forms-provision`)
 
 **Output:**
 - Built Astro project in the target project folder
 - `/.spec/workspaces/[workspace]/deliverables/development/[project]/variant-manifest.json`
+- `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml` (`prep/forms-provision`)
 - `/.spec/workspaces/[workspace]/logs/development/dev-build-astro/[YYYY-MM-DD]-landing-page-assembly.md`
 
 **Actions:**
 1. Assemble the landing page from component outputs plus extracted content data.
 2. Emit static route variants such as `/v/a`, `/v/b`, and `/v/c` when approved variants exist; root `/` may be omitted for an intentionally index-less package.
-3. Enforce the max-3-variant cap.
-4. Produce `variant-manifest.json` documenting route, variant identity, headline, CTA, and enough structure for pre-deploy validation to detect drift. The exact JSON schema is implementation-owned by `dev-build-astro`.
-5. Implement analytics hooks from `analytics-config.yaml` and `implementation-guide.md`. When `offer_slug` is bound, place a per-offer privacy page when the offer's vendors or purposes differ from the shared one.
-6. Write the execution log using the shared execution-log convention and include the log path in the task output.
+3. Run `prep/forms-provision` to provision a Formspark form for every rendered form and publish `unit-specs/form-keys.yaml`; the subroutine derives intents from `conversion.md` and `campaigns/brief.md`, inventory from `composition_maps_path`, and scopes by `offer_slug` when bound. Input problems are reported in one halt before any provider call.
+4. Enforce the max-3-variant cap.
+5. Produce `variant-manifest.json` documenting route, variant identity, headline, CTA, and enough structure for pre-deploy validation to detect drift. The exact JSON schema is implementation-owned by `dev-build-astro`.
+6. Implement analytics hooks from `analytics-config.yaml` and `implementation-guide.md`. When `offer_slug` is bound, place a per-offer privacy page when the offer's vendors or purposes differ from the shared one.
+7. Write the execution log using the shared execution-log convention and include the log path in the task output.
 
 ### Phase 5: Pre-Deploy Validation
 - **Skill:** Internal
@@ -907,7 +909,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 1. Verify the ad promise and the landing-page promise still match.
 2. Verify the build keeps the approved mockup navigation and its single conversion intent.
 3. Verify the build succeeds, the required routes exist, and assets are present.
-4. Verify form configuration, field mapping, required environment setup, the `forms.yaml` provenance chain back to operator intake, and — with per-run operator consent — live delivery evidence (`validation/form-integration` PASSes only on recorded delivery evidence; declined or unavailable probes report a delivery-unverified WARN).
+4. Verify form configuration, field mapping, required environment setup, the `forms.yaml` provenance chain back to the provision receipt, and — with per-run operator consent — live delivery evidence (`validation/form-integration` PASSes only on recorded delivery evidence; declined or unavailable probes report a delivery-unverified WARN).
 5. Verify page-speed readiness and variant drift against `variant-manifest.json`.
 6. Block deployment until the remaining validation checks pass or are resolved.
 
@@ -922,12 +924,12 @@ There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is
 **Actions (create mode):**
 1. Skill writes `wrangler.jsonc` with Workers static assets config only.
 2. Skill writes `.spec/workspaces/[workspace]/infrastructure/deploy.yaml`.
-3. Operator reviews the generated config, confirms required form env such as `FORM_ACCESS_KEY`, and pushes the repository to GitHub.
+3. Operator reviews the generated config and pushes the repository to GitHub.
 
 **Actions (join mode):**
 1. Skill runs the hub check: the recorded repo, Worker, and domain must verify live.
 2. Skill runs the unchanged-output gate: it builds the candidate, compares every existing route's HTML (asset references normalized to content digests) and every loaded asset against the build at the recorded `live_commit_sha`, and only additions declared in the offer's `offers.yaml` entry may differ.
-3. Skill confirms the offer's form intake artifact `/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt` exists.
+3. Skill confirms the offer's receipt entries are `ready` in the provision receipt `/.spec/shared/business/integrations/formspark.yaml`.
 4. Skill makes no `wrangler.jsonc` write and no hub-field writes to `deploy.yaml`. It records the candidate head sha and `prep_at`, then the operator pushes the merged repository to GitHub under the same push checkpoint as create mode.
 
 **Hard gate:** Operator confirms the repo push before deployment bring-up.
@@ -1118,7 +1120,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 **Validation criteria:**
 - Required Phase 1 files exist
 - `ad-pixel-config.md` lists ad platforms plus expected conversion events
-- `form-access-key.txt` exists
+- Form intents in `conversion.md` and `campaigns/brief.md` are complete enough for `prep/forms-provision` (purposes and any stated recipients per rendered form)
 
 **Failure action:** block
 
@@ -1508,8 +1510,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 ### Form Requirements
 - All forms submit through the configured form provider, wired via the shared `forms/formspark` subroutine (provider rules live in `.claude/skills/_shared/libraries/formspark/INDEX.md`).
-- Every provider-backed form is declared in `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml` (`forms-config-v1`) with `source_ref` resolving to the operator intake artifact (`form-access-key.txt`).
-- `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration. When `offer_slug` is bound, the provider key's env name is declared in `forms.yaml` as `key_env` (a declared name only — nothing reads the env value) and each offer's form ID comes from its intake artifact `/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt`.
+- Every provider-backed form is declared in `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml` (`forms-config-v1`) with `form_key` plus `source_ref` resolving to the provision receipt `/.spec/shared/business/integrations/formspark.yaml`; `form_id` and `botpoison_public_key` resolve from the receipt through `unit-specs/form-keys.yaml`.
+- When `offer_slug` is bound, `finalize/forms-declaration` stamps each offer entry's `key_env` as a declared name only — nothing reads the env value.
 - Field names and user-facing labels are documented in `field-mapping.md`.
 - Form validation, confirmation, and error states must be implemented before deployment.
 
