@@ -38,7 +38,7 @@ as the middle link of its provenance chain: rendered action URL + route →
 | `form_id` | string | Yes | Provider-issued form identifier |
 | `form_key` | string | Yes | Provision receipt key the form was provisioned under (e.g., `site/contact`) |
 | `name` | string | Yes | Human-readable form name |
-| `owner` | string | Yes | Business/client identifier the form belongs to |
+| `owner` | string | Yes | Page scope (`site` or `offer/<slug>`), matching the selected receipt entry |
 | `action` | string | Yes | Full rendered action/submission URL |
 | `source` | string | Yes | Page or route identifier where the form renders |
 | `source_ref` | path | Yes | Provision receipt the `form_id` was provisioned under; must resolve to an existing file (canonical `/.spec/shared/business/integrations/formspark.yaml`). |
@@ -56,7 +56,7 @@ forms:
     form_id: "AbCdEfGh"
     form_key: "site/contact"
     name: "Lead capture"
-    owner: "acme-dental"
+    owner: "site"
     action: "https://submit-form.com/AbCdEfGh"
     source: "/"
     source_ref: "/.spec/shared/business/integrations/formspark.yaml"
@@ -71,7 +71,10 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
    entry on (`action`, `source`) — route + action match; an undeclared
    rendered form is a FAIL.
 2. Every entry's `source_ref` must resolve to an existing provision
-   receipt — an untraceable declaration is a FAIL.
+   receipt containing its `form_key` with `protection: ready`. Its receipt
+   `form_id` must match the declaration and action URL, its `owner` must
+   match the declaration and page scope, and its `workspace_id` must be
+   recorded. An untraceable, mismatched, or unready declaration is a FAIL.
 3. A provider-form-bearing project with no `forms.yaml` at the canonical path
    is a FAIL.
 4. When `spam_protection` is present, its value must be `botpoison`; any other
