@@ -249,6 +249,22 @@ test('child nonzero plus sentinel mutation reports both facts once', () => {
   });
 });
 
+test('guard run sweeps a free lane under the sandboxed proof-34b parent', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const parent = path.join(root, '.temp', 'proof-34b');
+    const lane = path.join(parent, 'consumer-dead');
+    fs.mkdirSync(lane, { recursive: true });
+    fs.writeFileSync(path.join(lane, 'leftover.txt'), 'crashed run');
+    fs.writeFileSync(parent + '/consumer-dead.flock', '');
+    writeSentinel(sentinelPath, 'original');
+
+    const result = runBun(root, `process.exit(0)`);
+
+    expect(result.status, 'guard run status').toBe(0);
+    expect(fs.existsSync(path.join(lane, 'leftover.txt')), 'free lane was swept before the child ran').toBe(false);
+  });
+});
+
 test('terminated child mutation reports state drift and the normalized child outcome once', () => {
   withProjectRoot((root, sentinelPath) => {
     const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
@@ -306,10 +322,16 @@ test('destructive child fails both guarded public package entry points', () => {
     const scriptsDir = path.join(root, '.claude', 'hooks', 'scripts');
     const infrastructureDir = path.join(root, '.claude', 'hooks', 'infrastructure');
     const repoPathsDir = path.join(root, '.claude', 'skills', '_shared', 'libraries', 'repo-paths');
+    const consumerLibDir = path.join(root, '.claude', 'workflow', 'scripts', 'lib');
     fs.mkdirSync(scriptsDir, { recursive: true });
     fs.mkdirSync(infrastructureDir, { recursive: true });
     fs.mkdirSync(repoPathsDir, { recursive: true });
+    fs.mkdirSync(consumerLibDir, { recursive: true });
     fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'context-acceptance-consumer.ts'),
+      path.join(consumerLibDir, 'context-acceptance-consumer.ts')
+    );
     fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts'),
       path.join(scriptsDir, 'run-verify-stages.ts')

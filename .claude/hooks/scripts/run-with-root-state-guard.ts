@@ -6,6 +6,13 @@ import { spawnSync } from 'child_process';
 import { detectRepoRoot } from '../infrastructure/paths';
 import { CONSUMER_ROOT, sweepAbandonedLanes } from '../../workflow/scripts/lib/context-acceptance-consumer';
 
+// Sweep the lanes under the checkout the sentinel guards. CLAUDE_PROJECT_DIR
+// overrides (sandboxed tests, hook contexts) target their own tree; the real
+// proof-34b parent is only swept when the project root is the main checkout.
+const sweepParent: string = process.env.CLAUDE_PROJECT_DIR === undefined
+  ? path.dirname(CONSUMER_ROOT)
+  : path.join(process.env.CLAUDE_PROJECT_DIR, '.temp', 'proof-34b');
+
 type SentinelSnapshot =
   | { kind: 'absent' }
   | { kind: 'present'; bytes: Buffer };
@@ -55,7 +62,7 @@ const args = rawArgs.slice(1);
 const [command, ...commandArgs] = args;
 const sentinelPath = path.join(detectRepoRoot(), '.spec', 'orchestrator', 'state.md');
 const before = snapshotSentinel(sentinelPath);
-sweepAbandonedLanes(path.dirname(CONSUMER_ROOT));
+sweepAbandonedLanes(sweepParent);
 const child = spawnSync(command, commandArgs, {
   cwd: process.cwd(),
   env: process.env,
