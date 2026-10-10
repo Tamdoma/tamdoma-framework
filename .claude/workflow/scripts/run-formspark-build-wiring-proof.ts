@@ -1629,7 +1629,7 @@ realCase('landing-noform', async (root) => {
 });
 
 export function noFormOutcome(prepLog: string, finalized: boolean, builtPage: string, calls: CallLogSummary): { built: boolean; zeroRequests: boolean } {
-  return { built: prepLog.includes('pre-page-gate'), zeroRequests: calls.mutations === 0 };
+  return { built: finalized && fs.existsSync(builtPage), zeroRequests: calls.total === 0 && calls.invalid === 0 };
 }
 
 // --- real-offer-chain -------------------------------------------------------
