@@ -24,19 +24,28 @@ emit Formspark form wiring.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `form_key` | string | Yes | Provision receipt key identifying this form (e.g., `site/contact`). Carried verbatim into the entry's `form_key` and the `_redirect` `?form=` value. |
-| `form_id` | string | Yes | Formspark form ID, already resolved on the unit's `form_keys` entry (see Notes on receipt provenance) |
 | `form_name` | string | Yes | Human-readable form name (e.g., "Lead capture") |
-| `owner` | string | Yes | Business/client identifier the form belongs to |
-| `source_ref` | path | Yes | Provision receipt the `form_id` was provisioned under (canonical `/.spec/shared/business/integrations/formspark.yaml`); resolved on the unit's `form_keys` entry |
+| `owner` | string | Yes | Page scope: `site` or `offer/<slug>`, matching the form key |
 | `site_url` | string | Yes | Site origin (e.g., `https://example.com`). Used to build `_redirect`/`_error` URLs per library rule `control-fields`. |
 | `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
-| `botpoison_public_key` | string | No | Public key for library rule `botpoison`, already resolved on the unit's `form_keys` entry. Provision always enables Botpoison, so an absent key halts (Step 2). |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page (e.g., `/thank-you/contact/`). `_redirect` uses it instead of `/thank-you/` when supplied. |
 | `variant` | string | No | Offer page variant id (e.g., `a`, `main`). When supplied, `_redirect` gains `&variant=<variant>`; when absent, the `_redirect` output is unchanged. |
 
 ## Process
 
-### Step 1: Resolve the Action URL
+### Step 1: Resolve the Receipt Entry and Action URL
+
+Read `/.spec/shared/business/integrations/formspark.yaml` and select the
+entry whose `key` equals `form_key`. The key's scope is `site` for
+`site/<purpose>` or `offer/<slug>` for `offer/<slug>/<purpose>`.
+Require the entry's `owner` and the caller's page `owner` to equal that
+scope, `protection: ready`, a non-empty `form_id`, and a recorded
+`workspace_id`. A missing receipt or entry, a scope mismatch, or an
+unready entry returns `HALT: FORMSPARK_FORM_NOT_READY:<form_key>:<protection-or-missing>`
+before emitting markup. Report the mismatched field when scope, ID, or
+workspace fails. Resolve `form_id` and `botpoison_public_key` from this
+entry and set `source_ref` to the canonical receipt path. The receipt is
+authoritative even when a manifest carries older resolved values.
 
 Build the action URL per library rule `endpoint-shape`. Do not inline or
 reinterpret provider endpoint details in this subroutine.
@@ -44,7 +53,7 @@ reinterpret provider endpoint details in this subroutine.
 ### Step 2: Resolve Spam Protection
 
 Botpoison is always on: provision enables it for every form, so there is no
-dashboard-state question. Apply library rule `botpoison` with the supplied
+dashboard-state question. Apply library rule `botpoison` with the receipt entry’s
 `botpoison_public_key` and declare `spam_protection: botpoison`. When
 `botpoison_public_key` is absent, `HALT: MISSING_INPUT` — a missing key
 means the wiring would silently submit unprotected.
@@ -102,6 +111,7 @@ from their single-writer finalize pass only.
 ## Return Values
 
 - **DONE** — wiring emitted and the declaration entry returned to the caller
+- **HALT: FORMSPARK_FORM_NOT_READY:<form_key>:<protection-or-missing>** — the receipt entry is missing, unready, or does not match the page scope
 - **HALT: MISSING_INPUT** — a required base input is absent or empty, or
   `botpoison_public_key` is absent
 
@@ -110,23 +120,18 @@ from their single-writer finalize pass only.
 ```markdown
 Invoke subroutine: forms/formspark
 - form_key: site/contact
-- form_id: [from the unit's form_keys entry]
 - form_name: Lead capture
-- owner: [client identifier]
+- owner: site
 - site_url: https://example.com
-- source_ref: /.spec/shared/business/integrations/formspark.yaml
-- botpoison_public_key: [from the unit's form_keys entry]
 - field_mapping: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md
 ```
 
 ## Notes
 
-- **Receipt provenance:** `form_id`, `source_ref`, and
-  `botpoison_public_key` arrive already resolved on the unit's `form_keys`
-  entry — a `form-keys.yaml` map entry of shape `{key, form_id,
-  botpoison_public_key, owner, routes[]}` written by `prep/forms-provision`
-  from the provision receipt `/.spec/shared/business/integrations/formspark.yaml`.
-  This subroutine never reads the receipt itself.
+- **Receipt provenance:** the unit's `form_keys` supplies `form_key` and
+  page scope. Step 1 resolves provider fields from the current receipt;
+  the routine never trusts a transported ID or public key as proof of
+  readiness.
 - **Delivery verification:** `validation/form-integration` consumes the same
   library rules plus `forms.yaml`; a consented validation probe is the only
   sanctioned test submission for forms without declared spam protection. A

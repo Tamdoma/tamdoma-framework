@@ -45,7 +45,7 @@ maps and the business briefs, runs the Formspark integration's provision
 command once, and publishes `form-keys.yaml` (`form-keys-v1`) in the
 unit-specs lane. `prep/compute-batch-assignments` later joins the map onto
 manifest units so batch workers receive `form_keys` in `work.items` and
-never read the receipt themselves.
+resolve readiness in forms/formspark before wiring.
 
 ## When to Use
 
@@ -158,7 +158,7 @@ to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-
 (`[workspace]`/`[project]` resolved from the running handoff). The map is
 read-only downstream: compute-batch-assignments stamps each row minus
 `routes` onto manifest units as `form_keys`, and `forms/formspark` wires
-from that entry — neither re-reads the receipt.
+from that entry — forms/formspark re-reads the receipt to verify readiness.
 
 - `ok: false` / `status: action-needed` → one halt printing the result's
   `problems[]` and `actions[]` verbatim (dashboard paste steps included):
