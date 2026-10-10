@@ -110,27 +110,32 @@ export const normalizeRoute = (route: string): string => {
 
 const sha256Hex = (body: Buffer): string => createHash("sha256").update(body).digest("hex");
 
+export const resolveDistFile = (
+  root: string,
+  pathname: string,
+): { status: 200; file: string; body: Buffer } | { status: 404 } => {
+  const resolved = path.resolve(root);
+  const clean = pathname === "/" ? "/index.html" : pathname.replace(/\/+$/, "");
+  const direct = path.join(resolved, clean.replace(/^\/+/, ""));
+  const candidates = path.extname(clean) ? [direct] : [direct, `${direct}.html`, path.join(direct, "index.html")];
+  const file = candidates.find((f) => f.startsWith(resolved + path.sep) && existsSync(f) && statSync(f).isFile());
+  return file === undefined ? { status: 404 } : { status: 200, file, body: readFileSync(file) };
+};
+
 export const serveDistDir = (distDir: string): Promise<{ url: string; close: () => void }> => {
-  const root = path.resolve(distDir);
-  const candidates = (pathname: string): string[] => {
-    const clean = pathname === "/" ? "/index.html" : pathname.replace(/\/+$/, "");
-    const direct = path.join(root, clean.replace(/^\/+/, ""));
-    if (path.extname(clean)) return [direct];
-    return [direct, `${direct}.html`, path.join(direct, "index.html")];
-  };
   const server = http.createServer((req, res) => {
     // No keep-alive: a pooled socket reused as the server reaps it idle fails
     // route.fetch with EPIPE or socket hang up when capture gaps stretch under load.
     res.setHeader("Connection", "close");
     const pathname = decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname);
-    const file = candidates(pathname).find((f) => f.startsWith(root + path.sep) && existsSync(f) && statSync(f).isFile());
-    if (!file) {
+    const resolved = resolveDistFile(distDir, pathname);
+    if (resolved.status !== 200) {
       res.writeHead(404).end("Not found");
       return;
     }
     res
-      .writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" })
-      .end(readFileSync(file));
+      .writeHead(200, { "Content-Type": MIME[path.extname(resolved.file).toLowerCase()] || "application/octet-stream" })
+      .end(resolved.body);
   });
   return new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -519,6 +524,10 @@ const isContextDisposed = (err: unknown): boolean =>
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
+// Unroutable TEST-NET-1 origin for distDir captures: a local request that
+// escapes the route handler fails closed instead of reaching a real listener.
+const LOCAL_ORIGIN = "http://192.0.2.1";
+
 // Route interception shared by every route a captureSite call visits: the
 // handler promises captureSite drains after context.close(), the first
 // genuine failure, and the deferred any in-flight navigation races.
@@ -551,22 +560,51 @@ const createRouteInterception = (): RouteInterception => {
   return interception;
 };
 
-const captureRoute = async (page: Page, url: string, route: string, interception: RouteInterception): Promise<RouteCapture> => {
+const captureRoute = async (
+  page: Page,
+  url: string,
+  route: string,
+  interception: RouteInterception,
+  diskRoot?: string,
+  observe?: { routeFetchCount: number },
+): Promise<RouteCapture> => {
   const context = page.context();
   const responses: CapturedResponse[] = [];
   const seen = new Set<string>();
   const documentUrls = new Set<string>();
   const digests = new Map<Request, string>();
 
-  // Every context request is re-fetched through route.fetch (the context's
-  // request context sends the browser's own headers) so the digest covers
-  // decoded response bytes the browser itself may not retain, then the same
-  // bytes are fulfilled back to the page. Redirect statuses are replayed
-  // as-is so the browser follows them; every other status contributes a
-  // digest keyed by its Request object.
+  // Requests to the local origin resolve from disk when diskRoot is set:
+  // the same bytes serveDistDir would send are fulfilled back to the page
+  // and digested, and a disk resolve never produces a redirect. Every other
+  // request is re-fetched through route.fetch (the context's request
+  // context sends the browser's own headers) so the digest covers decoded
+  // response bytes the browser itself may not retain, then the same bytes
+  // are fulfilled back to the page. Redirect statuses are replayed as-is
+  // so the browser follows them; every other status contributes a digest
+  // keyed by its Request object.
   const handle = async (r: Route): Promise<void> => {
     const request = r.request();
     try {
+      const requestUrl = new URL(request.url());
+      if (diskRoot !== undefined && requestUrl.origin === LOCAL_ORIGIN) {
+        const pathname = decodeURIComponent(requestUrl.pathname);
+        const resolved = resolveDistFile(diskRoot, pathname);
+        if (resolved.status !== 200) {
+          const body = Buffer.from("Not found");
+          digests.set(request, sha256Hex(body));
+          await r.fulfill({ status: 404, body });
+          return;
+        }
+        digests.set(request, sha256Hex(resolved.body));
+        await r.fulfill({
+          status: 200,
+          body: resolved.body,
+          headers: { "content-type": MIME[path.extname(resolved.file).toLowerCase()] || "application/octet-stream" },
+        });
+        return;
+      }
+      if (observe !== undefined) observe.routeFetchCount += 1;
       const fetched = await r.fetch({ maxRedirects: 0, timeout: 0 });
       if (REDIRECT_STATUSES.has(fetched.status())) {
         await r.fulfill({ response: fetched });
@@ -687,19 +725,18 @@ const captureRoute = async (page: Page, url: string, route: string, interception
   };
 };
 
-export const captureSite = async (source: CaptureSource): Promise<SiteCapture> => {
+export const captureSite = async (source: CaptureSource, observe?: { routeFetchCount: number }): Promise<SiteCapture> => {
   const distMode = "distDir" in source;
   let baseUrl: string;
   let routes: string[];
   let sitemaps: Record<string, string[]>;
-  let close: () => void = () => undefined;
+  let diskRoot: string | undefined;
   if (distMode) {
     const distDir = path.resolve(source.distDir);
     routes = discoverDistRoutes(distDir);
     sitemaps = sitemapsFromDist(distDir);
-    const served = await serveDistDir(distDir);
-    baseUrl = served.url;
-    close = served.close;
+    baseUrl = LOCAL_ORIGIN;
+    diskRoot = distDir;
   } else {
     baseUrl = source.baseUrl.replace(/\/+$/, "");
     routes = source.routes.map(normalizeRoute);
@@ -721,7 +758,7 @@ export const captureSite = async (source: CaptureSource): Promise<SiteCapture> =
         let routeError: unknown;
         try {
           const page = await context.newPage();
-          captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception);
+          captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception, diskRoot, observe);
         } catch (err) {
           routeError = err;
         } finally {
@@ -749,7 +786,6 @@ export const captureSite = async (source: CaptureSource): Promise<SiteCapture> =
     }
   } finally {
     await browser.close();
-    close();
   }
 };
 
