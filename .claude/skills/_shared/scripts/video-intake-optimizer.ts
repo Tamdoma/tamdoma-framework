@@ -171,6 +171,7 @@ const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).
 const toPosix = (p: string): string => p.split(path.sep).join('/');
 
 const require_ = createRequire(import.meta.url);
+const PROJECT_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 
 /** D4: project-local binaries only. ffmpeg resolves to ffmpeg-static's own
  * binary export, ffprobe to ffprobe-static's exported path; a missing
@@ -178,7 +179,7 @@ const require_ = createRequire(import.meta.url);
 const binaryPath = (pkg: 'ffmpeg-static' | 'ffprobe-static', exportName: 'default' | 'path'): string => {
   let candidate: unknown;
   try {
-    const loaded: unknown = require_(pkg);
+    const loaded: unknown = require_(path.join(PROJECT_ROOT, 'node_modules', pkg));
     candidate = exportName === 'default'
       ? (typeof loaded === 'string' ? loaded : (loaded as { default?: unknown }).default)
       : (loaded as { path?: unknown }).path;

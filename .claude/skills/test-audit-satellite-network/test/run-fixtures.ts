@@ -61,7 +61,8 @@ declare const Bun: {
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number };
 };
 
-const tempRoot = Bun.argv.includes('--integration') ? '.temp/test-audit-satellite-network-integration' : '.temp/test-audit-satellite-network';
+const tempRoot = Bun.argv.includes('--selfcheck') ? '.temp/test-audit-satellite-network-selfcheck'
+  : Bun.argv.includes('--integration') ? '.temp/test-audit-satellite-network-integration' : '.temp/test-audit-satellite-network';
 const configPath = join(tempRoot, 'satellite-network-config.json');
 const ledgerPath = join(tempRoot, 'ledger.json');
 const realLighthouseMode = Bun.argv.includes('--integration');
@@ -77,6 +78,37 @@ process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = process.env.AUDIT_SATELLITE_EXIFT
 interface CaseResult {
   name: string;
   status: 'pass' | 'fail';
+  detail?: string;
+}
+
+class FixtureFail extends Error {}
+
+function fail(label: string): never {
+  throw new FixtureFail(label);
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof FixtureFail) return 'condition failed: ' + error.message + '\n' + error.stack;
+  if (error instanceof Error) return 'error: ' + error.message + '\n' + error.stack;
+  return 'error: ' + String(error);
+}
+
+async function capture(name: string, fn: () => unknown | Promise<unknown>): Promise<CaseResult> {
+  try {
+    await fn();
+    return { name, status: 'pass' };
+  } catch (error) {
+    return { name, status: 'fail', detail: errorDetail(error) };
+  }
+}
+
+function printResults(results: CaseResult[]): void {
+  for (const result of results) {
+    console.log(result.status.toUpperCase() + ' ' + result.name);
+    if (result.status === 'fail' && result.detail) {
+      for (const line of result.detail.split('\n')) console.log('  ' + line);
+    }
+  }
 }
 
 interface SiteOptions {
@@ -184,17 +216,18 @@ function enumValuesForSurface(surface: EnumInventory['surfaces'][number]): strin
   return surface.current_enum_or_keys.filter((siteType) => source.includes(siteType));
 }
 
-function validateCrossLeafEnumInventory(): CaseResult {
-  const inventory = readJsonFile<EnumInventory>('.claude/skills/test-audit-satellite-network/test/fixtures/cross-leaf-enum-inventory.json');
-  const manifestPaths = Array.from(new Set(inventory.surfaces.map((surface) => surface.path))).sort();
-  const discoveredPaths = discoveredClosedSetSurfacePaths().sort();
-  if (JSON.stringify(manifestPaths) !== JSON.stringify(discoveredPaths)) return { name: 'cross-leaf enum inventory discovery coverage', status: 'fail' };
-  for (const surface of inventory.surfaces) {
-    const actual = enumValuesForSurface(surface).slice().sort();
-    const expected = inventory.expected_site_types.slice().sort();
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) return { name: `cross-leaf enum inventory ${surface.path}:${surface.location}`, status: 'fail' };
-  }
-  return { name: 'cross-leaf enum inventory', status: 'pass' };
+async function validateCrossLeafEnumInventory(): Promise<CaseResult> {
+  return capture('cross-leaf enum inventory', () => {
+    const inventory = readJsonFile<EnumInventory>('.claude/skills/test-audit-satellite-network/test/fixtures/cross-leaf-enum-inventory.json');
+    const manifestPaths = Array.from(new Set(inventory.surfaces.map((surface) => surface.path))).sort();
+    const discoveredPaths = discoveredClosedSetSurfacePaths().sort();
+    if (JSON.stringify(manifestPaths) !== JSON.stringify(discoveredPaths)) fail('discovery coverage: manifestPaths === discoveredPaths');
+    for (const surface of inventory.surfaces) {
+      const actual = enumValuesForSurface(surface).slice().sort();
+      const expected = inventory.expected_site_types.slice().sort();
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(`${surface.path}:${surface.location} enum values match expected`);
+    }
+  });
 }
 
 function discoveredClosedSetSurfacePaths(): string[] {
@@ -215,18 +248,21 @@ function isClosedSetSurface(path: string, source: string): boolean {
   return ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'].every((siteType) => source.includes(siteType));
 }
 
-function validateSyntheticEnumDiscovery(): CaseResult {
-  const syntheticPath = '.claude/skills/_enum-inventory-synthetic/unfamiliar.surface.txt';
-  writeText(syntheticPath, 'partner_business review_or_comparison info_or_blog local_qa');
-  try {
-    const result = validateCrossLeafEnumInventory();
-    return { name: 'cross-leaf enum inventory synthetic discovery', status: result.status === 'fail' ? 'pass' : 'fail' };
-  } finally {
-    rmSync('.claude/skills/_enum-inventory-synthetic', { recursive: true, force: true });
-  }
+async function validateSyntheticEnumDiscovery(): Promise<CaseResult> {
+  return capture('cross-leaf enum inventory synthetic discovery', async () => {
+    const syntheticPath = '.claude/skills/_enum-inventory-synthetic/unfamiliar.surface.txt';
+    writeText(syntheticPath, 'partner_business review_or_comparison info_or_blog local_qa');
+    try {
+      const result = await validateCrossLeafEnumInventory();
+      if (result.status !== 'fail') fail('result.status === "fail" (synthetic surface discovered)');
+    } finally {
+      rmSync('.claude/skills/_enum-inventory-synthetic', { recursive: true, force: true });
+    }
+  });
 }
 
-function validateAuditRuleCoverage(): CaseResult {
+async function validateAuditRuleCoverage(): Promise<CaseResult> {
+  return capture('audit rule coverage', () => {
   const expectedPairs = [
     'partner_business/home',
     'partner_business/service',
@@ -250,11 +286,12 @@ function validateAuditRuleCoverage(): CaseResult {
     'local_qa/about'
   ];
   const actualPairs = AUDIT_RULES.map((rule) => `${rule.site_type}/${rule.page_kind}`).sort();
-  if (JSON.stringify(actualPairs) !== JSON.stringify(expectedPairs.sort())) return { name: 'audit rule coverage', status: 'fail' };
+  if (JSON.stringify(actualPairs) !== JSON.stringify(expectedPairs.sort())) fail('actualPairs === expectedPairs');
   const localQaClusterRules = AUDIT_RULES.filter((rule) => rule.site_type === 'local_qa' && (rule.page_kind === 'topic_cluster' || rule.page_kind === 'geo_cluster'));
   const footerOnly = localQaClusterRules.every((rule) => JSON.stringify(rule.allowed_client_positions) === JSON.stringify(['footer']));
   const allRulesHavePositions = AUDIT_RULES.every((rule) => rule.allowed_client_positions.length > 0);
-  return { name: 'audit rule coverage', status: footerOnly && allRulesHavePositions ? 'pass' : 'fail' };
+  if (!(footerOnly && allRulesHavePositions)) fail('footerOnly && allRulesHavePositions');
+  });
 }
 
 function reset(): void {
@@ -826,38 +863,40 @@ function sameViolations(actual: ClientLinkViolationRow[], expected: ClientLinkVi
 }
 
 async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank'; scenario?: RankLinkPassScenario }): Promise<CaseResult> {
-  reset();
   const rankScenario = typeof scenario === 'object' && scenario.placement === 'rank' ? scenario.scenario ?? 'clean' : 'clean';
-  const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
-    : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite(rankScenario);
-  const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
-    checks: Array<{ id: string; status: string; details: string }>;
-    overall_status: string;
-  };
-  const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
-  const details = JSON.parse(check?.details || '{}') as { site_id?: string; routes_checked?: number; violations?: object[] };
   const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} ${rankScenario}`;
-  return {
-    name,
-    status: readiness.overall_status === 'pass'
+  return capture(name, async () => {
+    reset();
+    const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
+      : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite(rankScenario);
+    const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
+      checks: Array<{ id: string; status: string; details: string }>;
+      overall_status: string;
+    };
+    const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
+    const details = JSON.parse(check?.details || '{}') as { site_id?: string; routes_checked?: number; violations?: object[] };
+    if (!(readiness.overall_status === 'pass'
       && check?.status === 'pass'
       && details.site_id === 'site-1'
       && details.routes_checked === 2
-      && details.violations?.length === 0
-      ? 'pass'
-      : 'fail'
-  };
+      && details.violations?.length === 0)) {
+      fail("readiness.overall_status === 'pass' && check?.status === 'pass' && details.site_id === 'site-1' && details.routes_checked === 2 && details.violations?.length === 0");
+    }
+  });
 }
 
 async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scenario: string): Promise<CaseResult> {
+  const name = `client-link ${placement} ${scenario}`;
+  return capture(name, async () => {
   reset();
   const siteRoot = placement === 'footer' ? makeClientLinkSite(scenario as ClientLinkScenario)
     : placement === 'home' ? makeHomeLinkSite(scenario as HomeLinkScenario)
       : makeRankLinkSite(scenario as RankLinkScenario);
   try {
     await runPerSite(perSiteHandoff('site-1', siteRoot));
-    return { name: `client-link ${placement} ${scenario}`, status: 'fail' };
+    fail('runPerSite did not halt');
   } catch (error) {
+    if (error instanceof FixtureFail) throw error;
     if (!(error instanceof AuditHalt) || error.code !== 'CLIENT_LINK_PAYLOAD_MISSING') throw error;
     const readiness = readJsonFile<{
       checks: Array<{ id: string; status: string; severity: string; details: string; evidence_paths: string[] }>;
@@ -880,36 +919,28 @@ async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scen
       details.site_id === 'site-1',
       sameViolations(violationRows(check.details), expected)
     ].every(Boolean);
-    return {
-      name: `client-link ${placement} ${scenario}`,
-      status: matches ? 'pass' : 'fail'
-    };
+    if (!matches) fail('readiness matches expected CLIENT_LINK_PAYLOAD_MISSING violations');
   }
+  });
 }
 
 async function clientLinkRefusedCase(): Promise<CaseResult> {
-  reset();
-  writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
-  const siteRoot = makeClientLinkSite('one-missing');
-  writeRefusals(siteRoot, [{ page_slug: 'page-2', planned_target_url: clientLinkNestedUrl }]);
-  try {
+  return capture('client-link refused placement excused', async () => {
+    reset();
+    writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+    const siteRoot = makeClientLinkSite('one-missing');
+    writeRefusals(siteRoot, [{ page_slug: 'page-2', planned_target_url: clientLinkNestedUrl }]);
     const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
       checks: Array<{ id: string; status: string; details: string }>;
       overall_status: string;
     };
     const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
-    return {
-      name: 'client-link refused placement excused',
-      status: readiness.overall_status === 'pass'
-        && check?.status === 'pass'
-        && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] })
-        ? 'pass'
-        : 'fail'
-    };
-  } catch (error) {
-    if (!(error instanceof AuditHalt)) throw error;
-    return { name: 'client-link refused placement excused', status: 'fail' };
-  }
+    if (!(readiness.overall_status === 'pass'
+      && check?.status === 'pass'
+      && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] }))) {
+      fail("readiness.overall_status === 'pass' && check?.status === 'pass' && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] })");
+    }
+  });
 }
 
 async function clientLinkWrongTargetCase(): Promise<CaseResult> {
@@ -1022,16 +1053,18 @@ function canonicalNetworkHandoff(payloads: string[], suffix: string): AuditHando
 }
 
 async function expectHalt(name: string, expectedCode: string, action: () => unknown | Promise<unknown>): Promise<CaseResult> {
-  try {
-    await action();
-    return { name, status: 'fail' };
-  } catch (error) {
-    if (error instanceof AuditHalt && error.code === expectedCode) return { name, status: 'pass' };
-    throw error;
-  }
+  return capture(name, async () => {
+    try {
+      await action();
+    } catch (error) {
+      if (error instanceof AuditHalt && error.code === expectedCode) return;
+      throw error;
+    }
+    fail(`action did not halt with ${expectedCode}`);
+  });
 }
 
-async function withEnv(values: Record<string, string>, action: () => CaseResult | Promise<CaseResult>): Promise<CaseResult> {
+async function withEnv<T>(values: Record<string, string>, action: () => T | Promise<T>): Promise<T> {
   const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
   for (const [key, value] of Object.entries(values)) process.env[key] = value;
   try {
@@ -1089,6 +1122,7 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
 }
 
 async function deterministicCase(): Promise<CaseResult> {
+  return capture('byte-identical', async () => {
   const first = await runPassingNetwork();
   const snapshotPaths = [
     join(tempRoot, 'snapshot', 'deploy-readiness.json'),
@@ -1110,10 +1144,11 @@ async function deterministicCase(): Promise<CaseResult> {
     join(tempRoot, 'network-pass', 'network-deploy-readiness.json'),
     join(tempRoot, 'network-pass', 'network-comparison.json')
   ]);
-  return { name: 'byte-identical', status: 'pass' };
+  });
 }
 
 async function canonicalPathFieldCase(): Promise<CaseResult> {
+  return capture('canonical handoff path fields', async () => {
   reset();
   const site1 = makeSite('site-1', { bodyText: `Canonical alpha service text. ${secondSentence}` });
   const site2 = makeSite('site-2', { bodyText: `Canonical beta service text. ${secondSentence}`, pages: 2 });
@@ -1128,10 +1163,10 @@ async function canonicalPathFieldCase(): Promise<CaseResult> {
   const networkConfig = readJsonFile<{ network_id?: string }>(configPath);
   const networkAuditRunId = sha256('network-comparison|' + (networkConfig.network_id || 'network') + '|' + sha256(stableJson({ payloads: networkPayloads, config: networkConfig })));
   const expectedNetworkLog = stableJson({ status: 'completed', mode: 'network-comparison', audit_run_id: networkAuditRunId });
-  return {
-    name: 'canonical handoff path fields',
-    status: result.overall_status === 'pass' && perSiteLog.status === 'completed' && readFileSync(networkLogPath, 'utf8') === expectedNetworkLog ? 'pass' : 'fail'
-  };
+  if (!(result.overall_status === 'pass' && perSiteLog.status === 'completed' && readFileSync(networkLogPath, 'utf8') === expectedNetworkLog)) {
+    fail("result.overall_status === 'pass' && perSiteLog.status === 'completed' && readFileSync(networkLogPath, 'utf8') === expectedNetworkLog");
+  }
+  });
 }
 
 function lighthouseRecorded(scores: object, pages: string[]): string {
@@ -1170,14 +1205,17 @@ function liveLighthouseHandoff(siteRoot: string): AuditHandoff {
 }
 
 async function expectCheckResultHalt(name: string, expectedCode: string, action: () => Promise<unknown>): Promise<CaseResult> {
-  try {
-    await action();
-    return { name, status: 'fail' };
-  } catch (error) {
-    if (!(error instanceof CheckResultHalt) || error.code !== expectedCode) throw error;
-    const details = JSON.parse(error.checkResult.details) as { findings?: unknown[] };
-    return { name, status: details.findings?.length === 1 ? 'pass' : 'fail' };
-  }
+  return capture(name, async () => {
+    try {
+      await action();
+    } catch (error) {
+      if (!(error instanceof CheckResultHalt) || error.code !== expectedCode) throw error;
+      const details = JSON.parse(error.checkResult.details) as { findings?: unknown[] };
+      if (details.findings?.length !== 1) fail('details.findings?.length === 1');
+      return;
+    }
+    fail(`action did not halt with ${expectedCode}`);
+  });
 }
 
 function contrastRecorded(output: ContrastRecordedOutput): string {
@@ -1309,14 +1347,16 @@ function evaluatorCarrierPasses(): boolean {
   ].every(Boolean);
 }
 
-function evaluatorCases(): CaseResult {
-  return {
-    name: 'contrast evaluator boundaries, alpha composition, opaque scrims, carriers, and unresolved images',
-    status: [evaluatorMathPasses(), evaluatorBackgroundPasses(), evaluatorCarrierPasses()].every(Boolean) ? 'pass' : 'fail'
-  };
+async function evaluatorCases(): Promise<CaseResult> {
+  return capture('contrast evaluator boundaries, alpha composition, opaque scrims, carriers, and unresolved images', () => {
+    if (![evaluatorMathPasses(), evaluatorBackgroundPasses(), evaluatorCarrierPasses()].every(Boolean)) {
+      fail('evaluatorMathPasses() && evaluatorBackgroundPasses() && evaluatorCarrierPasses()');
+    }
+  });
 }
 
 async function contentOverlapSensitivityCase(): Promise<CaseResult> {
+  return capture('content overlap is text-sensitive and retains blocking authority', async () => {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
@@ -1336,22 +1376,21 @@ async function contentOverlapSensitivityCase(): Promise<CaseResult> {
   await runPerSite(perSiteHandoff('site-2', site4));
   const distinct = await runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
   const distinctMetric = distinct.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
-  return {
-    name: 'content overlap is text-sensitive and retains blocking authority',
-    status: near.overall_status === 'blocked'
+  if (!(near.overall_status === 'blocked'
       && nearMetric?.status === 'fail'
       && structuralMetricsPass
       && nearMetric.value > 0
       && nearMetric.value < 1
       && distinct.overall_status === 'pass'
       && distinctMetric !== undefined
-      && nearMetric.value > distinctMetric.value
-      ? 'pass'
-      : 'fail'
-  };
+      && nearMetric.value > distinctMetric.value)) {
+    fail("near blocked on cross_site_content_overlap with structural metrics passing and distinct pair passes lower");
+  }
+  });
 }
 
 async function contentShingleSuppressionCase(): Promise<CaseResult> {
+  return capture('content shingles suppress shared chrome, preserve page prose, and remain canonical', async () => {
   reset();
   writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const shared = 'Trusted roof advice contact our team today';
@@ -1371,18 +1410,17 @@ async function contentShingleSuppressionCase(): Promise<CaseResult> {
     join(site, '08-audit', 'per-site-comparison-payload.json'),
     join(peer, '08-audit', 'per-site-comparison-payload.json')
   ], 'shared-chrome')) as { overall_status: string };
-  return {
-    name: 'content shingles suppress shared chrome, preserve page prose, and remain canonical',
-    status: comparison.overall_status === 'pass'
+  if (!(comparison.overall_status === 'pass'
       && hashes.length > 0
       && hashes.every((hash) => /^[0-9a-f]{16}$/.test(hash))
-      && payload.content_shingles.every((page) => JSON.stringify(page.shingle_hashes) === JSON.stringify([...new Set(page.shingle_hashes)].sort()))
-      ? 'pass'
-      : 'fail'
-  };
+      && payload.content_shingles.every((page) => JSON.stringify(page.shingle_hashes) === JSON.stringify([...new Set(page.shingle_hashes)].sort())))) {
+    fail("comparison.overall_status === 'pass' && hashes.length > 0 && hashes are 16-hex && shingle_hashes sorted-unique");
+  }
+  });
 }
 
 async function emptyContentOverlapCase(): Promise<CaseResult> {
+  return capture('empty content overlap is zero and threshold equality passes', async () => {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
@@ -1391,13 +1429,14 @@ async function emptyContentOverlapCase(): Promise<CaseResult> {
   await runPerSite(perSiteHandoff('site-2', site2));
   const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
   const metric = result.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
-  return {
-    name: 'empty content overlap is zero and threshold equality passes',
-    status: result.overall_status === 'pass' && metric?.value === 0 && metric.status === 'pass' ? 'pass' : 'fail'
-  };
+  if (!(result.overall_status === 'pass' && metric?.value === 0 && metric.status === 'pass')) {
+    fail("result.overall_status === 'pass' && metric?.value === 0 && metric.status === 'pass'");
+  }
+  });
 }
 
 async function manifestShingleSelectionCase(): Promise<CaseResult> {
+  return capture('overlap audit shingles only weave-manifest pages; identical 404s pass, copied editorial fails', async () => {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
@@ -1416,17 +1455,15 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
   await runPerSite(perSiteHandoff('site-2', site2));
   const copied = await runNetworkComparison(networkHandoff([payloadPath1, join(site2, '08-audit', 'per-site-comparison-payload.json')], 'manifest-copied')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
   const copiedOverlap = copied.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
-  return {
-    name: 'overlap audit shingles only weave-manifest pages; identical 404s pass, copied editorial fails',
-    status: pass.overall_status === 'pass'
+  if (!(pass.overall_status === 'pass'
       && payload1.content_shingles.every((page) => page.page_slug === 'index')
       && payload1.structural_digests.some((page) => page.page_slug === '404')
       && payload1.url_slugs.includes('404')
       && copied.overall_status === 'blocked'
-      && copiedOverlap?.status === 'fail'
-      ? 'pass'
-      : 'fail'
-  };
+      && copiedOverlap?.status === 'fail')) {
+    fail("pass.overall_status === 'pass' && shingles only on index && 404 digested && copied run blocked on cross_site_content_overlap");
+  }
+  });
 }
 
 // ---------- rendered-review gate negatives (brief-5) ----------
@@ -1603,17 +1640,23 @@ export function reviewGapGateHandoff(): string {
 }
 
 export async function expectVerifyGapHalt(name: string, expected: string, findings: Record<string, { kind: string }[]>, expectNoEnvelope = false): Promise<CaseResult> {
-  try {
-    await stageReviewGapNetwork(findings);
-    await verifyRenderedReview(REVIEW_GAP_NETWORK, reviewGapGateHandoff());
-    return { name, status: 'fail' };
-  } catch (error) {
-    const message = (error as Error).message;
-    const envelopeAbsent = !existsSync(join(networkArtifactRoot(REVIEW_GAP_NETWORK), '08-review', 'repairs.json'));
-    return { name, status: message.includes(expected) && (!expectNoEnvelope || envelopeAbsent) ? 'pass' : 'fail' };
-  } finally {
-    rmSync(networkArtifactRoot(REVIEW_GAP_NETWORK), { recursive: true, force: true });
-  }
+  return capture(name, async () => {
+    try {
+      await stageReviewGapNetwork(findings);
+      try {
+        await verifyRenderedReview(REVIEW_GAP_NETWORK, reviewGapGateHandoff());
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        const envelopeAbsent = !existsSync(join(networkArtifactRoot(REVIEW_GAP_NETWORK), '08-review', 'repairs.json'));
+        if (!message.includes(expected)) throw error;
+        if (expectNoEnvelope && !envelopeAbsent) fail('envelopeAbsent');
+      }
+    } finally {
+      rmSync(networkArtifactRoot(REVIEW_GAP_NETWORK), { recursive: true, force: true });
+    }
+  });
 }
 
 // ---------- rendered-review prep, gate and repair fixtures (brief-7) ----------
@@ -1872,46 +1915,52 @@ function writeRepairEnvelope(networkId: string, gateHandoffId: string, repairs: 
 }
 
 async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void): Promise<CaseResult> {
-  const { networkId, networkRoot, controlRoot } = reviewNet(netId);
-  try {
-    await stageReviewNetwork(networkId, controlRoot, sites, reviews, options);
-    if (mutate !== undefined) mutate(networkRoot);
+  return capture(name, async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet(netId);
     try {
-      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-      return { name, status: 'fail' };
-    } catch (error) {
-      const message = (error as Error).message;
-      const envelopeAbsent = !existsSync(join(networkRoot, '08-review', 'repairs.json'));
-      return { name, status: details.every((detail) => message.includes(detail)) && envelopeAbsent ? 'pass' : 'fail' };
+      await stageReviewNetwork(networkId, controlRoot, sites, reviews, options);
+      if (mutate !== undefined) mutate(networkRoot);
+      try {
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        const envelopeAbsent = !existsSync(join(networkRoot, '08-review', 'repairs.json'));
+        if (!details.every((detail) => message.includes(detail))) throw error;
+        if (!envelopeAbsent) fail('envelopeAbsent');
+      }
+    } finally {
+      cleanupReviewNets();
     }
-  } catch {
-    return { name, status: 'fail' };
-  } finally {
-    cleanupReviewNets();
-  }
+  });
 }
 
 async function expectRepairHalt(name: string, netId: string, repairs: Array<Record<string, unknown>>, detail: string): Promise<CaseResult> {
-  const { networkId, controlRoot } = reviewNet(netId);
-  try {
-    await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
-    writeRepairEnvelope(networkId, 'gate-' + netId, repairs);
+  return capture(name, async () => {
+    const { networkId, controlRoot } = reviewNet(netId);
     try {
-      await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
-      return { name, status: 'fail' };
-    } catch (error) {
-      const message = (error as Error).message;
-      return { name, status: message.includes(detail) ? 'pass' : 'fail' };
+      await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
+      writeRepairEnvelope(networkId, 'gate-' + netId, repairs);
+      try {
+        await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
+        fail('applyReviewRepair did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        if (!message.includes(detail)) throw error;
+      }
+    } finally {
+      cleanupReviewNets();
     }
-  } finally {
-    cleanupReviewNets();
-  }
+  });
 }
 
 // Minimal hook sandbox for advance-phase.ts: the phase sequence comes from a
 // fixture blueprint, and the gate dispatch record is seeded in hook state. The
 // envelope lives where the gate handoff's outputs.report_dir points.
 async function advancePhaseCase(name: string, repairsBody: Record<string, unknown>, expectAdvance: boolean, detail: string): Promise<CaseResult> {
+  return capture(name, () => {
   // Absolute: the child resolves repo paths from CLAUDE_PROJECT_DIR verbatim.
   const sandbox = resolve(tempRoot, 'advance-phase');
   rmSync(sandbox, { recursive: true, force: true });
@@ -1988,23 +2037,34 @@ async function advancePhaseCase(name: string, repairsBody: Record<string, unknow
     env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, TAMDOMA_TEST_SPEC_ROOT: specRoot }
   });
   const unchanged = readFileSync(repairsPath, 'utf8') === before;
-  const status = expectAdvance
-    ? (run.status === 0 && unchanged ? 'pass' : 'fail')
-    : (run.status !== 0 && String(run.stderr).includes(detail) && unchanged ? 'pass' : 'fail');
-  return { name, status };
+  if (expectAdvance) {
+    if (!(run.status === 0 && unchanged)) fail('run.status === 0 && unchanged');
+  } else {
+    if (!(run.status !== 0 && String(run.stderr).includes(detail) && unchanged)) {
+      fail('run.status !== 0 && String(run.stderr).includes(detail) && unchanged');
+    }
+  }
+  });
+}
+
+async function lighthouseNonZeroExitCase(report: string): Promise<CaseResult> {
+  return capture('lighthouse accepts report json on non-zero exit', async () => {
+    reset();
+    try {
+      const handoff = liveLighthouseHandoff(makeSite('site-1'));
+      await withEnv(installLighthouseStub(report, 1), () => runNamedCheck('check-lighthouse', handoff));
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
 }
 
 async function run(): Promise<CaseResult[]> {
-  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), await deterministicCase(), await canonicalPathFieldCase()];
+  const results: CaseResult[] = [await validateCrossLeafEnumInventory(), await validateSyntheticEnumDiscovery(), await validateAuditRuleCoverage(), await evaluatorCases(), await deterministicCase(), await canonicalPathFieldCase()];
 
-  results.push({
-    name: 'origin normalization helper strips path and preserves ports',
-    status: normalizeOrigin('https://client.example/path?x=1') === 'https://client.example'
-      && normalizeOrigin('https://client.example:8443/path?x=1') === 'https://client.example:8443'
-      && normalizeOrigin('https://blog.client.example/') !== normalizeOrigin('https://client.example/')
-      ? 'pass'
-      : 'fail'
-  });
+  results.push(await capture('origin normalization helper strips path and preserves ports', () => {
+    if (!(normalizeOrigin('https://client.example/path?x=1') === 'https://client.example' && normalizeOrigin('https://client.example:8443/path?x=1') === 'https://client.example:8443' && normalizeOrigin('https://blog.client.example/') !== normalizeOrigin('https://client.example/'))) fail("normalizeOrigin('https://client.example/path?x=1') === 'https://client.example' && normalizeOrigin('https://client.example:8443/path?x=1') === 'https://client.example:8443' && normalizeOrigin('https://blog.client.example/') !== normalizeOrigin('https://client.example/')");
+  }));
 
   results.push(await expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', async () => {
     const fixture = await runPassingNetwork();
@@ -2021,9 +2081,7 @@ async function run(): Promise<CaseResult[]> {
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'old-payload'));
   }));
 
-  results.push({
-    name: 'network DOM similarity fails',
-    status: await (async () => {
+  results.push(await capture('network DOM similarity fails', async () => {
       reset();
       writeBaseConfig({ dom_structural_similarity_threshold: 0 });
       const site1 = makeSite('site-1');
@@ -2031,13 +2089,10 @@ async function run(): Promise<CaseResult[]> {
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'dom-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
-      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'dom_structural_similarity') ? 'pass' : 'fail';
-    })()
-  });
+      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'dom_structural_similarity') ? 'pass' : fail("result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'dom_structural_similarity')");
+  }));
 
-  results.push({
-    name: 'network URL slug Jaccard fails',
-    status: await (async () => {
+  results.push(await capture('network URL slug Jaccard fails', async () => {
       reset();
       writeBaseConfig({ url_slug_jaccard_threshold: 0.1 });
       const site1 = makeSite('site-1');
@@ -2045,26 +2100,20 @@ async function run(): Promise<CaseResult[]> {
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'slug-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
-      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'url_slug_jaccard') ? 'pass' : 'fail';
-    })()
-  });
+      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'url_slug_jaccard') ? 'pass' : fail("result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'url_slug_jaccard')");
+  }));
 
-  results.push({
-    name: 'network design-system uniqueness fails',
-    status: await (async () => {
+  results.push(await capture('network design-system uniqueness fails', async () => {
       reset();
       const site1 = makeSite('site-1', { designSystemSlug: 'same-ds' });
       const site2 = makeSite('site-2', { designSystemSlug: 'same-ds', pages: 2 });
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'design-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
-      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'design_system_uniqueness') ? 'pass' : 'fail';
-    })()
-  });
+      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'design_system_uniqueness') ? 'pass' : fail("result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'design_system_uniqueness')");
+  }));
 
-  results.push({
-    name: 'payload carries sorted photo_hashes, empty when photos.json is absent',
-    status: await (async () => {
+  results.push(await capture('payload carries sorted photo_hashes, empty when photos.json is absent', async () => {
       reset();
       const withPhotos = makeSite('site-1', { photos: [
         { file: 'b.webp', page: 'index', bytes: 'photo-b' },
@@ -2072,16 +2121,13 @@ async function run(): Promise<CaseResult[]> {
       ] });
       const payload = await buildPayload(withPhotos, 'site-1', sha256('photos|site-1'), 'legacy-anonymizer');
       const expected = [sha256('photo-a'), sha256('photo-b')].sort();
-      if (JSON.stringify(payload.photo_hashes) !== JSON.stringify(expected)) return 'fail' as const;
+      if (JSON.stringify(payload.photo_hashes) !== JSON.stringify(expected)) fail('JSON.stringify(payload.photo_hashes) !== JSON.stringify(expected)');
       const withoutPhotos = makeSite('site-2');
       const emptyPayload = await buildPayload(withoutPhotos, 'site-2', sha256('photos|site-2'), 'legacy-anonymizer');
-      return emptyPayload.photo_hashes.length === 0 ? 'pass' as const : 'fail' as const;
-    })()
-  });
+      return emptyPayload.photo_hashes.length === 0 ? 'pass' : fail('emptyPayload.photo_hashes.length === 0');
+  }));
 
-  results.push({
-    name: 'PHOTO_HASH_SHARED names both sites and the shared hash',
-    status: await (async () => {
+  results.push(await capture('PHOTO_HASH_SHARED names both sites and the shared hash', async () => {
       reset();
       const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
       const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
@@ -2093,22 +2139,14 @@ async function run(): Promise<CaseResult[]> {
           join(site1, '08-audit', 'per-site-comparison-payload.json'),
           join(site2, '08-audit', 'per-site-comparison-payload.json')
         ], 'photo-shared'));
-        return 'fail' as const;
+        fail('runNetworkComparison did not halt');
       } catch (error) {
-        if (!(error instanceof AuditHalt)) return 'fail' as const;
-        return error.code === 'PHOTO_HASH_SHARED'
-          && error.message.includes('site-1')
-          && error.message.includes('site-2')
-          && error.message.includes(expectedHash)
-          ? 'pass' as const
-          : 'fail' as const;
+        if (!(error instanceof AuditHalt)) throw error;
+        if (!(error.code === 'PHOTO_HASH_SHARED' && error.message.includes('site-1') && error.message.includes('site-2') && error.message.includes(expectedHash))) throw error;
       }
-    })()
-  });
+  }));
 
-  results.push({
-    name: 'network comparison passes when photo hashes differ between sites',
-    status: await (async () => {
+  results.push(await capture('network comparison passes when photo hashes differ between sites', async () => {
       reset();
       const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'site-1-photo' }] });
       const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'site-2-photo' }] });
@@ -2118,9 +2156,8 @@ async function run(): Promise<CaseResult[]> {
         join(site1, '08-audit', 'per-site-comparison-payload.json'),
         join(site2, '08-audit', 'per-site-comparison-payload.json')
       ], 'photo-distinct')) as { overall_status: string };
-      return comparison.overall_status === 'pass' ? 'pass' as const : 'fail' as const;
-    })()
-  });
+      return comparison.overall_status === 'pass' ? 'pass' : fail("comparison.overall_status === 'pass'");
+  }));
 
   results.push(await expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', async () => {
     reset();
@@ -2135,9 +2172,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push({
-    name: 'readiness records resolved peer versions and fixture hash',
-    status: await (async () => {
+  results.push(await capture('readiness records resolved peer versions and fixture hash', async () => {
       reset();
       const site = makeSite('site-1');
       await runPerSite(perSiteHandoff('site-1', site));
@@ -2145,12 +2180,8 @@ async function run(): Promise<CaseResult[]> {
         _lighthouse_version: string;
         _exiftool_version: string;
       };
-      return readiness._lighthouse_version === process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION
-        && readiness._exiftool_version === process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION
-        ? 'pass'
-        : 'fail';
-    })()
-  });
+      if (!(readiness._lighthouse_version === process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION && readiness._exiftool_version === process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION)) fail('readiness._lighthouse_version === process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION && readiness._exiftool_version === process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION');
+  }));
 
   results.push(await expectHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', 'LIGHTHOUSE_SAMPLE_TOO_SMALL', async () => {
     reset();
@@ -2158,9 +2189,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { pages: 8 })));
   }));
 
-  results.push({
-    name: 'Lighthouse sample covers page kinds',
-    status: await (async () => {
+  results.push(await capture('Lighthouse sample covers page kinds', async () => {
       reset();
       writeBaseConfig({ lighthouse_sample_size_per_site: 3, sentence_length_variance_min: 0.2 });
       const site = makeSite('site-1', {
@@ -2169,8 +2198,7 @@ async function run(): Promise<CaseResult[]> {
       });
       await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index', 'page-2', 'page-6'])));
       return 'pass' as const;
-    })()
-  });
+  }));
 
   results.push(await expectHalt('LIGHTHOUSE_SAMPLE_DRIFT', 'LIGHTHOUSE_SAMPLE_DRIFT', async () => {
     reset();
@@ -2184,48 +2212,24 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
   }));
 
-  results.push(await (async (): Promise<CaseResult> => {
-    const name = 'lighthouse chrome flags disable crash reporter';
+  results.push(await capture('lighthouse chrome flags disable crash reporter', async () => {
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
     const env = installLighthouseStub(lighthouseStubReport, 0);
-    const status = (await withEnv(env, async () => {
-      try {
-        await runNamedCheck('check-lighthouse', handoff);
-        return { name, status: 'pass' as const };
-      } catch {
-        return { name, status: 'fail' as const };
-      }
-    })).status;
-    return { name, status: status === 'pass' && readFileSync(env.LIGHTHOUSE_STUB_ARGV, 'utf8').includes('--disable-crash-reporter') ? 'pass' : 'fail' };
-  })());
+    await withEnv(env, () => runNamedCheck('check-lighthouse', handoff));
+    if (!readFileSync(env.LIGHTHOUSE_STUB_ARGV, 'utf8').includes('--disable-crash-reporter')) {
+      fail("readFileSync(env.LIGHTHOUSE_STUB_ARGV, 'utf8').includes('--disable-crash-reporter')");
+    }
+  }));
 
-  results.push(await (async (): Promise<CaseResult> => {
-    const name = 'lighthouse accepts report json on non-zero exit';
+  results.push(await lighthouseNonZeroExitCase(lighthouseStubReport));
+
+  results.push(await capture('LIGHTHOUSE_RUN_FAILED', async () => {
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    return await withEnv(installLighthouseStub(lighthouseStubReport, 1), async () => {
-      try {
-        await runNamedCheck('check-lighthouse', handoff);
-        return { name, status: 'pass' };
-      } catch {
-        return { name, status: 'fail' };
-      }
-    });
-  })());
-
-  results.push(await (async (): Promise<CaseResult> => {
-    const name = 'LIGHTHOUSE_RUN_FAILED';
-    reset();
-    const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    return await withEnv(installLighthouseStub('not json', 1), async () => {
-      try {
-        return await expectHalt(name, 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff));
-      } catch {
-        return { name, status: 'fail' as const };
-      }
-    });
-  })());
+    const result = await withEnv(installLighthouseStub('not json', 1), () => expectHalt('LIGHTHOUSE_RUN_FAILED', 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff)));
+    if (result.status !== 'pass') fail(result.detail ?? 'expectHalt returned fail');
+  }));
 
   results.push(await expectHalt('CONTRAST_BELOW_AA dark foreground/background desync', 'CONTRAST_BELOW_AA', async () => {
     reset();
@@ -2304,37 +2308,28 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site, lighthouse, contrast));
   }));
 
-  results.push({
-    name: 'contrast light-only performs one light pass',
-    status: await (async () => {
+  results.push(await capture('contrast light-only performs one light pass', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'light' });
       const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
-      return details.pages === 1 ? 'pass' : 'fail';
-    })()
-  });
+      return details.pages === 1 ? 'pass' : fail('details.pages === 1');
+  }));
 
-  results.push({
-    name: 'contrast light-only ignores dark-media text outside CSS',
-    status: await (async () => {
+  results.push(await capture('contrast light-only ignores dark-media text outside CSS', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS. This trailing clause keeps the fixture page prose long enough to exercise the sentence length variance check during a normal deterministic audit run.' });
       await runPerSite(perSiteHandoff('site-1', site));
       return 'pass' as const;
-    })()
-  });
+  }));
 
-  results.push({
-    name: 'contrast dark-only performs one dark base pass',
-    status: await (async () => {
+  results.push(await capture('contrast dark-only performs one dark base pass', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'dark' });
       const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
-      return details.pages === 1 ? 'pass' : 'fail';
-    })()
-  });
+      return details.pages === 1 ? 'pass' : fail('details.pages === 1');
+  }));
 
   results.push(await expectHalt('dark-only output rejects duplicate dark media pass', 'CONTRAST_DARK_SCHEME_INVALID', async () => {
     reset();
@@ -2342,16 +2337,13 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push({
-    name: 'contrast both performs light and forced-dark passes',
-    status: await (async () => {
+  results.push(await capture('contrast both performs light and forced-dark passes', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'both' });
       const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
-      return details.pages === 2 ? 'pass' : 'fail';
-    })()
-  });
+      return details.pages === 2 ? 'pass' : fail('details.pages === 2');
+  }));
 
   results.push(await expectHalt('malformed dark token structure', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
     reset();
@@ -2409,43 +2401,34 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { deadDilutor: true })));
   }));
 
-  results.push({
-    name: 'check-image-slots-and-exif passes with no photos.json',
-    status: await (async () => {
+  results.push(await capture('check-image-slots-and-exif passes with no photos.json', async () => {
       reset();
       const site = makeSite('site-1');
       const result = await runNamedCheck('check-image-slots-and-exif', perSiteHandoff('site-1', site));
-      return result.id === 'check-image-slots-and-exif' && result.status === 'pass' ? 'pass' as const : 'fail' as const;
-    })().then((status) => status, () => 'fail' as const)
-  });
+      return result.id === 'check-image-slots-and-exif' && result.status === 'pass' ? 'pass' : fail("result.id === 'check-image-slots-and-exif' && result.status === 'pass'");
+  }));
 
-  results.push({
-    name: 'IMAGE_SLOT_MISSING names the absent declared photo file',
-    status: await (async () => {
+  results.push(await capture('IMAGE_SLOT_MISSING names the absent declared photo file', async () => {
       reset();
       const site = makeSite('site-1', { photos: [{ file: 'missing-photo.webp', page: 'index', present: false }] });
       try {
         await runPerSite(perSiteHandoff('site-1', site));
-        return 'fail' as const;
+        fail('runPerSite did not halt');
       } catch (error) {
-        return error instanceof AuditHalt && error.code === 'IMAGE_SLOT_MISSING' && error.message.includes('missing-photo.webp') ? 'pass' as const : 'fail' as const;
+        if (!(error instanceof AuditHalt && error.code === 'IMAGE_SLOT_MISSING' && error.message.includes('missing-photo.webp'))) throw error;
       }
-    })()
-  });
+  }));
 
-  results.push({
-    name: 'IMAGE_EXIF_NOT_STRIPPED names the photos.json file fed to recorded exiftool',
-    status: await (async () => {
+  results.push(await capture('IMAGE_EXIF_NOT_STRIPPED names the photos.json file fed to recorded exiftool', async () => {
       reset();
       const site = makeSite('site-1', { exifLeak: true, photos: [{ file: 'hero.webp', page: 'index' }] });
       try {
         await runPerSite(perSiteHandoff('site-1', site));
-        return 'fail' as const;
+        fail('runPerSite did not halt');
       } catch (error) {
-        return error instanceof AuditHalt && error.code === 'IMAGE_EXIF_NOT_STRIPPED' && error.message.includes('hero.webp') ? 'pass' as const : 'fail' as const;
+        if (!(error instanceof AuditHalt && error.code === 'IMAGE_EXIF_NOT_STRIPPED' && error.message.includes('hero.webp'))) throw error;
       }
-    })()
-  });
+  }));
 
   results.push(await expectHalt('GENERATOR_METADATA_FOUND', 'GENERATOR_METADATA_FOUND', async () => {
     reset();
@@ -2457,30 +2440,24 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSchema: true })));
   }));
 
-  results.push({
-    name: 'local QA network checks pass',
-    status: await (async () => {
+  results.push(await capture('local QA network checks pass', async () => {
       await runLocalQaNetwork();
       return 'pass' as const;
-    })()
-  });
+  }));
 
-  results.push({
-    name: 'network missing payload_paths halt writes failed log',
-    status: await (async () => {
+  results.push(await capture('network missing payload_paths halt writes failed log', async () => {
       reset();
       try {
         await runNetworkComparison(networkHandoff([], 'missing-inputs'));
       } catch (error) {
         if (!(error instanceof AuditHalt) || error.code !== 'MISSING_INPUTS') throw error;
         const logPath = join(tempRoot, 'network-missing-inputs.log.json');
-        if (!existsSync(logPath)) return 'fail' as const;
+        if (!existsSync(logPath)) fail('!existsSync(logPath)');
         const log = readJsonFile<{ status?: string; mode?: string; halt_code?: string }>(logPath);
-        return log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'MISSING_INPUTS' ? 'pass' as const : 'fail' as const;
+        return log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'MISSING_INPUTS' ? 'pass' : fail("log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'MISSING_INPUTS'");
       }
-      return 'fail' as const;
-    })()
-  });
+      fail('runNetworkComparison did not halt');
+  }));
 
 
   results.push(await expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', async () => {
@@ -2508,16 +2485,13 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSitemap: true })));
   }));
 
-  results.push({
-    name: 'INSUFFICIENT_SITES',
-    status: await (async () => {
+  results.push(await capture('INSUFFICIENT_SITES', async () => {
       reset();
       const site = makeSite('site-1');
       await runPerSite(perSiteHandoff('site-1', site));
       const result = await runNetworkComparison(networkHandoff([join(site, '08-audit', 'per-site-comparison-payload.json')], 'one-site')) as { overall_status: string; halt_code: string };
-      return result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES' ? 'pass' : 'fail';
-    })()
-  });
+      return result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES' ? 'pass' : fail("result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES'");
+  }));
 
   results.push(await expectHalt('WEAVE_MANIFEST_MISSING', 'WEAVE_MANIFEST_MISSING', async () => {
     reset();
@@ -2544,9 +2518,7 @@ async function run(): Promise<CaseResult[]> {
 
   // C18/D10: renderer contract end to end: 0.4.0 ledger, build record required,
   // payload 3.1.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
-  results.push({
-    name: 'renderer contract payload and identity binding',
-    status: await (async () => {
+  results.push(await capture('renderer contract payload and identity binding', async () => {
       reset();
       writeBaseConfig({
         geography: { region: 'AZ', country: 'US' },
@@ -2566,12 +2538,13 @@ async function run(): Promise<CaseResult[]> {
         join(site1, '08-audit', 'per-site-comparison-payload.json'),
         join(site2, '08-audit', 'per-site-comparison-payload.json')
       ], 'renderer-pass')) as { overall_status: string };
-      return payload._schema_version === '3.1.0'
+      if (!(payload._schema_version === '3.1.0'
         && payload.source_artifact_hashes.build_record_hash === recordHash
         && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12)
-        && comparison.overall_status === 'pass' ? 'pass' : 'fail';
-    })()
-  });
+        && comparison.overall_status === 'pass')) {
+        fail("payload._schema_version === '3.1.0' && payload.source_artifact_hashes.build_record_hash === recordHash && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12) && comparison.overall_status === 'pass'");
+      }
+  }));
 
   results.push(await expectHalt('IDENTITY_BINDING_MISMATCH', 'IDENTITY_BINDING_MISMATCH', async () => {
     reset();
@@ -2588,31 +2561,25 @@ async function run(): Promise<CaseResult[]> {
   // checkSatellitePairs: a weak border.default passes surface contrast (>=4.5+0.5
   // token gate) but fails the pair table (>=3+0.5); the renderer contract
   // surfaces the pair finding.
-  results.push({
-    name: 'renderer border.default pair finding',
-    status: await (async () => {
+  results.push(await capture('renderer border.default pair finding', async () => {
       reset();
       const site = makeSite('site-1', { weakBorder: true });
       try {
         await runPerSite(perSiteHandoff('site-1', site));
-        return 'fail' as const;
+        fail('runPerSite did not halt');
       } catch (error) {
-        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') return 'fail' as const;
+        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
         const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ excerpt: string }> }).findings;
-        return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' as const : 'fail' as const;
+        return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' : fail("findings.some((finding) => finding.excerpt.includes('border.default'))");
       }
-    })()
-  });
+  }));
 
-  results.push({
-    name: 'audit source serves pages over http, no file urls',
-    status: readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://') ? 'fail' : 'pass'
-  });
+  results.push(await capture('audit source serves pages over http, no file urls', () => {
+    if (readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://')) fail("readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://')");
+  }));
 
   // brief-5 negative gaps for the rendered-review gate and batch lane.
-  results.push({
-    name: 'site review without evidence rejected by its parser',
-    status: await (async () => {
+  results.push(await capture('site review without evidence rejected by its parser', async () => {
       try {
         const mod = await import('../../_shared/libraries/satellite-review-records');
         mod.parseSiteReviewValue({
@@ -2627,19 +2594,16 @@ async function run(): Promise<CaseResult[]> {
           result: 'fail',
           findings: []
         });
-        return 'fail';
+        fail('parseSiteReviewValue did not throw');
       } catch (error) {
-        return error instanceof Error && error.message.includes('SITE_REVIEW_INVALID') ? 'pass' : 'fail';
+        if (!(error instanceof Error && error.message.includes('SITE_REVIEW_INVALID'))) throw error;
       }
-    })().then((v) => v, () => 'fail')
-  });
+  }));
 
   // A handoff with 11 site units must be refused before judgment: the
   // batch-lane cap validation fails create, and the worker skill documents
   // the same refusal.
-  results.push({
-    name: 'eleven-site handoff refused',
-    status: (() => {
+  results.push(await capture('eleven-site handoff refused', () => {
       const dir = join(tempRoot, 'batch-cap');
       mkdirSync(dir, { recursive: true });
       const manifestPath = join(dir, 'review-manifest.yaml');
@@ -2675,9 +2639,8 @@ async function run(): Promise<CaseResult[]> {
         stderr: 'pipe'
       });
       const skillSaysRefusal = readFileSync(join('.', '.claude', 'skills', 'test-rendered-satellite-batch', 'SKILL.md'), 'utf8').includes('11 or more units is refused');
-      return proc.exitCode !== 0 && skillSaysRefusal ? 'pass' : 'fail';
-    })()
-  });
+      return proc.exitCode !== 0 && skillSaysRefusal ? 'pass' : fail('proc.exitCode !== 0 && skillSaysRefusal');
+  }));
 
   results.push(await expectVerifyGapHalt('module_defect halts naming the module', 'RENDERED_MODULE_DEFECT', {
     'site-1': [{ kind: 'module_defect', slot: 'header_nav', module: 'broken-nav', url_path: '/', failure: 'nav overlaps at 360' }]
@@ -2693,9 +2656,7 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- rendered-review prep (brief-2, recovered by brief-7) ----------
 
-  results.push({
-    name: 'rendered-review prep captures page set and writes manifests plus handoffs',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review prep captures page set and writes manifests plus handoffs', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('capture-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -2715,59 +2676,56 @@ async function run(): Promise<CaseResult[]> {
           }
         ]);
         const outcome = await prepareRenderedReview(networkId);
-        if (outcome.units !== 2 || outcome.handoffs.length !== 1) return 'fail' as const;
+        if (outcome.units !== 2 || outcome.handoffs.length !== 1) fail('outcome.units !== 2 || outcome.handoffs.length !== 1');
 
         const m1 = captureManifest(networkRoot, 'site-1');
-        if (m1._schema_version !== '1.0.0' || m1.site_id !== 'site-1') return 'fail' as const;
-        if (!/^[0-9a-f]{64}$/.test(m1.build_record_hash) || !/^[0-9a-f]{64}$/.test(m1.dist_tree_hash)) return 'fail' as const;
+        if (m1._schema_version !== '1.0.0' || m1.site_id !== 'site-1') fail("m1._schema_version !== '1.0.0' || m1.site_id !== 'site-1'");
+        if (!/^[0-9a-f]{64}$/.test(m1.build_record_hash) || !/^[0-9a-f]{64}$/.test(m1.dist_tree_hash)) fail('!/^[0-9a-f]{64}$/.test(m1.build_record_hash) || !/^[0-9a-f]{64}$/.test(m1.dist_tree_hash)');
         const paths = m1.pages.map((page) => page.url_path);
         const expected = ['/', '/about', '/posts/a', '/404'];
-        if (JSON.stringify(paths) !== JSON.stringify(expected)) return 'fail' as const;
+        if (JSON.stringify(paths) !== JSON.stringify(expected)) fail('JSON.stringify(paths) !== JSON.stringify(expected)');
         for (const page of m1.pages) {
           const slug = page.url_path === '/' ? 'home' : page.url_path === '/404' ? '404' : page.url_path.slice(1).replace(/\//g, '-');
           for (const capture of page.captures) {
             const stem = slug + '-' + capture.width + (capture.state === 'default' ? '' : '-' + capture.state);
-            if (capture.png !== stem + '.png') return 'fail' as const;
-            if (capture.measured_json !== stem + '.json') return 'fail' as const;
+            if (capture.png !== stem + '.png') fail("capture.png !== stem + '.png'");
+            if (capture.measured_json !== stem + '.json') fail("capture.measured_json !== stem + '.json'");
             const capDir = join(networkRoot, 'site-1', '08-review', 'capture');
-            if (!existsSync(join(capDir, capture.png)) || !existsSync(join(capDir, capture.measured_json))) return 'fail' as const;
-            if (capture.png_sha256 !== sha256(readFileSync(join(capDir, capture.png)))) return 'fail' as const;
+            if (!existsSync(join(capDir, capture.png)) || !existsSync(join(capDir, capture.measured_json))) fail('!existsSync(join(capDir, capture.png)) || !existsSync(join(capDir, capture.measured_json))');
+            if (capture.png_sha256 !== sha256(readFileSync(join(capDir, capture.png)))) fail('capture.png_sha256 !== sha256(readFileSync(join(capDir, capture.png)))');
           }
         }
-        if (m1.pages[2].page_kind !== 'article' || m1.pages[3].page_kind !== 'not_found') return 'fail' as const;
+        if (m1.pages[2].page_kind !== 'article' || m1.pages[3].page_kind !== 'not_found') fail("m1.pages[2].page_kind !== 'article' || m1.pages[3].page_kind !== 'not_found'");
 
         const m2 = captureManifest(networkRoot, 'site-2');
-        if (JSON.stringify(m2.pages.map((page) => page.url_path)) !== JSON.stringify(['/'])) return 'fail' as const;
+        if (JSON.stringify(m2.pages.map((page) => page.url_path)) !== JSON.stringify(['/'])) fail("JSON.stringify(m2.pages.map((page) => page.url_path)) !== JSON.stringify(['/'])");
 
         const manifest = reviewManifest(networkRoot);
-        if (manifest.blueprint !== 'satellite-network-v2' || manifest.units_per_batch !== 10) return 'fail' as const;
-        if (manifest.output_dir !== '/seo/satellite-network/' + networkId) return 'fail' as const;
-        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2') return 'fail' as const;
-        if (manifest.units.some((unit) => 'review_only' in unit || unit.unit_type !== 'site')) return 'fail' as const;
-        if (manifest.units[0].path !== 'site-1/08-review/site-review.json') return 'fail' as const;
-        if (manifest.units[0].spec_path !== 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json') return 'fail' as const;
+        if (manifest.blueprint !== 'satellite-network-v2' || manifest.units_per_batch !== 10) fail("manifest.blueprint !== 'satellite-network-v2' || manifest.units_per_batch !== 10");
+        if (manifest.output_dir !== '/seo/satellite-network/' + networkId) fail("manifest.output_dir !== '/seo/satellite-network/' + networkId");
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2'");
+        if (manifest.units.some((unit) => 'review_only' in unit || unit.unit_type !== 'site')) fail("manifest.units.some((unit) => 'review_only' in unit || unit.unit_type !== 'site')");
+        if (manifest.units[0].path !== 'site-1/08-review/site-review.json') fail("manifest.units[0].path !== 'site-1/08-review/site-review.json'");
+        if (manifest.units[0].spec_path !== 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json') fail("manifest.units[0].spec_path !== 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json'");
 
         const assignments = reviewAssignments(networkRoot);
-        if (assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2'])) return 'fail' as const;
-        if (!existsSync(join(networkRoot, '08-review', 'review-objective.md'))) return 'fail' as const;
+        if (assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2'])) fail("assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2'])");
+        if (!existsSync(join(networkRoot, '08-review', 'review-objective.md'))) fail("!existsSync(join(networkRoot, '08-review', 'review-objective.md'))");
 
         const handoffFiles = reviewHandoffs(networkRoot);
-        if (handoffFiles.length !== 1) return 'fail' as const;
+        if (handoffFiles.length !== 1) fail('handoffFiles.length !== 1');
         const handoff = readJsonFile<Record<string, unknown>>(join(networkRoot, '08-review', 'handoffs', handoffFiles[0]));
-        if (handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1') return 'fail' as const;
+        if (handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1') fail("handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1'");
         const items = ((handoff.work as Record<string, unknown>).items ?? []) as Array<Record<string, unknown>>;
-        if (items.length !== 2) return 'fail' as const;
-        if (!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')) return 'fail' as const;
+        if (items.length !== 2) fail('items.length !== 2');
+        if (!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')) fail("!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
-  results.push({
-    name: 'rendered-review prep captures / when another home-kind page precedes it',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review prep captures / when another home-kind page precedes it', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -2784,19 +2742,16 @@ async function run(): Promise<CaseResult[]> {
           }
         ]);
         const outcome = await prepareRenderedReview(networkId);
-        if (outcome.units !== 2) return 'fail' as const;
+        if (outcome.units !== 2) fail('outcome.units !== 2');
         const m1 = captureManifest(networkRoot, 'site-1');
-        if (m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home') return 'fail' as const;
+        if (m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home') fail("m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home'");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
-  results.push({
-    name: 'rendered-review prep splits 23 sites into 3 handoffs and reprep reviews afresh',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review prep splits 23 sites into 3 handoffs and reprep reviews afresh', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('batch23-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 23 }, (_, index) => ({
@@ -2804,13 +2759,13 @@ async function run(): Promise<CaseResult[]> {
           pages: [{ url_path: '/', page_kind: 'home' }]
         })));
         const first = await prepareRenderedReview(networkId);
-        if (first.handoffs.length !== 3 || first.units !== 23) return 'fail' as const;
+        if (first.handoffs.length !== 3 || first.units !== 23) fail('first.handoffs.length !== 3 || first.units !== 23');
         const assignments = reviewAssignments(networkRoot);
         const counts = assignments.batches.map((batch) => batch.unit_ids.length);
-        if (JSON.stringify(counts) !== JSON.stringify([10, 10, 3])) return 'fail' as const;
-        if (assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23') return 'fail' as const;
+        if (JSON.stringify(counts) !== JSON.stringify([10, 10, 3])) fail('JSON.stringify(counts) !== JSON.stringify([10, 10, 3])');
+        if (assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23') fail("assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23'");
         const expectedIds = ['rendered-review-r1-b1.json', 'rendered-review-r1-b2.json', 'rendered-review-r1-b3.json'];
-        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)) return 'fail' as const;
+        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)) fail('JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)');
 
         // Mark one review done, change another site's dist, reprep: every
         // affected site is emitted again (existing reviews never suppress).
@@ -2818,27 +2773,24 @@ async function run(): Promise<CaseResult[]> {
         const hashBefore = captureManifest(networkRoot, 'site-2').dist_tree_hash;
         appendFileSync(join(networkRoot, 'site-2', '07-build', 'dist', 'index.html'), '<!--rebuilt-->');
         const second = await prepareRenderedReview(networkId);
-        if (second.handoffs.length !== 3 || second.units !== 23) return 'fail' as const;
-        if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) return 'fail' as const;
+        if (second.handoffs.length !== 3 || second.units !== 23) fail('second.handoffs.length !== 3 || second.units !== 23');
+        if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) fail("second.handoffs.some((file) => !file.includes('rendered-review-r2-'))");
         const units2 = reviewManifest(networkRoot).units;
-        if (units2.length !== 23) return 'fail' as const;
-        if (units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true) return 'fail' as const;
-        if (units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)) return 'fail' as const;
+        if (units2.length !== 23) fail('units2.length !== 23');
+        if (units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true) fail("units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true");
+        if (units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)) fail("units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)");
         const items = second.handoffs
           .flatMap((file) => readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(file).work.items);
-        if (items.length !== 23) return 'fail' as const;
-        if (!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)) return 'fail' as const;
-        if (captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore) return 'fail' as const;
+        if (items.length !== 23) fail('items.length !== 23');
+        if (!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)) fail("!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)");
+        if (captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore) fail("captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
-  results.push({
-    name: 'rendered-review prep resumes on a matching fingerprint, skips capture and emits r2 handoffs only for unfinished units',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review prep resumes on a matching fingerprint, skips capture and emits r2 handoffs only for unfinished units', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('resume-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -2846,12 +2798,12 @@ async function run(): Promise<CaseResult[]> {
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
         ]);
         const first = await prepareRenderedReview(networkId);
-        if (first.units !== 2 || first.handoffs.length !== 1) return 'fail' as const;
+        if (first.units !== 2 || first.handoffs.length !== 1) fail('first.units !== 2 || first.handoffs.length !== 1');
         const requestPath = join(networkRoot, '08-review', 'request.json');
-        if (!existsSync(requestPath)) return 'fail' as const;
+        if (!existsSync(requestPath)) fail('!existsSync(requestPath)');
         const request1 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
-        if (!/^sha256:[0-9a-f]{64}$/.test(request1.request_id)) return 'fail' as const;
-        if (!/^[0-9a-f]{64}$/.test(request1.requirements_fingerprint)) return 'fail' as const;
+        if (!/^sha256:[0-9a-f]{64}$/.test(request1.request_id)) fail('!/^sha256:[0-9a-f]{64}$/.test(request1.request_id)');
+        if (!/^[0-9a-f]{64}$/.test(request1.requirements_fingerprint)) fail('!/^[0-9a-f]{64}$/.test(request1.requirements_fingerprint)');
         const manifestBytes = readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'));
 
         // Emulated round-1 workers: site-1 passes its review (complete),
@@ -2887,23 +2839,23 @@ async function run(): Promise<CaseResult[]> {
           statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs
         ]));
         const second = await prepareRenderedReview(networkId);
-        if (second.units !== 1 || second.handoffs.length !== 1) return 'fail' as const;
+        if (second.units !== 1 || second.handoffs.length !== 1) fail('second.units !== 1 || second.handoffs.length !== 1');
         const r2 = reviewHandoffs(networkRoot);
-        if (JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])) return 'fail' as const;
+        if (JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])) fail("JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])");
         const items = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
           join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json')).work.items;
-        if (items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true) return 'fail' as const;
+        if (items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true) fail("items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true");
         // Resume must not recapture: the stub would rewrite manifest.json.
         for (const siteId of ['site-1', 'site-2']) {
-          if (statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)) return 'fail' as const;
+          if (statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)) fail("statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)");
         }
         // The request manifest is the frozen request record: review_only flags
         // stay as first written while the dispatch manifest narrows per round.
         const manifest2 = reviewManifest(networkRoot);
-        if (!readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml')).equals(manifestBytes)) return 'fail' as const;
-        if (manifest2.units.some((unit) => 'review_only' in unit)) return 'fail' as const;
+        if (!readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml')).equals(manifestBytes)) fail("!readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml')).equals(manifestBytes)");
+        if (manifest2.units.some((unit) => 'review_only' in unit)) fail("manifest2.units.some((unit) => 'review_only' in unit)");
         const request2 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
-        if (request2.request_id !== request1.request_id || request2.requirements_fingerprint !== request1.requirements_fingerprint) return 'fail' as const;
+        if (request2.request_id !== request1.request_id || request2.requirements_fingerprint !== request1.requirements_fingerprint) fail('request2.request_id !== request1.request_id || request2.requirements_fingerprint !== request1.requirements_fingerprint');
 
         // Completing site-2 drains the request: the third prep emits nothing.
         const log2 = join(networkRoot, '08-review', 'resume-log-2.md');
@@ -2923,21 +2875,20 @@ async function run(): Promise<CaseResult[]> {
         ].join('\n'));
         evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json'), log2);
         const third = await prepareRenderedReview(networkId);
-        if (third.units !== 0 || third.handoffs.length !== 0) return 'fail' as const;
-        if (reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))) return 'fail' as const;
+        if (third.units !== 0 || third.handoffs.length !== 0) fail('third.units !== 0 || third.handoffs.length !== 0');
+        if (reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))) fail("reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))");
         appendFileSync(join(networkRoot, 'site-1', '08-review', 'site-review.json'), ' ');
         const fourth = await prepareRenderedReview(networkId);
-        if (fourth.units !== 1 || fourth.handoffs.length !== 1) return 'fail' as const;
+        if (fourth.units !== 1 || fourth.handoffs.length !== 1) fail('fourth.units !== 1 || fourth.handoffs.length !== 1');
         const retry = readJsonFile<{ work: { items: Array<{ unit_id: string }> } }>(fourth.handoffs[0]);
-        if (retry.work.items.length !== 1 || retry.work.items[0].unit_id !== 'site-1') return 'fail' as const;
+        if (retry.work.items.length !== 1 || retry.work.items[0].unit_id !== 'site-1') fail("retry.work.items.length !== 1 || retry.work.items[0].unit_id !== 'site-1'");
         const store = readJsonFile<{ requests: Record<string, { units: Record<string, { disposition: string }> }> }>(join(networkRoot, '08-review', 'unit-outcomes.json'));
-        if (Object.keys(store.requests).length !== 1 || store.requests[request1.request_id].units['site-2'].disposition !== 'complete') return 'fail' as const;
+        if (Object.keys(store.requests).length !== 1 || store.requests[request1.request_id].units['site-2'].disposition !== 'complete') fail("Object.keys(store.requests).length !== 1 || store.requests[request1.request_id].units['site-2'].disposition !== 'complete'");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
   // Criterion 3/F1: the script's fixed-key units (~1KB serialized each) cannot
   // overflow a 10-page batch from real inputs, so the regroup loop is driven
@@ -2945,9 +2896,7 @@ async function run(): Promise<CaseResult[]> {
   // itself writes plus a bulk payload field. Baseline prep publishes the
   // canonical assignments first; fitRegroup then bisects the oversized
   // candidate through the real fit CLI and rewrites only the candidate.
-  results.push({
-    name: 'rendered-review fit regroups an over-budget candidate batch and leaves the published assignments untouched',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review fit regroups an over-budget candidate batch and leaves the published assignments untouched', () => withCaptureStub(async () => {
       try {
         // Prep-only staging: stageReviewNetwork also writes site reviews,
         // which would mark every unit emitted-skip and void the fit drive.
@@ -2959,8 +2908,8 @@ async function run(): Promise<CaseResult[]> {
         await prepareRenderedReview(networkId);
         const canonical = join(networkRoot, '08-review', '_batch-assignments.yaml');
         const published = readFileSync(canonical, 'utf8');
-        if (!published.includes('unit_ids:')) return 'fail' as const;
-        if (reviewHandoffs(networkRoot).length !== 1) return 'fail' as const;
+        if (!published.includes('unit_ids:')) fail("!published.includes('unit_ids:')");
+        if (reviewHandoffs(networkRoot).length !== 1) fail('reviewHandoffs(networkRoot).length !== 1');
 
         const probeDir = join(networkRoot, '08-review', 'fit-probe');
         const manifestPath = join(probeDir, 'manifest.yaml');
@@ -3004,30 +2953,27 @@ async function run(): Promise<CaseResult[]> {
           [{ batch_id: 1, unit_ids: units.map((unit) => unit.unit_id) }],
           candidatePath
         );
-        if (regrouped.length <= 1) return 'fail' as const;
+        if (regrouped.length <= 1) fail('regrouped.length <= 1');
         const flat = regrouped.flatMap((batch) => batch.unit_ids);
-        if (JSON.stringify(flat) !== JSON.stringify(units.map((unit) => unit.unit_id))) return 'fail' as const;
-        if (regrouped.some((batch) => batch.unit_ids.length > 10)) return 'fail' as const;
-        if (regrouped.map((batch) => batch.batch_id).join(',') !== regrouped.map((_, i) => i + 1).join(',')) return 'fail' as const;
+        if (JSON.stringify(flat) !== JSON.stringify(units.map((unit) => unit.unit_id))) fail('JSON.stringify(flat) !== JSON.stringify(units.map((unit) => unit.unit_id))');
+        if (regrouped.some((batch) => batch.unit_ids.length > 10)) fail('regrouped.some((batch) => batch.unit_ids.length > 10)');
+        if (regrouped.map((batch) => batch.batch_id).join(',') !== regrouped.map((_, i) => i + 1).join(',')) fail("regrouped.map((batch) => batch.batch_id).join(',') !== regrouped.map((_, i) => i + 1).join(',')");
         // The candidate the loop leaves behind is the accepted partition; the
         // canonical file and its handoffs stay exactly as the earlier publish.
         const candidate = loadYaml(readFileSync(candidatePath, 'utf8')) as { batches: Array<{ unit_ids: string[] }> };
-        if (JSON.stringify(candidate.batches.map((batch) => batch.unit_ids)) !== JSON.stringify(regrouped.map((batch) => batch.unit_ids))) return 'fail' as const;
-        if (readFileSync(canonical, 'utf8') !== published) return 'fail' as const;
+        if (JSON.stringify(candidate.batches.map((batch) => batch.unit_ids)) !== JSON.stringify(regrouped.map((batch) => batch.unit_ids))) fail('JSON.stringify(candidate.batches.map((batch) => batch.unit_ids)) !== JSON.stringify(regrouped.map((batch) => batch.unit_ids))');
+        if (readFileSync(canonical, 'utf8') !== published) fail("readFileSync(canonical, 'utf8') !== published");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
   // Criterion 4/F1: a duplicated config site produces duplicate manifest
   // unit_ids, so the real prep run's fit refuses the candidate partition.
   // PrepHalt propagates, the candidate is removed, the published assignments
   // stay byte-identical and no new handoffs are emitted.
-  results.push({
-    name: 'rendered-review prep refusal removes the candidate and preserves the published assignments',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review prep refusal removes the candidate and preserves the published assignments', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('fitrefuse-2026-q2');
         await stageReviewNetwork(networkId, controlRoot, [
@@ -3044,24 +2990,21 @@ async function run(): Promise<CaseResult[]> {
         writeJson(configFile, config);
         try {
           await prepareRenderedReview(networkId);
-          return 'fail' as const;
+          fail('prepareRenderedReview did not halt');
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          if (!message.includes('HALT: BATCH_FIT_REFUSED')) return 'fail' as const;
+          if (!message.includes('HALT: BATCH_FIT_REFUSED')) throw error;
         }
-        if (existsSync(join(networkRoot, '08-review', '_batch-assignments.candidate.yaml'))) return 'fail' as const;
-        if (readFileSync(canonical, 'utf8') !== published) return 'fail' as const;
-        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(handoffsBefore)) return 'fail' as const;
+        if (existsSync(join(networkRoot, '08-review', '_batch-assignments.candidate.yaml'))) fail("existsSync(join(networkRoot, '08-review', '_batch-assignments.candidate.yaml'))");
+        if (readFileSync(canonical, 'utf8') !== published) fail("readFileSync(canonical, 'utf8') !== published");
+        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(handoffsBefore)) fail('JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(handoffsBefore)');
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
-  results.push({
-    name: 'rendered-review prep halts naming site and path when sitemap page is missing from dist',
-    status: await withCaptureStub(async () => {
+  results.push(await capture('rendered-review prep halts naming site and path when sitemap page is missing from dist', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('missing-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [{
@@ -3071,20 +3014,17 @@ async function run(): Promise<CaseResult[]> {
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
         try {
           await prepareRenderedReview(networkId);
-          return 'fail' as const;
+          fail('prepareRenderedReview did not halt');
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          return message.includes('SITEMAP_PAGE_MISSING') && message.includes('site-1') && message.includes('/gone') ? 'pass' as const : 'fail' as const;
+          if (!(message.includes('SITEMAP_PAGE_MISSING') && message.includes('site-1') && message.includes('/gone'))) throw error;
         }
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  })));
 
-  results.push({
-    name: 'rendered-review prep halts BROWSER_UNAVAILABLE with no browser',
-    status: await (async () => {
+  results.push(await capture('rendered-review prep halts BROWSER_UNAVAILABLE with no browser', async () => {
       const { networkId, controlRoot } = reviewNet('nobrowser-2026-q2');
       try {
         await writeReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
@@ -3094,16 +3034,13 @@ async function run(): Promise<CaseResult[]> {
           resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'),
           networkId
         ], { encoding: 'utf8', timeout: 120000, env });
-        return run.status !== 0 && String(run.stderr).includes('BROWSER_UNAVAILABLE') ? 'pass' as const : 'fail' as const;
+        return run.status !== 0 && String(run.stderr).includes('BROWSER_UNAVAILABLE') ? 'pass' : fail("run.status !== 0 && String(run.stderr).includes('BROWSER_UNAVAILABLE')");
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
-  results.push({
-    name: 'rendered-review prep captures real pages through headless chrome',
-    status: await (async () => {
+  results.push(await capture('rendered-review prep captures real pages through headless chrome', async () => {
       const chromeBinary = ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser']
         .find((name) => spawnSync('which', [name], { encoding: 'utf8' }).status === 0);
       if (chromeBinary === undefined) return 'pass' as const; // no chrome on this host; stub cases cover the write path
@@ -3122,20 +3059,18 @@ async function run(): Promise<CaseResult[]> {
         const capDir = join(networkRoot, 'site-1', '08-review', 'capture');
         const png = readFileSync(join(capDir, 'home-360.png'));
         const measured = readJsonFile<Record<string, unknown>>(join(capDir, 'home-360.json'));
-        return manifest.pages.length === 2
+        if (!(manifest.pages.length === 2
           && png.length > 8 && png.readUInt32BE(0) === 0x89504e47
           && typeof measured.overflow_x_px === 'number'
-          && Array.isArray(measured.focus_order)
-          ? 'pass' as const : 'fail' as const;
+          && Array.isArray(measured.focus_order))) {
+          fail('manifest.pages.length === 2 && png is a PNG && measured.overflow_x_px is a number && measured.focus_order is an array');
+        }
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
-  results.push({
-    name: 'rendered-review worker maps units and repairs and batch lane refuses 11-plus batches',
-    status: await (async () => {
+  results.push(await capture('rendered-review worker maps units and repairs and batch lane refuses 11-plus batches', async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('inject-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -3157,11 +3092,11 @@ async function run(): Promise<CaseResult[]> {
         const injected = execFileSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/_shared/scripts/inject-context.ts'), 'test-rendered-satellite-batch', handoffFile
         ], { encoding: 'utf8' });
-        if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')) return 'fail' as const;
+        if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')) fail("!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')");
 
         const skillMd = readFileSync('.claude/skills/test-rendered-satellite-batch/SKILL.md', 'utf8');
         for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'assignment: repairs/rendered-satellite-repair', 'create: [spec_path]', 'review: [path, spec_path]', 'repair: [path, spec_path]', '11 or more']) {
-          if (!skillMd.includes(pin)) return 'fail' as const;
+          if (!skillMd.includes(pin)) fail('!skillMd.includes(pin)');
         }
 
         // batch-lane create refuses a batch over the 10-unit cap before reads.
@@ -3180,18 +3115,15 @@ async function run(): Promise<CaseResult[]> {
           '.spec/testing/logs/test-rendered-satellite-batch',
           'network-rendered-review', 'test-rendered-satellite-batch'
         ], { encoding: 'utf8' });
-        return over.status !== 0 && String(over.stderr).includes('over cap') ? 'pass' as const : 'fail' as const;
+        return over.status !== 0 && String(over.stderr).includes('over cap') ? 'pass' : fail("over.status !== 0 && String(over.stderr).includes('over cap')");
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
   // P2 distinctness lives only in the worker rubric (no executable check
   // consumes it), so the closest executable assertion is rubric content.
-  results.push({
-    name: 'P2 rubric tolerates single-slot sharing (hero+columns, header_nav+footer) and scrolled carries no anchor verdict',
-    status: (() => {
+  results.push(await capture('P2 rubric tolerates single-slot sharing (hero+columns, header_nav+footer) and scrolled carries no anchor verdict', () => {
       const subroutine = readFileSync(resolve(repoRoot(), '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md'), 'utf8');
       const pins = [
         'fails only when it shares both hero and columns',
@@ -3199,11 +3131,11 @@ async function run(): Promise<CaseResult[]> {
         'fails only when it shares both header_nav and footer',
         'sharing exactly one of header_nav and footer passes'
       ];
-      return pins.every((pin) => subroutine.includes(pin))
-        && !subroutine.includes('`anchor_covered` true')
-        ? 'pass' as const : 'fail' as const;
-    })()
-  });
+      if (!(pins.every((pin) => subroutine.includes(pin))
+        && !subroutine.includes('`anchor_covered` true'))) {
+        fail("pins.every((pin) => subroutine.includes(pin)) && !subroutine.includes('anchor_covered true')");
+      }
+  }));
 
   // ---------- rendered-review gate and repair (brief-3, recovered) ----------
 
@@ -3224,9 +3156,7 @@ async function run(): Promise<CaseResult[]> {
     { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { hero: 'hero-nonexistent' }, failure: 'x' }], spec_path: 'x' }
   ], 'VARIANT_ASSIGNMENT_INVALID'));
 
-  results.push({
-    name: 'apply-review-repair writes the merged assignment before the render halt',
-    status: await (async () => {
+  results.push(await capture('apply-review-repair writes the merged assignment before the render halt', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('repair-order-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
@@ -3247,20 +3177,18 @@ async function run(): Promise<CaseResult[]> {
           // any render halt is fine; the write must already exist
         }
         const written = readJsonFile<{ source: string; slots: Record<string, string>; renderer_version: string }>(join(networkRoot, 'site-1', '07-build', 'variant-assignment.json'));
-        return written.source === 'review'
+        if (!(written.source === 'review'
           && written.slots.hero === 'hero-split'
           && written.slots.footer === 'grid'
-          && written.slots.header_nav === 'brand-left'
-          ? 'pass' as const : 'fail' as const;
+          && written.slots.header_nav === 'brand-left')) {
+          fail("written.source === 'review' && written.slots.hero === 'hero-split' && written.slots.footer === 'grid' && written.slots.header_nav === 'brand-left'");
+        }
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
-  results.push({
-    name: 'rendered-review gate accepts failing reviews into one repair entry per site',
-    status: await (async () => {
+  results.push(await capture('rendered-review gate accepts failing reviews into one repair entry per site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-accept-2026-q2');
       try {
         const finding = (site: string, module: string): ReviewFinding => ({ kind: 'assignment', slots: { hero: module }, failure: site + ' shares chrome with a peer' });
@@ -3272,23 +3200,22 @@ async function run(): Promise<CaseResult[]> {
           'site-2': { result: 'fail', findings: [finding('site-2', 'hero-plain')] }
         });
         const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        if (envelope.repairs.length !== 2) return 'fail' as const;
-        if (envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)) return 'fail' as const;
+        if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
+        if (envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)) fail("envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)");
         const byUnit = Object.fromEntries(envelope.repairs.map((entry) => [entry.unit_id, entry.items[0].slots?.hero]));
-        if (byUnit['site-1'] !== 'hero-split' || byUnit['site-2'] !== 'hero-plain') return 'fail' as const;
-        if (envelope.review_results.length !== 2 || envelope.review_results.some((result) => result.result !== 'fail')) return 'fail' as const;
-        if (envelope.p2_coverage.length !== 4) return 'fail' as const;
-        if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) return 'fail' as const;
-        if (!existsSync(join(networkRoot, 'STATUS.html'))) return 'fail' as const;
+        if (byUnit['site-1'] !== 'hero-split' || byUnit['site-2'] !== 'hero-plain') fail("byUnit['site-1'] !== 'hero-split' || byUnit['site-2'] !== 'hero-plain'");
+        if (envelope.review_results.length !== 2 || envelope.review_results.some((result) => result.result !== 'fail')) fail("envelope.review_results.length !== 2 || envelope.review_results.some((result) => result.result !== 'fail')");
+        if (envelope.p2_coverage.length !== 4) fail('envelope.p2_coverage.length !== 4');
+        if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail("!existsSync(join(networkRoot, '08-review', 'repairs.json'))");
+        if (!existsSync(join(networkRoot, 'STATUS.html'))) fail("!existsSync(join(networkRoot, 'STATUS.html'))");
         const gateLog = readJsonFile<{ status: string; gate: string; repairs: number }>(join(networkRoot, '08-review', 'logs', 'gate.log.json'));
-        if (gateLog.status !== 'completed' || gateLog.repairs !== 2) return 'fail' as const;
+        if (gateLog.status !== 'completed' || gateLog.repairs !== 2) fail("gateLog.status !== 'completed' || gateLog.repairs !== 2");
         const written = readJsonFile<RenderedReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
-        return written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2 ? 'pass' as const : 'fail' as const;
+        return written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2 ? 'pass' : fail("written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2");
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
   results.push(await expectVerifyHalt('gate halts ASSIGNMENT_CONFLICT naming the site and slot', 'gate-conflict-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
@@ -3331,9 +3258,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(reviewPath, review);
     }));
 
-  results.push({
-    name: 'gate exempts a peer review with no menu-open P1 entry',
-    status: await (async () => {
+  results.push(await capture('gate exempts a peer review with no menu-open P1 entry', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-menu-peer-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot,
@@ -3350,18 +3275,15 @@ async function run(): Promise<CaseResult[]> {
         peerReview.p1 = peerReview.p1.filter((entry) => entry.state !== 'menu-open');
         writeJson(peerReviewPath, peerReview);
         const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        return envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : 'fail';
+        return envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail("envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass')");
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
   // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
 
-  results.push({
-    name: 'seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty',
-    status: await (async () => {
+  results.push(await capture('seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('dispatch-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [
@@ -3373,7 +3295,7 @@ async function run(): Promise<CaseResult[]> {
         const gatePath = reviewGateHandoff(networkId, controlRoot);
         const envelope = await verifyRenderedReview(networkId, gatePath);
         if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1' || envelope.repairs[0].kind !== 'assignment') {
-          return 'fail' as const;
+          fail("envelope.repairs.length === 1 && envelope.repairs[0].unit_id === 'site-1' && envelope.repairs[0].kind === 'assignment'");
         }
 
         const repair = spawnSync(process.execPath, [
@@ -3386,13 +3308,13 @@ async function run(): Promise<CaseResult[]> {
           'network-rendered-review', 'test-rendered-satellite-batch',
           gatePath
         ], { encoding: 'utf8', timeout: 60000 });
-        if (repair.status !== 0) { return 'fail' as const; }
+        if (repair.status !== 0) { fail('repair.status !== 0'); }
         const repairHandoffs = readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json'));
-        if (repairHandoffs.length !== 1) return 'fail' as const;
+        if (repairHandoffs.length !== 1) fail('repairHandoffs.length !== 1');
         const repairHandoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'repair-handoffs', repairHandoffs[0]));
         const item = repairHandoff.work.items[0];
-        if (item.unit_id !== 'site-1' || (item.repair as { kind: string }).kind !== 'assignment') return 'fail' as const;
-        if (!String(item.path).endsWith('/site-1/08-review/site-review.json')) return 'fail' as const;
+        if (item.unit_id !== 'site-1' || (item.repair as { kind: string }).kind !== 'assignment') fail("item.unit_id !== 'site-1' || (item.repair as { kind: string }).kind !== 'assignment'");
+        if (!String(item.path).endsWith('/site-1/08-review/site-review.json')) fail("!String(item.path).endsWith('/site-1/08-review/site-review.json')");
 
         // Emulated worker: apply the assignment repair (render halts on the
         // fixture inputs), recapture, then re-review site-1 passing.
@@ -3408,18 +3330,15 @@ async function run(): Promise<CaseResult[]> {
         await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
 
         const second = await verifyRenderedReview(networkId, gatePath);
-        if (second.repairs.length !== 0) { return 'fail' as const; }
-        if (second.review_results.some((entry) => entry.result !== 'pass')) return 'fail' as const;
-        return second.p2_coverage.length === 2 ? 'pass' as const : 'fail' as const;
+        if (second.repairs.length !== 0) { fail('second.repairs.length !== 0'); }
+        if (second.review_results.some((entry) => entry.result !== 'pass')) fail("second.review_results.some((entry) => entry.result !== 'pass')");
+        return second.p2_coverage.length === 2 ? 'pass' : fail('second.p2_coverage.length === 2');
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
-  results.push({
-    name: 'parseReviewEnvelope rejects malformed domain keys',
-    status: await (async () => {
+  results.push(await capture('parseReviewEnvelope rejects malformed domain keys', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('envelope-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [
@@ -3434,22 +3353,21 @@ async function run(): Promise<CaseResult[]> {
         writeJson(envelopePath, badResults);
         try {
           parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
-          return 'fail' as const;
+          fail('parseReviewEnvelopeValue did not throw');
         } catch (error) {
-          if (!(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')) return 'fail' as const;
+          if (!(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')) throw error;
         }
         writeJson(envelopePath, badCoverage);
         try {
           parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
-          return 'fail' as const;
+          fail('parseReviewEnvelopeValue did not throw');
         } catch (error) {
-          return (error as Error).message.includes('REVIEW_ENVELOPE_INVALID') ? 'pass' as const : 'fail' as const;
+          if (!((error as Error).message.includes('REVIEW_ENVELOPE_INVALID'))) throw error;
         }
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
   results.push(await advancePhaseCase('advance-phase keeps domain keys byte-identical on a failed envelope and refuses close', {
     blueprint: 'satellite-network-v2',
@@ -3486,24 +3404,19 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- advisory metric plus calibration (brief-4, recovered) ----------
 
-  results.push({
-    name: 'near similarity scores identical DOMs 1 and disjoint tags 0 per region',
-    status: (() => {
+  results.push(await capture('near similarity scores identical DOMs 1 and disjoint tags 0 per region', () => {
       const html = '<html><body><header><nav><a>Home</a></nav></header><main><article><h1>T</h1><p>text</p></article></main><footer><span>F</span></footer></body></html>';
       const regions = tagRegions(html);
-      if (regions.chrome.length === 0 || regions.main.length === 0) return 'fail' as const;
-      if (nearSimilarity(regions.chrome, regions.chrome, 'jaccard', 3) !== 1) return 'fail' as const;
-      if (nearSimilarity(regions.main, regions.main, 'containment', 3) !== 1) return 'fail' as const;
-      if (nearSimilarity(regions.chrome, regions.main, 'jaccard', 1) >= 1) return 'fail' as const;
-      if (nearSimilarity(['a', 'b'], ['c', 'd'], 'jaccard', 1) !== 0) return 'fail' as const;
-      if (nearSimilarity(['a', 'b'], ['c', 'd'], 'containment', 1) !== 0) return 'fail' as const;
+      if (regions.chrome.length === 0 || regions.main.length === 0) fail('regions.chrome.length === 0 || regions.main.length === 0');
+      if (nearSimilarity(regions.chrome, regions.chrome, 'jaccard', 3) !== 1) fail("nearSimilarity(regions.chrome, regions.chrome, 'jaccard', 3) !== 1");
+      if (nearSimilarity(regions.main, regions.main, 'containment', 3) !== 1) fail("nearSimilarity(regions.main, regions.main, 'containment', 3) !== 1");
+      if (nearSimilarity(regions.chrome, regions.main, 'jaccard', 1) >= 1) fail("nearSimilarity(regions.chrome, regions.main, 'jaccard', 1) >= 1");
+      if (nearSimilarity(['a', 'b'], ['c', 'd'], 'jaccard', 1) !== 0) fail("nearSimilarity(['a', 'b'], ['c', 'd'], 'jaccard', 1) !== 0");
+      if (nearSimilarity(['a', 'b'], ['c', 'd'], 'containment', 1) !== 0) fail("nearSimilarity(['a', 'b'], ['c', 'd'], 'containment', 1) !== 0");
       return 'pass' as const;
-    })()
-  });
+  }));
 
-  results.push({
-    name: 'advisory pairs score duplicated skeletons 1 and differentiated below 1',
-    status: await (async () => {
+  results.push(await capture('advisory pairs score duplicated skeletons 1 and differentiated below 1', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('advisory-2026-q2');
       try {
         const skeletonA = (title: string, text: string): string =>
@@ -3555,29 +3468,26 @@ async function run(): Promise<CaseResult[]> {
             log_path: join(networkRoot, '09-network', 'network-audit.log.json')
           }
         }) as { overall_status: string; pairwise: Array<{ left_site_id: string; right_site_id: string; metric: string; value: number }>; advisory_near_similarity: ReturnType<typeof advisoryPairs> };
-        if (comparison.overall_status !== 'pass') return 'fail' as const;
+        if (comparison.overall_status !== 'pass') fail("comparison.overall_status !== 'pass'");
         const exactFor = (left: string, right: string): number | undefined =>
           comparison.pairwise.find((row) => row.left_site_id === left && row.right_site_id === right && row.metric === 'dom_structural_similarity')?.value;
         const advisoryFor = (left: string, right: string, kind: string, region: string): number | undefined =>
           comparison.advisory_near_similarity.find((row) => row.left_site_id === left && row.right_site_id === right && row.page_kind === kind && row.region === region)?.jaccard;
-        if (exactFor('site-1', 'site-2') !== 1) return 'fail' as const;
-        if (advisoryFor('site-1', 'site-2', 'home', 'chrome') !== 1 || advisoryFor('site-1', 'site-2', 'home', 'main') !== 1) return 'fail' as const;
-        if (advisoryFor('site-1', 'site-2', 'article', 'main') !== 1) return 'fail' as const;
+        if (exactFor('site-1', 'site-2') !== 1) fail("exactFor('site-1', 'site-2') !== 1");
+        if (advisoryFor('site-1', 'site-2', 'home', 'chrome') !== 1 || advisoryFor('site-1', 'site-2', 'home', 'main') !== 1) fail("advisoryFor('site-1', 'site-2', 'home', 'chrome') !== 1 || advisoryFor('site-1', 'site-2', 'home', 'main') !== 1");
+        if (advisoryFor('site-1', 'site-2', 'article', 'main') !== 1) fail("advisoryFor('site-1', 'site-2', 'article', 'main') !== 1");
         const diffExact = exactFor('site-3', 'site-4');
-        if (diffExact === undefined || diffExact === 1) return 'fail' as const;
+        if (diffExact === undefined || diffExact === 1) fail('diffExact === undefined || diffExact === 1');
         const diffChrome = advisoryFor('site-3', 'site-4', 'home', 'chrome');
         const diffMain = advisoryFor('site-3', 'site-4', 'home', 'main');
-        if (diffChrome === undefined || diffChrome === 1 || diffMain === undefined || diffMain === 1) return 'fail' as const;
+        if (diffChrome === undefined || diffChrome === 1 || diffMain === undefined || diffMain === 1) fail('diffChrome === undefined || diffChrome === 1 || diffMain === undefined || diffMain === 1');
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
-  results.push({
-    name: 'downgraded 3.0.0 payloads compare with no advisory rows',
-    status: await (async () => {
+  results.push(await capture('downgraded 3.0.0 payloads compare with no advisory rows', async () => {
       // A 3.0.0 payload (tag_shingles stripped) is accepted and produces no
       // advisory rows.
       const { networkId, networkRoot, controlRoot } = reviewNet('downgrade-2026-q2');
@@ -3611,16 +3521,13 @@ async function run(): Promise<CaseResult[]> {
             log_path: join(networkRoot, '09-network', 'network-audit.log.json')
           }
         }) as { overall_status: string; advisory_near_similarity: unknown[] };
-        return comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0 ? 'pass' as const : 'fail' as const;
+        return comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0 ? 'pass' : fail("comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0");
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
-  results.push({
-    name: 'calibration reports per-candidate false rates on a labelled set',
-    status: (() => {
+  results.push(await capture('calibration reports per-candidate false rates on a labelled set', () => {
       // P4 flags every containment cut (all left shingles inside right) but no
       // jaccard cut; P5 is identical-1-token: only size-1 cuts flag it.
       const pairs = [
@@ -3631,7 +3538,7 @@ async function run(): Promise<CaseResult[]> {
         { left: ['div'], right: ['div'], label: 'different' as const }
       ];
       const report = calibrateCandidates(pairs);
-      if (report.length !== 6) return 'fail' as const;
+      if (report.length !== 6) fail('report.length !== 6');
       const find = (method: string, size: number) => report.find((candidate) => candidate.method === method && candidate.shingle_size === size);
       const j1 = find('jaccard', 1);
       const j2 = find('jaccard', 2);
@@ -3639,23 +3546,20 @@ async function run(): Promise<CaseResult[]> {
       const c1 = find('containment', 1);
       const c2 = find('containment', 2);
       const c3 = find('containment', 3);
-      if ([j1, j2, j3, c1, c2, c3].some((candidate) => candidate === undefined)) return 'fail' as const;
+      if ([j1, j2, j3, c1, c2, c3].some((candidate) => candidate === undefined)) fail('[j1, j2, j3, c1, c2, c3].some((candidate) => candidate === undefined)');
       // Both similar pairs score 1 everywhere: no false negatives.
-      if (report.some((candidate) => candidate.false_negative_rate !== 0)) return 'fail' as const;
+      if (report.some((candidate) => candidate.false_negative_rate !== 0)) fail('report.some((candidate) => candidate.false_negative_rate !== 0)');
       const near = (value: number, target: number): boolean => Math.abs(value - target) < 0.001;
       // j1: 4/8=0.5 not >0.5, P5 flags -> 1/3. j2: 3/7=0.43, P5 empty -> 0.
       // j3: 2/6=0.33, P5 empty -> 0. c1: 1 + P5 -> 2/3. c2/c3: P4 only -> 1/3.
-      if (!near(j1!.false_positive_rate, 1 / 3) || j2!.false_positive_rate !== 0 || j3!.false_positive_rate !== 0) return 'fail' as const;
-      if (!near(c1!.false_positive_rate, 2 / 3) || !near(c2!.false_positive_rate, 1 / 3) || !near(c3!.false_positive_rate, 1 / 3)) return 'fail' as const;
+      if (!near(j1!.false_positive_rate, 1 / 3) || j2!.false_positive_rate !== 0 || j3!.false_positive_rate !== 0) fail('!near(j1!.false_positive_rate, 1 / 3) || j2!.false_positive_rate !== 0 || j3!.false_positive_rate !== 0');
+      if (!near(c1!.false_positive_rate, 2 / 3) || !near(c2!.false_positive_rate, 1 / 3) || !near(c3!.false_positive_rate, 1 / 3)) fail('!near(c1!.false_positive_rate, 2 / 3) || !near(c2!.false_positive_rate, 1 / 3) || !near(c3!.false_positive_rate, 1 / 3)');
       return 'pass' as const;
-    })()
-  });
+  }));
 
   // ---------- cycle scoping (brief-3, recovered) ----------
 
-  results.push({
-    name: 'open cycle scopes prep to the affected site and covers every pair',
-    status: await (async () => {
+  results.push(await capture('open cycle scopes prep to the affected site and covers every pair', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('cycle-2026-q2');
       try {
         const sites = [
@@ -3683,29 +3587,28 @@ async function run(): Promise<CaseResult[]> {
 
         await withCaptureStub(() => prepareRenderedReview(networkId));
         const manifest = reviewManifest(networkRoot);
-        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1') return 'fail' as const;
-        if (reviewHandoffs(networkRoot).length !== 1) return 'fail' as const;
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1'");
+        if (reviewHandoffs(networkRoot).length !== 1) fail('reviewHandoffs(networkRoot).length !== 1');
         // Peers untouched: capture tree hashes and manifest bytes identical.
         const peerAfter = await Promise.all(peerRoots.map((root) => treeHash(root, [])));
-        if (JSON.stringify(peerBefore) !== JSON.stringify(peerAfter)) return 'fail' as const;
+        if (JSON.stringify(peerBefore) !== JSON.stringify(peerAfter)) fail('JSON.stringify(peerBefore) !== JSON.stringify(peerAfter)');
         for (const [index, root] of peerRoots.entries()) {
-          if (!readFileSync(join(root, '08-review', 'capture', 'manifest.json')).equals(peerManifestBytes[index])) return 'fail' as const;
+          if (!readFileSync(join(root, '08-review', 'capture', 'manifest.json')).equals(peerManifestBytes[index])) fail("!readFileSync(join(root, '08-review', 'capture', 'manifest.json')).equals(peerManifestBytes[index])");
         }
 
         const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        if (envelope.repairs.length !== 0) return 'fail' as const;
-        if (envelope.p2_coverage.length !== 6) return 'fail' as const; // 3 pairs x chrome/main
+        if (envelope.repairs.length !== 0) fail('envelope.repairs.length !== 0');
+        if (envelope.p2_coverage.length !== 6) fail('envelope.p2_coverage.length !== 6'); // 3 pairs x chrome/main
         const coverageKeys = envelope.p2_coverage.map((row) => row.sites.join('+') + ':' + row.region).sort();
-        if (JSON.stringify(coverageKeys) !== JSON.stringify(['site-1+site-2:chrome', 'site-1+site-2:main', 'site-1+site-3:chrome', 'site-1+site-3:main', 'site-2+site-3:chrome', 'site-2+site-3:main'])) return 'fail' as const;
+        if (JSON.stringify(coverageKeys) !== JSON.stringify(['site-1+site-2:chrome', 'site-1+site-2:main', 'site-1+site-3:chrome', 'site-1+site-3:main', 'site-2+site-3:chrome', 'site-2+site-3:main'])) fail("JSON.stringify(coverageKeys) !== JSON.stringify(['site-1+site-2:chrome', 'site-1+site-2:main', 'site-1+site-3:chrome', 'site-1+site-3:main', 'site-2+site-3:chrome', 'site-2+site-3:main'])");
         const site1Review = readJsonFile<SiteReview>(join(networkRoot, 'site-1', '08-review', 'site-review.json'));
         const named = new Set(site1Review.p2.flatMap((row) => row.compared_with.map((peer) => peer.site_id)));
-        if (!named.has('site-2') || !named.has('site-3')) return 'fail' as const;
+        if (!named.has('site-2') || !named.has('site-3')) fail("!named.has('site-2') || !named.has('site-3')");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
   results.push(await expectVerifyHalt('peer capture drift under an open cycle halts PEER_REVIEW_STALE', 'cycle-stale-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }],
@@ -3735,9 +3638,7 @@ async function run(): Promise<CaseResult[]> {
       gate_intent: null
     }] }));
 
-  results.push({
-    name: 'no-cycle network prep reviews every site',
-    status: await (async () => {
+  results.push(await capture('no-cycle network prep reviews every site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('nocycle-2026-q2');
       try {
         // Prep-only: staging reviews first would mark every unit review_only.
@@ -3748,24 +3649,29 @@ async function run(): Promise<CaseResult[]> {
         ]);
         await withCaptureStub(() => prepareRenderedReview(networkId));
         const manifest = reviewManifest(networkRoot);
-        if (manifest.units.length !== 3) { return 'fail' as const; }
-        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3') return 'fail' as const;
-        if (manifest.units.some((unit) => 'review_only' in unit)) return 'fail' as const;
+        if (manifest.units.length !== 3) { fail('manifest.units.length !== 3'); }
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3'");
+        if (manifest.units.some((unit) => 'review_only' in unit)) fail("manifest.units.some((unit) => 'review_only' in unit)");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
-  });
+  }));
 
   return results;
 }
 
-const results = await run();
+const results: CaseResult[] = Bun.argv.includes('--selfcheck')
+  ? [
+      { name: 'selfcheck-ok', status: 'pass' },
+      await capture('selfcheck-condition', () => fail('selfcheck label')),
+      await capture('selfcheck-throw', () => { throw new Error('selfcheck boom'); }),
+      await capture('selfcheck-nonerror', () => { throw 'selfcheck-string'; }),
+      await lighthouseNonZeroExitCase('not json')
+    ]
+  : await run();
+printResults(results);
 const failed = results.filter((result) => result.status === 'fail');
-for (const result of results) {
-  console.log(`${result.status.toUpperCase()} ${result.name}`);
-}
 if (failed.length > 0) {
   throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);
 }
