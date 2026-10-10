@@ -442,15 +442,20 @@ function recordOutcomes(repo: RepoFixture, units: SeedOutcome[]): void {
   ].join('\n') + '\n---\n\n# seeded\n');
   const prevDir = process.env.CLAUDE_PROJECT_DIR;
   const prevSpec = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  const prevCwd = process.cwd();
   try {
     process.env.CLAUDE_PROJECT_DIR = repo.root;
     process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(repo.root, '.spec');
     resetRepoRootCache();
+    // repo.root is git-inited; cwd must resolve to the same checkout so the
+    // env/cwd repo-root guard accepts the in-process evaluateAttempt calls.
+    process.chdir(repo.root);
     const outcomes = evaluateAttempt(handoff, log);
     if (!outcomes.every((o) => o.disposition === 'complete')) {
       throw new Error('seeded outcome not complete: ' + JSON.stringify(outcomes));
     }
   } finally {
+    process.chdir(prevCwd);
     if (prevDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
     else process.env.CLAUDE_PROJECT_DIR = prevDir;
     if (prevSpec === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
