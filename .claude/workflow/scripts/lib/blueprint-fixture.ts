@@ -114,17 +114,33 @@ function compositionJson(page: FixturePage): string {
 // Minimal presentational form shell. The worker replaces/extends it per
 // forms/formspark; what must exist pre-assembly is a component the
 // composition can name.
+// comp-section-form emits the real form element: page-assembly invokes
+// forms/formspark, which fills the action, data-botpoison-public-key, and
+// hidden fields at the page level; the component owns the control fields.
 const COMP_SECTION_FORM = `---
 interface Props {
   heading?: string;
   action?: string;
   submitLabel?: string;
+  botpoisonKey?: string;
+  redirect?: string;
+  errorUrl?: string;
 }
-const { heading = '', action = '', submitLabel = 'Send' } = Astro.props;
+const { heading = '', action = '', submitLabel = 'Send', botpoisonKey = '', redirect = '', errorUrl = '' } = Astro.props;
 ---
 <section class="comp-section-form">
   <h2>{heading}</h2>
-  <slot />
+  <script src="https://unpkg.com/@botpoison/browser" async></script>
+  <form method="post" action={action} data-botpoison-public-key={botpoisonKey}>
+    <input type="hidden" name="_redirect" value={redirect} />
+    <input type="hidden" name="_error" value={errorUrl} />
+    <input type="hidden" name="_append" value="false" />
+    <input type="hidden" name="_botpoison" />
+    <label>Name <input name="name" type="text" required /></label>
+    <label>Email <input name="email" type="email" required /></label>
+    <label>Message <textarea name="message" required></textarea></label>
+    <button type="submit">{submitLabel}</button>
+  </form>
 </section>
 `;
 

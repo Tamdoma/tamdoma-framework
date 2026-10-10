@@ -1050,6 +1050,28 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
           : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
         assembleRuns.push({ record, launchError, transcript, handoffRel: batchRel });
       }
+      // unit-outcomes writes its record before the worker's log lands, so
+      // finalize ran before the batch recorded results. Wait until every
+      // unit in the manifest resolves to a terminal disposition.
+      const outcomesAbs = consumerPath(bc, opts.planted.siteRel + '/unit-outcomes.json');
+      const settleDeadline = Date.now() + 120_000;
+      for (;;) {
+        let pending = 0;
+        try {
+          const outcomes = JSON.parse(fs.readFileSync(outcomesAbs, 'utf8')) as {
+            requests?: Record<string, { units?: Record<string, { disposition?: string }> }>;
+          };
+          for (const req of Object.values(outcomes.requests ?? {})) {
+            for (const unit of Object.values(req.units ?? {})) {
+              if (unit.disposition === 'unresolved') pending += 1;
+            }
+          }
+        } catch {
+          pending = 1;
+        }
+        if (pending === 0 || Date.now() > settleDeadline) break;
+        await Bun.sleep(2000);
+      }
     }
 
     if (opts.runAssemble !== false) {
