@@ -25,7 +25,7 @@ import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../.
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
 const fixtureRoots: string[] = [];
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, formKeysFromHtml, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
@@ -7325,6 +7325,34 @@ const captureFixtureSite = async (liveDir: string): Promise<SiteCapture> => {
     served.close();
   }
 };
+
+// The captured ?form= value is URL-decoded before it compares to declared
+// form_entries: wiring emits ?form=<encodeURIComponent(form_key)>, so
+// offer%2Fb%2Flead must equal the declared offer/b/lead.
+test("gate form keys: captured ?form= decodeURIComponent-compares to declared form_key", () => {
+  const html = '<form method="post"><input type="hidden" name="_redirect" value="https://example.test/offer-b/thank-you?form=offer%2Foffer-b%2Flead&amp;variant=a"><input name="email"></form>';
+  const captured = formKeysFromHtml(html);
+  expect(captured).toEqual(["offer/offer-b/lead"]);
+
+  const live: SiteCapture = { routes: {}, sitemaps: {}, closedRouteSet: false };
+  const candidate: SiteCapture = {
+    routes: {
+      "/offer-b": { htmlNormalized: "x", responses: [], formKeys: captured, documentStatus: 200 },
+    },
+    sitemaps: {},
+    closedRouteSet: false,
+  };
+  const declared: DeclaredAdditions = {
+    routes: ["/offer-b"],
+    folders: [],
+    sitemapUrls: [],
+    formEntries: ["offer/offer-b/lead"],
+  };
+  expect(compareSites(live, candidate, declared).pass).toBe(true);
+  const undeclared = compareSites(live, candidate, { ...declared, formEntries: [] });
+  expect(undeclared.pass).toBe(false);
+  expect(undeclared.diffs.some((d) => d.detail.includes("offer/offer-b/lead"))).toBe(true);
+});
 
 type UnchangedFixtureCase = { name: string; mode: string; pass?: boolean; notBuilt?: string[] };
 

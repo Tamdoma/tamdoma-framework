@@ -7,7 +7,10 @@
  *   node generate-status-pages.mjs --project <dir> --forms <json> [--status-lead <path>]
  *   node generate-status-pages.mjs --self-test
  *
- * --forms is a JSON array of {name, thank_you_path?}. Empty or absent file emits
+ * --forms is a JSON array of {name, form_key?, thank_you_path?}. Each form's
+ * lead key is the entry's form_key verbatim (slashes survive because
+ * status-lead.js URL-decodes params.get('form')); when form_key is absent the
+ * key falls back to name slugified. Empty or absent file emits
  * nothing. Prints {written, preserved, skipped, findings, ...} JSON on stdout.
  * Exits non-zero only on invocation errors (missing flags, unreadable forms file).
  *
@@ -211,7 +214,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
   const seenKeys = new Set();
   for (const entry of entries) {
     if (entry && typeof entry.name === 'string' && entry.name !== '') {
-      const key = slugify(entry.name);
+      const key = typeof entry.form_key === 'string' && entry.form_key !== '' ? entry.form_key : slugify(entry.name);
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
         forms.push({ key, name: entry.name });
@@ -414,6 +417,7 @@ function selfTest() {
     entries: [
       { name: 'Quote Form', thank_you_path: '/offers/x/thanks/' },
       { name: 'Contact Form' },
+      { name: 'Offer B Lead', form_key: 'offer/offer-b/lead' },
       { name: 'No Data Form', thank_you_path: '/zzz/nodata/' }
     ],
     statusLeadPath: lead
@@ -431,7 +435,8 @@ function selfTest() {
   check('A: data import', ty.includes("import data from '../data/pages/thank-you.json';"));
   check('A: props passed', ty.includes('title={data.meta.title}') && ty.includes('description={data.meta.description}') && ty.includes('noIndex={true}') && ty.includes('theme={data.theme}'));
   check('A: lead inlined + init call', ty.includes('window.initStatusLead') && ty.includes('<script is:inline slot="head">'));
-  check('A: init args', ty.includes('initStatusLead({"transport":"gtm","forms":[{"key":"quote-form","name":"Quote Form"},{"key":"contact-form","name":"Contact Form"},{"key":"no-data-form","name":"No Data Form"}]})'));
+  check('A: init args', ty.includes('initStatusLead({"transport":"gtm","forms":[{"key":"quote-form","name":"Quote Form"},{"key":"contact-form","name":"Contact Form"},{"key":"offer/offer-b/lead","name":"Offer B Lead"},{"key":"no-data-form","name":"No Data Form"}]})'));
+  check('A: form_key verbatim (slashes)', ty.includes('"key":"offer/offer-b/lead"'));
   check('A: no DOM sniff', !ty.includes('gtm.js'));
   check('A: inline section copy', ty.includes('{data.hero?.title}') && ty.includes("{data.home ?? 'Return Home'}"));
 
