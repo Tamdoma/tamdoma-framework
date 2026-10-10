@@ -238,24 +238,63 @@ export async function runClaude(scratch: string, run: RunSpec): Promise<RunRecei
 export interface RunPaths {
   scratchRoot: string;
   receiptsPath: string;
+  ownsScratch: boolean;
 }
 
 // Omitted flags default to a fresh mkdtemp under os.tmpdir(); receipts
-// follow the scratch root unless --receipts names a path.
+// follow the scratch root unless --receipts names a path. ownsScratch is
+// true when --scratch-root was absent: the root is this process's throwaway
+// scratch, pruned on exit. A caller-named --scratch-root is never removed.
 export function resolvePaths(args: string[]): RunPaths {
+  const ownsScratch = argValue(args, '--scratch-root') === null;
   const scratchRoot = path.resolve(
-    argValue(args, '--scratch-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'effort-guard-live-scratch-'))
+    ownsScratch
+      ? fs.mkdtempSync(path.join(os.tmpdir(), 'effort-guard-live-scratch-'))
+      : argValue(args, '--scratch-root')!
   );
   const receiptsPath = path.resolve(argValue(args, '--receipts') ?? path.join(scratchRoot, 'runs.json'));
-  return { scratchRoot, receiptsPath };
+  return { scratchRoot, receiptsPath, ownsScratch };
 }
 
 async function main(): Promise<void> {
   const root = defaultRoot();
-  const { scratchRoot, receiptsPath } = resolvePaths(process.argv.slice(2));
+  const { scratchRoot, receiptsPath, ownsScratch } = resolvePaths(process.argv.slice(2));
   fs.rmSync(scratchRoot, { recursive: true, force: true });
   fs.mkdirSync(scratchRoot, { recursive: true });
   console.log('scratch consumers under: ' + scratchRoot);
+
+  // Kept evidence must not depend on the consumer tree surviving: each
+  // receipt points at an exported .spec under consumers/, and an owned
+  // scratch root sheds its per-run consumer copies on exit (receipts and
+  // exports stay as the named evidence; without runs.json nothing is
+  // named, so the whole root goes). Registered on 'exit' so fail() and
+  // thrown errors are covered the same as a normal return.
+  const consumersDir = path.join(path.dirname(receiptsPath), 'consumers');
+  let receiptsWritten = false;
+  let scratchCleaned = false;
+  const cleanOwnedScratch = (): void => {
+    if (!ownsScratch || scratchCleaned || !fs.existsSync(scratchRoot)) return;
+    scratchCleaned = true;
+    if (!receiptsWritten) {
+      fs.rmSync(scratchRoot, { recursive: true, force: true });
+      return;
+    }
+    const keep = new Set([receiptsPath]);
+    if (consumersDir === scratchRoot || consumersDir.startsWith(scratchRoot + path.sep)) {
+      for (let dir = consumersDir; dir !== scratchRoot && dir.startsWith(scratchRoot + path.sep); dir = path.dirname(dir)) {
+        keep.add(dir);
+      }
+    }
+    for (let dir = path.dirname(receiptsPath); dir !== scratchRoot && dir.startsWith(scratchRoot + path.sep); dir = path.dirname(dir)) {
+      keep.add(dir);
+    }
+    for (const entry of fs.readdirSync(scratchRoot)) {
+      const entryPath = path.join(scratchRoot, entry);
+      if (!keep.has(entryPath)) fs.rmSync(entryPath, { recursive: true, force: true });
+    }
+    if (fs.readdirSync(scratchRoot).length === 0) fs.rmdirSync(scratchRoot);
+  };
+  if (ownsScratch) process.on('exit', cleanOwnedScratch);
 
   const reconcileEnv: Record<string, string> = { ...process.env } as Record<string, string>;
   delete reconcileEnv.CLAUDE_PROJECT_DIR;
@@ -278,10 +317,21 @@ async function main(): Promise<void> {
     );
     const reconcileLine = (reconcile.stdout ?? '').split('\n').find((line) => line.trim() !== '');
     console.log('  reconcile: ' + (reconcileLine ?? 'exit ' + (reconcile.status ?? reconcile.error)));
+
+    // Export the checker's inputs before any consumer deletion: the
+    // receipt's consumer is the exported .spec holder, not the scratch
+    // tree. Only owned scratch drops the per-run copy; a caller-named
+    // --scratch-root keeps its consumers verbatim.
+    const exported = path.join(consumersDir, run.run);
+    fs.mkdirSync(exported, { recursive: true });
+    fs.cpSync(path.join(scratch, '.spec'), path.join(exported, '.spec'), { recursive: true });
+    receipt.consumer = exported;
+    if (ownsScratch) fs.rmSync(scratch, { recursive: true, force: true });
   }
 
   fs.mkdirSync(path.dirname(receiptsPath), { recursive: true });
   fs.writeFileSync(receiptsPath, JSON.stringify(receipts, null, 2) + '\n', 'utf8');
+  receiptsWritten = true;
   console.log('receipts: ' + receiptsPath);
 }
 

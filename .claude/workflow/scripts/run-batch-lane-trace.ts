@@ -494,11 +494,28 @@ async function main(): Promise<void> {
   delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 
   const args = process.argv.slice(2);
+  const owned = argValue(args, '--out-dir') === null && argValue(args, '--scratch-root') === null;
   const runRoot = path.resolve(
-    argValue(args, '--out-dir')
-      ?? argValue(args, '--scratch-root')
-      ?? fs.mkdtempSync(path.join(os.tmpdir(), 'batch-lane-trace-'))
+    owned
+      ? fs.mkdtempSync(path.join(os.tmpdir(), 'batch-lane-trace-'))
+      : (argValue(args, '--out-dir') ?? argValue(args, '--scratch-root'))!
   );
+
+  // Self-created scratch produces nothing a caller can name: once a
+  // trace-receipt.json exists anywhere under it the root is the named
+  // evidence, on every other exit (dirty-tree refusal, fail(), throw) it is
+  // removed. Fires on the 'exit' event so process.exit paths are covered too.
+  const removeOwnedRoot = (): void => {
+    if (!fs.existsSync(runRoot)) return;
+    const producedReceipt = fs.readdirSync(runRoot, { withFileTypes: true }).some((entry) => (
+      entry.isDirectory() && fs.existsSync(path.join(runRoot, entry.name, 'trace-receipt.json'))
+    ));
+    if (!producedReceipt) fs.rmSync(runRoot, { recursive: true, force: true });
+  };
+  if (owned) {
+    console.log('run root: ' + runRoot);
+    process.on('exit', removeOwnedRoot);
+  }
 
   assertCleanTree();
   const head = runGit(['rev-parse', 'HEAD'], ROOT);
