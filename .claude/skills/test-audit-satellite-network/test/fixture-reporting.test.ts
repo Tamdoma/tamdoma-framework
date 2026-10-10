@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 
 const repoRootDir = join(import.meta.dir, '..', '..', '..', '..');
 const runner = '.claude/skills/test-audit-satellite-network/test/run-fixtures.ts';
@@ -46,4 +47,18 @@ test('an inner-catch Lighthouse fixture preserves the command failure message an
   expect(stdout).toMatch(/error: http:\/\/127\.0\.0\.1:\d+\//);
   expect(stdout).toMatch(/at .*audit-core\.ts:\d+/);
   expect(proc.stderr.toString()).toContain('lighthouse accepts report json on non-zero exit');
+});
+
+
+test('a throwing Lighthouse fixture removes its staged state in finally', () => {
+  const proc = Bun.spawnSync(['bun', runner, '--selfcheck'], {
+    cwd: repoRootDir,
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+
+  expect(proc.exitCode).not.toBe(0);
+  expect(proc.stdout.toString()).toContain('FAIL lighthouse accepts report json on non-zero exit');
+  expect(proc.stdout.toString()).toMatch(/at .*audit-core\.ts:\d+/);
+  expect(existsSync(join(repoRootDir, '.temp/test-audit-satellite-network-selfcheck'))).toBe(false);
 });
