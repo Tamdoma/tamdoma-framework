@@ -20,9 +20,13 @@
  * from the business profile lane); phone/email props and tel:/mailto: hrefs
  * must match them (contact-mismatch). Absent flags skip the rule.
  * --forms-config points at forms.yaml for form provenance (form-provenance
- * on mismatch); it requires --intake-root, under which entry source_ref
- * values must resolve. Without --forms-config, wired forms print an
- * UNVERIFIED line each (delivery unproven, never a finding) and exit 0.
+ * on mismatch): an entry matches a wired action on (page route, action) —
+ * entry.source must normalize to the page's route and entry.action must
+ * equal the wired value — so one form_id rendered on several routes carries
+ * one entry per route. It requires --intake-root, under which each matched
+ * entry's source_ref (the provision receipt path) must resolve. Without
+ * --forms-config, wired forms print an UNVERIFIED line each (delivery
+ * unproven, never a finding) and exit 0.
  *
  * Fragment anchors resolve against writer heading slugs per page route;
  * '#top' always passes and unknown routes pass unproven.

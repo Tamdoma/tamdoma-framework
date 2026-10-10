@@ -3,8 +3,9 @@ generated: "2026-10-08"
 forms:
   - provider: formspark
     form_id: "abc123"
+    form_key: site/quote
     name: "Quote"
     owner: "fixture-biz"
     action: "https://submit-form.test/abc123"
     source: "/page1/"
-    source_ref: "formspark-quote.txt"
+    source_ref: "formspark.yaml"

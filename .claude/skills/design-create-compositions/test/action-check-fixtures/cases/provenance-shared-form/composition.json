@@ -1,0 +1,13 @@
+{
+  "$schema": "composition-v1",
+  "page": "/quote/",
+  "pageType": "CUSTOM",
+  "pages": ["quote", "contact"],
+  "title": "Shared form",
+  "sections": [
+    { "order": 1, "component": "comp-section-form", "shape": "cta", "content_source": "form",
+      "binding": { "consumer_id": "form", "sources": ["form"], "component": "comp-section-form",
+        "props": { "heading": { "ref": "form" }, "action": { "literal": "https://submit-form.test/abc123" }, "submitLabel": { "literal": "Send" } },
+        "shown": ["heading", "action", "submitLabel"] } }
+  ]
+}

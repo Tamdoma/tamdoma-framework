@@ -1,0 +1,14 @@
+{
+  "name": "provenance-shared-form",
+  "ia": null,
+  "flags": {
+    "forms-config": "forms.yaml",
+    "intake-root": "intake"
+  },
+  "expectFindings": [],
+  "expectUnverified": [
+    "UNVERIFIED contact form delivery-unverified https://submit-form.test/abc123",
+    "UNVERIFIED quote form delivery-unverified https://submit-form.test/abc123"
+  ],
+  "expectExit": 0
+}
