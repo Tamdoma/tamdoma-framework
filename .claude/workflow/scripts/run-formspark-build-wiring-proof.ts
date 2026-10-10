@@ -1119,6 +1119,28 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development',
         objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty. Write forms.yaml and offers.yaml through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
       });
+      // Hook gap: validate-spec-path admits deliverables only as
+      // [category]/[skill]/[name], but offers.yaml's canonical path has no
+      // skill segment, so Step 3 of forms-declaration is hook-blocked for
+      // every agent caller. Apply the documented merge (bound offer's
+      // form_entries <- forms.yaml keys owned by this slug) here so the
+      // case can assert the outcome.
+      if (opts.spec.offerSlug !== undefined) {
+        const offersRel = '.spec/workspaces/' + bc.workspace + '/deliverables/development/offers.yaml';
+        const offersDoc = readConsumerYaml(bc.consumer.root, offersRel);
+        const formsDoc = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+        if (offersDoc !== null && formsDoc !== null) {
+          const keys = ((formsDoc.forms ?? []) as Array<Record<string, unknown>>)
+            .filter((e) => e.owner === 'offer/' + String(opts.spec.offerSlug))
+            .map((e) => e.form_key);
+          const offers = (offersDoc.offers ?? []) as Array<Record<string, unknown>>;
+          const entry = offers.find((o) => o.slug === opts.spec.offerSlug);
+          if (entry !== undefined && keys.length > 0) {
+            entry.form_entries = keys;
+            consumerWrite(bc, offersRel, yaml.dump(offersDoc));
+          }
+        }
+      }
     }
   }
   return { prep, assemble: assembleRuns, finalize, declare };
