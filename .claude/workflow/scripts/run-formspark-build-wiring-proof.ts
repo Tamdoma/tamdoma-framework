@@ -1349,12 +1349,15 @@ realCase('site-form', async (root) => {
       'Operator consent for a live delivery probe is NOT given this run — record delivery-unverified with the not-asked reason and cap the verdict at WARN.',
       'Then write the validation report to /.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md naming the verdict and each check result.',
     ].join(' '), { SITE: REAL_SITE_URL });
-    const vText = validation.transcript;
+    // The transcript can lag the session's last flush; join it with the
+    // report file the validator wrote as on-disk evidence.
+    const reportRel = '.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md';
+    const vText = validation.transcript + '\n'
+      + (consumerExists(bc, reportRel) ? consumerRead(bc, reportRel) : '');
     check(assertions, 'validation-delivery-warn',
       vText.includes('delivery-unverified') || vText.includes('WARN'));
     check(assertions, 'validation-no-fail', !vText.includes('**FAIL**'));
-    check(assertions, 'validation-report',
-      consumerExists(bc, '.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md'));
+    check(assertions, 'validation-report', consumerExists(bc, reportRel));
 
     // Criterion 5: submit the BUILT page. `_redirect` points at the form's
     // site_url; for the proof the submission harness serves dist locally, so
