@@ -106,9 +106,14 @@ function copyDir(src: string, dest: string): void {
 // bun install, and empties the consumer on dispose.
 async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
-  // Clear stale orchestration leases left by earlier crashed sessions.
-  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
-  clearStalePendingLogs();
+  try {
+    // Clear stale orchestration leases left by earlier crashed sessions.
+    fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+    clearStalePendingLogs();
+  } catch (error) {
+    consumer.dispose();
+    throw error;
+  }
   return consumer;
 }
 

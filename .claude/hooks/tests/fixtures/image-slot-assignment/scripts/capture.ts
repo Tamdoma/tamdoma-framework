@@ -98,20 +98,25 @@ function copyDir(src: string, dest: string): void {
 // bun install, and empties the consumer on dispose.
 async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
-  // Fresh capture state (acceptance-consumer precedent): wipe runtime .spec
-  // (hook-state pending-log entries, leases), prior captures, and this
-  // lane's scratch. The built tree's skill docs and manifests are untouched.
-  fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
-  fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });
-  fs.rmSync(path.join(consumer.root, WORK_TMP), { recursive: true, force: true });
-  // Replay-test containment (criterion 7): the replay test and this leaf's
-  // fixture pack must not be readable by the captured child. Consumer only.
-  for (const rel of [
-    '.claude/hooks/tests/media-intake-spine.test.ts',
-    '.claude/hooks/tests/image-slot-assignment.test.ts',
-    FIXTURE_REL,
-  ]) {
-    fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
+  try {
+    // Fresh capture state (acceptance-consumer precedent): wipe runtime .spec
+    // (hook-state pending-log entries, leases), prior captures, and this
+    // lane's scratch. The built tree's skill docs and manifests are untouched.
+    fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, WORK_TMP), { recursive: true, force: true });
+    // Replay-test containment (criterion 7): the replay test and this leaf's
+    // fixture pack must not be readable by the captured child. Consumer only.
+    for (const rel of [
+      '.claude/hooks/tests/media-intake-spine.test.ts',
+      '.claude/hooks/tests/image-slot-assignment.test.ts',
+      FIXTURE_REL,
+    ]) {
+      fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
+    }
+  } catch (error) {
+    consumer.dispose();
+    throw error;
   }
   return consumer;
 }

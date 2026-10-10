@@ -73,11 +73,16 @@ function copyDir(src: string, dest: string): void {
 // bun install, and empties the consumer on dispose.
 async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
-  // Clear stale orchestration leases left by earlier crashed sessions, and the
-  // hook-state pending_log_reads left by earlier stages: the pending-log rule
-  // blocks Skill dispatch once a prior stage's log goes unread past 5 tool calls.
-  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
-  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', '.hook-state.json'), { force: true });
+  try {
+    // Clear stale orchestration leases left by earlier crashed sessions, and the
+    // hook-state pending_log_reads left by earlier stages: the pending-log rule
+    // blocks Skill dispatch once a prior stage's log goes unread past 5 tool calls.
+    fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+    fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', '.hook-state.json'), { force: true });
+  } catch (error) {
+    consumer.dispose();
+    throw error;
+  }
   return consumer;
 }
 

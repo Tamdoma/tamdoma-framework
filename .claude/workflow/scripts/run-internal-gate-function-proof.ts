@@ -869,14 +869,13 @@ async function main(): Promise<number> {
     console.error((error as Error).message);
     return 1;
   }
-  CONSUMER = consumer.root;
-  writeJson(manifestPath(outDir, 'consumer-build'), {
-    stage: 'consumer-build',
-    revision: consumer.revision,
-    consumer_root: consumer.root,
-  });
-
   try {
+    CONSUMER = consumer.root;
+    writeJson(manifestPath(outDir, 'consumer-build'), {
+      stage: 'consumer-build',
+      revision: consumer.revision,
+      consumer_root: consumer.root,
+    });
     const manifests: StageManifest[] = [];
     for (const stage of RUN_STAGES) {
       manifests.push(await runStage(outDir, stage, today));

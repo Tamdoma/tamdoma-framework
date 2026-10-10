@@ -59,33 +59,38 @@ function copyFileInto(src: string, dest: string): void {
 // bun install, and empties the consumer on dispose.
 async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
-  // Clear stale orchestration residue left by earlier proof lanes: the
-  // session lease plus pending-log / pending-gate entries in every
-  // workspace-scoped hook state file would block or misread this launch.
-  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
-  const hookStateRoots = [path.join(consumer.root, '.spec', 'orchestrator', '.hook-state.json')];
-  const wsRoot = path.join(consumer.root, '.spec', 'workspaces');
-  if (fs.existsSync(wsRoot)) {
-    for (const ws of fs.readdirSync(wsRoot)) {
-      hookStateRoots.push(path.join(wsRoot, ws, 'orchestrator', '.hook-state.json'));
+  try {
+    // Clear stale orchestration residue left by earlier proof lanes: the
+    // session lease plus pending-log / pending-gate entries in every
+    // workspace-scoped hook state file would block or misread this launch.
+    fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+    const hookStateRoots = [path.join(consumer.root, '.spec', 'orchestrator', '.hook-state.json')];
+    const wsRoot = path.join(consumer.root, '.spec', 'workspaces');
+    if (fs.existsSync(wsRoot)) {
+      for (const ws of fs.readdirSync(wsRoot)) {
+        hookStateRoots.push(path.join(wsRoot, ws, 'orchestrator', '.hook-state.json'));
+      }
     }
-  }
-  for (const stateFile of hookStateRoots) {
-    if (!fs.existsSync(stateFile)) continue;
-    const state = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as Record<string, unknown>;
-    let dirty = false;
-    for (const key of ['pending_log_reads', 'pending_log_read', 'pending_verification_gate']) {
-      if (key in state) { delete state[key]; dirty = true; }
+    for (const stateFile of hookStateRoots) {
+      if (!fs.existsSync(stateFile)) continue;
+      const state = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as Record<string, unknown>;
+      let dirty = false;
+      for (const key of ['pending_log_reads', 'pending_log_read', 'pending_verification_gate']) {
+        if (key in state) { delete state[key]; dirty = true; }
+      }
+      if (dirty) fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + '\n');
     }
-    if (dirty) fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + '\n');
-  }
-  // Older sessions' hook captures would be misattributed by the launcher's
-  // capture collection; clear them so only this session's files exist.
-  const captureDir = path.join(consumer.root, '.temp', 'hook-capture');
-  if (fs.existsSync(captureDir)) {
-    for (const name of fs.readdirSync(captureDir)) {
-      fs.rmSync(path.join(captureDir, name), { force: true });
+    // Older sessions' hook captures would be misattributed by the launcher's
+    // capture collection; clear them so only this session's files exist.
+    const captureDir = path.join(consumer.root, '.temp', 'hook-capture');
+    if (fs.existsSync(captureDir)) {
+      for (const name of fs.readdirSync(captureDir)) {
+        fs.rmSync(path.join(captureDir, name), { force: true });
+      }
     }
+  } catch (error) {
+    consumer.dispose();
+    throw error;
   }
   return consumer;
 }

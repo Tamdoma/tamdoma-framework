@@ -59,10 +59,15 @@ function copyFile(src: string, dest: string): void {
 // init and bun install, and empties the consumer on dispose.
 async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
-  fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
-  fs.rmSync(path.join(consumer.root, TMP), { recursive: true, force: true });
-  fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });
-  fs.rmSync(path.join(consumer.root, '.temp', 'gate-route-binding'), { recursive: true, force: true });
+  try {
+    fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, TMP), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, '.temp', 'gate-route-binding'), { recursive: true, force: true });
+  } catch (error) {
+    consumer.dispose();
+    throw error;
+  }
   return consumer;
 }
 
