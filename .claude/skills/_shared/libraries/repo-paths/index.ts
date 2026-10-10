@@ -7,11 +7,21 @@ export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
 
 let cachedRepoRoot: string | null = null;
 let cachedClaudeDir: string | null = null;
+let repoRootOverride: string | null = null;
+
+/** Explicit in-process root binding for code that deliberately reads another
+ * checkout (phase-actor's read override). Binds until the next cache reset,
+ * ahead of CLAUDE_PROJECT_DIR, and is exempt from the env/cwd checkout
+ * guard because a named caller choosing a root is not ambient state. */
+export function setRepoRootOverride(root: string): void {
+  repoRootOverride = root;
+}
 
 /** Test-only: drop the cached root so a new CLAUDE_PROJECT_DIR takes effect in-process. */
 export function resetRepoRootCache(): void {
   cachedRepoRoot = null;
   cachedClaudeDir = null;
+  repoRootOverride = null;
 }
 
 export interface PathOperations {
@@ -53,6 +63,12 @@ function gitToplevel(dir: string): string | null {
 
 export function detectRepoRoot(): string {
   if (cachedRepoRoot) return cachedRepoRoot;
+
+  if (repoRootOverride !== null) {
+    cachedRepoRoot = repoRootOverride;
+    cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
+    return cachedRepoRoot;
+  }
 
   if (process.env.CLAUDE_PROJECT_DIR) {
     const envTop = gitToplevel(process.env.CLAUDE_PROJECT_DIR);

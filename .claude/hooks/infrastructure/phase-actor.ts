@@ -25,7 +25,7 @@ import {
   type ExtensionRegistryResult
 } from './extension-registry';
 import { repoRoot, resetWorkspaceCache, resolveInClaude, specPath } from './paths';
-import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 
 // ============================================================================
 // Types
@@ -489,18 +489,15 @@ export interface EffectivePhaseReadOptions {
  * repo root). Caches are reset on entry and exit so no override leaks.
  */
 function withRepoRootOverride<T>(root: string, read: () => T): T {
-  const saved = process.env.CLAUDE_PROJECT_DIR;
-  process.env.CLAUDE_PROJECT_DIR = root;
+  // Explicit root binding, not CLAUDE_PROJECT_DIR juggling: the env/cwd
+  // checkout guard treats ambient env as suspect but a named { repoRoot }
+  // option as deliberate, and a child spawned mid-read keeps the ambient env.
   resetRepoRootCache();
+  setRepoRootOverride(root);
   resetWorkspaceCache();
   try {
     return read();
   } finally {
-    if (saved === undefined) {
-      delete process.env.CLAUDE_PROJECT_DIR;
-    } else {
-      process.env.CLAUDE_PROJECT_DIR = saved;
-    }
     resetRepoRootCache();
     resetWorkspaceCache();
   }

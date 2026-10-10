@@ -32,13 +32,17 @@ export function makeSizeFitCopy(): SizeFitCopy {
 
 // Pins the copied tree into the process: hooks and scripts resolving via
 // CLAUDE_PROJECT_DIR or the copy's own repo-paths module both see copyRoot.
+// cwd follows the pin because repo-paths refuses a CLAUDE_PROJECT_DIR in a
+// different git checkout than the current directory.
 // Loads resetRepoRootCache from the COPY's repo-paths through require so the
 // reset lands on the same module instance the copy's context-build imports.
 export function pinCopyEnv(copyRoot: string, specRoot: string): () => void {
   const savedProjectDir: string | undefined = process.env.CLAUDE_PROJECT_DIR;
   const savedSpecRoot: string | undefined = process.env[TEST_SPEC_ROOT_ENV];
+  const savedCwd: string = process.cwd();
   process.env.CLAUDE_PROJECT_DIR = copyRoot;
   process.env[TEST_SPEC_ROOT_ENV] = specRoot;
+  process.chdir(copyRoot);
   const copyRequire = createRequire(join(copyRoot, '.claude/skills/_shared/libraries/repo-paths/index.ts'));
   const { resetRepoRootCache } = copyRequire(join(copyRoot, '.claude/skills/_shared/libraries/repo-paths/index.ts')) as { resetRepoRootCache: () => void };
   resetRepoRootCache();
@@ -47,6 +51,7 @@ export function pinCopyEnv(copyRoot: string, specRoot: string): () => void {
     else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
     if (savedSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
     else process.env[TEST_SPEC_ROOT_ENV] = savedSpecRoot;
+    process.chdir(savedCwd);
     resetRepoRootCache();
   };
 }
