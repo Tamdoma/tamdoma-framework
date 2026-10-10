@@ -2050,8 +2050,12 @@ async function advancePhaseCase(name: string, repairsBody: Record<string, unknow
 async function lighthouseNonZeroExitCase(report: string): Promise<CaseResult> {
   return capture('lighthouse accepts report json on non-zero exit', async () => {
     reset();
-    const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    await withEnv(installLighthouseStub(report, 1), () => runNamedCheck('check-lighthouse', handoff));
+    try {
+      const handoff = liveLighthouseHandoff(makeSite('site-1'));
+      await withEnv(installLighthouseStub(report, 1), () => runNamedCheck('check-lighthouse', handoff));
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 }
 
