@@ -857,6 +857,7 @@ async function runCase(spec: ProofCase, consumerRoot: string): Promise<{ name: s
 import {
   ensureBlueprintConsumer,
   releaseBlueprintConsumer,
+  rebindBlueprint,
   makeBlueprintHandoff,
   writeHandoff,
   dispatchSkill,
@@ -1240,15 +1241,15 @@ realCase('site-form', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
     root,
-    workspace: 'landing-pages',
-    blueprint: 'landing-pages/advertising-landing-page',
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
   });
   plantCallLogShim(bc.consumer.root);
   try {
     const spec: PlantSpec = {
-      siteRel: 'landing-pages/f3-site-form',
+      siteRel: 'website/f3-site-form',
       projectName: 'f3-site-form',
-      workspace: 'landing-pages',
+      workspace: 'website',
       siteUrl: REAL_SITE_URL,
       pages: SITE_PAGES,
       businessData: SITE_BUSINESS,
@@ -1319,14 +1320,14 @@ realCase('site-form', async (root) => {
       'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
       'The declaration file is /.spec/workspaces/landing-pages/deliverables/development/forms/forms.yaml; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
       'Operator consent for a live delivery probe is NOT given this run — record delivery-unverified with the not-asked reason and cap the verdict at WARN.',
-      'Then write the validation report to /.spec/workspaces/landing-pages/deliverables/testing/landing-validation/f3-site-form.md naming the verdict and each check result.',
+      'Then write the validation report to /.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md naming the verdict and each check result.',
     ].join(' '), { SITE: REAL_SITE_URL });
     const vText = validation.transcript;
     check(assertions, 'validation-delivery-warn',
       vText.includes('delivery-unverified') || vText.includes('WARN'));
     check(assertions, 'validation-no-fail', !vText.includes('**FAIL**'));
     check(assertions, 'validation-report',
-      consumerExists(bc, '.spec/workspaces/landing-pages/deliverables/testing/landing-validation/f3-site-form.md'));
+      consumerExists(bc, '.spec/workspaces/website/deliverables/testing/landing-validation/f3-site-form.md'));
 
     // Criterion 5: submit the BUILT page. `_redirect` points at the form's
     // site_url; for the proof the submission harness serves dist locally, so
@@ -1346,33 +1347,52 @@ realCase('site-form', async (root) => {
   }
 });
 
-// --- real-site-noform -------------------------------------------------------
-// Criterion 2: a real build with no form-bearing compositions leaves no
-// receipt and writes no forms.yaml.
-realCase('site-noform', async (root) => {
+// --- real-landing-noform ----------------------------------------------------
+// Criterion 2 on the offer-bound blueprint: a landing build with no
+// form-bearing compositions leaves no receipt and writes no forms.yaml.
+realCase('landing-noform', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
     root,
     workspace: 'landing-pages',
     blueprint: 'landing-pages/advertising-landing-page',
+    bindings: { offer_slug: 'offer-z' },
   });
   plantCallLogShim(bc.consumer.root);
   try {
-    const noformPages = SITE_PAGES.map((p) => ({ ...p, sections: p.sections.filter((s) => s.component !== 'comp-section-form'), form: undefined }));
+    const noformPages: FixturePage[] = [{
+      unit_id: 'index', route: '/offer-z/', title: 'Fixture Landing',
+      sections: [
+        { id: 'hero', component: 'comp-hero' },
+        { id: 'body', component: 'comp-body' },
+      ],
+    }];
     const spec: PlantSpec = {
-      siteRel: 'landing-pages/f3-site-noform',
-      projectName: 'f3-site-noform',
+      siteRel: 'landing-pages/f3-landing-noform',
+      projectName: 'f3-landing-noform',
       workspace: 'landing-pages',
       siteUrl: REAL_SITE_URL,
       pages: noformPages,
+      offerSlug: 'offer-z',
       businessData: {
-        conversion: '# Conversion\n\nThe site books by phone; no website forms are conversion intents.\n',
-        brief: '# Campaigns\n\nNo offer campaigns.\n',
+        conversion: '# Conversion\n\nThe offer converts by phone; no website forms are conversion intents.\n',
+        brief: '# Campaigns\n\nOffer offer-z: Fixture Offer Z.\n',
         info: '# Business\n\nFixture Business LLC.\n',
       },
-      analytics: true,
+      analytics: false,
     };
     const planted = plantFixtureProject(bc, spec);
+    // Reservation precedes page work in the real offer flow.
+    const reserve = Bun.spawnSync(['bun', '.claude/skills/dev-build-astro/scripts/reserve-offer.ts',
+      '--workspace-root', '.spec/workspaces/landing-pages',
+      '--slug', 'offer-z',
+      '--variants', 'main',
+      '--forms-source-ref', RECEIPT_REL,
+      '--project-root', spec.siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+    if (reserve.exitCode !== 0) {
+      check(assertions, 'offer-z-reserved', false, reserve.stderr.toString().slice(0, 300) + reserve.stdout.toString().slice(0, 300));
+      return { assertions, dispatchSkills: [] };
+    }
     // Receipt lane starts absent on purpose: criterion 2 asserts the build
     // leaves it absent/entry-free.
     if (consumerExists(bc, RECEIPT_REL)) fs.rmSync(consumerPath(bc, RECEIPT_REL));
@@ -1439,14 +1459,6 @@ realCase('offer-chain', async (root) => {
       }
     };
 
-    const plantedFor = (slug: string) => plantFixtureProject(bc, { ...spec, offerSlug: slug, pages: OFFER_PAGES(slug) });
-    void plantedFor;
-    const inputsFor = (slug: string): Record<string, unknown> => astroPhaseInputs({
-      ...spec,
-      offerSlug: slug,
-      ...planted,
-    });
-
     const offerLeg = async (slug: string, formId: string, pk: string, label: string): Promise<{
       prep: PhaseRunResult; assemble: PhaseRunResult[]; finalize: PhaseRunResult | null; declare: PhaseRunResult | null;
     }> => {
@@ -1457,6 +1469,9 @@ realCase('offer-chain', async (root) => {
         owner: 'offer/' + slug,
       }]);
       reserve(slug);
+      // Re-enter the bound blueprint the way /admin-select-blueprint does for
+      // a later offer, so the walk's offer_slug binding is current.
+      rebindBlueprint(bc, { offer_slug: slug });
       return await runBlueprintBuildLeg(bc, {
         caseName: 'real-offer-' + slug + label,
         spec: { ...spec, offerSlug: slug, pages: OFFER_PAGES(slug) },
@@ -1526,16 +1541,16 @@ realCase('pending-path', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
     root,
-    workspace: 'landing-pages',
-    blueprint: 'landing-pages/advertising-landing-page',
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
   });
   plantCallLogShim(bc.consumer.root);
   let createdFormId: string | null = null;
   try {
     const spec: PlantSpec = {
-      siteRel: 'landing-pages/f3-pending',
+      siteRel: 'website/f3-pending',
       projectName: 'f3-pending',
-      workspace: 'landing-pages',
+      workspace: 'website',
       siteUrl: REAL_SITE_URL,
       pages: SITE_PAGES,
       businessData: {
@@ -1595,15 +1610,15 @@ realCase('wire-refusals', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
     root,
-    workspace: 'landing-pages',
-    blueprint: 'landing-pages/advertising-landing-page',
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
   });
   plantCallLogShim(bc.consumer.root);
   try {
     const spec: PlantSpec = {
-      siteRel: 'landing-pages/f3-refusals',
+      siteRel: 'website/f3-refusals',
       projectName: 'f3-refusals',
-      workspace: 'landing-pages',
+      workspace: 'website',
       siteUrl: REAL_SITE_URL,
       pages: SITE_PAGES,
       businessData: SITE_BUSINESS,
@@ -1710,15 +1725,15 @@ realCase('validation-refusals', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
     root,
-    workspace: 'landing-pages',
-    blueprint: 'landing-pages/advertising-landing-page',
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
   });
   plantCallLogShim(bc.consumer.root);
   try {
     const spec: PlantSpec = {
-      siteRel: 'landing-pages/f3-vref',
+      siteRel: 'website/f3-vref',
       projectName: 'f3-vref',
-      workspace: 'landing-pages',
+      workspace: 'website',
       siteUrl: REAL_SITE_URL,
       pages: SITE_PAGES,
       businessData: SITE_BUSINESS,

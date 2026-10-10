@@ -64,11 +64,15 @@ function activateWorkspace(consumerRoot: string, workspace: string): void {
   fs.writeFileSync(statePath, next);
 }
 
-function enterBlueprint(consumerRoot: string, blueprint: string, workspace: string): void {
+function enterBlueprint(consumerRoot: string, blueprint: string, workspace: string, bindings?: Record<string, string>): void {
   const wsState = path.join(consumerRoot, '.spec', 'workspaces', workspace, 'orchestrator', 'state.md');
   const existing = fs.existsSync(wsState) ? fs.readFileSync(wsState, 'utf8') : '';
-  if (/^blueprint:\s*\S/m.test(existing)) return;
-  const out = Bun.spawnSync(['bun', '.claude/workflow/scripts/enter-blueprint.ts', blueprint], {
+  if (/^blueprint:\s*\S/m.test(existing) && bindings === undefined) return;
+  const argv = ['bun', '.claude/workflow/scripts/enter-blueprint.ts', blueprint];
+  for (const [key, value] of Object.entries(bindings ?? {})) {
+    argv.push('--bind', key + '=' + value);
+  }
+  const out = Bun.spawnSync(argv, {
     cwd: consumerRoot, stdout: 'pipe', stderr: 'pipe',
   });
   if (out.exitCode !== 0) {
@@ -84,6 +88,7 @@ export async function ensureBlueprintConsumer(opts: {
   root: string;
   workspace: string;
   blueprint: string;
+  bindings?: Record<string, string>;
   reuse?: boolean;
   env?: Record<string, string | undefined>;
 }): Promise<BlueprintConsumer> {
@@ -95,13 +100,23 @@ export async function ensureBlueprintConsumer(opts: {
     consumer = await createAcceptanceConsumer({ consumerRoot: opts.root, env: opts.env });
   }
   activateWorkspace(consumer.root, opts.workspace);
-  enterBlueprint(consumer.root, opts.blueprint, opts.workspace);
+  enterBlueprint(consumer.root, opts.blueprint, opts.workspace, opts.bindings);
   activateWorkspace(consumer.root, opts.workspace);
   return { consumer, workspace: opts.workspace, blueprint: opts.blueprint, phases: blueprintPhases(consumer.root) };
 }
 
 export function releaseBlueprintConsumer(bc: BlueprintConsumer): void {
   releaseConsumerMutex(bc.consumer.root);
+}
+
+// Re-enter the active blueprint with new bindings (the real
+// /admin-select-blueprint re-entry for a bound walk) and refresh the resolved
+// phase list on the handle.
+export function rebindBlueprint(bc: BlueprintConsumer, bindings: Record<string, string>): void {
+  activateWorkspace(bc.consumer.root, bc.workspace);
+  enterBlueprint(bc.consumer.root, bc.blueprint, bc.workspace, bindings);
+  activateWorkspace(bc.consumer.root, bc.workspace);
+  bc.phases = blueprintPhases(bc.consumer.root);
 }
 
 export function skippedPhaseNames(bc: BlueprintConsumer, target: string): string[] {
