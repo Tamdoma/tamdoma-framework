@@ -3,7 +3,8 @@
  * RUN UNIT OUTCOME PROOF - live-proof driver for the unit outcome evaluator
  * (brief U7, plan.md D5 + brief criterion 9). Rebuilds the trusted consumer
  * from the committed lane HEAD via createAcceptanceConsumer (throws on a dirty
- * source tree), seeds one batch handoff per existing-file kind inside the
+ * source tree; deleted when the run ends), seeds one batch handoff per
+ * existing-file kind inside the
  * consumer, and dispatches each through the pooled slot matching the worker's
  * frontmatter pin via launchSkillSession with skipPermissions: false:
  *
@@ -1056,29 +1057,34 @@ async function main(): Promise<void> {
   }
 
   const consumer = await createAcceptanceConsumer();
-  // Pin the repo root to the consumer before any evaluateAttempt/log-facts
-  // read so resolveRepoPathField and subroutine lookups resolve inside it.
-  process.env.CLAUDE_PROJECT_DIR = consumer.root;
-  resetRepoRootCache();
+  try {
+    // Pin the repo root to the consumer before any evaluateAttempt/log-facts
+    // read so resolveRepoPathField and subroutine lookups resolve inside it.
+    process.env.CLAUDE_PROJECT_DIR = consumer.root;
+    resetRepoRootCache();
 
-  const results: { kind: string; failures: string[]; evidenceDir: string; fixtureDir: string }[] = [];
-  for (const spec of selected) {
-    const seed = spec.seed(consumer.root);
-    const result = await runKind(consumer.root, consumer.revision, spec, seed, date);
-    results.push({ kind: spec.kind, ...result });
-    process.stdout.write(
-      '[run-unit-outcome-proof] ' + spec.kind + ': '
-      + (result.failures.length === 0 ? 'PASS' : 'FAIL ' + result.failures.join('; '))
-      + ' evidence ' + result.evidenceDir + ' fixtures ' + result.fixtureDir + '\n',
-    );
-  }
+    const results: { kind: string; failures: string[]; evidenceDir: string; fixtureDir: string }[] = [];
+    for (const spec of selected) {
+      const seed = spec.seed(consumer.root);
+      const result = await runKind(consumer.root, consumer.revision, spec, seed, date);
+      results.push({ kind: spec.kind, ...result });
+      process.stdout.write(
+        '[run-unit-outcome-proof] ' + spec.kind + ': '
+        + (result.failures.length === 0 ? 'PASS' : 'FAIL ' + result.failures.join('; '))
+        + ' evidence ' + result.evidenceDir + ' fixtures ' + result.fixtureDir + '\n',
+      );
+    }
 
-  const failed = results.filter((r) => r.failures.length > 0);
-  if (failed.length > 0) {
-    process.stderr.write('[run-unit-outcome-proof] FAILED kinds: ' + failed.map((f) => f.kind).join(', ') + '\n');
-    process.exit(1);
+    const failed = results.filter((r) => r.failures.length > 0);
+    if (failed.length > 0) {
+      process.stderr.write('[run-unit-outcome-proof] FAILED kinds: ' + failed.map((f) => f.kind).join(', ') + '\n');
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write('[run-unit-outcome-proof] all kinds passed\n');
+  } finally {
+    consumer.dispose();
   }
-  process.stdout.write('[run-unit-outcome-proof] all kinds passed\n');
 }
 
 if (import.meta.main) {

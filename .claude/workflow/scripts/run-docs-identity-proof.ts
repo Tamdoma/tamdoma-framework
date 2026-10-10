@@ -2,7 +2,8 @@
 /**
  * RUN DOCS IDENTITY PROOF - live driver for the docs-source-identity leaf
  * (plan D8; done-criteria 1-4, 7-9). Rebuilds the trusted consumer at
- * .temp/proof-34b/consumer from HEAD, seeds .spec state plus a real Astro
+ * .temp/proof-34b/consumer from HEAD (deleted when the run ends),
+ * seeds .spec state plus a real Astro
  * project at website/proof-docs-identity (real 'bun add astro@5.13.0';
  * tailwindcss declared '^3.4.0' but never installed so its version is not
  * established), then dispatches Skill(dev-build-astro, <handoff>) at
@@ -586,25 +587,29 @@ async function main(): Promise<void> {
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
 
-  let result: ProofResult;
-  let installedAstro = '(seed-failed)';
   try {
-    seedSpec(consumerRoot, nowIso);
-    installedAstro = seedProject(consumerRoot);
-    result = await runProof(consumerRoot, installedAstro, today);
-  } catch (error) {
-    result = blankResult();
-    result.launchError = (error as Error).message;
-    result.checks = [{ id: 'seed-or-launch', pass: false, detail: (error as Error).message }];
-  }
+    let result: ProofResult;
+    let installedAstro = '(seed-failed)';
+    try {
+      seedSpec(consumerRoot, nowIso);
+      installedAstro = seedProject(consumerRoot);
+      result = await runProof(consumerRoot, installedAstro, today);
+    } catch (error) {
+      result = blankResult();
+      result.launchError = (error as Error).message;
+      result.checks = [{ id: 'seed-or-launch', pass: false, detail: (error as Error).message }];
+    }
 
-  copyEvidence(result, consumerRoot, runDir);
-  const reportPath = renderReport(runDir,
-    'bun .claude/workflow/scripts/run-docs-identity-proof.ts' + (args.length > 0 ? ' ' + args.join(' ') : ''),
-    consumer, installedAstro, result);
-  console.log('[run-docs-identity-proof] ' + (result.pass ? 'PASS' : 'FAIL') + ' report: ' + reportPath);
-  for (const check of result.checks) console.log('  ' + (check.pass ? 'PASS' : 'FAIL') + ' ' + check.id);
-  process.exit(result.pass ? 0 : 1);
+    copyEvidence(result, consumerRoot, runDir);
+    const reportPath = renderReport(runDir,
+      'bun .claude/workflow/scripts/run-docs-identity-proof.ts' + (args.length > 0 ? ' ' + args.join(' ') : ''),
+      consumer, installedAstro, result);
+    console.log('[run-docs-identity-proof] ' + (result.pass ? 'PASS' : 'FAIL') + ' report: ' + reportPath);
+    for (const check of result.checks) console.log('  ' + (check.pass ? 'PASS' : 'FAIL') + ' ' + check.id);
+    process.exitCode = result.pass ? 0 : 1;
+  } finally {
+    consumer.dispose();
+  }
 }
 
 if (import.meta.main) main().catch((error: unknown) => {

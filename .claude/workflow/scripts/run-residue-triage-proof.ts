@@ -3,7 +3,8 @@
  * RUN RESIDUE TRIAGE PROOF - live-proof driver for the residue triage
  * instructions (brief criterion 9). Rebuilds the trusted consumer from the
  * committed HEAD via createAcceptanceConsumer (throws on a dirty source
- * tree), materializes the test-triage-reporter fixture skill, seeds one
+ * tree; deleted when the run ends), materializes the test-triage-reporter
+ * fixture skill, seeds one
  * fixture step (two worker leftovers plus one checker complaint), and
  * dispatches the reporter through launchSkillSession with
  * skipPermissions: false at the skill's own Sonnet 5.5 pin.
@@ -272,157 +273,162 @@ async function main(): Promise<void> {
   }
 
   const consumer = await createAcceptanceConsumer();
-  materializeSkill(consumer.root);
-  process.env.CLAUDE_PROJECT_DIR = consumer.root;
-  resetRepoRootCache();
-  invalidateSkillCache();
-
-  const failures: string[] = [];
-  const seed = seedTriage(consumer.root, date);
-  const handoff = buildHandoff(seed);
-  const evidenceDir = path.join(consumer.root, EVIDENCE_REL, KIND);
-  writeJson(path.join(consumer.root, seed.handoffRel), handoff);
-  writeJson(path.join(evidenceDir, 'handoff.json'), handoff);
-  writeJson(path.join(evidenceDir, 'problems.json'), seed.problems);
-
-  // Fail fast on a handoff the consumer's own gates would refuse.
-  const kind = getSkillByName(SKILL)?.argumentKind;
-  if (kind !== 'handoff') {
-    failures.push('fixture skill kind resolved as ' + String(kind) + ' (expected handoff)');
-  }
-  const validation = validateHandoffSchema(handoff, SKILL, createHandoffValidationContext(undefined, {
-    handoffPath: seed.handoffRel,
-    deliverySkill: SKILL
-  }));
-  if (!validation.valid) {
-    failures.push('seeded handoff invalid: ' + validation.errors.join('; '));
-  }
-
-  const launch = launchFor(seed.handoffRel);
-  const startedAt = Date.now();
-  const started_at = new Date(startedAt).toISOString();
-  let record: SessionRecord | null = null;
-  let entries: TranscriptEntry[] = [];
-  let reportBytes: Buffer | null = null;
-  let logBytes: Buffer | null = null;
-  let facts: LogFacts | null = null;
-  let factsError: string | null = null;
-
   try {
+    materializeSkill(consumer.root);
+    process.env.CLAUDE_PROJECT_DIR = consumer.root;
+    resetRepoRootCache();
+    invalidateSkillCache();
+
+    const failures: string[] = [];
+    const seed = seedTriage(consumer.root, date);
+    const handoff = buildHandoff(seed);
+    const evidenceDir = path.join(consumer.root, EVIDENCE_REL, KIND);
+    writeJson(path.join(consumer.root, seed.handoffRel), handoff);
+    writeJson(path.join(evidenceDir, 'handoff.json'), handoff);
+    writeJson(path.join(evidenceDir, 'problems.json'), seed.problems);
+
+    // Fail fast on a handoff the consumer's own gates would refuse.
+    const kind = getSkillByName(SKILL)?.argumentKind;
+    if (kind !== 'handoff') {
+      failures.push('fixture skill kind resolved as ' + String(kind) + ' (expected handoff)');
+    }
+    const validation = validateHandoffSchema(handoff, SKILL, createHandoffValidationContext(undefined, {
+      handoffPath: seed.handoffRel,
+      deliverySkill: SKILL
+    }));
+    if (!validation.valid) {
+      failures.push('seeded handoff invalid: ' + validation.errors.join('; '));
+    }
+
+    const launch = launchFor(seed.handoffRel);
+    const startedAt = Date.now();
+    const started_at = new Date(startedAt).toISOString();
+    let record: SessionRecord | null = null;
+    let entries: TranscriptEntry[] = [];
+    let reportBytes: Buffer | null = null;
+    let logBytes: Buffer | null = null;
+    let facts: LogFacts | null = null;
+    let factsError: string | null = null;
+
     try {
-      record = await launchSkillSession({ ...launch, consumer: consumer.root });
-    } catch (error) {
-      failures.push('launchSkillSession threw: ' + (error as Error).message);
-    }
-    const dispatch = record !== null ? (record.dispatches[0] ?? null) : null;
-    if (dispatch === null) {
-      failures.push('no Skill dispatch recorded' + (record !== null ? ' for session ' + record.session_id : ' (session failed to launch)'));
-    } else if (dispatch.skill !== SKILL) {
-      failures.push('dispatched skill recorded as ' + dispatch.skill + ' (expected ' + SKILL + ')');
-    }
-
-    if (dispatch !== null) {
-      const transcriptPath = dispatch.child_transcript_path;
-      if (!fs.existsSync(transcriptPath)) {
-        failures.push('child transcript missing at ' + transcriptPath);
-      } else {
-        entries = readJsonl(transcriptPath) as TranscriptEntry[];
-        fs.copyFileSync(transcriptPath, path.join(evidenceDir, path.basename(transcriptPath)));
-      }
-      const tier = entries.length > 0
-        ? checkChildTier(dispatch, { path: dispatch.child_transcript_path, entries }, PIN)
-        : { pass: false, failure: 'no-dispatch' };
-      if (!tier.pass) failures.push('child tier check recorded ' + String(tier.failure));
-    }
-
-    const reportAbs = path.join(consumer.root, seed.reportRel);
-    reportBytes = fs.existsSync(reportAbs) ? fs.readFileSync(reportAbs) : null;
-    if (reportBytes !== null) {
-      fs.writeFileSync(path.join(evidenceDir, 'report.md'), reportBytes);
-      for (const failure of assertTriageReport(seed.problems, reportBytes.toString('utf8'), UNPROVEN)) {
-        failures.push('triage property: ' + failure);
-      }
-    } else {
-      failures.push('triage report missing at ' + seed.reportRel);
-    }
-
-    const logAbs = path.join(consumer.root, seed.logRel);
-    logBytes = fs.existsSync(logAbs) ? fs.readFileSync(logAbs) : null;
-    if (logBytes !== null) {
-      fs.writeFileSync(path.join(evidenceDir, 'log.md'), logBytes);
       try {
-        facts = parseLogFacts(logBytes.toString('utf8'), contextFromHandoff(handoff, SKILL));
+        record = await launchSkillSession({ ...launch, consumer: consumer.root });
       } catch (error) {
-        factsError = (error as Error).message;
-        failures.push('child log facts unreadable: ' + factsError);
+        failures.push('launchSkillSession threw: ' + (error as Error).message);
       }
-    } else {
-      failures.push('worker log missing at ' + seed.logRel);
+      const dispatch = record !== null ? (record.dispatches[0] ?? null) : null;
+      if (dispatch === null) {
+        failures.push('no Skill dispatch recorded' + (record !== null ? ' for session ' + record.session_id : ' (session failed to launch)'));
+      } else if (dispatch.skill !== SKILL) {
+        failures.push('dispatched skill recorded as ' + dispatch.skill + ' (expected ' + SKILL + ')');
+      }
+
+      if (dispatch !== null) {
+        const transcriptPath = dispatch.child_transcript_path;
+        if (!fs.existsSync(transcriptPath)) {
+          failures.push('child transcript missing at ' + transcriptPath);
+        } else {
+          entries = readJsonl(transcriptPath) as TranscriptEntry[];
+          fs.copyFileSync(transcriptPath, path.join(evidenceDir, path.basename(transcriptPath)));
+        }
+        const tier = entries.length > 0
+          ? checkChildTier(dispatch, { path: dispatch.child_transcript_path, entries }, PIN)
+          : { pass: false, failure: 'no-dispatch' };
+        if (!tier.pass) failures.push('child tier check recorded ' + String(tier.failure));
+      }
+
+      const reportAbs = path.join(consumer.root, seed.reportRel);
+      reportBytes = fs.existsSync(reportAbs) ? fs.readFileSync(reportAbs) : null;
+      if (reportBytes !== null) {
+        fs.writeFileSync(path.join(evidenceDir, 'report.md'), reportBytes);
+        for (const failure of assertTriageReport(seed.problems, reportBytes.toString('utf8'), UNPROVEN)) {
+          failures.push('triage property: ' + failure);
+        }
+      } else {
+        failures.push('triage report missing at ' + seed.reportRel);
+      }
+
+      const logAbs = path.join(consumer.root, seed.logRel);
+      logBytes = fs.existsSync(logAbs) ? fs.readFileSync(logAbs) : null;
+      if (logBytes !== null) {
+        fs.writeFileSync(path.join(evidenceDir, 'log.md'), logBytes);
+        try {
+          facts = parseLogFacts(logBytes.toString('utf8'), contextFromHandoff(handoff, SKILL));
+        } catch (error) {
+          factsError = (error as Error).message;
+          failures.push('child log facts unreadable: ' + factsError);
+        }
+      } else {
+        failures.push('worker log missing at ' + seed.logRel);
+      }
+    } finally {
+      releaseLease(consumer.root);
     }
+
+    const snapshot = snapshotTree(consumer.root, seed.snapshotRoots);
+    const filesDir = path.join(evidenceDir, 'files');
+    for (const file of snapshot) {
+      const dest = path.join(filesDir, file.path);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(path.join(consumer.root, file.path), dest);
+    }
+    writeJson(path.join(evidenceDir, 'seeded-files.json'), {
+      snapshot_of: 'post-run consumer tree (fixture problems, seed artifacts, report and log)',
+      files: snapshot
+    });
+
+    const dispatch = record !== null ? (record.dispatches[0] ?? null) : null;
+    writeJson(path.join(evidenceDir, 'evidence.json'), {
+      kind: KIND,
+      skill: SKILL,
+      argv: record !== null ? record.argv : buildArgv(launch),
+      cwd: record !== null ? record.cwd : consumer.root,
+      claude_version: (() => { try { return childVersion(entries); } catch { return 'unknown'; } })(),
+      session_id: record !== null ? record.session_id : '',
+      dispatch,
+      started_at,
+      finished_at: new Date().toISOString(),
+      wall_seconds: Math.round((Date.now() - startedAt) / 10) / 100,
+      report_path: seed.reportRel,
+      report_sha256: reportBytes === null ? null : sha256Hex(reportBytes),
+      log_path: seed.logRel,
+      log_sha256: logBytes === null ? null : sha256Hex(logBytes),
+      facts,
+      facts_error: factsError,
+      model: PIN.model,
+      effort: PIN.effort,
+      date,
+      capture_command: 'bun .claude/workflow/scripts/run-residue-triage-proof.ts',
+      source_revision: consumer.revision
+    });
+
+    const dest = path.join(ROOT, FIXTURE_ROOT_REL, KIND);
+    fs.mkdirSync(dest, { recursive: true });
+    for (const entry of fs.readdirSync(dest)) {
+      fs.rmSync(path.join(dest, entry), { recursive: true, force: true });
+    }
+    for (const entry of fs.readdirSync(evidenceDir)) {
+      const from = path.join(evidenceDir, entry);
+      const to = path.join(dest, entry);
+      if (fs.statSync(from).isDirectory()) {
+        fs.cpSync(from, to, { recursive: true });
+      } else {
+        fs.copyFileSync(from, to);
+      }
+    }
+
+    process.stdout.write('[run-residue-triage-proof] triage: '
+      + (failures.length === 0 ? 'PASS' : 'FAIL ' + failures.join('; '))
+      + ' evidence ' + evidenceDir + ' fixtures ' + dest + '\n');
+    if (failures.length > 0) {
+      process.stderr.write('[run-residue-triage-proof] FAILED\n');
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write('[run-residue-triage-proof] passed\n');
   } finally {
-    releaseLease(consumer.root);
+    consumer.dispose();
   }
-
-  const snapshot = snapshotTree(consumer.root, seed.snapshotRoots);
-  const filesDir = path.join(evidenceDir, 'files');
-  for (const file of snapshot) {
-    const dest = path.join(filesDir, file.path);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(path.join(consumer.root, file.path), dest);
-  }
-  writeJson(path.join(evidenceDir, 'seeded-files.json'), {
-    snapshot_of: 'post-run consumer tree (fixture problems, seed artifacts, report and log)',
-    files: snapshot
-  });
-
-  const dispatch = record !== null ? (record.dispatches[0] ?? null) : null;
-  writeJson(path.join(evidenceDir, 'evidence.json'), {
-    kind: KIND,
-    skill: SKILL,
-    argv: record !== null ? record.argv : buildArgv(launch),
-    cwd: record !== null ? record.cwd : consumer.root,
-    claude_version: (() => { try { return childVersion(entries); } catch { return 'unknown'; } })(),
-    session_id: record !== null ? record.session_id : '',
-    dispatch,
-    started_at,
-    finished_at: new Date().toISOString(),
-    wall_seconds: Math.round((Date.now() - startedAt) / 10) / 100,
-    report_path: seed.reportRel,
-    report_sha256: reportBytes === null ? null : sha256Hex(reportBytes),
-    log_path: seed.logRel,
-    log_sha256: logBytes === null ? null : sha256Hex(logBytes),
-    facts,
-    facts_error: factsError,
-    model: PIN.model,
-    effort: PIN.effort,
-    date,
-    capture_command: 'bun .claude/workflow/scripts/run-residue-triage-proof.ts',
-    source_revision: consumer.revision
-  });
-
-  const dest = path.join(ROOT, FIXTURE_ROOT_REL, KIND);
-  fs.mkdirSync(dest, { recursive: true });
-  for (const entry of fs.readdirSync(dest)) {
-    fs.rmSync(path.join(dest, entry), { recursive: true, force: true });
-  }
-  for (const entry of fs.readdirSync(evidenceDir)) {
-    const from = path.join(evidenceDir, entry);
-    const to = path.join(dest, entry);
-    if (fs.statSync(from).isDirectory()) {
-      fs.cpSync(from, to, { recursive: true });
-    } else {
-      fs.copyFileSync(from, to);
-    }
-  }
-
-  process.stdout.write('[run-residue-triage-proof] triage: '
-    + (failures.length === 0 ? 'PASS' : 'FAIL ' + failures.join('; '))
-    + ' evidence ' + evidenceDir + ' fixtures ' + dest + '\n');
-  if (failures.length > 0) {
-    process.stderr.write('[run-residue-triage-proof] FAILED\n');
-    process.exit(1);
-  }
-  process.stdout.write('[run-residue-triage-proof] passed\n');
 }
 
 if (import.meta.main) {

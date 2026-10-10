@@ -3,7 +3,8 @@
  * RUN APPLY-CHANGE PROOF - live proof runner for the apply-change route
  * (plan U5/D5-D6). Rebuilds the trusted consumer at
  * .temp/proof-34b/consumer from the leaf worktree HEAD (whole-folder delete,
- * read-only trust check inside createAcceptanceConsumer), stages the
+ * read-only trust check inside createAcceptanceConsumer; deleted when the
+ * run ends), stages the
  * committed apply-change-routes fixtures under .temp/apply-change-proof/,
  * snapshots the case's target dir, then launches a real 'claude -p' session
  * that invokes the declared skill with the handoff path through
@@ -299,33 +300,37 @@ async function main(): Promise<void> {
   // Clean leaf worktree and the consumer trust check are enforced inside
   // createAcceptanceConsumer (DirtyWorktreeError / ConsumerTrustError).
   const consumer = await createAcceptanceConsumer({ root: LEAF_ROOT });
-  for (const fixture of ['compositions', 'writing']) {
-    copyDir(path.join(FIXTURES_ABS, fixture), path.join(CONSUMER, STAGING_REL, fixture));
-  }
+  try {
+    for (const fixture of ['compositions', 'writing']) {
+      copyDir(path.join(FIXTURES_ABS, fixture), path.join(CONSUMER, STAGING_REL, fixture));
+    }
 
-  // Session env: strip names that would leak this checkout's context into the
-  // child session, then apply the consumer env (same pattern as
-  // run-context-acceptance).
-  for (const key of STRIPPED_ENV_VARS) delete process.env[key];
-  for (const [key, value] of Object.entries(consumer.env)) process.env[key] = value;
+    // Session env: strip names that would leak this checkout's context into the
+    // child session, then apply the consumer env (same pattern as
+    // run-context-acceptance).
+    for (const key of STRIPPED_ENV_VARS) delete process.env[key];
+    for (const [key, value] of Object.entries(consumer.env)) process.env[key] = value;
 
-  console.log('consumer: ' + consumer.root + ' @ ' + consumer.revision.slice(0, 7));
-  console.log('evidence: ' + evidenceDir);
+    console.log('consumer: ' + consumer.root + ' @ ' + consumer.revision.slice(0, 7));
+    console.log('evidence: ' + evidenceDir);
 
-  const outcomes: CaseEvidence[] = [];
-  for (const name of selected) {
-    const evidence = await runCase(name, consumer.revision, evidenceDir);
-    outcomes.push(evidence);
-    console.log(
-      'case ' + name + ': ' + (evidence.launch_error === undefined ? 'DONE' : 'LAUNCH-ERROR')
-      + ' session=' + String(evidence.session_id) + ' wall=' + evidence.wall_seconds.toFixed(1) + 's',
-    );
+    const outcomes: CaseEvidence[] = [];
+    for (const name of selected) {
+      const evidence = await runCase(name, consumer.revision, evidenceDir);
+      outcomes.push(evidence);
+      console.log(
+        'case ' + name + ': ' + (evidence.launch_error === undefined ? 'DONE' : 'LAUNCH-ERROR')
+        + ' session=' + String(evidence.session_id) + ' wall=' + evidence.wall_seconds.toFixed(1) + 's',
+      );
+    }
+    const failed = outcomes.filter((e) => e.launch_error !== undefined);
+    for (const e of failed) {
+      console.error('[run-apply-change-proof] case ' + e.case + ' launch_error: ' + String(e.launch_error).slice(0, 400));
+    }
+    if (failed.length > 0) process.exitCode = 1;
+  } finally {
+    consumer.dispose();
   }
-  const failed = outcomes.filter((e) => e.launch_error !== undefined);
-  for (const e of failed) {
-    console.error('[run-apply-change-proof] case ' + e.case + ' launch_error: ' + String(e.launch_error).slice(0, 400));
-  }
-  if (failed.length > 0) process.exit(1);
 }
 
 if (import.meta.main) {

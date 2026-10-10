@@ -3,7 +3,7 @@
  * RUN LOG FACTS PROOF - live-proof driver for the log-facts reader
  * (plan D10/N4, done-criterion 7). Rebuilds the trusted consumer from the
  * committed lane HEAD via createAcceptanceConsumer (throws on a dirty source
- * tree), writes a one-unit batch handoff at
+ * tree; deleted when the run ends), writes a one-unit batch handoff at
  * .temp/log-facts-proof/handoffs/proof-1.json, and dispatches
  * test-context-probe-batch through the opus slot meta-batch-slot-1 (the
  * worker's model/effort pin must equal the slot pin or the effort guard
@@ -157,93 +157,98 @@ async function main(): Promise<void> {
   }
 
   const consumer = await createAcceptanceConsumer();
-  // Pin the repo root to the consumer before any log-facts read so
-  // resolveRepoPathField/local_plans lookups resolve inside the consumer.
-  process.env.CLAUDE_PROJECT_DIR = consumer.root;
-
-  const evidenceDir = path.join(consumer.root, EVIDENCE_REL);
-  writeJson(path.join(consumer.root, HANDOFF_REL), handoff);
-  writeJson(path.join(evidenceDir, 'handoff.json'), handoff);
-
-  const startedAt = Date.now();
-  const started_at = new Date(startedAt).toISOString();
   try {
-    const record = await launchSkillSession({ ...launch, consumer: consumer.root });
-    const finished_at = new Date().toISOString();
-    const dispatch = record.dispatches[0];
-    if (dispatch === undefined) {
-      throw new Error('no Skill dispatch recorded for session ' + record.session_id);
-    }
-    if (dispatch.skill !== SLOT_SKILL) {
-      throw new Error('dispatched skill recorded as ' + dispatch.skill + ' (expected ' + SLOT_SKILL + ')');
-    }
+    // Pin the repo root to the consumer before any log-facts read so
+    // resolveRepoPathField/local_plans lookups resolve inside the consumer.
+    process.env.CLAUDE_PROJECT_DIR = consumer.root;
 
-    const transcriptPath = dispatch.child_transcript_path;
-    if (!fs.existsSync(transcriptPath)) {
-      throw new Error('child transcript missing at ' + transcriptPath);
-    }
-    const entries = readJsonl(transcriptPath) as TranscriptEntry[];
-    const transcriptCopy = path.join(evidenceDir, path.basename(transcriptPath));
-    fs.copyFileSync(transcriptPath, transcriptCopy);
+    const evidenceDir = path.join(consumer.root, EVIDENCE_REL);
+    writeJson(path.join(consumer.root, HANDOFF_REL), handoff);
+    writeJson(path.join(evidenceDir, 'handoff.json'), handoff);
 
-    const logRel = handoff.outputs.log_path;
-    const logAbs = path.join(consumer.root, logRel);
-    const logBytes = fs.existsSync(logAbs) ? fs.readFileSync(logAbs) : null;
-    if (logBytes !== null) fs.writeFileSync(path.join(evidenceDir, 'log.md'), logBytes);
-
-    const context = contextFromHandoff(handoff, WORKER_SKILL);
-    let facts: LogFacts | null = null;
-    let factsError: string | null = null;
-    if (logBytes !== null) {
-      try {
-        facts = parseLogFacts(logBytes.toString('utf8'), context);
-      } catch (error) {
-        factsError = (error as Error).message;
+    const startedAt = Date.now();
+    const started_at = new Date(startedAt).toISOString();
+    try {
+      const record = await launchSkillSession({ ...launch, consumer: consumer.root });
+      const finished_at = new Date().toISOString();
+      const dispatch = record.dispatches[0];
+      if (dispatch === undefined) {
+        throw new Error('no Skill dispatch recorded for session ' + record.session_id);
       }
-    }
-
-    const evidence: ProofEvidence = {
-      argv: record.argv,
-      cwd: record.cwd,
-      claude_version: childVersion(entries),
-      session_id: record.session_id,
-      started_at,
-      finished_at,
-      wall_seconds: Math.round((Date.now() - startedAt) / 10) / 100,
-      dispatch,
-      log_path: logRel,
-      log_sha256: logBytes === null ? null : crypto.createHash('sha256').update(logBytes).digest('hex'),
-      facts,
-      model: EXPECTED_TIER.model,
-      effort: EXPECTED_TIER.effort,
-      date,
-    };
-    writeJson(path.join(evidenceDir, 'evidence.json'), evidence);
-
-    const tier = checkChildTier(dispatch, { path: transcriptPath, entries }, EXPECTED_TIER);
-    const failures: string[] = [];
-    if (!tier.pass) failures.push('child tier check recorded ' + String(tier.failure));
-    if (logBytes === null) {
-      failures.push('worker log missing at ' + logRel);
-    } else if (factsError !== null) {
-      failures.push('log facts unresolved: ' + factsError);
-    } else if (facts !== null) {
-      if (facts.coverage.kind !== 'complete') failures.push('coverage recorded as ' + facts.coverage.kind);
-      if (facts.outcome !== 'DONE') failures.push('result recorded as ' + facts.outcome);
-      const unit = facts.units[0];
-      if (unit === undefined || unit.unit_id !== 'unit-1' || unit.result !== 'done') {
-        failures.push('units[0] recorded as ' + JSON.stringify(unit ?? null) + ' (expected unit-1 done)');
+      if (dispatch.skill !== SLOT_SKILL) {
+        throw new Error('dispatched skill recorded as ' + dispatch.skill + ' (expected ' + SLOT_SKILL + ')');
       }
+
+      const transcriptPath = dispatch.child_transcript_path;
+      if (!fs.existsSync(transcriptPath)) {
+        throw new Error('child transcript missing at ' + transcriptPath);
+      }
+      const entries = readJsonl(transcriptPath) as TranscriptEntry[];
+      const transcriptCopy = path.join(evidenceDir, path.basename(transcriptPath));
+      fs.copyFileSync(transcriptPath, transcriptCopy);
+
+      const logRel = handoff.outputs.log_path;
+      const logAbs = path.join(consumer.root, logRel);
+      const logBytes = fs.existsSync(logAbs) ? fs.readFileSync(logAbs) : null;
+      if (logBytes !== null) fs.writeFileSync(path.join(evidenceDir, 'log.md'), logBytes);
+
+      const context = contextFromHandoff(handoff, WORKER_SKILL);
+      let facts: LogFacts | null = null;
+      let factsError: string | null = null;
+      if (logBytes !== null) {
+        try {
+          facts = parseLogFacts(logBytes.toString('utf8'), context);
+        } catch (error) {
+          factsError = (error as Error).message;
+        }
+      }
+
+      const evidence: ProofEvidence = {
+        argv: record.argv,
+        cwd: record.cwd,
+        claude_version: childVersion(entries),
+        session_id: record.session_id,
+        started_at,
+        finished_at,
+        wall_seconds: Math.round((Date.now() - startedAt) / 10) / 100,
+        dispatch,
+        log_path: logRel,
+        log_sha256: logBytes === null ? null : crypto.createHash('sha256').update(logBytes).digest('hex'),
+        facts,
+        model: EXPECTED_TIER.model,
+        effort: EXPECTED_TIER.effort,
+        date,
+      };
+      writeJson(path.join(evidenceDir, 'evidence.json'), evidence);
+
+      const tier = checkChildTier(dispatch, { path: transcriptPath, entries }, EXPECTED_TIER);
+      const failures: string[] = [];
+      if (!tier.pass) failures.push('child tier check recorded ' + String(tier.failure));
+      if (logBytes === null) {
+        failures.push('worker log missing at ' + logRel);
+      } else if (factsError !== null) {
+        failures.push('log facts unresolved: ' + factsError);
+      } else if (facts !== null) {
+        if (facts.coverage.kind !== 'complete') failures.push('coverage recorded as ' + facts.coverage.kind);
+        if (facts.outcome !== 'DONE') failures.push('result recorded as ' + facts.outcome);
+        const unit = facts.units[0];
+        if (unit === undefined || unit.unit_id !== 'unit-1' || unit.result !== 'done') {
+          failures.push('units[0] recorded as ' + JSON.stringify(unit ?? null) + ' (expected unit-1 done)');
+        }
+      }
+      if (failures.length > 0) {
+        process.stderr.write('[run-log-facts-proof] FAIL ' + failures.join('; ')
+          + ' - evidence at ' + evidenceDir + '\n');
+        process.exitCode = 1;
+        return;
+      }
+      process.stdout.write('[run-log-facts-proof] PASS session ' + record.session_id
+        + ' agent ' + dispatch.agent_id + ' evidence ' + evidenceDir + '\n');
+    } finally {
+      releaseLease(consumer.root);
     }
-    if (failures.length > 0) {
-      process.stderr.write('[run-log-facts-proof] FAIL ' + failures.join('; ')
-        + ' - evidence at ' + evidenceDir + '\n');
-      process.exit(1);
-    }
-    process.stdout.write('[run-log-facts-proof] PASS session ' + record.session_id
-      + ' agent ' + dispatch.agent_id + ' evidence ' + evidenceDir + '\n');
   } finally {
-    releaseLease(consumer.root);
+    consumer.dispose();
   }
 }
 

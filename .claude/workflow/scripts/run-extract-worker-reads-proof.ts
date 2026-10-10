@@ -384,256 +384,260 @@ async function main(): Promise<number> {
     createAcceptanceConsumer({ root: ROOT }));
   CONSUMER = consumer.root;
 
-  seedFixture();
-  canonicalState();
-  fs.mkdirSync(path.join(CONSUMER, SITE_REL), { recursive: true });
-  seedHookState();
+  try {
+    seedFixture();
+    canonicalState();
+    fs.mkdirSync(path.join(CONSUMER, SITE_REL), { recursive: true });
+    seedHookState();
 
-  // --- Prep dispatch --------------------------------------------------------
-  const inputs: Record<string, unknown> = {
-    component_map: FIXTURE_REL + '/component-map/_component-map.json',
-    composition_maps_path: FIXTURE_REL + '/composition-maps',
-    writer_content_path: FIXTURE_REL + '/writer-content',
-    meta_mapping_path: FIXTURE_REL + '/meta-mapping.md',
-    output_path: SITE_REL,
-    project_path: SITE_REL,
-    project_name: PROJECT,
-    site_url: 'https://example.com',
-    workspace: WS,
-  };
-  const prepHandoff = {
-    $schema: 'handoff-v1',
-    id: 'extract-worker-reads-prep',
-    skill: PREP_SKILL,
-    mode: 'blueprint',
-    blueprint: BLUEPRINT,
-    phase: PREP_PHASE,
-    workspace: WS,
-    objective: 'Fresh-site scaffold through ' + PREP_PHASE + ' for the extract-worker-reads proof. Run the shared-data prepass (write src/data/shared/meta-lookup.json from meta_mapping_path) and prep/compute-content-batch-assignments — stage the candidate, run batch-lane fit, and publish _content-batch-assignments.yaml before ending. Skip steps whose declared inputs are absent from this handoff (font_delivery_path, analytics_config_path, media manifests): those inputs are not provided and their steps are out of scope for this proof.',
-    skipped_phases: skippedPhaseNames(PREP_PHASE),
-    inputs,
-    verified_inputs: Object.keys(inputs),
-    outputs: {
-      log_path: '/.spec/workspaces/website/logs/development/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-extract-worker-reads-prep.md',
-      deliverable_dir: '/.spec/workspaces/website/deliverables/development',
-    },
-    work: { items: [] },
-    user_confirmation: { proceed: true },
-  };
-  const prepHandoffRel = '/' + FIXTURE_REL + '/handoffs/extract-worker-reads-prep.json';
-  writeJson(path.join(CONSUMER, prepHandoffRel.slice(1)), prepHandoff);
+    // --- Prep dispatch --------------------------------------------------------
+    const inputs: Record<string, unknown> = {
+      component_map: FIXTURE_REL + '/component-map/_component-map.json',
+      composition_maps_path: FIXTURE_REL + '/composition-maps',
+      writer_content_path: FIXTURE_REL + '/writer-content',
+      meta_mapping_path: FIXTURE_REL + '/meta-mapping.md',
+      output_path: SITE_REL,
+      project_path: SITE_REL,
+      project_name: PROJECT,
+      site_url: 'https://example.com',
+      workspace: WS,
+    };
+    const prepHandoff = {
+      $schema: 'handoff-v1',
+      id: 'extract-worker-reads-prep',
+      skill: PREP_SKILL,
+      mode: 'blueprint',
+      blueprint: BLUEPRINT,
+      phase: PREP_PHASE,
+      workspace: WS,
+      objective: 'Fresh-site scaffold through ' + PREP_PHASE + ' for the extract-worker-reads proof. Run the shared-data prepass (write src/data/shared/meta-lookup.json from meta_mapping_path) and prep/compute-content-batch-assignments — stage the candidate, run batch-lane fit, and publish _content-batch-assignments.yaml before ending. Skip steps whose declared inputs are absent from this handoff (font_delivery_path, analytics_config_path, media manifests): those inputs are not provided and their steps are out of scope for this proof.',
+      skipped_phases: skippedPhaseNames(PREP_PHASE),
+      inputs,
+      verified_inputs: Object.keys(inputs),
+      outputs: {
+        log_path: '/.spec/workspaces/website/logs/development/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-extract-worker-reads-prep.md',
+        deliverable_dir: '/.spec/workspaces/website/deliverables/development',
+      },
+      work: { items: [] },
+      user_confirmation: { proceed: true },
+    };
+    const prepHandoffRel = '/' + FIXTURE_REL + '/handoffs/extract-worker-reads-prep.json';
+    writeJson(path.join(CONSUMER, prepHandoffRel.slice(1)), prepHandoff);
 
-  const prepSession = await timed('prep session (' + PREP_SKILL + ')', () => launchSkillSession({
-    consumer: consumer.root,
-    prompt: 'Invoke the Skill tool with skill "' + PREP_SKILL + '" and args "' + prepHandoffRel + '". Then stop.',
-    model: LAUNCH_PIN.model,
-    effort: LAUNCH_PIN.effort,
-    skipPermissions: false,
-  }));
-  releaseLease();
-
-  const manifestRel = SITE_REL + '/manifest.yaml';
-  const manifestAbs = path.join(CONSUMER, manifestRel);
-  const assignmentsRel = '.spec/workspaces/' + WS + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
-  const metaLookupAbs = path.join(CONSUMER, metaLookupRel());
-
-  check('prep-session-dispatch',
-    prepSession.dispatches.some((d) => d.skill === PREP_SKILL && normPath(d.handoff_path) === prepHandoffRel.replace(/^\//, '')),
-    'dispatches=' + JSON.stringify(prepSession.dispatches.map((d) => ({ skill: d.skill, handoff: d.handoff_path }))));
-  if (!fs.existsSync(manifestAbs)) {
-    throw new Error('prep session did not write ' + manifestRel);
-  }
-  const manifest = yaml.load(fs.readFileSync(manifestAbs, 'utf8')) as JsonRecord;
-  const units = (Array.isArray(manifest.units) ? manifest.units : []) as JsonRecord[];
-  const byId = new Map(units.map((u) => [String(u.unit_id), u]));
-  const contextPathsOf = (unit: JsonRecord): string[] =>
-    (Array.isArray(unit.context_paths) ? unit.context_paths : []).map(normPath);
-  const homeUnit = byId.get('home');
-  const serviceRep = units.find((u) => u.review_only === true);
-  const secondaryUnit = byId.get('privacy');
-
-  check('manifest-unit-home-custom',
-    homeUnit !== undefined && contextPathsOf(homeUnit).some((p) => p.endsWith('composition-maps/custom/home.json')),
-    homeUnit === undefined ? 'no home unit' : 'context_paths=' + JSON.stringify(homeUnit.context_paths));
-  check('manifest-unit-service-family',
-    serviceRep !== undefined && contextPathsOf(serviceRep).some((p) => p.endsWith('composition-maps/templates/services.json')),
-    serviceRep === undefined ? 'no review_only unit' : 'unit=' + String(serviceRep.unit_id) + ' context_paths=' + JSON.stringify(serviceRep.context_paths));
-  check('manifest-unit-secondary',
-    secondaryUnit !== undefined && 'context_paths' in secondaryUnit
-      && !contextPathsOf(secondaryUnit).some((p) => p.includes('composition-maps/')),
-    secondaryUnit === undefined ? 'no privacy unit' : 'context_paths=' + JSON.stringify(secondaryUnit.context_paths));
-  for (const unit of units) {
-    check('manifest-meta-lookup:' + String(unit.unit_id),
-      contextPathsOf(unit).includes(metaLookupRel()),
-      'context_paths=' + JSON.stringify(unit.context_paths));
-  }
-  if (!fs.existsSync(metaLookupAbs)) {
-    throw new Error('meta-lookup missing at ' + metaLookupRel());
-  }
-  const metaLookup = JSON.parse(fs.readFileSync(metaLookupAbs, 'utf8')) as Record<string, { title?: string; description?: string }>;
-  check('meta-lookup-root-entry',
-    metaLookup['/']?.title === PAGES[0].title && metaLookup['/']?.description === metaDescription('home'),
-    'meta-lookup[/]=' + JSON.stringify(metaLookup['/']));
-  check('assignments-published', fs.existsSync(path.join(CONSUMER, assignmentsRel)), assignmentsRel);
-
-  // --- script families (Step 3 order: before agent batches) ------------------
-  // The family representative's review-mode `path` is the script-written data
-  // file; batch-lane create's check-batch-reads validates it, so the family
-  // script must have run first (compute-content-batch-assignments Step 3).
-  const familyStart = Date.now();
-  const familyRun = spawnBun([
-    '.claude/skills/dev-build-astro/scripts/extract-template-family.ts',
-    '--family', 'services',
-    '--composition', FIXTURE_REL + '/composition-maps/templates/services.json',
-    '--writer', FIXTURE_REL + '/writer-content',
-    '--out', SITE_REL,
-    '--meta-lookup', metaLookupRel(),
-  ], CONSUMER);
-  liveCalls.push({ name: 'extract-template-family services', seconds: Math.round((Date.now() - familyStart) / 100) / 10 });
-  check('extract-template-family-services',
-    familyRun.code === 0 && fs.existsSync(path.join(CONSUMER, SITE_REL, 'src/data/services/plumbing.json')),
-    'exit=' + familyRun.code + ' stderr=' + (familyRun.stderr + familyRun.stdout).slice(0, 400));
-  if (familyRun.code !== 0) {
-    throw new Error('extract-template-family services failed: ' + (familyRun.stderr + familyRun.stdout).slice(0, 500));
-  }
-
-  // --- batch-lane create ----------------------------------------------------
-  const handoffDirRel = '/.spec/workspaces/' + WS + '/orchestrator/handoffs';
-  const objectiveRel = '.spec/workspaces/' + WS + '/context/development/' + PROJECT + '/objective.md';
-  writeText(path.join(CONSUMER, objectiveRel), 'Extract every unit the batch handoff carries.\n');
-  const logDirRel = '/.spec/development/logs/dev-extract-batch';
-  const createStart = Date.now();
-  const create = spawnBun([
-    BATCH_LANE_REL, 'create', '/' + manifestRel, '/' + assignmentsRel, handoffDirRel,
-    'extract-worker-reads', '1', '/' + objectiveRel, logDirRel, EXEC_PHASE, WORKER_SKILL,
-  ], CONSUMER);
-  liveCalls.push({ name: 'batch-lane create', seconds: Math.round((Date.now() - createStart) / 100) / 10 });
-  const createOut = create.stdout + create.stderr;
-  const handoffFiles = createOut.split('\n')
-    .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0])
-    .sort();
-  check('batch-lane-create', create.code === 0 && handoffFiles.length > 0, 'exit=' + create.code + ' files=' + JSON.stringify(handoffFiles) + (create.code !== 0 ? ' stderr=' + createOut.slice(0, 400) : ''));
-
-  const emitted = handoffFiles.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')) as JsonRecord);
-  const emittedJson = emitted.map((h) => JSON.parse(JSON.stringify(h)) as JsonRecord);
-  const emittedItems = (h: JsonRecord): JsonRecord[] => {
-    const work = isRecord(h.work) ? h.work : {};
-    return Array.isArray(work.items) ? (work.items as JsonRecord[]) : [];
-  };
-  const itemContextPaths = (item: JsonRecord): string[] =>
-    (Array.isArray(item.context_paths) ? item.context_paths : []).map(normPath);
-  const mismatches = emitted.flatMap((h) =>
-    emittedItems(h)
-      .map((item) => {
-        const unit = byId.get(String(item.unit_id));
-        const match = unit !== undefined
-          && JSON.stringify(itemContextPaths(item)) === JSON.stringify(contextPathsOf(unit));
-        return match ? null : String(item.unit_id);
-      })
-      .filter((id): id is string => id !== null));
-  const homeItem = emitted
-    .flatMap((h) => emittedItems(h))
-    .find((item) => String(item.unit_id) === 'home');
-  check('emitted-items-context-paths', mismatches.length === 0 && emitted.length > 0,
-    mismatches.length === 0 ? 'every work.items context_paths equals its manifest unit' : 'mismatch on units: ' + mismatches.join(', '));
-  check('emitted-home-item',
-    homeItem !== undefined && normPath(homeItem.spec_path).endsWith('writer-content/core-pages/home.md'),
-    homeItem === undefined ? 'no home item' : 'spec_path=' + String(homeItem.spec_path));
-  if (homeItem === undefined) {
-    throw new Error('no emitted batch carries the home unit');
-  }
-  const homeHandoff = emitted.find((h) =>
-    emittedItems(h).some((item) => String(item.unit_id) === 'home'))!;
-  // Mid-blueprint dispatch: record the uncovered earlier phases so the
-  // phase-sequence gate admits the forward jump (run-context-acceptance does
-  // the same for its slot handoff).
-  homeHandoff.skipped_phases = skippedPhaseNames(String(homeHandoff.phase ?? ''));
-  const homeHandoffAbs = handoffFiles[emitted.indexOf(homeHandoff)];
-  writeJson(homeHandoffAbs, homeHandoff);
-  const homeHandoffRel = '/' + path.relative(CONSUMER, homeHandoffAbs).split(path.sep).join('/');
-
-  // --- Worker session --------------------------------------------------------
-  seedHookState();
-  releaseLease();
-  const workerSession = await timed('worker session (' + SLOT_SKILL + ')', () => launchSkillSession({
-    consumer: consumer.root,
-    prompt: 'Invoke the Skill tool with skill "' + SLOT_SKILL + '" and args "' + homeHandoffRel + '". Then stop.',
-    model: LAUNCH_PIN.model,
-    effort: LAUNCH_PIN.effort,
-    skipPermissions: false,
-  }));
-  releaseLease();
-
-  check('worker-session-dispatch',
-    workerSession.dispatches.some((d) => d.skill === SLOT_SKILL && d.handoff_path === homeHandoffRel),
-    'dispatches=' + JSON.stringify(workerSession.dispatches.map((d) => ({ skill: d.skill, handoff: d.handoff_path }))));
-
-  const homeOutRel = normPath(homeItem.output_path ?? homeItem.path);
-  const homeOutAbs = path.join(CONSUMER, homeOutRel);
-  check('home-data-file-written', homeOutRel !== '' && fs.existsSync(homeOutAbs) && fs.statSync(homeOutAbs).isFile(), 'output_path=' + homeOutRel);
-  if (homeOutRel === '' || !fs.existsSync(homeOutAbs)) {
-    throw new Error('worker wrote no home data file at ' + homeOutRel);
-  }
-  const data = await readDataFile(homeOutAbs);
-  const composition = JSON.parse(fs.readFileSync(path.join(CONSUMER, FIXTURE_REL, 'composition-maps', 'custom', 'home.json'), 'utf8')) as {
-    sections: { component: string; content_source?: string; dataSource?: unknown }[];
-  };
-  const expectedKeys = composition.sections.filter((s) => typeof s.content_source === 'string').map((s) => s.content_source as string);
-  const sections = isRecord(data.sections) ? data.sections : {};
-  const componentByKey = new Map(composition.sections.filter((s) => typeof s.content_source === 'string').map((s) => [s.content_source as string, s.component]));
-
-  check('home-sections-keys',
-    expectedKeys.every((key) => key in sections),
-    'expected=' + JSON.stringify(expectedKeys) + ' actual=' + JSON.stringify(Object.keys(sections)));
-  check('home-sections-components',
-    [...componentByKey.entries()].every(([key, comp]) => isRecord(sections[key]) && sections[key].component === comp),
-    'components=' + JSON.stringify(Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, isRecord(v) ? v.component : null]))));
-  const meta = isRecord(data.meta) ? data.meta : {};
-  check('home-meta-title', meta.title === metaLookup['/'].title, 'title=' + JSON.stringify(meta.title));
-  check('home-meta-description', meta.description === metaLookup['/'].description, 'description=' + JSON.stringify(meta.description));
-
-  // --- Evidence --------------------------------------------------------------
-  const failed = results.filter((r) => !r.pass);
-  const evidence = {
-    run: 'extract-worker-reads-proof',
-    consumer_revision: consumer.revision,
-    consumer_root: consumer.root,
-    evidence_dir: evidenceDir,
-    argv_captured: {
+    const prepSession = await timed('prep session (' + PREP_SKILL + ')', () => launchSkillSession({
+      consumer: consumer.root,
+      prompt: 'Invoke the Skill tool with skill "' + PREP_SKILL + '" and args "' + prepHandoffRel + '". Then stop.',
       model: LAUNCH_PIN.model,
       effort: LAUNCH_PIN.effort,
-      date: new Date().toISOString(),
-      claude_version: claudeVersion,
-      launcher_model: LAUNCH_PIN.model,
-      launcher_effort: LAUNCH_PIN.effort,
-      worker_slot_skill: SLOT_SKILL,
-      worker_pin: { model: 'claude-sonnet-5-5', effort: 'high' },
-      capture_command: 'bun .claude/workflow/scripts/run-extract-worker-reads-proof.ts --evidence-dir ' + evidenceDir,
-    },
-    live_calls: liveCalls,
-    wall_seconds_total: Math.round((Date.now() - wallStart) / 100) / 10,
-    sessions: [prepSession, workerSession].map((s: SessionRecord) => ({
-      session_id: s.session_id,
-      argv: s.argv,
-      dispatches: s.dispatches,
-    })),
-    emitted_handoffs: emittedJson,
-    manifest_units: units,
-    meta_lookup: metaLookup,
-    home_data_file: homeOutRel,
-    checks: results,
-    passed: failed.length === 0,
-  };
-  writeJson(path.join(evidenceDir, 'evidence.json'), evidence);
+      skipPermissions: false,
+    }));
+    releaseLease();
 
-  if (failed.length > 0) {
-    console.error('FAILED: ' + failed.map((f) => f.name).join(', '));
-    return 1;
+    const manifestRel = SITE_REL + '/manifest.yaml';
+    const manifestAbs = path.join(CONSUMER, manifestRel);
+    const assignmentsRel = '.spec/workspaces/' + WS + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
+    const metaLookupAbs = path.join(CONSUMER, metaLookupRel());
+
+    check('prep-session-dispatch',
+      prepSession.dispatches.some((d) => d.skill === PREP_SKILL && normPath(d.handoff_path) === prepHandoffRel.replace(/^\//, '')),
+      'dispatches=' + JSON.stringify(prepSession.dispatches.map((d) => ({ skill: d.skill, handoff: d.handoff_path }))));
+    if (!fs.existsSync(manifestAbs)) {
+      throw new Error('prep session did not write ' + manifestRel);
+    }
+    const manifest = yaml.load(fs.readFileSync(manifestAbs, 'utf8')) as JsonRecord;
+    const units = (Array.isArray(manifest.units) ? manifest.units : []) as JsonRecord[];
+    const byId = new Map(units.map((u) => [String(u.unit_id), u]));
+    const contextPathsOf = (unit: JsonRecord): string[] =>
+      (Array.isArray(unit.context_paths) ? unit.context_paths : []).map(normPath);
+    const homeUnit = byId.get('home');
+    const serviceRep = units.find((u) => u.review_only === true);
+    const secondaryUnit = byId.get('privacy');
+
+    check('manifest-unit-home-custom',
+      homeUnit !== undefined && contextPathsOf(homeUnit).some((p) => p.endsWith('composition-maps/custom/home.json')),
+      homeUnit === undefined ? 'no home unit' : 'context_paths=' + JSON.stringify(homeUnit.context_paths));
+    check('manifest-unit-service-family',
+      serviceRep !== undefined && contextPathsOf(serviceRep).some((p) => p.endsWith('composition-maps/templates/services.json')),
+      serviceRep === undefined ? 'no review_only unit' : 'unit=' + String(serviceRep.unit_id) + ' context_paths=' + JSON.stringify(serviceRep.context_paths));
+    check('manifest-unit-secondary',
+      secondaryUnit !== undefined && 'context_paths' in secondaryUnit
+        && !contextPathsOf(secondaryUnit).some((p) => p.includes('composition-maps/')),
+      secondaryUnit === undefined ? 'no privacy unit' : 'context_paths=' + JSON.stringify(secondaryUnit.context_paths));
+    for (const unit of units) {
+      check('manifest-meta-lookup:' + String(unit.unit_id),
+        contextPathsOf(unit).includes(metaLookupRel()),
+        'context_paths=' + JSON.stringify(unit.context_paths));
+    }
+    if (!fs.existsSync(metaLookupAbs)) {
+      throw new Error('meta-lookup missing at ' + metaLookupRel());
+    }
+    const metaLookup = JSON.parse(fs.readFileSync(metaLookupAbs, 'utf8')) as Record<string, { title?: string; description?: string }>;
+    check('meta-lookup-root-entry',
+      metaLookup['/']?.title === PAGES[0].title && metaLookup['/']?.description === metaDescription('home'),
+      'meta-lookup[/]=' + JSON.stringify(metaLookup['/']));
+    check('assignments-published', fs.existsSync(path.join(CONSUMER, assignmentsRel)), assignmentsRel);
+
+    // --- script families (Step 3 order: before agent batches) ------------------
+    // The family representative's review-mode `path` is the script-written data
+    // file; batch-lane create's check-batch-reads validates it, so the family
+    // script must have run first (compute-content-batch-assignments Step 3).
+    const familyStart = Date.now();
+    const familyRun = spawnBun([
+      '.claude/skills/dev-build-astro/scripts/extract-template-family.ts',
+      '--family', 'services',
+      '--composition', FIXTURE_REL + '/composition-maps/templates/services.json',
+      '--writer', FIXTURE_REL + '/writer-content',
+      '--out', SITE_REL,
+      '--meta-lookup', metaLookupRel(),
+    ], CONSUMER);
+    liveCalls.push({ name: 'extract-template-family services', seconds: Math.round((Date.now() - familyStart) / 100) / 10 });
+    check('extract-template-family-services',
+      familyRun.code === 0 && fs.existsSync(path.join(CONSUMER, SITE_REL, 'src/data/services/plumbing.json')),
+      'exit=' + familyRun.code + ' stderr=' + (familyRun.stderr + familyRun.stdout).slice(0, 400));
+    if (familyRun.code !== 0) {
+      throw new Error('extract-template-family services failed: ' + (familyRun.stderr + familyRun.stdout).slice(0, 500));
+    }
+
+    // --- batch-lane create ----------------------------------------------------
+    const handoffDirRel = '/.spec/workspaces/' + WS + '/orchestrator/handoffs';
+    const objectiveRel = '.spec/workspaces/' + WS + '/context/development/' + PROJECT + '/objective.md';
+    writeText(path.join(CONSUMER, objectiveRel), 'Extract every unit the batch handoff carries.\n');
+    const logDirRel = '/.spec/development/logs/dev-extract-batch';
+    const createStart = Date.now();
+    const create = spawnBun([
+      BATCH_LANE_REL, 'create', '/' + manifestRel, '/' + assignmentsRel, handoffDirRel,
+      'extract-worker-reads', '1', '/' + objectiveRel, logDirRel, EXEC_PHASE, WORKER_SKILL,
+    ], CONSUMER);
+    liveCalls.push({ name: 'batch-lane create', seconds: Math.round((Date.now() - createStart) / 100) / 10 });
+    const createOut = create.stdout + create.stderr;
+    const handoffFiles = createOut.split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /\.json \d+$/.test(line))
+      .map((line) => line.split(' ')[0])
+      .sort();
+    check('batch-lane-create', create.code === 0 && handoffFiles.length > 0, 'exit=' + create.code + ' files=' + JSON.stringify(handoffFiles) + (create.code !== 0 ? ' stderr=' + createOut.slice(0, 400) : ''));
+
+    const emitted = handoffFiles.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')) as JsonRecord);
+    const emittedJson = emitted.map((h) => JSON.parse(JSON.stringify(h)) as JsonRecord);
+    const emittedItems = (h: JsonRecord): JsonRecord[] => {
+      const work = isRecord(h.work) ? h.work : {};
+      return Array.isArray(work.items) ? (work.items as JsonRecord[]) : [];
+    };
+    const itemContextPaths = (item: JsonRecord): string[] =>
+      (Array.isArray(item.context_paths) ? item.context_paths : []).map(normPath);
+    const mismatches = emitted.flatMap((h) =>
+      emittedItems(h)
+        .map((item) => {
+          const unit = byId.get(String(item.unit_id));
+          const match = unit !== undefined
+            && JSON.stringify(itemContextPaths(item)) === JSON.stringify(contextPathsOf(unit));
+          return match ? null : String(item.unit_id);
+        })
+        .filter((id): id is string => id !== null));
+    const homeItem = emitted
+      .flatMap((h) => emittedItems(h))
+      .find((item) => String(item.unit_id) === 'home');
+    check('emitted-items-context-paths', mismatches.length === 0 && emitted.length > 0,
+      mismatches.length === 0 ? 'every work.items context_paths equals its manifest unit' : 'mismatch on units: ' + mismatches.join(', '));
+    check('emitted-home-item',
+      homeItem !== undefined && normPath(homeItem.spec_path).endsWith('writer-content/core-pages/home.md'),
+      homeItem === undefined ? 'no home item' : 'spec_path=' + String(homeItem.spec_path));
+    if (homeItem === undefined) {
+      throw new Error('no emitted batch carries the home unit');
+    }
+    const homeHandoff = emitted.find((h) =>
+      emittedItems(h).some((item) => String(item.unit_id) === 'home'))!;
+    // Mid-blueprint dispatch: record the uncovered earlier phases so the
+    // phase-sequence gate admits the forward jump (run-context-acceptance does
+    // the same for its slot handoff).
+    homeHandoff.skipped_phases = skippedPhaseNames(String(homeHandoff.phase ?? ''));
+    const homeHandoffAbs = handoffFiles[emitted.indexOf(homeHandoff)];
+    writeJson(homeHandoffAbs, homeHandoff);
+    const homeHandoffRel = '/' + path.relative(CONSUMER, homeHandoffAbs).split(path.sep).join('/');
+
+    // --- Worker session --------------------------------------------------------
+    seedHookState();
+    releaseLease();
+    const workerSession = await timed('worker session (' + SLOT_SKILL + ')', () => launchSkillSession({
+      consumer: consumer.root,
+      prompt: 'Invoke the Skill tool with skill "' + SLOT_SKILL + '" and args "' + homeHandoffRel + '". Then stop.',
+      model: LAUNCH_PIN.model,
+      effort: LAUNCH_PIN.effort,
+      skipPermissions: false,
+    }));
+    releaseLease();
+
+    check('worker-session-dispatch',
+      workerSession.dispatches.some((d) => d.skill === SLOT_SKILL && d.handoff_path === homeHandoffRel),
+      'dispatches=' + JSON.stringify(workerSession.dispatches.map((d) => ({ skill: d.skill, handoff: d.handoff_path }))));
+
+    const homeOutRel = normPath(homeItem.output_path ?? homeItem.path);
+    const homeOutAbs = path.join(CONSUMER, homeOutRel);
+    check('home-data-file-written', homeOutRel !== '' && fs.existsSync(homeOutAbs) && fs.statSync(homeOutAbs).isFile(), 'output_path=' + homeOutRel);
+    if (homeOutRel === '' || !fs.existsSync(homeOutAbs)) {
+      throw new Error('worker wrote no home data file at ' + homeOutRel);
+    }
+    const data = await readDataFile(homeOutAbs);
+    const composition = JSON.parse(fs.readFileSync(path.join(CONSUMER, FIXTURE_REL, 'composition-maps', 'custom', 'home.json'), 'utf8')) as {
+      sections: { component: string; content_source?: string; dataSource?: unknown }[];
+    };
+    const expectedKeys = composition.sections.filter((s) => typeof s.content_source === 'string').map((s) => s.content_source as string);
+    const sections = isRecord(data.sections) ? data.sections : {};
+    const componentByKey = new Map(composition.sections.filter((s) => typeof s.content_source === 'string').map((s) => [s.content_source as string, s.component]));
+
+    check('home-sections-keys',
+      expectedKeys.every((key) => key in sections),
+      'expected=' + JSON.stringify(expectedKeys) + ' actual=' + JSON.stringify(Object.keys(sections)));
+    check('home-sections-components',
+      [...componentByKey.entries()].every(([key, comp]) => isRecord(sections[key]) && sections[key].component === comp),
+      'components=' + JSON.stringify(Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, isRecord(v) ? v.component : null]))));
+    const meta = isRecord(data.meta) ? data.meta : {};
+    check('home-meta-title', meta.title === metaLookup['/'].title, 'title=' + JSON.stringify(meta.title));
+    check('home-meta-description', meta.description === metaLookup['/'].description, 'description=' + JSON.stringify(meta.description));
+
+    // --- Evidence --------------------------------------------------------------
+    const failed = results.filter((r) => !r.pass);
+    const evidence = {
+      run: 'extract-worker-reads-proof',
+      consumer_revision: consumer.revision,
+      consumer_root: consumer.root,
+      evidence_dir: evidenceDir,
+      argv_captured: {
+        model: LAUNCH_PIN.model,
+        effort: LAUNCH_PIN.effort,
+        date: new Date().toISOString(),
+        claude_version: claudeVersion,
+        launcher_model: LAUNCH_PIN.model,
+        launcher_effort: LAUNCH_PIN.effort,
+        worker_slot_skill: SLOT_SKILL,
+        worker_pin: { model: 'claude-sonnet-5-5', effort: 'high' },
+        capture_command: 'bun .claude/workflow/scripts/run-extract-worker-reads-proof.ts --evidence-dir ' + evidenceDir,
+      },
+      live_calls: liveCalls,
+      wall_seconds_total: Math.round((Date.now() - wallStart) / 100) / 10,
+      sessions: [prepSession, workerSession].map((s: SessionRecord) => ({
+        session_id: s.session_id,
+        argv: s.argv,
+        dispatches: s.dispatches,
+      })),
+      emitted_handoffs: emittedJson,
+      manifest_units: units,
+      meta_lookup: metaLookup,
+      home_data_file: homeOutRel,
+      checks: results,
+      passed: failed.length === 0,
+    };
+    writeJson(path.join(evidenceDir, 'evidence.json'), evidence);
+
+    if (failed.length > 0) {
+      console.error('FAILED: ' + failed.map((f) => f.name).join(', '));
+      return 1;
+    }
+    console.log('extract-worker-reads-proof: all checks passed; evidence at ' + path.join(evidenceDir, 'evidence.json'));
+    return 0;
+  } finally {
+    consumer.dispose();
   }
-  console.log('extract-worker-reads-proof: all checks passed; evidence at ' + path.join(evidenceDir, 'evidence.json'));
-  return 0;
 }
 
 main()

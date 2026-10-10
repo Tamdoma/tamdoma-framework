@@ -2,8 +2,9 @@
 /**
  * RUN INTERNAL GATE FUNCTION PROOF - plan D8/D9 live driver (leaf
  * internal-gate-function, brief 3). Rebuilds the trusted consumer from this
- * worktree's HEAD via createAcceptanceConsumer, then runs two real
- * 'claude -p' sessions that exercise the changed dev-build-astro gates:
+ * worktree's HEAD via createAcceptanceConsumer (deleted when the run ends),
+ * then runs two real 'claude -p' sessions that exercise the changed
+ * dev-build-astro gates:
  *
  *   fidelity   - blueprint phase development-component-build (route
  *                component-build). Staged mockup + component library differ
@@ -22,8 +23,9 @@
  * marker warnings) and scans the child transcript for a HALT verdict.
  *
  * Stages: consumer-build -> run-f -> run-p -> record. Each stage commits a
- * manifest artifact under <out-dir>; a stage whose artifact exists and
- * validates is skipped on rerun, so a crash resumes mid-run. --record
+ * manifest artifact under <out-dir>; a run-* or record stage whose artifact
+ * exists and validates is skipped on rerun, so a crash resumes mid-run, and
+ * the consumer is rebuilt each run and deleted when the run ends. --record
  * exports committed recordings to
  * .claude/hooks/tests/fixtures/internal-gate-function/recordings/{fidelity,pre-page}/.
  *
@@ -611,14 +613,6 @@ function readManifest(outDir: string, stage: string): StageManifest | null {
   }
 }
 
-function consumerStageValid(outDir: string, revision: string): AcceptanceConsumer | null {
-  const manifest = readManifest(outDir, 'consumer-build');
-  if (manifest === null || manifest.revision !== revision) return null;
-  if (typeof manifest.consumer_root !== 'string') return null;
-  if (!fs.existsSync(path.join(manifest.consumer_root, '.claude'))) return null;
-  return { root: manifest.consumer_root, revision: manifest.revision, env: {} };
-}
-
 export function runStageValid(outDir: string, stage: RunStage): StageManifest | null {
   const manifest = readManifest(outDir, 'run-' + stage.name);
   if (manifest === null || manifest.revision !== headRevision() || manifest.verdict !== 'non-blocking') return null;
@@ -865,76 +859,77 @@ async function main(): Promise<number> {
   const revision = headRevision();
   const today = new Date().toISOString().slice(0, 10);
 
-  // consumer-build stage
-  let consumer: AcceptanceConsumer | null = consumerStageValid(outDir, revision);
-  if (consumer === null) {
-    try {
-      consumer = await createAcceptanceConsumer({ env: process.env });
-    } catch (error) {
-      console.error('[internal-gate-function-proof] consumer build failed:');
-      console.error((error as Error).message);
-      return 1;
-    }
-    CONSUMER = consumer.root;
-    writeJson(manifestPath(outDir, 'consumer-build'), {
-      stage: 'consumer-build',
-      revision: consumer.revision,
-      consumer_root: consumer.root,
-    });
-  } else {
-    CONSUMER = consumer.root;
-  }
-
-  const manifests: StageManifest[] = [];
-  for (const stage of RUN_STAGES) {
-    manifests.push(await runStage(outDir, stage, today));
-  }
-
-  let recordError: string | null = null;
-  if (record) {
-    try {
-      writeRecordings(outDir, consumer.revision, args);
-    } catch (error) {
-      recordError = (error as Error).message;
-    }
-  }
-
-  const reportLines = [
-    '# internal-gate-function proof report',
-    '',
-    '- out_dir: ' + outDir,
-    '- consumer: ' + consumer.root,
-    '- consumer_revision: ' + consumer.revision,
-    '- pin: ' + PIN.model + ' / ' + PIN.effort + ' (skipPermissions: false)',
-    '',
-  ];
-  let allNonBlocking = true;
-  for (const manifest of manifests) {
-    const ok = manifest.verdict === 'non-blocking';
-    if (!ok) allNonBlocking = false;
-    reportLines.push('## ' + manifest.stage);
-    reportLines.push('- verdict: ' + String(manifest.verdict));
-    if (manifest.launch_error) reportLines.push('- launch_error: ' + JSON.stringify(manifest.launch_error));
-    if (manifest.session_id) reportLines.push('- session_id: ' + manifest.session_id);
-    if (manifest.reverify) {
-      reportLines.push('- reverify: exit=' + manifest.reverify.exit + ' ok=' + manifest.reverify.ok
-        + (manifest.reverify.marker !== null ? ' marker=' + JSON.stringify(manifest.reverify.marker) : ''));
-    }
-    if (manifest.halt_evidence && manifest.halt_evidence.length > 0) {
-      for (const line of manifest.halt_evidence) reportLines.push('- halt: ' + JSON.stringify(line));
-    }
-    reportLines.push('');
-  }
-  if (record) reportLines.push('record: ' + (recordError === null ? 'written under ' + RECORDINGS_ROOT : 'FAILED: ' + recordError));
-  writeText(path.join(outDir, 'report.md'), reportLines.join('\n'));
-
-  if (!allNonBlocking || recordError !== null) {
-    console.log('[internal-gate-function-proof] FAIL report: ' + path.join(outDir, 'report.md'));
-    if (recordError !== null) console.error(recordError);
+  // consumer-build stage always rebuilds (the consumer is deleted at run
+  // end); only run-* and record stage artifacts are reused.
+  let consumer: AcceptanceConsumer;
+  try {
+    consumer = await createAcceptanceConsumer({ env: process.env });
+  } catch (error) {
+    console.error('[internal-gate-function-proof] consumer build failed:');
+    console.error((error as Error).message);
     return 1;
   }
-  console.log('[internal-gate-function-proof] PASS report: ' + path.join(outDir, 'report.md'));
-  return 0;
+  CONSUMER = consumer.root;
+  writeJson(manifestPath(outDir, 'consumer-build'), {
+    stage: 'consumer-build',
+    revision: consumer.revision,
+    consumer_root: consumer.root,
+  });
+
+  try {
+    const manifests: StageManifest[] = [];
+    for (const stage of RUN_STAGES) {
+      manifests.push(await runStage(outDir, stage, today));
+    }
+
+    let recordError: string | null = null;
+    if (record) {
+      try {
+        writeRecordings(outDir, consumer.revision, args);
+      } catch (error) {
+        recordError = (error as Error).message;
+      }
+    }
+
+    const reportLines = [
+      '# internal-gate-function proof report',
+      '',
+      '- out_dir: ' + outDir,
+      '- consumer: ' + consumer.root,
+      '- consumer_revision: ' + consumer.revision,
+      '- pin: ' + PIN.model + ' / ' + PIN.effort + ' (skipPermissions: false)',
+      '',
+    ];
+    let allNonBlocking = true;
+    for (const manifest of manifests) {
+      const ok = manifest.verdict === 'non-blocking';
+      if (!ok) allNonBlocking = false;
+      reportLines.push('## ' + manifest.stage);
+      reportLines.push('- verdict: ' + String(manifest.verdict));
+      if (manifest.launch_error) reportLines.push('- launch_error: ' + JSON.stringify(manifest.launch_error));
+      if (manifest.session_id) reportLines.push('- session_id: ' + manifest.session_id);
+      if (manifest.reverify) {
+        reportLines.push('- reverify: exit=' + manifest.reverify.exit + ' ok=' + manifest.reverify.ok
+          + (manifest.reverify.marker !== null ? ' marker=' + JSON.stringify(manifest.reverify.marker) : ''));
+      }
+      if (manifest.halt_evidence && manifest.halt_evidence.length > 0) {
+        for (const line of manifest.halt_evidence) reportLines.push('- halt: ' + JSON.stringify(line));
+      }
+      reportLines.push('');
+    }
+    if (record) reportLines.push('record: ' + (recordError === null ? 'written under ' + RECORDINGS_ROOT : 'FAILED: ' + recordError));
+    writeText(path.join(outDir, 'report.md'), reportLines.join('\n'));
+
+    if (!allNonBlocking || recordError !== null) {
+      console.log('[internal-gate-function-proof] FAIL report: ' + path.join(outDir, 'report.md'));
+      if (recordError !== null) console.error(recordError);
+      return 1;
+    }
+    console.log('[internal-gate-function-proof] PASS report: ' + path.join(outDir, 'report.md'));
+    return 0;
+  } finally {
+    consumer.dispose();
+  }
 }
 
 if (import.meta.main) {

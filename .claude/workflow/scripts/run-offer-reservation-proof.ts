@@ -4,8 +4,8 @@
  * proof pair (plan D7). Rebuilds the trusted consumer at
  * .temp/proof-34b/consumer from this worktree's committed HEAD via
  * createAcceptanceConsumer (DirtyWorktreeError on a dirty lane,
- * ConsumerTrustError with the operator action when the path is untrusted),
- * plants a scratch offer fixture plus the generated scratch skill
+ * ConsumerTrustError with the operator action when the path is untrusted;
+ * deleted when the run ends), plants a scratch offer fixture plus the generated scratch skill
  * test-offer-reservation-run, then launches one live session
  * ('claude -p --model claude-sonnet-5-5 --effort medium --allowedTools Skill')
  * whose Skill dispatch runs the reconciled dev-build-astro
@@ -172,71 +172,75 @@ function releaseLease(consumer: AcceptanceConsumer): void {
 
 async function main(): Promise<void> {
   const consumer = await createAcceptanceConsumer();
-  plantFixture(consumer);
-  const prompt = 'Invoke the Skill tool with skill "' + SKILL + '" and args "' + HANDOFF_PATH + '". Then stop.';
-
-  const expected: OfferProofExpected = {
-    slug: SLUG,
-    forms_key_env: 'FORM_ACCESS_KEY_OFFER_PROOF',
-    forms_source_ref: '/' + INTAKE_PATH,
-    routes: EXPECTED_ROUTES,
-  };
-
-  let record: SessionRecord | null = null;
-  let launchError: string | null = null;
   try {
-    record = await launchSkillSession({
-      consumer: consumer.root,
-      prompt,
+    plantFixture(consumer);
+    const prompt = 'Invoke the Skill tool with skill "' + SKILL + '" and args "' + HANDOFF_PATH + '". Then stop.';
+
+    const expected: OfferProofExpected = {
+      slug: SLUG,
+      forms_key_env: 'FORM_ACCESS_KEY_OFFER_PROOF',
+      forms_source_ref: '/' + INTAKE_PATH,
+      routes: EXPECTED_ROUTES,
+    };
+
+    let record: SessionRecord | null = null;
+    let launchError: string | null = null;
+    try {
+      record = await launchSkillSession({
+        consumer: consumer.root,
+        prompt,
+        model: PIN.model,
+        effort: PIN.effort,
+        skipPermissions: false,
+      });
+    } catch (error) {
+      launchError = (error as Error).message;
+    } finally {
+      releaseLease(consumer);
+    }
+
+    const failures: string[] = [];
+    if (launchError !== null) failures.push('launch-failed: ' + launchError);
+    if (record !== null && record.dispatches.length === 0) {
+      failures.push('no-skill-dispatch: session recorded no Skill dispatch');
+    }
+    const dispatch = record?.dispatches.find((d) => d.skill === SKILL) ?? null;
+    if (record !== null && dispatch === null && record.dispatches.length > 0) {
+      failures.push('scratch-skill-not-dispatched: ' + JSON.stringify(record.dispatches.map((d) => d.skill)));
+    }
+
+    const offersAbs = path.join(consumer.root, OFFERS_YAML);
+    let check: OfferProofCheck = { pass: false, failures: ['offers-yaml-missing: ' + OFFERS_YAML], entry: null };
+    if (fs.existsSync(offersAbs)) {
+      check = verifyOffersYaml(fs.readFileSync(offersAbs, 'utf8'), expected);
+    }
+    failures.push(...check.failures);
+
+    const report = {
+      proof: 'offer-reservation',
+      consumer_revision: consumer.revision,
       model: PIN.model,
       effort: PIN.effort,
-      skipPermissions: false,
-    });
-  } catch (error) {
-    launchError = (error as Error).message;
+      run_at_utc: new Date().toISOString(),
+      argv: record?.argv ?? null,
+      session_id: record?.session_id ?? null,
+      launch_error: launchError,
+      dispatches: record?.dispatches ?? [],
+      handoff: HANDOFF,
+      expected,
+      verification: { pass: check.pass, failures },
+      offers_yaml_entry: check.entry,
+    };
+    writeFile(path.join(consumer.root, REPORT_PATH), JSON.stringify(report, null, 2) + '\n');
+
+    if (failures.length === 0) {
+      console.log('PROOF: pass');
+    } else {
+      console.log('PROOF: fail\n' + failures.map((failure) => '  - ' + failure).join('\n'));
+      process.exitCode = 1;
+    }
   } finally {
-    releaseLease(consumer);
-  }
-
-  const failures: string[] = [];
-  if (launchError !== null) failures.push('launch-failed: ' + launchError);
-  if (record !== null && record.dispatches.length === 0) {
-    failures.push('no-skill-dispatch: session recorded no Skill dispatch');
-  }
-  const dispatch = record?.dispatches.find((d) => d.skill === SKILL) ?? null;
-  if (record !== null && dispatch === null && record.dispatches.length > 0) {
-    failures.push('scratch-skill-not-dispatched: ' + JSON.stringify(record.dispatches.map((d) => d.skill)));
-  }
-
-  const offersAbs = path.join(consumer.root, OFFERS_YAML);
-  let check: OfferProofCheck = { pass: false, failures: ['offers-yaml-missing: ' + OFFERS_YAML], entry: null };
-  if (fs.existsSync(offersAbs)) {
-    check = verifyOffersYaml(fs.readFileSync(offersAbs, 'utf8'), expected);
-  }
-  failures.push(...check.failures);
-
-  const report = {
-    proof: 'offer-reservation',
-    consumer_revision: consumer.revision,
-    model: PIN.model,
-    effort: PIN.effort,
-    run_at_utc: new Date().toISOString(),
-    argv: record?.argv ?? null,
-    session_id: record?.session_id ?? null,
-    launch_error: launchError,
-    dispatches: record?.dispatches ?? [],
-    handoff: HANDOFF,
-    expected,
-    verification: { pass: check.pass, failures },
-    offers_yaml_entry: check.entry,
-  };
-  writeFile(path.join(consumer.root, REPORT_PATH), JSON.stringify(report, null, 2) + '\n');
-
-  if (failures.length === 0) {
-    console.log('PROOF: pass');
-  } else {
-    console.log('PROOF: fail\n' + failures.map((failure) => '  - ' + failure).join('\n'));
-    process.exit(1);
+    consumer.dispose();
   }
 }
 

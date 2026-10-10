@@ -2,7 +2,8 @@
 /**
  * RUN ANALYTICS DOCS PROOF - live driver for the docs-source-identity leaf
  * (brief-4, review F2). Rebuilds the trusted consumer at
- * .temp/proof-34b/consumer from HEAD, seeds .spec state plus the privacy
+ * .temp/proof-34b/consumer from HEAD (deleted when the run ends),
+ * seeds .spec state plus the privacy
  * context record and goals source the plan route reads, then dispatches
  * Skill(arch-create-analytics-config, <handoff>) at claude-sonnet-5-5/high
  * with skipPermissions:false on route 'plan'. The handoff objective bounds
@@ -636,24 +637,28 @@ async function main(): Promise<void> {
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
 
-  let result: ProofResult;
   try {
-    seedSpec(consumerRoot, nowIso);
-    seedInputs(consumerRoot);
-    result = await runProof(consumerRoot, today);
-  } catch (error) {
-    result = blankResult();
-    result.launchError = (error as Error).message;
-    result.checks = [{ id: 'seed-or-launch', pass: false, detail: (error as Error).message }];
-  }
+    let result: ProofResult;
+    try {
+      seedSpec(consumerRoot, nowIso);
+      seedInputs(consumerRoot);
+      result = await runProof(consumerRoot, today);
+    } catch (error) {
+      result = blankResult();
+      result.launchError = (error as Error).message;
+      result.checks = [{ id: 'seed-or-launch', pass: false, detail: (error as Error).message }];
+    }
 
-  copyEvidence(result, consumerRoot, runDir);
-  const reportPath = renderReport(runDir,
-    'bun .claude/workflow/scripts/run-analytics-docs-proof.ts' + (args.length > 0 ? ' ' + args.join(' ') : ''),
-    consumer, result);
-  console.log('[run-analytics-docs-proof] ' + (result.pass ? 'PASS' : 'FAIL') + ' report: ' + reportPath);
-  for (const check of result.checks) console.log('  ' + (check.pass ? 'PASS' : 'FAIL') + ' ' + check.id);
-  process.exit(result.pass ? 0 : 1);
+    copyEvidence(result, consumerRoot, runDir);
+    const reportPath = renderReport(runDir,
+      'bun .claude/workflow/scripts/run-analytics-docs-proof.ts' + (args.length > 0 ? ' ' + args.join(' ') : ''),
+      consumer, result);
+    console.log('[run-analytics-docs-proof] ' + (result.pass ? 'PASS' : 'FAIL') + ' report: ' + reportPath);
+    for (const check of result.checks) console.log('  ' + (check.pass ? 'PASS' : 'FAIL') + ' ' + check.id);
+    process.exitCode = result.pass ? 0 : 1;
+  } finally {
+    consumer.dispose();
+  }
 }
 
 if (import.meta.main) main().catch((error: unknown) => {
