@@ -9,6 +9,12 @@ description: |
   routes, so batch workers wire every form from its key-resolved entry.
 inputs:
   required:
+    - key: workspace
+      type: string
+      description: "Active workspace name anchoring the form-keys output lane"
+    - key: project_name
+      type: string
+      description: "Project identifier anchoring the form-keys output lane"
     - key: output_path
       type: path
       path_class: workspace-artifact-root
@@ -24,7 +30,7 @@ inputs:
       type: string
       description: "Bound offer slug; when present only offer/<slug>/<purpose> keys are provisioned, when absent site/<purpose> keys"
 outputs_written:
-  - path: "/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml"
+  - path: "/.spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/form-keys.yaml"
     description: "Provision key map (form-keys-v1) joining each rendered form's key, owner, form_id, and botpoison_public_key to its routes"
 outputs:
   - key: form_keys_path
@@ -58,6 +64,8 @@ first receipt consumer (page assembly).
 
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
+| `workspace` | string | Yes | Active workspace name |
+| `project_name` | string | Yes | Project identifier |
 | `output_path` | path | Yes | Astro project root anchoring the running build |
 | `composition_maps_path` | path | No | Composition maps directory; the source of the rendered-form inventory |
 | `business_data_path` | path | No | Shared business lane root supplying `goals/conversion.md`, `campaigns/brief.md`, `business/info.md` |
@@ -154,8 +162,8 @@ forms:
     routes: [/contact/]        # this key's inventory routes
 ```
 
-to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`
-(`[workspace]`/`[project]` resolved from the running handoff). The map is
+to `/.spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/form-keys.yaml`
+(`[workspace]`/`[project_name]` resolved from the running handoff inputs). The map is
 read-only downstream: compute-batch-assignments stamps each row minus
 `routes` onto manifest units as `form_keys`, and `forms/formspark` wires
 from that entry — forms/formspark re-reads the receipt to verify readiness.
