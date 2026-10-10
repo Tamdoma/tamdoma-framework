@@ -1012,7 +1012,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
     id: opts.caseName + '-prep',
     phase: 'development-page-assembly-prep',
     inputs,
-    objective: opts.objective + ' Run the locked page-assembly-prep route: layouts, analytics entries when unbound, prep/forms-provision, pre-page-gate, then compute-batch-assignments. Publish _batch-assignments.yaml and manifest.yaml per the subroutine contracts.',
+    objective: opts.objective + ' Run the locked page-assembly-prep route: layouts, analytics entries when unbound, prep/forms-provision, pre-page-gate, then compute-batch-assignments. Publish _batch-assignments.yaml and manifest.yaml per the subroutine contracts. Stamp every manifest unit row with the pass-through fields the batch worker needs: composition_maps_path (' + inputs.composition_maps_path + '), component_map (' + inputs.component_map_path + '), data_files_path (' + spec.siteRel + '/src/data/_approved), design_system_path (' + inputs.component_library_path + '), site_url (' + spec.siteUrl + '), thank_you_path (/thank-you/), spec_path (' + '.temp/f3-fixtures/' + spec.projectName + '/specs/<unit_id>.md), and offer_slug only when the handoff binds it.',
   });
 
   const assembleRuns: PhaseRunResult[] = [];

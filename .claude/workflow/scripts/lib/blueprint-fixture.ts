@@ -128,21 +128,28 @@ const { heading = '', action = '', submitLabel = 'Send' } = Astro.props;
 </section>
 `;
 
-const STATUS_PAGE = (title: string) => `---
+// Status/archetype pages mirror the mpa-navigation fixture shape: data-file
+// driven (page-import check) and no inline markup text. They are the
+// project-authored overrides finalize preserves.
+const STATUS_PAGE = (dataKey: string) => `---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import ContentBlock from "../components/ContentBlock.astro";
+import NavMenu from "../components/NavMenu.astro";
+import data from "../data/pages/${dataKey}.json";
 ---
-<BaseLayout title="${title}" noIndex={true}>
-  <main><h1>${title}</h1></main>
+<BaseLayout title={data.meta.title} description={data.meta.description} noIndex={true}>
+  <PageHero eyebrow={data.hero.eyebrow} title={data.hero.title} lead={data.hero.lead} />
+  <ContentBlock heading={data.block.heading} body={data.block.body} />
+  <NavMenu />
 </BaseLayout>
 `;
 
-const NOT_FOUND_PAGE = `---
-import BaseLayout from "../layouts/BaseLayout.astro";
----
-<BaseLayout title="Not found" noIndex={true}>
-  <main><h1>404</h1></main>
-</BaseLayout>
-`;
+const STATUS_DATA = (title: string, lead: string) => JSON.stringify({
+  meta: { title, description: 'Fixture ' + title + ' page.' },
+  hero: { eyebrow: 'Fixture', title, lead },
+  block: { heading: 'Details', body: 'Fixture body copy for ' + title + '.' },
+}, null, 2) + '\n';
 
 export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   siteRel: string;
@@ -177,15 +184,20 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   }
   fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'layouts', 'BaseLayout.astro'),
     path.join(siteAbs, 'src', 'layouts', 'BaseLayout.astro'));
-  for (const f of ['PageHero.astro', 'ContentBlock.astro', 'NavMenu.astro', 'NoBfcache.astro']) {
+  for (const f of ['PageHero.astro', 'ContentBlock.astro', 'NavMenu.astro', 'NoBfcache.astro', 'ContactForm.astro']) {
     fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'components', f), path.join(siteAbs, 'src', 'components', f));
   }
   fs.writeFileSync(path.join(siteAbs, 'src', 'components', 'CompSectionForm.astro'), COMP_SECTION_FORM);
   // Project-authored archetype pages: finalize skips emitting its own when
   // these exist. 404 is never auto-emitted.
-  fs.writeFileSync(path.join(siteAbs, 'src', 'pages', 'thank-you.astro'), STATUS_PAGE('Thank you'));
-  fs.writeFileSync(path.join(siteAbs, 'src', 'pages', 'form-error.astro'), STATUS_PAGE('Something went wrong'));
-  fs.writeFileSync(path.join(siteAbs, 'src', 'pages', '404.astro'), NOT_FOUND_PAGE);
+  for (const [page, key, lead] of [
+    ['thank-you', 'thank-you', 'Submission recorded.'],
+    ['form-error', 'form-error', 'The submission could not be sent.'],
+    ['404', '404', 'The requested page does not exist.'],
+  ] as Array<[string, string, string]>) {
+    fs.writeFileSync(path.join(siteAbs, 'src', 'pages', page + '.astro'), STATUS_PAGE(key));
+    fs.writeFileSync(path.join(siteAbs, 'src', 'data', 'pages', key + '.json'), STATUS_DATA(key === '404' ? 'Not found' : lead.replace(/\.$/, ''), lead));
+  }
 
   // Per-page data under src/data/pages/ AND the approved lane assembly reads.
   for (const page of spec.pages) {
@@ -225,12 +237,14 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     pages: spec.pages.map((p) => ({ unit_id: p.unit_id, url: p.route, title: p.title })),
   }, null, 2) + '\n');
 
+  // family-membership resolves unit.path relative to the manifest file's
+  // directory, so the paths are manifest-relative basenames.
   const writerManifestRel = fxRel + '/writer/manifest.yaml';
   consumerWrite(bc, writerManifestRel, yaml.dump({
     units: spec.pages.map((p) => ({
       unit_id: p.unit_id,
       unit_type: 'page',
-      path: fxRel + '/writer/' + p.unit_id + '.md',
+      path: p.unit_id + '.md',
       route: p.route,
       status: 'written',
       page_type: 'CUSTOM',
@@ -270,6 +284,17 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     consumerWrite(bc, '.spec/shared/business/integrations/google-analytics.yaml',
       '$schema: ga-integrations-v1\nga4:\n  measurement_id: G-FIXTURE1\n');
   }
+
+  // Per-page specs the batch worker reads as unit context.
+  for (const page of spec.pages) {
+    consumerWrite(bc, fxRel + '/specs/' + page.unit_id + '.md',
+      '# ' + page.title + '\n\nAssemble ' + page.route + ' from its composition JSON and the approved data file.\n');
+  }
+
+  // The fetch call log lives under a fixed consumer path; create it so the
+  // bunfig preload shim can append from any subprocess cwd.
+  fs.mkdirSync(path.join(consumer, '.temp', 'formspark-proof'), { recursive: true });
+  fs.writeFileSync(path.join(consumer, '.temp', 'formspark-proof', 'call-log.jsonl'), '');
 
   // 4. Project deps once, so build-verify's npm run build works in-session.
   const install = Bun.spawnSync(['bun', 'install'], { cwd: siteAbs, stdout: 'pipe', stderr: 'pipe' });
