@@ -1148,7 +1148,7 @@ async function serveDist(distAbs: string, port: number): Promise<() => void> {
 // PerformanceObserver injected before submit; Formspark answers with a
 // navigation to _redirect (thank-you) or _error, so the landing URL is the
 // recorded status evidence. A screenshot is kept as the browser artifact.
-const SUBMIT_EVAL_FILL = (label: string, email: string) => `(() => {
+export const SUBMIT_EVAL_FILL = (label: string, email: string): string => `(() => {
   const f = document.querySelector('form');
   if (!f) return 'no-form';
   const set = (sel, v) => { const el = f.querySelector(sel); if (el) el.value = v; };
