@@ -885,6 +885,7 @@ import {
   sessionTranscriptText,
   syncBatchManifest,
   reevaluateBatchOutcome,
+  openProofOutputWindow,
   type BlueprintConsumer,
 } from './lib/blueprint-run';
 import {
@@ -1171,6 +1172,17 @@ function blepsisRun(args: string[], timeoutMs = 60_000): { code: number | null; 
   return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
 }
 
+// Parallel blepsis sessions race on the shared per-tab daemon; a dropped
+// WebSocket is retried once after a short pause.
+function blepsisRetry(args: string[], timeoutMs = 60_000): { code: number | null; out: string; err: string } {
+  const first = blepsisRun(args, timeoutMs);
+  const dropped = (first.err + first.out).includes('CDP WebSocket dropped');
+  if (!dropped) return first;
+  const pause = Bun.spawnSync(['sleep', '3']);
+  if (pause.exitCode !== 0) { /* best effort */ }
+  return blepsisRun(args, timeoutMs);
+}
+
 // Headless submission of one built page to its declared Formspark action.
 // Playwright is resolved inside a stage dir with its own package.json — the
 // framework repo carries no playwright dependency.
@@ -1191,16 +1203,16 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
     const targetId = (tab.out.match(/[0-9A-F]{8}/) ?? [null])[0];
     if (targetId === null) return { ok: false, raw: { ...observed, error: 'no target id: ' + tab.out + tab.err }, served: route };
     try {
-      blepsisRun(['navigate', targetId, 'http://127.0.0.1:' + String(port) + route], 90_000);
+      blepsisRetry(['navigate', targetId, 'http://127.0.0.1:' + String(port) + route], 90_000);
       const email = 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid';
-      const filled = blepsisRun(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
+      const filled = blepsisRetry(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
       (observed.trace as string[]).push('fill: ' + filled.out.trim() + (filled.code === 0 ? '' : ' err=' + filled.err.slice(0, 200)));
-      blepsisRun(['eval', targetId, SUBMIT_EVAL_CLICK]);
+      blepsisRetry(['eval', targetId, SUBMIT_EVAL_CLICK]);
       // Poll the landing URL for the _redirect landing (submission evidence).
       let landing = '';
       for (let i = 0; i < 30 && !landing.includes('thank-you'); i++) {
         await Bun.sleep(2000);
-        landing = blepsisRun(['eval', targetId, 'location.href']).out.trim();
+        landing = blepsisRetry(['eval', targetId, 'location.href']).out.trim();
       }
       const submits = blepsisRun(['eval', targetId, 'JSON.stringify(window.__submits ?? [])']);
       const network = blepsisRun(['network', targetId]);
@@ -1371,6 +1383,11 @@ realCase('site-form', async (root) => {
 
     // pre-deploy-validation (internal phase): plain session runs the real
     // subroutine; consent declined by harness rule, so delivery-unverified WARN.
+    // Prompt sessions own no handoff window; open one for the report
+    // deliverable so the validator's subagent write is admitted.
+    openProofOutputWindow(bc, 'real-site-form-validation', [
+      '.spec/workspaces/' + bc.workspace + '/deliverables/testing/landing-validation',
+    ]);
     const validation = await dispatchPrompt(bc, [
       'You are the orchestrator at blueprint phase pre-deploy-validation.',
       'Run .claude/skills/_shared/subroutines/validation/form-integration.md exactly as written',

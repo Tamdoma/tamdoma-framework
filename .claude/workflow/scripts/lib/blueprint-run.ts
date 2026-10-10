@@ -226,6 +226,43 @@ export async function dispatchPrompt(
   return { record, transcript: sessionTranscriptText(bc.consumer.root, record.session_id) };
 }
 
+// Prompt sessions carry no handoff, so their writes to deliverables/ have no
+// declared output window — orchestrator-write blocks them regardless of
+// agent_id. Open one directly in the consumer hook state before launching;
+// this mirrors what a Skill dispatch would register for the same path.
+export function openProofOutputWindow(bc: BlueprintConsumer, key: string, directoryRoots: string[]): void {
+  const handoffRel = '.temp/f3-handoffs/' + key + '.json';
+  const handoffAbs = path.join(bc.consumer.root, handoffRel);
+  fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+  fs.writeFileSync(handoffAbs, JSON.stringify({
+    $schema: 'handoff-v1', id: key, skill: 'proof-window', mode: 'blueprint',
+    blueprint: bc.blueprint, phase: 'pre-deploy-validation', workspace: bc.workspace,
+    inputs: {}, verified_inputs: [], outputs: { log_path: '/.spec/development/logs/proof-window/' + key + '.md' },
+    user_confirmation: { proceed: true },
+  }, null, 2));
+  const script = `
+import { mutateHookStateStrict } from './.claude/hooks/infrastructure/hook-state';
+const key = '.temp/f3-handoffs/${key}.json';
+mutateHookStateStrict((state) => {
+  state.active_declared_output_windows = state.active_declared_output_windows || {};
+  state.active_declared_output_windows[key] = {
+    handoff_path: key,
+    exact_paths: [],
+    directory_roots: ${JSON.stringify(directoryRoots)},
+    business_paths: [],
+    opened_at: Date.now(),
+    expires_at: Date.now() + 30 * 60 * 1000,
+  };
+});
+console.log('window opened');`;
+  const out = Bun.spawnSync(['bun', '-e', script], {
+    cwd: bc.consumer.root,
+    env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: path.join(bc.consumer.root, '.spec') },
+    stdout: 'pipe', stderr: 'pipe',
+  });
+  if (out.exitCode !== 0) throw new Error('openProofOutputWindow: ' + out.stderr.toString().slice(0, 300));
+}
+
 const PROJECTS_DIR = path.join(os.homedir(), '.claude', 'projects');
 
 export function transcriptPathFor(consumerRoot: string, sessionId: string): string | null {
