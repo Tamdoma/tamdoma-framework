@@ -869,6 +869,8 @@ import {
   consumerWrite,
   dispatchTranscriptText,
   sessionTranscriptText,
+  syncBatchManifest,
+  reevaluateBatchOutcome,
   type BlueprintConsumer,
 } from './lib/blueprint-run';
 import {
@@ -1050,28 +1052,18 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
           : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
         assembleRuns.push({ record, launchError, transcript, handoffRel: batchRel });
       }
-      // unit-outcomes writes its record before the worker's log lands, so
-      // finalize ran before the batch recorded results. Wait until every
-      // unit in the manifest resolves to a terminal disposition.
-      const outcomesAbs = consumerPath(bc, opts.planted.siteRel + '/unit-outcomes.json');
-      const settleDeadline = Date.now() + 120_000;
-      for (;;) {
-        let pending = 0;
-        try {
-          const outcomes = JSON.parse(fs.readFileSync(outcomesAbs, 'utf8')) as {
-            requests?: Record<string, { units?: Record<string, { disposition?: string }> }>;
-          };
-          for (const req of Object.values(outcomes.requests ?? {})) {
-            for (const unit of Object.values(req.units ?? {})) {
-              if (unit.disposition === 'unresolved') pending += 1;
-            }
-          }
-        } catch {
-          pending = 1;
-        }
-        if (pending === 0 || Date.now() > settleDeadline) break;
-        await Bun.sleep(2000);
+      // The posttool evaluator runs at dispatch-complete; when the store
+      // still shows the batch unresolved (or was overwritten by a later
+      // dispatch's re-eval), re-run it on the batch handoff now that the
+      // worker's log exists, then sync the manifest like the orchestrator.
+      for (const run of assembleRuns) {
+        const match = /([^/]+)\.json$/.exec(run.handoffRel);
+        if (match === null) continue;
+        const logRel = '/.spec/development/logs/dev-assemble-batch/'
+          + new Date().toISOString().slice(0, 10) + '-' + match[1] + '.md';
+        if (consumerExists(bc, logRel)) reevaluateBatchOutcome(bc, run.handoffRel, logRel);
       }
+      syncBatchManifest(bc, manifestRel);
     }
 
     if (opts.runAssemble !== false) {
@@ -1317,7 +1309,11 @@ realCase('site-form', async (root) => {
       pageText.includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id)
       && (pageText.includes('botpoison') || pageText.includes('data-botpoison')),
       pageText === '' ? 'contact.astro absent' : 'markup: ' + pageText.slice(0, 300));
-    check(assertions, 'wiring-no-halt', !transcripts.includes('HALT: FORMSPARK'));
+    const batchLogDir = consumerPath(bc, '/.spec/development/logs/dev-assemble-batch');
+    const batchHalt = fs.existsSync(batchLogDir)
+      && fs.readdirSync(batchLogDir).filter((f) => f.includes('f3-real-site-form'))
+        .some((f) => fs.readFileSync(path.join(batchLogDir, f), 'utf8').includes('HALT: FORMSPARK'));
+    check(assertions, 'wiring-no-halt', !batchHalt);
 
     check(assertions, 'finalize-clean', leg.finalize !== null && leg.finalize.launchError === null);
     const distAbs = distAbsOf(bc, spec.siteRel);

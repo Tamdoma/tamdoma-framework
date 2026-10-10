@@ -342,3 +342,33 @@ export function createBatchHandoffs(bc: BlueprintConsumer, spec: {
   }
   return files.map((f) => spec.handoffDirRel + '/' + f);
 }
+
+// Re-derive each manifest unit's status from the outcome store — the
+// orchestrator's sync step between batch dispatch and finalize.
+export function syncBatchManifest(bc: BlueprintConsumer, manifestRel: string): void {
+  const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'sync', manifestRel],
+    { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) {
+    throw new Error('blueprint-run: batch-lane sync refused: ' + out.stderr.toString().slice(0, 500));
+  }
+}
+
+// The posttool evaluator fires once at dispatch-complete; when the worker's
+// log lands after it, the recorded attempt stays unresolved and the recorder
+// is idempotent per (request, attempt, unit) — re-running the same handoff
+// is a no-op. Re-record under a fresh attempt id so the disposition
+// reconciles, mirroring a retry attempt on the same request.
+export function reevaluateBatchOutcome(bc: BlueprintConsumer, batchHandoffRel: string, logRel: string): void {
+  const handoff = JSON.parse(consumerRead(bc, batchHandoffRel)) as Record<string, unknown>;
+  handoff.id = String(handoff.id) + '-reeval';
+  const reevalRel = batchHandoffRel.replace(/\.json$/, '') + '-reeval.json';
+  consumerWrite(bc, reevalRel, JSON.stringify(handoff, null, 2) + '\n');
+  const expr = [
+    "const { evaluateAttempt } = require('./.claude/skills/_shared/scripts/unit-outcomes');",
+    `evaluateAttempt(${JSON.stringify(reevalRel)}, ${JSON.stringify(logRel)});`,
+  ].join(' ');
+  const out = Bun.spawnSync(['bun', '-e', expr], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) {
+    throw new Error('blueprint-run: outcome re-eval failed: ' + out.stderr.toString().slice(0, 500));
+  }
+}
