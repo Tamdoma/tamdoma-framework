@@ -566,4 +566,152 @@ test('parallel --no-exit-on-error waits for slow child and preserves failing exi
   });
 }, 20000);
 
+
+});
+
+describe('check-scratch', () => {
+
+const scratchGuardScript = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-with-root-state-guard.ts');
+
+function withScratchRepo(run: (root: string, sentinelPath: string) => void): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-scratch-guard-'));
+  try {
+    spawnSync('git', ['init', '-q', '.'], { cwd: root });
+    run(root, path.join(root, '.spec', 'orchestrator', 'state.md'));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function writeScratchGitignore(root: string, lines: string[]): void {
+  fs.writeFileSync(path.join(root, '.gitignore'), `${lines.join('\n')}\n`);
+}
+
+function runScratchGuard(root: string, code: string): SpawnSyncReturns<string> {
+  return spawnSync(
+    'bun',
+    [scratchGuardScript, '--', '--', '--check-scratch', 'bun', '-e', code],
+    { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root }, encoding: 'utf8' }
+  );
+}
+
+test('new ignored file fails the run and names the path even when the child exits 0', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['.temp/']);
+
+    const result = runScratchGuard(
+      root,
+      `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`
+    );
+
+    expect(result.status, 'planted ignored file guard status').toBe(1);
+    expect(result.stderr, 'planted ignored file diagnostic').toContain('new ignored entries under');
+    expect(result.stderr, 'planted ignored file should name .temp/planted').toContain('.temp/planted');
+    expect(result.stderr, 'planted ignored file should name the collapsed ignored dir').toContain('.temp');
+  });
+});
+
+test('pre-existing ignored entries are not blamed while a new child inside them is', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['.temp/']);
+    fs.mkdirSync(path.join(root, '.temp'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.temp', 'keep'), 'old');
+
+    const clean = runScratchGuard(root, 'process.exit(0)');
+    expect(clean.status, 'untouched pre-existing ignored entries should pass').toBe(0);
+    expect(clean.stderr.includes('new ignored entries'), 'clean run should not report ignored drift').toBe(false);
+
+    const result = runScratchGuard(
+      root,
+      `require('fs').writeFileSync('.temp/planted','x')`
+    );
+
+    expect(result.status, 'new child in pre-existing ignored dir guard status').toBe(1);
+    expect(result.stderr, 'new child should be named').toContain('.temp/planted');
+    expect(result.stderr.includes('.temp/keep'), 'pre-existing child should not be blamed').toBe(false);
+  });
+});
+
+test('node_modules and .pi-command-logs leftovers are excluded from the sensor', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['node_modules/', '.pi-command-logs/', '.temp/']);
+
+    const result = runScratchGuard(
+      root,
+      `const fs=require('fs');for(const dir of ['node_modules/pkg','.pi-command-logs']){fs.mkdirSync(dir,{recursive:true});}fs.writeFileSync('node_modules/pkg/index.js','x');fs.writeFileSync('.pi-command-logs/run.log','x')`
+    );
+
+    expect(result.status, 'excluded leftovers guard status').toBe(0);
+    expect(result.stderr.includes('new ignored entries'), 'excluded leftovers should not report ignored drift').toBe(false);
+  });
+});
+
+test('non-git cwd yields an empty snapshot and cannot fail the sensor', () => {
+  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'check-scratch-nogit-'));
+  try {
+    writeScratchGitignore(plain, ['.temp/']);
+    const result = spawnSync(
+      'bun',
+      [scratchGuardScript, '--', '--', '--check-scratch', 'bun', '-e',
+        `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`],
+      { cwd: plain, env: { ...process.env, CLAUDE_PROJECT_DIR: plain }, encoding: 'utf8' }
+    );
+
+    expect(result.status, 'non-git cwd guard status').toBe(0);
+    expect(result.stderr.includes('new ignored entries'), 'non-git cwd should not report ignored drift').toBe(false);
+  } finally {
+    fs.rmSync(plain, { recursive: true, force: true });
+  }
+});
+
+test('the sensor reports together with the sentinel violation in one diagnostic', () => {
+  withScratchRepo((root, sentinelPath) => {
+    writeScratchGitignore(root, ['.temp/']);
+    const code = [
+      `const fs=require('fs');const path=require('path');`,
+      `fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x');`,
+      `fs.mkdirSync(path.dirname(${JSON.stringify(sentinelPath)}),{recursive:true});`,
+      `fs.writeFileSync(${JSON.stringify(sentinelPath)},'created')`
+    ].join('');
+
+    const result = runScratchGuard(root, code);
+
+    expect(result.status, 'combined violation guard status').toBe(1);
+    expect(result.stderr, 'sentinel violation should still report').toContain('was absent and was materialized');
+    expect(result.stderr, 'scratch violation should name the planted path').toContain('.temp/planted');
+    expect(result.stderr.split('preservation violation').length - 1, 'sentinel violation should emit once').toBe(1);
+    expect(result.stderr.split('new ignored entries').length - 1, 'scratch violation should emit once').toBe(1);
+  });
+});
+
+test('without the flag a new ignored file leaves behavior untouched', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['.temp/']);
+    const result = spawnSync(
+      'bun',
+      [scratchGuardScript, '--', '--', 'bun', '-e',
+        `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`],
+      { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root }, encoding: 'utf8' }
+    );
+
+    expect(result.status, 'flag-off ignored leftover guard status').toBe(0);
+    expect(result.stderr.includes('new ignored entries'), 'flag-off run should not report ignored drift').toBe(false);
+  });
+});
+
+test('the sensor exits 1 even when the child itself fails non-zero', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['.temp/']);
+
+    const result = runScratchGuard(
+      root,
+      `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x');process.exit(23)`
+    );
+
+    expect(result.status, 'failing child plus scratch violation status').toBe(1);
+    expect(result.stderr, 'scratch violation should report').toContain('.temp/planted');
+    expect(result.stderr, 'child failure should be reported once').toContain('child exited with code 23');
+  });
+});
+
 });
