@@ -6,7 +6,6 @@ import { buildFormName, parseProvisionInput } from '../formspark/input';
 import type { Problem } from '../formspark/input';
 import { createPayload, diffApplied, loadSpamWords, sha256Hex, toApplied } from '../formspark/settings';
 import type { AppliedSettings, FormCreateFields } from '../formspark/settings';
-import doctor from '../formspark/commands/doctor';
 import provision from '../formspark/commands/provision';
 import type { IntegrationContext } from '../_internal/types';
 
@@ -315,10 +314,7 @@ describe('command stubs', () => {
     config: { integration: 'formspark', status: 'active' }
   } as unknown as IntegrationContext;
 
-  test.each([
-    ['doctor', doctor],
-    ['provision', provision]
-  ])('%s returns the not-implemented result shape', async (_name, command) => {
+  test.each([['provision', provision]])('%s returns the not-implemented result shape', async (_name, command) => {
     const result = await command(ctx);
     expect(result.ok).toBe(false);
     expect(result.status).toBe('action-needed');
