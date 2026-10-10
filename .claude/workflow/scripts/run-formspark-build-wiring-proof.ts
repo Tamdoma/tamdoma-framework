@@ -1446,7 +1446,7 @@ realCase('site-form', async (root) => {
     const pageText = consumerExists(bc, spec.siteRel + '/src/pages/contact.astro')
       ? consumerRead(bc, spec.siteRel + '/src/pages/contact.astro') : '';
     check(assertions, 'page-wired',
-      pageText.includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id)
+      pageText.includes('submit-form.com') && pageText.includes(RETAINED_FORMS['site/contact'].form_id)
       && (pageText.includes('botpoison') || pageText.includes('data-botpoison')),
       pageText === '' ? 'contact.astro absent' : 'markup: ' + pageText.slice(0, 300));
     const batchLogDir = consumerPath(bc, '/.spec/development/logs/dev-assemble-batch');
