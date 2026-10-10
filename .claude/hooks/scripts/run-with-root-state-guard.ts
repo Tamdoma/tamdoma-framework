@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { detectRepoRoot } from '../infrastructure/paths';
+import { CONSUMER_ROOT, sweepAbandonedLanes } from '../../workflow/scripts/lib/context-acceptance-consumer';
 
 type SentinelSnapshot =
   | { kind: 'absent' }
@@ -54,6 +55,7 @@ const args = rawArgs.slice(1);
 const [command, ...commandArgs] = args;
 const sentinelPath = path.join(detectRepoRoot(), '.spec', 'orchestrator', 'state.md');
 const before = snapshotSentinel(sentinelPath);
+sweepAbandonedLanes(path.dirname(CONSUMER_ROOT));
 const child = spawnSync(command, commandArgs, {
   cwd: process.cwd(),
   env: process.env,
