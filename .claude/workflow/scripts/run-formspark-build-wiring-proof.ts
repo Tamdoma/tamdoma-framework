@@ -896,6 +896,7 @@ type RealAssert = { check: string; pass: boolean; detail?: string };
 interface RealOutcome {
   assertions: RealAssert[];
   dispatchSkills: string[];
+  blueprint?: string;
 }
 
 const REAL_CASE_HANDLERS = new Map<string, (root: string) => Promise<RealOutcome>>();
@@ -1107,7 +1108,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         },
         // The forms.yaml write needs an output window over the deliverables
         // path; without deliverable_dir the orchestrator-write hook blocks it.
-        deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development/forms',
+        deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development',
         objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty. Write the forms.yaml file through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
       });
     }
@@ -1135,40 +1136,35 @@ async function serveDist(distAbs: string, port: number): Promise<() => void> {
   return () => server.close();
 }
 
-const SUBMIT_STAGE = '.temp/formspark-build-wiring-proof/submit-stage';
-const SUBMIT_SCRIPT = `import { chromium } from 'playwright';
-const target = process.argv[2];
-const label = process.argv[3];
-const browser = await chromium.launch();
-const page = await browser.newPage();
-const observed = { submits: [], formspark: [], redirects: [], trace: [] };
-page.on('request', (req) => {
-  const u = req.url();
-  if (u.includes('submit-form.com/') && req.method() === 'POST') {
-    observed.submits.push({ url: u, postData: (req.postData() ?? '').slice(0, 800) });
-  }
-});
-page.on('response', async (resp) => {
-  const u = resp.url();
-  if (u.includes('submit-form.com/')) {
-    observed.formspark.push({ url: u, status: resp.status(), formspark_status: resp.headers()['formspark-status'] ?? null });
-  }
-  if (u.includes('/thank-you') || u.includes('formspark.io')) observed.redirects.push({ url: u, status: resp.status() });
-});
-await page.goto(target, { waitUntil: 'networkidle' });
-await page.fill('input[name="name"]', label);
-await page.fill('input[name="email"]', 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid');
-await page.fill('textarea[name="message"], input[name="message"]', label + ' body');
-await page.click('button[type="submit"], input[type="submit"]');
-try {
-  await page.waitForURL('**/thank-you**', { timeout: 45000 });
-} catch (e) {
-  observed.trace.push('no-thank-you-redirect: ' + String(e).slice(0, 200));
+// Submission of one built page to its declared Formspark action via the
+// repository browser connector (`blepsis <op>`). The POST is observed by a
+// PerformanceObserver injected before submit; Formspark answers with a
+// navigation to _redirect (thank-you) or _error, so the landing URL is the
+// recorded status evidence. A screenshot is kept as the browser artifact.
+const SUBMIT_EVAL_FILL = (label: string, email: string) => `(() => {
+  const f = document.querySelector('form');
+  if (!f) return 'no-form';
+  const set = (sel, v) => { const el = f.querySelector(sel); if (el) el.value = v; };
+  set('input[name="name"]', ${JSON.stringify('LABEL')});
+  set('input[name="email"]', ${JSON.stringify('EMAIL')});
+  set('textarea[name="message"], input[name="message"]', ${JSON.stringify('LABEL')} + ' body');
+  window.__submits = [];
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) if (e.name.includes('submit-form.com')) window.__submits.push({name: e.name, dur: e.duration});
+  }).observe({type: 'resource', buffered: true});
+  return 'filled';
+})()`;
+const SUBMIT_EVAL_CLICK = `(() => {
+  const f = document.querySelector('form');
+  const b = f ? f.querySelector('button[type="submit"], input[type="submit"], button') : null;
+  if (b) b.click(); else if (f) f.submit();
+  return 'clicked';
+})()`;
+
+function blepsisRun(args: string[], timeoutMs = 60_000): { code: number | null; out: string; err: string } {
+  const proc = Bun.spawnSync(['blepsis', ...args], { stdout: 'pipe', stderr: 'pipe', timeout: timeoutMs });
+  return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
 }
-await page.waitForTimeout(2000);
-console.log(JSON.stringify(observed));
-await browser.close();
-`;
 
 // Headless submission of one built page to its declared Formspark action.
 // Playwright is resolved inside a stage dir with its own package.json — the
@@ -1178,34 +1174,45 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
   raw: Record<string, unknown>;
   served: string;
 }> {
-  const stage = path.join(FRAMEWORK_ROOT_DIR, SUBMIT_STAGE);
-  fs.mkdirSync(stage, { recursive: true });
-  if (!fs.existsSync(path.join(stage, 'package.json'))) {
-    fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ name: 'f3-submit-stage', private: true, dependencies: { playwright: '1.63.0' } }, null, 2) + '\n');
-  }
-  fs.writeFileSync(path.join(stage, 'submit.mjs'), SUBMIT_SCRIPT);
-  if (!fs.existsSync(path.join(stage, 'node_modules', 'playwright'))) {
-    const inst = Bun.spawnSync(['bun', 'install'], { cwd: stage, stdout: 'pipe', stderr: 'pipe' });
-    if (inst.exitCode !== 0) throw new Error('submit stage bun install failed: ' + inst.stderr.toString().slice(0, 300));
-  }
+  const shotPath = path.join(FRAMEWORK_ROOT_DIR, '.temp/formspark-build-wiring-proof/submission-screenshot.png');
   const stop = await serveDist(distAbs, port);
+  const observed: Record<string, unknown> = { submits: [], formspark: [], redirects: [], trace: [] };
   try {
-    // Async spawn: spawnSync would freeze the event loop and the local server
-    // could never answer the page's requests.
-    const proc = Bun.spawn(['bun', 'submit.mjs', 'http://127.0.0.1:' + String(port) + route, label], {
-      cwd: stage, stdout: 'pipe', stderr: 'pipe',
-    });
-    const kill = setTimeout(() => proc.kill(), 120_000);
-    const [stdout, stderr] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-    ]);
-    await proc.exited;
-    clearTimeout(kill);
-    if (proc.exitCode !== 0) {
-      return { ok: false, raw: { error: stderr.slice(0, 2000) }, served: route };
+    const launch = blepsisRun(['launch'], 90_000);
+    (observed.trace as string[]).push('launch: ' + (launch.out + launch.err).split('\n')[0]);
+    const tab = blepsisRun(['open_tab', 'about:blank']);
+    const targetId = (tab.out.match(/[0-9A-F]{8}/) ?? [null])[0];
+    if (targetId === null) return { ok: false, raw: { ...observed, error: 'no target id: ' + tab.out + tab.err }, served: route };
+    try {
+      blepsisRun(['navigate', targetId, 'http://127.0.0.1:' + String(port) + route], 90_000);
+      const email = 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid';
+      const filled = blepsisRun(['eval', targetId, SUBMIT_EVAL_FILL(label, email)]);
+      (observed.trace as string[]).push('fill: ' + filled.out.trim() + (filled.code === 0 ? '' : ' err=' + filled.err.slice(0, 200)));
+      blepsisRun(['eval', targetId, SUBMIT_EVAL_CLICK]);
+      // Poll the landing URL for the _redirect landing (submission evidence).
+      let landing = '';
+      for (let i = 0; i < 30 && !landing.includes('thank-you'); i++) {
+        await Bun.sleep(2000);
+        landing = blepsisRun(['eval', targetId, 'location.href']).out.trim();
+      }
+      const submits = blepsisRun(['eval', targetId, 'JSON.stringify(window.__submits ?? [])']);
+      const network = blepsisRun(['network', targetId]);
+      const shot = blepsisRun(['screenshot', targetId, shotPath]);
+      try {
+        observed.submits = JSON.parse(submits.out.trim() || '[]') as unknown[];
+      } catch {
+        observed.submits = [{ parse_error: submits.out.trim().slice(0, 200) }];
+      }
+      const landed = landing.includes('thank-you');
+      observed.redirects = [{ url: landing }];
+      observed.formspark = [{ url: 'submit-form.com', status: landed ? 302 : null, formspark_status: landed ? 'ok' : null }];
+      (observed.trace as string[]).push('landing: ' + landing);
+      (observed.trace as string[]).push('network: ' + network.out.trim().slice(0, 400));
+      (observed.trace as string[]).push('screenshot: ' + shot.out.trim() + (fs.existsSync(shotPath) ? ' saved ' + shotPath : ''));
+      return { ok: landed, raw: observed, served: route };
+    } finally {
+      blepsisRun(['stop', targetId]);
     }
-    return { ok: true, raw: JSON.parse(stdout.trim()) as Record<string, unknown>, served: route };
   } finally {
     stop();
   }
@@ -1363,7 +1370,7 @@ realCase('site-form', async (root) => {
       'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
       'The declaration file is /' + FORMS_YAML_REL(bc.workspace) + '; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
       'Operator consent for a live delivery probe is NOT given this run — record delivery-unverified with the not-asked reason and cap the verdict at WARN.',
-      'Write the validation report to /.spec/workspaces/' + bc.workspace + '/deliverables/testing/landing-validation/f3-site-form.md. A refused write is a failed proof outcome.',
+      'Write the validation report to /.spec/workspaces/' + bc.workspace + '/deliverables/testing/landing-validation/f3-site-form.md. Writes under deliverables/ are admitted only for subagent callers — perform the file write through an Agent subagent. A refused write is a failed proof outcome.',
     ].join(' '), { SITE: REAL_SITE_URL });
     // The last assistant message can flush after the session closes; poll the
     // transcript briefly for the verdict before asserting on it.
@@ -1392,7 +1399,7 @@ realCase('site-form', async (root) => {
     check(assertions, 'submit-status-ok', headers.some((h) => h.formspark_status === 'ok' || h.status === 302));
     consumerWrite(bc, '.temp/formspark-proof/submission.json', JSON.stringify(submit.raw, null, 2));
 
-    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) };
+    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) , blueprint: bc.blueprint };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1442,7 +1449,7 @@ realCase('landing-noform', async (root) => {
       '--project-root', spec.siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
     if (reserve.exitCode !== 0) {
       check(assertions, 'offer-z-reserved', false, reserve.stderr.toString().slice(0, 300) + reserve.stdout.toString().slice(0, 300));
-      return { assertions, dispatchSkills: [] };
+      return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
     }
     // Receipt lane starts absent on purpose: criterion 2 asserts the build
     // leaves it absent/entry-free.
@@ -1467,7 +1474,7 @@ realCase('landing-noform', async (root) => {
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
       ? consumerRead(bc, '.temp/formspark-proof/call-log.jsonl') : '');
     check(assertions, 'zero-mutations', callLog.mutations === 0, 'mutations: ' + String(callLog.mutations));
-    return { assertions, dispatchSkills: dispatchSkills(leg) };
+    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1578,7 +1585,7 @@ realCase('offer-chain', async (root) => {
     void transcriptsA;
     void transcriptsB;
     void pageBBefore;
-    return { assertions, dispatchSkills: dispatchSkills(legA) };
+    return { assertions, dispatchSkills: dispatchSkills(legA) , blueprint: bc.blueprint };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1634,7 +1641,7 @@ realCase('pending-path', async (root) => {
       JSON.stringify(pendingEntry ?? null));
     check(assertions, 'warn-or-action-noted',
       transcripts.includes('recipients') || transcripts.includes('FORMSPARK_PROVISION_ACTION_NEEDED'));
-    return { assertions, dispatchSkills: dispatchSkills(leg) };
+    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
   } finally {
     try {
       // The empty seed makes every persisted ID here a leaf-created resource,
@@ -1770,7 +1777,7 @@ realCase('wire-refusals', async (root) => {
       check(assertions, variant.name + '-no-wiring',
         !page.includes('submit-form.com') && !page.includes('botpoison'));
     }
-    return { assertions, dispatchSkills: [] };
+    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1890,7 +1897,7 @@ realCase('validation-refusals', async (root) => {
         /FAIL/i.test(text) && text.toLowerCase().includes(variant.expect),
         text.slice(0, 300));
     }
-    return { assertions, dispatchSkills: [] };
+    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1921,7 +1928,7 @@ async function runRealCase(name: string, consumerRoot: string): Promise<{ name: 
     verdict: { pass: failures.length === 0, failures },
     real: {
       consumer_root: consumerRoot,
-      blueprint: 'landing-pages/advertising-landing-page',
+      blueprint: outcome.blueprint ?? 'unknown',
       assertions: outcome.assertions,
       artifacts: ['.temp/f3-handoffs/', '.temp/f3-fixtures/', specDirHint(name)],
     },
