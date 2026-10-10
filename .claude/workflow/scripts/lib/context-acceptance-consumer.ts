@@ -246,12 +246,13 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
     fs.rmSync(consumerRoot, { recursive: true, force: true });
     fs.mkdirSync(consumerRoot, { recursive: true });
 
-    const archivePath = path.join(os.tmpdir(), 'context-acceptance-head-' + revision.slice(0, 12) + '.tar');
-    runGit(['archive', '-o', archivePath, 'HEAD', ':!issues'], sourceRoot);
+    const archiveDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'context-acceptance-head-'));
+    const archivePath: string = path.join(archiveDir, 'head.tar');
     try {
+      runGit(['archive', '-o', archivePath, 'HEAD', ':!issues'], sourceRoot);
       execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
     } finally {
-      fs.rmSync(archivePath, { force: true });
+      fs.rmSync(archiveDir, { recursive: true, force: true });
     }
 
     materializeScratchAssets(consumerRoot);
