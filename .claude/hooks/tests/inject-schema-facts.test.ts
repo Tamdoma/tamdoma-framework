@@ -7,18 +7,20 @@
  * SCHEMA_FACTS_MISSING:<route> are the stderr contract.
  */
 
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const injector = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-schema-facts.ts');
-const fixtureRoot = path.join(repoRoot, '.temp/inject-schema-facts-test');
+const scratch = createScratchRepo('inject-schema-facts-');
+const fixtureRoot = path.join(scratch.root, '.temp/inject-schema-facts-test');
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(args: string[]): RunResult {
-  const proc = Bun.spawnSync(['bun', injector, ...args], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
+  const proc = Bun.spawnSync(['bun', injector, ...args], { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -142,3 +144,4 @@ test('an unreadable facts file fails as SCHEMA_FACTS_MISSING:<path>', () => {
   expect(r.code !== 0).toBe(true);
   expect(r.stderr.includes('SCHEMA_FACTS_MISSING')).toBe(true);
 });
+afterAll(() => scratch.cleanup());

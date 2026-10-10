@@ -13,14 +13,16 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const { evaluateAttempt, requestIdFor } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const batchLane = path.join(repoRoot, '.claude/skills/_shared/scripts/batch-lane.ts');
-const fixtureRoot = path.join(repoRoot, '.temp/batch-lane-rewrite-test');
+const scratch = createScratchRepo('batch-lane-rewrite-');
+const fixtureRoot = path.join(scratch.root, '.temp/batch-lane-rewrite-test');
 const LOG_DIR = '.spec/testing/logs/write-batch';
 const SKILL = 'write-batch';
 
@@ -55,12 +57,15 @@ const pageText = (u: FixtureUnit, withHero: boolean): string => [
 ].join('\n');
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
-const rel = (p: string): string => path.relative(repoRoot, p);
-const rootRef = (abs: string): string => '/' + rel(abs);
+const rel = (p: string): string => path.relative(scratch.root, p);
+// Absolute scratch paths for spec_path: the seeded outcome's input_revision is
+// hashed in-process while the child rehashes under the scratch root; only an
+// absolute ref resolves identically in both.
+const rootRef = (abs: string): string => abs;
 
 function manifestText(dir: string, withRoutes: boolean, extra: string): string {
   return [
@@ -370,3 +375,4 @@ test('8: sync --units refuses dangling, duplicate and empty ids without writing 
     fs.rmSync(r.root, { recursive: true, force: true });
   }
 });
+afterAll(() => scratch.cleanup());

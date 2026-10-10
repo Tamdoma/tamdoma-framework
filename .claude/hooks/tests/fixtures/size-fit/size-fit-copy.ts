@@ -1,12 +1,13 @@
 // Fixture copy helper for the size-fit tests. Copies the whole .claude/ tree
-// into a gitignored .temp dir, installs the size-fit fixture pair as skills,
+// into a per-run mkdtemp dir under os.tmpdir(), installs the size-fit fixture pair as skills,
 // and git-inits the copy so git rev-parse --show-toplevel inside it prints
 // the copy root. pinCopyEnv points the in-process env (CLAUDE_PROJECT_DIR,
 // TAMDOMA_TEST_SPEC_ROOT) and the copy's repo-paths cache at that copy; the
 // returned restore function puts both back.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { TEST_SPEC_ROOT_ENV } from '../../../../skills/_shared/libraries/repo-paths/index';
 
@@ -16,9 +17,11 @@ const repoRoot: string = resolve(import.meta.dir, '../../../../../');
 const fixtureDir: string = import.meta.dir;
 
 export function makeSizeFitCopy(): SizeFitCopy {
-  mkdirSync(join(repoRoot, '.temp'), { recursive: true });
-  const copyRoot: string = mkdtempSync(join(repoRoot, '.temp/size-fit-'));
+  const copyRoot: string = mkdtempSync(join(tmpdir(), 'size-fit-'));
   cpSync(join(repoRoot, '.claude'), join(copyRoot, '.claude'), { recursive: true });
+  // node_modules keeps bare imports (js-yaml via extract-template-family)
+  // resolving exactly as they did when the copy lived under the checkout.
+  symlinkSync(join(repoRoot, 'node_modules'), join(copyRoot, 'node_modules'), 'dir');
   for (const skill of ['size-fit-batch', 'size-fit-parent']) {
     cpSync(join(fixtureDir, skill), join(copyRoot, '.claude/skills', skill), { recursive: true });
   }
