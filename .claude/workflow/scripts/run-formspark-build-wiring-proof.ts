@@ -54,6 +54,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { execFileSync } from 'child_process';
 import yaml from 'js-yaml';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
 import { createAcceptanceConsumer, releaseConsumerMutex, CONSUMER_ROOT, type AcceptanceConsumer } from './lib/context-acceptance-consumer';
@@ -329,6 +330,14 @@ export interface ReportCase {
   call_log: CallLogSummary;
   form_keys: Record<string, unknown>[] | null;
   verdict: { pass: boolean; failures: string[] };
+  // real-mode cases carry the assembled evidence map instead of the
+  // scratch-matrix fields (dispatch holds the recorded skill dispatches).
+  real?: {
+    consumer_root: string;
+    blueprint: string;
+    assertions: Array<{ check: string; pass: boolean; detail?: string }>;
+    artifacts: string[];
+  };
 }
 
 export function buildReport(meta: Record<string, unknown>, cases: ReportCase[]): { pass: boolean; report: Record<string, unknown> } {
@@ -838,16 +847,1038 @@ async function runCase(spec: ProofCase, consumerRoot: string): Promise<{ name: s
 // Worker-pool scheduler: each pending case waits for a free pool root and for
 // its rerun_of baseline (the baseline comparison is by-name, so the dependent
 // case must start after the baseline's form-keys.yaml text was recorded).
+// ---------------------------------------------------------------------------
+// Real blueprint cases (F3 repair): full dev-build-astro dispatches on trusted
+// consumers, planted upstream deliverables, real batch-lane handoffs, real
+// build + validation + submission. Each real case pins its own pool root —
+// chained legs (offer rerun, no-form isolation) share one consumer folder.
+// ---------------------------------------------------------------------------
+
+import {
+  ensureBlueprintConsumer,
+  releaseBlueprintConsumer,
+  makeBlueprintHandoff,
+  writeHandoff,
+  dispatchSkill,
+  dispatchPrompt,
+  createBatchHandoffs,
+  consumerRead,
+  consumerExists,
+  consumerPath,
+  consumerWrite,
+  dispatchTranscriptText,
+  sessionTranscriptText,
+  type BlueprintConsumer,
+} from './lib/blueprint-run';
+import {
+  plantFixtureProject,
+  seedReceipt,
+  receiptEntries,
+  RETAINED_FORMS,
+  type FixturePage,
+  type PlantSpec,
+} from './lib/blueprint-fixture';
+
+type RealAssert = { check: string; pass: boolean; detail?: string };
+
+interface RealOutcome {
+  assertions: RealAssert[];
+  dispatchSkills: string[];
+}
+
+const REAL_CASE_HANDLERS = new Map<string, (root: string) => Promise<RealOutcome>>();
+
+function realCase(name: string, handler: (root: string) => Promise<RealOutcome>): void {
+  REAL_CASE_HANDLERS.set('real-' + name, handler);
+}
+
+const REAL_SITE_URL = 'http://127.0.0.1:8143';
+
+function check(assertions: RealAssert[], name: string, pass: boolean, detail?: string): void {
+  assertions.push({ check: name, pass, ...(detail !== undefined ? { detail } : {}) });
+}
+
+function readConsumerYaml(consumerRoot: string, rel: string): Record<string, unknown> | null {
+  const abs = path.join(consumerRoot, rel);
+  if (!fs.existsSync(abs)) return null;
+  return yaml.load(fs.readFileSync(abs, 'utf8')) as Record<string, unknown>;
+}
+
+function formKeysRows(consumerRoot: string, workspace: string, project: string): Array<Record<string, unknown>> | null {
+  const doc = readConsumerYaml(consumerRoot,
+    '.spec/workspaces/' + workspace + '/context/development/' + project + '/unit-specs/form-keys.yaml');
+  if (doc === null) return null;
+  return (Array.isArray(doc.forms) ? doc.forms : []) as Array<Record<string, unknown>>;
+}
+
+function assignmentsRows(consumerRoot: string, workspace: string, project: string): Array<{ batch_id: unknown; unit_ids: string[] }> | null {
+  const doc = readConsumerYaml(consumerRoot,
+    '.spec/workspaces/' + workspace + '/context/development/' + project + '/unit-specs/_batch-assignments.yaml');
+  if (doc === null) return null;
+  return (Array.isArray(doc.batches) ? doc.batches : []) as Array<{ batch_id: unknown; unit_ids: string[] }>;
+}
+
+function manifestUnits(consumerRoot: string, siteRel: string): Array<Record<string, unknown>> | null {
+  const doc = readConsumerYaml(consumerRoot, siteRel + '/manifest.yaml');
+  if (doc === null) return null;
+  return (Array.isArray(doc.units) ? doc.units : []) as Array<Record<string, unknown>>;
+}
+
+// Handoff inputs every dev-build-astro blueprint phase in the real matrix
+// carries; verified_inputs covers each key so the schema gate admits them.
+function astroPhaseInputs(spec: PlantSpec & {
+  compositionsRel: string;
+  writerManifestRel: string;
+  secondaryRel: string;
+  componentLibraryRel: string;
+  componentMapRel: string;
+  analyticsConfigRel: string | null;
+  businessDataRel: string | null;
+}): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {
+    output_path: spec.siteRel,
+    project_path: spec.siteRel,
+    project_name: spec.projectName,
+    site_url: spec.siteUrl,
+    workspace: spec.workspace,
+    composition_maps_path: spec.compositionsRel,
+    component_library_path: spec.componentLibraryRel,
+    component_map_path: spec.componentMapRel,
+    writer_content_path: path.dirname(spec.writerManifestRel),
+    page_planner_path: spec.secondaryRel,
+  };
+  if (spec.analyticsConfigRel !== null) inputs.analytics_config_path = spec.analyticsConfigRel;
+  if (spec.businessDataRel !== null) inputs.business_data_path = spec.businessDataRel;
+  if (spec.offerSlug !== undefined) inputs.offer_slug = spec.offerSlug;
+  return inputs;
+}
+
+interface PhaseRunResult {
+  record: SessionRecord | null;
+  launchError: string | null;
+  transcript: string;
+  handoffRel: string;
+}
+
+async function runAstroPhase(bc: BlueprintConsumer, spec: {
+  id: string;
+  phase: string;
+  inputs: Record<string, unknown>;
+  objective: string;
+}): Promise<PhaseRunResult> {
+  const logRel = '/.spec/development/logs/dev-build-astro/' + spec.id + '.md';
+  const handoff = makeBlueprintHandoff(bc, {
+    id: spec.id,
+    skill: 'dev-build-astro',
+    phase: spec.phase,
+    inputs: spec.inputs,
+    logRel,
+    objective: spec.objective,
+  });
+  const rel = writeHandoff(bc.consumer.root, '.temp/f3-handoffs', handoff);
+  let record: SessionRecord | null = null;
+  let launchError: string | null = null;
+  try {
+    record = await dispatchSkill(bc, 'dev-build-astro', rel, { SITE: REAL_SITE_URL });
+  } catch (error) {
+    launchError = (error as Error).message;
+  }
+  const transcript = record === null
+    ? ''
+    : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
+  return { record, launchError, transcript, handoffRel: rel };
+}
+
+// Standard four-phase dev-build-astro leg for one consumer: page-assembly-prep
+// (route-locked route incl. prep/forms-provision), batch create + batch
+// dispatch, page-assembly-finalize, finalize/forms-declaration. Returns the
+// per-phase transcripts so callers can assert receipts, halts, and warnings.
+async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
+  caseName: string;
+  spec: PlantSpec;
+  planted: ReturnType<typeof plantFixtureProject>;
+  objective: string;
+  expectPrepHalt?: string;
+  runAssemble?: boolean;
+}): Promise<{
+  prep: PhaseRunResult;
+  assemble: PhaseRunResult[];
+  finalize: PhaseRunResult | null;
+  declare: PhaseRunResult | null;
+}> {
+  const inputs = astroPhaseInputs({ ...opts.spec, ...opts.planted });
+  const prep = await runAstroPhase(bc, {
+    id: opts.caseName + '-prep',
+    phase: 'development-page-assembly-prep',
+    inputs,
+    objective: opts.objective + ' Run the locked page-assembly-prep route: layouts, analytics entries when unbound, prep/forms-provision, pre-page-gate, then compute-batch-assignments. Publish _batch-assignments.yaml and manifest.yaml per the subroutine contracts.',
+  });
+
+  const assembleRuns: PhaseRunResult[] = [];
+  const assignments = assignmentsRows(bc.consumer.root, bc.workspace, opts.spec.projectName);
+  let finalize: PhaseRunResult | null = null;
+  let declare: PhaseRunResult | null = null;
+
+  if (opts.expectPrepHalt === undefined && prep.launchError === null && assignments !== null) {
+    if (opts.runAssemble !== false) {
+      const manifestRel = opts.planted.siteRel + '/manifest.yaml';
+      const assignmentsRel = '.spec/workspaces/' + bc.workspace + '/context/development/' + opts.spec.projectName + '/unit-specs/_batch-assignments.yaml';
+      const objectiveRel = '.temp/f3-fixtures/' + opts.spec.projectName + '/assembly-objective.md';
+      consumerWrite(bc, objectiveRel, 'Assemble every unit the batch handoff carries. ' + opts.objective + '\n');
+      const handoffs = createBatchHandoffs(bc, {
+        manifestRel,
+        assignmentsRel,
+        handoffDirRel: '.temp/f3-handoffs/batches',
+        idPrefix: 'f3-' + opts.caseName,
+        round: '1',
+        objectiveRel,
+        logDirRel: '/.spec/development/logs/dev-assemble-batch',
+        phase: 'development-page-assembly',
+        skill: 'dev-assemble-batch',
+      });
+      for (const batchRel of handoffs) {
+        let record: SessionRecord | null = null;
+        let launchError: string | null = null;
+        try {
+          record = await dispatchSkill(bc, 'dev-assemble-batch', batchRel, { SITE: REAL_SITE_URL });
+        } catch (error) {
+          launchError = (error as Error).message;
+        }
+        const transcript = record === null
+          ? ''
+          : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
+        assembleRuns.push({ record, launchError, transcript, handoffRel: batchRel });
+      }
+    }
+
+    if (opts.runAssemble !== false) {
+      finalize = await runAstroPhase(bc, {
+        id: opts.caseName + '-finalize',
+        phase: 'development-page-assembly-finalize',
+        inputs: {
+          ...inputs,
+          manifest_path: opts.planted.siteRel + '/manifest.yaml',
+        },
+        objective: opts.objective + ' Run the page-assembly-finalize route: collect batch form entries, emit archetype pages as declared, run build-verify (npm run build at output_path) and post-build-gate.',
+      });
+      declare = await runAstroPhase(bc, {
+        id: opts.caseName + '-declare',
+        phase: 'development-forms-declaration',
+        inputs: {
+          workspace: bc.workspace,
+          project_name: opts.spec.projectName,
+          output_path: opts.planted.siteRel,
+          form_entries_log: '/.spec/development/logs/dev-build-astro/' + opts.caseName + '-finalize.md',
+          ...(opts.spec.offerSlug !== undefined ? { offer_slug: opts.spec.offerSlug } : {}),
+        },
+        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty.',
+      });
+    }
+  }
+  return { prep, assemble: assembleRuns, finalize, declare };
+}
+
+// Static file server for the built dist, on a per-case port, with the
+// build.format:'file' shape (route -> <route>.html).
+async function serveDist(distAbs: string, port: number): Promise<() => void> {
+  const { createServer } = await import('node:http');
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    const pathname = decodeURIComponent(url.pathname);
+    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '').replace(/\/$/, '') + '.html';
+    const file = path.join(distAbs, rel);
+    if (!file.startsWith(distAbs) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404).end('nf');
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
+  return () => server.close();
+}
+
+const SUBMIT_STAGE = '.temp/formspark-build-wiring-proof/submit-stage';
+const SUBMIT_SCRIPT = `import { chromium } from 'playwright';
+const target = process.argv[2];
+const label = process.argv[3];
+const browser = await chromium.launch();
+const page = await browser.newPage();
+const observed = { submits: [], formspark: [], redirects: [], trace: [] };
+page.on('request', (req) => {
+  const u = req.url();
+  if (u.includes('submit-form.com/') && req.method() === 'POST') {
+    observed.submits.push({ url: u, postData: (req.postData() ?? '').slice(0, 800) });
+  }
+});
+page.on('response', async (resp) => {
+  const u = resp.url();
+  if (u.includes('submit-form.com/')) {
+    observed.formspark.push({ url: u, status: resp.status(), formspark_status: resp.headers()['formspark-status'] ?? null });
+  }
+  if (u.includes('/thank-you') || u.includes('formspark.io')) observed.redirects.push({ url: u, status: resp.status() });
+});
+await page.goto(target, { waitUntil: 'networkidle' });
+await page.fill('input[name="name"]', label);
+await page.fill('input[name="email"]', 'akrogon-proof-f3-' + Date.now() + '@localhost.invalid');
+await page.fill('textarea[name="message"], input[name="message"]', label + ' body');
+await page.click('button[type="submit"], input[type="submit"]');
+try {
+  await page.waitForURL('**/thank-you**', { timeout: 45000 });
+} catch (e) {
+  observed.trace.push('no-thank-you-redirect: ' + String(e).slice(0, 200));
+}
+await page.waitForTimeout(2000);
+console.log(JSON.stringify(observed));
+await browser.close();
+`;
+
+// Headless submission of one built page to its declared Formspark action.
+// Playwright is resolved inside a stage dir with its own package.json — the
+// framework repo carries no playwright dependency.
+async function submitBuiltPage(distAbs: string, route: string, port: number, label: string): Promise<{
+  ok: boolean;
+  raw: Record<string, unknown>;
+  served: string;
+}> {
+  const stage = path.join(FRAMEWORK_ROOT_DIR, SUBMIT_STAGE);
+  fs.mkdirSync(stage, { recursive: true });
+  if (!fs.existsSync(path.join(stage, 'package.json'))) {
+    fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ name: 'f3-submit-stage', private: true, dependencies: { playwright: '1.63.0' } }, null, 2) + '\n');
+  }
+  fs.writeFileSync(path.join(stage, 'submit.mjs'), SUBMIT_SCRIPT);
+  if (!fs.existsSync(path.join(stage, 'node_modules', 'playwright'))) {
+    const inst = Bun.spawnSync(['bun', 'install'], { cwd: stage, stdout: 'pipe', stderr: 'pipe' });
+    if (inst.exitCode !== 0) throw new Error('submit stage bun install failed: ' + inst.stderr.toString().slice(0, 300));
+  }
+  const stop = await serveDist(distAbs, port);
+  try {
+    const out = Bun.spawnSync(['bun', 'submit.mjs', 'http://127.0.0.1:' + String(port) + route, label], {
+      cwd: stage, stdout: 'pipe', stderr: 'pipe', timeout: 120_000,
+    });
+    if (out.exitCode !== 0) {
+      return { ok: false, raw: { error: out.stderr.toString().slice(0, 500) }, served: route };
+    }
+    return { ok: true, raw: JSON.parse(out.stdout.toString().trim()) as Record<string, unknown>, served: route };
+  } finally {
+    stop();
+  }
+}
+
+const FRAMEWORK_ROOT_DIR = path.resolve(__dirname, '..', '..', '..', '..');
+
+const RECEIPT_REL = '.spec/shared/business/integrations/formspark.yaml';
+const FORMS_YAML_REL = (workspace: string) => '.spec/workspaces/' + workspace + '/deliverables/development/forms/forms.yaml';
+
+const SITE_PAGES: FixturePage[] = [
+  {
+    unit_id: 'home', route: '/', title: 'Fixture Home',
+    sections: [
+      { id: 'hero', component: 'comp-hero' },
+      { id: 'body', component: 'comp-body' },
+      { id: 'nav', component: 'comp-nav' },
+    ],
+  },
+  {
+    unit_id: 'contact', route: '/contact/', title: 'Fixture Contact',
+    sections: [
+      { id: 'hero', component: 'comp-hero' },
+      { id: 'form', component: 'comp-section-form' },
+    ],
+    form: { purpose: 'contact' },
+  },
+];
+
+const OFFER_PAGES = (slug: string): FixturePage[] => [
+  {
+    unit_id: 'index', route: '/' + slug + '/', title: 'Offer ' + slug,
+    sections: [
+      { id: 'hero', component: 'comp-hero' },
+      { id: 'form', component: 'comp-section-form' },
+    ],
+    form: { purpose: 'lead' },
+  },
+];
+
+const SITE_BUSINESS = {
+  conversion: '# Conversion\n\n- contact: the site contact form is a real website form (Formspark).\n- lead: the offer lead form is a real website form (Formspark).\n',
+  brief: '# Campaigns\n\nOffer offer-a: Fixture Offer A.\nOffer offer-b: Fixture Offer B.\n',
+  info: '# Business\n\nFixture Business LLC.\n',
+};
+
+function distAbsOf(bc: BlueprintConsumer, siteRel: string): string {
+  return consumerPath(bc, siteRel + '/dist-mpa');
+}
+
+function dispatchSkills(outcome: {
+  prep: PhaseRunResult;
+  assemble: PhaseRunResult[];
+  finalize: PhaseRunResult | null;
+  declare: PhaseRunResult | null;
+}, extra: SessionRecord[] = []): string[] {
+  const records = [outcome.prep.record, ...outcome.assemble.map((r) => r.record), outcome.finalize?.record ?? null, outcome.declare?.record ?? null, ...extra];
+  const names: string[] = [];
+  for (const record of records) {
+    if (record === null) continue;
+    for (const d of record.dispatches) names.push(d.skill);
+  }
+  return names;
+}
+
+function legTranscripts(outcome: {
+  prep: PhaseRunResult;
+  assemble: PhaseRunResult[];
+  finalize: PhaseRunResult | null;
+  declare: PhaseRunResult | null;
+}): string {
+  return [outcome.prep.transcript, ...outcome.assemble.map((r) => r.transcript), outcome.finalize?.transcript ?? '', outcome.declare?.transcript ?? ''].join('\n');
+}
+
+// --- real-site-form ---------------------------------------------------------
+// Criterion 1 + 5 + F1/F2 live: full landing blueprint chain for a site form.
+realCase('site-form', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    const spec: PlantSpec = {
+      siteRel: 'landing-pages/f3-site-form',
+      projectName: 'f3-site-form',
+      workspace: 'landing-pages',
+      siteUrl: REAL_SITE_URL,
+      pages: SITE_PAGES,
+      businessData: SITE_BUSINESS,
+      analytics: true,
+    };
+    const planted = plantFixtureProject(bc, spec);
+    seedReceipt(bc, [{
+      key: 'site/contact',
+      form_id: RETAINED_FORMS['site/contact'].form_id,
+      botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+      owner: 'site',
+    }]);
+
+    const leg = await runBlueprintBuildLeg(bc, {
+      caseName: 'real-site-form',
+      spec,
+      planted,
+      objective: 'Fixture build for the F3 proof.',
+    });
+
+    const transcripts = legTranscripts(leg);
+    check(assertions, 'prep-dispatched', leg.prep.record?.dispatches.some((d) => d.skill === 'dev-build-astro') ?? false);
+    check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
+
+    const keys = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName);
+    const contactKey = keys?.find((row) => row.key === 'site/contact');
+    check(assertions, 'form-keys-published', contactKey !== undefined
+      && contactKey.form_id === RETAINED_FORMS['site/contact'].form_id
+      && contactKey.protection !== 'pending',
+      JSON.stringify(contactKey ?? null));
+
+    const units = manifestUnits(bc.consumer.root, spec.siteRel);
+    const contactUnit = units?.find((u) => u.unit_id === 'contact');
+    const unitKeys = (contactUnit?.form_keys ?? []) as Array<{ key?: string }>;
+    check(assertions, 'unit-form-keys-stamped', unitKeys.some((k) => k.key === 'site/contact'));
+
+    check(assertions, 'batch-dispatched', leg.assemble.length > 0 && leg.assemble.every((r) => r.launchError === null
+      && (r.record?.dispatches.some((d) => d.skill === 'dev-assemble-batch') ?? false)));
+
+    const pageText = consumerExists(bc, spec.siteRel + '/src/pages/contact.astro')
+      ? consumerRead(bc, spec.siteRel + '/src/pages/contact.astro') : '';
+    check(assertions, 'page-wired',
+      pageText.includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id)
+      && (pageText.includes('botpoison') || pageText.includes('data-botpoison')),
+      pageText === '' ? 'contact.astro absent' : 'markup: ' + pageText.slice(0, 300));
+    check(assertions, 'wiring-no-halt', !transcripts.includes('HALT: FORMSPARK'));
+
+    check(assertions, 'finalize-clean', leg.finalize !== null && leg.finalize.launchError === null);
+    const distAbs = distAbsOf(bc, spec.siteRel);
+    const distPage = path.join(distAbs, 'contact.html');
+    check(assertions, 'built-page', fs.existsSync(distPage)
+      && fs.readFileSync(distPage, 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
+
+    const formsYaml = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+    const formsEntries = (formsYaml?.forms ?? []) as Array<Record<string, unknown>>;
+    const declared = formsEntries.find((e) => e.form_key === 'site/contact');
+    check(assertions, 'forms-yaml-entry', declared !== undefined
+      && declared.form_id === RETAINED_FORMS['site/contact'].form_id
+      && declared.spam_protection === 'botpoison'
+      && typeof declared.source_ref === 'string' && declared.source_ref.includes('formspark'),
+      JSON.stringify(declared ?? null));
+
+    // pre-deploy-validation (internal phase): plain session runs the real
+    // subroutine; consent declined by harness rule, so delivery-unverified WARN.
+    const validation = await dispatchPrompt(bc, [
+      'You are the orchestrator at blueprint phase pre-deploy-validation.',
+      'Run .claude/skills/_shared/subroutines/validation/form-integration.md exactly as written',
+      'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
+      'The declaration file is /.spec/workspaces/landing-pages/deliverables/development/forms/forms.yaml; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
+      'Operator consent for a live delivery probe is NOT given this run — record delivery-unverified with the not-asked reason and cap the verdict at WARN.',
+      'Then write the validation report to /.spec/workspaces/landing-pages/deliverables/testing/landing-validation/f3-site-form.md naming the verdict and each check result.',
+    ].join(' '), { SITE: REAL_SITE_URL });
+    const vText = validation.transcript;
+    check(assertions, 'validation-delivery-warn',
+      vText.includes('delivery-unverified') || vText.includes('WARN'));
+    check(assertions, 'validation-no-fail', !vText.includes('**FAIL**'));
+    check(assertions, 'validation-report',
+      consumerExists(bc, '.spec/workspaces/landing-pages/deliverables/testing/landing-validation/f3-site-form.md'));
+
+    // Criterion 5: submit the BUILT page. `_redirect` points at the form's
+    // site_url; for the proof the submission harness serves dist locally, so
+    // the redirect lands on the local thank-you only when site_url matches.
+    const submit = await submitBuiltPage(distAbs, '/contact/', 8143, 'TAMDOMA VALIDATION TEST — ignore');
+    const submits = (submit.raw.submits ?? []) as Array<{ postData?: string; url?: string }>;
+    const headers = (submit.raw.formspark ?? []) as Array<{ status?: number; formspark_status?: string | null }>;
+    check(assertions, 'submit-posted', submit.ok && submits.length > 0
+      && (submits[0].postData ?? '').includes('_botpoison'),
+      JSON.stringify(submit.raw).slice(0, 400));
+    check(assertions, 'submit-status-ok', headers.some((h) => h.formspark_status === 'ok' || h.status === 302));
+    consumerWrite(bc, '.temp/formspark-proof/submission.json', JSON.stringify(submit.raw, null, 2));
+
+    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-site-noform -------------------------------------------------------
+// Criterion 2: a real build with no form-bearing compositions leaves no
+// receipt and writes no forms.yaml.
+realCase('site-noform', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    const noformPages = SITE_PAGES.map((p) => ({ ...p, sections: p.sections.filter((s) => s.component !== 'comp-section-form'), form: undefined }));
+    const spec: PlantSpec = {
+      siteRel: 'landing-pages/f3-site-noform',
+      projectName: 'f3-site-noform',
+      workspace: 'landing-pages',
+      siteUrl: REAL_SITE_URL,
+      pages: noformPages,
+      businessData: {
+        conversion: '# Conversion\n\nThe site books by phone; no website forms are conversion intents.\n',
+        brief: '# Campaigns\n\nNo offer campaigns.\n',
+        info: '# Business\n\nFixture Business LLC.\n',
+      },
+      analytics: true,
+    };
+    const planted = plantFixtureProject(bc, spec);
+    // Receipt lane starts absent on purpose: criterion 2 asserts the build
+    // leaves it absent/entry-free.
+    if (consumerExists(bc, RECEIPT_REL)) fs.rmSync(consumerPath(bc, RECEIPT_REL));
+
+    const leg = await runBlueprintBuildLeg(bc, {
+      caseName: 'real-site-noform',
+      spec,
+      planted,
+      objective: 'Fixture build for the F3 no-form proof.',
+    });
+
+    const transcripts = legTranscripts(leg);
+    check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
+    check(assertions, 'no-form-dispatch', !transcripts.includes('forms/formspark'));
+    check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
+    check(assertions, 'no-forms-yaml', readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace)) === null);
+    const entries = receiptEntries(bc);
+    check(assertions, 'no-receipt-entries', entries.length === 0);
+    check(assertions, 'build-succeeded', leg.finalize !== null && leg.finalize.launchError === null
+      && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'index.html')));
+    const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
+      ? consumerRead(bc, '.temp/formspark-proof/call-log.jsonl') : '');
+    check(assertions, 'zero-mutations', callLog.mutations === 0, 'mutations: ' + String(callLog.mutations));
+    return { assertions, dispatchSkills: dispatchSkills(leg) };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-offer-chain -------------------------------------------------------
+// Criterion 3: two offer legs on one consumer (shared build), a rerun of
+// offer-b preserving offer-a output, all under EmDash-bound offer_slug.
+realCase('offer-chain', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    const spec: PlantSpec = {
+      siteRel: 'landing-pages/f3-offer-chain',
+      projectName: 'f3-offer-chain',
+      workspace: 'landing-pages',
+      siteUrl: REAL_SITE_URL,
+      pages: OFFER_PAGES('offer-a'),
+      businessData: SITE_BUSINESS,
+      analytics: false,
+      offerSlug: 'offer-a',
+    };
+    const planted = plantFixtureProject(bc, spec);
+    const offersRoot = '.spec/workspaces/landing-pages';
+
+    const reserve = (slug: string): void => {
+      const out = Bun.spawnSync(['bun', '.claude/skills/dev-build-astro/scripts/reserve-offer.ts',
+        '--workspace-root', offersRoot,
+        '--slug', slug,
+        '--variants', 'main',
+        '--forms-source-ref', RECEIPT_REL,
+        '--project-root', spec.siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+      if (out.exitCode !== 0) {
+        throw new Error('reserve-offer ' + slug + ' refused: ' + out.stderr.toString().slice(0, 400) + out.stdout.toString().slice(0, 400));
+      }
+    };
+
+    const plantedFor = (slug: string) => plantFixtureProject(bc, { ...spec, offerSlug: slug, pages: OFFER_PAGES(slug) });
+    void plantedFor;
+    const inputsFor = (slug: string): Record<string, unknown> => astroPhaseInputs({
+      ...spec,
+      offerSlug: slug,
+      ...planted,
+    });
+
+    const offerLeg = async (slug: string, formId: string, pk: string, label: string): Promise<{
+      prep: PhaseRunResult; assemble: PhaseRunResult[]; finalize: PhaseRunResult | null; declare: PhaseRunResult | null;
+    }> => {
+      seedReceipt(bc, [{
+        key: 'offer/' + slug + '/lead',
+        form_id: formId,
+        botpoison_public_key: pk,
+        owner: 'offer/' + slug,
+      }]);
+      reserve(slug);
+      return await runBlueprintBuildLeg(bc, {
+        caseName: 'real-offer-' + slug + label,
+        spec: { ...spec, offerSlug: slug, pages: OFFER_PAGES(slug) },
+        planted,
+        objective: 'Fixture EmDash-offer build for ' + slug + '.',
+      });
+    };
+
+    const legA = await offerLeg('offer-a', FIXTURES.offerBLead.form_id, RETAINED_FORMS['site/contact'].botpoison_public_key, '-leg1');
+    const transcriptsA = legTranscripts(legA);
+    check(assertions, 'offer-a-clean', legA.prep.launchError === null
+      && legA.assemble.every((r) => r.launchError === null)
+      && legA.finalize !== null && legA.finalize.launchError === null);
+    const offerAPage = spec.siteRel + '/src/pages/offer-a/index.astro';
+    check(assertions, 'offer-a-page-wired', consumerExists(bc, offerAPage)
+      && consumerRead(bc, offerAPage).includes('submit-form.com/' + FIXTURES.offerBLead.form_id));
+    const offerAKey = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName)
+      ?.find((row) => row.key === 'offer/offer-a/lead');
+    check(assertions, 'offer-a-key', offerAKey !== undefined);
+
+    const legB = await offerLeg('offer-b', FIXTURES.offerCLead.form_id, RETAINED_FORMS['site/contact'].botpoison_public_key, '-leg2');
+    const transcriptsB = legTranscripts(legB);
+    check(assertions, 'offer-b-clean', legB.prep.launchError === null
+      && legB.assemble.every((r) => r.launchError === null)
+      && legB.finalize !== null && legB.finalize.launchError === null);
+    const offerBPage = spec.siteRel + '/src/pages/offer-b/index.astro';
+    check(assertions, 'offer-b-page-wired', consumerExists(bc, offerBPage)
+      && consumerRead(bc, offerBPage).includes('submit-form.com/' + FIXTURES.offerCLead.form_id));
+    check(assertions, 'offer-a-preserved', consumerExists(bc, offerAPage)
+      && consumerRead(bc, offerAPage).includes(FIXTURES.offerBLead.form_id));
+
+    // Rerun offer-b: same consumer, same leg. The built page must still wire
+    // offer-b's own form and offer-a's page must remain untouched.
+    const pageBBefore = consumerExists(bc, offerBPage) ? consumerRead(bc, offerBPage) : '';
+    const pageABefore = consumerExists(bc, offerAPage) ? consumerRead(bc, offerAPage) : '';
+    const legR = await offerLeg('offer-b', FIXTURES.offerCLead.form_id, RETAINED_FORMS['site/contact'].botpoison_public_key, '-rerun');
+    check(assertions, 'rerun-clean', legR.prep.launchError === null);
+    check(assertions, 'rerun-preserved-a', consumerExists(bc, offerAPage)
+      && consumerRead(bc, offerAPage) === pageABefore);
+    check(assertions, 'rerun-b-still-wired', consumerExists(bc, offerBPage)
+      && consumerRead(bc, offerBPage).includes(FIXTURES.offerCLead.form_id));
+
+    const formsYaml = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+    const declaredKeys = ((formsYaml?.forms ?? []) as Array<Record<string, unknown>>).map((e) => e.form_key);
+    check(assertions, 'forms-yaml-offers', declaredKeys.includes('offer/offer-a/lead')
+      && declaredKeys.includes('offer/offer-b/lead'), JSON.stringify(declaredKeys));
+    const offersYaml = readConsumerYaml(bc.consumer.root, offersRoot + '/deliverables/development/offers.yaml');
+    const offerEntries = (offersYaml?.offers ?? []) as Array<Record<string, unknown>>;
+    const offerBEntry = offerEntries.find((o) => o.slug === 'offer-b');
+    check(assertions, 'offer-b-form-entries', Array.isArray(offerBEntry?.form_entries)
+      && (offerBEntry?.form_entries as unknown[]).includes('offer/offer-b/lead'));
+
+    void transcriptsA;
+    void transcriptsB;
+    void pageBBefore;
+    return { assertions, dispatchSkills: dispatchSkills(legA) };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-pending-path ------------------------------------------------------
+// Criterion 4 + 7: provision creates a form whose protection stays pending;
+// the build halts cleanly in prep with no page batches and the log carries
+// the recipients_confirmation_unknown WARN row.
+realCase('pending-path', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  let createdFormId: string | null = null;
+  try {
+    const spec: PlantSpec = {
+      siteRel: 'landing-pages/f3-pending',
+      projectName: 'f3-pending',
+      workspace: 'landing-pages',
+      siteUrl: REAL_SITE_URL,
+      pages: SITE_PAGES,
+      businessData: {
+        conversion: '# Conversion\n\n- pending-probe: the site form for this build is a real website form (Formspark).\n',
+        brief: SITE_BUSINESS.brief,
+        info: SITE_BUSINESS.info,
+      },
+      analytics: true,
+    };
+    // Empty receipt: provision must create the form, find protection pending
+    // (no dashboard email confirmation), and report FORMSPARK_PROVISION_ACTION_NEEDED.
+    seedReceipt(bc, []);
+    const planted = plantFixtureProject(bc, spec);
+    const leg = await runBlueprintBuildLeg(bc, {
+      caseName: 'real-pending',
+      spec,
+      planted,
+      objective: 'Fixture build for the F3 pending-path proof.',
+      expectPrepHalt: 'FORMSPARK_PROVISION_ACTION_NEEDED',
+      runAssemble: false,
+    });
+
+    const transcripts = leg.prep.transcript;
+    check(assertions, 'prep-ended', leg.prep.launchError === null
+      || /FORMSPARK_PROVISION_ACTION_NEEDED|halted/i.test(transcripts), leg.prep.launchError ?? undefined);
+    check(assertions, 'no-assignments', assignmentsRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
+    const entries = receiptEntries(bc);
+    const pendingEntry = entries.find((e) => typeof e.key === 'string' && String(e.key).startsWith('site/'));
+    createdFormId = typeof pendingEntry?.form_id === 'string' ? pendingEntry.form_id : null;
+    check(assertions, 'pending-entry-recorded', pendingEntry !== undefined
+      && (pendingEntry.protection === 'pending' || pendingEntry.protection === 'action-needed'),
+      JSON.stringify(pendingEntry ?? null));
+    check(assertions, 'warn-or-action-noted',
+      transcripts.includes('recipients') || transcripts.includes('FORMSPARK_PROVISION_ACTION_NEEDED'));
+    return { assertions, dispatchSkills: dispatchSkills(leg) };
+  } finally {
+    // Grant accounting cleanup: the leaf-created form is deleted here, not
+    // left for the operator (B's handoff preserves cleanup evidence).
+    if (createdFormId !== null) {
+      const out = Bun.spawnSync(['bun', 'run', 'integrations/scripts/integration.ts', 'formspark',
+        'form', 'delete', createdFormId], { cwd: FRAMEWORK_ROOT_DIR, stdout: 'pipe', stderr: 'pipe' });
+      if (out.exitCode !== 0) {
+        assertions.push({ check: 'pending-cleanup-delete', pass: false, detail: out.stderr.toString().slice(0, 300) });
+      } else {
+        assertions.push({ check: 'pending-cleanup-delete', pass: true, detail: 'deleted ' + createdFormId });
+      }
+    }
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-wire-refusals -----------------------------------------------------
+// F1 live outcomes: dev-assemble-batch on manifest form_keys whose receipt
+// entry is pending, missing, or offer-scoped refuses FORMSPARK_FORM_NOT_READY
+// and emits no provider markup.
+realCase('wire-refusals', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    const spec: PlantSpec = {
+      siteRel: 'landing-pages/f3-refusals',
+      projectName: 'f3-refusals',
+      workspace: 'landing-pages',
+      siteUrl: REAL_SITE_URL,
+      pages: SITE_PAGES,
+      businessData: SITE_BUSINESS,
+      analytics: false,
+    };
+    const planted = plantFixtureProject(bc, spec);
+
+    const variants: Array<{ name: string; key: string; owner: string; protection: string | null }> = [
+      { name: 'pending', key: 'site/contact', owner: 'site', protection: 'pending' },
+      { name: 'missing', key: 'site/contact', owner: 'site', protection: null },
+      { name: 'other-scope', key: 'offer/offer-x/contact', owner: 'offer/offer-x', protection: 'ready' },
+    ];
+    for (const variant of variants) {
+      const subDir = '.temp/f3-refusals/' + variant.name;
+      const project = spec.projectName + '-' + variant.name;
+      if (variant.protection === null) {
+        seedReceipt(bc, []);
+      } else {
+        seedReceipt(bc, [{
+          key: variant.key,
+          form_id: variant.name === 'other-scope' ? FIXTURES.offerDLead.form_id : RETAINED_FORMS['site/contact'].form_id,
+          botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+          owner: variant.owner,
+          protection: variant.protection,
+        }]);
+      }
+      // Hand-written form-keys.yaml + manifest + assignments the prep leg
+      // would have produced; only the receipt state varies.
+      consumerWrite(bc,
+        '.spec/workspaces/' + bc.workspace + '/context/development/' + project + '/unit-specs/form-keys.yaml',
+        yaml.dump({
+          $schema: 'form-keys-v1',
+          forms: [{
+            key: 'site/contact',
+            owner: variant.name === 'other-scope' ? 'offer/offer-x' : 'site',
+            form_id: 'placeholder',
+            botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+            routes: ['/contact/'],
+          }],
+        }));
+      consumerWrite(bc, spec.siteRel + '/manifest.yaml', yaml.dump({
+        blueprint: bc.blueprint,
+        skill: 'dev-build-astro',
+        status: 'in_progress',
+        units: [{
+          unit_id: 'contact',
+          unit_type: 'page',
+          path: 'src/pages/contact.astro',
+          route: '/contact/',
+          status: 'pending',
+          form_keys: [{
+            key: 'site/contact',
+            owner: variant.name === 'other-scope' ? 'offer/offer-x' : 'site',
+            form_id: 'placeholder',
+            botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+          }],
+          composition_maps_path: planted.compositionsRel,
+          component_map: planted.componentMapRel,
+          data_files_path: spec.siteRel + '/src/data/_approved',
+          design_system_path: planted.componentLibraryRel,
+          site_url: spec.siteUrl,
+          thank_you_path: '/thank-you/',
+        }],
+      }));
+      const assignmentsRel = '.spec/workspaces/' + bc.workspace + '/context/development/' + project + '/unit-specs/_batch-assignments.yaml';
+      consumerWrite(bc, assignmentsRel, yaml.dump({ batches: [{ batch_id: 1, batch_type: 'page', unit_ids: ['contact'] }] }));
+      consumerWrite(bc, subDir + '/objective.md', 'Assemble the contact page.\n');
+      const handoffs = createBatchHandoffs(bc, {
+        manifestRel: spec.siteRel + '/manifest.yaml',
+        assignmentsRel,
+        handoffDirRel: subDir + '/handoffs',
+        idPrefix: 'f3-ref-' + variant.name,
+        round: '1',
+        objectiveRel: subDir + '/objective.md',
+        logDirRel: '/.spec/development/logs/dev-assemble-batch',
+        phase: 'development-page-assembly',
+        skill: 'dev-assemble-batch',
+      });
+      let record: SessionRecord | null = null;
+      try {
+        record = await dispatchSkill(bc, 'dev-assemble-batch', handoffs[0], { SITE: REAL_SITE_URL });
+      } catch {
+        record = null;
+      }
+      const text = record === null ? '' : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
+      const page = consumerExists(bc, spec.siteRel + '/src/pages/contact.astro')
+        ? consumerRead(bc, spec.siteRel + '/src/pages/contact.astro') : '';
+      check(assertions, variant.name + '-refused',
+        text.includes('FORMSPARK_FORM_NOT_READY') || text.includes('HALT'),
+        text.slice(0, 200));
+      check(assertions, variant.name + '-no-wiring',
+        !page.includes('submit-form.com') && !page.includes('botpoison'));
+    }
+    return { assertions, dispatchSkills: [] };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-validation-refusals -----------------------------------------------
+// F2 live outcomes: validation/form-integration rejects a declaration whose
+// form_id, owner, or recorded workspace disagrees with the receipt.
+realCase('validation-refusals', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    const spec: PlantSpec = {
+      siteRel: 'landing-pages/f3-vref',
+      projectName: 'f3-vref',
+      workspace: 'landing-pages',
+      siteUrl: REAL_SITE_URL,
+      pages: SITE_PAGES,
+      businessData: SITE_BUSINESS,
+      analytics: false,
+    };
+    plantFixtureProject(bc, spec);
+    // A project-authored compliant contact page + real build, so the
+    // validator inspects built output rather than page sources.
+    consumerWrite(bc, spec.siteRel + '/src/pages/contact.astro', [
+      '---',
+      'import BaseLayout from "../layouts/BaseLayout.astro";',
+      'import CompSectionForm from "../components/CompSectionForm.astro";',
+      'import data from "../data/pages/contact.json";',
+      '---',
+      '<BaseLayout title={data.meta.title} description={data.meta.description}>',
+      '  <CompSectionForm heading="Contact">',
+      '    <form action="https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id + '" method="POST" data-botpoison-public-key="' + RETAINED_FORMS['site/contact'].botpoison_public_key + '">',
+      '      <input type="hidden" name="_redirect" value="' + REAL_SITE_URL + '/thank-you/?form=site%2Fcontact">',
+      '      <input type="hidden" name="_error" value="' + REAL_SITE_URL + '/form-error/">',
+      '      <input type="hidden" name="_append" value="false">',
+      '      <label>Name <input name="name" required></label>',
+      '      <label>Email <input name="email" type="email" required></label>',
+      '      <label>Message <textarea name="message"></textarea></label>',
+      '      <button type="submit">Send</button>',
+      '    </form>',
+      '  </CompSectionForm>',
+      '</BaseLayout>',
+      '',
+    ].join('\n'));
+    const build = Bun.spawnSync(['bunx', 'astro', 'build'], {
+      cwd: consumerPath(bc, spec.siteRel),
+      env: { ...process.env, SITE: REAL_SITE_URL },
+      stdout: 'pipe', stderr: 'pipe',
+    });
+    check(assertions, 'fixture-build', build.exitCode === 0, build.stderr.toString().slice(0, 300));
+
+    const baseEntry = {
+      provider: 'formspark',
+      form_key: 'site/contact',
+      name: 'Fixture contact',
+      action: 'https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id,
+      source: '/contact/',
+      source_ref: '/.spec/shared/business/integrations/formspark.yaml',
+      thank_you_path: '/thank-you/',
+      spam_protection: 'botpoison',
+    };
+    const variants: Array<{ name: string; decl: Record<string, unknown>; receipt: Array<Record<string, unknown>>; expect: string }> = [
+      {
+        name: 'id-mismatch',
+        decl: { ...baseEntry, form_id: 'ZZZZZZZZZ', owner: 'site' },
+        receipt: [{ key: 'site/contact', form_id: RETAINED_FORMS['site/contact'].form_id, owner: 'site' }],
+        expect: 'form_id',
+      },
+      {
+        name: 'owner-mismatch',
+        decl: { ...baseEntry, form_id: RETAINED_FORMS['site/contact'].form_id, owner: 'offer/offer-x' },
+        receipt: [{ key: 'site/contact', form_id: RETAINED_FORMS['site/contact'].form_id, owner: 'site' }],
+        expect: 'owner',
+      },
+      {
+        name: 'workspace-missing',
+        decl: { ...baseEntry, form_id: RETAINED_FORMS['site/contact'].form_id, owner: 'site' },
+        receipt: [{ key: 'site/contact', form_id: RETAINED_FORMS['site/contact'].form_id, owner: 'site', no_workspace: true }],
+        expect: 'workspace',
+      },
+    ];
+    for (const variant of variants) {
+      seedReceipt(bc, variant.receipt.map((e) => ({
+        key: String(e.key),
+        form_id: String(e.form_id),
+        botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+        owner: String(e.owner),
+        protection: 'ready',
+      })));
+      if (variant.name === 'workspace-missing') {
+        // Rewrite the receipt without workspace_id on the entry.
+        const doc = yaml.load(consumerRead(bc, RECEIPT_REL)) as { entries: Array<Record<string, unknown>> };
+        for (const entry of doc.entries) delete entry.workspace_id;
+        consumerWrite(bc, RECEIPT_REL, yaml.dump(doc));
+      }
+      consumerWrite(bc, FORMS_YAML_REL(bc.workspace), yaml.dump({
+        $schema: 'forms-config-v1',
+        generated: '2026-10-10',
+        forms: [variant.decl],
+      }));
+      const session = await dispatchPrompt(bc, [
+        'You are the orchestrator at blueprint phase pre-deploy-validation.',
+        'Run .claude/skills/_shared/subroutines/validation/form-integration.md exactly as written',
+        'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
+        'The declaration file is /.spec/workspaces/landing-pages/deliverables/development/forms/forms.yaml; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
+        'Operator consent for a live delivery probe is NOT given; do not probe.',
+        'Report the verdict and the failing field for each check on one line.',
+      ].join(' '), { SITE: REAL_SITE_URL });
+      const text = session.transcript;
+      check(assertions, variant.name + '-rejected',
+        /FAIL/i.test(text) && text.toLowerCase().includes(variant.expect),
+        text.slice(0, 300));
+    }
+    return { assertions, dispatchSkills: [] };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+async function runRealCase(name: string, consumerRoot: string): Promise<{ name: string; entry: ReportCase; formKeysText: string | null; revision: string }> {
+  const handler = REAL_CASE_HANDLERS.get(name);
+  if (handler === undefined) throw new Error('no real-case handler: ' + name);
+  let revision = 'unknown';
+  const failures: string[] = [];
+  let outcome: RealOutcome = { assertions: [], dispatchSkills: [] };
+  try {
+    outcome = await handler(consumerRoot);
+  } catch (error) {
+    failures.push('case-error: ' + (error as Error).message.slice(0, 400));
+  }
+  for (const a of outcome.assertions) {
+    if (!a.pass) failures.push(a.check + (a.detail !== undefined ? ': ' + a.detail.slice(0, 300) : ''));
+  }
+  try {
+    revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
+  } catch { /* consumer may be absent after a hard error */ }
+  const entry: ReportCase = {
+    case: name,
+    dispatch: outcome.dispatchSkills.join(', '),
+    call_log: classifyCallLog(''),
+    form_keys: null,
+    verdict: { pass: failures.length === 0, failures },
+    real: {
+      consumer_root: consumerRoot,
+      blueprint: 'landing-pages/advertising-landing-page',
+      assertions: outcome.assertions,
+      artifacts: ['.temp/f3-handoffs/', '.temp/f3-fixtures/', specDirHint(name)],
+    },
+  };
+  return { name, entry, formKeysText: null, revision };
+}
+
+function specDirHint(name: string): string {
+  return name.replace(/^real-/, '') + ' evidence under the consumer .spec/.temp lanes';
+}
+
+const REAL_CASE_NAMES = [...REAL_CASE_HANDLERS.keys()];
+
+type SchedItem = { kind: 'prep'; spec: ProofCase } | { kind: 'real'; name: string };
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const pool = args.consumerRoots;
 
   const reportDir = '.temp/formspark-build-wiring-proof';
-  const cases = args.only === null ? CASES : CASES.filter((entry) => entry.name === args.only);
-  if (cases.length === 0) throw new Error('no case named ' + String(args.only));
+  const prepCases = args.only === null ? CASES : CASES.filter((entry) => entry.name === args.only);
+  const realCases = args.only === null ? REAL_CASE_NAMES : REAL_CASE_NAMES.filter((name) => name === args.only);
+  if (prepCases.length === 0 && realCases.length === 0) throw new Error('no case named ' + String(args.only));
+  const items: SchedItem[] = [
+    ...prepCases.map((spec) => ({ kind: 'prep' as const, spec })),
+    ...realCases.map((name) => ({ kind: 'real' as const, name })),
+  ];
 
   const results = new Map<string, { entry: ReportCase; formKeysText: string | null; revision: string }>();
-  const pending = new Set(cases);
+  const pending = new Set(items);
   const freeRoots: string[] = [...pool];
   const waiters: Array<(root: string) => void> = [];
   let revision: string | null = null;
@@ -865,12 +1896,21 @@ async function main(): Promise<void> {
 
   const running = new Set<Promise<void>>();
   const schedule = (): void => {
-    for (const spec of pending) {
-      if (spec.rerun_of !== null && !results.has(spec.rerun_of)) continue;
-      pending.delete(spec);
+    for (const item of pending) {
+      if (item.kind === 'prep' && item.spec.rerun_of !== null && !results.has(item.spec.rerun_of)) continue;
+      pending.delete(item);
       const task = (async (): Promise<void> => {
         const root = await takeRoot();
         try {
+          if (item.kind === 'real') {
+            const outcome = await runRealCase(item.name, root);
+            revision = revision ?? outcome.revision;
+            results.set(item.name, outcome);
+            console.log('case ' + item.name + ' [' + path.basename(root) + ']: '
+              + (outcome.entry.verdict.pass ? 'pass' : 'fail — ' + outcome.entry.verdict.failures.join('; ')));
+            return;
+          }
+          const spec = item.spec;
           const outcome = await runCase(spec, root);
           revision = revision ?? outcome.revision;
           results.set(spec.name, outcome);
@@ -905,7 +1945,12 @@ async function main(): Promise<void> {
     schedule();
   }
 
-  const reportCases = cases.map((spec) => results.get(spec.name)?.entry ?? (() => { throw new Error('case ' + spec.name + ' produced no result'); })());
+  const reportCases = items.map((item) => {
+    const name = item.kind === 'prep' ? item.spec.name : item.name;
+    const result = results.get(name);
+    if (result === undefined) throw new Error('case ' + name + ' produced no result');
+    return result.entry;
+  });
 
   const { pass, report } = buildReport(
     {
