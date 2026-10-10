@@ -974,6 +974,7 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   phase: string;
   inputs: Record<string, unknown>;
   objective: string;
+  deliverableDirRel?: string;
 }): Promise<PhaseRunResult> {
   const logRel = '/.spec/development/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-' + spec.id + '.md';
   const handoff = makeBlueprintHandoff(bc, {
@@ -983,6 +984,7 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
     inputs: spec.inputs,
     logRel,
     objective: spec.objective,
+    deliverableDirRel: spec.deliverableDirRel,
   });
   const rel = writeHandoff(bc.consumer.root, '.temp/f3-handoffs', handoff);
   let record: SessionRecord | null = null;
@@ -1092,6 +1094,9 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
           form_entries_log: '/.spec/development/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-' + opts.caseName + '-finalize.md',
           ...(opts.spec.offerSlug !== undefined ? { offer_slug: opts.spec.offerSlug } : {}),
         },
+        // The forms.yaml write needs an output window over the deliverables
+        // path; without deliverable_dir the orchestrator-write hook blocks it.
+        deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development/forms',
         objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty.',
       });
     }
