@@ -9,7 +9,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { leafScriptNames, selectScripts } from './run-test-changed';
+import { leafScriptNames, loadOwnership, scriptOwnership, selectScripts } from './run-test-changed';
 
 const selectorPath = path.join(__dirname, 'run-test-changed.ts');
 
@@ -34,7 +34,19 @@ function git(root: string, args: string[]): void {
   }
 }
 
-function fixtureScripts(variant: 'passing' | 'failing'): Record<string, string> {
+function fixtureScripts(variant: 'passing' | 'failing' | 'alias'): Record<string, string> {
+  if (variant === 'alias') {
+    return {
+      'framework:verify': 'bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core test:all',
+      'framework:verify:fast': 'bun run --sequential --no-exit-on-error fast:leaf',
+      'fast:leaf': 'echo fast-leaf-ran',
+      'framework:verify:core': 'bun run --sequential --no-exit-on-error test:scan-all test:suite-workers test:suite-pages',
+      'test:all': 'echo all-leaf-ran',
+      'test:scan-all': 'bun .claude/hooks/scripts/scan-all.ts',
+      'test:suite-workers': 'bun .claude/skills/dev-cf-workers-deploy/scripts/check.ts',
+      'test:suite-pages': 'bun .claude/skills/dev-cf-pages-deploy/scripts/check.ts'
+    };
+  }
   if (variant === 'failing') {
     return {
       'framework:verify': 'bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core',
@@ -63,7 +75,7 @@ function touch(root: string, relPath: string): void {
   fs.writeFileSync(filePath, 'export {};\n', 'utf8');
 }
 
-function mkRepo(prefix: string, ownership: Record<string, unknown>, variant: 'passing' | 'failing' = 'passing'): FixtureRepo {
+function mkRepo(prefix: string, ownership: Record<string, unknown>, variant: 'passing' | 'failing' | 'alias' = 'passing'): FixtureRepo {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   cleanupPaths.push(root);
   const scripts = fixtureScripts(variant);
@@ -209,7 +221,59 @@ test('leaf set and folder-entry ownership resolve on pure inputs', () => {
   expect(selected.unowned).toEqual(['test:no-owner']);
   expect(selected.selected).toEqual(['test:scan-all', 'test:docs-check']);
   const none = selectScripts(scripts, alwaysOwnership, []);
-  expect(none.selected).toEqual(leaves);
+  expect(none.selected).toEqual([]);
+});
+
+test('issues/ and learnings/ paths alone select nothing', () => {
+  const scripts = fixtureScripts('passing');
+  const excluded = selectScripts(scripts, alwaysOwnership, ['issues/open/x/brief.md', 'learnings/note.md']);
+  expect(excluded.selected).toEqual([]);
+  const mixed = selectScripts(scripts, alwaysOwnership, ['issues/open/x/brief.md', '.claude/skills/dev-cf-workers-deploy/a.ts']);
+  expect(mixed.selected).toEqual(['test:scan-all', 'test:suite-workers']);
+  expect(mixed.causes['test:suite-workers']).toEqual(['.claude/skills/dev-cf-workers-deploy/a.ts']);
+});
+
+test('changes only under issues/ and learnings/ exit 0 with nothing selected', () => {
+  const repo = mkRepo('test-changed-nonchange-', alwaysOwnership);
+  touch(repo.root, 'issues/open/x/brief.md');
+  touch(repo.root, 'learnings/note.md');
+  const result = runSelector(repo, repo.base);
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).toBe(0);
+  expect(output).toContain('nothing selected');
+  expect(output).not.toContain('leaf scripts');
+});
+
+test('issues/ change plus owned change selects the owner, not the exclusion', () => {
+  const repo = mkRepo('test-changed-issues-', alwaysOwnership);
+  touch(repo.root, 'issues/open/x/brief.md');
+  touch(repo.root, '.claude/skills/dev-cf-workers-deploy/scripts/new-check.ts');
+  const result = runSelector(repo, repo.base);
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).toBe(0);
+  expect(output).toContain('test:suite-workers');
+  expect(output).toContain('test:scan-all');
+  expect(output).not.toContain('test:suite-pages');
+  expect(output).toContain('.claude/skills/dev-cf-workers-deploy/scripts/new-check.ts');
+});
+
+test('select-all runs the framework:verify:core alias, not the leaf list', () => {
+  const repo = mkRepo('test-changed-alias-', { ...alwaysOwnership, 'test:all': ['docs/'] }, 'alias');
+  fs.appendFileSync(path.join(repo.root, 'bun.lock'), '# dirty\n');
+  const result = runSelector(repo, repo.base);
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).toBe(0);
+  expect(output).toContain('$ bun run framework:verify:core');
+  expect(output).toContain('bun.lock');
+  expect(output).not.toContain('all-leaf-ran');
+});
+
+test('every leaf script in the real package.json resolves an owner', () => {
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
+  const unowned = leafScriptNames(scripts).filter((name) => scriptOwnership(scripts[name], ownership[name]) === null);
+  expect(unowned).toEqual([]);
 });
 
 });
