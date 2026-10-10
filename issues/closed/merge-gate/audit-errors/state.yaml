@@ -1,0 +1,36 @@
+slug: audit-errors
+phase: merged
+created: 2026-10-10
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#207"
+  - "Tamdoma/tamdoma-framework#209"
+  - "Tamdoma/tamdoma-framework#211"
+  - "Tamdoma/tamdoma-framework#212"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tCV
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/audit-errors
+pane: 
+  A: wA:pRX
+  B: wA:pRY
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-10T13:37:25.083Z

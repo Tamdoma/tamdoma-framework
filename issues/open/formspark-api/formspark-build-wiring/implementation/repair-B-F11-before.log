@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-fill.test.ts:
+10 |   const label: string = 'TAMDOMA VALIDATION TEST — ignore "quoted"';
+11 |   const email: string = 'akrogon-proof-f3-123@localhost.invalid';
+12 |   const context = { document: { querySelector: () => ({ querySelector: (selector: string) => values.get(selector) }) },
+13 |     window: {}, PerformanceObserver: class { observe(): void {} } };
+14 |   runInNewContext(SUBMIT_EVAL_FILL(label, email), context);
+15 |   expect(values.get('input[name="name"]')!.value).toBe(label);
+                                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "TAMDOMA VALIDATION TEST — ignore "quoted""
+Received: "LABEL"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-build-wiring/.claude/workflow/scripts/check-formspark-fill.test.ts:15:51)
+(fail) generated fill executes the granted label and valid email [0.51ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [36.00ms]

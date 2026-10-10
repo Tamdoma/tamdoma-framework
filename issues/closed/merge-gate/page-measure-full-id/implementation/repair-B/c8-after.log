@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/video-intake-optimizer.test.ts:
+(pass) video intake CLI and binary resolution > C8: missing ffmpeg-static/ffprobe-static fails the run naming the dependency; no PATH spawn happens [213.12ms]
+
+ 1 pass
+ 18 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [255.00ms]

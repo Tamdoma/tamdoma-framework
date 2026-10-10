@@ -1,0 +1,30 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:
+(pass) classifyCallLog counts methods and collects entries [0.11ms]
+(pass) classifyCallLog flags unparseable lines [0.07ms]
+(pass) empty log satisfies the zero expectation [0.04ms]
+(pass) zero expectation fails on any line [0.04ms]
+(pass) get-only expectation passes on GETs and fails on mutations [0.02ms]
+(pass) pending-create allows one POST and one PATCH only [0.03ms]
+(pass) get-plus-one-patch allows a single PATCH with GETs [0.02ms]
+(pass) parseProvisionHalt reads a DONE log and captures the result JSON [0.15ms]
+(pass) parseProvisionHalt reads a HALT line and its code [0.01ms]
+(pass) parseProvisionHalt counts WARN lines without halting
+(pass) parseProvisionHalt reports unknown on an empty log
+(pass) verifyFormKeys accepts the written form-keys-v1 map [1.05ms]
+(pass) verifyFormKeys fails on wrong form_id and missing route [0.20ms]
+(pass) verifyFormKeys fails when a key entry is absent [0.11ms]
+(pass) verifyFormKeys enforces owner scope and botpoison_public_key [0.14ms]
+(pass) verifyFormKeys fails on schema mismatch and unparseable text [0.31ms]
+(pass) verdictCase passes a clean ready-path case [0.14ms]
+(pass) verdictCase fails on missing dispatch, log and form-keys [0.06ms]
+(pass) verdictCase enforces the expected halt code [0.10ms]
+(pass) verdictCase rejects form-keys on a no-form case and enforces WARN minimum [0.10ms]
+(pass) buildReport aggregates verdicts into pass and failed_cases [0.10ms]
+(pass) a hook-refused declaration in the log cannot replace forms.yaml [0.37ms]
+
+ 22 pass
+ 0 fail
+ 57 expect() calls
+Ran 22 tests across 1 file. [16.00ms]

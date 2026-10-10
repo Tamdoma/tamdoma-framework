@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-cleanup.test.ts:
+(pass) pending form cleanup: absent [3.00ms]
+(pass) pending form cleanup: still-readable [0.63ms]
+(pass) pending form cleanup: still-listed [0.53ms]
+(pass) pending form cleanup: wrong-name [0.42ms]
+(pass) pending form cleanup: retained [0.33ms]
+
+.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:
+(pass) classifyCallLog counts methods and collects entries [0.08ms]
+(pass) classifyCallLog flags unparseable lines [0.04ms]
+(pass) empty log satisfies the zero expectation [0.04ms]
+(pass) zero expectation fails on any line [0.02ms]
+(pass) get-only expectation passes on GETs and fails on mutations [0.02ms]
+(pass) pending-create allows one POST and one PATCH only [0.03ms]
+(pass) get-plus-one-patch allows a single PATCH with GETs [0.02ms]
+(pass) parseProvisionHalt reads a DONE log and captures the result JSON [0.11ms]
+(pass) parseProvisionHalt reads a HALT line and its code [0.01ms]
+(pass) parseProvisionHalt counts WARN lines without halting
+(pass) parseProvisionHalt reports unknown on an empty log
+(pass) verifyFormKeys accepts the written form-keys-v1 map [0.99ms]
+(pass) verifyFormKeys fails on wrong form_id and missing route [0.14ms]
+(pass) verifyFormKeys fails when a key entry is absent [0.11ms]
+(pass) verifyFormKeys enforces owner scope and botpoison_public_key [0.18ms]
+(pass) verifyFormKeys fails on schema mismatch and unparseable text [0.34ms]
+(pass) verdictCase passes a clean ready-path case [0.11ms]
+(pass) verdictCase fails on missing dispatch, log and form-keys [0.06ms]
+(pass) verdictCase enforces the expected halt code [0.12ms]
+(pass) verdictCase rejects form-keys on a no-form case and enforces WARN minimum [0.10ms]
+(pass) buildReport aggregates verdicts into pass and failed_cases [0.07ms]
+(pass) a hook-refused declaration in the log cannot replace forms.yaml [0.33ms]
+
+ 27 pass
+ 0 fail
+ 80 expect() calls
+Ran 27 tests across 2 files. [45.00ms]

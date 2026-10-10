@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:
+287 |   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'formspark-declaration-'));
+288 |   try {
+289 |     const logs: string = path.join(root, '.spec/development/logs/dev-build-astro');
+290 |     fs.mkdirSync(logs, { recursive: true });
+291 |     fs.writeFileSync(path.join(logs, 'proof-declare.md'), 'Attempted merge: site/contact DflCxYxDi. Write refused by orchestrator-write.');
+292 |     expect(hasBuiltFormDeclaration(root, 'website', 'site/contact', 'DflCxYxDi')).toBe(false);
+                                                                                        ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-build-wiring/.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:292:83)
+(fail) a hook-refused declaration in the log cannot replace forms.yaml [0.42ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

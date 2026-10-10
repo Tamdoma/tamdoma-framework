@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-command.test.ts:
+3 | 
+4 | test('browser child receives the page while the proof server is running', async () => {
+5 |   const server = Bun.serve({ port: 0, fetch(): Response { return new Response('built page'); } });
+6 |   try {
+7 |     const result = await runProofCommand(['bun', '-e', 'console.log(await (await fetch(process.argv[1])).text())', server.url.toString()], 500);
+8 |     expect(result.code).toBe(0);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-build-wiring/.claude/workflow/scripts/check-formspark-command.test.ts:8:25)
+(fail) browser child receives the page while the proof server is running [503.81ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [538.00ms]

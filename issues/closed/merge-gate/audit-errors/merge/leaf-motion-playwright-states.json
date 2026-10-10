@@ -1,0 +1,34 @@
+{
+  "reveal": {
+    "reveal-section": {
+      "before": false,
+      "after": true,
+      "reduced_motion": true,
+      "js_off": false
+    }
+  },
+  "accordion": {
+    "acc-panel": {
+      "before": false,
+      "after": true,
+      "reduced_motion": true,
+      "js_off": false
+    }
+  },
+  "drawer": {
+    "drawer-panel": {
+      "before": false,
+      "after": true,
+      "reduced_motion": true,
+      "js_off": false
+    }
+  },
+  "disconnected": {
+    "hidden-panel": {
+      "before": false,
+      "after": false,
+      "reduced_motion": false,
+      "js_off": false
+    }
+  }
+}

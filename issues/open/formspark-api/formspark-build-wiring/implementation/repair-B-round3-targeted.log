@@ -1,0 +1,43 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-command.test.ts:
+(pass) browser child receives the page while the proof server is running [9.08ms]
+
+.claude/workflow/scripts/check-formspark-fill.test.ts:
+(pass) generated fill executes the granted label and valid email [0.62ms]
+
+.claude/workflow/scripts/check-formspark-cleanup.test.ts:
+(pass) pending form cleanup: absent [2.53ms]
+(pass) pending form cleanup: still-readable [0.87ms]
+(pass) pending form cleanup: still-listed [0.84ms]
+(pass) pending form cleanup: wrong-name [0.56ms]
+(pass) pending form cleanup: retained [0.36ms]
+
+.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:
+(pass) classifyCallLog counts methods and collects entries [0.15ms]
+(pass) classifyCallLog flags unparseable lines [0.07ms]
+(pass) empty log satisfies the zero expectation [0.05ms]
+(pass) zero expectation fails on any line [0.03ms]
+(pass) get-only expectation passes on GETs and fails on mutations [0.02ms]
+(pass) pending-create allows one POST and one PATCH only [0.03ms]
+(pass) get-plus-one-patch allows a single PATCH with GETs [0.04ms]
+(pass) parseProvisionHalt reads a DONE log and captures the result JSON [0.21ms]
+(pass) parseProvisionHalt reads a HALT line and its code [0.02ms]
+(pass) parseProvisionHalt counts WARN lines without halting [0.01ms]
+(pass) parseProvisionHalt reports unknown on an empty log
+(pass) verifyFormKeys accepts the written form-keys-v1 map [1.16ms]
+(pass) verifyFormKeys fails on wrong form_id and missing route [0.13ms]
+(pass) verifyFormKeys fails when a key entry is absent [0.10ms]
+(pass) verifyFormKeys enforces owner scope and botpoison_public_key [0.12ms]
+(pass) verifyFormKeys fails on schema mismatch and unparseable text [0.35ms]
+(pass) verdictCase passes a clean ready-path case [0.17ms]
+(pass) verdictCase fails on missing dispatch, log and form-keys [0.07ms]
+(pass) verdictCase enforces the expected halt code [0.11ms]
+(pass) verdictCase rejects form-keys on a no-form case and enforces WARN minimum [0.11ms]
+(pass) buildReport aggregates verdicts into pass and failed_cases [0.08ms]
+(pass) a hook-refused declaration in the log cannot replace forms.yaml [0.43ms]
+
+ 29 pass
+ 0 fail
+ 85 expect() calls
+Ran 29 tests across 4 files. [66.00ms]

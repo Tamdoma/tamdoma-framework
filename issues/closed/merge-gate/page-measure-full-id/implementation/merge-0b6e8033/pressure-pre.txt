@@ -1,0 +1,13 @@
+/proc/loadavg
+1.40 1.04 1.03 14/8505 1261284
+/proc/pressure/cpu
+some avg10=0.00 avg60=0.00 avg300=0.00 total=6184302804
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+/proc/pressure/io
+some avg10=0.00 avg60=0.00 avg300=0.00 total=1110950149
+full avg10=0.00 avg60=0.00 avg300=0.00 total=1013241854
+/proc/pressure/irq
+full avg10=0.00 avg60=0.00 avg300=0.00 total=4689983733
+/proc/pressure/memory
+some avg10=0.00 avg60=0.00 avg300=0.00 total=32842249
+full avg10=0.00 avg60=0.00 avg300=0.00 total=31330852

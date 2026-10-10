@@ -197,3 +197,7 @@
 - 2026-10-09 — programmatic playback checks bypass inaccessible visitor controls. Exercise the reachable pause control before checking persistence. History: [mockup video pause control](history/2026-10-09-mockup-video-pause-control.md).
 
 - Provider pagination stubs must use the documented query parameter, or they can validate the same mistake as the client. 2026-10-10. History: [Formspark pagination contract](history/2026-10-10-formspark-pagination-contract.md).
+
+- 2026-10-10: synthetic wrapper-only proof can miss caller catches that replace original errors — mechanism: audit reporting selfcheck calls capture directly while the Lighthouse fixture catches runNamedCheck and emits a generic condition, losing the original message and stack; trace and probe representative caller paths; see learnings/history/2026-10-10-synthetic-wrapper-proof-misses-inner-catches.md.
+
+- 2026-10-10: base comparisons must preserve ancestor dependency visibility — mechanism: createRequire in a nested leaf can resolve packages from the parent checkout, while an isolated temporary base cannot; reproduce that lookup condition before classifying a red check as leaf-only; see learnings/history/2026-10-10-base-comparison-ancestor-dependencies.md.

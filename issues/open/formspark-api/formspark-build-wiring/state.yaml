@@ -8,15 +8,15 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-10T10:21:18.122Z
+  A: 2026-10-10T19:02:24.976Z
 busy_notified: 
-  {}
+  A: 2026-10-10T21:09:21.028Z
 attempts: 
   A: 0
   B: 0
 done: 
   []
-fix_rounds: 1
+fix_rounds: 3
 verdict: 
   {}
 tab: wA:tCQ
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-formspark-build-wiring--/2026-10-10T07-36-54-557Z_01a124be-501d-7076-adf9-f29557816ba2.jsonl
 prompted_at: 
-  A: 2026-10-10T10:21:18.123Z
+  A: 2026-10-10T19:02:24.976Z
 delivery_error: 
   {}
