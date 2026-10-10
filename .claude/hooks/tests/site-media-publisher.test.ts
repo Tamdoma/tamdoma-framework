@@ -263,6 +263,34 @@ test('design-system-declared logo enters the brand lane without a chrome basenam
   }
 });
 
+test('filled design-system template preserves the commented logo declaration in a fresh build', () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      brand: { 'acme-wordmark.svg': 'custom-logo-bytes', 'unused-emblem.svg': 'unused-bytes' },
+    });
+    writeJson(spec, VIDEO_USES, { uses: [] });
+    const ds = path.join(root, 'design-system');
+    const template: string = fs.readFileSync(path.join(repoRoot,
+      '.claude/skills/design-create-design-system/kit/design-system-template.md'), 'utf8');
+    const identity: string = '/' + BRAND_DIR + '/acme-wordmark.svg';
+    writeFile(ds, 'design-system.md', template.replace('[LOGO_FILE_PATH_OR_"text logo"]', JSON.stringify(identity)));
+    const proj = makeProject(root);
+    const args: string[] = cliArgs(proj, spec, ['--design-system', ds]);
+    const mapped: RunResult = run(['map', ...args]);
+    expect(mapped.code).toBe(0);
+    expect(mapped.stderr).not.toContain('SITE_MEDIA_LOGO_UNRESOLVED');
+    expect(readMap(proj).entries[BRAND_DIR + '/acme-wordmark.svg'].url).toBe('/media/brand/acme-wordmark.svg');
+    expect(readMap(proj).entries[BRAND_DIR + '/unused-emblem.svg']).toBeUndefined();
+    writeJson(proj, 'src/data/shared/site-chrome.json', { logo: { src: identity, alt: 'Acme' } });
+    expect(run(['publish', ...args]).code).toBe(0);
+    expect(fs.readFileSync(path.join(proj, 'public/media/brand/acme-wordmark.svg'), 'utf8')).toBe('custom-logo-bytes');
+    expect(fs.readFileSync(path.join(proj, 'src/data/shared/site-chrome.json'), 'utf8')).toContain('/media/brand/acme-wordmark.svg');
+  } finally {
+    cleanup(root);
+  }
+});
+
 test('design-system "text logo" declares no brand bytes; map keeps the name-filter baseline', () => {
   const root = tmp();
   try {
