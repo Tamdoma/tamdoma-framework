@@ -15,7 +15,10 @@ const SESSION_TIMEOUT_MS = 1_800_000;
 // Subagentstop captures land when the dispatched child settles, which
 // can take the session's full budget; the wait must outlive slow children.
 const STOP_WAIT_MS = 1_800_000;
-const POSTTOOL_GRACE_MS = 300_000;
+// Denied Skill calls never produce a posttool capture, and a denied call is
+// the common real-world shape (gates, phase-sequence). 15 s covers a real
+// posttool delay; denied calls must not stall the ledger for minutes.
+const POSTTOOL_GRACE_MS = 15_000;
 // Posttool fires with the tool result while the session is still alive, so
 // collection (which runs after the session ended) only ever waits out hook
 // flush lag. A pretool still missing its posttool past this grace is a
