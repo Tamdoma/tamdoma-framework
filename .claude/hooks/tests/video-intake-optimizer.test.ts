@@ -690,6 +690,7 @@ const makeCopiedRoot = (): CopiedRoot => {
   const pathbin = path.join(parent, 'pathbin');
   const markersDir = path.join(parent, 'markers');
   fs.mkdirSync(pathbin);
+  fs.mkdirSync(markersDir);
   const markers: string[] = [];
   for (const name of ['ffmpeg', 'ffprobe']) {
     const marker = path.join(markersDir, name + '.ran');
