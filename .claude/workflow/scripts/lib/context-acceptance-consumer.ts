@@ -6,10 +6,18 @@
  * .temp/proof-34b/consumer under the main framework checkout: the whole
  * consumer folder is deleted first (never .spec alone — the framework deny
  * rule and hook block that path, and trust is keyed by the consumer path so
- * it survives the rebuild), then git archive HEAD is extracted, scratch
- * assets are materialized under .claude/skills, SKILL.md injectors are
- * rewritten to the consumer path, the consumer gets its own git init, and
- * 'bun install --frozen-lockfile' runs.
+ * it survives the rebuild), then git archive HEAD — with 'issues/' excluded
+ * via an exclude pathspec — is extracted, scratch assets are materialized
+ * under .claude/skills, SKILL.md injectors are rewritten to the consumer
+ * path, the consumer gets its own git init, and 'bun install
+ * --frozen-lockfile' runs.
+ *
+ * The returned consumer carries dispose(): it empties the folder contents
+ * (the folder and its sibling .flock stay put) and releases the lane lock.
+ * A failed build empties the folder and releases the lock the same way.
+ * sweepAbandonedLanes runs at builder start over the consumer's parent dir
+ * and empties sibling lane dirs whose .flock is free; a lane whose lock a
+ * live process holds is left alone.
  *
  * Trust is read-only: checkConsumerTrust reads projects[] in ~/.claude.json
  * and throws when the consumer path is not trusted, telling the operator to
@@ -50,23 +58,72 @@ type ConsumerLockApi = Library<{
   __errno_location: { args: []; returns: FFIType.ptr };
 }>;
 
-function acquireConsumerMutex(consumerRoot: string): void {
-  const lock: string = consumerRoot + '.flock';
-  fs.mkdirSync(path.dirname(lock), { recursive: true });
-  const descriptor: number = fs.openSync(lock, 'a', 0o600);
+interface LaneLock { release(): void }
+
+function openLaneLockFd(lockPath: string, flag: number): LaneLock | null {
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  const descriptor: number = fs.openSync(lockPath, 'a', 0o600);
   const native: ConsumerLockApi = dlopen('libc.so.6', {
     flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
     __errno_location: { args: [], returns: FFIType.ptr },
   });
-  const result: number = native.symbols.flock(descriptor, 2);
+  const result: number = native.symbols.flock(descriptor, flag);
   const errorCode: number = result === 0 ? 0 : read.i32(native.symbols.__errno_location() as Pointer);
   native.close();
   if (result !== 0) {
     fs.closeSync(descriptor);
-    throw new Error('consumer-lock: flock failed for ' + lock + ': ' + getSystemErrorName(-errorCode));
+    if (errorCode === 11) return null; // EWOULDBLOCK/EAGAIN: the lock is held elsewhere
+    throw new Error('consumer-lock: flock failed for ' + lockPath + ': ' + getSystemErrorName(-errorCode));
   }
+  let released: boolean = false;
+  const release = (): void => {
+    if (released) return;
+    released = true;
+    fs.closeSync(descriptor);
+  };
   // Keep the inode and descriptor for the full run; the kernel releases on exit, including SIGKILL.
-  process.once('exit', (): void => fs.closeSync(descriptor));
+  process.once('exit', release);
+  return { release };
+}
+
+function acquireLaneLock(lockPath: string): LaneLock {
+  const lock: LaneLock | null = openLaneLockFd(lockPath, 2); // LOCK_EX, blocking
+  if (lock === null) throw new Error('consumer-lock: blocking flock reported held for ' + lockPath);
+  return lock;
+}
+
+function tryLaneLock(lockPath: string): LaneLock | null {
+  return openLaneLockFd(lockPath, 2 | 4); // LOCK_EX | LOCK_NB
+}
+
+// Removes every entry inside dir; the dir itself stays. No-op when absent.
+function emptyDirContents(dir: string): void {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir)) {
+    fs.rmSync(path.join(dir, entry), { recursive: true, force: true });
+  }
+}
+
+// Empties sibling lanes whose .flock is free. Iterates *.flock only — a lane
+// always carries its .flock before any build, so directories without one are
+// never treated as lanes. Returns the names of lanes that held files (a
+// re-swept empty lane is not reported again).
+export function sweepAbandonedLanes(parentDir: string): string[] {
+  if (!fs.existsSync(parentDir)) return [];
+  const emptied: string[] = [];
+  for (const entry of fs.readdirSync(parentDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.flock')) continue;
+    const name: string = entry.name.slice(0, -'.flock'.length);
+    const lock: LaneLock | null = tryLaneLock(path.join(parentDir, entry.name));
+    if (lock === null) continue;
+    const laneDir: string = path.join(parentDir, name);
+    if (fs.existsSync(laneDir) && fs.readdirSync(laneDir).length > 0) {
+      emptyDirContents(laneDir);
+      emptied.push(name);
+    }
+    lock.release();
+  }
+  return emptied;
 }
 
 export class ConsumerTrustError extends Error {
@@ -84,6 +141,7 @@ export interface AcceptanceConsumer {
   root: string;
   revision: string;
   env: Record<string, string>;
+  dispose(): void;              // empties root contents, releases lane lock, idempotent
 }
 
 export interface AcceptanceConsumerOptions {
@@ -169,6 +227,9 @@ function materializeScratchAssets(consumerRoot: string): void {
 export async function createAcceptanceConsumer(options: AcceptanceConsumerOptions = {}): Promise<AcceptanceConsumer> {
   const sourceRoot = options.root ?? FRAMEWORK_ROOT;
   const consumerRoot = options.consumerRoot ?? CONSUMER_ROOT;
+
+  sweepAbandonedLanes(path.dirname(consumerRoot));
+
   const status = runGit(['status', '--porcelain'], sourceRoot);
   if (status !== '') throw new DirtyWorktreeError(status);
   const revision = runGit(['rev-parse', 'HEAD'], sourceRoot);
@@ -180,37 +241,50 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
   // Whole-folder delete, serialized on the OS lock. Never '.spec' alone:
   // the consumer's own deny rules block it and trust is keyed by the folder
   // path, so a full rebuild is safe.
-  acquireConsumerMutex(consumerRoot);
-  fs.rmSync(consumerRoot, { recursive: true, force: true });
-  fs.mkdirSync(consumerRoot, { recursive: true });
-
-  const archivePath = path.join(os.tmpdir(), 'context-acceptance-head-' + revision.slice(0, 12) + '.tar');
-  runGit(['archive', '-o', archivePath, 'HEAD'], sourceRoot);
+  const lock: LaneLock = acquireLaneLock(consumerRoot + '.flock');
   try {
-    execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
-  } finally {
-    fs.rmSync(archivePath, { force: true });
+    fs.rmSync(consumerRoot, { recursive: true, force: true });
+    fs.mkdirSync(consumerRoot, { recursive: true });
+
+    const archivePath = path.join(os.tmpdir(), 'context-acceptance-head-' + revision.slice(0, 12) + '.tar');
+    runGit(['archive', '-o', archivePath, 'HEAD', ':!issues'], sourceRoot);
+    try {
+      execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
+    } finally {
+      fs.rmSync(archivePath, { force: true });
+    }
+
+    materializeScratchAssets(consumerRoot);
+    rewriteInjectors(consumerRoot);
+    runGit(['init', '-q'], consumerRoot);
+
+    const env: Record<string, string> = {};
+    for (const [key, value] of Object.entries(options.env ?? process.env)) {
+      if (value !== undefined) env[key] = value;
+    }
+    for (const key of STRIPPED_ENV_VARS) delete env[key];
+
+    const install = Bun.spawnSync(['bun', 'install', '--frozen-lockfile'], {
+      cwd: consumerRoot,
+      env,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    if (install.exitCode !== 0) {
+      throw new Error('context-acceptance-consumer: bun install --frozen-lockfile failed (exit ' + install.exitCode + '): ' + install.stderr.toString());
+    }
+
+    let disposed: boolean = false;
+    const dispose = (): void => {
+      if (disposed) return;
+      emptyDirContents(consumerRoot);
+      lock.release();
+      disposed = true;
+    };
+    return { root: consumerRoot, revision, env, dispose };
+  } catch (error) {
+    emptyDirContents(consumerRoot);
+    lock.release();
+    throw error;
   }
-
-  materializeScratchAssets(consumerRoot);
-  rewriteInjectors(consumerRoot);
-  runGit(['init', '-q'], consumerRoot);
-
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(options.env ?? process.env)) {
-    if (value !== undefined) env[key] = value;
-  }
-  for (const key of STRIPPED_ENV_VARS) delete env[key];
-
-  const install = Bun.spawnSync(['bun', 'install', '--frozen-lockfile'], {
-    cwd: consumerRoot,
-    env,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (install.exitCode !== 0) {
-    throw new Error('context-acceptance-consumer: bun install --frozen-lockfile failed (exit ' + install.exitCode + '): ' + install.stderr.toString());
-  }
-
-  return { root: consumerRoot, revision, env };
 }
