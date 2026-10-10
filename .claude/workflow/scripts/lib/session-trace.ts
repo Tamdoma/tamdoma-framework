@@ -183,10 +183,10 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
   }
   const sessionId = parseSessionId(stdout, exitCode, stderr);
 
+  // Prompt-only sessions produce no pretool Skill captures; the dir exists
+  // so the scan below returns an empty dispatch list instead of throwing.
   const captureDir = path.join(launch.consumer, CAPTURE_REL);
-  if (!fs.existsSync(captureDir)) {
-    throw new Error('session-trace: no hook captures at ' + captureDir);
-  }
+  fs.mkdirSync(captureDir, { recursive: true });
   const pretoolFiles = fs
     .readdirSync(captureDir)
     .filter((file) => file.startsWith('pretool-'))
