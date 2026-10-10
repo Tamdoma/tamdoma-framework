@@ -124,7 +124,7 @@ export function createClient(ctx: IntegrationContext): FormsparkClient {
         const url = new URL(`${root}${path}`);
         url.searchParams.set('limit', '100');
         if (cursor !== null) {
-          url.searchParams.set('cursor', cursor);
+          url.searchParams.set('startingAfter', cursor);
         }
 
         const pagePath = `${path.split('?')[0]}${url.search}`;
