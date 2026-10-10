@@ -40,6 +40,10 @@ input_producers:
     format: json
     output_path_pattern: /seo/satellite-network/[network_id]/[site_id]/07-build/build-record.json
     producer_skill: dev-render-satellite
+  bundle_path:
+    description: Reviewed mockup delivery bundle root consumed by phases/site-media-map/publish as the bundle lane
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
+    producer_skill: design-create-mockup
   business_data_path:
     canonical_paths:
       - /.spec/shared/business/
@@ -175,11 +179,10 @@ input_producers:
     description: Controls behavior when media_manifest_path is absent
     fallback_option: null
     note: >-
-      enum: auto (default, generates manifest from photos via media/resolve-assets) | require (halts if manifest
-      missing) | skip (allows build without photos). Set to 'skip' for early dev iterations before photos are ready.
-      Auto mode invokes the shared resolver via the dev-build-astro declared subagent, which delegates copy to
-      prep/media-asset-preparation and produces a manifest at
-      /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json.
+      enum: require (halts if manifest missing) | skip (builds without photos). A manifest for 'require' is authored by
+      the manifest-only media/resolve-assets subroutine (no file copy) at
+      /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json; its identity values are resolved
+      and its bytes published by phases/site-media-publish (site-media-publisher.ts) through site-media-map.json.
     output_path_pattern: null
     producer_skill: null
   media_manifest_path:
@@ -187,16 +190,21 @@ input_producers:
       - /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json
     description: Photo-to-page mapping manifest for image integration
     note: >-
-      Created by the dev-build-astro declared subagent via media/resolve-assets from /.spec/shared/business/media/
-      folder structure. Run prep/media-asset-preparation subroutine BEFORE generating the manifest to ensure all source
-      photos are copied into public/.
+      Authored by media/resolve-assets (manifest-only) or manually for the media_manifest_mode=require lane. Values are
+      source identities consumed by phases/media-asset-integration and resolved to URLs by phases/site-media-publish via
+      site_media_map_path.
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json
     producer_skill: dev-build-astro
   media_path:
     canonical_paths:
-      - /.spec/shared/business/media/photos/
-    description: Shared source media photos directory.
-    output_path_pattern: /.spec/shared/business/media/photos/
+      - /.spec/shared/business/media/web/photos/
+    description: >-
+      Managed photo derivatives pool (read-only input; intake originals live under
+      /.spec/shared/business/media/photos/).
+    note: >-
+      Set automatically by input-resolution Step 2.6 when the managed pool contains images. Feeds no copy step;
+      publishing is owned by dev-build-astro phases/site-media-publish (site-media-publisher.ts).
+    output_path_pattern: /.spec/shared/business/media/web/photos/
     producer_skill: null
     resolver_skip: true
   meta-mapping:
@@ -286,15 +294,20 @@ input_producers:
     format: directory
     output_path_pattern: /seo/satellite-network/[network_id]/[site_id]/07-build/dist
     producer_skill: dev-render-satellite
+  site_media_map_path:
+    description: Committed source-identity-to-URL map written by phases/site-media-map and rewritten by phases/site-media-publish
+    format: json
+    output_path_pattern: <project>/public/site-media-map.json
+    producer_skill: dev-build-astro
   source_photos_path:
     canonical_paths:
       - /.spec/shared/business/media/photos/
-    description: Path to user-provided photos for prep/media-asset-preparation subroutine
+    description: Intake originals directory under .spec/shared/business/media/photos/
     fallback_option: null
     note: >-
-      Orchestrator prep input (not a skill handoff key). Used by prep/media-asset-preparation to copy photos into
-      public/images/. Expected structure: services/<category>/, locations/<slug>/, shared/. See also: source_brand_path
-      (optional, for logos/favicon).
+      Orchestrator intake input (not a skill handoff key). Read only by photo-intake-optimizer.ts, which writes managed
+      derivatives under /.spec/shared/business/media/web/photos/ plus photo-map.json. Build-time publishing never opens
+      it; phases/site-media-publish (site-media-publisher.ts) resolves pool identities only.
     output_path_pattern: /.spec/shared/business/media/photos/
     producer_skill: null
   team_data_path:

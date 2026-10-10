@@ -3,24 +3,25 @@ name: media/resolve-assets
 type: shared
 version: "1.0.0"
 description: |
-  Resolves user-provided photos to page assignments and produces a media manifest.
-  Delegates file copy to prep/media-asset-preparation (single authority for copy + security).
+  Resolves managed pool photos to page assignments and produces a media manifest
+  whose values are source identities. Manifest-only: it never copies files;
+  phases/site-media-publish owns byte delivery and destinations.
   Always non-interactive - orchestrator handles user confirmation separately if needed.
 inputs:
   required:
   - key: media_path
     type: path
-    description: Path to user-provided photos directory.
+    description: Path to the managed photo pool (e.g., /.spec/shared/business/media/web/photos/).
   - key: target_base_path
     type: path
-    description: Base path for resolved media assets.
+    description: Astro project root the manifest is written for; recorded in _meta for traceability.
   optional:
   - key: content_data_path
     type: path
     description: Path to content data JSON.
   - key: offer_slug
     type: string
-    description: Bound offer slug (join mode). When present, resolved photo destinations and manifest values scope under the offer; when absent, paths are unchanged.
+    description: Bound offer slug (join mode). Recorded in _meta; the publisher prefixes offer destinations from it, so manifest values stay offer-agnostic.
   variants: []
 ---
 
@@ -28,11 +29,11 @@ inputs:
 
 ## Purpose
 
-Take a managed photo directory and a page list, and produce a `media-manifest.json` that maps photos to pages. This is the missing link between discovery (knowing what photos exist) and integration (consuming a manifest to populate data files). Video sources resolve from the managed tree `/.spec/shared/business/media/web/videos/` (recorded in `video-map.json`), never from the intake originals under `media/videos/`.
+Manifest-only resolver: take the managed photo pool and a page list, and produce a `media-manifest.json` that maps pool photos to pages as source identities. It copies nothing and writes nothing under `public/`. File copy, destination ownership, and identity-to-URL resolution belong to `dev-build-astro` `phases/site-media-publish` (`site-media-publisher.ts`), which reads these identities through `public/site-media-map.json`. This subroutine is retained for the `media_manifest_mode: require` lane: run it to author the manifest a `require` build consumes, or by any skill that needs photo-to-page matching. Video sources resolve from the managed tree `/.spec/shared/business/media/web/videos/` (recorded in `video-map.json`), never from the intake originals under `media/videos/`.
 
 ## When to Use
 
-- Invoked by `phases/media-asset-integration` when `media_manifest_mode=auto` and no pre-existing manifest is provided
+- To author or regenerate `media-manifest.json` for a build running `media_manifest_mode: require`
 - Can be invoked by any skill that needs to resolve photos to pages
 
 ## Input
@@ -40,47 +41,43 @@ Take a managed photo directory and a page list, and produce a `media-manifest.js
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `media_path` | string | Yes | Path to managed photo derivatives (e.g., `/.spec/shared/business/media/web/photos/`). Must be the optimizer's managed tree, never the intake originals. |
-| `target_base_path` | string | Yes | Project root where `public/` lives (e.g., `.` or `site/`) |
+| `target_base_path` | string | Yes | Astro project root the manifest is written for (e.g., `.` or `site/`). The resolver writes no files under it; the publisher resolves map/destinations from it. Recorded in `_meta` for traceability. |
 | `page_list` | array | Yes | Array of page descriptors: `{ slug, template_type, has_hero, has_gallery }` |
 | `content_data_path` | string | No | Path to content data files for keyword matching (e.g., `src/data/`) |
-| `offer_slug` | string | No | Bound offer slug (join mode). When present, photo destinations scope under `public/offers/<slug>/` and manifest URL values under `/offers/<slug>`. |
+| `offer_slug` | string | No | Bound offer slug (join mode). Recorded in `_meta.offer_slug`. Destination scoping is the publisher's job, so manifest values never carry an offer prefix. |
 
 ## Process
 
 ### Offer-Scoped Outputs
 
-When `offer_slug` is bound, the offer public root is `public/offers/<slug>/` under `target_base_path`. Consequences for the phases below:
+The resolver emits no byte destinations, so offer scoping changes nothing in the manifest values themselves. When `offer_slug` is bound:
 
-- Phase A forwards `offer_slug` to `prep/media-asset-preparation`, so copied photos land under `public/offers/<slug>/images/` instead of `public/images/`.
-- Everywhere the resolution tiers, the manifest examples, and Phase C below use `public/images/` byte destinations and `/images/` URL values, the scoped forms apply: photo bytes land under `public/offers/<slug>/images/` and manifest `src`, `hero`, `gallery`, and `public_base` values carry the `/offers/<slug>` prefix (for example `/offers/<slug>/images/hub/about-hero.webp`, `public_base` = `/offers/<slug>/images/`).
-- Phase C writes the manifest with `/offers/<slug>/images/` paths, and the Phase C path validation accepts that prefix alongside `/images/`.
-- `public/images/` is byte-identical before and after the run: the shared photo tree is a read-only input and shared bytes already deployed there stay untouched.
+- Record `offer_slug` in `_meta`; manifest `src`, `hero`, and `gallery` values stay identical to the unbound form (source identities, never URL paths).
+- The publisher owns destinations: at publish time every destination for a bound offer lands under `public/offers/<slug>/media/` and every emitted URL carries the `/offers/<slug>` prefix. Consumers must not pre-compose that prefix into manifest values.
 
-When `offer_slug` is absent, every path resolves exactly as written.
+When `offer_slug` is absent, the manifest is identical minus the `_meta.offer_slug` entry.
 
-### Phase A: Prep (Delegate File Copy)
+### Phase A: Inventory and Identity Resolution
 
-**The resolver does NOT copy files itself.** Delegate to `_shared/subroutines/prep/media-asset-preparation`:
+**The resolver does NOT copy files.** It inventories the managed pool and maps each file to a verifiable source identity:
 
-1. Invoke `prep/media-asset-preparation` with:
-   - `source_photos_path` = `media_path`
-   - `target_base_path` = `target_base_path`
-   - `offer_slug` = `offer_slug` (forwarded only when bound)
-2. Wait for prep to complete
-3. If prep **halts** (security violation) -> propagate the halt; do not proceed
-4. If prep returns with **zero files copied** (emits `INFO: No media assets found - skipping`) -> skip Phases B/C, return empty-inventory result (no manifest generated, no error)
+1. Read the source-to-derivative record `/.spec/shared/business/media/web/photo-map.json`. Build a lookup from `entries[].output_path` (repo-relative managed derivative path) to `entries[].source_path` (the source identity the publisher's map keys on).
+2. Walk the directory tree at `media_path` (the managed pool `/.spec/shared/business/media/web/photos/`). For each file:
+   - Form its repo-relative output path and look it up in the map.
+   - If present, the file's identity is the entry's `source_path`.
+   - If absent, emit `WARN: <path> is not in photo-map.json - skipping` and exclude it (an unverifiable file cannot be hash-verified at publish).
+3. If the inventory is empty -> emit `INFO: No media assets found - skipping` and return an empty-inventory result (no manifest generated, no error).
+4. Skip the `team/` subdirectory (handled by `prep/parse-team-csv`).
 
-After this step, all managed photos are available at `<target_base_path>/public/images/{subdir}/{filename}` (`<target_base_path>/public/offers/<slug>/images/{subdir}/{filename}` when `offer_slug` is bound). The source-to-derivative record is `/.spec/shared/business/media/web/photo-map.json`.
-
-**Why delegate:** Prep owns copy + security (path boundary checks, symlink rejection, extension allowlist). Duplicating this logic would create drift in security controls.
+**Why identities, not URLs:** the manifest outlives any single publish. The publisher derives each identity's URL (e.g., `/media/photos/<rel>`, or `/offers/<slug>/media/photos/<rel>` for bound offers) from the committed map and owns the bytes. Writing literal `/images/` or `/media/` URLs here would couple the manifest to a destination layout it does not control.
 
 ### Phase B: Resolve (Photo-to-Page Matching)
 
-For each page in `page_list`, determine which photos from `public/images/` it needs using a 5-tier matching priority. Within each tier, candidates are ordered **alphabetically by filename** for deterministic output.
+For each page in `page_list`, determine which pool photos it needs using a 5-tier matching priority. Candidates are the identities from Phase A (each with its pool-relative subdirectory and filename for matching). Within each tier, candidates are ordered **alphabetically by identity** for deterministic output.
 
-#### Tier 1: Directory Mirror
+#### Tier 1: Pool Inventory
 
-Every file copied by prep is available at `/images/{subdir}/{filename}`. This tier confirms availability - no matching needed, just path construction. Build a complete inventory of available photos with their public paths.
+Every mapped pool file is an available asset with a source identity. This tier confirms availability - no matching needed, just identity construction from `photo-map.json`. Build the complete inventory of identities with their pool-relative directory shape.
 
 #### Tier 2: Filename-to-Page Match
 
@@ -89,7 +86,7 @@ Photo filename contains a keyword matching the page slug:
 - `hp-hero-01.webp` -> homepage hero
 - `botox-gallery-01.webp` -> service page for slug `botox`
 
-**Rule:** Filename must contain the page slug as a whole word or hyphen-delimited segment (not a substring of another word).
+**Rule:** Filename must contain the page slug as a whole word or hyphen-delimited segment (not a substring of another word). Matching uses the pool filename; the emitted value is the identity.
 
 #### Tier 3: Directory-to-Template Match
 
@@ -112,7 +109,7 @@ Photo directory maps to template type:
 
 **Note:** `team/` is excluded from resolver matching. Team headshots are handled separately by `prep/parse-team-csv` and integrated via the team data pipeline, not the media manifest.
 
-**Fallback rule:** Any source subdirectory not matching a known directory name above is assigned to `pages` with filename-based slug matching (Tier 2 rules still apply). Existing Tier 3 directory mappings remain unchanged; unlisted directories are additive.
+**Fallback rule:** Any pool subdirectory not matching a known directory name above is assigned to `pages` with filename-based slug matching (Tier 2 rules still apply). Existing Tier 3 directory mappings remain unchanged; unlisted directories are additive.
 
 #### Tier 4: Content Keyword Match
 
@@ -142,7 +139,7 @@ Write `media-manifest.json` to the canonical path: `/.spec/workspaces/[workspace
 
 This path matches the `output_path_pattern` in `skill-dependencies.yaml` and is where orchestrator verification expects to find it on subsequent runs.
 
-**Manifest structure:** Uses the existing `media-manifest-v1` schema with `services`, `locations`, `shared`, and optional `pages` top-level keys. Non-service and non-location assignments are persisted under `pages` using `family/slug` keys. Auto-generated manifests may also include `_meta` and `unmatched` sections:
+**Manifest structure:** Uses the existing `media-manifest-v1` schema with `services`, `locations`, `shared`, and optional `pages` top-level keys. Non-service and non-location assignments are persisted under `pages` using `family/slug` keys. **All `hero`, `gallery[].src`, `shared` entry `src`, and `unmatched.available_photos` values are source identities** - the `source_path` strings from `photo-map.json` that the publisher resolves through `public/site-media-map.json`. They are never literal `/images/` or `/media/` URLs; the publisher owns URL and destination construction. The schema's `public_base` key is removed - no public URL base exists in the manifest. Auto-generated manifests may also include `_meta` and `unmatched` sections:
 
 ```json
 {
@@ -151,31 +148,32 @@ This path matches the `output_path_pattern` in `skill-dependencies.yaml` and is 
   "_meta": {
     "generated_by": "media/resolve-assets",
     "generated_at": "2026-02-28T12:00:00Z",
-    "source_path": "/.spec/shared/business/media/web/photos/"
+    "source_path": "/.spec/shared/business/media/web/photos/",
+    "target_base_path": ".",
+    "offer_slug": null
   },
   "source": "/.spec/shared/business/media/web/photos/",
-  "public_base": "/images/",
   "services": { ... },
   "locations": { ... },
   "pages": {
     "resources/my-article": {
-      "hero": "/images/blog/my-article-hero.webp",
+      "hero": ".spec/shared/business/media/photos/blog/my-article-hero.jpg",
       "gallery": [...]
     },
     "pages/about": {
-      "hero": "/images/hub/about-hero.webp"
+      "hero": ".spec/shared/business/media/photos/hub/about-hero.jpg"
     }
   },
   "shared": { ... },
   "unmatched": {
-    "available_photos": ["/images/misc/unknown-01.webp"],
+    "available_photos": [".spec/shared/business/media/photos/misc/unknown-01.jpg"],
     "unfilled_slots": [{ "page": "prp-therapy", "slot": "hero" }]
   }
 }
 ```
 
 The `unmatched` section lists:
-- `available_photos`: photos that exist but were not assigned to any page
+- `available_photos`: source identities that exist in the pool but were not assigned to any page
 - `unfilled_slots`: page image slots that have no photo assigned
 
 ### Phase D: Halt Check
@@ -187,7 +185,7 @@ The `unmatched` section lists:
 | Photos exist AND all required slots filled | **PASS** - proceed |
 | Photos exist AND optional slots unfilled | **WARN** - list unfilled optional slots; proceed |
 | Photos exist AND required slots unfilled | **HALT: UNRESOLVED_MEDIA** - list unmatched assets and unfilled required slots |
-| No photos found | **INFO** - prep reported no files; no manifest generated; return empty-inventory result |
+| No photos found | **INFO** - empty pool inventory; no manifest generated; return empty-inventory result |
 
 **Required slots:** `hero` for any page whose `has_hero=true` in `page_list`.
 **Optional slots:** `gallery` entries - their absence emits WARN but does not halt.
@@ -196,9 +194,9 @@ Include persisted `pages` entries when calculating filled hero/gallery slot coun
 Halt diagnostic format:
 ```
 HALT: UNRESOLVED_MEDIA
-Photos available: [N] files in media_path
+Photos available: [N] identities in media_path
 Required slots unfilled: [list of page slugs + slot type]
-Unassigned photos: [list of photo paths]
+Unassigned photos: [list of source identities]
 
 Resolution: manually assign photos to slots or add missing photos to media_path.
 ```
@@ -209,18 +207,14 @@ This subroutine **never prompts the user**. It reads inputs, processes them, and
 
 ## Security
 
-Security is split between two authorities:
-
 | Concern | Owner | Where |
 |---------|-------|-------|
-| Path boundary checks | prep/media-asset-preparation | Phase A |
-| Symlink rejection | prep/media-asset-preparation | Phase A |
-| Extension allowlist | prep/media-asset-preparation | Phase A |
-| No executable content | prep/media-asset-preparation | Phase A |
-| Manifest path safety | This subroutine | Phase C |
+| Source pool boundary | photo-intake-optimizer | Intake (`photo-map.json` is the only file this resolver trusts) |
+| Manifest identity safety | This subroutine | Phase C |
+| Byte hash verification and destination boundary | `phases/site-media-publish` (`site-media-publisher.ts`) | Publish |
 
-**Phase C validation:** Before writing the manifest, verify that all generated image paths in `services`, `locations`, `shared`, and `pages`:
-- Start with `/images/` (local public path)
+**Phase C validation:** Before writing the manifest, verify that all generated identity values in `services`, `locations`, `shared`, and `pages`:
+- Are safe local path strings (no leading `/` is required; they are not URLs)
 - Do not contain `../` (path traversal)
 - Do not contain `https?:`, `//`, `data:`, or `javascript:` (injection vectors)
 
@@ -233,19 +227,20 @@ Security is split between two authorities:
 
 ## Relationship to Other Subroutines
 
-- **Delegates to** `prep/media-asset-preparation` for file copy + security
-- **Invoked by** `phases/media-asset-integration` when `media_manifest_mode=auto`
-- **Output consumed by** `phases/media-asset-integration` for photo-to-data-file mapping
+- **Produces** `media-manifest.json` consumed by `phases/media-asset-integration` under `media_manifest_mode: require`
+- **Identities resolved by** `phases/site-media-publish` (`site-media-publisher.ts`), which hash-verifies and copies bytes to destinations it owns and emits `public/site-media-map.json`
 - **Independent of** component library - component library uses placeholder URLs by design
+- **Never copies files** - no delegation to a prep subroutine exists; intake security lives in `photo-intake-optimizer.ts`
 
 ## Validation
 
-- [ ] Prep subroutine invoked (not bypassed) for all file copy operations
-- [ ] All photos in `media_path` are available in `public/images/` after Phase A (`public/offers/<slug>/images/` when `offer_slug` is bound)
+- [ ] Inventory built from the managed pool via `photo-map.json`; unmapped files WARN-skipped, never emitted
 - [ ] Manifest written to canonical path `/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json`
-- [ ] Manifest conforms to `media-manifest-v1` schema
+- [ ] Manifest conforms to `media-manifest-v1` schema (no `public_base` key)
+- [ ] All `hero`/`gallery[].src`/`shared[].src`/`unmatched.available_photos` values are source identities, never literal `/images/` or `/media/` URLs
 - [ ] Manifest persists non-service/non-location assignments under `pages`
-- [ ] No external URLs or path traversal in generated manifest paths
+- [ ] No external URLs or path traversal in generated manifest values
+- [ ] No file-copy step runs or is delegated; nothing is written under `public/`
 - [ ] Required slots halt when photos exist but can't be matched
 - [ ] Optional slots emit WARN only (no halt)
 - [ ] Deterministic output: same input always produces same manifest

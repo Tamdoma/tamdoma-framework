@@ -1,7 +1,7 @@
 /**
  * Photo intake consumer resolution tests (U4: C8).
  *
- * Static checks over the four consumer docs: fixed literal paths only, never
+ * Static checks over the consumer docs: fixed literal paths only, never
  * prose wording. The `media/photos` business-data category key is a lookup key
  * into the shared discovery table (out of this leaf's scope), not a
  * consumption instruction, so the absence check exempts that line. The same
@@ -14,7 +14,6 @@ import * as path from 'node:path';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const DOCS = [
-  '.claude/skills/_shared/subroutines/prep/media-asset-preparation.md',
   '.claude/skills/_shared/subroutines/media/resolve-assets.md',
   '.claude/skills/design-create-mockup/subroutines/prep/page-planner.md',
   '.claude/skills/design-create-components/subroutines/phases/whole-skill-default.md',
@@ -42,6 +41,9 @@ describe('photo intake consumer resolution', () => {
       const consumption = readDoc(rel)
         .split('\n')
         .filter((line) => !line.includes('Data categories') && !line.includes('README'))
+        // Quoted strings are manifest identity values (source_path keys),
+        // never consumption instructions; only bare paths count.
+        .map((line) => line.replace(/"[^"]*"/g, '""').replace(/`[^`]*`/g, '``'))
         .join('\n');
       expect(consumption.includes('media/photos/'), `${rel} avoids the originals path`).toBe(false);
     }

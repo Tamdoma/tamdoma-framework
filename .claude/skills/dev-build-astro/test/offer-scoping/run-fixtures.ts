@@ -13,9 +13,12 @@
  * phases/{component-build, content-extraction, font-setup}. Those subroutines
  * are agent-executed docs with no runnable implementation; the chain is their
  * minimal executable form so isolation assertions run against real writes.
- * The media lane also models the delegated provisioning: phases/media-asset-
- * integration -> media/resolve-assets -> prep/media-asset-preparation, with
- * offer_slug forwarded down the chain.
+ * The media lane also models the site-media publisher contract: the managed
+ * pool (workspace media/web/photos/) mirrors into the owned media root
+ * public/offers/<slug>/media/photos/ (public/media/photos/ unbound), a
+ * site-media-map.json lands beside it, and data files carry mapped URLs.
+ * Byte delivery is owned by phases/site-media-publish; offer_slug scopes
+ * every destination and emitted URL.
  * ponytail: DOC_CONTRACTS greps the scoped docs for the literals the chain and
  * downstream consumers (offer page assembly) rely on, so doc drift fails here.
  */
@@ -67,16 +70,20 @@ const DOC_CONTRACTS: Record<string, string[]> = {
   'subroutines/phases/media-asset-integration.md': [
     'offer_slug',
     'src/offers/<slug>/data/',
-    'public/offers/<slug>/',
+    'public/offers/<slug>/media/',
+  ],
+  'subroutines/phases/site-media-map.md': [
+    'offer_slug',
+    'site-media-map.json',
+  ],
+  'subroutines/phases/site-media-publish.md': [
+    'offer_slug',
+    'public/offers/<slug>/media/',
   ],
   '../_shared/subroutines/media/resolve-assets.md': [
     'offer_slug',
-    'public/offers/<slug>/images/',
+    'site-media-map.json',
     '/offers/<slug>',
-  ],
-  '../_shared/subroutines/prep/media-asset-preparation.md': [
-    'offer_slug',
-    'public/offers/<slug>/images/<subdir>/',
   ],
 };
 
@@ -207,18 +214,17 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
       ].join('\n')
     );
   }
-  // phases/media-asset-integration.
-  // Bound runs model the delegated provisioning end to end: Step 1A invokes
-  // media/resolve-assets with offer_slug forwarded; resolve delegates the copy
-  // to prep/media-asset-preparation (offer_slug forwarded again), so photos
-  // mirror into the offer public root and the generated manifest carries
-  // /offers/<slug> URLs. src/data/ and public/images/ stay read-only inputs.
-  const mediaSourceRoot = join(workspaceRoot, 'media', 'photos');
+  // phases/site-media-publish. The publisher reads the managed pool
+  // (workspace media/web/photos/, keyed by photo-map.json identities), writes
+  // each owned destination under public/offers/<slug>/media/ (public/media/
+  // unbound), and emits URLs that carry the /offers/<slug> prefix. src/data/
+  // and the shared public/media/ root stay read-only inputs for bound legs.
+  const mediaSourceRoot = join(workspaceRoot, 'media', 'web', 'photos');
   if (media && existsSync(mediaSourceRoot)) {
     const publicRoot = scoped ? `public/offers/${slug}` : 'public';
     const urlPrefix = scoped ? `/offers/${slug}` : '';
-    // prep/media-asset-preparation Step 2: mirror the source tree into the
-    // scoped images root, preserving subdirectory names and filenames.
+    // publisher destination layout: mirror the managed pool rel paths into
+    // the owned media/photos/ root, preserving subdirectory names.
     const copied: string[] = [];
     const mirror = (dir: string, rel: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -226,12 +232,24 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
         if (entry.isDirectory()) {
           mirror(join(dir, entry.name), childRel);
         } else if (entry.isFile()) {
-          plant(projectRoot, `${publicRoot}/images/${childRel}`, readFileSync(join(dir, entry.name), 'utf8'));
+          plant(projectRoot, `${publicRoot}/media/photos/${childRel}`, readFileSync(join(dir, entry.name), 'utf8'));
           copied.push(childRel);
         }
       }
     };
     mirror(mediaSourceRoot, '');
+    // phases/site-media-map: the committed map lands beside the owned media
+    // root; each managed file is one entry keyed on its pool output_path.
+    const mapEntries: Record<string, { url: string }> = {};
+    const mapFiles: { url_path: string }[] = [];
+    for (const rel of copied) {
+      const urlPath = scoped ? `offers/${slug}/media/photos/${rel}` : `media/photos/${rel}`;
+      mapEntries[`.spec/shared/business/media/web/photos/${rel}`] = { url: `/${urlPath}` };
+      mapFiles.push({ url_path: urlPath });
+    }
+    plant(projectRoot, `${publicRoot}/site-media-map.json`, JSON.stringify({
+      $schema: 'site-media-map-v1', entries: mapEntries, files: mapFiles,
+    }));
     // media/resolve-assets Phases B+C: directory-to-template matching (team/,
     // shared/, logos/ excluded; unlisted dirs fall back to the pages family),
     // then the manifest lands beside the batch assignments in the leg context.
@@ -242,7 +260,7 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
       const stem = rel.slice(rel.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
       const isHero = stem === 'hero' || stem.endsWith('-hero');
       const entrySlug = stem.replace(/-(hero|gallery)$/, '');
-      const url = `${urlPrefix}/images/${rel}`;
+      const url = `${urlPrefix}/media/photos/${rel}`;
       const key = `pages/${entrySlug}`;
       const entry = pages[key] ?? {};
       pages[key] = entry;
@@ -267,9 +285,9 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
         assert(existsSync(join(projectRoot, 'public', p.replace(/^\//, ''))), `media: ${p} missing under public/`);
       }
     }
-    // Step 1C brand copy: bound runs write only under the offer public root;
-    // shared brand bytes under public/images/brand/ are read-only.
-    plant(projectRoot, `${publicRoot}/images/brand/logo.svg`, 'brand-bytes');
+    // Brand lane: bound runs write only under the offer media root; shared
+    // brand bytes under public/media/brand/ are read-only.
+    plant(projectRoot, `${publicRoot}/media/brand/logo.svg`, 'brand-bytes');
   }
   // prep/compute-content-batch-assignments outputs
   const batch: Record<string, unknown> = {
@@ -419,24 +437,25 @@ function runCase(name: string, fixture: Fixture, root: string): void {
         readFileSync(join(projectRoot, 'src', 'offers', leg.slug, 'data', 'pages', 'home.json'), 'utf8')
       ) as Record<string, unknown>;
       assert(
-        offerPage.backgroundImage === `/offers/${leg.slug}/images/hub/home-hero.webp`,
+        offerPage.backgroundImage === `/offers/${leg.slug}/media/photos/hub/home-hero.webp`,
         `${name}: ${leg.slug} offer home.json missing offer-scoped backgroundImage`
       );
       assert(
-        JSON.stringify(offerPage.galleryImages) === JSON.stringify([`/offers/${leg.slug}/images/hub/home-gallery.webp`]),
+        JSON.stringify(offerPage.galleryImages) === JSON.stringify([`/offers/${leg.slug}/media/photos/hub/home-gallery.webp`]),
         `${name}: ${leg.slug} offer home.json missing offer-scoped galleryImages`
       );
       for (const rel of [
-        `public/offers/${leg.slug}/images/hub/home-hero.webp`,
-        `public/offers/${leg.slug}/images/hub/home-gallery.webp`,
-        `public/offers/${leg.slug}/images/brand/logo.svg`,
+        `public/offers/${leg.slug}/media/photos/hub/home-hero.webp`,
+        `public/offers/${leg.slug}/media/photos/hub/home-gallery.webp`,
+        `public/offers/${leg.slug}/media/brand/logo.svg`,
+        `public/offers/${leg.slug}/site-media-map.json`,
       ]) {
         assert(existsSync(join(projectRoot, rel)), `${name}: ${leg.slug} missing ${rel}`);
       }
       // Named byte-identical asserts for criterion 3 (the outside-filter above
       // covers every other path): hub data file and shared brand asset.
       const seed = fixture.seeds ?? {};
-      for (const rel of ['src/data/pages/home.json', 'public/images/brand/logo.svg']) {
+      for (const rel of ['src/data/pages/home.json', 'public/media/brand/logo.svg']) {
         const seeded = seed[`project/${rel}`];
         if (seeded !== undefined) {
           assert(
@@ -445,13 +464,13 @@ function runCase(name: string, fixture: Fixture, root: string): void {
           );
         }
       }
-      // Provisioned bytes equal the seeded source: the scoped copy is real.
+      // Published bytes equal the seeded managed pool: the publish is real.
       for (const [seedRel, content] of Object.entries(seed)) {
-        if (!seedRel.startsWith('workspace/media/photos/')) continue;
-        const rel = seedRel.slice('workspace/media/photos/'.length);
+        if (!seedRel.startsWith('workspace/media/web/photos/')) continue;
+        const rel = seedRel.slice('workspace/media/web/photos/'.length);
         assert(
-          readFileSync(join(projectRoot, 'public', 'offers', leg.slug, 'images', rel), 'utf8') === content,
-          `${name}: ${leg.slug} provisioned bytes at ${rel} differ from source`
+          readFileSync(join(projectRoot, 'public', 'offers', leg.slug, 'media', 'photos', rel), 'utf8') === content,
+          `${name}: ${leg.slug} published bytes at ${rel} differ from pool`
         );
       }
     }

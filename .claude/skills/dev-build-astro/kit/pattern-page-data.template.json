@@ -10,7 +10,7 @@
       "text": "[Button text]",
       "href": "/[target-page]"
     },
-    "backgroundImage": "/images/[hero-bg.jpg]"
+    "backgroundImage": "/media/photos/[hero-bg.jpg]"
   },
   "features": [
     {
@@ -35,7 +35,7 @@
       "author": "[Author Name]",
       "role": "[Author Role/Title]",
       "company": "[Company Name]",
-      "avatar": "/images/avatars/[avatar.jpg]"
+      "avatar": "/media/photos/avatars/[avatar.jpg]"
     }
   ],
   "cta": {

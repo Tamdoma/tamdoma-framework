@@ -31,8 +31,8 @@ inputs:
       description: "Path to media manifest JSON (photo-to-page mapping)"
     - key: media_manifest_mode
       type: enum
-      values: [auto, require, skip]
-      description: "auto (default), require, or skip. Passed through to media-asset-integration."
+      values: [require, skip]
+      description: "require or skip. Passed through to media-asset-integration."
     - key: media_path
       type: path
       description: "Path to user-provided photos directory. Passed through to media-asset-integration."
@@ -87,8 +87,8 @@ Meta mapping is also a pre-pass output: after canonical dataset generation and b
 | `component_map` | object | Yes | Output from mockup-analysis subroutine |
 | `offer_slug` | string | No | Bound offer slug (join mode); scopes data output to `src/offers/<slug>/data/` and public assets to `public/offers/<slug>/` |
 | `media_manifest_path` | string | No | Path to media manifest JSON (photo-to-page mapping) |
-| `media_manifest_mode` | enum | No | `auto` (default), `require`, or `skip`. Passed through to media-asset-integration. |
-| `media_path` | string | No | Path to user-provided photos directory. Passed through to media-asset-integration for auto-mode resolver. |
+| `media_manifest_mode` | enum | No | `require` or `skip`. Passed through to media-asset-integration. |
+| `media_path` | string | No | Path to user-provided photos directory. Passed through to media-asset-integration for image variant selection. |
 | `team_data_path` | string | No | Path to structured team JSON (provider-location assignments) |
 
 ## Process
@@ -239,9 +239,9 @@ Re-extraction never overwrites the mirror silently: after integrations, run `scr
 
 Execute the `phases/media-asset-integration` subroutine with inputs `media_manifest_path`, `media_manifest_mode`, and `media_path`.
 
-All three inputs are passed through from the parent `dev-build-astro` handoff. `media_path` is required by auto-mode to invoke the shared resolver when no pre-existing manifest is provided.
+All three inputs are passed through from the parent `dev-build-astro` handoff. `media_path` is used only for image variant selection; media byte provisioning is owned by `phases/site-media-publish`.
 
-See: [`phases/media-asset-integration.md`](./media-asset-integration.md) for full process (auto-resolve, condition check, security validation, semantic safety, photo mapping, asset existence validation, and reporting).
+See: [`phases/media-asset-integration.md`](./media-asset-integration.md) for full process (condition check, security validation, semantic safety, photo mapping, provenance review, and reporting).
 
 ### Step 6: Team Data Integration (if applicable)
 

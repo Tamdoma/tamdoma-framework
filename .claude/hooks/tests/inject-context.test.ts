@@ -756,6 +756,7 @@ test('dev-build-astro data-extraction-prep route emits its locked subroutine lis
     'phases/tailwind-setup',
     'phases/font-setup',
     'phases/content-collections',
+    'phases/site-media-map',
     'prep/shared-data-prepass',
     'prep/compute-content-batch-assignments',
   ];
@@ -783,6 +784,7 @@ test('dev-build-astro offer-data-extraction-prep route emits its locked subrouti
     'phases/tailwind-setup',
     'phases/font-setup',
     'phases/content-collections',
+    'phases/site-media-map',
     'prep/offer-reservation',
     'prep/shared-data-prepass',
     'prep/compute-content-batch-assignments',
@@ -808,6 +810,7 @@ test('dev-build-astro data-extraction-finalize route emits its locked subroutine
   const expected = [
     'finalize/completion-check',
     'phases/media-asset-integration',
+    'phases/site-media-publish',
     'phases/image-prop-wiring',
     'phases/team-data-integration',
     'finalize/coverage',

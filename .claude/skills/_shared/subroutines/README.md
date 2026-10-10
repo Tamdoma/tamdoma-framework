@@ -24,7 +24,6 @@ When invoking `validation/blocking-input`:
 | `prep/unit-spec-generation` | Generate deterministic unit spec YAMLs from input data | Unit-execution skills |
 | `prep/manifest-init` | Initialize manifest.yaml with pending units | Unit-execution skills |
 | `prep/parse-team-csv` | Parse provider CSV into structured team-data-v1 JSON with location assignments | Development skills |
-| `prep/media-asset-preparation` | Copy and organize user photos/brand assets into project `public/` directory before manifest generation | Development skills |
 | `batch/batch-writer-base` | Canonical batch-writer template for bounded parallelization — inline execution contract, continue-on-failure, manifest sync | Unit-execution skills |
 | `discovery/semantic-search` | General-purpose keyword search for any handoff path | All skills with path-based inputs |
 | `forms/formspark` | Wire a form to Formspark (static POST) per the shared provider library and hand the `forms-config-v1` entry to the caller's single-writer finalize step | Development skills |
@@ -37,7 +36,7 @@ When invoking `validation/blocking-input`:
 | `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |
 | `mapping/extension-selection` | Resolve active blueprint extension offers and the shared workspace state write recipe for selection fields | admin-select-blueprint, admin-select-extensions |
 | `mapping/goal-to-gtm` | Transform goal definitions into GTM trigger and tag payloads | Analytics config skills |
-| `media/resolve-assets` | Resolve user photos to page assignments and produce a media manifest | Development skills |
+| `media/resolve-assets` | Manifest-only resolver: map managed pool photos to page assignments as source identities for the `media_manifest_mode: require` lane | Development skills |
 | `targeted/apply-change` | Focused-change subroutine - apply one bounded edit to the parent skill's artifact class via the canonical shared skeleton | arch-create-ia, arch-create-wireframe, arch-create-analytics-config, design-create-design-system, design-create-components, design-create-compositions, design-create-mockup, write-content, write-draft-landing-copy, dev-build-astro |
 | `validation/build-check` | Verify the five landing-page release gates: build success, page render, no 404s, asset loading, redirects | Landing-page validation phases |
 | `validation/form-integration` | Validate landing-page form structure, client-side behavior, provider wiring provenance (`forms.yaml`), and — with per-run consent — live delivery evidence | Landing-page validation phases |

@@ -58,11 +58,17 @@ inputs:
       description: "Path to media manifest JSON mapping photos to pages/sections"
     - key: media_manifest_mode
       type: enum
-      values: [auto, require, skip]
-      description: "Controls behavior when media_manifest_path is absent. 'auto' (default) generates manifest from photos via shared resolver; 'require' halts; 'skip' allows build without photos"
+      values: [require, skip]
+      description: "Controls behavior when media_manifest_path is absent. 'require' halts; 'skip' (default) allows the build to proceed without a supplied manifest."
     - key: media_path
       type: path
-      description: "Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by auto-mode manifest generation in Phase 4D."
+      description: "Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by image variant selection in Phase 4D."
+    - key: bundle_path
+      type: path
+      description: "Path to the reviewed mockup bundle root (design-create-mockup deliverable). Consumed by phases/site-media-map and phases/site-media-publish as the bundle lane."
+    - key: site_media_map_path
+      type: path
+      description: "Path to the committed site-media-map.json written by phases/site-media-map (default <output_path>/public/site-media-map.json). Bound by phases/site-media-publish, phases/image-prop-wiring, prep/shared-data-prepass, and the Gate 1 URL check."
     - key: image_slots_path
       type: path
       description: "Satellite-network only: path to the project's 06-images/ directory for image-manifest-v1 slot wiring."
@@ -214,6 +220,10 @@ context_loading:
         libraries: []
       phases/setup:
         libraries: []
+      phases/site-media-map:
+        libraries: []
+      phases/site-media-publish:
+        libraries: []
       phases/tailwind-setup: { libraries: [libraries/tailwind-integration.md, libraries/motion-mount-guide.md] }
       phases/team-data-integration: { libraries: [libraries/content-separation-patterns.md] }
       phases/version-migration:
@@ -262,6 +272,7 @@ routes:
     - phases/tailwind-setup
     - phases/font-setup
     - phases/content-collections
+    - phases/site-media-map
     - prep/shared-data-prepass
     - prep/compute-content-batch-assignments
   offer-data-extraction-prep:
@@ -270,6 +281,7 @@ routes:
     - phases/tailwind-setup
     - phases/font-setup
     - phases/content-collections
+    - phases/site-media-map
     - prep/offer-reservation
     - prep/shared-data-prepass
     - prep/compute-content-batch-assignments
@@ -282,6 +294,7 @@ routes:
   data-extraction-finalize:
     - finalize/completion-check
     - phases/media-asset-integration
+    - phases/site-media-publish
     - phases/image-prop-wiring
     - phases/team-data-integration
     - finalize/coverage
@@ -358,13 +371,15 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `phases/image-prop-wiring` | Normalize image-bearing section entries to SectionImage[] and derive singular image aliases before page assembly. | The local plan needs image props wired from composition, media manifests, or satellite 06-images slots before pages render. | yes | data_files_path, component_map, composition_maps_path, media_manifest_path, image_slots_path | wired_data_files, wiring_report |
 | `phases/islands` | Build Svelte islands for interactive components: .svelte files in src/components/islands/ with client:visible hydration and assetUrl() for browser-emitted local asset URLs. | The local plan needs the phases/islands phase. | yes | output_path | see subroutine outputs |
 | `phases/layouts` | Create the layout system (BaseLayout and header/mobile-nav wiring) using components, including font preload consumption and the motion and variant script mounts. | The local plan needs the phases/layouts phase. | yes | output_path, offer_slug | see subroutine outputs |
-| `phases/media-asset-integration` | Maps user-provided photos from a media manifest to service, location, and general page data files, with security and semantic validation. | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path | see subroutine outputs |
+| `phases/media-asset-integration` | Maps user-provided photos from a media manifest to service, location, and general page data files, with security and semantic validation. Manifest values are source identities resolved by the site-media publisher. | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path, site_media_map_path | see subroutine outputs |
 | `phases/mockup-analysis` | Perform lossless translation from mockup HTML to Astro component map. | The local plan needs the phases/mockup-analysis phase. | yes | mockup_path, component_map, section_count | see subroutine outputs |
 | `phases/page-assembly` | Generates Astro page files from composition JSON, rendering the specified components in order and branching on the resolved membership class (custom / family / secondary from `family-membership.ts check`, never pageType). | The local plan needs the phases/page-assembly phase. | yes | composition_maps_path, pages, component_map, data_files_path | see subroutine outputs |
 | `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
 | `phases/post-build-gate` | Post-execution verification gate. Runs architecture, data-granularity, content-safety, composition-compliance, and completeness checks before the skill reports completion; also carries hook-enforced gate docs and the gate failure-recovery table. | The local plan needs the phases/post-build-gate phase. | yes | output_path, project_name, mockup_path, chosen_variant_path, component_library_path, composition_maps_path, media_manifest_path, team_data_path, analytics_config_path | see subroutine outputs |
 | `phases/pre-page-gate` | Pre-page assembly checkpoint gate. Blocks page assembly until data files, section components, and composition consumption checks pass. | The local plan needs the phases/pre-page-gate phase. | yes | mockup_path, chosen_variant_path, composition_maps_path, output_path | see subroutine outputs |
 | `phases/setup` | Create the Astro project structure manually (no interactive wizards): src/ folders, config, package.json from the pinned template, env files, and kit pattern files copied byte-unchanged. | The local plan needs the phases/setup phase. | yes | output_path, project_name, site_url, offer_slug | see subroutine outputs |
+| `phases/site-media-map` | Compute site-media-map.json: the planned /media/ destination for every media source identity, before component conversion consumes URLs. | The local plan needs the phases/site-media-map phase. | yes | output_path, bundle_path, composition_maps_path, design_system_path, offer_slug, site_media_map_path | site_media_map_path |
+| `phases/site-media-publish` | Publish planned media: hash-verify sources, copy owned destinations under public/media/, rewrite data-file identities to mapped urls, sweep owned destinations. | The local plan needs the phases/site-media-publish phase. | yes | output_path, bundle_path, composition_maps_path, design_system_path, offer_slug, site_media_map_path, data_files_path | published_files, rewritten |
 | `phases/tailwind-setup` | Configure Tailwind CSS v4: pinned install, src/styles/app.css with layer discipline, @theme tokens, and the vite plugin. | The local plan needs the phases/tailwind-setup phase. | yes | output_path, offer_slug | see subroutine outputs |
 | `phases/team-data-integration` | Consume structured team data JSON and map providers to location page data files. This is Phase 4E of dev-build-astro, executed after media asset integration (Phase 4D). | The local plan needs the phases/team-data-integration phase. | yes | - | see subroutine outputs |
 | `phases/version-migration` | Migrate an existing Astro project to the skill baseline as a byte-safe transaction: preflight, baseline capture, migrate steps on a temp copy, candidate build plus comparison, then a reviewed-patch apply. | The local plan needs the phases/version-migration phase. | yes | output_path | migration_report |
@@ -456,3 +471,5 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 ## Final Verification
 
 Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, and both page-assembly-finalize and build-verify carry phases/post-build-gate after phases/build-verify. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+
+When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.

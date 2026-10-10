@@ -153,6 +153,8 @@ For skills with optional `media_path` input (`design-create-design-system`, `arc
 3. If directory doesn't exist or is empty:
    - Leave `media_path` unset (null) -- the skill gracefully degrades to no-photo behavior
 
+`media_path` names the managed pool itself; it feeds no copy step. In `dev-build-astro`, byte delivery to the project's `public/` is owned by the `data-extraction-finalize` route's `phases/site-media-publish` subroutine (`site-media-publisher.ts`), which hash-verifies pool files and resolves identities through `public/site-media-map.json`.
+
 The managed video pool is `/.spec/shared/business/media/web/videos/` (managed derivatives are `*.mp4`, with companion `*.vtt` captions and `*.webp` posters); its source-to-derivative record is `/.spec/shared/business/media/web/video-map.json`.
 
 This auto-resolution runs during Step 1 of spawning (input validation) before spawn-authority classification. The orchestrator does not prompt the user about `media_path` -- it is resolved automatically from the project state.

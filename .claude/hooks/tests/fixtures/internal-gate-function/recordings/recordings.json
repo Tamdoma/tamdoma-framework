@@ -5,17 +5,17 @@
       "dir": "fidelity",
       "kind": "fidelity",
       "expected_verdict": "non-blocking",
-      "claude_version": "2.1.292 (Claude Code)",
-      "source_revision": "d31f95d95ec3294413ce3724f40c46695428afe3",
-      "gate_text_sha256": "5585ba468e0ab0663597c87273512729bf9e798785164f875908792f4adf8cb9"
+      "claude_version": "2.1.295 (Claude Code)",
+      "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
+      "gate_text_sha256": "f337bb772831098e020aa19651ee32695c5ea5d0066f920cff0caa280375063f"
     },
     {
       "recording": "pre-page",
       "dir": "pre-page",
       "kind": "pre-page",
       "expected_verdict": "non-blocking",
-      "claude_version": "2.1.292 (Claude Code)",
-      "source_revision": "d31f95d95ec3294413ce3724f40c46695428afe3",
+      "claude_version": "2.1.295 (Claude Code)",
+      "source_revision": "95f530a84728d5df5807a20f4eff1a49c960434f",
       "gate_text_sha256": "17694dee23cbab945f73a2177b0069a2aa1bc6f1110ddba9288fd47997ff3a1a"
     }
   ]

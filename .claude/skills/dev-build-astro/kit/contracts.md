@@ -299,9 +299,13 @@ After `phases/media-asset-integration` and before `phases/page-assembly`, `phase
 ```ts
 type SectionImage = {
   slot: string;
+  /** Publisher-mapped URL: the site-media-map.json url the source identity
+   *  resolved to (a /media/ planned destination, /offers/<slug>/media/ when
+   *  offer-scoped). Satellite image-manifest-v1 sources keep their staged
+   *  public/images/ path instead. */
   src: string;
   alt: string;
-  source: "composition" | "media-manifest-v1" | "image-manifest-v1";
+  source: "composition" | "media-manifest-v1" | "image-manifest-v1" | "site-media-map";
   treatment?: {
     objectFit?: string;
     aspectRatio?: string;
@@ -320,7 +324,7 @@ type SectionImage = {
 Source precedence is:
 
 1. Composition-explicit `images[]` preserved by content extraction.
-2. Manifest-derived assignment already written by `phases/media-asset-integration` (`heroImage`, `backgroundImage`, `galleryImages`).
+2. Manifest-derived assignment already written by `phases/media-asset-integration` (`heroImage`, `backgroundImage`, `galleryImages`). Manifest `src`/`hero`/`gallery` values are `source_identity` strings (pool `source_path`, bundle `delivered_path`, or composition `media_path`), resolved to map `url`s by `phases/site-media-publish` — never literal `/images/` or `/media/` paths in the manifest itself.
 3. Component fallback from the resolved component variant only when the variant does not require an image.
 
 Treatment precedence remains owned by `phases/media-asset-integration` Step 3C. The image-prop wiring phase consumes the resolved treatment output verbatim for manifest-derived sources. For composition-explicit `images[]` that did not pass through Step 3C, it may fall back to the resolved component variant's `imageTreatment`.
@@ -329,7 +333,7 @@ The canonical HALT predicate is: if the resolved component variant carries `requ
 
 Satellite image manifests use `_schema_version: "1.0.0"` while this data contract uses the framework source literal `"image-manifest-v1"`. The adapter coerces schema major version `1.x.x` to `"image-manifest-v1"` and halts `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH` on any future major version until the adapter is updated.
 
-`IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by `phases/image-prop-wiring`. `phases/media-asset-integration` Step 3 and Step 6 continue to own manifest path security and `MISSING_ASSET` for media-manifest paths.
+`IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by `phases/image-prop-wiring`. `phases/media-asset-integration` Step 3 owns manifest identity safety; destination existence is owned by `phases/site-media-publish` (`SITE_MEDIA_DERIVATIVE_MISSING`).
 
 When `assignment-manifest.json` exists under the composition maps directory, `phases/image-prop-wiring` rechecks every manifest-declared slot against the wired data after normalization by invoking the shared `image-slot-assignment` checker. This verification is independent of `requiresImage`: `requiresImage` absent remains a skip only for slots the manifest never declared. A manifest-declared slot with no wired bytes halts `IMAGE_SLOT_UNASSIGNED`; one `source_identity` bound to the same slot across two pages halts `IMAGE_SLOT_SHARED_IDENTITY`. Without the manifest the recheck is skipped and pre-assignment runs stay legal.
 

@@ -29,7 +29,7 @@ interface Props {
 const {
   title,
   description,
-  image = '/images/og-default.jpg',
+  image = '/media/brand/og-default.jpg',
   canonicalURL = pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD),
   type = 'website',
   publishedTime,
@@ -80,7 +80,7 @@ import SEO from '../components/SEO.astro';
   <SEO
     title="Home | Acme Corp"
     description="Building the future with innovative solutions"
-    image="/images/og-home.jpg"
+    image="/media/brand/og-home.jpg"
   />
 </head>
 </html>

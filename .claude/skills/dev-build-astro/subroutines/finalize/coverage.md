@@ -95,4 +95,4 @@ After finalize completes, `src/data/` is fully populated:
 
 - [ ] Content coverage verified across the resolved member set (`custom` + `families` + `secondary` from `family-membership.ts check`); stale files outside the set count for no one
 - [ ] Hero data gate applied to every `status: complete` page (`HERO_DATA_UNREADABLE` halt; required-field enforcement runs on `binding.shown` at extraction)
-- [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, brand delivery wrote only under `public/offers/<slug>/`, and `src/data/shared/` plus `public/images/` are byte-identical before and after the run
+- [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, media delivery wrote only under `public/offers/<slug>/media/`, and `src/data/shared/` plus `public/` are byte-identical before and after the run

@@ -1017,7 +1017,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Type:** log
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Content extraction prep/batch/finalize. Phase gates: environment check, schema definition, `prep/shared-data-prepass` (single-writer navigation pre-pass)
+- **Purpose:** Content extraction prep/batch/finalize. Phase gates: environment check, schema definition, `prep/shared-data-prepass` (single-writer navigation pre-pass). The finalize step runs `phases/site-media-publish` (the media publisher, `site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
 
 **Input:**
 - Written content from Phase 3bb
@@ -1354,7 +1354,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 **Context to pass:**
 - Design system tokens
 - Written content location
-- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
 
 **Validation criteria:**
 - design-system.md exists
@@ -1397,7 +1397,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - Design system tokens
 - Written content
 - Page list from IA
-- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
 
 **Validation criteria:**
 - `final.html` exists at the `chosen_variant_path` the blueprint consumes
@@ -1440,8 +1440,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
 - `schema_recommendations_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
 - `design_system_path`: design system tokens path
-- `media_path`: `/.spec/shared/business/media/photos/` (when directory contains image files)
-- `media_manifest_mode`: `auto` (default — generates manifest from photos; set `require` to enforce pre-existing manifest, `skip` to build without photos)
+- `media_path`: `/.spec/shared/business/media/web/photos/` (when the managed pool contains image files)
+- `media_manifest_mode`: `skip` (default — build without photos; set `require` to enforce a pre-existing manifest authored by `media/resolve-assets`)
 - Content files
 - Asset manifest
 - SEO meta mapping from Phase 2c
@@ -1456,7 +1456,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - Content integrated (no lorem ipsum)
 - All Phase 2c outputs accessible (meta-mapping.md, schema-recommendations.md via `schema_recommendations_path`, content-cluster-map.md)
 - analytics-config.yaml exists
-- If `/.spec/shared/business/media/photos/` contains files, `media_path` must be set in handoff
+- If `/.spec/shared/business/media/web/photos/` contains files, `media_path` must be set in handoff
 
 **Failure action:** retry
 

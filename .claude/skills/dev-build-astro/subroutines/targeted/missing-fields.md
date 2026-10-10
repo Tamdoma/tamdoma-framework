@@ -56,13 +56,12 @@ inputs:
   - key: media_manifest_mode
     type: enum
     values:
-    - auto
     - require
     - skip
-    description: Controls behavior when media_manifest_path is absent. 'auto' (default) generates manifest from photos via shared resolver; 'require' halts; 'skip' allows build without photos
+    description: Controls behavior when media_manifest_path is absent. 'require' halts; 'skip' (default) allows build without photos
   - key: media_path
     type: path
-    description: Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by auto-mode manifest generation in Phase 4D.
+    description: Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by image variant selection in Phase 4D.
   - key: image_slots_path
     type: path
     description: 'Satellite-network only: path to the project''s 06-images/ directory for image-manifest-v1 slot wiring.'

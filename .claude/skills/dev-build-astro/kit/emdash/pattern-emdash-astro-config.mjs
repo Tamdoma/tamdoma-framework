@@ -70,6 +70,7 @@ export default defineConfig({
       admin: {
         siteName: '[SITE_NAME]',
         logo: '[LOGO_PATH]',
+        // Substitute the site-media-map.json favicon_url value; never a literal path.
         favicon: '[FAVICON_PATH]',
         footerLabel: '[FOOTER_LABEL]',
       },

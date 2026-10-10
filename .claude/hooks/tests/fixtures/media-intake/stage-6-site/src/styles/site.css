@@ -1,0 +1,6 @@
+/* FIXTURE: page-imported stylesheet carrying the CSS-only media reference
+   (BF5 criterion 2). hero-texture-* is the pool derivative staged via the
+   bundle's assets/css reference; no page or JSON names it. */
+.hero-texture {
+  background-image: url('/media/photos/home/hero-texture-58cbc651.webp');
+}

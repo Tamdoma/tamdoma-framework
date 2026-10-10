@@ -1093,7 +1093,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
 - **Parallelizable:** Yes (execution)
-- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. The prep phase runs `phases/environment-check` and `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction
+- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. The prep phase runs `phases/environment-check` and `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction. The finalize step runs `phases/site-media-publish` (the media publisher, `site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
 
 #### Phase 5b: Component Build
 - **YAML:** `development-component-build`
@@ -1392,7 +1392,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 **Context to pass:**
 - Design system tokens
 - Written content location
-- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
 
 **Validation criteria:**
 - design-system.md exists
@@ -1435,7 +1435,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - Design system tokens
 - Content object
 - Page list from IA
-- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
 - `business_scope` from shared business data
 - `industry` from shared business data
 
@@ -1452,7 +1452,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - Written content from Phase 3
 - IA deliverable (page list, template types)
 - Design system tokens
-- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
 - `unit_specs_path` from Phase 3 writer-copy prep
 
 **Validation criteria:**
@@ -1481,7 +1481,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
 - `schema_recommendations_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
 - `design_system_path`: design system tokens path
-- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
 - Content files
 - Asset manifest
 - SEO meta mapping from Phase 2c

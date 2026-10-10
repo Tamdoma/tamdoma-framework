@@ -1032,7 +1032,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 5.4 Polish/verification
 ```
 
-5.1b runs `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction.
+5.1b runs `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction. Inside `development-data-extraction-finalize`, `phases/site-media-publish` runs the media publisher (`site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`.
 
 **Output:**
 - Built website in project folder

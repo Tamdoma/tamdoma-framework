@@ -801,6 +801,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 #### Phase 4a: Development Data Extraction
 - **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
 - **Skills:** dev-build-astro (routes `offer-data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
+- **Finalize order:** inside `development-data-extraction-finalize`, `phases/site-media-publish` runs the media publisher (`site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
 - **Scope:** `data-extraction-prep` / `data-extraction` / `data-extraction-finalize`
 - **Type:** log
 - **Checkpoint:** No

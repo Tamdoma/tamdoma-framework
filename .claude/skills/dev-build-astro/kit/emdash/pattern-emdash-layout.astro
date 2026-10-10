@@ -9,7 +9,8 @@
  * JSON-LD is SITE_GRAPH below — the conversion pastes the site's
  * existing object literal there — and is the only JSON-LD emitted.
  * EmDash's EmDashHead/EmDashBodyStart/EmDashBodyEnd are never imported.
- * Favicons are the project's /images/brand/ files.
+ * The favicon prop carries the single declared URL: the favicon_url
+ * value from site-media-map.json (a /media/brand/ destination).
  *
  * Cache tags are set by route frontmatter only; tags set outside
  * src/pages are lost, so this file never touches the route cache.
@@ -33,10 +34,13 @@ interface Props {
   footerNav?: NavigationSpec | undefined;
   /** Site entry chrome (siteEntryToChrome output). */
   chrome: SiteChrome;
+  /** Single declared favicon URL — the favicon_url value from
+   *  site-media-map.json (/media/brand/...). */
+  favicon?: string;
   lang?: string;
 }
 
-const { seo, siteName, nav, footerNav, chrome, lang = "en" } = Astro.props;
+const { seo, siteName, nav, footerNav, chrome, favicon, lang = "en" } = Astro.props;
 
 // The framework @graph JSON-LD. The conversion pastes the site's object
 // literal here (kit seo-structured-data.md shape); routes never supply it.
@@ -63,10 +67,8 @@ const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
 
     {seo.robots && <meta name="robots" content={seo.robots} />}
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
-    <link rel="icon" type="image/png" href="/images/brand/favicon.png" />
-    <link rel="apple-touch-icon" href="/images/brand/apple-touch-icon.png" />
+    <!-- Favicon: the one declared map URL (site-media-map.json favicon_url) -->
+    {favicon && <link rel="icon" href={favicon} />}
 
     <!-- Canonical URL (absent when the route passes canonical: null) -->
     {seo.canonical && <link rel="canonical" href={seo.canonical} />}

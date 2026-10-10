@@ -5,9 +5,9 @@
     "project/src/data/shared/site-chrome.json": "{\"header\":{},\"footer\":{},\"logo\":{},\"contact\":{}}\n",
     "project/src/data/shared/meta-lookup.json": "{\"/\":{\"title\":\"Home\",\"description\":\"d\"}}\n",
     "project/src/data/pages/home.json": "{\"sections\":{\"hero\":{\"heading\":\"Hub\"}}}\n",
-    "project/public/images/brand/logo.svg": "shared-brand-bytes",
-    "workspace/media/photos/hub/home-hero.webp": "hero-bytes-home",
-    "workspace/media/photos/hub/home-gallery.webp": "gallery-bytes-home"
+    "project/public/media/brand/logo.svg": "shared-brand-bytes",
+    "workspace/media/web/photos/hub/home-hero.webp": "hero-bytes-home",
+    "workspace/media/web/photos/hub/home-gallery.webp": "gallery-bytes-home"
   },
   "media": true,
   "offers": [

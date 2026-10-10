@@ -28,6 +28,9 @@ inputs:
     - key: design_system_path
       type: path
       description: "Path to design system deliverable. Its recorded logo path overrides the brand-assets lane."
+    - key: site_media_map_path
+      type: path
+      description: "Path to the committed site-media-map.json from phases/site-media-map. logo.src and favicon resolve through its url entries (media/brand/<basename>); default <output_path>/public/site-media-map.json."
 outputs:
   - key: navigation_json_path
     type: path
@@ -60,6 +63,7 @@ Invoke before any content-extraction batch, in a single-writer context. Page wor
 | `ia_path` | path | No | Path to project IA document (fallback navigation source) |
 | `meta_mapping_path` | path | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `design_system_path` | path | No | Path to design system deliverable. Its recorded logo path overrides the brand-assets lane. |
+| `site_media_map_path` | path | No | Committed `site-media-map.json` from `phases/site-media-map`; logo/favicon resolve through its `url` entries |
 
 ## Process
 
@@ -75,7 +79,7 @@ When `composition_maps_path` is provided, check for `_navigation-spec.json`:
 Generate `src/data/shared/navigation.json` with full hierarchy:
 ```json
 {
-  "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
+  "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
   "desktop": {
     "items": [
       { "label": "Home", "href": "/", "type": "link" },
@@ -119,7 +123,7 @@ If legacy fallback is explicitly enabled, emit:
 Then fall back to flat link extraction from IA pages:
 ```json
 {
-  "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
+  "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
   "links": [
     { "text": "Home", "href": "/" },
     { "text": "Services", "href": "/services/" }
@@ -205,7 +209,7 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 ```json
 {
   "header": {
-    "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
+    "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
     "items": [ /* desktop items from navigation.json */ ],
     "cta": { "text": "Get Started", "href": "/contact/" }
   },
@@ -213,7 +217,7 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
     "columns": [ /* footer.columns[] from _navigation-spec.json when present */ ],
     "contact": { "phone": "...", "email": "...", "address": "..." }
   },
-  "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
+  "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
   "contact": {
     "phone": "...",
     "email": "...",
@@ -228,12 +232,14 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 **Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Include the contact block under `footer.contact` as well.
 
 **Logo resolution order:**
-1. When `design_system_path` is provided and the design-system deliverable records a logo path, that recorded path wins and is used verbatim as `logo.src`.
+1. When `design_system_path` is provided and the deliverable's `design-system.md` frontmatter `logo:` records a file path, that recorded path wins and is used verbatim as `logo.src` (the site-media publisher declares the same file as a brand-lane member via `--design-system` and rewrites the recorded path at publish).
 2. When the recorded logo value is the `"text logo"` flag, emit `{ "type": "text", "text": <business name> }` instead of a `src`.
-3. Otherwise resolve from the brand-assets lane: glob `/.spec/shared/business/brand/assets/` for the logo file and set `logo.src` to its public path under `/images/brand/<filename>`. The bytes are copied into `public/images/brand/` by `phases/media-asset-integration` at finalize; this step declares the path only.
+3. Otherwise resolve from the brand-assets lane through the committed `site-media-map.json`: the brand-assets file's identity maps to a `media/brand/<basename>` url; set `logo.src` to that map `url`. The bytes are published under `public/media/brand/` by `phases/site-media-publish` at finalize; this step declares the URL only.
 4. When no logo source resolves, emit `{ "type": "text", "text": <business name> }` and log `INFO: no logo asset resolved - using text logo`.
 
 **Contact chrome:** read the business profile lane `/.spec/shared/business/` (per `_shared/business-data-discovery.md`, e.g. `business/info.md`) and populate `contact` with the fields present: `phone`, `email`, `address`, `hours`. Omit keys with no source value. Zero-hit is not a HALT; emit an empty `contact` object.
+
+**Favicon:** layouts declare the map's `favicon_url` value (the `media/brand/` destination for the `favicon*` asset); when the map's `favicon_url` is null, layouts omit the favicon link. This step declares no literal `/favicon.*` or `/images/brand/` path.
 
 **Business name:** read from the same business profile lane; it feeds `logo.alt` and the text-logo `text` value.
 
@@ -256,3 +262,5 @@ Under `src/data/shared/` when unbound, under `src/offers/<slug>/data/` when `off
 - [ ] Contact chrome populated from `/.spec/shared/business/` with absent fields omitted
 - [ ] All writes happened in this single-writer pre-pass; no page worker rewrites shared artifacts
 - [ ] When `offer_slug` is bound, all outputs are under `src/offers/<slug>/data/` and `src/data/shared/` is byte-identical before and after the run
+
+When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.

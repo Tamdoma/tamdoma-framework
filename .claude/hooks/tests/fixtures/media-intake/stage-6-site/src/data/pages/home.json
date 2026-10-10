@@ -1,0 +1,10 @@
+{
+  "title": "Harbor Ledger Plumbing",
+  "heroImage": "assets/photos/home/team-at-work-ad96558a.webp",
+  "heroAlt": "The crew at work",
+  "tourVideo": "assets/videos/tour/intro-clip-f91f0815.mp4",
+  "tourPoster": "assets/videos/tour/intro-clip-f91f0815.webp",
+  "tourCaptions": [
+    { "src": "assets/videos/tour/intro-clip-f91f0815-en.vtt", "srclang": "en", "label": "English" }
+  ]
+}

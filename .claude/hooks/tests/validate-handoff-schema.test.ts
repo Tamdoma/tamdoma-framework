@@ -1802,6 +1802,8 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/post-build-gate.inputs.optional.output_path',
     'dev-build-astro/phases/pre-page-gate.inputs.optional.output_path',
     'dev-build-astro/phases/setup.inputs.required.output_path',
+    'dev-build-astro/phases/site-media-map.inputs.required.output_path',
+    'dev-build-astro/phases/site-media-publish.inputs.required.output_path',
     'dev-build-astro/phases/tailwind-setup.inputs.required.output_path',
     'dev-build-astro/phases/team-data-integration.inputs.required.output_path',
     'dev-build-astro/phases/version-migration.inputs.required.output_path',

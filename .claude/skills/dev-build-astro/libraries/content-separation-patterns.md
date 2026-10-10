@@ -55,7 +55,7 @@ src/
       "text": "Get Started",
       "href": "/contact"
     },
-    "backgroundImage": "/images/hero-bg.jpg"
+    "backgroundImage": "/media/photos/hero-bg.jpg"
   },
   "features": [
     {
@@ -79,7 +79,7 @@ src/
       "quote": "Acme transformed our business.",
       "author": "Jane Doe",
       "role": "CEO, TechCorp",
-      "avatar": "/images/avatars/jane.jpg"
+      "avatar": "/media/photos/avatars/jane.jpg"
     }
   ],
   "cta": {
@@ -101,7 +101,7 @@ When `_navigation-spec.json` is available from compositions, navigation is hiera
 ```json
 {
   "logo": {
-    "src": "/images/logo.svg",
+    "src": "/media/brand/logo.svg",
     "alt": "Acme Corp"
   },
   "desktop": {
@@ -164,7 +164,7 @@ Fallback (flat) when no `_navigation-spec.json` is available:
 ```json
 {
   "logo": {
-    "src": "/images/logo.svg",
+    "src": "/media/brand/logo.svg",
     "alt": "Acme Corp"
   },
   "links": [
