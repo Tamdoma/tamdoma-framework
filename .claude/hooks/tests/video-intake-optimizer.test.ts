@@ -737,6 +737,19 @@ const expectCliSuccess = (ctx: CopiedRoot): void => {
 };
 
 describe('video intake CLI and binary resolution', () => {
+  test('C8: PATH marker executables record execution', () => {
+    const ctx: CopiedRoot = makeCopiedRoot();
+    try {
+      for (const name of ['ffmpeg', 'ffprobe']) {
+        const proc: SpawnSyncReturns<string> = spawnSync(name, [], { cwd: ctx.root, encoding: 'utf8', env: ctx.env });
+        expect(proc.status, proc.stderr).toBe(0);
+      }
+      for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(true);
+    } finally {
+      fs.rmSync(ctx.parent, { recursive: true, force: true });
+    }
+  });
+
   test('C8: a missing binary package fails naming it; ancestor node_modules and NODE_PATH never satisfy it and PATH is never spawned', () => {
     const cases: { missing: string; useNodePath: boolean }[] = [
       { missing: 'ffmpeg-static', useNodePath: false },
