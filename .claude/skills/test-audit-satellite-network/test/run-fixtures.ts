@@ -61,7 +61,8 @@ declare const Bun: {
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number };
 };
 
-const tempRoot = Bun.argv.includes('--integration') ? '.temp/test-audit-satellite-network-integration' : '.temp/test-audit-satellite-network';
+const tempRoot = Bun.argv.includes('--selfcheck') ? '.temp/test-audit-satellite-network-selfcheck'
+  : Bun.argv.includes('--integration') ? '.temp/test-audit-satellite-network-integration' : '.temp/test-audit-satellite-network';
 const configPath = join(tempRoot, 'satellite-network-config.json');
 const ledgerPath = join(tempRoot, 'ledger.json');
 const realLighthouseMode = Bun.argv.includes('--integration');
@@ -929,21 +930,15 @@ async function clientLinkRefusedCase(): Promise<CaseResult> {
     writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const siteRoot = makeClientLinkSite('one-missing');
     writeRefusals(siteRoot, [{ page_slug: 'page-2', planned_target_url: clientLinkNestedUrl }]);
-    try {
-      const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
-        checks: Array<{ id: string; status: string; details: string }>;
-        overall_status: string;
-      };
-      const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
-      if (!(readiness.overall_status === 'pass'
-        && check?.status === 'pass'
-        && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] }))) {
-        fail("readiness.overall_status === 'pass' && check?.status === 'pass' && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] })");
-      }
-    } catch (error) {
-      if (error instanceof FixtureFail) throw error;
-      if (!(error instanceof AuditHalt)) throw error;
-      fail('runPerSite halted with AuditHalt');
+    const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
+      checks: Array<{ id: string; status: string; details: string }>;
+      overall_status: string;
+    };
+    const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
+    if (!(readiness.overall_status === 'pass'
+      && check?.status === 'pass'
+      && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] }))) {
+      fail("readiness.overall_status === 'pass' && check?.status === 'pass' && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] })");
     }
   });
 }
@@ -1655,9 +1650,8 @@ export async function expectVerifyGapHalt(name: string, expected: string, findin
         if (error instanceof FixtureFail) throw error;
         const message = (error as Error).message;
         const envelopeAbsent = !existsSync(join(networkArtifactRoot(REVIEW_GAP_NETWORK), '08-review', 'repairs.json'));
-        if (!(message.includes(expected) && (!expectNoEnvelope || envelopeAbsent))) {
-          fail(`message.includes(${expected}) && (!expectNoEnvelope || envelopeAbsent)`);
-        }
+        if (!message.includes(expected)) throw error;
+        if (expectNoEnvelope && !envelopeAbsent) fail('envelopeAbsent');
       }
     } finally {
       rmSync(networkArtifactRoot(REVIEW_GAP_NETWORK), { recursive: true, force: true });
@@ -1933,9 +1927,8 @@ async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSp
         if (error instanceof FixtureFail) throw error;
         const message = (error as Error).message;
         const envelopeAbsent = !existsSync(join(networkRoot, '08-review', 'repairs.json'));
-        if (!(details.every((detail) => message.includes(detail)) && envelopeAbsent)) {
-          fail('details.every((detail) => message.includes(detail)) && envelopeAbsent');
-        }
+        if (!details.every((detail) => message.includes(detail))) throw error;
+        if (!envelopeAbsent) fail('envelopeAbsent');
       }
     } finally {
       cleanupReviewNets();
@@ -1955,7 +1948,7 @@ async function expectRepairHalt(name: string, netId: string, repairs: Array<Reco
       } catch (error) {
         if (error instanceof FixtureFail) throw error;
         const message = (error as Error).message;
-        if (!message.includes(detail)) fail('message.includes(detail)');
+        if (!message.includes(detail)) throw error;
       }
     } finally {
       cleanupReviewNets();
@@ -2054,6 +2047,14 @@ async function advancePhaseCase(name: string, repairsBody: Record<string, unknow
   });
 }
 
+async function lighthouseNonZeroExitCase(report: string): Promise<CaseResult> {
+  return capture('lighthouse accepts report json on non-zero exit', async () => {
+    reset();
+    const handoff = liveLighthouseHandoff(makeSite('site-1'));
+    await withEnv(installLighthouseStub(report, 1), () => runNamedCheck('check-lighthouse', handoff));
+  });
+}
+
 async function run(): Promise<CaseResult[]> {
   const results: CaseResult[] = [await validateCrossLeafEnumInventory(), await validateSyntheticEnumDiscovery(), await validateAuditRuleCoverage(), await evaluatorCases(), await deterministicCase(), await canonicalPathFieldCase()];
 
@@ -2136,8 +2137,8 @@ async function run(): Promise<CaseResult[]> {
         ], 'photo-shared'));
         fail('runNetworkComparison did not halt');
       } catch (error) {
-        if (!(error instanceof AuditHalt)) fail('!(error instanceof AuditHalt)');
-        if (!(error.code === 'PHOTO_HASH_SHARED' && error.message.includes('site-1') && error.message.includes('site-2') && error.message.includes(expectedHash))) fail("error.code === 'PHOTO_HASH_SHARED' && error.message.includes('site-1') && error.message.includes('site-2') && error.message.includes(expectedHash)");
+        if (!(error instanceof AuditHalt)) throw error;
+        if (!(error.code === 'PHOTO_HASH_SHARED' && error.message.includes('site-1') && error.message.includes('site-2') && error.message.includes(expectedHash))) throw error;
       }
   }));
 
@@ -2217,17 +2218,7 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  results.push(await capture('lighthouse accepts report json on non-zero exit', async () => {
-    reset();
-    const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    await withEnv(installLighthouseStub(lighthouseStubReport, 1), async () => {
-      try {
-        await runNamedCheck('check-lighthouse', handoff);
-      } catch {
-        fail('runNamedCheck threw');
-      }
-    });
-  }));
+  results.push(await lighthouseNonZeroExitCase(lighthouseStubReport));
 
   results.push(await capture('LIGHTHOUSE_RUN_FAILED', async () => {
     reset();
@@ -2420,7 +2411,7 @@ async function run(): Promise<CaseResult[]> {
         await runPerSite(perSiteHandoff('site-1', site));
         fail('runPerSite did not halt');
       } catch (error) {
-        return error instanceof AuditHalt && error.code === 'IMAGE_SLOT_MISSING' && error.message.includes('missing-photo.webp') ? 'pass' : fail("error instanceof AuditHalt && error.code === 'IMAGE_SLOT_MISSING' && error.message.includes('missing-photo.webp')");
+        if (!(error instanceof AuditHalt && error.code === 'IMAGE_SLOT_MISSING' && error.message.includes('missing-photo.webp'))) throw error;
       }
   }));
 
@@ -2431,7 +2422,7 @@ async function run(): Promise<CaseResult[]> {
         await runPerSite(perSiteHandoff('site-1', site));
         fail('runPerSite did not halt');
       } catch (error) {
-        return error instanceof AuditHalt && error.code === 'IMAGE_EXIF_NOT_STRIPPED' && error.message.includes('hero.webp') ? 'pass' : fail("error instanceof AuditHalt && error.code === 'IMAGE_EXIF_NOT_STRIPPED' && error.message.includes('hero.webp')");
+        if (!(error instanceof AuditHalt && error.code === 'IMAGE_EXIF_NOT_STRIPPED' && error.message.includes('hero.webp'))) throw error;
       }
   }));
 
@@ -2573,7 +2564,7 @@ async function run(): Promise<CaseResult[]> {
         await runPerSite(perSiteHandoff('site-1', site));
         fail('runPerSite did not halt');
       } catch (error) {
-        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') fail("!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA'");
+        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
         const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ excerpt: string }> }).findings;
         return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' : fail("findings.some((finding) => finding.excerpt.includes('border.default'))");
       }
@@ -2601,7 +2592,7 @@ async function run(): Promise<CaseResult[]> {
         });
         fail('parseSiteReviewValue did not throw');
       } catch (error) {
-        return error instanceof Error && error.message.includes('SITE_REVIEW_INVALID') ? 'pass' : fail("error instanceof Error && error.message.includes('SITE_REVIEW_INVALID')");
+        if (!(error instanceof Error && error.message.includes('SITE_REVIEW_INVALID'))) throw error;
       }
   }));
 
@@ -2998,7 +2989,7 @@ async function run(): Promise<CaseResult[]> {
           fail('prepareRenderedReview did not halt');
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          if (!message.includes('HALT: BATCH_FIT_REFUSED')) fail("!message.includes('HALT: BATCH_FIT_REFUSED')");
+          if (!message.includes('HALT: BATCH_FIT_REFUSED')) throw error;
         }
         if (existsSync(join(networkRoot, '08-review', '_batch-assignments.candidate.yaml'))) fail("existsSync(join(networkRoot, '08-review', '_batch-assignments.candidate.yaml'))");
         if (readFileSync(canonical, 'utf8') !== published) fail("readFileSync(canonical, 'utf8') !== published");
@@ -3022,7 +3013,7 @@ async function run(): Promise<CaseResult[]> {
           fail('prepareRenderedReview did not halt');
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          return message.includes('SITEMAP_PAGE_MISSING') && message.includes('site-1') && message.includes('/gone') ? 'pass' : fail("message.includes('SITEMAP_PAGE_MISSING') && message.includes('site-1') && message.includes('/gone')");
+          if (!(message.includes('SITEMAP_PAGE_MISSING') && message.includes('site-1') && message.includes('/gone'))) throw error;
         }
       } finally {
         cleanupReviewNets();
@@ -3360,14 +3351,14 @@ async function run(): Promise<CaseResult[]> {
           parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
           fail('parseReviewEnvelopeValue did not throw');
         } catch (error) {
-          if (!(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')) fail("!(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')");
+          if (!(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')) throw error;
         }
         writeJson(envelopePath, badCoverage);
         try {
           parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
           fail('parseReviewEnvelopeValue did not throw');
         } catch (error) {
-          return (error as Error).message.includes('REVIEW_ENVELOPE_INVALID') ? 'pass' : fail("(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')");
+          if (!((error as Error).message.includes('REVIEW_ENVELOPE_INVALID'))) throw error;
         }
       } finally {
         cleanupReviewNets();
@@ -3671,7 +3662,8 @@ const results: CaseResult[] = Bun.argv.includes('--selfcheck')
       { name: 'selfcheck-ok', status: 'pass' },
       await capture('selfcheck-condition', () => fail('selfcheck label')),
       await capture('selfcheck-throw', () => { throw new Error('selfcheck boom'); }),
-      await capture('selfcheck-nonerror', () => { throw 'selfcheck-string'; })
+      await capture('selfcheck-nonerror', () => { throw 'selfcheck-string'; }),
+      await lighthouseNonZeroExitCase('not json')
     ]
   : await run();
 printResults(results);
