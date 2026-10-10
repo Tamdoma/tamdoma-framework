@@ -8,7 +8,7 @@
  * uses its own mkdtemp spec root, so no repo-root cache state is involved.
  */
 import { describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -623,19 +623,33 @@ describe('video intake optimizer', () => {
 
 describe('video intake CLI and binary resolution', () => {
   test('C8: missing ffmpeg-static/ffprobe-static fails the run naming the dependency; no PATH spawn happens', async () => {
-    const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'x.mp4', genSilentH264(24));
-    writeUses(specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
-    for (const pkg of ['ffmpeg-static', 'ffprobe-static']) {
-      const pkgDir = path.join(NODE_MODULES, pkg);
-      const hidden = pkgDir + '.hidden-' + process.pid;
-      fs.renameSync(pkgDir, hidden);
+    const packages: readonly string[] = ['ffmpeg-static', 'ffprobe-static'];
+    const sources: readonly string[] = [
+      '.claude/skills/_shared/scripts/video-intake-optimizer.ts',
+      '.claude/skills/_shared/scripts/photo-intake-optimizer.ts',
+      'integrations/lens/mockup-types.ts'
+    ];
+    for (const pkg of packages) {
+      const specRoot: string = makeSpecRoot();
       try {
-        const proc = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8' });
+        writeSource(specRoot, 'x.mp4', genSilentH264(24));
+        writeUses(specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
+        for (const source of sources) {
+          const destination: string = path.join(specRoot, source);
+          fs.mkdirSync(path.dirname(destination), { recursive: true });
+          fs.copyFileSync(path.join(path.dirname(NODE_MODULES), source), destination);
+        }
+        const modules: string = path.join(specRoot, 'node_modules');
+        fs.mkdirSync(modules);
+        for (const dependency of ['sharp', ...packages.filter((candidate: string): boolean => candidate !== pkg)]) {
+          fs.symlinkSync(path.join(NODE_MODULES, dependency), path.join(modules, dependency), 'dir');
+        }
+        const optimizer: string = path.join(specRoot, '.claude/skills/_shared/scripts/video-intake-optimizer.ts');
+        const proc: SpawnSyncReturns<string> = spawnSync('bun', [optimizer, '--spec-root', specRoot], { encoding: 'utf8' });
         expect(proc.status).not.toBe(0);
         expect(proc.stderr + proc.stdout).toContain(pkg);
       } finally {
-        fs.renameSync(hidden, pkgDir);
+        fs.rmSync(specRoot, { recursive: true, force: true });
       }
     }
   }, { timeout: 120000 });
