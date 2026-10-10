@@ -14,9 +14,12 @@
  * the handoff inputs and writes a run log; the runner then asserts the log
  * outcome, the call-log method counts, and the form-keys.yaml entry.
  *
- * OPERATOR ACTION (one-time): run 'claude' once at the consumer root and
- * accept the trust dialog, then rerun — checkConsumerTrust refuses on
- * untrusted paths and never writes the trust store.
+ * OPERATOR ACTION (one-time): the default pool is the already-trusted
+ * proof-34b consumer roots; any new consumer root needs one interactive
+ * 'claude' trust acceptance there first — checkConsumerTrust refuses on
+ * untrusted paths and never writes the trust store. Cases run concurrently,
+ * one consumer root per case (pool of 10); rerun_of baselines are ordered
+ * automatically. A single --consumer-root flag runs serially on that root.
  *
  * ENV: A invokes this as 'bun --env-file=<holder>/.env
  * run-formspark-build-wiring-proof.ts'. The ambient env (FORMSPARK_TOKEN,
@@ -24,25 +27,28 @@
  * the provision subprocess; the receipt seed writes $FORMSPARK_WORKSPACE_ID
  * and $BOTPOISON_PUBLIC_KEY into the consumer receipt verbatim — provision's
  * drift check and form-keys.yaml need the real workspace id and public key.
- * FORMSPARK_TOKEN is never read by this script.
+ * FORMSPARK_TOKEN is never read by this script. CALL_LOG travels per-session
+ * on the launch env, never on process.env (cases share the runner process).
  *
  * Fetch call-log: BUN_OPTIONS does not exist in bun (verified 1.4.2), so the
- * runner materializes scripts/lib/fetch-call-log-shim.ts into the consumer
- * and prepends 'preload = ["<abs shim>"]' to the consumer bunfig.toml —
- * bunfig preload reaches every bun subprocess under the consumer root,
- * including the worker's "bun run integration formspark provision". The
- * shim only logs when $CALL_LOG is set; the runner sets it on the session
- * env per case. Mutation calls are also cross-checkable against the
- * provision run artifact at .temp/integrations/formspark/provision-*.json
- * (errors[] records method/path for failed calls).
+ * runner materializes scripts/lib/fetch-call-log-shim.ts into each pool
+ * consumer and prepends 'preload = ["<abs shim>"]' to that consumer's
+ * bunfig.toml — bunfig preload reaches every bun subprocess under the
+ * consumer root, including the worker's "bun run integration formspark
+ * provision". The shim only logs when $CALL_LOG is set; the runner sets it
+ * on the session env per case. Mutation calls are also cross-checkable
+ * against the provision run artifact at
+ * .temp/integrations/formspark/provision-*.json (errors[] records method/path
+ * for failed calls).
  *
  * pending-path deliberately stops after the action-needed halt: the
  * operator-paste, rerun and DELETE cleanup are run manually by A. Report
- * lands at <consumer>/.temp/formspark-build-wiring-proof/report.json; the
- * script exits nonzero on any case failure.
+ * lands at <pool[0]>/.temp/formspark-build-wiring-proof/report.json and each
+ * case's evidence stays in its own consumer root; the script exits nonzero
+ * on any case failure.
  *
  * Usage:
- *   bun --env-file=<holder>/.env .claude/workflow/scripts/run-formspark-build-wiring-proof.ts [--consumer-root <abs>] [--case <name>]
+ *   bun --env-file=<holder>/.env .claude/workflow/scripts/run-formspark-build-wiring-proof.ts [--consumer-root <abs> ...] [--case <name>]
  */
 
 import * as crypto from 'crypto';
@@ -57,9 +63,25 @@ const ROUTE = 'formspark-prep-run';
 const PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
 const WORKSPACE = 'landing-pages';
 
-// Leaf-dedicated consumer: sibling of the shared proof-34b consumer under the
-// main framework checkout's .temp. See header for the one-time trust action.
-const DEFAULT_CONSUMER_ROOT = path.resolve(CONSUMER_ROOT, '..', 'formspark-build-wiring-proof', 'consumer');
+// Consumer pool: every case gets its own trusted consumer root so cases run
+// concurrently — plantCase, the bunfig shim injection and the receipt seeds
+// all mutate the whole consumer folder. These paths already carry the
+// operator's one-time trust acceptance (proof 35a); an untrusted pool entry
+// fails loudly through checkConsumerTrust. The untrusted leaf-dedicated
+// default was replaced by this pool under the operator's concurrency order.
+const DEFAULT_CONSUMER_POOL: string[] = [
+  CONSUMER_ROOT,
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-spine'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-declared-surfaces'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-site-review'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-u4'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-motion-judge'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-variant-count'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-action'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-video-intake'),
+  path.resolve(CONSUMER_ROOT, '..', 'consumer-image-slot'),
+];
+const DEFAULT_CONSUMER_ROOT = DEFAULT_CONSUMER_POOL[0];
 const LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
 const SHIM_SOURCE = '.claude/workflow/scripts/lib/fetch-call-log-shim.ts';
 const RECEIPT_PATH = '.spec/shared/business/integrations/formspark.yaml';
@@ -406,7 +428,11 @@ function caseSpec(name: string, seed: CaseSeed, spec: Omit<CaseSpec, 'name'>): P
     log_rel: dir + '/run-log.md',
     call_log_rel: dir + '/call-log.jsonl',
     unit_specs_rel: '.spec/workspaces/' + WORKSPACE + '/context/development/formspark-proof-' + name + '/unit-specs',
-    business_rel: dir + '/business',
+    // business_rel is the canonical shared-business lane: every case gets its
+    // own consumer root, so the shared lane doubles as case isolation. The
+    // handoff-schema hook hard-requires business_data_path to resolve under
+    // /.spec/shared/business/ — .temp seed paths are blocked.
+    business_rel: '.spec/shared/business',
     compositions_rel: dir + '/compositions',
     project_rel: dir + '/project',
   };
@@ -669,7 +695,7 @@ function plantCase(consumerRoot: string, spec: ProofCase): void {
 
   const inputs: Record<string, unknown> = {
     composition_maps_path: spec.compositions_rel,
-    business_data_path: spec.business_rel,
+    business_data_path: '/' + spec.business_rel + '/',
     output_path: spec.project_rel,
     workspace: WORKSPACE,
     project_name: spec.project_name,
@@ -719,121 +745,175 @@ function readFormKeys(consumerRoot: string, spec: ProofCase): { written: boolean
   return { written: true, check: verifyFormKeys(text, expected), text };
 }
 
-function parseArgs(argv: string[]): { consumerRoot: string; only: string | null } {
-  let consumerRoot = DEFAULT_CONSUMER_ROOT;
+function parseArgs(argv: string[]): { consumerRoots: string[]; only: string | null } {
+  let consumerRoots: string[] | null = null;
   let only: string | null = null;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--consumer-root') {
       const value = argv[++i];
       if (value === undefined) throw new Error('--consumer-root takes a path');
-      consumerRoot = path.resolve(value);
+      consumerRoots = [...(consumerRoots ?? []), path.resolve(value)];
     } else if (arg === '--case') {
       const value = argv[++i];
       if (value === undefined) throw new Error('--case takes a case name');
       only = value;
     } else if (arg === '--help' || arg === '-h') {
-      console.log('usage: run-formspark-build-wiring-proof.ts [--consumer-root <abs>] [--case <name>]\n' +
-        '  runs the live prep/forms-provision proof matrix; requires the holder .env via bun --env-file\n' +
-        '  and a one-time trust acceptance at the consumer root (see file header).');
+      console.log('usage: run-formspark-build-wiring-proof.ts [--consumer-root <abs> ...] [--case <name>]\n' +
+        '  runs the live prep/forms-provision proof matrix across a pool of trusted consumer roots\n' +
+        '  (default: the proof-34b pool, ' + String(DEFAULT_CONSUMER_POOL.length) + ' roots); each --consumer-root adds one root\n' +
+        '  and overrides the default pool; requires the holder .env via bun --env-file.');
       process.exit(0);
     } else {
       throw new Error('unknown argument: ' + arg);
     }
   }
-  return { consumerRoot, only };
+  return { consumerRoots: consumerRoots ?? DEFAULT_CONSUMER_POOL, only };
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  const consumer = await createAcceptanceConsumer({ consumerRoot: args.consumerRoot });
+// One case end-to-end inside its own consumer root: rebuild the consumer,
+// plant the shim + scratch skill + seeds, run the session with CALL_LOG on the
+// launch env (not process.env — cases run concurrently), release the lease,
+// then collect evidence. Returns the case name, its ReportCase and the
+// form-keys.yaml text for rerun_of baselines.
+async function runCase(spec: ProofCase, consumerRoot: string): Promise<{ name: string; entry: ReportCase; formKeysText: string | null; revision: string }> {
+  const consumer = await createAcceptanceConsumer({ consumerRoot });
   const shimRel = plantCallLogShim(consumer.root);
+  void shimRel;
   writeFile(consumer.root, '.claude/skills/' + SKILL + '/SKILL.md', SKILL_MD);
   writeFile(consumer.root, '.claude/skills/' + SKILL + '/subroutines/scratch/pad.md', PAD_MD);
+
+  plantCase(consumer.root, spec);
+  const callLogAbs = path.join(consumer.root, spec.call_log_rel);
+  fs.mkdirSync(path.dirname(callLogAbs), { recursive: true });
+  fs.writeFileSync(callLogAbs, '');
+
+  const prompt = 'Invoke the Skill tool with skill "' + SKILL + '" and args "' + spec.handoff_rel + '". Then stop.';
+  let record: SessionRecord | null = null;
+  let launchError: string | null = null;
+  try {
+    record = await launchSkillSession({
+      consumer: consumer.root,
+      prompt,
+      model: PIN.model,
+      effort: PIN.effort,
+      skipPermissions: false,
+      env: { CALL_LOG: callLogAbs },
+    });
+  } catch (error) {
+    launchError = (error as Error).message;
+  } finally {
+    releaseLease(consumer);
+  }
+
+  const logAbs = path.join(consumer.root, spec.log_rel);
+  const logText = fs.existsSync(logAbs) ? fs.readFileSync(logAbs, 'utf8') : null;
+  const logOutcome = logText === null ? null : parseProvisionHalt(logText);
+  const callLog = classifyCallLog(fs.existsSync(callLogAbs) ? fs.readFileSync(callLogAbs, 'utf8') : '');
+  const formKeys = readFormKeys(consumer.root, spec);
+
+  const dispatch = record?.dispatches.find((entry) => entry.skill === SKILL) ?? null;
+  const evidence: CaseEvidence = {
+    dispatched: dispatch !== null,
+    log_outcome: logOutcome,
+    call_log: callLog,
+    form_keys: formKeys.check,
+    form_keys_written: formKeys.written,
+  };
+  const verdict = verdictCase(spec, evidence);
+  const failures = [...verdict.failures];
+  if (launchError !== null) failures.unshift('launch-failed: ' + launchError);
+  const entry: ReportCase = {
+    case: spec.name,
+    dispatch: launchError !== null ? 'launch-failed: ' + launchError : record?.dispatches ?? null,
+    call_log: callLog,
+    form_keys: formKeys.check?.forms ?? null,
+    verdict: { pass: failures.length === 0, failures },
+  };
+  return { name: spec.name, entry, formKeysText: formKeys.text, revision: consumer.revision };
+}
+
+// Worker-pool scheduler: each pending case waits for a free pool root and for
+// its rerun_of baseline (the baseline comparison is by-name, so the dependent
+// case must start after the baseline's form-keys.yaml text was recorded).
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  const pool = args.consumerRoots;
 
   const reportDir = '.temp/formspark-build-wiring-proof';
   const cases = args.only === null ? CASES : CASES.filter((entry) => entry.name === args.only);
   if (cases.length === 0) throw new Error('no case named ' + String(args.only));
 
-  const reportCases: ReportCase[] = [];
-  const formKeysByCase = new Map<string, string>();
+  const results = new Map<string, { entry: ReportCase; formKeysText: string | null; revision: string }>();
+  const pending = new Set(cases);
+  const freeRoots: string[] = [...pool];
+  const waiters: Array<(root: string) => void> = [];
+  let revision: string | null = null;
 
-  for (const spec of cases) {
-    plantCase(consumer.root, spec);
-    const callLogAbs = path.join(consumer.root, spec.call_log_rel);
-    fs.mkdirSync(path.dirname(callLogAbs), { recursive: true });
-    fs.writeFileSync(callLogAbs, '');
+  const takeRoot = (): Promise<string> => new Promise((resolve) => {
+    const root = freeRoots.shift();
+    if (root !== undefined) resolve(root);
+    else waiters.push(resolve);
+  });
+  const giveRoot = (root: string): void => {
+    const next = waiters.shift();
+    if (next !== undefined) next(root);
+    else freeRoots.push(root);
+  };
 
-    const prompt = 'Invoke the Skill tool with skill "' + SKILL + '" and args "' + spec.handoff_rel + '". Then stop.';
-    let record: SessionRecord | null = null;
-    let launchError: string | null = null;
-    const previousCallLog = process.env.CALL_LOG;
-    process.env.CALL_LOG = callLogAbs;
-    try {
-      record = await launchSkillSession({
-        consumer: consumer.root,
-        prompt,
-        model: PIN.model,
-        effort: PIN.effort,
-        skipPermissions: false,
-      });
-    } catch (error) {
-      launchError = (error as Error).message;
-    } finally {
-      if (previousCallLog === undefined) delete process.env.CALL_LOG;
-      else process.env.CALL_LOG = previousCallLog;
-      releaseLease(consumer);
+  const running = new Set<Promise<void>>();
+  const schedule = (): void => {
+    for (const spec of pending) {
+      if (spec.rerun_of !== null && !results.has(spec.rerun_of)) continue;
+      pending.delete(spec);
+      const task = (async (): Promise<void> => {
+        const root = await takeRoot();
+        try {
+          const outcome = await runCase(spec, root);
+          revision = revision ?? outcome.revision;
+          results.set(spec.name, outcome);
+          const entry = outcome.entry;
+          const failures = [...entry.verdict.failures];
+          if (spec.rerun_of !== null) {
+            const baseline = results.get(spec.rerun_of);
+            if (baseline === undefined) {
+              failures.push('rerun-baseline-missing: ' + spec.rerun_of);
+            } else if (outcome.formKeysText !== null && outcome.formKeysText !== baseline.formKeysText) {
+              failures.push('rerun-drift: form-keys.yaml differs from ' + spec.rerun_of);
+            }
+            entry.verdict = { pass: failures.length === 0, failures };
+          }
+          console.log('case ' + spec.name + ' [' + path.basename(root) + ']: ' + (entry.verdict.pass ? 'pass' : 'fail — ' + entry.verdict.failures.join('; ')));
+        } finally {
+          giveRoot(root);
+        }
+      })();
+      running.add(task);
+      task.finally(() => running.delete(task));
     }
+  };
 
-    const logAbs = path.join(consumer.root, spec.log_rel);
-    const logText = fs.existsSync(logAbs) ? fs.readFileSync(logAbs, 'utf8') : null;
-    const logOutcome = logText === null ? null : parseProvisionHalt(logText);
-    const callLog = classifyCallLog(fs.existsSync(callLogAbs) ? fs.readFileSync(callLogAbs, 'utf8') : '');
-    const formKeys = readFormKeys(consumer.root, spec);
-    if (formKeys.text !== null) formKeysByCase.set(spec.name, formKeys.text);
-
-    const dispatch = record?.dispatches.find((entry) => entry.skill === SKILL) ?? null;
-    const evidence: CaseEvidence = {
-      dispatched: dispatch !== null,
-      log_outcome: logOutcome,
-      call_log: callLog,
-      form_keys: formKeys.check,
-      form_keys_written: formKeys.written,
-    };
-    const verdict = verdictCase(spec, evidence);
-    const failures = [...verdict.failures];
-    if (launchError !== null) failures.unshift('launch-failed: ' + launchError);
-    if (spec.rerun_of !== null) {
-      const baseline = formKeysByCase.get(spec.rerun_of);
-      if (baseline === undefined) {
-        failures.push('rerun-baseline-missing: ' + spec.rerun_of);
-      } else if (formKeys.text !== null && formKeys.text !== baseline) {
-        failures.push('rerun-drift: form-keys.yaml differs from ' + spec.rerun_of);
-      }
-    }
-    reportCases.push({
-      case: spec.name,
-      dispatch: launchError !== null ? 'launch-failed: ' + launchError : record?.dispatches ?? null,
-      call_log: callLog,
-      form_keys: formKeys.check?.forms ?? null,
-      verdict: { pass: failures.length === 0, failures },
-    });
-    console.log('case ' + spec.name + ': ' + (failures.length === 0 ? 'pass' : 'fail — ' + failures.join('; ')));
+  schedule();
+  while (running.size > 0) {
+    await Promise.race(running);
+    schedule();
   }
+
+  const reportCases = cases.map((spec) => results.get(spec.name)?.entry ?? (() => { throw new Error('case ' + spec.name + ' produced no result'); })());
 
   const { pass, report } = buildReport(
     {
-      consumer_revision: consumer.revision,
-      consumer_root: consumer.root,
+      consumer_revision: revision,
+      consumer_pool: pool,
       model: PIN.model,
       effort: PIN.effort,
       run_at_utc: new Date().toISOString(),
-      call_log_mechanism: 'bunfig preload ' + shimRel + ' + $CALL_LOG (BUN_OPTIONS unsupported in bun)',
+      call_log_mechanism: 'bunfig preload + per-session $CALL_LOG on launch env (BUN_OPTIONS unsupported in bun)',
       pending_path_cleanup: 'operator runs dashboard paste, rerun and DELETE of the leaf-created form manually',
     },
     reportCases,
   );
-  writeFile(consumer.root, reportDir + '/report.json', JSON.stringify(report, null, 2) + '\n');
+  writeFile(pool[0], reportDir + '/report.json', JSON.stringify(report, null, 2) + '\n');
 
   if (pass) {
     console.log('PROOF: pass');

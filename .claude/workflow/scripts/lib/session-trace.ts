@@ -20,7 +20,7 @@ const POSTTOOL_GRACE_MS = 300_000;
 // flush lag. A pretool still missing its posttool past this grace is a
 // blocked or dropped call: skip it instead of burning the child budget.
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[] }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[]; env?: Record<string, string> }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -75,12 +75,12 @@ async function posttoolLanded(filePath: string): Promise<boolean> {
   return true;
 }
 
-async function runSession(argv: string[], cwd: string): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
+async function runSession(argv: string[], cwd: string, env?: Record<string, string>): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
   const proc = Bun.spawn(argv, {
     cwd,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: { ...process.env, TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
+    env: { ...process.env, ...(env ?? {}), TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
   });
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -146,7 +146,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
 // lane) watch captures themselves while done keeps running.
 export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<SkillLaunchHandle> {
   const argv = buildArgv(launch);
-  const running = runSession(argv, launch.consumer);
+  const running = runSession(argv, launch.consumer, launch.env);
   const done = (async (): Promise<SessionRecord> => {
   const { stdout, stderr, exitCode, timedOut } = await running;
   if (timedOut) {
