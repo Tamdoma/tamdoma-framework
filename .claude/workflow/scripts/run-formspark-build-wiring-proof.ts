@@ -1526,7 +1526,17 @@ realCase('offer-chain', async (root) => {
         '--forms-source-ref', RECEIPT_REL,
         '--project-root', spec.siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
       if (out.exitCode !== 0) {
-        throw new Error('reserve-offer ' + slug + ' refused: ' + out.stderr.toString().slice(0, 400) + out.stdout.toString().slice(0, 400));
+        // A same-slug collision on a reused consumer means the offer is
+        // already reserved — the state the leg wants.
+        const body = out.stdout.toString();
+        let already = false;
+        try {
+          const parsed = JSON.parse(body) as { ok?: boolean; kind?: string; owner?: string };
+          already = parsed.kind === 'slug' && parsed.owner === slug;
+        } catch { /* not JSON */ }
+        if (!already) {
+          throw new Error('reserve-offer ' + slug + ' refused: ' + out.stderr.toString().slice(0, 400) + body.slice(0, 400));
+        }
       }
     };
 
