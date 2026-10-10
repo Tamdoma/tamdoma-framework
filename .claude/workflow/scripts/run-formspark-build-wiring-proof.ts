@@ -1461,7 +1461,7 @@ realCase('landing-noform', async (root) => {
         brief: '# Campaigns\n\nOffer offer-z: Fixture Offer Z.\n',
         info: '# Business\n\nFixture Business LLC.\n',
       },
-      analytics: false,
+      analytics: true,
       reserveOfferDir: true,
     };
     const planted = plantFixtureProject(bc, spec);
@@ -1528,7 +1528,7 @@ realCase('offer-chain', async (root) => {
       siteUrl: REAL_SITE_URL,
       pages: OFFER_PAGES('offer-a'),
       businessData: SITE_BUSINESS,
-      analytics: false,
+      analytics: true,
       offerSlug: 'offer-a',
       reserveOfferDir: true,
     };
