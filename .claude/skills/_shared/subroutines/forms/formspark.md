@@ -1,7 +1,7 @@
 ---
 name: forms/formspark
 type: shared
-version: "2.1.0"
+version: "3.0.0"
 description: |
   Wire a landing-page form to Formspark via static POST and hand the
   resulting forms-config-v1 entry to the caller's single-writer finalize
@@ -23,13 +23,14 @@ emit Formspark form wiring.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `form_id` | string | Yes | Formspark form ID from the operator intake artifact (see Notes on intake provenance) |
+| `form_key` | string | Yes | Provision receipt key identifying this form (e.g., `site/contact`). Carried verbatim into the entry's `form_key` and the `_redirect` `?form=` value. |
+| `form_id` | string | Yes | Formspark form ID, already resolved on the unit's `form_keys` entry (see Notes on receipt provenance) |
 | `form_name` | string | Yes | Human-readable form name (e.g., "Lead capture") |
 | `owner` | string | Yes | Business/client identifier the form belongs to |
-| `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from (e.g., `/.spec/shared/business/integrations/form-access-key.txt`) |
-| `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
-| `botpoison_public_key` | string | No | Input for library rule `botpoison`, used only when the operator confirms Botpoison is enabled for the dashboard form |
+| `source_ref` | path | Yes | Provision receipt the `form_id` was provisioned under (canonical `/.spec/shared/business/integrations/formspark.yaml`); resolved on the unit's `form_keys` entry |
 | `site_url` | string | Yes | Site origin (e.g., `https://example.com`). Used to build `_redirect`/`_error` URLs per library rule `control-fields`. |
+| `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
+| `botpoison_public_key` | string | No | Public key for library rule `botpoison`, already resolved on the unit's `form_keys` entry. Provision always enables Botpoison, so an absent key halts (Step 2). |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page (e.g., `/thank-you/contact/`). `_redirect` uses it instead of `/thank-you/` when supplied. |
 | `variant` | string | No | Offer page variant id (e.g., `a`, `main`). When supplied, `_redirect` gains `&variant=<variant>`; when absent, the `_redirect` output is unchanged. |
 
@@ -42,36 +43,28 @@ reinterpret provider endpoint details in this subroutine.
 
 ### Step 2: Resolve Spam Protection
 
-Ask the operator one blocking question: is Botpoison enabled for this form in
-the Formspark dashboard? Never infer dashboard state from whether
-`botpoison_public_key` is present.
-
-| Dashboard answer | Public key | Result |
-|---|---|---|
-| Unanswerable | Either | `HALT: MISSING_INPUT`; never guess dashboard state |
-| Enabled | Missing | `HALT: MISSING_INPUT` |
-| Enabled | Present | Apply library rule `botpoison` and declare `spam_protection: botpoison` |
-| Disabled | Missing | Emit no spam-protection wiring and omit `spam_protection` |
-| Disabled | Present | `HALT: CONFLICTING_INPUT`; never silently ignore a supplied key |
+Botpoison is always on: provision enables it for every form, so there is no
+dashboard-state question. Apply library rule `botpoison` with the supplied
+`botpoison_public_key` and declare `spam_protection: botpoison`. When
+`botpoison_public_key` is absent, `HALT: MISSING_INPUT` — a missing key
+means the wiring would silently submit unprotected.
 
 ### Step 3: Emit the Form Wiring
 
 Apply library rule `named-inputs` and emit markup satisfying library rules
 `endpoint-shape`, `static-post`, and `control-fields`. Apply library rule
-`botpoison` only when Step 2 resolved Enabled, emitting the static binding
-(`data-botpoison-public-key` on the form). The SDK is the sole submitter when
-Botpoison is enabled; emit no submission JavaScript. When Step 2 resolved
-Disabled, emit the plain wiring with no Botpoison artifacts. Emit the static
-hidden inputs below.
+`botpoison`, emitting the static binding (`data-botpoison-public-key` on
+the form). The SDK is the sole submitter; emit no submission JavaScript. Emit
+the static hidden inputs below.
 
 Static hidden inputs (both declared and undeclared): `site_url` is required —
-`HALT: MISSING_INPUT` when absent. Derive `form-key` from `form_name`
-lowercased, runs of non-`[a-z0-9]` collapsed to `-`, leading/trailing `-`
-trimmed. Emit hidden inputs `_redirect` = `<site_url>/thank-you/?form=<form-key>`
-(or `<site_url><thank_you_path>?form=<form-key>` when `thank_you_path` is
-supplied), `_error` = `<site_url>/form-error/`, `_append` = `"false"`.
-When `variant` is supplied, append `&variant=<variant>` to the `_redirect`
-value (e.g., `<site_url>/<slug>/thank-you?form=<form-key>&variant=<variant>`
+`HALT: MISSING_INPUT` when absent. Emit hidden inputs `_redirect` =
+`<site_url>/thank-you/?form=<encodeURIComponent(form_key)>` (or
+`<site_url><thank_you_path>?form=<encodeURIComponent(form_key)>` when
+`thank_you_path` is supplied), `_error` = `<site_url>/form-error/`,
+`_append` = `"false"`. When `variant` is supplied, append
+`&variant=<variant>` to the `_redirect` value (e.g.,
+`<site_url>/<slug>/thank-you?form=<encodeURIComponent(form_key)>&variant=<variant>`
 for an offer page); when `variant` is absent, emit the value above unchanged.
 
 ### Step 4: Hand Off the Declaration Entry
@@ -82,13 +75,14 @@ Build the form's `forms-config-v1` entry (see
 ```yaml
 provider: formspark
 form_id: "<form_id>"
+form_key: "<form_key>"
 name: "<form_name>"
 owner: "<owner>"
 action: "<resolved action URL from endpoint-shape>"
 source: "<caller page/route identifier>"
 source_ref: "<source_ref>"
 thank_you_path: "<thank_you_path>" # Include only when `thank_you_path` was supplied.
-spam_protection: botpoison # Include only when Step 2 resolved Botpoison as enabled.
+spam_protection: botpoison
 ```
 
 **Single-writer contract:** this subroutine returns the entry to its caller;
@@ -108,31 +102,31 @@ from their single-writer finalize pass only.
 ## Return Values
 
 - **DONE** — wiring emitted and the declaration entry returned to the caller
-- **HALT: MISSING_INPUT** — a required base input is absent or empty, the
-  dashboard-state question is unanswerable, or Botpoison is enabled without
-  `botpoison_public_key`
-- **HALT: CONFLICTING_INPUT** — Botpoison is disabled for the dashboard form
-  but `botpoison_public_key` was supplied
+- **HALT: MISSING_INPUT** — a required base input is absent or empty, or
+  `botpoison_public_key` is absent
 
 ## Usage from Skills
 
 ```markdown
 Invoke subroutine: forms/formspark
-- form_id: [from /.spec/shared/business/integrations/form-access-key.txt]
+- form_key: site/contact
+- form_id: [from the unit's form_keys entry]
 - form_name: Lead capture
 - owner: [client identifier]
 - site_url: https://example.com
-- source_ref: /.spec/shared/business/integrations/form-access-key.txt
+- source_ref: /.spec/shared/business/integrations/formspark.yaml
+- botpoison_public_key: [from the unit's form_keys entry]
 - field_mapping: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md
 ```
 
 ## Notes
 
-- **Intake provenance:** the blueprint requires the intake artifact (e.g.,
-  `form-access-key.txt`) to exist but does not pin its parseable shape. The
-  caller extracts `form_id` from that artifact and passes both the value and
-  the artifact path (`source_ref`); validation later verifies the rendered ID
-  matches `forms.yaml` and that `source_ref` resolves to the intake artifact.
+- **Receipt provenance:** `form_id`, `source_ref`, and
+  `botpoison_public_key` arrive already resolved on the unit's `form_keys`
+  entry — a `form-keys.yaml` map entry of shape `{key, form_id,
+  botpoison_public_key, owner, routes[]}` written by `prep/forms-provision`
+  from the provision receipt `/.spec/shared/business/integrations/formspark.yaml`.
+  This subroutine never reads the receipt itself.
 - **Delivery verification:** `validation/form-integration` consumes the same
   library rules plus `forms.yaml`; a consented validation probe is the only
   sanctioned test submission for forms without declared spam protection. A

@@ -218,11 +218,12 @@ const FORMS_YAML = [
   'forms:',
   '  - provider: formspark',
   '    form_id: "AbCdEfGh"',
+  '    form_key: "site/contact"',
   '    name: "Lead capture"',
   '    owner: "acme-dental"',
   '    action: "https://submit-form.com/AbCdEfGh"',
   '    source: "/"',
-  '    source_ref: "/.spec/shared/business/integrations/form-access-key.txt"',
+  '    source_ref: "/.spec/shared/business/integrations/formspark.yaml"',
   '    spam_protection: botpoison',
   '',
 ].join('\n');

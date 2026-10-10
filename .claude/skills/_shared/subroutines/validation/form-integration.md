@@ -62,18 +62,20 @@ fallback modes.
 
 ### Step 4: Provenance Check (both modes)
 
-Parse each entry, including the optional `spam_protection` field, from
+Parse each entry, including the `form_key` and optional `spam_protection`
+fields, from
 `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml`
 against `forms-config-v1` (`.claude/skills/_shared/schemas/forms-config.md`)
 and verify the two-link chain:
 
-1. **Rendered → declared:** every rendered Formspark action URL matches the
-   `action` of exactly one `forms.yaml` entry. An undeclared rendered form ID
-   is a **FAIL**.
-2. **Declared → intake:** each matched entry's `source_ref` resolves to an
-   existing operator intake artifact (e.g.,
-   `/.spec/shared/business/integrations/form-access-key.txt`). An
-   untraceable declaration is a **FAIL**.
+1. **Rendered → declared:** every rendered Formspark action URL + page route
+   matches exactly one `forms.yaml` entry on (`action`, normalized
+   `source`). An undeclared rendered form is a **FAIL**.
+2. **Declared → receipt:** each matched entry's `source_ref` resolves to the
+   provision receipt (canonical
+   `/.spec/shared/business/integrations/formspark.yaml`) containing the
+   entry's `form_key` with `protection: ready`. An untraceable or unready
+   declaration is a **FAIL**.
 
 A Formspark-form-bearing project with no `forms.yaml` at the canonical path is
 a **FAIL**.

@@ -1,6 +1,0 @@
-CSP spine fixture intake (dummy operator artifact).
-
-form_id: AbCdEfGh
-provider: formspark
-spam_protection: botpoison
-botpoison_public_key: pk_fixture000000000000000000000000
