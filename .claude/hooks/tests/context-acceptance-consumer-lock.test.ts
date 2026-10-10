@@ -186,3 +186,47 @@ test('sweepAbandonedLanes empties only free-flocked lanes and skips non-lane sib
   expect(fs.readdirSync(path.join(parent, 'laneB'))).toEqual([]);
   expect(sweepAbandonedLanes(path.join(parent, 'missing'))).toEqual([]);
 }, 15000);
+
+test("different lanes at the same revision cannot unlink each other's archive", async (): Promise<void> => {
+  const f: Fixture = fixture('parallel-lanes');
+  const laneA: string = path.join(f.root, 'laneA');
+  const laneB: string = path.join(f.root, 'laneB');
+  fs.writeFileSync(f.trust, JSON.stringify({ projects: {
+    [laneA]: { hasTrustDialogAccepted: true },
+    [laneB]: { hasTrustDialogAccepted: true },
+  } }));
+  const systemTar: string | null = Bun.which('tar');
+  if (systemTar === null) throw new Error('tar is required for consumer builds');
+  fs.writeFileSync(path.join(f.root, 'bin', 'tar'), [
+    '#!/bin/sh',
+    'if [ "$4" = "$RACE_PARENT/laneA" ]; then',
+    '  touch "$RACE_PARENT/a-tar"',
+    "  timeout 10 sh -c 'until test -f \"$RACE_PARENT/b-installed\"; do sleep 0.01; done' || exit 1",
+    'else',
+    "  timeout 10 sh -c 'until test -f \"$RACE_PARENT/a-tar\"; do sleep 0.01; done' || exit 1",
+    'fi',
+    'exec "$SYSTEM_TAR" "$@"',
+  ].join('\n'), { mode: 0o755 });
+  fs.writeFileSync(path.join(f.root, 'bin', 'bun'), '#!/bin/sh\nif [ "$PWD" = "$RACE_PARENT/laneB" ]; then touch "$RACE_PARENT/b-installed"; fi\n', { mode: 0o755 });
+  const workers: Bun.Subprocess<'ignore', 'pipe', 'pipe'>[] = [laneA, laneB].map((lane: string): Bun.Subprocess<'ignore', 'pipe', 'pipe'> => {
+    const runner: string = lane + '.ts';
+    fs.writeFileSync(runner, [
+      'import { createAcceptanceConsumer } from ' + JSON.stringify(helper) + ';',
+      'import * as fs from "fs";',
+      'const consumer = await createAcceptanceConsumer(' + JSON.stringify({ root: f.source, consumerRoot: lane, claudeJsonPath: f.trust }) + ');',
+      'if (!fs.existsSync(consumer.root + "/package.json")) throw new Error("archive missing package.json");',
+      'consumer.dispose();',
+    ].join('\n'));
+    const child: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn([process.execPath, runner], {
+      env: { ...f.env, RACE_PARENT: f.root, SYSTEM_TAR: systemTar },
+      stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
+    });
+    children.push(child);
+    return child;
+  });
+  const statuses: number[] = await Promise.all(workers.map(async (child): Promise<number> => child.exited));
+  const errors: string[] = await Promise.all(workers.map(async (child): Promise<string> => new Response(child.stderr).text()));
+  expect(statuses, errors.join('\n')).toEqual([0, 0]);
+  expect(fs.readdirSync(laneA)).toEqual([]);
+  expect(fs.readdirSync(laneB)).toEqual([]);
+}, 15000);
