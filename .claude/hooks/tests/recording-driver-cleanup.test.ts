@@ -41,8 +41,30 @@ for (const [index, driver] of drivers.entries()) {
       driverFunction(driver, 'fail'),
       'try { fail("proof output missing"); } finally { fs.rmSync(' + JSON.stringify(lane) + ', { recursive: true }); }',
     ].join('\n'));
-    const result: Bun.SpawnSyncReturns<Buffer> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
+    const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
     expect(result.exitCode).toBe(1);
+    expect(fs.existsSync(lane)).toBe(false);
+  });
+}
+
+for (const driver of ['record-mockup-bundle.ts', 'record-mockup-video.ts']) {
+  test(driver + ' failed initialization disposes the acquired consumer', (): void => {
+    const lane: string = path.join(scratch, driver);
+    fs.mkdirSync(lane);
+    fs.writeFileSync(path.join(lane, 'installed.txt'), 'consumer');
+    const runner: string = path.join(scratch, 'seed-' + driver);
+    fs.writeFileSync(runner, [
+      'import * as fs from "fs";',
+      'const ROOT = "source", CONSUMER = ' + JSON.stringify(lane) + ', CHAR_NL = "\\n";',
+      'const runGit = () => "", log = () => {}, fail = (message: string): never => { throw new Error(message); };',
+      'async function createAcceptanceConsumer() { return { dispose() { fs.rmSync(CONSUMER, { recursive: true }); } }; }',
+      'async function rematerializeConsumer() { throw new Error("ffmpeg seed failed"); }',
+      driverFunction('.claude/workflow/scripts/' + driver, 'buildConsumer'),
+      'await buildConsumer();',
+    ].join('\n'));
+    const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain('ffmpeg seed failed');
     expect(fs.existsSync(lane)).toBe(false);
   });
 }
