@@ -37,9 +37,10 @@ const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const { createBatchItems } = require('../../skills/_shared/scripts/batch-size-fit') as typeof import('../../skills/_shared/scripts/batch-size-fit');
 const { evaluateAttempt, readOutcomes } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
 
-// batch-lane child argv stays repo-relative ('../../tmp/...'), which
-// normalize handles; absolute item paths stay absolute by the absPath
-// convention, so a tmpdir fixture root needs no re-anchoring.
+// batch-lane child argv stays relative to the scratch repo the child
+// resolves as its root ('retry/manifest.yaml'), which normalize handles;
+// absolute item paths stay absolute by the absPath convention, so a
+// tmpdir fixture root needs no re-anchoring.
 const fixtureScratch = createScratchRepo('unit-outcome-consumers-');
 const fixtureRoot = fixtureScratch.root;
 const OBJECTIVE = 'Produce every unit the handoff carries.\n';
@@ -65,7 +66,7 @@ function writeFixture(rel: string, content: string): string {
   return file;
 }
 
-const rel = (p: string): string => path.relative(repoRoot, p);
+const rel = (p: string): string => path.relative(fixtureRoot, p);
 const rootRef = (relPath: string): string => '/' + path.relative(repoRoot, path.join(fixtureRoot, relPath));
 
 interface LogUnit {
