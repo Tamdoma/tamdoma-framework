@@ -54,13 +54,17 @@ export function createFixtureRoot(sourceDir, { installs = ['.'] } = {}) {
         );
       }
     }
-    return {
-      root,
-      fixtureDir,
-      dispose() {
-        fs.rmSync(root, { recursive: true, force: true });
-      },
+    let disposed = false;
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      process.off('exit', dispose);
+      fs.rmSync(root, { recursive: true, force: true });
     };
+    // Module-scope throws in callers can exit before any afterAll hook is
+    // registered, so the fresh root also cleans itself up at process exit.
+    process.on('exit', dispose);
+    return { root, fixtureDir, dispose };
   } catch (error) {
     fs.rmSync(root, { recursive: true, force: true });
     throw error;

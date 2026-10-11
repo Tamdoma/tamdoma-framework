@@ -16,23 +16,33 @@ afterAll((): void => {
   siteFx.dispose();
 });
 const astroRoot: string = path.dirname(require.resolve("astro/package.json"));
-const { AstroCache, applyCacheHeaders } = await import(path.join(astroRoot, "dist/core/cache/runtime/cache.js")) as {
-  AstroCache: new (provider: ReturnType<typeof memoryCache>) => APIContext["cache"];
-  applyCacheHeaders: (cache: APIContext["cache"], response: Response, request: Request) => void;
-};
-const bundle = await Bun.build({
-  entrypoints: [path.resolve(import.meta.dir, "../../kit/emdash/pattern-emdash-middleware.ts")],
-  target: "bun",
-  plugins: [{
-    name: "resolve-kit-imports",
-    setup(build): void {
-      build.onResolve({ filter: /^astro:middleware$/ }, () => ({ path: require.resolve("astro/middleware") }));
-      build.onResolve({ filter: /^\.\/emdash\/security-headers\.json$/ }, () => ({ path: path.join(import.meta.dir, "site/src/emdash/security-headers.json") }));
-    },
-  }],
-});
-if (!bundle.success) throw new Error(bundle.logs.join("\n"));
-const { onRequest } = await import("data:text/javascript;base64," + Buffer.from(await bundle.outputs[0].text()).toString("base64")) as { onRequest: (context: APIContext, next: () => Promise<Response>) => Promise<Response> };
+let AstroCache: new (provider: ReturnType<typeof memoryCache>) => APIContext["cache"];
+let applyCacheHeaders: (cache: APIContext["cache"], response: Response, request: Request) => void;
+let onRequest: (context: APIContext, next: () => Promise<Response>) => Promise<Response>;
+try {
+  ({ AstroCache, applyCacheHeaders } = await import(path.join(astroRoot, "dist/core/cache/runtime/cache.js")) as {
+    AstroCache: typeof AstroCache;
+    applyCacheHeaders: typeof applyCacheHeaders;
+  });
+  const bundle = await Bun.build({
+    entrypoints: [path.resolve(import.meta.dir, "../../kit/emdash/pattern-emdash-middleware.ts")],
+    target: "bun",
+    plugins: [{
+      name: "resolve-kit-imports",
+      setup(build): void {
+        build.onResolve({ filter: /^astro:middleware$/ }, () => ({ path: require.resolve("astro/middleware") }));
+        build.onResolve({ filter: /^\.\/emdash\/security-headers\.json$/ }, () => ({ path: path.join(import.meta.dir, "site/src/emdash/security-headers.json") }));
+      },
+    }],
+  });
+  if (!bundle.success) throw new Error(bundle.logs.join("\n"));
+  ({ onRequest } = await import("data:text/javascript;base64," + Buffer.from(await bundle.outputs[0].text()).toString("base64")) as { onRequest: typeof onRequest });
+} catch (error) {
+  // bun's test runner drops a module-scope throw after a top-level await
+  // before running hooks or process exit handlers, so dispose inline.
+  siteFx.dispose();
+  throw error;
+}
 
 test("the real middleware and Astro cache preserve same-URL draft publication and positive caching", async () => {
   const provider: ReturnType<typeof memoryCache> = memoryCache({});

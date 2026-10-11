@@ -87,6 +87,28 @@ describe('createFixtureRoot', () => {
     expect(message).toContain(path.basename(lockDir));
   }, INSTALL_TIMEOUT_MS);
 
+  test('a module-scope throw in a caller still disposes the root at process exit', () => {
+    const src: string = makeSourceDir();
+    writeSourceProject(src, { typescript: '5.9.3' });
+    const tmpRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-install-exit-'));
+    tempDirs.push(tmpRoot);
+    const script: string = path.join(tmpRoot, 'caller-throws.mjs');
+    fs.writeFileSync(
+      script,
+      `import { createFixtureRoot } from ${JSON.stringify(path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), '../../skills/_shared/libraries/fixture-install/index.mjs'))};\n` +
+        `const fx = createFixtureRoot(${JSON.stringify(src)});\n` +
+        `console.log('ROOT=' + fx.root);\n` +
+        `throw new Error('caller died before any hook was registered');\n`,
+    );
+
+    const run = spawnSync('bun', [script], { encoding: 'utf8', env: { ...process.env, TMPDIR: tmpRoot } });
+    const rootDir: string = ((run.stdout as string).match(/^ROOT=(.+)$/m) ?? [])[1] as string;
+    expect(rootDir.startsWith(tmpRoot + path.sep)).toBe(true);
+    expect(run.status).not.toBe(0);
+    expect(String(run.stderr)).toContain('caller died before any hook was registered');
+    expect(fs.existsSync(rootDir)).toBe(false);
+  }, INSTALL_TIMEOUT_MS);
+
   test('an unresolvable dependency throws with the command argv and cwd', () => {
     const src: string = makeSourceDir();
     writeSourceProject(src, { 'definitely-not-a-real-package-tamdoma-9f4c2a': '1.0.0' });
