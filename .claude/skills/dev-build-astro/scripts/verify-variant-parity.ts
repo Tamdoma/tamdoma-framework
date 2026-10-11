@@ -263,8 +263,11 @@ async function runParity(opts: Options): Promise<{ code: number; report: Report 
 }
 
 async function selfTest(fixturesDir: string): Promise<number> {
-  const repoRoot = path.resolve(import.meta.dir, '..', '..', '..', '..');
-  const outRoot = path.join(repoRoot, '.temp', 'homepage-variant-process', 'variant-code-carry', 'variant-parity-selftest');
+  // Scratch root must live under os.tmpdir(): the checkout-guard treats a
+  // repo .temp/ write as checkout drift and it races parallel selftest cases.
+  const { mkdtempSync } = await import('node:fs');
+  const os = await import('node:os');
+  const outRoot = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-selftest-'));
   const names = readdirSync(fixturesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   if (!names.length) { console.error('no fixtures under ' + fixturesDir); return 1; }
   let failures = 0;
