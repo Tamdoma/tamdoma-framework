@@ -1,8 +1,8 @@
-import { afterAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join, relative, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, relative, resolve } from 'node:path';
 
 /**
  * driver-failure-mode Test — review-B F5 round-3 proofs for the live
@@ -23,17 +23,13 @@ import { delimiter, dirname, join, relative, resolve } from 'node:path';
  *    removed. Caller --scratch-root: consumers survive verbatim.
  *  - Every case asserts git status --porcelain --ignored is unchanged.
  *
- * The mockup recorders' contract consumer lives at the fixed CONSUMER_ROOT
- * path in the main checkout. The cases run --no-rebuild against a minimal
- * seeded consumer (only the blueprint file they read), restore it
- * afterwards, and abort the restore whenever a foreign rebuild replaced the
- * consumer mid-test (sentinel check).
+ * Recorder cases copy the actual source into a private repository, binding
+ * only CONSUMER_ROOT to an owned consumer. Fixture writes and cleanup stay
+ * inside the test root, including when two worktree suites overlap.
  */
 
 const repoRoot: string = resolve(import.meta.dir, '../../..');
-const CONSUMER: string = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer';
 const BLUEPRINT_REL: string = '.claude/workspaces/website/blueprints/local-business-website.md';
-const SENTINEL: string = join(CONSUMER, '.driver-failure-mode-seed');
 
 const gitStatus = (): string =>
   execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
@@ -87,44 +83,34 @@ const recorders: readonly RecorderCase[] = [
   },
 ];
 
-// Seed only what --no-rebuild needs: .claude exists plus the blueprint file
-// setWorkspacePhase reads. Anything else the walk needs is stub-bun skipped
-// or fails at the claude spawn first.
-interface ConsumerSeed { baseline: string[]; workspacesPreexisting: boolean }
-
-function seedConsumer(): ConsumerSeed {
-  const baseline: string[] = existsSync(CONSUMER) ? readdirSync(CONSUMER) : [];
-  const workspacesPreexisting: boolean = existsSync(join(CONSUMER, '.claude', 'workspaces'));
-  mkdirSync(dirname(join(CONSUMER, BLUEPRINT_REL)), { recursive: true });
-  writeFileSync(
-    join(CONSUMER, BLUEPRINT_REL),
-    readFileSync(join(repoRoot, BLUEPRINT_REL), 'utf8'),
-  );
-  writeFileSync(SENTINEL, 'driver-failure-mode.test\n');
-  return { baseline, workspacesPreexisting };
-}
-
-// Remove only the entries this run added; a foreign rebuild wipes the
-// sentinel, in which case nothing here belongs to this test anymore.
-function restoreConsumer(seed: ConsumerSeed): void {
-  if (!existsSync(SENTINEL)) return;
-  for (const entry of readdirSync(CONSUMER)) {
-    if (seed.baseline.includes(entry)) continue;
-    rmSync(join(CONSUMER, entry), { recursive: true, force: true });
-  }
-  // A baseline .claude is foreign, but the workspaces subtree was still
-  // seeded by this run and must not outlive it.
-  if (seed.baseline.includes('.claude') && !seed.workspacesPreexisting) {
-    rmSync(join(CONSUMER, '.claude', 'workspaces'), { recursive: true, force: true });
-  }
+function prepareRecorder(scratch: string): { root: string; consumer: string } {
+  const root: string = join(scratch, 'repo');
+  mkdirSync(root);
+  cpSync(join(repoRoot, '.claude'), join(root, '.claude'), {
+    recursive: true,
+    filter: (source: string): boolean => basename(source) !== '.env' && !basename(source).startsWith('.env.'),
+  });
+  cpSync(join(repoRoot, 'integrations'), join(root, 'integrations'), { recursive: true });
+  symlinkSync(join(repoRoot, 'node_modules'), join(root, 'node_modules'), 'dir');
+  const consumer: string = join(scratch, 'consumer');
+  const helper: string = join(root, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts');
+  writeFileSync(helper, readFileSync(helper, 'utf8').replace(
+    /export const CONSUMER_ROOT = [^;]+;/,
+    'export const CONSUMER_ROOT = ' + JSON.stringify(consumer) + ';',
+  ));
+  mkdirSync(dirname(join(consumer, BLUEPRINT_REL)), { recursive: true });
+  cpSync(join(repoRoot, BLUEPRINT_REL), join(consumer, BLUEPRINT_REL));
+  execFileSync('git', ['init', '-q', root]);
+  execFileSync('git', ['-c', 'user.name=Scratch Fixture', '-c', 'user.email=scratch@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture'], { cwd: root });
+  return { root, consumer };
 }
 
 for (const recorder of recorders) {
   test(recorder.name + ': claude exit 1 removes owned scratch, the consumer link, and releases the flock', () => {
     const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
     const statusBefore: string = gitStatus();
-    const seed: ConsumerSeed = seedConsumer();
     try {
+      const fixture: { root: string; consumer: string } = prepareRecorder(scratch);
       const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_FAIL, bun: STUB_BUN_OK });
       const env: NodeJS.ProcessEnv = {
         ...process.env,
@@ -135,20 +121,20 @@ for (const recorder of recorders) {
       const first: SpawnSyncReturns<string> = spawnSync(
         process.execPath,
         [recorder.script, '--no-rebuild'],
-        { cwd: repoRoot, env, encoding: 'utf8', timeout: 280000 },
+        { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
       );
       expect(first.status, first.stdout + first.stderr).toBe(1);
       expect(first.stdout + first.stderr).toContain('claude exited 1');
 
       // Owned mkdtemp scratch + the consumer alias are gone.
       expect(readdirSync(scratch).filter((entry) => entry.startsWith(recorder.scratchPrefix))).toEqual([]);
-      expect(existsSync(join(CONSUMER, recorder.linkRel))).toBe(false);
+      expect(existsSync(join(fixture.consumer, recorder.linkRel))).toBe(false);
 
       // No recording artifacts landed in the consumer: only the seeded
-      // .claude/.spec trees and the sentinel remain.
-      const stray: string[] = listFiles(CONSUMER)
-        .map((abs) => relative(CONSUMER, abs))
-        .filter((rel) => !rel.startsWith('.claude/') && !rel.startsWith('.spec/') && rel !== '.driver-failure-mode-seed');
+      // .claude/.spec trees remain.
+      const stray: string[] = listFiles(fixture.consumer)
+        .map((abs) => relative(fixture.consumer, abs))
+        .filter((rel) => !rel.startsWith('.claude/') && !rel.startsWith('.spec/'));
       expect(stray).toEqual([]);
 
       // The flock is released: a second run proceeds past the lock and
@@ -156,19 +142,14 @@ for (const recorder of recorders) {
       const second: SpawnSyncReturns<string> = spawnSync(
         process.execPath,
         [recorder.script, '--no-rebuild'],
-        { cwd: repoRoot, env, encoding: 'utf8', timeout: 280000 },
+        { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
       );
       expect(second.status, second.stdout + second.stderr).toBe(1);
       expect(second.stdout + second.stderr).toContain('claude exited 1');
       expect(readdirSync(scratch).filter((entry) => entry.startsWith(recorder.scratchPrefix))).toEqual([]);
-      expect(existsSync(join(CONSUMER, recorder.linkRel))).toBe(false);
+      expect(existsSync(join(fixture.consumer, recorder.linkRel))).toBe(false);
     } finally {
-      restoreConsumer(seed);
       rmSync(scratch, { recursive: true, force: true });
-      // A failed walk clears RECORDINGS_ROOT/recordings|evidence|delivery
-      // before the claude spawn; restore the committed fixture tree.
-      execFileSync('git', ['restore', '--source=HEAD', '--worktree', '--', recorder.fixtureRoot], { cwd: repoRoot });
-      execFileSync('git', ['clean', '-fdx', '--', recorder.fixtureRoot], { cwd: repoRoot });
     }
     expect(gitStatus()).toBe(statusBefore);
   }, 580000);
@@ -295,12 +276,3 @@ test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim afte
   }
   expect(gitStatus()).toBe(statusBefore);
 }, 300000);
-
-// If a recorder test died between seed and restore, drop the seeded entries
-// now; the sentinel guard makes a foreign-rebuilt consumer a no-op.
-afterAll((): void => {
-  if (!existsSync(SENTINEL)) return;
-  for (const entry of readdirSync(CONSUMER)) {
-    rmSync(join(CONSUMER, entry), { recursive: true, force: true });
-  }
-});
