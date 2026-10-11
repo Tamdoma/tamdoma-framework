@@ -6583,7 +6583,7 @@ test("join prep halts FORM_RECEIPT_NOT_READY naming the pending key", async () =
 
   let thrown: unknown;
   try {
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
   } catch (error) {
     thrown = error;
   }
