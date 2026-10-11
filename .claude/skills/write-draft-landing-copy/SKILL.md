@@ -216,6 +216,7 @@ For each wireframe section, write copy following the Writer brief. Sections:
 **Privacy Policy page:**
 - Standard privacy language
 - Form service data handling mention
+- Disclosure line: a form submission also records the page it was sent from, the first page of the visit and the campaign tags in its address, to know which ads bring inquiries
 
 ### Step 8: Create Field Mapping Table
 
@@ -226,6 +227,13 @@ Document form fields for GHL integration:
 | name | firstName, lastName | Split on space |
 | email | email | Required |
 | phone | phone | Optional |
+| page_url | page_url | Hidden, auto-filled |
+| landing_url | landing_url | Hidden, auto-filled |
+| utm_source | utm_source | Hidden, auto-filled |
+| utm_medium | utm_medium | Hidden, auto-filled |
+| utm_campaign | utm_campaign | Hidden, auto-filled |
+| utm_term | utm_term | Hidden, auto-filled |
+| utm_content | utm_content | Hidden, auto-filled |
 
 ### Step 9: Write Execution Log
 
