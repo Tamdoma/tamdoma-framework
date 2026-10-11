@@ -89,7 +89,9 @@ function snapshotCheckout(repoRoot: string): CheckoutSnapshot {
 
 function diffCheckouts(repoRoot: string, before: CheckoutSnapshot, after: CheckoutSnapshot): string[] {
   const violations: string[] = [];
-  for (const [relPath, hash] of [...after.tracked].sort(([a], [b]) => a.localeCompare(b))) {
+  const trackedPaths: Set<string> = new Set([...before.tracked.keys(), ...after.tracked.keys()]);
+  for (const relPath of [...trackedPaths].sort((a, b) => a.localeCompare(b))) {
+    const hash: string = after.tracked.get(relPath) ?? hashCheckoutEntry(repoRoot, relPath);
     if (!before.tracked.has(relPath) || before.tracked.get(relPath) !== hash) {
       violations.push(`tracked file changed: ${relPath}`);
     }
