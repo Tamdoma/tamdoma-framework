@@ -19,7 +19,6 @@
  *
  * Pinned leaks (report-only per repair brief; writer repair is out of scope):
  *  - apply-change-routes-* module tmpRoot has no cleanup call.
- *  - csp-spine-embeds-* allocated per runWritePolicy call, never removed.
  *  - tamdoma-spec-setter-* roots in spec-sandbox-paths setter tests.
  *  - shutdown-site-* teardown work copies under TMPDIR: written by
  *    teardown-core (an unmoved writer), outside this leaf's prefix scope.
@@ -131,10 +130,7 @@ const writers: readonly WriterCase[] = [
   {
     name: '.claude/hooks/tests/csp-spine.test.ts',
     args: ['test', './.claude/hooks/tests/csp-spine.test.ts', '-t', 'the built dist passes --built with no findings'],
-    prefixes: [],
-    kept: ['csp-spine-embeds-'],
-    requireKept: true,
-    note: 'pinned leak: csp-spine-embeds-* roots from runWritePolicy are never removed',
+    prefixes: ['csp-spine-embeds-'],
   },
   {
     name: '.claude/hooks/tests/schema-spine.test.ts',
