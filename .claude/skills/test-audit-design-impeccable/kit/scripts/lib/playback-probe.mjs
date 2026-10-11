@@ -181,7 +181,7 @@ const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
 // (IntersectionObserver play() retry) fire after the geometry changes, so a
 // persisting pause must still read paused once those handlers have had the
 // window to run. Window length mirrors the pre-fix re-entry settle.
-const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
+export const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false, wait_ms: 0 });'
