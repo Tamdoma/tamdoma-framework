@@ -37,6 +37,8 @@ try {
   const output = (res.stdout || '') + (res.stderr || '');
   const missing = [];
   if (res.status === 0) missing.push('exit code is 0, want non-zero');
+  if (output.includes('MODULE_NOT_FOUND')) missing.push('a verifier module failed to load');
+  if (!output.includes('ANALYTICS_ID_CONFIG_NOT_FOUND')) missing.push('analytics verifier did not detect the removed config');
   for (const name of ['gate failed: composition-coverage', 'gate failed: analytics-id']) {
     if (!output.includes(name)) missing.push('output missing ' + JSON.stringify(name));
   }
