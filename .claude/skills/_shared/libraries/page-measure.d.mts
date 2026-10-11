@@ -26,6 +26,7 @@ export interface MeasuredPage {
 
 export const VIEWPORTS: readonly number[];
 export const PROBE_SNIPPET: string;
+export function resolveBrowserBinary(env: Record<string, string | undefined>): string | null;
 export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // exits 3 on BROWSER_UNAVAILABLE
 export function closeBrowser(browser: IsolatedBrowser): Promise<void>;
 export function openPage(browser: IsolatedBrowser, url: string): Promise<string>;
