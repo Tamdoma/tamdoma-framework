@@ -6387,7 +6387,13 @@ test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is d
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
   installJoinFetch();
 
-  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
+  let thrown: unknown;
+  try {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
 
   const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
   expect(gate.pass).toBe(false);
@@ -6504,7 +6510,13 @@ test("join prep refuses an emdash hub when a protected live-built route is dropp
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub", "/about"], runtime: "emdash" });
   installJoinFetch();
 
-  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
+  let thrown: unknown;
+  try {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toMatchObject({
     code: "UNCHANGED_OUTPUT_NOT_COMPARED",
     context: { uncompared_routes: "/about,/emdash-hub,/offer-a" },
   });
