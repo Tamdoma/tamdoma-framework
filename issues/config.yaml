@@ -4,6 +4,7 @@ setup: bun install --frozen-lockfile --backend=copyfile
 rebuttal: true
 fix_rounds: 3
 implement: subagents
+env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 checks: 
   parity: bun run hooks:parity
   contracts: bun run contracts:verify
