@@ -108,8 +108,22 @@ function withProjectRoot(run: (root: string, sentinelPath: string) => void): voi
   }
 }
 
-function runGuard(root: string, command: string, args: string[], cwd: string = sourceRoot): SpawnSyncReturns<string> {
-  return spawnSync('bun', [guardScript, '--', '--', command, ...args], {
+function sandboxGuard(root: string, sharedParent: string): string {
+  const dir: string = path.join(root, '.guard');
+  fs.mkdirSync(dir, { recursive: true });
+  const consumer: string = fs.readFileSync(path.join(sourceRoot, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts'), 'utf8')
+    .replace(/export const CONSUMER_ROOT = .*;/, 'export const CONSUMER_ROOT = ' + JSON.stringify(path.join(sharedParent, 'consumer')) + ';');
+  fs.writeFileSync(path.join(dir, 'consumer.ts'), consumer);
+  const guard: string = fs.readFileSync(guardScript, 'utf8')
+    .replace("'../infrastructure/paths'", JSON.stringify(path.join(sourceRoot, '.claude/hooks/infrastructure/paths')))
+    .replace("'../../workflow/scripts/lib/context-acceptance-consumer'", "'./consumer'");
+  const file: string = path.join(dir, 'guard.ts');
+  fs.writeFileSync(file, guard);
+  return file;
+}
+
+function runGuard(root: string, command: string, args: string[], cwd: string = sourceRoot, sharedParent: string = path.join(root, '.temp', 'proof-34b')): SpawnSyncReturns<string> {
+  return spawnSync('bun', [sandboxGuard(root, sharedParent), '--', '--', command, ...args], {
     cwd,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
     encoding: 'utf8'
@@ -249,6 +263,63 @@ test('child nonzero plus sentinel mutation reports both facts once', () => {
   });
 });
 
+test('guard run sweeps a free lane under the sandboxed proof-34b parent', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const parent = path.join(root, '.temp', 'proof-34b');
+    const lane = path.join(parent, 'consumer-dead');
+    fs.mkdirSync(lane, { recursive: true });
+    fs.writeFileSync(path.join(lane, 'leftover.txt'), 'crashed run');
+    fs.writeFileSync(parent + '/consumer-dead.flock', '');
+    writeSentinel(sentinelPath, 'original');
+
+    const result = runBun(root, `process.exit(0)`);
+
+    expect(result.status, 'guard run status').toBe(0);
+    expect(fs.existsSync(path.join(lane, 'leftover.txt')), 'free lane was swept before the child ran').toBe(false);
+  });
+});
+
+
+test('worktree guard sweeps shared lanes and preserves a held shared lane', async (): Promise<void> => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-worktree-'));
+  const project: string = path.join(root, 'worktree');
+  const shared: string = path.join(root, 'main', '.temp', 'proof-34b');
+  const free: string = path.join(shared, 'free');
+  const held: string = path.join(shared, 'held');
+  const ready: string = path.join(root, 'ready');
+  fs.mkdirSync(project);
+  for (const lane of [free, held]) {
+    fs.mkdirSync(lane, { recursive: true });
+    fs.writeFileSync(path.join(lane, 'leftover'), 'crashed consumer');
+    fs.writeFileSync(lane + '.flock', '');
+  }
+  const holder: ChildProcess = spawn('flock', ['--close', held + '.flock', 'sh', '-c', 'touch "$1" && exec sleep 30', 'sh', ready]);
+  try {
+    const deadline: number = Date.now() + 10000;
+    while (!fs.existsSync(ready)) {
+      if (Date.now() > deadline) throw new Error('Shared lane holder did not acquire flock');
+      await Bun.sleep(10);
+    }
+    const first: SpawnSyncReturns<string> = runGuard(project, 'bun', ['-e', 'process.exit(0)'], sourceRoot, shared);
+    expect(first.status, first.stderr).toBe(0);
+    expect(fs.readdirSync(free)).toEqual([]);
+    expect(fs.readdirSync(held)).toEqual(['leftover']);
+    const stopped: Promise<void> = new Promise((resolve): void => { holder.once('exit', (): void => resolve()); });
+    holder.kill('SIGKILL');
+    await stopped;
+    const second: SpawnSyncReturns<string> = runGuard(project, 'bun', ['-e', 'process.exit(0)'], sourceRoot, shared);
+    expect(second.status, second.stderr).toBe(0);
+    expect(fs.readdirSync(held)).toEqual([]);
+  } finally {
+    if (holder.exitCode === null && holder.signalCode === null) {
+      const stopped: Promise<void> = new Promise((resolve): void => { holder.once('exit', (): void => resolve()); });
+      holder.kill('SIGKILL');
+      await stopped;
+    }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('terminated child mutation reports state drift and the normalized child outcome once', () => {
   withProjectRoot((root, sentinelPath) => {
     const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
@@ -306,10 +377,20 @@ test('destructive child fails both guarded public package entry points', () => {
     const scriptsDir = path.join(root, '.claude', 'hooks', 'scripts');
     const infrastructureDir = path.join(root, '.claude', 'hooks', 'infrastructure');
     const repoPathsDir = path.join(root, '.claude', 'skills', '_shared', 'libraries', 'repo-paths');
+    const consumerLibDir = path.join(root, '.claude', 'workflow', 'scripts', 'lib');
     fs.mkdirSync(scriptsDir, { recursive: true });
     fs.mkdirSync(infrastructureDir, { recursive: true });
     fs.mkdirSync(repoPathsDir, { recursive: true });
+    fs.mkdirSync(consumerLibDir, { recursive: true });
     fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'context-acceptance-consumer.ts'),
+      path.join(consumerLibDir, 'context-acceptance-consumer.ts')
+    );
+    const copiedConsumer: string = path.join(consumerLibDir, 'context-acceptance-consumer.ts');
+    fs.writeFileSync(copiedConsumer, fs.readFileSync(copiedConsumer, 'utf8')
+      .replace(/export const CONSUMER_ROOT = .*;/, 'export const CONSUMER_ROOT = ' + JSON.stringify(path.join(root, '.temp/proof-34b/consumer')) + ';'));
+
     fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts'),
       path.join(scriptsDir, 'run-verify-stages.ts')

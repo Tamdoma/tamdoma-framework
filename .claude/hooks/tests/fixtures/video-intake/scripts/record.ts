@@ -3,7 +3,9 @@
  * video-intake recording driver (U3, criterion 10).
  *
  * Captures three real 'claude -p' sessions against the lane-dedicated trusted
- * consumer .temp/proof-34b/consumer-video-intake, proving the leaf's two
+ * consumer .temp/proof-34b/consumer-video-intake, built from this worktree's
+ * committed HEAD per run (createAcceptanceConsumer; deleted when the run
+ * ends), proving the leaf's two
  * model stages (plan D15):
  *   recordings/role-run/            - a child reads the fixture brief and
  *     writes role-record.json: the muted decorative loop -> background, the
@@ -30,12 +32,12 @@ import {
   launchSkillSession,
   type SessionRecord,
 } from '../../../../../workflow/scripts/lib/session-trace';
-import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-// Lane-dedicated copy of the trusted proof-34b consumer: the shared consumer is
+// Lane-dedicated trusted proof-34b consumer: the shared consumer is
 // evicted mid-run by concurrent proof lanes, so this lane records against its
-// own trusted copy (copied wholesale, then trust re-accepted).
+// own path (trust accepted once; the builder only reads the trust store).
 const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-video-intake';
 const FIXTURE = path.join(ROOT, '.claude/hooks/tests/fixtures/video-intake');
 const ROLE_SKILL_SRC = path.join(FIXTURE, 'skill', 'proof-video-role');
@@ -67,8 +69,7 @@ const CLIP_COMMANDS = {
 const NL = String.fromCharCode(10);
 
 function fail(msg: string): never {
-  console.error('record-video-intake: ' + msg);
-  process.exit(1);
+  throw new Error('record-video-intake: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {
@@ -85,53 +86,38 @@ function sha256File(abs: string): string {
   return createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
 }
 
-// Sync the lane's changed .claude surfaces into the trusted consumer so the
-// recorded run sees this worktree's hooks, not the live checkout's.
-// settings.json is consumer-owned; never overwrite it.
-function syncConsumer(): void {
-  if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json'))) {
-    const source = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer';
-    if (!fs.existsSync(source)) fail('trusted consumer missing: ' + source);
-    fs.mkdirSync(path.dirname(CONSUMER), { recursive: true });
-    const copy = spawnSync('cp', ['-a', source, CONSUMER], { encoding: 'utf8' });
-    if (copy.status !== 0) fail('consumer copy failed: ' + copy.stderr);
-    acceptConsumerTrust(CONSUMER);
-  }
-  for (const dir of ['skills', 'hooks', 'workflow', 'scripts', 'schemas', 'docs', 'guides', 'agents', 'workspaces']) {
-    const src = path.join(ROOT, '.claude', dir);
-    if (!fs.existsSync(src)) continue;
-    const rsync = spawnSync(
-      'rsync',
-      ['-a', '--exclude', 'settings.json', '--exclude', 'settings.local.json', src + '/', path.join(CONSUMER, '.claude', dir) + '/'],
-      { encoding: 'utf8' },
-    );
-    if (rsync.status !== 0) fail('rsync .claude/' + dir + ' failed: ' + rsync.stderr);
-  }
-  for (const rel of ['package.json', 'bun.lock', 'bunfig.toml', 'biome.json']) {
-    fs.copyFileSync(path.join(ROOT, rel), path.join(CONSUMER, rel));
-  }
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
-  if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  // Clear stale orchestration residue left by earlier proof lanes: the session
-  // lease plus pending-log / pending-gate entries in every workspace-scoped
-  // hook state file would block or misread this launch.
-  fs.rmSync(path.join(CONSUMER, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
-  const hookStateRoots = [path.join(CONSUMER, '.spec', 'orchestrator', '.hook-state.json')];
-  const wsRoot = path.join(CONSUMER, '.spec', 'workspaces');
-  if (fs.existsSync(wsRoot)) {
-    for (const ws of fs.readdirSync(wsRoot)) {
-      hookStateRoots.push(path.join(wsRoot, ws, 'orchestrator', '.hook-state.json'));
+// Build the trusted consumer from this worktree's committed HEAD so the
+// recorded run sees this lane's hooks; the builder owns the read-only trust
+// check, the .claude sync, injector rewrite, git init and bun install, and
+// empties the consumer on dispose.
+async function syncConsumer(): Promise<AcceptanceConsumer> {
+  const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
+  try {
+    // Clear stale orchestration residue left by earlier proof lanes: the session
+    // lease plus pending-log / pending-gate entries in every workspace-scoped
+    // hook state file would block or misread this launch.
+    fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+    const hookStateRoots = [path.join(consumer.root, '.spec', 'orchestrator', '.hook-state.json')];
+    const wsRoot = path.join(consumer.root, '.spec', 'workspaces');
+    if (fs.existsSync(wsRoot)) {
+      for (const ws of fs.readdirSync(wsRoot)) {
+        hookStateRoots.push(path.join(wsRoot, ws, 'orchestrator', '.hook-state.json'));
+      }
     }
-  }
-  for (const stateFile of hookStateRoots) {
-    if (!fs.existsSync(stateFile)) continue;
-    const state = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as Record<string, unknown>;
-    let dirty = false;
-    for (const key of ['pending_log_reads', 'pending_log_read', 'pending_verification_gate']) {
-      if (key in state) { delete state[key]; dirty = true; }
+    for (const stateFile of hookStateRoots) {
+      if (!fs.existsSync(stateFile)) continue;
+      const state = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as Record<string, unknown>;
+      let dirty = false;
+      for (const key of ['pending_log_reads', 'pending_log_read', 'pending_verification_gate']) {
+        if (key in state) { delete state[key]; dirty = true; }
+      }
+      if (dirty) fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + NL);
     }
-    if (dirty) fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + NL);
+  } catch (error) {
+    consumer.dispose();
+    throw error;
   }
+  return consumer;
 }
 
 // Stage both proof skills into the consumer's .claude/skills/ (they live only
@@ -374,12 +360,16 @@ async function runJudgeCase(name: 'quality-acceptable' | 'quality-degraded', out
 }
 
 async function main(): Promise<void> {
-  syncConsumer();
-  stageLane();
-  await runRoleCase();
-  // Child sessions are slow; run them serially, never in parallel.
-  await runJudgeCase('quality-acceptable', OUTPUT_ACCEPTABLE_REL, 'acceptable');
-  await runJudgeCase('quality-degraded', OUTPUT_DEGRADED_REL, 'unacceptable');
+  const consumer = await syncConsumer();
+  try {
+    stageLane();
+    await runRoleCase();
+    // Child sessions are slow; run them serially, never in parallel.
+    await runJudgeCase('quality-acceptable', OUTPUT_ACCEPTABLE_REL, 'acceptable');
+    await runJudgeCase('quality-degraded', OUTPUT_DEGRADED_REL, 'unacceptable');
+  } finally {
+    consumer.dispose();
+  }
 }
 
 await main();

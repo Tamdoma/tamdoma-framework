@@ -2,8 +2,9 @@
 /**
  * RUN CONTEXT ACCEPTANCE - scripted half of the context-acceptance run/check
  * pair (plan D5/D6/D7). Rebuilds the trusted consumer at
- * .temp/proof-34b/consumer (whole-folder delete, read-only trust check,
- * never a trust write), then runs the six scripted cases against it through
+ * .temp/proof-34b/consumer per run (whole-folder delete, read-only trust
+ * check, never a trust write; the folder is emptied when the run ends),
+ * then runs the six scripted cases against it through
  * 'claude -p --output-format json --model <pin> --effort <pin> --allowedTools
  * Skill <prompt>' via launchSkillSession with skipPermissions:false. Each
  * case writes cases/<name>/evidence.json plus copied transcripts, captures
@@ -81,8 +82,9 @@ const USAGE = [
   '       run-context-acceptance.ts --all [--claude-version <ver>]',
   '       run-context-acceptance.ts --help',
   '',
-  'Rebuilds the trusted consumer at ' + CONSUMER_ROOT + ' and runs the',
-  'scripted context-acceptance cases against it. Evidence lands under',
+  'Rebuilds the trusted consumer at ' + CONSUMER_ROOT + ' per run (emptied',
+  'when the run ends) and runs the scripted context-acceptance cases',
+  'against it. Evidence lands under',
   '.temp/context-acceptance/<HEAD-short>/cases/<name>/.',
   'Cases: ' + CASE_ORDER.join(', '),
   'Hand runs (--hand): ' + HAND_CASE_ORDER.join(', '),
@@ -1509,7 +1511,7 @@ function printPlan(): void {
   ];
   const head = runGit(['rev-parse', 'HEAD'], ROOT).slice(0, 7);
   console.log('context-acceptance case table (no consumer built)');
-  console.log('consumer: ' + CONSUMER_ROOT + ' (rebuilt from HEAD at run time)');
+  console.log('consumer: ' + CONSUMER_ROOT + ' (rebuilt from HEAD per run, emptied at run end)');
   console.log('evidence: ' + path.join(EVIDENCE_BASE, head));
   console.log('');
   console.log('| case | expected shape |');
@@ -1604,53 +1606,59 @@ async function main(): Promise<void> {
   }
 
   // Session env: stripped names removed, consumer env applied, capture flags
-  // on (session-trace sets TAMDOMA_CAPTURE_HOOK_STDIN itself).
-  for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS']) {
-    delete process.env[key];
-  }
-  for (const [key, value] of Object.entries(consumer.env)) process.env[key] = value;
-  delete process.env.BUN_OPTIONS;
-  process.env.TAMDOMA_CAPTURE_SKILL_RESPONSE = '1';
-
-  const claude = resolveClaude(versionArg);
-  console.log('consumer: ' + consumer.root + ' @ ' + consumer.revision.slice(0, 7));
-  console.log('claude: ' + claude.path + ' (' + claude.version + ')');
-  console.log('evidence: ' + evidenceRoot);
-
-  const results: CaseEvidence[] = [];
-  for (const name of selected) {
-    try {
-      const evidence = await runCase(name, claude, evidenceRoot);
-      results.push(evidence);
-      console.log('case ' + name + ': ' + (evidence.passed ? 'PASS' : 'FAIL') + ' observed=' + evidence.observed.kind + ' verdict=' + String(evidence.observed.verdict).slice(0, 200));
-    } catch (error) {
-      const evidence: CaseEvidence = {
-        case: name,
-        claude_version: claude.version,
-        argv: [],
-        cwd: CONSUMER,
-        started_at: nowIso(),
-        finished_at: nowIso(),
-        wall_seconds: 0,
-        session_id: null,
-        tokens: { input: null, output: null, cache_read: null, cache_creation: null },
-        transcript_path: null,
-        failure_path: null,
-        observed: { kind: 'launch-failure', verdict: null, detail: (error as Error).message.slice(0, 400) },
-        passed: false,
-        notes: 'case aborted: ' + (error as Error).message.slice(0, 300),
-      };
-      results.push(evidence);
-      writeJson(path.join(evidenceRoot, 'cases', name, 'evidence.json'), evidence);
-      console.log('case ' + name + ': FAIL aborted ' + (error as Error).message.slice(0, 200));
+  // on (session-trace sets TAMDOMA_CAPTURE_HOOK_STDIN itself). Every case
+  // copy lands inside the try; the finally empties the consumer on success
+  // or failure.
+  try {
+    for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS']) {
+      delete process.env[key];
     }
-  }
+    for (const [key, value] of Object.entries(consumer.env)) process.env[key] = value;
+    delete process.env.BUN_OPTIONS;
+    process.env.TAMDOMA_CAPTURE_SKILL_RESPONSE = '1';
 
-  const failed = results.filter((r) => !r.passed);
-  for (const r of failed) {
-    console.error('[run-context-acceptance] case ' + r.case + ' observed ' + r.observed.kind + ': ' + String(r.observed.verdict ?? r.observed.detail).slice(0, 400));
+    const claude = resolveClaude(versionArg);
+    console.log('consumer: ' + consumer.root + ' @ ' + consumer.revision.slice(0, 7));
+    console.log('claude: ' + claude.path + ' (' + claude.version + ')');
+    console.log('evidence: ' + evidenceRoot);
+
+    const results: CaseEvidence[] = [];
+    for (const name of selected) {
+      try {
+        const evidence = await runCase(name, claude, evidenceRoot);
+        results.push(evidence);
+        console.log('case ' + name + ': ' + (evidence.passed ? 'PASS' : 'FAIL') + ' observed=' + evidence.observed.kind + ' verdict=' + String(evidence.observed.verdict).slice(0, 200));
+      } catch (error) {
+        const evidence: CaseEvidence = {
+          case: name,
+          claude_version: claude.version,
+          argv: [],
+          cwd: CONSUMER,
+          started_at: nowIso(),
+          finished_at: nowIso(),
+          wall_seconds: 0,
+          session_id: null,
+          tokens: { input: null, output: null, cache_read: null, cache_creation: null },
+          transcript_path: null,
+          failure_path: null,
+          observed: { kind: 'launch-failure', verdict: null, detail: (error as Error).message.slice(0, 400) },
+          passed: false,
+          notes: 'case aborted: ' + (error as Error).message.slice(0, 300),
+        };
+        results.push(evidence);
+        writeJson(path.join(evidenceRoot, 'cases', name, 'evidence.json'), evidence);
+        console.log('case ' + name + ': FAIL aborted ' + (error as Error).message.slice(0, 200));
+      }
+    }
+
+    const failed = results.filter((r) => !r.passed);
+    for (const r of failed) {
+      console.error('[run-context-acceptance] case ' + r.case + ' observed ' + r.observed.kind + ': ' + String(r.observed.verdict ?? r.observed.detail).slice(0, 400));
+    }
+    if (failed.length > 0) process.exitCode = 1;
+  } finally {
+    consumer.dispose();
   }
-  if (failed.length > 0) process.exit(1);
 }
 
 if (import.meta.main) {

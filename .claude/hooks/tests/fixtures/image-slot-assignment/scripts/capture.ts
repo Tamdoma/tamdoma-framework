@@ -2,9 +2,11 @@
 /**
  * Image-slot-assignment stage-3 recording driver (brief-4 D9).
  *
- * Rebuilds nothing: rsyncs the worktree's .claude into the trusted consumer at
- * .temp/proof-34b/consumer-image-slot (the shared proof-34b consumer is raced
- * by concurrent lanes, same reason composition-spine uses consumer-u4), then
+ * Builds the trusted consumer at
+ * .temp/proof-34b/consumer-image-slot from this worktree's committed HEAD per
+ * run (createAcceptanceConsumer; deleted when the run ends — the shared
+ * proof-34b consumer is raced by concurrent lanes, same reason
+ * composition-spine uses consumer-u4), then
  * runs one real 'claude -p' session per recorded stage through
  * launchSkillSession (skipPermissions: false, parent model claude-sonnet-5-5,
  * effort matching the dispatched skill's pin).
@@ -38,7 +40,7 @@ import {
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
-import { acceptConsumerTrust } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot';
@@ -57,8 +59,7 @@ const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: 
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 function fail(msg: string): never {
-  console.error('capture: ' + msg);
-  process.exit(1);
+  throw new Error('capture: ' + msg);
 }
 
 function writeJson(abs: string, v: unknown): void {
@@ -91,43 +92,33 @@ function copyDir(src: string, dest: string): void {
   }
 }
 
-// Sync the lane's .claude + dependency manifests into the consumer so the
-// recorded run sees exactly this worktree's skill docs and hooks.
-function syncConsumer(): void {
-  if (!fs.existsSync(path.join(CONSUMER, '.claude', 'settings.json'))) {
-    fs.mkdirSync(path.join(CONSUMER, '.claude'), { recursive: true });
-    acceptConsumerTrust(CONSUMER);
-    execFileSync('git', ['init', '-q'], { cwd: CONSUMER });
+// Build the consumer from this worktree's committed HEAD so the recorded
+// run sees exactly this lane's skill docs and hooks; the builder owns the
+// read-only trust check, the .claude sync, injector rewrite, git init and
+// bun install, and empties the consumer on dispose.
+async function syncConsumer(): Promise<AcceptanceConsumer> {
+  const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
+  try {
+    // Fresh capture state (acceptance-consumer precedent): wipe runtime .spec
+    // (hook-state pending-log entries, leases), prior captures, and this
+    // lane's scratch. The built tree's skill docs and manifests are untouched.
+    fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });
+    fs.rmSync(path.join(consumer.root, WORK_TMP), { recursive: true, force: true });
+    // Replay-test containment (criterion 7): the replay test and this leaf's
+    // fixture pack must not be readable by the captured child. Consumer only.
+    for (const rel of [
+      '.claude/hooks/tests/media-intake-spine.test.ts',
+      '.claude/hooks/tests/image-slot-assignment.test.ts',
+      FIXTURE_REL,
+    ]) {
+      fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
+    }
+  } catch (error) {
+    consumer.dispose();
+    throw error;
   }
-  for (const dir of ['.claude', 'integrations', 'shared']) {
-    const rsync = spawnSync(
-      'rsync',
-      ['-a', '--exclude', 'settings.local.json', ROOT + '/' + dir + '/', CONSUMER + '/' + dir + '/'],
-      { encoding: 'utf8' },
-    );
-    if (rsync.status !== 0) fail('rsync ' + dir + ' failed: ' + rsync.stderr);
-  }
-  for (const rel of ['package.json', 'bun.lock', 'bunfig.toml', 'biome.json', 'tsconfig.base.json', 'tsconfig.hooks.json', 'tsconfig.skills.json']) {
-    const src = path.join(ROOT, rel);
-    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(CONSUMER, rel));
-  }
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: CONSUMER, encoding: 'utf8' });
-  if (install.status !== 0) fail('consumer bun install failed: ' + install.stderr);
-  // Fresh capture state (acceptance-consumer precedent): wipe runtime .spec
-  // (hook-state pending-log entries, leases), prior captures, and this
-  // lane's scratch. Skill docs and manifests above are untouched.
-  fs.rmSync(path.join(CONSUMER, '.spec'), { recursive: true, force: true });
-  fs.rmSync(path.join(CONSUMER, '.temp', 'hook-capture'), { recursive: true, force: true });
-  fs.rmSync(path.join(CONSUMER, WORK_TMP), { recursive: true, force: true });
-  // Replay-test containment (criterion 7): the replay test and this leaf's
-  // fixture pack must not be readable by the captured child. Consumer only.
-  for (const rel of [
-    '.claude/hooks/tests/media-intake-spine.test.ts',
-    '.claude/hooks/tests/image-slot-assignment.test.ts',
-    FIXTURE_REL,
-  ]) {
-    fs.rmSync(path.join(CONSUMER, rel), { recursive: true, force: true });
-  }
+  return consumer;
 }
 
 // Blueprint-mode dispatches are phase-sequence checked against the workspace
@@ -326,224 +317,232 @@ const GATE_HANDOFF_REL = WS_REL + '/orchestrator/handoffs/' + GATE_ID + '.json';
 const RUNS_REL = WS_REL + '/deliverables/design/composition-slot-audit';
 
 async function stageAudit(): Promise<void> {
-  syncConsumer();
-  const recDir = path.join(ROOT, REC_REL, 'audit');
-  fs.rmSync(recDir, { recursive: true, force: true });
-  seedSpec();
-  seedPack();
-  setWorkspacePhase(AUDIT_PHASE);
+  const consumer = await syncConsumer();
+  try {
+    const recDir = path.join(ROOT, REC_REL, 'audit');
+    fs.rmSync(recDir, { recursive: true, force: true });
+    seedSpec();
+    seedPack();
+    setWorkspacePhase(AUDIT_PHASE);
 
-  const phaseHandoff = {
-    $schema: 'handoff-v1',
-    id: 'isa-finalize',
-    mode: 'blueprint',
-    skill: 'design-create-compositions',
-    blueprint: BLUEPRINT,
-    phase: 'composition-maps-finalize',
-    objective: 'Finalize composition maps for the image-slot-assignment fixture family.',
-    inputs: {
-      output_path: '/' + COMP_REL + '/',
-      component_map: '/' + WS_REL + '/deliverables/design/component-library/_component-map.json',
-      component_library_path: '/' + WS_REL + '/deliverables/design/component-library',
-      content_path: '/' + WS_REL + '/deliverables/content',
-      secondary_path: '/' + WORK_TMP + '/secondary.txt',
-      unit_specs_path: '/' + WS_REL + '/context/writing/isa/unit-specs',
-      ia_path: '/' + WS_REL + '/deliverables/architecture/ia.md',
-      design_system_path: '/' + WS_REL + '/deliverables/design/design-system',
-    },
-    verified_inputs: ['output_path', 'component_map', 'content_path'],
-    outputs: {
-      deliverable_dir: '/' + COMP_REL + '/',
-      log_path: '/' + WS_REL + '/logs/design/design-create-compositions/isa-finalize.md',
-    },
-    user_confirmation: { proceed: true },
-  };
-  writeJson(path.join(CONSUMER, PHASE_HANDOFF_REL), phaseHandoff);
-  writeJson(path.join(recDir, 'inputs', 'phase-handoff.json'), phaseHandoff);
+    const phaseHandoff = {
+      $schema: 'handoff-v1',
+      id: 'isa-finalize',
+      mode: 'blueprint',
+      skill: 'design-create-compositions',
+      blueprint: BLUEPRINT,
+      phase: 'composition-maps-finalize',
+      objective: 'Finalize composition maps for the image-slot-assignment fixture family.',
+      inputs: {
+        output_path: '/' + COMP_REL + '/',
+        component_map: '/' + WS_REL + '/deliverables/design/component-library/_component-map.json',
+        component_library_path: '/' + WS_REL + '/deliverables/design/component-library',
+        content_path: '/' + WS_REL + '/deliverables/content',
+        secondary_path: '/' + WORK_TMP + '/secondary.txt',
+        unit_specs_path: '/' + WS_REL + '/context/writing/isa/unit-specs',
+        ia_path: '/' + WS_REL + '/deliverables/architecture/ia.md',
+        design_system_path: '/' + WS_REL + '/deliverables/design/design-system',
+      },
+      verified_inputs: ['output_path', 'component_map', 'content_path'],
+      outputs: {
+        deliverable_dir: '/' + COMP_REL + '/',
+        log_path: '/' + WS_REL + '/logs/design/design-create-compositions/isa-finalize.md',
+      },
+      user_confirmation: { proceed: true },
+    };
+    writeJson(path.join(CONSUMER, PHASE_HANDOFF_REL), phaseHandoff);
+    writeJson(path.join(recDir, 'inputs', 'phase-handoff.json'), phaseHandoff);
 
-  const gateHandoff = {
-    $schema: 'handoff-v1',
-    id: GATE_ID,
-    mode: 'blueprint',
-    skill: AUDIT_SKILL,
-    blueprint: BLUEPRINT,
-    phase: AUDIT_PHASE,
-    route: 'composition-slots',
-    objective: 'Audit the image-slot-assignment fixture compositions for unfilled slots and emit missing_slots repairs.',
-    inputs: { phase_handoff_path: '/' + PHASE_HANDOFF_REL },
-    verified_inputs: ['phase_handoff_path'],
-    outputs: {
-      deliverable_dir: '/' + RUNS_REL + '/',
-      log_path: '/' + WS_REL + '/logs/testing/' + AUDIT_SKILL + '/isa-audit.md',
-    },
-    user_confirmation: { proceed: true },
-  };
-  writeJson(path.join(CONSUMER, GATE_HANDOFF_REL), gateHandoff);
-  writeJson(path.join(recDir, 'handoff.json'), gateHandoff);
+    const gateHandoff = {
+      $schema: 'handoff-v1',
+      id: GATE_ID,
+      mode: 'blueprint',
+      skill: AUDIT_SKILL,
+      blueprint: BLUEPRINT,
+      phase: AUDIT_PHASE,
+      route: 'composition-slots',
+      objective: 'Audit the image-slot-assignment fixture compositions for unfilled slots and emit missing_slots repairs.',
+      inputs: { phase_handoff_path: '/' + PHASE_HANDOFF_REL },
+      verified_inputs: ['phase_handoff_path'],
+      outputs: {
+        deliverable_dir: '/' + RUNS_REL + '/',
+        log_path: '/' + WS_REL + '/logs/testing/' + AUDIT_SKILL + '/isa-audit.md',
+      },
+      user_confirmation: { proceed: true },
+    };
+    writeJson(path.join(CONSUMER, GATE_HANDOFF_REL), gateHandoff);
+    writeJson(path.join(recDir, 'handoff.json'), gateHandoff);
 
-  const prompt = 'Invoke the Skill tool with skill "' + AUDIT_SKILL + '" and args "/' + GATE_HANDOFF_REL + '". Then stop.';
-  const { tier: auditTier } = await runSession(prompt, recDir, AUDIT_SKILL);
+    const prompt = 'Invoke the Skill tool with skill "' + AUDIT_SKILL + '" and args "/' + GATE_HANDOFF_REL + '". Then stop.';
+    const { tier: auditTier } = await runSession(prompt, recDir, AUDIT_SKILL);
 
-  const runParent = path.join(CONSUMER, RUNS_REL);
-  const runDirs = fs.existsSync(runParent)
-    ? fs.readdirSync(runParent).filter((d) => d.startsWith(AUDIT_PHASE + '-')).sort()
-    : [];
-  if (runDirs.length !== 1) fail('expected one minted run dir under ' + runParent + ', got ' + JSON.stringify(runDirs));
-  const runDir = path.join(runParent, runDirs[0]);
-  for (const name of ['findings.json', 'repairs.json']) {
-    if (!fs.existsSync(path.join(runDir, name))) fail('audit did not write ' + path.join(runDir, name));
-    copyFile(path.join(runDir, name), path.join(recDir, 'output', name));
-  }
-  const findings = readJson(path.join(runDir, 'findings.json')) as {
-    verdict?: unknown;
-    findings?: { unit_id?: unknown; items?: unknown[] }[];
-  };
-  if (findings.verdict !== 'fail') fail('audit verdict is not fail: ' + JSON.stringify(findings));
-  const itemTexts = (findings.findings ?? []).flatMap((f) =>
-    (Array.isArray(f.items) ? f.items : []).map((i) => String(i)));
-  const codes = new Set(
-    itemTexts.map((i) => /:\s*(\w+)\s*$/.exec(i)?.[1] ?? ''),
-  );
-  for (const code of ['suggestion_only', 'empty_plural', 'missing']) {
-    if (!codes.has(code)) fail('recorded findings miss the ' + code + ' gap; items: ' + JSON.stringify(itemTexts));
-  }
-  const repairs = readJson(path.join(runDir, 'repairs.json')) as { repairs?: Record<string, unknown>[] };
-  if (!Array.isArray(repairs.repairs) || repairs.repairs.length === 0) {
-    fail('repairs.json carries no repair units');
-  }
-  for (const unit of repairs.repairs) {
-    if (typeof unit.assignment_manifest_path !== 'string' || unit.assignment_manifest_path === '') {
-      fail('repair unit missing assignment_manifest_path: ' + JSON.stringify(unit));
+    const runParent = path.join(CONSUMER, RUNS_REL);
+    const runDirs = fs.existsSync(runParent)
+      ? fs.readdirSync(runParent).filter((d) => d.startsWith(AUDIT_PHASE + '-')).sort()
+      : [];
+    if (runDirs.length !== 1) fail('expected one minted run dir under ' + runParent + ', got ' + JSON.stringify(runDirs));
+    const runDir = path.join(runParent, runDirs[0]);
+    for (const name of ['findings.json', 'repairs.json']) {
+      if (!fs.existsSync(path.join(runDir, name))) fail('audit did not write ' + path.join(runDir, name));
+      copyFile(path.join(runDir, name), path.join(recDir, 'output', name));
     }
-  }
+    const findings = readJson(path.join(runDir, 'findings.json')) as {
+      verdict?: unknown;
+      findings?: { unit_id?: unknown; items?: unknown[] }[];
+    };
+    if (findings.verdict !== 'fail') fail('audit verdict is not fail: ' + JSON.stringify(findings));
+    const itemTexts = (findings.findings ?? []).flatMap((f) =>
+      (Array.isArray(f.items) ? f.items : []).map((i) => String(i)));
+    const codes = new Set(
+      itemTexts.map((i) => /:\s*(\w+)\s*$/.exec(i)?.[1] ?? ''),
+    );
+    for (const code of ['suggestion_only', 'empty_plural', 'missing']) {
+      if (!codes.has(code)) fail('recorded findings miss the ' + code + ' gap; items: ' + JSON.stringify(itemTexts));
+    }
+    const repairs = readJson(path.join(runDir, 'repairs.json')) as { repairs?: Record<string, unknown>[] };
+    if (!Array.isArray(repairs.repairs) || repairs.repairs.length === 0) {
+      fail('repairs.json carries no repair units');
+    }
+    for (const unit of repairs.repairs) {
+      if (typeof unit.assignment_manifest_path !== 'string' || unit.assignment_manifest_path === '') {
+        fail('repair unit missing assignment_manifest_path: ' + JSON.stringify(unit));
+      }
+    }
 
-  // Inputs snapshot = the compositions dir the audit's own check call read:
-  // post-assign, assignment-manifest.json included.
-  copyDir(path.join(CONSUMER, COMP_REL), path.join(recDir, 'inputs', 'compositions'));
-  copyFile(path.join(CONSUMER, POOL_REL), path.join(recDir, 'inputs', 'pool', 'photo-map.json'));
-  const log = path.join(CONSUMER, WS_REL, 'logs/testing', AUDIT_SKILL, 'isa-audit.md');
-  if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
-  writeMeta(recDir, 'audit', AUDIT_SKILL, prompt, auditTier);
-  console.log('audit captured: ' + path.join(recDir, 'output'));
+    // Inputs snapshot = the compositions dir the audit's own check call read:
+    // post-assign, assignment-manifest.json included.
+    copyDir(path.join(CONSUMER, COMP_REL), path.join(recDir, 'inputs', 'compositions'));
+    copyFile(path.join(CONSUMER, POOL_REL), path.join(recDir, 'inputs', 'pool', 'photo-map.json'));
+    const log = path.join(CONSUMER, WS_REL, 'logs/testing', AUDIT_SKILL, 'isa-audit.md');
+    if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
+    writeMeta(recDir, 'audit', AUDIT_SKILL, prompt, auditTier);
+    console.log('audit captured: ' + path.join(recDir, 'output'));
+  } finally {
+    consumer.dispose();
+  }
 }
 
 async function stageRepair(): Promise<void> {
   const auditRepairs = path.join(ROOT, REC_REL, 'audit', 'output', 'repairs.json');
   if (!fs.existsSync(auditRepairs)) fail('audit recording missing; run audit first');
-  syncConsumer();
-  const recDir = path.join(ROOT, REC_REL, 'repair');
-  fs.rmSync(recDir, { recursive: true, force: true });
-  seedSpec();
-  seedPack();
-  setWorkspacePhase(AUDIT_PHASE);
+  const consumer = await syncConsumer();
+  try {
+    const recDir = path.join(ROOT, REC_REL, 'repair');
+    fs.rmSync(recDir, { recursive: true, force: true });
+    seedSpec();
+    seedPack();
+    setWorkspacePhase(AUDIT_PHASE);
 
-  // Assignment coverage story: between the recorded audit and this repair the
-  // pool gained photos, so assign (run real through the synced CLI) now covers
-  // the flagged plumbing hero slot. The audit's emitted repair unit is rebased
-  // onto the seeded tree exactly like batch-lane.ts repair joins
-  // output_dir + path.
-  const grownMap = readJson(path.join(CONSUMER, POOL_REL)) as {
-    revision: string;
-    entries: Record<string, unknown>[];
-  };
-  grownMap.revision = 'isa-pool-r2';
-  for (const name of ['team-b', 'team-c']) {
-    grownMap.entries.push({
-      source_path: '.spec/shared/business/media/photos/' + name + '.jpg',
-      source_hash: 'sh-' + name,
-      output_path: '.spec/shared/business/media/web/photos/' + name + '.webp',
-      output_hash: 'oh-' + name,
-      width: 1920,
-      height: 1280,
-      bytes: 100,
-      kind: 'photo',
-    });
+    // Assignment coverage story: between the recorded audit and this repair the
+    // pool gained photos, so assign (run real through the synced CLI) now covers
+    // the flagged plumbing hero slot. The audit's emitted repair unit is rebased
+    // onto the seeded tree exactly like batch-lane.ts repair joins
+    // output_dir + path.
+    const grownMap = readJson(path.join(CONSUMER, POOL_REL)) as {
+      revision: string;
+      entries: Record<string, unknown>[];
+    };
+    grownMap.revision = 'isa-pool-r2';
+    for (const name of ['team-b', 'team-c']) {
+      grownMap.entries.push({
+        source_path: '.spec/shared/business/media/photos/' + name + '.jpg',
+        source_hash: 'sh-' + name,
+        output_path: '.spec/shared/business/media/web/photos/' + name + '.webp',
+        output_hash: 'oh-' + name,
+        width: 1920,
+        height: 1280,
+        bytes: 100,
+        kind: 'photo',
+      });
+    }
+    writeJson(path.join(CONSUMER, POOL_REL), grownMap);
+    const assign = spawnSync(
+      'bun',
+      [
+        '.claude/skills/_shared/scripts/image-slot-assignment.ts', 'assign',
+        '--compositions', COMP_REL + '/',
+        '--writer-manifest', WS_REL + '/deliverables/content/manifest.yaml',
+        '--secondary', WORK_TMP + '/secondary.txt',
+        '--pool-map', POOL_REL,
+      ],
+      { cwd: CONSUMER, encoding: 'utf8' },
+    );
+    if (assign.status !== 0) fail('seeded assign failed: ' + assign.stderr);
+    const assignmentManifest = path.join(CONSUMER, COMP_REL, 'assignment-manifest.json');
+    if (!fs.existsSync(assignmentManifest)) fail('seeded assign wrote no manifest');
+
+    const recordedEnvelope = readJson(auditRepairs) as { output_dir?: unknown; repairs?: Record<string, unknown>[] };
+    const recorded = (recordedEnvelope.repairs ?? []).find((u) => u.unit_id === 'service');
+    if (recorded === undefined) fail('audit repairs.json carries no service unit');
+    const { kind, items, ...rest } = recorded;
+    if (kind !== 'missing_slots' || !Array.isArray(items)) {
+      fail('audit service repair unit is not a missing_slots item list: ' + JSON.stringify(recorded));
+    }
+    const outdirRel = '/' + COMP_REL + '/';
+    const unitRel = typeof recorded.path === 'string' && recorded.path !== '' ? recorded.path : 'templates/service.json';
+    const unitOut = outdirRel + unitRel;
+    const repairUnit = {
+      ...rest,
+      repair: { kind, items },
+      path: unitOut,
+      output_path: unitOut,
+    };
+
+    const handoff = {
+      $schema: 'handoff-v1',
+      id: 'isa-repair-b1',
+      mode: 'blueprint',
+      skill: REPAIR_SKILL,
+      blueprint: BLUEPRINT,
+      phase: 'composition-maps',
+      objective: 'Repair the composition-maps-impeccable-audit missing_slots findings: fill each named image slot from the assignment manifest, never from suggestion text.',
+      inputs: {
+        batch_id: 1,
+        manifest_path: '/' + WORK_TMP + '/repairs.json',
+        batch_assignments_path: outdirRel + '_batch-assignments.yaml',
+        output_path: outdirRel,
+      },
+      verified_inputs: ['output_path'],
+      outputs: {
+        deliverable_dir: outdirRel,
+        // Skill-lane logs are unwritable for a repair batch: the handoff's
+        // route context carries parent-mapped repair subroutine ids
+        // (targeted/missing-slots) that validate-log-route resolves against
+        // design-compose-batch/subroutines/, which does not exist, so every
+        // skill-lane log write is blocked. The sanctioned freeform lane is
+        // .spec/workspaces/<ws>/user/. (Substrate finding F3 in the report.)
+        log_path: '/' + WS_REL + '/user/isa-repair-b1-log.md',
+      },
+      work: { batchId: 'b1', parallel_max: 1, items: [repairUnit] },
+      user_confirmation: { proceed: true },
+    };
+    const handoffRel = WS_REL + '/orchestrator/handoffs/isa-repair-b1.json';
+    writeJson(path.join(CONSUMER, handoffRel), handoff);
+    writeJson(path.join(recDir, 'handoff.json'), handoff);
+    copyFile(auditRepairs, path.join(CONSUMER, WORK_TMP, 'repairs.json'));
+
+    // Inputs snapshot = what the worker's turn-1 reads resolve to.
+    copyDir(path.join(CONSUMER, COMP_REL), path.join(recDir, 'inputs', 'compositions'));
+    copyFile(assignmentManifest, path.join(recDir, 'inputs', 'assignment-manifest.json'));
+    copyFile(path.join(CONSUMER, WS_REL, 'context/writing/isa/unit-specs/service.yaml'), path.join(recDir, 'inputs', 'unit-specs', 'service.yaml'));
+    copyFile(path.join(CONSUMER, WS_REL, 'deliverables/design/component-library/_component-map.json'), path.join(recDir, 'inputs', 'component-map.json'));
+    copyFile(path.join(CONSUMER, WS_REL, 'deliverables/design/design-system/tokens.yaml'), path.join(recDir, 'inputs', 'tokens.yaml'));
+    copyFile(path.join(CONSUMER, WS_REL, 'deliverables/architecture/wireframes/service.md'), path.join(recDir, 'inputs', 'wireframes', 'service.md'));
+    copyFile(path.join(CONSUMER, WS_REL, 'deliverables/content/pages/plumbing.md'), path.join(recDir, 'inputs', 'content', 'plumbing.md'));
+
+    const prompt = 'Invoke the Skill tool with skill "' + REPAIR_SKILL + '" and args "/' + handoffRel + '". Then stop.';
+    const { tier: repairTier } = await runSession(prompt, recDir, REPAIR_SKILL);
+
+    const produced = path.join(CONSUMER, COMP_REL, 'templates', 'service.json');
+    if (!fs.existsSync(produced)) fail('repair worker did not write ' + produced);
+    copyFile(produced, path.join(recDir, 'output', 'templates', 'service.json'));
+    const log = path.join(CONSUMER, WS_REL, 'user', 'isa-repair-b1-log.md');
+    if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
+    writeMeta(recDir, 'repair', REPAIR_SKILL, prompt, repairTier);
+    console.log('repair captured: ' + path.join(recDir, 'output', 'templates', 'service.json'));
+  } finally {
+    consumer.dispose();
   }
-  writeJson(path.join(CONSUMER, POOL_REL), grownMap);
-  const assign = spawnSync(
-    'bun',
-    [
-      '.claude/skills/_shared/scripts/image-slot-assignment.ts', 'assign',
-      '--compositions', COMP_REL + '/',
-      '--writer-manifest', WS_REL + '/deliverables/content/manifest.yaml',
-      '--secondary', WORK_TMP + '/secondary.txt',
-      '--pool-map', POOL_REL,
-    ],
-    { cwd: CONSUMER, encoding: 'utf8' },
-  );
-  if (assign.status !== 0) fail('seeded assign failed: ' + assign.stderr);
-  const assignmentManifest = path.join(CONSUMER, COMP_REL, 'assignment-manifest.json');
-  if (!fs.existsSync(assignmentManifest)) fail('seeded assign wrote no manifest');
-
-  const recordedEnvelope = readJson(auditRepairs) as { output_dir?: unknown; repairs?: Record<string, unknown>[] };
-  const recorded = (recordedEnvelope.repairs ?? []).find((u) => u.unit_id === 'service');
-  if (recorded === undefined) fail('audit repairs.json carries no service unit');
-  const { kind, items, ...rest } = recorded;
-  if (kind !== 'missing_slots' || !Array.isArray(items)) {
-    fail('audit service repair unit is not a missing_slots item list: ' + JSON.stringify(recorded));
-  }
-  const outdirRel = '/' + COMP_REL + '/';
-  const unitRel = typeof recorded.path === 'string' && recorded.path !== '' ? recorded.path : 'templates/service.json';
-  const unitOut = outdirRel + unitRel;
-  const repairUnit = {
-    ...rest,
-    repair: { kind, items },
-    path: unitOut,
-    output_path: unitOut,
-  };
-
-  const handoff = {
-    $schema: 'handoff-v1',
-    id: 'isa-repair-b1',
-    mode: 'blueprint',
-    skill: REPAIR_SKILL,
-    blueprint: BLUEPRINT,
-    phase: 'composition-maps',
-    objective: 'Repair the composition-maps-impeccable-audit missing_slots findings: fill each named image slot from the assignment manifest, never from suggestion text.',
-    inputs: {
-      batch_id: 1,
-      manifest_path: '/' + WORK_TMP + '/repairs.json',
-      batch_assignments_path: outdirRel + '_batch-assignments.yaml',
-      output_path: outdirRel,
-    },
-    verified_inputs: ['output_path'],
-    outputs: {
-      deliverable_dir: outdirRel,
-      // Skill-lane logs are unwritable for a repair batch: the handoff's
-      // route context carries parent-mapped repair subroutine ids
-      // (targeted/missing-slots) that validate-log-route resolves against
-      // design-compose-batch/subroutines/, which does not exist, so every
-      // skill-lane log write is blocked. The sanctioned freeform lane is
-      // .spec/workspaces/<ws>/user/. (Substrate finding F3 in the report.)
-      log_path: '/' + WS_REL + '/user/isa-repair-b1-log.md',
-    },
-    work: { batchId: 'b1', parallel_max: 1, items: [repairUnit] },
-    user_confirmation: { proceed: true },
-  };
-  const handoffRel = WS_REL + '/orchestrator/handoffs/isa-repair-b1.json';
-  writeJson(path.join(CONSUMER, handoffRel), handoff);
-  writeJson(path.join(recDir, 'handoff.json'), handoff);
-  copyFile(auditRepairs, path.join(CONSUMER, WORK_TMP, 'repairs.json'));
-
-  // Inputs snapshot = what the worker's turn-1 reads resolve to.
-  copyDir(path.join(CONSUMER, COMP_REL), path.join(recDir, 'inputs', 'compositions'));
-  copyFile(assignmentManifest, path.join(recDir, 'inputs', 'assignment-manifest.json'));
-  copyFile(path.join(CONSUMER, WS_REL, 'context/writing/isa/unit-specs/service.yaml'), path.join(recDir, 'inputs', 'unit-specs', 'service.yaml'));
-  copyFile(path.join(CONSUMER, WS_REL, 'deliverables/design/component-library/_component-map.json'), path.join(recDir, 'inputs', 'component-map.json'));
-  copyFile(path.join(CONSUMER, WS_REL, 'deliverables/design/design-system/tokens.yaml'), path.join(recDir, 'inputs', 'tokens.yaml'));
-  copyFile(path.join(CONSUMER, WS_REL, 'deliverables/architecture/wireframes/service.md'), path.join(recDir, 'inputs', 'wireframes', 'service.md'));
-  copyFile(path.join(CONSUMER, WS_REL, 'deliverables/content/pages/plumbing.md'), path.join(recDir, 'inputs', 'content', 'plumbing.md'));
-
-  const prompt = 'Invoke the Skill tool with skill "' + REPAIR_SKILL + '" and args "/' + handoffRel + '". Then stop.';
-  const { tier: repairTier } = await runSession(prompt, recDir, REPAIR_SKILL);
-
-  const produced = path.join(CONSUMER, COMP_REL, 'templates', 'service.json');
-  if (!fs.existsSync(produced)) fail('repair worker did not write ' + produced);
-  copyFile(produced, path.join(recDir, 'output', 'templates', 'service.json'));
-  const log = path.join(CONSUMER, WS_REL, 'user', 'isa-repair-b1-log.md');
-  if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
-  writeMeta(recDir, 'repair', REPAIR_SKILL, prompt, repairTier);
-  console.log('repair captured: ' + produced);
 }
 
 const stage = process.argv[2];

@@ -2,7 +2,8 @@
 /**
  * RUN LOOKUP TOOLS PROOF - criterion-3 live driver (issue lookup-tools-webfetch,
  * brief 5). Rebuilds the trusted consumer at .temp/proof-34b/consumer from this
- * worktree's HEAD, seeds a minimal .spec workspace, then runs two halves:
+ * worktree's HEAD (deleted when the run ends), seeds a minimal .spec
+ * workspace, then runs two halves:
  *
  *   arch  - direct-mode Skill(arch-create-analytics-config, proof-arch.json)
  *           dispatch whose handoff objective carries an explicit lookup task.
@@ -517,34 +518,38 @@ async function main(): Promise<void> {
   CONSUMER_PATH = consumer.root;
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
-  seedSpec(consumer.root, nowIso);
-
-  const halves: HalfResult[] = [];
   try {
-    halves.push(await archHalf(consumer.root, today));
-  } catch (error) {
-    const half = baseHalf('arch');
-    half.launchError = (error as Error).message;
-    halves.push(half);
-  }
-  try {
-    halves.push(await batchHalf(consumer.root, runDir));
-  } catch (error) {
-    const half = baseHalf('batch');
-    half.launchError = (error as Error).message;
-    halves.push(half);
-  }
+    seedSpec(consumer.root, nowIso);
 
-  for (const half of halves) copyEvidence(half, runDir);
-  const reportPath = renderReport(runDir, 'bun .claude/workflow/scripts/run-lookup-tools-proof.ts ' + args.join(' '), consumer, halves);
-  const passed = halves.every((h) => h.pass);
-  console.log('[run-lookup-tools-proof] ' + (passed ? 'PASS' : 'FAIL') + ' report: ' + reportPath);
-  for (const half of halves) {
-    console.log('  ' + half.name + ': ' + (half.pass ? 'PASS' : 'FAIL')
-      + ' calls=' + half.calls.map((c) => c.tool + ':' + c.result).join(',')
-      + (half.launchError !== null ? ' launchError=' + half.launchError.slice(0, 200) : ''));
+    const halves: HalfResult[] = [];
+    try {
+      halves.push(await archHalf(consumer.root, today));
+    } catch (error) {
+      const half = baseHalf('arch');
+      half.launchError = (error as Error).message;
+      halves.push(half);
+    }
+    try {
+      halves.push(await batchHalf(consumer.root, runDir));
+    } catch (error) {
+      const half = baseHalf('batch');
+      half.launchError = (error as Error).message;
+      halves.push(half);
+    }
+
+    for (const half of halves) copyEvidence(half, runDir);
+    const reportPath = renderReport(runDir, 'bun .claude/workflow/scripts/run-lookup-tools-proof.ts ' + args.join(' '), consumer, halves);
+    const passed = halves.every((h) => h.pass);
+    console.log('[run-lookup-tools-proof] ' + (passed ? 'PASS' : 'FAIL') + ' report: ' + reportPath);
+    for (const half of halves) {
+      console.log('  ' + half.name + ': ' + (half.pass ? 'PASS' : 'FAIL')
+        + ' calls=' + half.calls.map((c) => c.tool + ':' + c.result).join(',')
+        + (half.launchError !== null ? ' launchError=' + half.launchError.slice(0, 200) : ''));
+    }
+    process.exitCode = passed ? 0 : 1;
+  } finally {
+    consumer.dispose();
   }
-  process.exit(passed ? 0 : 1);
 }
 
 main().catch((error: unknown) => {

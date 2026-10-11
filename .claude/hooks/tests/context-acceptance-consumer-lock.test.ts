@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
+import { checkConsumerTrust, createAcceptanceConsumer, sweepAbandonedLanes } from '../../workflow/scripts/lib/context-acceptance-consumer';
 
 const scratch: string = fs.mkdtempSync(path.join(os.tmpdir(), 'consumer-lock-test-'));
 const helper: string = path.resolve(import.meta.dir, '../../workflow/scripts/lib/context-acceptance-consumer.ts');
@@ -16,7 +17,7 @@ afterAll(async (): Promise<void> => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-interface Fixture { root: string; consumer: string; events: string; runner: string; env: NodeJS.ProcessEnv }
+interface Fixture { root: string; source: string; consumer: string; trust: string; events: string; runner: string; env: NodeJS.ProcessEnv }
 
 function fixture(name: string): Fixture {
   const root: string = path.join(scratch, name);
@@ -29,6 +30,8 @@ function fixture(name: string): Fixture {
   fs.mkdirSync(source, { recursive: true });
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(source, 'package.json'), '{"name":"consumer-lock-fixture"}\n');
+  fs.mkdirSync(path.join(source, 'issues'), { recursive: true });
+  fs.writeFileSync(path.join(source, 'issues', 'note.txt'), 'fixture issue note\n');
   execFileSync('git', ['init', '-q'], { cwd: source });
   execFileSync('git', ['add', '.'], { cwd: source });
   execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'fixture'], { cwd: source });
@@ -43,7 +46,7 @@ function fixture(name: string): Fixture {
     'await Bun.sleep(process.env.HOLD === "yes" ? 60000 : 150);',
     'fs.appendFileSync(' + JSON.stringify(events) + ', "exit " + process.pid + "\\n");',
   ].join('\n'));
-  return { root, consumer, events, runner, env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } };
+  return { root, source, consumer, trust, events, runner, env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } };
 }
 
 function launch(f: Fixture, hold: boolean): Bun.Subprocess<'ignore', 'pipe', 'pipe'> {
@@ -99,4 +102,131 @@ test('killing the holder releases the consumer lock for its waiting successor', 
   expect(await successor.exited).toBe(0);
   const events: string[] = fs.readFileSync(f.events, 'utf8').trim().split('\n');
   expect(events).toEqual(['enter ' + holder.pid, 'enter ' + successor.pid, 'exit ' + successor.pid]);
+}, 15000);
+
+
+test('consumer archive excludes the issues/ tree committed in the source', async (): Promise<void> => {
+  const f: Fixture = fixture('exclusion');
+  const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
+  expect(fs.existsSync(path.join(consumer.root, 'issues'))).toBe(false);
+  consumer.dispose();
+}, 30000);
+
+test('dispose empties the consumer dir, frees the lane lock and is idempotent', async (): Promise<void> => {
+  const f: Fixture = fixture('disposer');
+  const stale: string = path.join(f.root, 'stale');
+  fs.writeFileSync(stale + '.flock', '');
+  fs.mkdirSync(stale);
+  fs.writeFileSync(path.join(stale, 'left.txt'), 'left behind\n');
+  const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
+  expect(fs.readdirSync(stale)).toEqual([]);
+  consumer.dispose();
+  consumer.dispose();
+  expect(fs.existsSync(f.consumer)).toBe(true);
+  expect(fs.readdirSync(f.consumer)).toEqual([]);
+  const second = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
+  second.dispose();
+}, 30000);
+
+test('checkConsumerTrust holds before build and after dispose', async (): Promise<void> => {
+  const f: Fixture = fixture('trust');
+  checkConsumerTrust(f.consumer, f.trust);
+  const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
+  consumer.dispose();
+  checkConsumerTrust(f.consumer, f.trust);
+}, 30000);
+
+test('a failed bun install rethrows, empties the consumer dir and frees the lane lock', async (): Promise<void> => {
+  const f: Fixture = fixture('install-failure');
+  fs.writeFileSync(path.join(f.root, 'bin', 'bun'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  await expect(createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env })).rejects.toThrow('bun install --frozen-lockfile failed');
+  expect(fs.existsSync(f.consumer)).toBe(true);
+  expect(fs.readdirSync(f.consumer)).toEqual([]);
+  fs.writeFileSync(path.join(f.root, 'bin', 'bun'), '#!/bin/sh\nsleep 0.01\n', { mode: 0o755 });
+  const second = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
+  second.dispose();
+}, 30000);
+
+test('sweepAbandonedLanes empties only free-flocked lanes and skips non-lane siblings', async (): Promise<void> => {
+  const parent: string = fs.mkdtempSync(path.join(scratch, 'sweep-'));
+  fs.writeFileSync(path.join(parent, 'laneA.flock'), '');
+  fs.mkdirSync(path.join(parent, 'laneA'));
+  fs.writeFileSync(path.join(parent, 'laneA', 'left.txt'), 'x\n');
+  fs.writeFileSync(path.join(parent, 'laneB.flock'), '');
+  fs.mkdirSync(path.join(parent, 'laneB'));
+  fs.writeFileSync(path.join(parent, 'laneB', 'left.txt'), 'x\n');
+  fs.writeFileSync(path.join(parent, 'orphan.flock'), '');
+  fs.mkdirSync(path.join(parent, 'plain'));
+  fs.writeFileSync(path.join(parent, 'plain', 'keep.txt'), 'x\n');
+
+  const ready: string = path.join(parent, 'ready');
+  const holder: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(
+    // --close: the spawned command does not inherit the lock fd, so killing
+    // the holder drops the laneB lock immediately even while sleep outlives it.
+    ['flock', '--close', path.join(parent, 'laneB.flock'), 'sh', '-c', 'touch "$1" && exec sleep 30', 'sh', ready],
+    { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' },
+  );
+  children.push(holder);
+  const readyDeadline: number = Date.now() + 10000;
+  while (!fs.existsSync(ready)) {
+    if (Date.now() > readyDeadline) throw new Error('flock holder did not acquire the laneB lock');
+    await Bun.sleep(10);
+  }
+
+  const swept: string[] = sweepAbandonedLanes(parent);
+  expect([...swept].sort()).toEqual(['laneA']);
+  expect(fs.readdirSync(path.join(parent, 'laneA'))).toEqual([]);
+  expect(fs.readdirSync(path.join(parent, 'laneB'))).toEqual(['left.txt']);
+  expect(fs.readdirSync(path.join(parent, 'plain'))).toEqual(['keep.txt']);
+
+  holder.kill('SIGKILL');
+  await holder.exited;
+  const sweptAfter: string[] = sweepAbandonedLanes(parent);
+  expect([...sweptAfter].sort()).toEqual(['laneB']);
+  expect(fs.readdirSync(path.join(parent, 'laneB'))).toEqual([]);
+  expect(sweepAbandonedLanes(path.join(parent, 'missing'))).toEqual([]);
+}, 15000);
+
+test("different lanes at the same revision cannot unlink each other's archive", async (): Promise<void> => {
+  const f: Fixture = fixture('parallel-lanes');
+  const laneA: string = path.join(f.root, 'laneA');
+  const laneB: string = path.join(f.root, 'laneB');
+  fs.writeFileSync(f.trust, JSON.stringify({ projects: {
+    [laneA]: { hasTrustDialogAccepted: true },
+    [laneB]: { hasTrustDialogAccepted: true },
+  } }));
+  const systemTar: string | null = Bun.which('tar');
+  if (systemTar === null) throw new Error('tar is required for consumer builds');
+  fs.writeFileSync(path.join(f.root, 'bin', 'tar'), [
+    '#!/bin/sh',
+    'if [ "$4" = "$RACE_PARENT/laneA" ]; then',
+    '  touch "$RACE_PARENT/a-tar"',
+    "  timeout 10 sh -c 'until test -f \"$RACE_PARENT/b-installed\"; do sleep 0.01; done' || exit 1",
+    'else',
+    "  timeout 10 sh -c 'until test -f \"$RACE_PARENT/a-tar\"; do sleep 0.01; done' || exit 1",
+    'fi',
+    'exec "$SYSTEM_TAR" "$@"',
+  ].join('\n'), { mode: 0o755 });
+  fs.writeFileSync(path.join(f.root, 'bin', 'bun'), '#!/bin/sh\nif [ "$PWD" = "$RACE_PARENT/laneB" ]; then touch "$RACE_PARENT/b-installed"; fi\n', { mode: 0o755 });
+  const workers: Bun.Subprocess<'ignore', 'pipe', 'pipe'>[] = [laneA, laneB].map((lane: string): Bun.Subprocess<'ignore', 'pipe', 'pipe'> => {
+    const runner: string = lane + '.ts';
+    fs.writeFileSync(runner, [
+      'import { createAcceptanceConsumer } from ' + JSON.stringify(helper) + ';',
+      'import * as fs from "fs";',
+      'const consumer = await createAcceptanceConsumer(' + JSON.stringify({ root: f.source, consumerRoot: lane, claudeJsonPath: f.trust }) + ');',
+      'if (!fs.existsSync(consumer.root + "/package.json")) throw new Error("archive missing package.json");',
+      'consumer.dispose();',
+    ].join('\n'));
+    const child: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn([process.execPath, runner], {
+      env: { ...f.env, RACE_PARENT: f.root, SYSTEM_TAR: systemTar },
+      stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
+    });
+    children.push(child);
+    return child;
+  });
+  const statuses: number[] = await Promise.all(workers.map(async (child): Promise<number> => child.exited));
+  const errors: string[] = await Promise.all(workers.map(async (child): Promise<string> => new Response(child.stderr).text()));
+  expect(statuses, errors.join('\n')).toEqual([0, 0]);
+  expect(fs.readdirSync(laneA)).toEqual([]);
+  expect(fs.readdirSync(laneB)).toEqual([]);
 }, 15000);

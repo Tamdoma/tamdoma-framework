@@ -3,8 +3,9 @@
  * RUN SHAPE INLINE TRACE - records one real design-create-components
  * default-route run on the stem-sampling L04 fixture inside the trusted
  * consumer (plan D8/D9). createAcceptanceConsumer() refuses a dirty worktree
- * before anything is built, rebuilds .temp/proof-34b/consumer from this
- * worktree's HEAD, then this script materializes the fixture (content/ plus a
+ * before anything is built, rebuilds the consumer-site-review lane from this
+ * worktree's HEAD (emptied by consumer.dispose() at run end), then this
+ * script materializes the fixture (content/ plus a
  * minimal chosen-variant.html and tokens.yaml under
  * .spec/workspaces/trace/deliverables/), writes one route:"default" handoff,
  * launches 'claude -p' via launchSkillSession with skipPermissions:false on
@@ -138,8 +139,7 @@ export function generateInlineTraceSeeds(nowIso: string): Record<string, string>
 }
 
 function fail(message: string): never {
-  console.error('[run-shape-inline-trace] ' + message);
-  process.exit(1);
+  throw new Error('[run-shape-inline-trace] ' + message);
 }
 
 function argValue(args: string[], flag: string): string | null {
@@ -249,130 +249,134 @@ async function main(): Promise<void> {
   // wiping this run's seeded .spec (observed 2026-10-08).
   const consumerRoot = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review';
   const consumer = await createAcceptanceConsumer({ consumerRoot });
-  for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL']) {
-    delete process.env[key];
-  }
-  for (const [key, value] of Object.entries(consumer.env)) process.env[key] = value;
-  delete process.env.BUN_OPTIONS;
-
-  const head = consumer.revision;
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const runId = head.slice(0, 7) + '-' + stamp;
-  const runDir = path.join(runRoot, runId);
-  fs.mkdirSync(runDir, { recursive: true });
-
-  const nowIso = new Date().toISOString();
-  materializeFixture(consumer.root, nowIso);
-
-  const claudeVersion = execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim();
-
-  const prompt = 'Invoke the Skill tool with skill "' + SKILL_NAME + '" and args "' + HANDOFF_REL + '". Then stop.';
-  const session: SessionRecord = await launchSkillSession({
-    consumer: consumerRoot,
-    prompt,
-    model: MODEL,
-    effort: EFFORT,
-    skipPermissions: false,
-  });
-
-  if (session.dispatches.length !== 1 || session.dispatches[0].skill !== SKILL_NAME) {
-    fail('expected exactly one ' + SKILL_NAME + ' dispatch, got ' + JSON.stringify(session.dispatches.map((d) => d.skill)));
-  }
-  const dispatch = session.dispatches[0];
-  if (dispatch.handoff_path !== HANDOFF_REL) {
-    fail('dispatch handoff_path ' + dispatch.handoff_path + ' != ' + HANDOFF_REL);
-  }
-
-  const outputAbs = path.join(consumer.root, OUTPUT_REL);
-  const sampleListAbs = findByBasename(consumer.root, outputAbs, '_sample-list.yaml');
-  const inventoryAbs = findByBasename(consumer.root, outputAbs, '_section-inventory.yaml');
-  const shapeDirAbs = path.join(outputAbs, 'shape-manifests');
-  const shapeManifestAbs = fs.existsSync(shapeDirAbs)
-    ? fs.readdirSync(shapeDirAbs).filter((f) => f.endsWith('.yaml') || f.endsWith('.yml')).sort()
-    : [];
-  if (shapeManifestAbs.length !== EXPECTED_SAMPLES.length) {
-    fail('expected ' + EXPECTED_SAMPLES.length + ' shape-manifests/*.yaml, found ' + shapeManifestAbs.length);
-  }
-
-  const manifestAbs = path.join(consumer.root, CONTENT_REL, 'manifest.yaml');
-  let sampleSummary: { sampledUnitIds: string[]; stemTotals: Record<string, number> };
   try {
-    sampleSummary = summarizeSampleList(sampleListAbs);
-  } catch (error) {
-    fail('child wrote an unreadable _sample-list.yaml: ' + (error as Error).message);
+    for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL']) {
+      delete process.env[key];
+    }
+    for (const [key, value] of Object.entries(consumer.env)) process.env[key] = value;
+    delete process.env.BUN_OPTIONS;
+
+    const head = consumer.revision;
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const runId = head.slice(0, 7) + '-' + stamp;
+    const runDir = path.join(runRoot, runId);
+    fs.mkdirSync(runDir, { recursive: true });
+
+    const nowIso = new Date().toISOString();
+    materializeFixture(consumer.root, nowIso);
+
+    const claudeVersion = execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim();
+
+    const prompt = 'Invoke the Skill tool with skill "' + SKILL_NAME + '" and args "' + HANDOFF_REL + '". Then stop.';
+    const session: SessionRecord = await launchSkillSession({
+      consumer: consumerRoot,
+      prompt,
+      model: MODEL,
+      effort: EFFORT,
+      skipPermissions: false,
+    });
+
+    if (session.dispatches.length !== 1 || session.dispatches[0].skill !== SKILL_NAME) {
+      fail('expected exactly one ' + SKILL_NAME + ' dispatch, got ' + JSON.stringify(session.dispatches.map((d) => d.skill)));
+    }
+    const dispatch = session.dispatches[0];
+    if (dispatch.handoff_path !== HANDOFF_REL) {
+      fail('dispatch handoff_path ' + dispatch.handoff_path + ' != ' + HANDOFF_REL);
+    }
+
+    const outputAbs = path.join(consumer.root, OUTPUT_REL);
+    const sampleListAbs = findByBasename(consumer.root, outputAbs, '_sample-list.yaml');
+    const inventoryAbs = findByBasename(consumer.root, outputAbs, '_section-inventory.yaml');
+    const shapeDirAbs = path.join(outputAbs, 'shape-manifests');
+    const shapeManifestAbs = fs.existsSync(shapeDirAbs)
+      ? fs.readdirSync(shapeDirAbs).filter((f) => f.endsWith('.yaml') || f.endsWith('.yml')).sort()
+      : [];
+    if (shapeManifestAbs.length !== EXPECTED_SAMPLES.length) {
+      fail('expected ' + EXPECTED_SAMPLES.length + ' shape-manifests/*.yaml, found ' + shapeManifestAbs.length);
+    }
+
+    const manifestAbs = path.join(consumer.root, CONTENT_REL, 'manifest.yaml');
+    let sampleSummary: { sampledUnitIds: string[]; stemTotals: Record<string, number> };
+    try {
+      sampleSummary = summarizeSampleList(sampleListAbs);
+    } catch (error) {
+      fail('child wrote an unreadable _sample-list.yaml: ' + (error as Error).message);
+    }
+    if (JSON.stringify(sampleSummary.sampledUnitIds) !== JSON.stringify(EXPECTED_SAMPLES)) {
+      fail('sampled units ' + JSON.stringify(sampleSummary.sampledUnitIds) + ' != expected ' + JSON.stringify(EXPECTED_SAMPLES));
+    }
+    const totals = Object.values(sampleSummary.stemTotals).reduce((sum, count) => sum + count, 0);
+    if (totals !== completedUnitCount(manifestAbs)) {
+      fail('stem_totals sum ' + totals + ' != completed units ' + completedUnitCount(manifestAbs));
+    }
+
+    const transcriptDest = path.join(runDir, 'child-transcript.jsonl');
+    fs.copyFileSync(dispatch.child_transcript_path, transcriptDest);
+    const transcriptEntries: TranscriptEntry[] = readTranscriptEntries(transcriptDest);
+    const inventoryWrites = countWritesToPath(collectToolUses(transcriptEntries), path.basename(inventoryAbs));
+
+    const hashes: Record<string, string> = {};
+    hashes['child-transcript.jsonl'] = sha256File(transcriptDest);
+    recordArtifact(consumer.root, runDir, sampleListAbs, '_sample-list.yaml', hashes);
+    const inventoryRel = recordArtifact(consumer.root, runDir, inventoryAbs, '_section-inventory.yaml', hashes);
+    recordArtifact(consumer.root, runDir, manifestAbs, 'content/manifest.yaml', hashes);
+    recordArtifact(consumer.root, runDir, path.join(consumer.root, HANDOFF_REL.slice(1)), 'handoff.json', hashes);
+    const shapeManifestRels = shapeManifestAbs.map((file) =>
+      recordArtifact(consumer.root, runDir, path.join(shapeDirAbs, file), 'shape-manifests/' + file, hashes),
+    );
+
+    const pin = skillPinFromFile(path.join(consumer.root, '.claude', 'skills', SKILL_NAME, 'SKILL.md'));
+
+    const extension: ShapeInlineExtension = {
+      fixture: 'stem-sampling',
+      source_skill_tree: skillSourceTree(head),
+      capture_command: session.argv,
+      claude_version: claudeVersion,
+      captured_at: nowIso,
+      handoff_path: HANDOFF_REL,
+      expected_samples: [...EXPECTED_SAMPLES],
+      sampled_unit_ids: sampleSummary.sampledUnitIds,
+      stem_totals: sampleSummary.stemTotals,
+      shape_manifest_paths: shapeManifestRels,
+      section_inventory_path: inventoryRel,
+      section_inventory_write_count: inventoryWrites,
+      child_tier: { model: pin.model, effort: pin.effort, source: 'frontmatter-pin' },
+      artifact_sha256: hashes,
+    };
+
+    // The dispatch record is rewritten to the receipt-relative transcript copy
+    // before the receipt is written; nothing else carries a consumer path.
+    dispatch.child_transcript_path = 'child-transcript.jsonl';
+
+    const receipt: TraceReceipt<ShapeInlineExtension> = {
+      label: 'live',
+      source_revision: head,
+      sessions: [session],
+      gates: [],
+      extension,
+    };
+
+    writeJson(path.join(runDir, 'trace-receipt.json'), receipt);
+    writeJson(path.join(runDir, 'evidence.json'), {
+      run_id: runId,
+      consumer: consumer.root,
+      captured_at: nowIso,
+      claude_version: claudeVersion,
+      session_id: session.session_id,
+      dispatch: { tool_use_id: dispatch.tool_use_id, agent_id: dispatch.agent_id },
+      sampled_unit_ids: sampleSummary.sampledUnitIds,
+      stem_totals: sampleSummary.stemTotals,
+      section_inventory_write_count: inventoryWrites,
+      artifact_sha256: hashes,
+    });
+
+    console.log('run-id: ' + runId);
+    console.log('consumer: ' + consumer.root + ' @ ' + head.slice(0, 7));
+    console.log('receipt: ' + path.join(runDir, 'trace-receipt.json'));
+    console.log('samples: ' + sampleSummary.sampledUnitIds.join(', '));
+  } finally {
+    consumer.dispose();
   }
-  if (JSON.stringify(sampleSummary.sampledUnitIds) !== JSON.stringify(EXPECTED_SAMPLES)) {
-    fail('sampled units ' + JSON.stringify(sampleSummary.sampledUnitIds) + ' != expected ' + JSON.stringify(EXPECTED_SAMPLES));
-  }
-  const totals = Object.values(sampleSummary.stemTotals).reduce((sum, count) => sum + count, 0);
-  if (totals !== completedUnitCount(manifestAbs)) {
-    fail('stem_totals sum ' + totals + ' != completed units ' + completedUnitCount(manifestAbs));
-  }
-
-  const transcriptDest = path.join(runDir, 'child-transcript.jsonl');
-  fs.copyFileSync(dispatch.child_transcript_path, transcriptDest);
-  const transcriptEntries: TranscriptEntry[] = readTranscriptEntries(transcriptDest);
-  const inventoryWrites = countWritesToPath(collectToolUses(transcriptEntries), path.basename(inventoryAbs));
-
-  const hashes: Record<string, string> = {};
-  hashes['child-transcript.jsonl'] = sha256File(transcriptDest);
-  recordArtifact(consumer.root, runDir, sampleListAbs, '_sample-list.yaml', hashes);
-  const inventoryRel = recordArtifact(consumer.root, runDir, inventoryAbs, '_section-inventory.yaml', hashes);
-  recordArtifact(consumer.root, runDir, manifestAbs, 'content/manifest.yaml', hashes);
-  recordArtifact(consumer.root, runDir, path.join(consumer.root, HANDOFF_REL.slice(1)), 'handoff.json', hashes);
-  const shapeManifestRels = shapeManifestAbs.map((file) =>
-    recordArtifact(consumer.root, runDir, path.join(shapeDirAbs, file), 'shape-manifests/' + file, hashes),
-  );
-
-  const pin = skillPinFromFile(path.join(consumer.root, '.claude', 'skills', SKILL_NAME, 'SKILL.md'));
-
-  const extension: ShapeInlineExtension = {
-    fixture: 'stem-sampling',
-    source_skill_tree: skillSourceTree(head),
-    capture_command: session.argv,
-    claude_version: claudeVersion,
-    captured_at: nowIso,
-    handoff_path: HANDOFF_REL,
-    expected_samples: [...EXPECTED_SAMPLES],
-    sampled_unit_ids: sampleSummary.sampledUnitIds,
-    stem_totals: sampleSummary.stemTotals,
-    shape_manifest_paths: shapeManifestRels,
-    section_inventory_path: inventoryRel,
-    section_inventory_write_count: inventoryWrites,
-    child_tier: { model: pin.model, effort: pin.effort, source: 'frontmatter-pin' },
-    artifact_sha256: hashes,
-  };
-
-  // The dispatch record is rewritten to the receipt-relative transcript copy
-  // before the receipt is written; nothing else carries a consumer path.
-  dispatch.child_transcript_path = 'child-transcript.jsonl';
-
-  const receipt: TraceReceipt<ShapeInlineExtension> = {
-    label: 'live',
-    source_revision: head,
-    sessions: [session],
-    gates: [],
-    extension,
-  };
-
-  writeJson(path.join(runDir, 'trace-receipt.json'), receipt);
-  writeJson(path.join(runDir, 'evidence.json'), {
-    run_id: runId,
-    consumer: consumer.root,
-    captured_at: nowIso,
-    claude_version: claudeVersion,
-    session_id: session.session_id,
-    dispatch: { tool_use_id: dispatch.tool_use_id, agent_id: dispatch.agent_id },
-    sampled_unit_ids: sampleSummary.sampledUnitIds,
-    stem_totals: sampleSummary.stemTotals,
-    section_inventory_write_count: inventoryWrites,
-    artifact_sha256: hashes,
-  });
-
-  console.log('run-id: ' + runId);
-  console.log('consumer: ' + consumer.root + ' @ ' + head.slice(0, 7));
-  console.log('receipt: ' + path.join(runDir, 'trace-receipt.json'));
-  console.log('samples: ' + sampleSummary.sampledUnitIds.join(', '));
 }
 
 if (import.meta.main) {

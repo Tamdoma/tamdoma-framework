@@ -17,11 +17,10 @@
  * .claude/hooks/tests/fixtures/mockup-bundle/ (AC2).
  *
  * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
- * from HEAD so a clean worktree is required; --no-rebuild reuses the
- * current consumer.
+ * from HEAD per run (a clean worktree is required) and emptied when the
+ * run ends.
  *
  *   bun .claude/workflow/scripts/record-mockup-bundle.ts
- *   bun .claude/workflow/scripts/record-mockup-bundle.ts --no-rebuild
  */
 
 import * as fs from 'fs';
@@ -40,6 +39,7 @@ import {
 import {
   CONSUMER_ROOT,
   createAcceptanceConsumer,
+  type AcceptanceConsumer,
 } from './lib/context-acceptance-consumer';
 import { extractFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
 import { MANAGED_PHOTOS_REL, PHOTO_MAP_REL, type PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
@@ -792,17 +792,27 @@ function buildDeliveryFolders(outDir: string, stageDir: string): { folders: { na
   return { folders, stageRoot };
 }
 
-async function ensureConsumer(rebuild: boolean, revision: string): Promise<void> {
-  if (rebuild) {
-    const status = runGit(['status', '--porcelain'], ROOT);
-    if (status !== '') {
-      fail('dirty worktree; commit before recording (recordings are written after the consumer build):' + CHAR_NL + status);
-    }
-    log('rebuilding trusted consumer at ' + CONSUMER);
-    await createAcceptanceConsumer({ root: ROOT });
-  } else if (!fs.existsSync(path.join(CONSUMER, '.claude'))) {
-    fail('--no-rebuild given but no consumer at ' + CONSUMER);
+// Build the trusted consumer once per run and seed it. The returned
+// consumer is disposed in main's finally.
+async function buildConsumer(): Promise<AcceptanceConsumer> {
+  const status = runGit(['status', '--porcelain'], ROOT);
+  if (status !== '') {
+    fail('dirty worktree; commit before recording (recordings are written after the consumer build):' + CHAR_NL + status);
   }
+  log('rebuilding trusted consumer at ' + CONSUMER);
+  const consumer = await createAcceptanceConsumer({ root: ROOT });
+  try {
+    await rematerializeConsumer();
+  } catch (error) {
+    consumer.dispose();
+    throw error;
+  }
+  return consumer;
+}
+
+// Re-seed after a foreign wipe emptied the consumer mid-run. No rebuild: the
+// run still holds the lane lock, so a second build would deadlock on it.
+async function rematerializeConsumer(): Promise<void> {
   seedSpec(new Date().toISOString());
   await materializeSeeds();
 }
@@ -885,115 +895,118 @@ async function runWalk(): Promise<WalkResult> {
 
 async function main(): Promise<void> {
   for (const key of STRIPPED_ENV_VARS) delete process.env[key];
-  const rebuild = !process.argv.includes('--no-rebuild');
   const revision = runGit(['rev-parse', 'HEAD'], ROOT);
   log('source revision ' + revision.slice(0, 12));
 
-  await ensureConsumer(rebuild, revision);
-  runOptimizer();
+  const consumer = await buildConsumer();
+  try {
+    runOptimizer();
 
-  let result: WalkResult | null = null;
-  for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
-    try {
-      result = await runWalk();
-      break;
-    } catch (error) {
-      if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
-      log('walk wiped by a foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
-      await ensureConsumer(false, revision);
-      runOptimizer();
+    let result: WalkResult | null = null;
+    for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+      try {
+        result = await runWalk();
+        break;
+      } catch (error) {
+        if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+        log('walk wiped by a foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+        await rematerializeConsumer();
+        runOptimizer();
+      }
     }
-  }
-  if (result === null) fail('walk produced no result');
+    if (result === null) fail('walk produced no result');
 
-  const evidenceRoot = path.join(RECORDINGS_ROOT, 'evidence', 'mockup-bundle');
-  fs.mkdirSync(evidenceRoot, { recursive: true });
-  writeJson(path.join(evidenceRoot, 'walk.json'), {
-    generated_at_utc: new Date().toISOString(),
-    source_repo: ROOT,
-    source_revision: revision,
-    consumer_path: CONSUMER,
-    client_slug: CLIENT_SLUG,
-    design: DESIGN_SLUG,
-    prefix: '/' + CLIENT_SLUG + '/' + DESIGN_SLUG + '/',
-    stage_root: result.stageRoot,
-    folders: result.folders.map((f) => ({
-      name: f.name,
-      dir_abs: f.dir_abs,
-      page: f.page,
-      staged_files: f.staged_files,
-    })),
-    media_pool_paths: result.poolPaths,
-    stages: result.stages.map((s) => ({
-      name: s.name,
-      session_id: s.capture.session.session_id,
-      dispatch_id: s.capture.dispatch.agent_id,
-      skill: s.capture.dispatch.skill,
-      handoff_path: s.capture.dispatch.handoff_path,
-      tier: s.tier,
-    })),
-    launch: { consumer: CONSUMER, ...LAUNCH_PIN, skip_permissions: false },
-    all_tier_pass: result.stages.every((s) => s.tier.pass),
-  });
+    const evidenceRoot = path.join(RECORDINGS_ROOT, 'evidence', 'mockup-bundle');
+    fs.mkdirSync(evidenceRoot, { recursive: true });
+    writeJson(path.join(evidenceRoot, 'walk.json'), {
+      generated_at_utc: new Date().toISOString(),
+      source_repo: ROOT,
+      source_revision: revision,
+      consumer_path: CONSUMER,
+      client_slug: CLIENT_SLUG,
+      design: DESIGN_SLUG,
+      prefix: '/' + CLIENT_SLUG + '/' + DESIGN_SLUG + '/',
+      stage_root: result.stageRoot,
+      folders: result.folders.map((f) => ({
+        name: f.name,
+        dir_abs: f.dir_abs,
+        page: f.page,
+        staged_files: f.staged_files,
+      })),
+      media_pool_paths: result.poolPaths,
+      stages: result.stages.map((s) => ({
+        name: s.name,
+        session_id: s.capture.session.session_id,
+        dispatch_id: s.capture.dispatch.agent_id,
+        skill: s.capture.dispatch.skill,
+        handoff_path: s.capture.dispatch.handoff_path,
+        tier: s.tier,
+      })),
+      launch: { consumer: CONSUMER, ...LAUNCH_PIN, skip_permissions: false },
+      all_tier_pass: result.stages.every((s) => s.tier.pass),
+    });
 
-  const specPath = path.join(ROOT, '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs');
-  log('running playwright escape proof (trace on, video off)');
-  const pw = Bun.spawnSync(
-    ['npx', 'playwright', 'test', specPath, '--trace=on', '--output=' + evidenceRoot + '/e2e'],
-    {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        MOCKUP_BUNDLE_WALK_JSON: path.join(evidenceRoot, 'walk.json'),
-        MOCKUP_BUNDLE_PROOF_DIR: evidenceRoot,
+    const specPath = path.join(ROOT, '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs');
+    log('running playwright escape proof (trace on, video off)');
+    const pw = Bun.spawnSync(
+      ['npx', 'playwright', 'test', specPath, '--trace=on', '--output=' + evidenceRoot + '/e2e'],
+      {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          MOCKUP_BUNDLE_WALK_JSON: path.join(evidenceRoot, 'walk.json'),
+          MOCKUP_BUNDLE_PROOF_DIR: evidenceRoot,
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
       },
-      stdout: 'pipe',
-      stderr: 'pipe',
-    },
-  );
-  writeText(path.join(evidenceRoot, 'playwright.log'), pw.stdout.toString() + pw.stderr.toString());
-  if (pw.exitCode !== 0) {
-    fail('playwright spec failed (exit ' + pw.exitCode + '): ' + pw.stdout.toString().slice(-2000));
-  }
-  log('playwright: ' + pw.stdout.toString().trim().split(/\n/).pop());
+    );
+    writeText(path.join(evidenceRoot, 'playwright.log'), pw.stdout.toString() + pw.stderr.toString());
+    if (pw.exitCode !== 0) {
+      fail('playwright spec failed (exit ' + pw.exitCode + '): ' + pw.stdout.toString().slice(-2000));
+    }
+    log('playwright: ' + pw.stdout.toString().trim().split(/\n/).pop());
 
-  writeText(path.join(RECORDINGS_ROOT, 'README.md'), [
-    '# mockup-bundle recording',
-    '',
-    '- captured: ' + new Date().toISOString(),
-    '- source revision: ' + revision,
-    '- parent model pin (claude -p launcher): ' + LAUNCH_PIN.model + ' (effort ' + LAUNCH_PIN.effort + ')',
-    '- child tier: each dispatched skill\'s declared SKILL.md frontmatter model/effort (claude-opus-5-5/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay',
-    '- capture command: bun .claude/workflow/scripts/record-mockup-bundle.ts',
-    '- claude: ' + claudeVersion(),
-    '',
-    'Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),',
-    'mockups-finalize (variant-finalize). The mockups dir holds batch-lane evidence',
-    '(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,',
-    'transcript.jsonl, hook-capture payloads, and copied artifacts.',
-    '',
-    'Spec contract: evidence/mockup-bundle/walk.json; run via',
-    'MOCKUP_BUNDLE_PROOF_DIR + MOCKUP_BUNDLE_WALK_JSON and',
-    'npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs.',
-    '',
-    'delivery/: the recorded delivery the stage-4 replay consumes — sources/ is a',
-    'verbatim copy of the recorded consumer .spec/shared/business/media/photos',
-    'tree, assets/ the recorded staged assets tree (recorded provenance kept as',
-    'assets/provenance.recorded.json so a live re-stage never collides), pages/',
-    'the recorded per-folder variant HTML. Contents are self-authenticating:',
-    'every provenance-covered file under assets/ hashes to its recorded',
-    'derivative_hash. A re-record overwrites it.',
-    '',
-  ].join(CHAR_NL));
+    writeText(path.join(RECORDINGS_ROOT, 'README.md'), [
+      '# mockup-bundle recording',
+      '',
+      '- captured: ' + new Date().toISOString(),
+      '- source revision: ' + revision,
+      '- parent model pin (claude -p launcher): ' + LAUNCH_PIN.model + ' (effort ' + LAUNCH_PIN.effort + ')',
+      '- child tier: each dispatched skill\'s declared SKILL.md frontmatter model/effort (claude-opus-5-5/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay',
+      '- capture command: bun .claude/workflow/scripts/record-mockup-bundle.ts',
+      '- claude: ' + claudeVersion(),
+      '',
+      'Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),',
+      'mockups-finalize (variant-finalize). The mockups dir holds batch-lane evidence',
+      '(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,',
+      'transcript.jsonl, hook-capture payloads, and copied artifacts.',
+      '',
+      'Spec contract: evidence/mockup-bundle/walk.json; run via',
+      'MOCKUP_BUNDLE_PROOF_DIR + MOCKUP_BUNDLE_WALK_JSON and',
+      'npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs.',
+      '',
+      'delivery/: the recorded delivery the stage-4 replay consumes — sources/ is a',
+      'verbatim copy of the recorded consumer .spec/shared/business/media/photos',
+      'tree, assets/ the recorded staged assets tree (recorded provenance kept as',
+      'assets/provenance.recorded.json so a live re-stage never collides), pages/',
+      'the recorded per-folder variant HTML. Contents are self-authenticating:',
+      'every provenance-covered file under assets/ hashes to its recorded',
+      'derivative_hash. A re-record overwrites it.',
+      '',
+    ].join(CHAR_NL));
 
-  // Recordings land last: the consumer build above already proved a clean
-  // tree, and nothing in the walk needs these files.
-  log('wrote ' + path.join(RECORDINGS_ROOT, 'evidence/mockup-bundle/walk.json'));
-  for (const s of result.stages) {
-    log(s.name + ' tier ' + (s.tier.pass ? 'pass' : 'FAIL: ' + s.tier.failure));
+    // Recordings land last: the consumer build above already proved a clean
+    // tree, and nothing in the walk needs these files.
+    log('wrote ' + path.join(RECORDINGS_ROOT, 'evidence/mockup-bundle/walk.json'));
+    for (const s of result.stages) {
+      log(s.name + ' tier ' + (s.tier.pass ? 'pass' : 'FAIL: ' + s.tier.failure));
+    }
+    if (!result.stages.every((s) => s.tier.pass)) fail('one or more tier checks failed');
+    log('done');
+  } finally {
+    consumer.dispose();
   }
-  if (!result.stages.every((s) => s.tier.pass)) fail('one or more tier checks failed');
-  log('done');
 }
 
 await main();

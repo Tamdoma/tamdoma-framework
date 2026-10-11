@@ -36,11 +36,10 @@
  * source revision and the capture command.
  *
  * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
- * from HEAD so a clean worktree is required; --no-rebuild reuses the
- * current consumer.
+ * from HEAD per run (a clean worktree is required) and emptied when the
+ * run ends.
  *
  *   bun .claude/workflow/scripts/record-mockup-video.ts
- *   bun .claude/workflow/scripts/record-mockup-video.ts --no-rebuild
  */
 
 import * as fs from 'fs';
@@ -60,6 +59,7 @@ import {
 import {
   CONSUMER_ROOT,
   createAcceptanceConsumer,
+  type AcceptanceConsumer,
 } from './lib/context-acceptance-consumer';
 import { extractFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
 import { MANAGED_PHOTOS_REL, PHOTO_MAP_REL, type PhotoMap } from '../../skills/_shared/scripts/photo-intake-optimizer';
@@ -1140,17 +1140,27 @@ function buildDeliveryFolders(
   return { folders };
 }
 
-async function ensureConsumer(rebuild: boolean): Promise<void> {
-  if (rebuild) {
-    const status = runGit(['status', '--porcelain'], ROOT);
-    if (status !== '') {
-      fail('dirty worktree; commit before recording (recordings are written after the consumer build):' + CHAR_NL + status);
-    }
-    log('rebuilding trusted consumer at ' + CONSUMER);
-    await createAcceptanceConsumer({ root: ROOT });
-  } else if (!fs.existsSync(path.join(CONSUMER, '.claude'))) {
-    fail('--no-rebuild given but no consumer at ' + CONSUMER);
+// Build the trusted consumer once per run and seed it. The returned
+// consumer is disposed in main's finally.
+async function buildConsumer(): Promise<AcceptanceConsumer> {
+  const status = runGit(['status', '--porcelain'], ROOT);
+  if (status !== '') {
+    fail('dirty worktree; commit before recording (recordings are written after the consumer build):' + CHAR_NL + status);
   }
+  log('rebuilding trusted consumer at ' + CONSUMER);
+  const consumer = await createAcceptanceConsumer({ root: ROOT });
+  try {
+    await rematerializeConsumer();
+  } catch (error) {
+    consumer.dispose();
+    throw error;
+  }
+  return consumer;
+}
+
+// Re-seed after a foreign wipe emptied the consumer mid-run. No rebuild: the
+// run still holds the lane lock, so a second build would deadlock on it.
+async function rematerializeConsumer(): Promise<void> {
   seedSpec(new Date().toISOString());
   await materializeSeeds();
 }
@@ -1237,96 +1247,98 @@ async function runWalk(): Promise<WalkResult> {
 
 async function main(): Promise<void> {
   for (const key of STRIPPED_ENV_VARS) delete process.env[key];
-  const rebuild = !process.argv.includes('--no-rebuild');
   const revision = runGit(['rev-parse', 'HEAD'], ROOT);
   log('source revision ' + revision.slice(0, 12));
 
-  await ensureConsumer(rebuild);
-
-  let result: WalkResult | null = null;
-  for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
-    try {
-      await runOptimizers();
-      result = await runWalk();
-      break;
-    } catch (error) {
-      if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
-      log('walk wiped by a foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
-      await ensureConsumer(false);
+  const consumer = await buildConsumer();
+  try {
+    let result: WalkResult | null = null;
+    for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+      try {
+        await runOptimizers();
+        result = await runWalk();
+        break;
+      } catch (error) {
+        if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+        log('walk wiped by a foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+        await rematerializeConsumer();
+      }
     }
+    if (result === null) fail('walk produced no result');
+
+    const evidenceRoot = path.join(RECORDINGS_ROOT, 'evidence', 'mockup-video');
+    fs.mkdirSync(evidenceRoot, { recursive: true });
+    writeJson(path.join(evidenceRoot, 'walk.json'), {
+      generated_at_utc: new Date().toISOString(),
+      source_repo: ROOT,
+      source_revision: revision,
+      consumer_path: CONSUMER,
+      client_slug: CLIENT_SLUG,
+      design: DESIGN_SLUG,
+      prefix: '/' + CLIENT_SLUG + '/' + DESIGN_SLUG + '/',
+      folders: result.folders.map((f) => ({
+        name: f.name,
+        dir_abs: f.dir_abs,
+        page: f.page,
+        staged_files: f.staged_files,
+      })),
+      media_pool_paths: result.poolPaths,
+      video_uses: result.videoGroups,
+      stages: result.stages.map((s) => ({
+        name: s.name,
+        session_id: s.capture.session.session_id,
+        dispatch_id: s.capture.dispatch.agent_id,
+        skill: s.capture.dispatch.skill,
+        handoff_path: s.capture.dispatch.handoff_path,
+        tier: s.tier,
+      })),
+      launch: { consumer: CONSUMER, ...LAUNCH_PIN, skip_permissions: false },
+      all_tier_pass: result.stages.every((s) => s.tier.pass),
+    });
+
+    writeText(path.join(RECORDINGS_ROOT, 'README.md'), [
+      '# mockup-video recording',
+      '',
+      '- captured: ' + new Date().toISOString(),
+      '- source revision: ' + revision,
+      '- parent model pin (claude -p launcher): ' + LAUNCH_PIN.model + ' (effort ' + LAUNCH_PIN.effort + ')',
+      '- child tier: each dispatched skill\'s declared SKILL.md frontmatter model/effort (claude-opus-5-5/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay',
+      '- capture command: bun .claude/workflow/scripts/record-mockup-video.ts',
+      '- claude: ' + claudeVersion(),
+      '- fixture media: bg-loop.mp4 + intro-clip.mp4 + silent-tour.mp4 encoded by ffmpeg-static (' + FFMPEG + '); intro-clip carries a 440Hz sine audio track and a companion English .vtt, silent-tour is audio-free and declares a text_alternative',
+      '- quality judge: the recorded verdict at .claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json replayed through the runVideoIntake judge seam',
+      '',
+      'Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),',
+      'mockups-finalize (variant-finalize). The mockups dir holds batch-lane evidence',
+      '(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,',
+      'transcript.jsonl, hook-capture payloads, and copied artifacts.',
+      '',
+      'evidence/mockup-video/walk.json is the walk contract the stage-5 replay and',
+      'the U6 spec consume (MOCKUP_VIDEO_PROOF_DIR + MOCKUP_VIDEO_WALK_JSON).',
+      '',
+      'delivery/: the recorded delivery the stage-5 replay consumes — media/ is a',
+      'verbatim copy of the recorded consumer .spec/shared/business/media tree',
+      '(seeded photo + video sources, final video-uses.json, managed web pool with',
+      'photo-map.json + video-map.json), assets/ the recorded staged assets tree',
+      '(recorded provenance kept as assets/provenance.recorded.json so a live',
+      're-stage never collides), pages/ the recorded per-folder variant HTML.',
+      'Contents are self-authenticating: every provenance-covered file under',
+      'assets/ hashes to its recorded derivative_hash and every video_groups',
+      'member is hash-bound. A re-record overwrites it.',
+      '',
+    ].join(CHAR_NL));
+
+    // Recordings land last: the consumer build above already proved a clean
+    // tree, and nothing in the walk needs these files.
+    log('wrote ' + path.join(RECORDINGS_ROOT, 'evidence/mockup-video/walk.json'));
+    for (const s of result.stages) {
+      log(s.name + ' tier ' + (s.tier.pass ? 'pass' : 'FAIL: ' + s.tier.failure));
+    }
+    if (!result.stages.every((s) => s.tier.pass)) fail('one or more tier checks failed');
+    log('done');
+  } finally {
+    consumer.dispose();
   }
-  if (result === null) fail('walk produced no result');
-
-  const evidenceRoot = path.join(RECORDINGS_ROOT, 'evidence', 'mockup-video');
-  fs.mkdirSync(evidenceRoot, { recursive: true });
-  writeJson(path.join(evidenceRoot, 'walk.json'), {
-    generated_at_utc: new Date().toISOString(),
-    source_repo: ROOT,
-    source_revision: revision,
-    consumer_path: CONSUMER,
-    client_slug: CLIENT_SLUG,
-    design: DESIGN_SLUG,
-    prefix: '/' + CLIENT_SLUG + '/' + DESIGN_SLUG + '/',
-    folders: result.folders.map((f) => ({
-      name: f.name,
-      dir_abs: f.dir_abs,
-      page: f.page,
-      staged_files: f.staged_files,
-    })),
-    media_pool_paths: result.poolPaths,
-    video_uses: result.videoGroups,
-    stages: result.stages.map((s) => ({
-      name: s.name,
-      session_id: s.capture.session.session_id,
-      dispatch_id: s.capture.dispatch.agent_id,
-      skill: s.capture.dispatch.skill,
-      handoff_path: s.capture.dispatch.handoff_path,
-      tier: s.tier,
-    })),
-    launch: { consumer: CONSUMER, ...LAUNCH_PIN, skip_permissions: false },
-    all_tier_pass: result.stages.every((s) => s.tier.pass),
-  });
-
-  writeText(path.join(RECORDINGS_ROOT, 'README.md'), [
-    '# mockup-video recording',
-    '',
-    '- captured: ' + new Date().toISOString(),
-    '- source revision: ' + revision,
-    '- parent model pin (claude -p launcher): ' + LAUNCH_PIN.model + ' (effort ' + LAUNCH_PIN.effort + ')',
-    '- child tier: each dispatched skill\'s declared SKILL.md frontmatter model/effort (claude-opus-5-5/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay',
-    '- capture command: bun .claude/workflow/scripts/record-mockup-video.ts',
-    '- claude: ' + claudeVersion(),
-    '- fixture media: bg-loop.mp4 + intro-clip.mp4 + silent-tour.mp4 encoded by ffmpeg-static (' + FFMPEG + '); intro-clip carries a 440Hz sine audio track and a companion English .vtt, silent-tour is audio-free and declares a text_alternative',
-    '- quality judge: the recorded verdict at .claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json replayed through the runVideoIntake judge seam',
-    '',
-    'Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),',
-    'mockups-finalize (variant-finalize). The mockups dir holds batch-lane evidence',
-    '(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,',
-    'transcript.jsonl, hook-capture payloads, and copied artifacts.',
-    '',
-    'evidence/mockup-video/walk.json is the walk contract the stage-5 replay and',
-    'the U6 spec consume (MOCKUP_VIDEO_PROOF_DIR + MOCKUP_VIDEO_WALK_JSON).',
-    '',
-    'delivery/: the recorded delivery the stage-5 replay consumes — media/ is a',
-    'verbatim copy of the recorded consumer .spec/shared/business/media tree',
-    '(seeded photo + video sources, final video-uses.json, managed web pool with',
-    'photo-map.json + video-map.json), assets/ the recorded staged assets tree',
-    '(recorded provenance kept as assets/provenance.recorded.json so a live',
-    're-stage never collides), pages/ the recorded per-folder variant HTML.',
-    'Contents are self-authenticating: every provenance-covered file under',
-    'assets/ hashes to its recorded derivative_hash and every video_groups',
-    'member is hash-bound. A re-record overwrites it.',
-    '',
-  ].join(CHAR_NL));
-
-  // Recordings land last: the consumer build above already proved a clean
-  // tree, and nothing in the walk needs these files.
-  log('wrote ' + path.join(RECORDINGS_ROOT, 'evidence/mockup-video/walk.json'));
-  for (const s of result.stages) {
-    log(s.name + ' tier ' + (s.tier.pass ? 'pass' : 'FAIL: ' + s.tier.failure));
-  }
-  if (!result.stages.every((s) => s.tier.pass)) fail('one or more tier checks failed');
-  log('done');
 }
 
 await main();

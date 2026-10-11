@@ -5,7 +5,8 @@
  * .temp/variant-count-proofs/evidence/cases/<case>/ (evidence.json plus the
  * plan/, handoffs/, transcripts/ snapshots the runner wrote) against the leaf
  * contract. --record rebuilds the trusted consumer through
- * run-variant-count-proofs.ts, refreshes evidence, and writes the recordings
+ * run-variant-count-proofs.ts (the lane is emptied at run end), refreshes
+ * evidence, and writes the recordings
  * that variant-count-proofs.test.ts replays on every machine.
  *
  * Criteria (from plan.md Done Criteria):
@@ -55,7 +56,7 @@ const USAGE = [
   '       check-variant-count-proofs.ts --recording <dir>',
   '       check-variant-count-proofs.ts --help',
   '',
-  '  --record          rebuild consumer, run the live cases, refresh evidence',
+  '  --record          rebuild consumer lane, run live cases, refresh evidence (lane emptied at end)',
   '  --recording <dir> replay an evidence dir verbatim and recompute verdicts',
 ].join('\n');
 
