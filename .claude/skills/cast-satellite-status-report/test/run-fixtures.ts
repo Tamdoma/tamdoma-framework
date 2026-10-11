@@ -612,7 +612,30 @@ process.env.NODE_ENV = 'test';
 // keeps file-relative skill lookups working for schema/template reads.
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
 process.env.TAMDOMA_TEST_SPEC_ROOT = join(tempRoot, '.spec');
-symlinkSync(join(checkoutRoot, '.claude'), join(tempRoot, '.claude'), 'dir');
+// Partial .claude mirror: siblings resolve the live tree through symlinks,
+// while the two files withTemporaryText rewrites sit on real copies so a
+// parallel reader never sees the drift mutation in the checkout.
+mkdirSync(join(tempRoot, '.claude'), { recursive: true });
+for (const entry of readdirSync(join(checkoutRoot, '.claude'))) {
+  if (entry === 'skills') continue;
+  symlinkSync(join(checkoutRoot, '.claude', entry), join(tempRoot, '.claude', entry), 'dir');
+}
+mkdirSync(join(tempRoot, '.claude', 'skills'), { recursive: true });
+for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills'))) {
+  if (entry === 'cast-satellite-status-report') continue;
+  symlinkSync(join(checkoutRoot, '.claude', 'skills', entry), join(tempRoot, '.claude', 'skills', entry), 'dir');
+}
+mkdirSync(join(tempRoot, '.claude', 'skills', 'cast-satellite-status-report'), { recursive: true });
+for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report'))) {
+  const live = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', entry);
+  const mirror = join(tempRoot, '.claude', 'skills', 'cast-satellite-status-report', entry);
+  if (entry === 'data') {
+    mkdirSync(mirror, { recursive: true });
+    for (const f of readdirSync(live)) writeFileSync(join(mirror, f), readFileSync(join(live, f)));
+  } else {
+    symlinkSync(live, mirror, statSync(live).isDirectory() ? 'dir' : 'file');
+  }
+}
 resetRepoRootCache();
 process.chdir(tempRoot);
 let results: CaseResult[];
