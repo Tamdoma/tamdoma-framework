@@ -162,7 +162,7 @@ const PLAY_PROBE_EXPR = (sel) => '(async () => {'
   + ' });'
   + '})()';
 
-const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
+export const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' const t = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!t) return { state: "missing" };'
   + ' t.scrollIntoView({ block: "center", behavior: "instant" });'

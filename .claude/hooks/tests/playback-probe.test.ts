@@ -8,7 +8,7 @@ import {
   activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
   navigateTab, openBlankTab, setViewport,
 } from '../../skills/_shared/libraries/page-measure.mjs';
-import { PAUSE_PERSIST_EXPR, runPlaybackProbe } from '../../skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.mjs';
+import { PAUSE_PERSIST_EXPR, TOGGLE_POINT_EXPR, runPlaybackProbe } from '../../skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.mjs';
 
 const FIXTURES: string = path.join(import.meta.dir, 'fixtures/mockup-video');
 const SELECTOR: string = 'video[data-use-id="bg-loop"]';
@@ -106,33 +106,44 @@ test('pause persistence observes the page re-entry callback inside the window', 
     const target: string = await openBlankTab(browser);
     await setViewport(browser, target, 360);
     await navigateTab(browser, target, server.origin + '/page.html');
-    // Headless re-hides the tab and a hidden document gets no
-    // IntersectionObserver delivery; activate so the page's autoplay
-    // handler can run (same note as the probe's scrolled pass).
-    await activateTab(browser.port, target);
-    // Same Node-side bounded-wait shape as waitForState: short snap evals
-    // because one in-page await poll would outrun the eval timeout.
-    const snapExpr = '(function () { const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
-      + ' return JSON.stringify(v ? { found: true, paused: v.paused, t: v.currentTime } : { found: false }); })()';
-    const waitFor = async (cond: (s: Record<string, unknown>) => boolean): Promise<Record<string, unknown>> => {
-      const t0: number = Date.now();
-      let snap: Record<string, unknown> = await evalOnPage(browser, target, snapExpr);
-      while (!cond(snap) && Date.now() - t0 < 15000) {
-        await new Promise((r) => setTimeout(r, 100));
-        snap = await evalOnPage(browser, target, snapExpr);
+    // Headless re-hides the tab between ops and a hidden document gets no
+    // IntersectionObserver delivery (same note as the probe's scrolled
+    // pass). Poll in-page while the tab is active: activate, then one
+    // bounded eval poll per round, so autoplay startup survives slow
+    // decode under a loaded selftest lane instead of a long Node-side
+    // poll on a hidden tab.
+    const pagePoll = async (cond: string, scroll = true): Promise<Record<string, unknown>> => {
+      const expr = '(async () => {'
+        + ' const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
+        + ' if (!v) return JSON.stringify({ hit: false, found: false });'
+        + (scroll ? ' v.scrollIntoView({ block: "center" });' : '')
+        + ' for (let i = 0; i < 100; i++) {'
+        + '   if (' + cond + ') return JSON.stringify({ hit: true });'
+        + '   await new Promise((r) => setTimeout(r, 100));'
+        + ' }'
+        + ' return JSON.stringify({ hit: false });'
+        + '})()';
+      for (let round = 0; round < 6; round++) {
+        await activateTab(browser.port, target);
+        const r: Record<string, unknown> = await evalOnPage(browser, target, expr);
+        if (r.hit === true) return r;
+        await new Promise((r2) => setTimeout(r2, 200));
       }
-      return snap;
+      return { hit: false };
     };
-    const playing = await waitFor((s) => s.paused === false && (s.t as number) > 0);
-    expect(playing.paused === false, 'video did not start playing').toBe(true);
-    await activateTab(browser.port, target);
-    const box = await evalOnPage(browser, target,
-      '(function () { var t = document.querySelector("[data-video-toggle=bg-loop]");'
-      + ' var r = t.getBoundingClientRect();'
-      + ' return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()');
-    await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(box.x)), String(Math.round(box.y))]);
-    const paused = await waitFor((s) => s.paused === true);
-    expect(paused.paused === true, 'click did not pause the video').toBe(true);
+    const playing = await pagePoll('v.paused === false && v.currentTime > 0');
+    expect(playing.hit === true, 'video did not start playing').toBe(true);
+    // Same reachable-toggle-point logic the probe uses: scroll, viewport
+    // clamp, and elementFromPoint containment so the real click lands on
+    // the button even when a label span covers its center.
+    const point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]'));
+    expect(point.state, JSON.stringify(point)).toBe('reachable');
+    await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
+    // No scroll here: bringing the video back into view lets the page's
+    // IO re-entry play() immediately erase the pause before the poll sees
+    // it — the same re-entry behavior the persist step measures.
+    const paused = await pagePoll('v.paused === true', false);
+    expect(paused.hit === true, 'click did not pause the video').toBe(true);
     await activateTab(browser.port, target);
     const out = await evalOnPage(browser, target,
       '(async () => {'
