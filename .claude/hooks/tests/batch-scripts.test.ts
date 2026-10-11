@@ -21,12 +21,47 @@ import { decideSpecPath, normalizePath, specPathFamily } from '../validation/val
 import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
-const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
-const batchLane = path.join(scriptsDir, 'batch-lane.ts');
-const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
 const scratch = createScratchRepo('batch-scripts-');
 const fixtureRoot = path.join(scratch.root, '.temp/batch-scripts-test');
+
+// The spawned batch-lane resolves skills against the repo it runs in
+// (REPO = git rev-parse) and its context builder anchors at import.meta.dir,
+// so a symlinked .claude still reads the live checkout. Swap the symlink for a
+// private copy of the code and skills the lane reaches; the fixture worker and
+// its inject lines then live entirely under scratch.root.
+fs.rmSync(path.join(scratch.root, '.claude'), { force: true });
+for (const rel of [
+  '.claude/hooks/infrastructure',
+  '.claude/hooks/validation',
+  '.claude/hooks/types',
+  '.claude/skills/_shared',
+  '.claude/skills/_principles',
+  '.claude/skills/write-batch',
+  '.claude/skills/write-content',
+  '.claude/skills/admin-satellite-help',
+  '.claude/skills/dev-build-astro',
+  '.claude/skills/dev-render-satellite',
+  '.claude/schemas',
+  '.claude/workspaces/global',
+  '.claude/workspaces/website',
+  '.claude/workspaces/seo/satellite-network',
+]) {
+  const dst = path.join(scratch.root, rel);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.cpSync(path.join(repoRoot, rel), dst, { recursive: true });
+}
+const validatorSrc = path.join(scratch.root, '.claude/hooks/scripts');
+fs.mkdirSync(validatorSrc, { recursive: true });
+fs.cpSync(path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts'), path.join(validatorSrc, 'validate-handoff.ts'));
+fs.mkdirSync(path.join(scratch.root, 'integrations/lens'), { recursive: true });
+fs.cpSync(path.join(repoRoot, 'integrations/lens/mockup-types.ts'),
+  path.join(scratch.root, 'integrations/lens/mockup-types.ts'));
+fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(scratch.root, 'node_modules'), 'dir');
+
+const scriptsDir = path.join(scratch.root, '.claude/skills/_shared/scripts');
+const batchLane = path.join(scriptsDir, 'batch-lane.ts');
+const validator = path.join(validatorSrc, 'validate-handoff.ts');
 // The emitHandoffs backstop renders every candidate batch against the worker's
 // SKILL.md, so the test worker must declare the fixture's unit types and repair
 // kinds. The real test-schema-batch maps only unit_type 'schema' and no repairs,
@@ -34,11 +69,7 @@ const fixtureRoot = path.join(scratch.root, '.temp/batch-scripts-test');
 // fixtures (all subroutine files it names live under write-content). The name
 // carries a test- prefix so the skill registry discovers it.
 const SKILL = 'test-bsf-scripts-batch';
-const WORKER_DIR = path.join(repoRoot, '.claude/skills', SKILL);
-const WORKER_SKILL_MD = path.join(WORKER_DIR, 'SKILL.md');
-// The name is committed: restore whatever SKILL.md was there instead of
-// deleting it, or the run leaves a tracked-tree deletion behind.
-const WORKER_SKILL_PRIOR = fs.existsSync(WORKER_SKILL_MD) ? fs.readFileSync(WORKER_SKILL_MD) : null;
+const WORKER_DIR = path.join(scratch.root, '.claude/skills', SKILL);
 fs.mkdirSync(WORKER_DIR, { recursive: true });
 fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
   '---\nname: ' + SKILL + '\ndescription: Temp batch-scripts fixture worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
@@ -46,10 +77,8 @@ fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
   'batch:\n  parent: write-content\n  libraries: []\n  units:\n    core-homepage: units/core-homepage\n    service-page: units/service-page\n    core-about: units/core-about\n    legal-page: units/legal-page\n  repairs:\n    violations: targeted/violations\n---\n\n' +
   '# Temp ' + SKILL + '\n\nHandoff path: $ARGUMENTS\n\n' +
   Array.from({ length: 10 }, (_, i) =>
-    '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + SKILL + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n');
+    '!`bun "' + path.join(scriptsDir, 'inject-context.ts') + '" ' + SKILL + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n');
 afterAll(() => {
-  if (WORKER_SKILL_PRIOR === null) fs.rmSync(WORKER_DIR, { recursive: true, force: true });
-  else fs.writeFileSync(WORKER_SKILL_MD, WORKER_SKILL_PRIOR);
   scratch.cleanup();
 });
 const WRITE_SKILL = 'write-batch';
