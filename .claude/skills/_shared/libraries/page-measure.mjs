@@ -6,7 +6,8 @@
 // Page ops spawn `blepsis` from PATH (BLEPSIS_RUNTIME_DIR pins the daemon's
 // runtime dir). Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then
 // PATH probe. Requires blepsis >= 8f3ec8e (full 32-hex target ids).
-// No usable browser -> "BROWSER_UNAVAILABLE" on stderr, exit code 3.
+// No usable browser -> throws BrowserUnavailableError; uncaught it
+// prints "BROWSER_UNAVAILABLE" on stderr and the process exits non-zero.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -16,6 +17,17 @@ import { join } from 'node:path';
 const BLEPSIS_INSTALL = 'Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
 const OP_TIMEOUT_MS = 30000;
 const LAUNCH_TIMEOUT_MS = 15000;
+const BROWSER_NAMES = ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'brave-browser', 'microsoft-edge'];
+const STDERR_TAIL_BYTES = 8192;
+
+export class BrowserUnavailableError extends Error {
+  constructor(binary, diagnostic) {
+    super('BROWSER_UNAVAILABLE: ' + diagnostic);
+    this.name = 'BrowserUnavailableError';
+    this.binary = binary;
+    this.diagnostic = diagnostic;
+  }
+}
 
 export const VIEWPORTS = [360, 1440];
 
@@ -241,7 +253,7 @@ function probePath(name) {
 export function resolveBrowserBinary(env) {
   const override = env.CDP_BROWSER_BINARY?.trim() || env.CHROME_PATH?.trim();
   if (override) return existsSync(override) ? override : null;
-  for (const name of ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'brave-browser', 'microsoft-edge']) {
+  for (const name of BROWSER_NAMES) {
     const found = probePath(name);
     if (found) return found;
   }
@@ -284,7 +296,13 @@ async function stopBrowser(child) {
   }
 }
 
-/** Spawn headless Chromium, wait for its DevToolsActivePort, pin via --port. */
+/**
+ * Spawn headless Chromium, wait for its DevToolsActivePort, pin via --port.
+ * Success: { child, port, blepsisMissing: false }. Failure: { diagnostic };
+ * blepsis itself failing to spawn returns { blepsisMissing: true } so the
+ * caller can carry the install message. The child's stderr is captured in a
+ * bounded tail so launch failures name what the browser printed.
+ */
 async function launchBrowser(binary, runtimeDir) {
   const profileDir = join(runtimeDir, 'browser-profile');
   mkdirSync(profileDir, { recursive: true });
@@ -292,13 +310,22 @@ async function launchBrowser(binary, runtimeDir) {
     '--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
     '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check', '--disable-gpu',
     'about:blank',
-  ], { stdio: 'ignore', env: { ...process.env, TMPDIR: runtimeDir } });
+  ], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TMPDIR: runtimeDir } });
   const portFile = join(profileDir, 'DevToolsActivePort');
   const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
-  let exited = false;
-  child.on('exit', () => { exited = true; });
+  let stderrTail = '';
+  let settled = false;
+  let spawnError = null;
+  let exitCode = null;
+  child.stderr.on('data', (d) => {
+    stderrTail = Buffer.concat([Buffer.from(stderrTail), d]).subarray(-STDERR_TAIL_BYTES).toString('utf8');
+  });
+  child.on('error', (e) => { settled = true; spawnError = e; });
+  child.on('exit', (code) => { settled = true; exitCode = code; });
+  child.on('close', (code) => { settled = true; exitCode = exitCode ?? code; });
+  const tail = () => (stderrTail.trim() ? ': ' + stderrTail.trim() : '');
   while (Date.now() < deadline) {
-    if (exited) break;
+    if (settled) break;
     if (existsSync(portFile)) {
       const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
       if (lines[0] && lines[1]) {
@@ -307,23 +334,27 @@ async function launchBrowser(binary, runtimeDir) {
         if (pin.status === 0) return { child, port, blepsisMissing: false };
         if (pin.spawnError === true) {
           await stopBrowser(child);
-          return { child, port, blepsisMissing: true };
+          return { blepsisMissing: true };
         }
-        break;
+        await stopBrowser(child);
+        const pinErr = (pin.stderr || pin.stdout || '').trim();
+        return { diagnostic: 'blepsis list_tabs failed (exit ' + pin.status + ')' + (pinErr ? ': ' + pinErr : tail()) };
       }
     }
     await new Promise((r) => setTimeout(r, 100));
   }
-  await stopBrowser(child);
-  return null;
+  if (!settled) await stopBrowser(child);
+  if (spawnError) return { diagnostic: 'launch error: ' + spawnError.message };
+  if (exitCode !== null) return { diagnostic: 'exited ' + exitCode + ' during launch' + tail() };
+  return { diagnostic: 'timeout after ' + LAUNCH_TIMEOUT_MS + ' ms waiting for DevToolsActivePort' + tail() };
 }
 
 /**
  * One headless Chrome launch per run with an isolated BLEPSIS_RUNTIME_DIR.
- * On no usable browser this writes "BROWSER_UNAVAILABLE" to stderr and exits
- * with code 3, never returning; when blepsis itself cannot be spawned the
- * install message is written too (same exit 3). Callers write nothing before
- * this call.
+ * On no usable browser this removes the runtime dir and throws
+ * BrowserUnavailableError ("BROWSER_UNAVAILABLE: <diagnostic>"); when blepsis
+ * itself cannot be spawned the diagnostic carries the install message.
+ * Callers write nothing before this call.
  */
 // The blepsis daemon binds a unix socket at <runtimeDir>/browser-core-<id>.sock;
 // the kernel limit is ~107 bytes, so a long TMPDIR (macOS /var/folders, deep
@@ -340,20 +371,21 @@ function makeRuntimeDir() {
 export async function launchIsolatedBrowser() {
   const runtimeDir = makeRuntimeDir();
   process.stderr.write('page-measure: runtime ' + runtimeDir + '\n');
+  const requestedVar = process.env.CDP_BROWSER_BINARY?.trim() ? 'CDP_BROWSER_BINARY' : 'CHROME_PATH';
+  const requested = process.env.CDP_BROWSER_BINARY?.trim() || process.env.CHROME_PATH?.trim() || null;
+  const fail = (binaryPath, diagnostic) => {
+    rmSync(runtimeDir, { recursive: true, force: true });
+    process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\n');
+    throw new BrowserUnavailableError(binaryPath, diagnostic);
+  };
   const binary = resolveBrowserBinary(process.env);
-  const launched = binary ? await launchBrowser(binary, runtimeDir) : null;
-  if (!launched) {
-    rmSync(runtimeDir, { recursive: true, force: true });
-    process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\n');
-    process.stderr.write('BROWSER_UNAVAILABLE\n');
-    process.exit(3);
+  if (!binary) {
+    if (requested) fail(requested, requestedVar + '=' + requested + ' does not exist');
+    fail(null, 'no browser binary resolved (probed ' + BROWSER_NAMES.join(', ') + ' on PATH)');
   }
-  if (launched.blepsisMissing === true) {
-    rmSync(runtimeDir, { recursive: true, force: true });
-    process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\n');
-    process.stderr.write('BROWSER_UNAVAILABLE\n' + BLEPSIS_INSTALL + '\n');
-    process.exit(3);
-  }
+  const launched = await launchBrowser(binary, runtimeDir);
+  if (launched.blepsisMissing === true) fail(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
+  if (launched.diagnostic !== undefined) fail(binary, binary + ' ' + launched.diagnostic);
   return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
 }
 

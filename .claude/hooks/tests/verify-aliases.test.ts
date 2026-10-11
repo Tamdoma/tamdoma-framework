@@ -105,7 +105,8 @@ const heavyLanes: string[] = [
   'test:render-satellite',
   'test:variant-review',
   'test:cf-workers-deploy',
-  'test:audit-satellite-network'
+  'test:audit-satellite-network',
+  'test:playback-probe'
 ];
 
 interface TreeAccess {
@@ -485,7 +486,7 @@ test('the staged verify runner rejects a command line with no stage groups', () 
   expect(result.stderr, 'no-stages usage error').toContain('Usage: run-verify-stages.ts -- <command> [args...]');
 });
 
-test('framework:verify:core is six lanes with each script reached exactly once', () => {
+test('framework:verify:core is parallel lanes with each script reached exactly once', () => {
   const laneRoots = directTokens(script(current, 'framework:verify:core'));
   const restLanes = laneRoots.filter((name) => name.startsWith('framework:verify:rest'));
   expect([...new Set(laneRoots)].sort(), 'core direct members')
