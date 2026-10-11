@@ -25,6 +25,9 @@
  * resolved video URL (data-src or src) during a reduced-motion pass;
  * page_video_requests counts all .mp4/.webm hits in the same pass.
  *
+ * Item records carry wait_ms (sum of the item's bounded waits) and a
+ * <field>_reason sibling naming the measuring branch for fields that can be
+ * 'unknown'.
  * Library: runPlaybackProbe(browser, url, map, requests) -> record object.
  *   requests is the serveStatic .requests log the page is served through;
  *   omit it and video_requests/page_video_requests record 'unknown'.
@@ -38,16 +41,15 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
 import {
-  bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
+  activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
   navigateTab, openBlankTab, setViewport,
 } from '../../../../_shared/libraries/page-measure.mjs';
-import { assertMapBinding } from './motion-probe.mjs';
+import { assertMapBinding, POLL_HELPER, WAIT_DEADLINE_MS } from './motion-probe.mjs';
 
 const MAP_SCHEMA = 'playback-probe-map-v1';
 const RECORD_SCHEMA = 'playback-probe-v1';
 const PROBE_WIDTH = 360;
 const ROLES = new Set(['background', 'content']);
-const SETTLE_MS = 800;
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;
 
 // ---------------------------------------------------------------------------
@@ -93,18 +95,35 @@ const SNAP_OBJ = (sel) => '(() => {'
 
 const SNAP_EXPR = (sel) => 'JSON.stringify(' + SNAP_OBJ(sel) + ')';
 
-// Scroll the element into view, settle, re-snap.
-const SCROLLED_SNAP_EXPR = (sel) => '(async () => {'
+// Scroll the element into view, then a bounded play-settle poll: hit only on
+// playing (paused false with advanced time). A page can surface manual
+// playback off a transient AbortError while a retry still lands playback, so
+// controls-set / toggle-reveal are tracked as signals across polls, not as
+// early exits — only the deadline resolves them.
+const SCROLLED_SNAP_EXPR = (sel, toggleSel) => '(async () => {'
+  + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (v) v.scrollIntoView({ block: "center" });'
-  + ' await new Promise((r) => setTimeout(r, 1200));'
-  + ' return ' + SNAP_EXPR(sel) + ';'
+  + ' const t0 = document.querySelector(' + JSON.stringify(toggleSel) + ');'
+  + ' const wasHidden = t0 === null || t0.hidden === true;'
+  + ' let sawManual = false;'
+  + ' const p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
+  + '   const snap = ' + SNAP_OBJ(sel) + ';'
+  + '   const t = document.querySelector(' + JSON.stringify(toggleSel) + ');'
+  + '   if (snap.controls === true || (t !== null && wasHidden && t.hidden === false)) sawManual = true;'
+  + '   return { hit: snap.paused === false && snap.current_time > 0, snap };'
+  + ' });'
+  + ' const snap = p.state.snap;'
+  + ' const resolution = snap.paused === false && snap.current_time > 0 ? "playing"'
+  + '   : sawManual ? "play_rejected" : "deadline";'
+  + ' return JSON.stringify({ snap, resolution, wait_ms: p.wait_ms });'
   + '})()';
 
 // Explicit play() while paused, capturing the rejection name plus whether an
 // 'error' event/MediaError accompanies it. Records controls as seen after
 // the rejection so the denial path (poster + controls) is observable.
 const PLAY_PROBE_EXPR = (sel) => '(async () => {'
+  + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false });'
   + ' let errorEvent = false;'
@@ -112,6 +131,7 @@ const PLAY_PROBE_EXPR = (sel) => '(async () => {'
   + ' v.addEventListener("error", onErr);'
   + ' let rejectedName = null;'
   + ' let playPending = false;'
+  + ' let playOutcome = null;'
   + ' if (v.paused) {'
   // A stalled decode can leave play() pending past the eval deadline; race it.
   + '   const res = await Promise.race(['
@@ -120,8 +140,14 @@ const PLAY_PROBE_EXPR = (sel) => '(async () => {'
   + '   ]);'
   + '   if (res === "pending") playPending = true;'
   + '   else if (res.indexOf("rejected:") === 0) rejectedName = res.slice(9);'
+  + '   playOutcome = res;'
   + ' }'
-  + ' await new Promise((r) => setTimeout(r, 500));'
+  // Post-play bounded waits: resolved polls for playing (or a surfacing
+  // MediaError) up to the deadline; rejected/pending runs a 500 ms bounded
+  // observation window for MediaError/'error' signals (exits early on error).
+  + ' const post = playOutcome === "resolved"'
+  + '   ? await __ppPoll(' + WAIT_DEADLINE_MS + ', () => ({ hit: (v.paused === false && v.currentTime > 0) || v.error !== null }))'
+  + '   : await __ppPoll(500, () => ({ hit: v.error !== null }));'
   + ' v.removeEventListener("error", onErr);'
   + ' return JSON.stringify({'
   + '   ran: true,'
@@ -132,10 +158,11 @@ const PLAY_PROBE_EXPR = (sel) => '(async () => {'
   + '   paused: v.paused,'
   + '   current_time: v.currentTime,'
   + '   controls: v.controls,'
+  + '   wait_ms: post.wait_ms,'
   + ' });'
   + '})()';
 
-const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
+export const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' const t = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!t) return { state: "missing" };'
   + ' t.scrollIntoView({ block: "center", behavior: "instant" });'
@@ -149,21 +176,35 @@ const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' return { state: "reachable", x, y };'
   + '})())';
 
-// Scroll to the farther document edge and require actual exit and re-entry.
-const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
+// Scroll to the farther document edge, require actual exit and re-entry,
+// then hold a bounded observation window: the page's re-entry handlers
+// (IntersectionObserver play() retry) fire after the geometry changes, so a
+// persisting pause must still read paused once those handlers have had the
+// window to run. Window length mirrors the pre-fix re-entry settle.
+export const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
+  + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
-  + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false });'
+  + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false, wait_ms: 0 });'
   + ' const rect = v.getBoundingClientRect();'
   + ' const height = document.documentElement.scrollHeight;'
   + ' const middle = rect.top + scrollY + rect.height / 2;'
   + ' window.scrollTo({ top: middle < height / 2 ? height : 0, behavior: "instant" });'
   + ' await new Promise((r) => setTimeout(r, 600));'
   + ' const away = v.getBoundingClientRect();'
-  + ' if (away.bottom > 0 && away.top < innerHeight) return JSON.stringify({ ran: false });'
+  + ' if (away.bottom > 0 && away.top < innerHeight) return JSON.stringify({ ran: false, wait_ms: 0 });'
   + ' v.scrollIntoView({ block: "center", behavior: "instant" });'
-  + ' await new Promise((r) => setTimeout(r, 1200));'
-  + ' const back = v.getBoundingClientRect();'
-  + ' return JSON.stringify({ ran: back.bottom > 0 && back.top < innerHeight, paused: v.paused });'
+  + ' let back = null;'
+  + ' let reentered = false;'
+  + ' let resumed = null;'
+  + ' const bp = await __ppPoll(1200, () => {'
+  + '   back = v.getBoundingClientRect();'
+  + '   if (back.bottom > 0 && back.top < innerHeight) reentered = true;'
+  + '   if (v.paused === false) resumed = Date.now();'
+  + '   return { hit: v.paused === false };'
+  + ' });'
+  + ' return JSON.stringify({ ran: reentered === true,'
+  + '   paused: v.paused, resumed: resumed !== null,'
+  + '   wait_ms: bp.wait_ms });'
   + '})()';
 
 const CONTENT_PAUSE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
@@ -235,13 +276,14 @@ const SEEK_EXPR = (sel) => '(async () => {'
 // Caption cues: textTracks[0] -> mode 'showing', count loaded cues, then an
 // active cue while playing (seek into the first cue, ensure playing).
 const CUES_EXPR = (sel) => '(async () => {'
+  + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false });'
   + ' const tracks = v.textTracks.length;'
   + ' const tr = v.textTracks[0];'
-  + ' if (!tr) return JSON.stringify({ ran: true, tracks: 0, cue_count: 0, active_cue_seen: false });'
+  + ' if (!tr) return JSON.stringify({ ran: true, tracks: 0, cue_count: 0, active_cue_seen: false, wait_ms: 0 });'
   + ' tr.mode = "showing";'
-  + ' await new Promise((r) => setTimeout(r, 700));'
+  + ' const cp = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => ({ hit: tr.cues !== null && tr.cues.length > 0 }));'
   + ' const cueCount = tr.cues ? tr.cues.length : 0;'
   + ' let activeSeen = false;'
   + ' if (cueCount > 0) {'
@@ -258,20 +300,27 @@ const CUES_EXPR = (sel) => '(async () => {'
   + '     await new Promise((r) => setTimeout(r, 150));'
   + '   }'
   + ' }'
-  + ' return JSON.stringify({ ran: true, tracks, cue_count: cueCount, active_cue_seen: activeSeen });'
+  + ' return JSON.stringify({ ran: true, tracks, cue_count: cueCount, active_cue_seen: activeSeen, wait_ms: cp.wait_ms });'
   + '})()';
 
 // Reduced-motion page state after a scrolled settle: did matchMedia apply,
 // did the source stay unbound, is the element still paused.
 const RM_STATE_EXPR = (sel) => '(async () => {'
-  + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
-  + ' if (v) v.scrollIntoView({ block: "center" });'
-  + ' await new Promise((r) => setTimeout(r, 1200));'
-  + ' const snap = ' + SNAP_OBJ(sel) + ';'
+  + POLL_HELPER
+  + ' const v0 = document.querySelector(' + JSON.stringify(sel) + ');'
+  + ' if (v0) v0.scrollIntoView({ block: "center" });'
+  + ' const p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
+  + '   const snap = ' + SNAP_OBJ(sel) + ';'
+  + '   const v = document.querySelector(' + JSON.stringify(sel) + ');'
+  + '   const bound = v !== null && v instanceof HTMLVideoElement'
+  + '     && (v.getAttribute("src") !== null || v.currentSrc !== "");'
+  + '   return { hit: snap.paused === false || bound === false, snap };'
+  + ' });'
+  + ' const snap = p.state.snap;'
   + ' if (snap.found === true) {'
   + '   snap.reduced_motion_matches = window.matchMedia("(prefers-reduced-motion: reduce)").matches;'
   + ' }'
-  + ' return JSON.stringify(snap);'
+  + ' return JSON.stringify({ snap, wait_ms: p.wait_ms });'
   + '})()';
 
 // ---------------------------------------------------------------------------
@@ -312,6 +361,20 @@ export function validatePlaybackMap(map) {
 // ---------------------------------------------------------------------------
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Node-side bounded wait: polls SNAP_EXPR(sel) until pred(snap) or the
+// deadline (100 ms interval, last snap kept). Returns { snap, hit, wait_ms }.
+async function waitForState(browser, target, sel, pred, deadlineMs = WAIT_DEADLINE_MS) {
+  const t0 = Date.now();
+  let snap = await evalOnPage(browser, target, SNAP_EXPR(sel));
+  let hit = pred(snap);
+  while (!hit && Date.now() - t0 < deadlineMs) {
+    await sleep(100);
+    snap = await evalOnPage(browser, target, SNAP_EXPR(sel));
+    hit = pred(snap);
+  }
+  return { snap, hit: hit === true, wait_ms: Date.now() - t0 };
+}
 
 function countVideoRequests(requests, urlPath) {
   if (!Array.isArray(requests)) return 'unknown';
@@ -356,31 +419,43 @@ async function reducedMotionPass(browser, url, item, requests) {
     src_bound: 'unknown',
     reduced_motion_matches: null,
   };
+  let waitMs = 0;
   const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'reduced-motion']);
     const base = Array.isArray(requests) ? requests.length : -1;
     await navigateTab(browser, target, url);
-    const state = await evalOnPage(browser, target, RM_STATE_EXPR(item.selector));
+    const rm = await evalOnPage(browser, target, RM_STATE_EXPR(item.selector));
+    waitMs += rm.wait_ms;
+    const state = rm.snap;
     const poster = await evalOnPage(browser, target, POSTER_EXPR(item.selector));
     if (base >= 0) {
       const slice = requests.slice(base);
       out.page_video_requests = countPageVideoRequests(slice);
       out.video_requests = state.video_url_path ? countVideoRequests(slice, state.video_url_path) : 'unknown';
+    } else {
+      out.video_requests_reason = 'no_request_log';
+      out.page_video_requests_reason = 'no_request_log';
+    }
+    if (out.video_requests === 'unknown' && out.video_requests_reason === undefined) {
+      out.video_requests_reason = state.found === true ? 'no_video_url' : 'no_video_element';
     }
     if (poster.found === true) {
       out.src_bound = poster.src_bound;
       out.poster_visible = poster.poster_url !== null
         ? poster.visible === true && poster.poster_decoded === true
         : false;
+    } else {
+      out.poster_visible_reason = 'no_video_element';
+      out.src_bound_reason = 'no_video_element';
     }
     out.reduced_motion_matches = state.reduced_motion_matches ?? null;
   } finally {
     try { await bcOk(browser.runtimeDir, ['emulate_media', target, 'none']); } catch (e) { /* closing anyway */ }
     await closePage(browser, target);
   }
-  return out;
+  return { rm: out, waitMs };
 }
 
 async function probeBackground(browser, url, item, requests) {
@@ -394,13 +469,16 @@ async function probeBackground(browser, url, item, requests) {
     autoplay_denied: false,
     decode_failure: false,
   };
+  let waitMs = 0;
   const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
     await navigateTab(browser, target, url);
-    await sleep(SETTLE_MS);
-    const initial = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
-    if (!initial.found || initial.is_video !== true) return { rec, found: false };
+    const initWait = await waitForState(browser, target, item.selector, (s) => s.found === true);
+    waitMs += initWait.wait_ms;
+    const initial = initWait.snap;
+    if (!initial.found) return { rec, found: false, missReason: 'no_video_element', waitMs };
+    if (initial.is_video !== true) return { rec, found: false, missReason: 'not_a_video', waitMs };
     rec.attrs = {
       muted: initial.muted,
       playsinline: initial.playsinline,
@@ -413,48 +491,76 @@ async function probeBackground(browser, url, item, requests) {
       data_src: initial.data_src,
     };
 
-    const scrolled = await evalOnPage(browser, target, SCROLLED_SNAP_EXPR(item.selector));
-    rec.autoplayed_on_screen = scrolled.paused === false && scrolled.current_time > 0;
+    const toggleSel = '[data-video-toggle="' + item.use_id + '"]';
+    // Headless re-hides the tab between ops and a hidden document stops
+    // IntersectionObserver delivery (same note as motion-probe scrolled
+    // states): activate right before the scroll+poll so the page's autoplay
+    // or play-rejection handlers can run inside the bounded window.
+    await activateTab(browser.port, target);
+    const scrolled = await evalOnPage(browser, target, SCROLLED_SNAP_EXPR(item.selector, toggleSel));
+    waitMs += scrolled.wait_ms;
+    const sSnap = scrolled.snap;
+    rec.autoplayed_on_screen = sSnap.paused === false && sSnap.current_time > 0;
+    rec.autoplayed_on_screen_reason = scrolled.resolution === 'playing' ? 'playing'
+      : scrolled.resolution === 'deadline' ? 'deadline' : 'play_rejected';
 
     const play = await evalOnPage(browser, target, PLAY_PROBE_EXPR(item.selector));
     if (play.ran === true) {
+      waitMs += play.wait_ms;
       rec.play_rejected_name = play.rejected_name;
-      rec.media_error_code = play.error_code ?? scrolled.error_code;
+      rec.media_error_code = play.error_code ?? sSnap.error_code;
       Object.assign(rec, denialSplit({
         rejectedName: play.rejected_name,
-        errorCode: play.error_code ?? scrolled.error_code,
+        errorCode: play.error_code ?? sSnap.error_code,
         errorEvent: play.error_event,
       }));
       rec.controls_after_denial = play.rejected_name === 'NotAllowedError' ? play.controls : null;
     } else {
       Object.assign(rec, denialSplit({
         rejectedName: null,
-        errorCode: scrolled.error_code,
+        errorCode: sSnap.error_code,
         errorEvent: false,
       }));
     }
 
-    const point = await evalOnPage(browser, target,
-      TOGGLE_POINT_EXPR('[data-video-toggle="' + item.use_id + '"]'));
-    if (point.state === 'blocked') rec.paused_persists = false;
+    const point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR(toggleSel));
+    if (point.state === 'missing') rec.paused_persists_reason = 'toggle_missing';
+    if (point.state === 'blocked') {
+      rec.paused_persists = false;
+      rec.paused_persists_reason = 'toggle_blocked';
+    }
     if (point.state === 'reachable') {
-      const before = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
-      if (before.paused === false) {
+      // TOGGLE_POINT's scrollIntoView can trigger the page's own IO
+      // pause/play churn: a transiently-paused snapshot after the settle
+      // resolved 'playing' is not a never-playing video. Bound the check.
+      const beforeWait = await waitForState(browser, target, item.selector, (s) => s.paused === false);
+      waitMs += beforeWait.wait_ms;
+      if (beforeWait.snap.paused === false) {
         await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
-        await sleep(200);
-        const paused = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
+        const pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
+        waitMs += pausedWait.wait_ms;
         rec.paused_persists = false;
-        if (paused.paused === true) {
+        rec.paused_persists_reason = 'pause_not_persisted';
+        if (pausedWait.snap.paused === true) {
           const persist = await evalOnPage(browser, target, PAUSE_PERSIST_EXPR(item.selector));
+          waitMs += persist.wait_ms ?? 0;
           rec.paused_persists = persist.ran === true ? persist.paused === true : 'unknown';
+          rec.paused_persists_reason = persist.ran === true
+            ? (persist.paused === true ? 'pause_persisted' : 'pause_not_persisted')
+            : 'persist_measure_aborted';
         }
+      } else {
+        rec.paused_persists = false;
+        rec.paused_persists_reason = 'video_never_playing';
       }
     }
   } finally {
     await closePage(browser, target);
   }
-  rec.reduced_motion = await reducedMotionPass(browser, url, item, requests);
-  return { rec, found: true };
+  const rm = await reducedMotionPass(browser, url, item, requests);
+  waitMs += rm.waitMs;
+  rec.reduced_motion = rm.rm;
+  return { rec, found: true, waitMs };
 }
 
 async function probeContent(browser, url, item) {
@@ -472,13 +578,16 @@ async function probeContent(browser, url, item) {
     autoplay_denied: false,
     decode_failure: false,
   };
+  let waitMs = 0;
   const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
     await navigateTab(browser, target, url);
-    await sleep(SETTLE_MS);
-    const initial = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
-    if (!initial.found || initial.is_video !== true) return { rec, found: false };
+    const initWait = await waitForState(browser, target, item.selector, (s) => s.found === true);
+    waitMs += initWait.wait_ms;
+    const initial = initWait.snap;
+    if (!initial.found) return { rec, found: false, missReason: 'no_video_element', waitMs };
+    if (initial.is_video !== true) return { rec, found: false, missReason: 'not_a_video', waitMs };
     rec.attrs = {
       muted: initial.muted,
       playsinline: initial.playsinline,
@@ -497,12 +606,15 @@ async function probeContent(browser, url, item) {
     // Real input: click_xy grants the user activation the contract's
     // user-started playback relies on.
     await clickCenter(browser, target, item.selector);
-    await sleep(900);
-    const snap = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
+    const postClick = await waitForState(browser, target, item.selector,
+      (s) => s.paused === false && s.current_time > 0);
+    waitMs += postClick.wait_ms;
+    const snap = postClick.snap;
     rec.plays = snap.paused === false && snap.current_time > 0;
     if (snap.found && snap.paused === true) {
       const play = await evalOnPage(browser, target, PLAY_PROBE_EXPR(item.selector));
       if (play.ran === true) {
+        waitMs += play.wait_ms;
         rec.play_rejected_name = play.rejected_name;
         rec.media_error_code = play.error_code;
         rec.plays = play.paused === false && play.current_time > 0;
@@ -521,20 +633,29 @@ async function probeContent(browser, url, item) {
         // ponytail: targets Chromium's native button geometry; use a native-control locator if that layout changes.
         await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
         rec.paused_after_start = await evalOnPage(browser, target, CONTENT_PAUSED_EXPR(item.selector));
+      } else {
+        rec.paused_after_start_reason = 'pause_point_unavailable';
       }
+    } else {
+      rec.paused_after_start_reason = 'video_never_playing';
     }
 
     const seek = await evalOnPage(browser, target, SEEK_EXPR(item.selector));
     rec.seeked = seek.ran === true ? seek.stuck === true : 'unknown';
+    if (seek.ran !== true) rec.seeked_reason = seek.reason ?? 'no_video_element';
 
     const cues = await evalOnPage(browser, target, CUES_EXPR(item.selector));
-    rec.caption_cues = cues.ran === true
-      ? { tracks: cues.tracks, cue_count: cues.cue_count, active_cue_seen: cues.active_cue_seen }
-      : 'unknown';
+    if (cues.ran === true) {
+      waitMs += cues.wait_ms;
+      rec.caption_cues = { tracks: cues.tracks, cue_count: cues.cue_count, active_cue_seen: cues.active_cue_seen };
+    } else {
+      rec.caption_cues = 'unknown';
+      rec.caption_cues_reason = 'no_video_element';
+    }
   } finally {
     await closePage(browser, target);
   }
-  return { rec, found: true };
+  return { rec, found: true, waitMs };
 }
 
 async function probeItem(browser, url, item, requests) {
@@ -543,6 +664,8 @@ async function probeItem(browser, url, item, requests) {
       id: item.id,
       use_id: item.use_id,
       status: 'unknown',
+      status_reason: 'unmapped',
+      wait_ms: 0,
       next_action: item.next_action,
     };
   }
@@ -553,13 +676,20 @@ async function probeItem(browser, url, item, requests) {
     selector: item.selector,
     status: 'unknown',
   };
-  const { rec, found } = item.role === 'background'
+  const { rec, found, missReason, waitMs } = item.role === 'background'
     ? await probeBackground(browser, url, item, requests)
     : await probeContent(browser, url, item);
   if (!found) {
-    return { ...base, reason: 'no video element matched the selector' };
+    return {
+      ...base,
+      status_reason: missReason,
+      wait_ms: waitMs ?? 0,
+      reason: missReason === 'not_a_video'
+        ? 'selector matched an element that is not a video element'
+        : 'no video element matched the selector',
+    };
   }
-  return { ...base, ...rec, status: 'measured' };
+  return { ...base, ...rec, status: 'measured', wait_ms: waitMs };
 }
 
 /**
