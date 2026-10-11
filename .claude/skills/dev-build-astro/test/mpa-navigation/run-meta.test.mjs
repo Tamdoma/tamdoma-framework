@@ -16,9 +16,16 @@ try {
   fs.cpSync(here, scratch, { recursive: true, filter: (src) => !EXCLUDED.has(src) });
   fs.symlinkSync(path.join(here, 'node_modules'), path.join(scratch, 'node_modules'));
 
-  // Corruption 1: composition-coverage and astro-architecture lose their
-  // composition maps input -> 'gate failed: composition-coverage'.
-  fs.rmSync(path.join(scratch, 'composition-maps'), { recursive: true, force: true });
+  // Corruption 1: a custom composition map violating the component-ID
+  // contract (verify-composition-coverage.js requires /^comp-[a-z0-9-]+$/)
+  // -> 'gate failed: composition-coverage'. The fixture ships no custom
+  // maps, so removing the directory produces zero sections and no
+  // violation; the map must be planted invalid.
+  fs.mkdirSync(path.join(scratch, 'composition-maps', 'custom'), { recursive: true });
+  fs.writeFileSync(
+    path.join(scratch, 'composition-maps', 'custom', 'bad-page.json'),
+    JSON.stringify({ sections: [{ component: 'BAD ID!', order: 1 }] }) + '\n',
+  );
   // Corruption 2: analytics-id, consent-lifecycle and script-execution lose
   // their analytics config -> 'gate failed: analytics-id'.
   fs.rmSync(path.join(scratch, 'analytics-config.yaml'), { force: true });
