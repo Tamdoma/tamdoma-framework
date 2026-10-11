@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -19,7 +19,6 @@ const BUN = process.execPath;
 const RUN_FIXTURES = path.join(ROOT, '.claude/skills/test-audit-satellite-network/test/run-fixtures.ts');
 const CHROME_CASE = 'headless chrome';
 const CSP_SPINE_TEST = path.join(ROOT, '.claude/hooks/tests/csp-spine.test.ts');
-const STAGE1 = path.join(ROOT, '.claude/hooks/tests/fixtures/csp-spine/recordings/stage-1');
 const MANIFEST_TEST = path.join(ROOT, '.claude/hooks/tests/manifest-enforcement.test.ts');
 const LENS_TEST = path.join(ROOT, 'integrations/tests/lens-closure-proof.test.ts');
 const VARIANT_TEST = path.join(ROOT, '.claude/hooks/tests/variant-count-proofs.test.ts');
@@ -27,6 +26,7 @@ const VARIANT_CHECK = path.join(ROOT, '.claude/workflow/scripts/check-variant-co
 const VARIANT_RECORDINGS = path.join(ROOT, '.claude/workflow/scripts/recordings/variant-count-proofs');
 const SPEC_PRELOAD = path.join(ROOT, '.claude/hooks/tests/harness/spec-sandbox-preload.ts');
 const DENY_SYMLINK_PRELOAD = path.join(ROOT, '.claude/hooks/tests/harness/deny-symlink-preload.ts');
+const DENY_CSP_STAGE1_PRELOAD = path.join(ROOT, '.claude/hooks/tests/harness/deny-csp-stage1-preload.ts');
 const PACKAGE_JSON = path.join(ROOT, 'package.json');
 const CF_TEST_DIR = path.join(ROOT, '.claude/skills/dev-cf-pages-deploy/test');
 const SMOKE_FILE = path.join(CF_TEST_DIR, 'smoke/real-cloudflare.test.ts');
@@ -67,15 +67,13 @@ describe('brief criterion 1: each required proof fails naming the missing prereq
   }, 240_000);
 
   test('csp-spine stage-1 suite fails MISSING_PREREQ when the recording is absent', () => {
-    const moved = STAGE1 + '.prereq-fails-aside';
-    renameSync(STAGE1, moved);
-    try {
-      const r = bunTest(CSP_SPINE_TEST, ['-t', 'stage 1'], undefined, 180_000);
-      expect(r.status).not.toBe(0);
-      expect(r.output).toContain(missingPrereq('csp-spine stage-1 recording'));
-    } finally {
-      renameSync(moved, STAGE1);
-    }
+    const r = bunTest(CSP_SPINE_TEST, [
+      '--preload', SPEC_PRELOAD,
+      '--preload', DENY_CSP_STAGE1_PRELOAD,
+      '-t', 'stage 1',
+    ], undefined, 180_000);
+    expect(r.status).not.toBe(0);
+    expect(r.output).toContain(missingPrereq('csp-spine stage-1 recording'));
   });
 
   test('manifest-enforcement symlink case fails MISSING_PREREQ when symlink creation is denied', () => {
