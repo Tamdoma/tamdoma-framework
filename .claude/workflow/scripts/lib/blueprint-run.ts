@@ -16,7 +16,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import { createAcceptanceConsumer, releaseConsumerMutex, type AcceptanceConsumer } from './context-acceptance-consumer';
+import { createAcceptanceConsumer, releaseConsumerMutex, adoptReusedConsumer, CONSUMER_ROOT, type AcceptanceConsumer } from './context-acceptance-consumer';
 import { launchSkillSession, type SessionRecord } from './session-trace';
 
 export const PROOF34B_ROOT = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b';
@@ -94,8 +94,13 @@ export async function ensureBlueprintConsumer(opts: {
 }): Promise<BlueprintConsumer> {
   let consumer: AcceptanceConsumer;
   if (opts.reuse === true && fs.existsSync(path.join(opts.root, '.spec'))) {
-    consumer = { root: opts.root, revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: opts.root, encoding: 'utf8' }).trim(), env: {} };
-    for (const [key, value] of Object.entries(process.env)) if (value !== undefined) consumer.env[key] = value;
+    let revision = 'unknown';
+    try {
+      revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: opts.root, encoding: 'utf8' }).trim();
+    } catch { /* unborn consumer git */ }
+    const env: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
+    consumer = adoptReusedConsumer(opts.root, revision, env);
   } else {
     consumer = await createAcceptanceConsumer({ consumerRoot: opts.root, env: opts.env });
   }

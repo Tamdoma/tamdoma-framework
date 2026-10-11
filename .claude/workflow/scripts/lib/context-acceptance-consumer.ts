@@ -67,6 +67,25 @@ export function releaseConsumerMutex(consumerRoot: string): void {
   if (dispose !== undefined) dispose();
 }
 
+// Wraps an already-materialized consumer root in the same disposal
+// lifecycle createAcceptanceConsumer returns: an idempotent dispose that
+// empties the root and releases its lane lock. Reused pool roots must not
+// bypass disposal — that leaks the lock and the sibling .flock.
+export function adoptReusedConsumer(consumerRoot: string, revision: string, env: Record<string, string>): AcceptanceConsumer {
+  const lockPath = consumerRoot + '.flock';
+  const lock: LaneLock = acquireLaneLock(lockPath);
+  let disposed: boolean = false;
+  const dispose = (): void => {
+    if (disposed) return;
+    emptyDirContents(consumerRoot);
+    lock.release();
+    disposed = true;
+    consumerDisposals.delete(consumerRoot);
+  };
+  consumerDisposals.set(consumerRoot, dispose);
+  return { root: consumerRoot, revision, env, dispose };
+}
+
 function openLaneLockFd(lockPath: string, flag: number): LaneLock | null {
   fs.mkdirSync(path.dirname(lockPath), { recursive: true });
   const descriptor: number = fs.openSync(lockPath, 'a', 0o600);

@@ -1730,9 +1730,9 @@ realCase('offer-chain', async (root) => {
       && declaredKeys.includes('offer/offer-b/lead'), JSON.stringify(declaredKeys));
     const offersYaml = readConsumerYaml(bc.consumer.root, offersRoot + '/deliverables/development/offers.yaml');
     const offerEntries = (offersYaml?.offers ?? []) as Array<Record<string, unknown>>;
-    const offerBEntry = offerEntries.find((o) => o.slug === 'offer-b');
-    check(assertions, 'offer-b-form-entries', Array.isArray(offerBEntry?.form_entries)
-      && (offerBEntry?.form_entries as unknown[]).includes('offer/offer-b/lead'));
+    const offerBEntries: unknown = offerEntries.find((o) => o.slug === 'offer-b')?.form_entries;
+    check(assertions, 'offer-b-form-entries', Array.isArray(offerBEntries)
+      && (offerBEntries as unknown[]).includes('offer/offer-b/lead'));
 
     void transcriptsA;
     void transcriptsB;
@@ -1748,6 +1748,12 @@ realCase('offer-chain', async (root) => {
 // the build halts cleanly in prep with no page batches and the log carries
 // the recipients_confirmation_unknown WARN row.
 realCase('pending-path', async (root) => {
+  // Cleanup credentials are a precondition of this case's granted mutation:
+  // the leg creates a provider form the finally block must be able to
+  // delete. Validate before any leg runs, not inside finally where a throw
+  // would mask the leg's own error.
+  const workspaceId: string | undefined = process.env.FORMSPARK_WORKSPACE_ID;
+  if (workspaceId === undefined || workspaceId.trim() === '') throw new Error('Missing FORMSPARK_WORKSPACE_ID for pending cleanup');
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
     root,
@@ -1800,8 +1806,6 @@ realCase('pending-path', async (root) => {
     try {
       // The empty seed makes every persisted ID here a leaf-created resource,
       // including IDs written before a build leg fails.
-      const workspaceId: string | undefined = process.env.FORMSPARK_WORKSPACE_ID;
-      if (workspaceId === undefined || workspaceId.trim() === '') throw new Error('Missing FORMSPARK_WORKSPACE_ID for pending cleanup');
       const receipt = loadReceipt(bc.consumer.root);
       for (const entry of receipt.entries) {
         if (entry.form_id !== null) {
