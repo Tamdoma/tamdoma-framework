@@ -3,7 +3,7 @@
 ## Destination
 framework:verify gives the same verdict in a fresh checkout and in a leaf worktree, no test writes the checkout, a timing flake does not fail the gate, and a red costs less time.
 
-Route: undecided
+Route: lifecycle (debate no)
 
 ## Forks taken
 - [sandbox](forks/sandbox.md): delete resetTestSpecRoot for a restore (1a), tracked-change sensor as its own leaf after check-scratch (2a), d78282a71 on main (3a)
@@ -22,3 +22,5 @@ none. Writes through scratch-repo.ts:20's .claude symlink edit tracked files, so
 ## Off route
 - Hold, held.yaml, base-run, check-issue repair rules: akrogon red-base-wait chart.
 - Retries, quarantine without cause, seeding .spec into fresh checkouts, weakening the root-state guard (A,B,C): each hides a defect.
+
+Handed off 2026-10-11

@@ -1,0 +1,7 @@
+slug: parallel-selftest
+phase: plan.synthesis
+created: '2026-10-11'
+repo: framework
+debate: 'no'
+blocked-by: [check-scratch, playback-to-core]
+sources: []

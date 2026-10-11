@@ -1,0 +1,13 @@
+inputs:
+  - kind: file
+    name: chromium
+    holder: /usr/bin
+    purpose: real headless Chrome for the rendered-review capture proof in run-fixtures.ts
+    consumers: [prereq-fails]
+    steps: install the chromium package on the check host
+    source: distribution package
+    done: /usr/bin/chromium exists
+produces: []
+grants: []
+retained: []
+proofs: []
