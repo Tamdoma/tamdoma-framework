@@ -292,7 +292,7 @@ async function launchBrowser(binary, runtimeDir) {
     '--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
     '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check', '--disable-gpu',
     'about:blank',
-  ], { stdio: 'ignore' });
+  ], { stdio: 'ignore', env: { ...process.env, TMPDIR: runtimeDir } });
   const portFile = join(profileDir, 'DevToolsActivePort');
   const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
   let exited = false;
