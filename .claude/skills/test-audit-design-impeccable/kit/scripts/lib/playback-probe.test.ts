@@ -115,6 +115,9 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // bounded eval poll per round, so autoplay startup survives slow
     // decode under a loaded selftest lane instead of a long Node-side
     // poll on a hidden tab.
+    // tsc does not keep `let` narrowing inside closures; a const captured
+    // after launch keeps the poll helpers typed without touching behavior.
+    const b: IsolatedBrowser = browser;
     const pagePoll = async (cond: string, scroll = true): Promise<Record<string, unknown>> => {
       const expr = '(async () => {'
         + ' const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
@@ -127,8 +130,8 @@ test('pause persistence observes the page re-entry callback inside the window', 
         + ' return JSON.stringify({ hit: false });'
         + '})()';
       for (let round = 0; round < 6; round++) {
-        await activateTab(browser.port, target);
-        const r = await evalOnPage(browser, target, expr) as Record<string, unknown>;
+        await activateTab(b.port, target);
+        const r = await evalOnPage(b, target, expr) as Record<string, unknown>;
         if (r.hit === true) return r;
         await new Promise((r2) => setTimeout(r2, 200));
       }
