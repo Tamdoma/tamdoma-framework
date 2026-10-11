@@ -167,34 +167,38 @@ function scratchDir(prefix: string): string {
 function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?: string }): PolicyRun {
   const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
   const embedDir = scratchDir('csp-spine-embeds-');
-  const embedArgs: string[] = [];
-  embedNotes.forEach((note, index) => {
-    const notePath = path.join(embedDir, 'embed-' + index + '.json');
-    fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-    embedArgs.push('--embed', notePath);
-  });
-  const args = [
-    WRITE_POLICY,
-    '--project', projectDir,
-    ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
-    '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
-    '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
-    ...embedArgs,
-    '--out-headers', 'public/_headers',
-    '--out-policy', 'csp-policy.json',
-  ];
-  const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
-  const headersPath = path.join(projectDir, 'public', '_headers');
-  const policyPath = path.join(projectDir, 'csp-policy.json');
-  return {
-    status: run.status ?? -1,
-    stderr: run.stderr,
-    headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
-    policy: fs.existsSync(policyPath)
-      ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
-      : { contributions: [], contributions_sha256: '', header: '' },
-    policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
-  };
+  try {
+    const embedArgs: string[] = [];
+    embedNotes.forEach((note, index) => {
+      const notePath = path.join(embedDir, 'embed-' + index + '.json');
+      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
+      embedArgs.push('--embed', notePath);
+    });
+    const args = [
+      WRITE_POLICY,
+      '--project', projectDir,
+      ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
+      '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
+      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
+      ...embedArgs,
+      '--out-headers', 'public/_headers',
+      '--out-policy', 'csp-policy.json',
+    ];
+    const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
+    const headersPath = path.join(projectDir, 'public', '_headers');
+    const policyPath = path.join(projectDir, 'csp-policy.json');
+    return {
+      status: run.status ?? -1,
+      stderr: run.stderr,
+      headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
+      policy: fs.existsSync(policyPath)
+        ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
+        : { contributions: [], contributions_sha256: '', header: '' },
+      policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
+    };
+  } finally {
+    fs.rmSync(embedDir, { recursive: true, force: true });
+  }
 }
 
 function cspLine(headersText: string): string {
