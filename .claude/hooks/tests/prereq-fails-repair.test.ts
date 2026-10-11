@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,8 +10,9 @@ const RECORDINGS: string = join(ROOT, '.claude/workflow/scripts/recordings/varia
 test('variant hooks proof names the prerequisite when its recording directory is absent', () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'prereq-variant-missing-'));
   const moved: string = join(scratch, 'recordings');
-  renameSync(RECORDINGS, moved);
+  cpSync(RECORDINGS, moved, { recursive: true });
   try {
+    rmSync(RECORDINGS, { recursive: true });
     const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [
       'test', './.claude/hooks/tests/variant-count-proofs.test.ts',
     ], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
@@ -20,7 +21,7 @@ test('variant hooks proof names the prerequisite when its recording directory is
     expect(output).toContain('MISSING_PREREQ(variant-count recordings)');
     expect(output).toContain('Provide it:');
   } finally {
-    renameSync(moved, RECORDINGS);
+    cpSync(moved, RECORDINGS, { recursive: true });
     rmSync(scratch, { recursive: true });
   }
 });
