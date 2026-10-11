@@ -139,6 +139,15 @@ const spawnChild = (args: readonly string[], env: NodeJS.ProcessEnv): ChildRun =
 
 const gitStatus = (): string => execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
 
+// Concurrent suite tests legitimately remove pre-existing ignored fixture
+// trees (e.g. csp-spine/site), so equality is too strict: the contract is
+// that THIS run adds no entry, not that the whole status is frozen.
+const expectNoNewEntries = (before: string, name: string): void => {
+  const beforeSet = new Set(before.split('\n').filter(Boolean));
+  const gained = gitStatus().split('\n').filter((line) => line !== '' && !beforeSet.has(line));
+  expect(gained, 'checkout gained entries during ' + name + ': ' + gained.join(' ')).toEqual([]);
+};
+
 const worktreeDirty = (): boolean =>
   execFileSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).trim() !== '';
 
@@ -263,7 +272,7 @@ for (const spec of CAPTURES) {
       } finally {
         // In finally so a run that dirties the checkout fails this test too,
         // not only the next one (bun:test expect failures do not abort).
-        expect(gitStatus(), 'checkout gained entries during ' + spec.name + ' caller run').toEqual(statusBefore);
+        expectNoNewEntries(statusBefore, spec.name + ' caller run');
         rmSync(prepared.scratch, { recursive: true, force: true });
       }
     },
@@ -295,7 +304,7 @@ for (const spec of CAPTURES) {
         }
       } finally {
         // In finally: same reasoning as the caller variant.
-        expect(gitStatus(), 'checkout gained entries during ' + spec.name + ' default run').toEqual(statusBefore);
+        expectNoNewEntries(statusBefore, spec.name + ' default run');
         rmSync(prepared.scratch, { recursive: true, force: true });
       }
     },

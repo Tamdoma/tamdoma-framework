@@ -33,6 +33,14 @@ const repoRoot: string = resolve(import.meta.dir, '../../..');
 const gitStatus = (): string =>
   execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
 
+// Concurrent tests may remove pre-existing ignored entries; the contract is
+// only that this run adds none.
+const expectNoNewEntries = (before: string): void => {
+  const beforeSet = new Set(before.split('\n').filter(Boolean));
+  const gained = gitStatus().split('\n').filter((line) => line !== '' && !beforeSet.has(line));
+  expect(gained, 'checkout gained entries: ' + gained.join(' ')).toEqual([]);
+};
+
 function stubBin(dir: string, entries: Record<string, string>): string {
   mkdirSync(dir, { recursive: true });
   for (const [name, body] of Object.entries(entries)) {
@@ -157,7 +165,7 @@ for (const recorder of recorders) {
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }
-    expect(gitStatus()).toBe(statusBefore);
+    expectNoNewEntries(statusBefore);
   }, 580000);
 }
 
@@ -202,7 +210,7 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  expect(gitStatus()).toBe(statusBefore);
+  expectNoNewEntries(statusBefore);
 }, 300000);
 
 // --- run-effort-guard-live ----------------------------------------------------
@@ -247,7 +255,7 @@ test('run-effort-guard-live: nonzero stub exits still record receipts, export .s
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  expect(gitStatus()).toBe(statusBefore);
+  expectNoNewEntries(statusBefore);
 }, 300000);
 
 test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim after nonzero stub exits', () => {
@@ -282,5 +290,5 @@ test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim afte
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  expect(gitStatus()).toBe(statusBefore);
+  expectNoNewEntries(statusBefore);
 }, 300000);
