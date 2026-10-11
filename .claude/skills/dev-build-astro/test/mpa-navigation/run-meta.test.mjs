@@ -32,6 +32,7 @@ try {
     env: {
       ...process.env,
       FIXTURE_INSTALL_HELPER: path.resolve(here, '../../../_shared/libraries/fixture-install/index.mjs'),
+      MPA_SCRIPTS_DIR: path.resolve(here, '../../scripts'),
     },
   });
   const output = (res.stdout || '') + (res.stderr || '');
