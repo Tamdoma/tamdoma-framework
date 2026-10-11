@@ -3700,6 +3700,9 @@ try {
   rmSync(scratchRoot, { recursive: true, force: true });
 }
 printResults(results);
+if (ONLY !== null && results.every((result) => result.status === 'skip')) {
+  fail('--only ' + JSON.stringify(ONLY) + ' matched no fixture cases');
+}
 const failed = results.filter((result) => result.status === 'fail');
 if (failed.length > 0) {
   throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);
