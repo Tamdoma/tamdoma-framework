@@ -3,18 +3,20 @@
  * Client-voice spine stage 4 pitch recording driver (pitch-writing-brief U4).
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all [--evidence-root <dir>]
  *
  * Per case: builds a replay consumer from the committed HEAD, seeds the agency
  * business folder, the prospect records and the committed outline and manifest,
  * validates the handoff inside the consumer, runs one real 'claude -p' session
  * for write-draft-pitch-copy, verifies one dispatch at claude-sonnet-5-5/high,
  * and writes recordings/stage-4-pitch/<case>/. Every consumer is built before
- * the first session. The evidence root is a fresh mkdtemp under os.tmpdir()
- * (printed at run start); the consumer trust entries are removed afterwards
- * on success and on failure. On success the evidence dirs and the root are
- * removed; on failure they are kept as the failure-evidence holder and their
- * paths are printed. Cases run sequentially.
+ * the first session. The evidence root is --evidence-root or a fresh mkdtemp
+ * under os.tmpdir() (printed at run start); the consumer trust entries are
+ * removed afterwards on success and on failure. On success the evidence dirs
+ * and the root are removed. On failure each case dir is reduced to its kept
+ * set (failure.json naming the error, trap.log, the consumer's .spec state
+ * and .temp outputs), the rest of the consumer tree is removed and the kept
+ * dirs are printed. Cases run sequentially.
  */
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -253,29 +255,61 @@ async function captureCase(caseName: CaseName, consumer: ReplayConsumer): Promis
   }
 }
 
-function parseCases(argv: readonly string[]): readonly CaseName[] {
-  const value = argv[argv.indexOf('--case') + 1];
-  if (value === 'all') return CASES;
-  const match = CASES.find((name) => name === value);
-  if (match === undefined) throw new Error('usage: capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all');
-  return [match];
+// The failure kept set: error context plus the consumer's .spec state and
+// .temp recording outputs written so far; everything else under the case dir
+// (the .claude copy, node_modules, repo files) is scratch and is removed.
+const CONSUMER_KEPT: readonly string[] = ['.spec', '.temp'];
+const DIR_KEPT: readonly string[] = ['consumer', 'trap.log', 'failure.json'];
+
+function reduceToKeptSet(caseName: CaseName, error: unknown): void {
+  const dir = evidenceDirFor(caseName);
+  if (!fs.existsSync(dir)) return;
+  writeJson(path.join(dir, 'failure.json'), {
+    case: caseName,
+    error: error instanceof Error ? (error.stack ?? error.message) : String(error ?? 'case did not run'),
+    at: new Date().toISOString(),
+  });
+  const consumer = path.join(dir, 'consumer');
+  if (fs.existsSync(consumer)) {
+    for (const name of fs.readdirSync(consumer)) {
+      if (!CONSUMER_KEPT.includes(name)) fs.rmSync(path.join(consumer, name), { recursive: true, force: true });
+    }
+  }
+  for (const name of fs.readdirSync(dir)) {
+    if (!DIR_KEPT.includes(name)) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+  }
+  console.log('failure evidence kept at ' + dir);
 }
 
-const cases = parseCases(process.argv);
-EVIDENCE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'));
+function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]; evidenceRoot: string } {
+  const usage = 'usage: capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all [--evidence-root <dir>]';
+  const rootIndex = argv.indexOf('--evidence-root');
+  const rootArg = rootIndex === -1 ? null : argv[rootIndex + 1];
+  if (rootIndex !== -1 && (rootArg === undefined || rootArg.startsWith('--'))) throw new Error(usage);
+  const caseArg = argv[argv.indexOf('--case') + 1];
+  const cases = caseArg === 'all' ? CASES : CASES.filter((name) => name === caseArg);
+  if (cases.length === 0) throw new Error(usage);
+  return { cases, evidenceRoot: path.resolve(rootArg ?? fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'))) };
+}
+
+const args = parseArgs(process.argv);
+const cases = args.cases;
+EVIDENCE_ROOT = args.evidenceRoot;
 console.log('evidence root: ' + EVIDENCE_ROOT);
 let failed = true;
+let failureError: unknown;
 try {
   // Recordings land in this tree and dirty it, so every consumer is built from the clean HEAD before the first session.
   const consumers: [CaseName, ReplayConsumer][] = [];
   for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(caseName))]);
   for (const [caseName, consumer] of consumers) await captureCase(caseName, consumer);
   failed = false;
+} catch (error) {
+  failureError = error;
+  throw error;
 } finally {
   if (failed) {
-    for (const caseName of cases) {
-      if (fs.existsSync(evidenceDirFor(caseName))) console.log('failure evidence kept at ' + evidenceDirFor(caseName));
-    }
+    for (const caseName of cases) reduceToKeptSet(caseName, failureError);
   } else {
     for (const caseName of cases) fs.rmSync(evidenceDirFor(caseName), { recursive: true, force: true });
     fs.rmSync(EVIDENCE_ROOT, { recursive: true, force: true });
