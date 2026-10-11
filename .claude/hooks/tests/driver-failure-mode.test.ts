@@ -14,8 +14,8 @@ import { basename, delimiter, dirname, join, relative, resolve } from 'node:path
  *    .temp/mockup-* symlink must be gone at exit, the consumer flock must be
  *    released (a second run proceeds past the lock), and no recording file
  *    may land in the consumer or outside RECORDINGS_ROOT.
- *  - run-batch-lane-trace: caller-named --scratch-root keeps the debug tree
- *    (consumer + seeds + handoff) after a claude failure; no batch-lane-trace-*
+ *  - run-batch-lane-trace: caller-named --scratch-root keeps failure state and captures
+ *    after a claude failure, removes the consumer; no batch-lane-trace-*
  *    default root appears in the private TMPDIR.
  *  - run-effort-guard-live: stub claude prints a session_id and exits 1 for
  *    every run. Owned root: receipts carry exit_code 1, exported .spec +
@@ -178,16 +178,18 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     expect(run.stdout + run.stderr).toContain('claude exited 1');
 
     // The holder keeps exactly one run dir whose name is <head7>-<stamp>;
-    // it holds the built consumer debug tree and no receipt.
+    // it holds explicit failure evidence and no receipt or consumer scratch.
     const runDirs: string[] = readdirSync(holder);
     expect(runDirs).toHaveLength(1);
     const runDir: string = join(holder, runDirs[0]);
     expect(existsSync(join(runDir, 'trace-receipt.json'))).toBe(false);
     const consumer: string = join(runDir, 'consumer');
-    expect(existsSync(join(consumer, '.claude'))).toBe(true);
-    expect(existsSync(join(consumer, 'integrations'))).toBe(true);
-    expect(existsSync(join(consumer, '.spec/workspaces/trace/orchestrator/state.md'))).toBe(true);
-    expect(existsSync(join(consumer, '.spec/workspaces/trace/orchestrator/handoffs/trace-prep-001.json'))).toBe(true);
+    expect(existsSync(consumer)).toBe(false);
+    const failure: { exit_code: number; source_revision: string } = JSON.parse(readFileSync(join(runDir, 'failure.json'), 'utf8'));
+    expect(failure.exit_code).toBe(1);
+    expect(failure.source_revision).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim());
+    expect(existsSync(join(runDir, 'failure-state/workspaces/trace/orchestrator/state.md'))).toBe(true);
+    expect(existsSync(join(runDir, 'failure-state/workspaces/trace/orchestrator/handoffs/trace-prep-001.json'))).toBe(true);
 
     // No owned batch-lane-trace-* default root appeared in the TMPDIR.
     expect(readdirSync(scratch).filter((entry) => entry.startsWith('batch-lane-trace-'))).toEqual([]);
