@@ -1319,7 +1319,7 @@ async function submitBuiltPage(distAbs: string, route: string, port: number, lab
   }
 }
 
-const FRAMEWORK_ROOT_DIR = path.resolve(__dirname, '..', '..', '..', '..');
+const FRAMEWORK_ROOT_DIR = path.resolve(__dirname, '..', '..', '..');
 
 const RECEIPT_REL = '.spec/shared/business/integrations/formspark.yaml';
 const FORMS_YAML_REL = (workspace: string) => '.spec/workspaces/' + workspace + '/deliverables/development/forms/forms.yaml';
