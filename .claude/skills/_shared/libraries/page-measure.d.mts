@@ -26,9 +26,18 @@ export interface MeasuredPage {
 
 export const VIEWPORTS: readonly number[];
 export const PROBE_SNIPPET: string;
+export class BrowserUnavailableError extends Error {
+  binary: string | null;
+  diagnostic: string;
+  constructor(binary: string | null, diagnostic: string);
+}
 export function resolveBrowserBinary(env: Record<string, string | undefined>): string | null;
-export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // exits 3 on BROWSER_UNAVAILABLE
+export function bcOk(runtimeDir: string, args: string[]): Promise<string>;
+export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
 export function closeBrowser(browser: IsolatedBrowser): Promise<void>;
+export function activateTab(port: number, targetPrefix: string): Promise<void>;
+export function openBlankTab(browser: IsolatedBrowser): Promise<string>;
+export function navigateTab(browser: IsolatedBrowser, target: string, url: string): Promise<void>;
 export function openPage(browser: IsolatedBrowser, url: string): Promise<string>;
 export function closePage(browser: IsolatedBrowser, target: string): Promise<void>;
 export function setViewport(browser: IsolatedBrowser, target: string, width: number, height?: number): Promise<void>;

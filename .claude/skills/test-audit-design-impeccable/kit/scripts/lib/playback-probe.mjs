@@ -34,7 +34,7 @@
  * CLI:     playback-probe.mjs --serve <dir> --map <map.json> --url-path <page> --out <record.json>
  *          serves <dir> raw via serveStatic, launches one isolated browser,
  *          writes the record, exit 0. Exit 2 usage / invalid input; exit 1 on
- *          probe failure; exit 3 BROWSER_UNAVAILABLE.
+ *          probe failure; non-zero exit on BROWSER_UNAVAILABLE.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
