@@ -27,7 +27,7 @@ import {
 import { resolveRouteEntries } from '../infrastructure/subroutine-registry';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
 import { createScratchRepo } from './harness/scratch-repo';
-import { resetRepoRootCache, TEST_SPEC_ROOT_ENV } from '../../skills/_shared/libraries/repo-paths';
+import { resetRepoRootCache, setRepoRootOverride, TEST_SPEC_ROOT_ENV } from '../../skills/_shared/libraries/repo-paths';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
@@ -280,12 +280,11 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
   for (const dir of ['compositions', 'writing']) {
     fs.cpSync(path.join(fixtureRoot, dir), path.join(proofScratch.root, '.temp', 'apply-change-proof', dir), { recursive: true });
   }
-  const savedProjectDir = process.env.CLAUDE_PROJECT_DIR;
   const savedSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
-  process.env.CLAUDE_PROJECT_DIR = proofScratch.root;
   process.env[TEST_SPEC_ROOT_ENV] = path.join(proofScratch.root, '.spec');
   writeActiveWorkspaceState(path.join(proofScratch.root, '.spec', 'orchestrator', 'state.md'), 'apply-change-test');
   resetRepoRootCache();
+  setRepoRootOverride(proofScratch.root);
   try {
   for (const caseName of cases) {
     const dir = path.join(recordingsRoot, caseName);
@@ -321,8 +320,6 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
     ).toBe(true);
   }
   } finally {
-    if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
-    else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
     if (savedSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
     else process.env[TEST_SPEC_ROOT_ENV] = savedSpecRoot;
     proofScratch.cleanup();

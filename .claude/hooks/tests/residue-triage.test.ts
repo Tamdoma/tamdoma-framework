@@ -47,17 +47,11 @@ const sha16 = (value: string): string =>
 // Artifact writes and repo-relative resolution anchor at a scratch git root
 // under os.tmpdir(); nothing lands under the checkout's .temp.
 const scratch = createScratchRepo('residue-triage-');
-const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
-process.env.CLAUDE_PROJECT_DIR = scratch.root;
-const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
 resetRepoRootCache();
+setRepoRootOverride(scratch.root);
 
 afterAll(() => {
-  if (previousProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
-  }
   resetRepoRootCache();
   scratch.cleanup();
 });

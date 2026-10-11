@@ -25,7 +25,7 @@ import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateRunDir, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
-import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths/index';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths/index';
 import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -105,15 +105,12 @@ function boundRepairs(handoffFile: string, doc: Record<string, unknown>): string
   // gateRunDir resolves the handoff's '/.temp/...' refs through repo-paths:
   // pin the scratch root in-process so the receipt lands where the spawned
   // repair (CLAUDE_PROJECT_DIR=scratch.root) will look for it.
-  const savedProjectDir = process.env.CLAUDE_PROJECT_DIR;
-  process.env.CLAUDE_PROJECT_DIR = scratch.root;
   resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
   let dir: string;
   try {
     dir = gateRunDir(handoff);
   } finally {
-    if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
-    else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
     resetRepoRootCache();
   }
   fs.mkdirSync(dir, { recursive: true });

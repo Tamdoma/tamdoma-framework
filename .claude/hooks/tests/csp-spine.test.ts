@@ -50,7 +50,7 @@ import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import { createScratchRepo } from './harness/scratch-repo';
-import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
@@ -334,14 +334,11 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
   const handoffAbs = path.join(scratch.root, fixture.prepHandoffPath);
   fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
   fs.writeFileSync(handoffAbs, JSON.stringify(handoff, null, 2) + '\n');
-  const savedProjectDir = process.env.CLAUDE_PROJECT_DIR;
-  process.env.CLAUDE_PROJECT_DIR = scratch.root;
   resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
   try {
     await runPrep(fixture.prepHandoffPath);
   } finally {
-    if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
-    else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
     resetRepoRootCache();
   }
   return fixture;
