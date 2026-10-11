@@ -10,6 +10,7 @@
  *
  * Usage: bun .claude/workflow/scripts/run-batch-lane-trace.ts [--out-dir <dir>] [--scratch-root <dir>]
  * Default run root: a fresh mkdtemp under os.tmpdir(); run dir = <root>/<head7>-<timestamp>.
+ * Caller-named failure evidence: failure.json, failure-state (.spec), and failure-captures (.temp); consumer removed.
  * Exits 2 when the framework worktree is dirty (label 'live' must reflect HEAD).
  */
 
@@ -556,6 +557,22 @@ async function main(): Promise<void> {
   const runId = head7 + '-' + stamp;
   const runDir = path.join(runRoot, runId);
   fs.mkdirSync(runDir, { recursive: true });
+  const receiptPath: string = path.join(runDir, 'trace-receipt.json');
+  if (!owned) {
+    process.on('exit', (exitCode: number): void => {
+      if (exitCode === 0 || fs.existsSync(receiptPath)) return;
+      const failedConsumer: string = path.join(runDir, 'consumer');
+      for (const [source, destination] of [
+        ['.spec', 'failure-state'],
+        ['.temp', 'failure-captures'],
+      ] as const) {
+        const sourcePath: string = path.join(failedConsumer, source);
+        if (fs.existsSync(sourcePath)) fs.renameSync(sourcePath, path.join(runDir, destination));
+      }
+      writeJson(path.join(runDir, 'failure.json'), { exit_code: exitCode, source_revision: head });
+      fs.rmSync(failedConsumer, { recursive: true, force: true });
+    });
+  }
 
   const nowIso = new Date().toISOString();
   const seeds = generateTraceSeeds(nowIso);
@@ -923,7 +940,6 @@ async function main(): Promise<void> {
     gates,
     extension,
   };
-  const receiptPath = path.join(runDir, 'trace-receipt.json');
   writeJson(receiptPath, receipt);
   // The consumer is owned scratch under runDir whether the root is the
   // default mkdtemp or caller-named; once the receipt exists, the run's
