@@ -1,6 +1,6 @@
 import { test, expect, describe } from 'bun:test';
 import { execFileSync } from 'child_process';
-import { existsSync, mkdtempSync, cpSync } from 'fs';
+import { mkdtempSync, cpSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 
@@ -29,10 +29,6 @@ function runCheck(args: string[]): { status: number; output: string } {
 
 describe('variant-count-proofs check', () => {
   test('replays committed evidence and re-derives verdicts', () => {
-    if (!existsSync(join(RECORDING_DIR, 'cases', 'one-design', 'evidence.json'))) {
-      console.log('variant-count-proofs: recordings not yet committed; skipping replay');
-      return;
-    }
     const scratch = mkdtempSync(join(tmpdir(), 'vcb-replay-'));
     const copied = join(scratch, 'recordings');
     cpSync(RECORDING_DIR, copied, { recursive: true });
@@ -44,10 +40,6 @@ describe('variant-count-proofs check', () => {
   });
 
   test('recording dir with corrupted evidence fails', () => {
-    if (!existsSync(join(RECORDING_DIR, 'cases', 'one-design', 'evidence.json'))) {
-      console.log('variant-count-proofs: recordings not yet committed; skipping negative check');
-      return;
-    }
     const scratch = mkdtempSync(join(tmpdir(), 'vcb-bad-'));
     const copied = join(scratch, 'recordings');
     cpSync(RECORDING_DIR, copied, { recursive: true });
@@ -61,10 +53,6 @@ describe('variant-count-proofs check', () => {
   });
 
   test('conflict recording with the report stripped fails', () => {
-    if (!existsSync(join(RECORDING_DIR, 'cases', 'conflict', 'evidence.json'))) {
-      console.log('variant-count-proofs: conflict recording not yet committed; skipping negative check');
-      return;
-    }
     const scratch = mkdtempSync(join(tmpdir(), 'vcb-conflict-bad-'));
     const copied = join(scratch, 'recordings');
     cpSync(RECORDING_DIR, copied, { recursive: true });

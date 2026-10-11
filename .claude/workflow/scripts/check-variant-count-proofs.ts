@@ -318,7 +318,7 @@ function assertReviewSummary(caseDir: string, caseName: string): void {
 
 function assertEvidence(caseDir: string, caseName: string): void {
   const evidencePath = path.join(caseDir, 'evidence.json');
-  if (!fs.existsSync(evidencePath)) throw new Error(caseName + ': no evidence.json');
+  if (!fs.existsSync(evidencePath)) throw new Error(caseName + ': MISSING_PREREQ(variant-count recordings): no evidence.json in ' + caseDir + '. Provide it: the recordings are committed under .claude/workflow/scripts/recordings/variant-count-proofs; regenerate with bun .claude/workflow/scripts/check-variant-count-proofs.ts --record');
   const evidence = readJson<Json>(evidencePath);
   if (typeof evidence.launch_error === 'string') {
     throw new Error(caseName + ': recorded launch_error: ' + evidence.launch_error.slice(0, 400));
