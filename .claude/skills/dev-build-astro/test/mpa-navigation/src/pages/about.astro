@@ -4,6 +4,7 @@ import PageHero from "../components/PageHero.astro";
 import ContentBlock from "../components/ContentBlock.astro";
 import NavMenu from "../components/NavMenu.astro";
 import ContactForm from "../components/ContactForm.astro";
+import FormsparkForm from "../components/FormsparkForm.astro";
 import NoBfcache from "../components/NoBfcache.astro";
 import data from "../data/pages/about.json";
 ---
@@ -12,5 +13,6 @@ import data from "../data/pages/about.json";
   <ContentBlock heading={data.block.heading} body={data.block.body} />
   <NavMenu />
   <ContactForm />
+  <FormsparkForm />
   <NoBfcache />
 </BaseLayout>
