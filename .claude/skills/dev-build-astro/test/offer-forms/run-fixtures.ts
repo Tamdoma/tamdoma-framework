@@ -37,7 +37,24 @@ const SKILL_ROOT = join(import.meta.dir, '..', '..');
 const OFFERS_REL = join('deliverables', 'development', 'offers.yaml');
 const FORMS_REL = join('deliverables', 'development', 'forms', 'forms.yaml');
 
+// Hidden source fields every emitted Formspark form must carry, per library
+// rule `source-fields`: seven named inputs plus the load-time fill script.
+// The wiring model below emits them; assertions and doc contracts keep the
+// subroutine and library docs pinned to the same literal surface.
+const SOURCE_FIELD_NAMES = [
+  'page_url',
+  'landing_url',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+] as const;
+
 const DOC_CONTRACTS: Record<string, string[]> = {
+  '../_shared/subroutines/forms/formspark.md': ['source-fields', ...SOURCE_FIELD_NAMES],
+  '../_shared/libraries/formspark/INDEX.md': ['source-fields', ...SOURCE_FIELD_NAMES],
+  '../_shared/subroutines/validation/form-integration.md': ['SOURCE_FIELDS_MISSING', ...SOURCE_FIELD_NAMES],
   'subroutines/phases/page-assembly.md': [
     'offer_slug',
     'src/pages/<slug>/index.astro',
@@ -171,14 +188,22 @@ function wireOfferForms(
     const variant = route === `/${leg.slug}` ? 'main' : route.split('/').pop()!;
     const redirect = `${siteUrl}${thankYouPath}?form=${encodedKey}&variant=${variant}`;
     const rel = route === `/${leg.slug}` ? `src/pages/${leg.slug}/index.astro` : `src/pages/${leg.slug}/v/${variant}.astro`;
+    // Library rule `source-fields`: the canonical snippet file is the only
+    // definition; the model reads it and substitutes the build-time page_url
+    // placeholder per route.
+    const snippet = readFileSync(
+      join(SKILL_ROOT, '../_shared/libraries/formspark/source-fields.html'),
+      'utf8'
+    ).replaceAll('%%PAGE_URL%%', `${siteUrl}${route}`);
     pages[rel] = [
       '---',
       'export const prerender = true;',
       '---',
-      `<form method="post" action="${action}" data-botpoison-public-key="${provisioned.botpoison_public_key}" data-offer="${leg.slug}">`,
+      `<form method="post" action="${action}" data-botpoison-public-key="${provisioned.botpoison_public_key}" data-offer="${leg.slug}" data-source-fields>`,
       `  <input type="hidden" name="_redirect" value="${redirect}">`,
       `  <input type="hidden" name="_error" value="${siteUrl}/form-error/">`,
       `  <input type="hidden" name="_append" value="false">`,
+      ...snippet.split('\n').filter((line) => line.trim() !== ''),
       `  <input name="email">`,
       '</form>',
       '',
@@ -312,6 +337,20 @@ function runCase(name: string, fixture: Fixture, root: string): void {
         assert(
           content.includes(`/${leg.slug}/thank-you?form=${encodeURIComponent(formKey)}&variant=${variant}`),
           `${name}: ${rel} _redirect missing encoded form key or variant`
+        );
+        for (const fieldName of SOURCE_FIELD_NAMES) {
+          assert(
+            content.includes(`name="${fieldName}"`),
+            `${name}: ${rel} missing hidden source field ${fieldName}`
+          );
+        }
+        assert(
+          content.includes('data-source-fields'),
+          `${name}: ${rel} missing source-fields form marker`
+        );
+        assert(
+          content.includes('sessionStorage'),
+          `${name}: ${rel} missing source-fields fill script`
         );
       }
     }
