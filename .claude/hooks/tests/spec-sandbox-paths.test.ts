@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
+import * as paths from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import {
   businessDir,
@@ -45,6 +46,10 @@ test('preload installs an absolute spec sandbox root', () => {
   expect(process.env[TEST_SPEC_ROOT_ENV], 'preload env and resolver must agree').toBe(sandboxRoot);
   expect(path.isAbsolute(sandboxRoot), 'sandbox root must be absolute').toBe(true);
   expect(fs.existsSync(sandboxRoot), 'sandbox root must exist').toBe(true);
+});
+
+test('paths exports no API that removes the spec override', () => {
+  expect('resetTestSpecRoot' in paths, 'framework code must export no TAMDOMA_TEST_SPEC_ROOT remover').toBe(false);
 });
 
 test('unset override preserves production root and shared-business resolution', () => {
@@ -114,6 +119,28 @@ test('reset removes the spec override when no prior override existed', () => {
   } finally {
     if (saved === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
     else process.env[TEST_SPEC_ROOT_ENV] = saved;
+    setTestSpecRoot(sandboxRoot);
+  }
+});
+
+test('restore returns the previous spec root when one was set', () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-restore-'));
+  const restore = setTestSpecRoot(tempRoot);
+  expect(process.env[TEST_SPEC_ROOT_ENV], 'setter must install the temp root').toBe(path.resolve(tempRoot));
+  restore();
+  expect(process.env[TEST_SPEC_ROOT_ENV], 'restore must bring back the preload root').toBe(sandboxRoot);
+  expect(rootSpecDir(), 'resolver must follow the restored root').toBe(sandboxRoot);
+});
+
+test('restore removes the spec root only when it was absent', () => {
+  delete process.env[TEST_SPEC_ROOT_ENV];
+  try {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-absent-'));
+    const restore = setTestSpecRoot(tempRoot);
+    restore();
+    expect(process.env[TEST_SPEC_ROOT_ENV] === undefined, 'restore must delete a root that was absent').toBe(true);
+    expect(rootSpecDir(), 'absent root restores production resolution').toBe(path.join(repoRoot(), '.spec'));
+  } finally {
     setTestSpecRoot(sandboxRoot);
   }
 });
