@@ -25,6 +25,18 @@ test('variant hooks proof names the prerequisite when its recording directory is
   }
 });
 
+test('fixture filter with no matching case exits nonzero and identifies the filter', () => {
+  const filter: string = 'headless chorme';
+  const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [
+    '.claude/skills/test-audit-satellite-network/test/run-fixtures.ts', '--only', filter,
+  ], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
+  const output: string = String(result.stdout) + String(result.stderr);
+  expect(result.status).toBe(1);
+  expect(output).toContain('--only');
+  expect(output).toContain(filter);
+  expect(output.split('\n').some((line: string): boolean => line.startsWith('PASS '))).toBe(false);
+});
+
 test('fixture filtering reports unexecuted cases as SKIP without PASS', () => {
   const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [
     '.claude/skills/test-audit-satellite-network/test/run-fixtures.ts', '--only', 'audit rule coverage',
