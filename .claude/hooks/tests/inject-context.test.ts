@@ -67,9 +67,9 @@ interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(
   args: string[],
-  opts: { specRoot?: string; cwd?: string; env?: Record<string, string> } = {}
+  opts: { specRoot?: string; cwd?: string; env?: Record<string, string>; script?: string } = {}
 ): RunResult {
-  const proc = Bun.spawnSync(['bun', script, ...args], {
+  const proc = Bun.spawnSync(['bun', opts.script ?? script, ...args], {
     cwd: opts.cwd ?? repoRoot,
     env: { ...process.env, ...opts.env, TAMDOMA_TEST_SPEC_ROOT: opts.specRoot ?? specRoot },
     stdout: 'pipe',
@@ -690,15 +690,32 @@ test('batch mode missing mapped file exits non-zero', () => {
   const handoff = writeHandoff({
     work: { items: [{ unit_id: 'r1', path: '/a.md', output_path: '/o.md', repair: { kind: 'violations', items: ['x'] } }] },
   });
-  const violations = path.join(repoRoot, '.claude/skills/write-content/subroutines/targeted/violations.md');
+  // The injector anchors .claude resolution at the script's own tree
+  // (import.meta.dir), so simulating a missing subroutine file needs a
+  // private copy — renaming the live file races parallel siblings.
+  const copyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'inject-context-copy-'));
+  for (const rel of [
+    path.join('.claude', 'skills', '_shared'),
+    path.join('.claude', 'skills', 'write-batch'),
+    path.join('.claude', 'skills', 'write-content'),
+    path.join('.claude', 'hooks', 'infrastructure'),
+    path.join('.claude', 'hooks', 'validation'),
+    path.join('.claude', 'hooks', 'types'),
+  ]) {
+    fs.cpSync(path.join(repoRoot, rel), path.join(copyRoot, rel), { recursive: true });
+  }
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(copyRoot, 'node_modules'), 'dir');
+  const copyScript = path.join(copyRoot, '.claude', 'skills', '_shared', 'scripts', 'inject-context.ts');
+  const violations = path.join(copyRoot, '.claude', 'skills', 'write-content', 'subroutines', 'targeted', 'violations.md');
   const moved = violations + '.test-moved';
   fs.renameSync(violations, moved);
   try {
-    const r = run(['write-batch', handoff]);
+    const r = run(['write-batch', handoff], { script: copyScript });
     expect(r.code !== 0, 'expected non-zero exit for missing mapped file').toBeTruthy();
     expect(r.stderr.includes('targeted/violations'), `stderr should name the missing file: ${r.stderr}`).toBeTruthy();
   } finally {
     fs.renameSync(moved, violations);
+    fs.rmSync(copyRoot, { recursive: true, force: true });
   }
 });
 
