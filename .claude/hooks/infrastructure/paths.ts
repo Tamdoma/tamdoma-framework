@@ -311,20 +311,16 @@ export function resetWorkspaceCache(): void {
   cachedWorkspace = undefined;
 }
 
-let savedTestSpecRoot: string | undefined;
-
-export function setTestSpecRoot(specRoot: string): void {
-  savedTestSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
+export function setTestSpecRoot(specRoot: string): () => void {
+  const previous = process.env[TEST_SPEC_ROOT_ENV];
   process.env[TEST_SPEC_ROOT_ENV] = path.resolve(specRoot);
   resetWorkspaceCache();
-}
-
-export function resetTestSpecRoot(): void {
-  if (savedTestSpecRoot === undefined) {
-    delete process.env[TEST_SPEC_ROOT_ENV];
-  } else {
-    process.env[TEST_SPEC_ROOT_ENV] = savedTestSpecRoot;
-  }
-  savedTestSpecRoot = undefined;
-  resetWorkspaceCache();
+  return () => {
+    if (previous === undefined) {
+      delete process.env[TEST_SPEC_ROOT_ENV];
+    } else {
+      process.env[TEST_SPEC_ROOT_ENV] = previous;
+    }
+    resetWorkspaceCache();
+  };
 }

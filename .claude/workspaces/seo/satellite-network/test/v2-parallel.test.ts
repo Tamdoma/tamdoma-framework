@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { extractFrontmatter, isFrontmatterError } from '../../../../hooks/infrastructure/frontmatter-utils';
-import { resetTestSpecRoot, rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
+import { rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
 import { resolvePhaseActor, type ParsedPhase } from '../../../../hooks/infrastructure/phase-actor';
 import { validateParallelExecution } from '../../../../hooks/validation/validate-parallel-execution';
 import { writeActiveWorkspaceState } from '../../../../hooks/tests/harness/state-fixtures';
@@ -31,6 +31,7 @@ const SITE_COUNT = 10;
 const PAGES_PER_SITE = 12;
 
 let specRoot = '';
+let restoreSpecRoot: (() => void) | undefined;
 
 function spec(): string {
   return rootSpecDir();
@@ -97,14 +98,14 @@ function dispatchParams(phase: ParsedPhase, unitIds: string[]): {
 
 beforeAll(() => {
   specRoot = mkdtempSync(join(tmpdir(), 'v2-parallel-spec-'));
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot = setTestSpecRoot(specRoot);
   writeActiveWorkspaceState(join(spec(), 'orchestrator', 'state.md'), 'seo');
   mkdirSync(join(spec(), 'workspaces', 'seo', 'orchestrator'), { recursive: true });
   writeFileSync(join(spec(), 'orchestrator', 'git-config.yaml'), 'git_automation:\n  enabled: false\n', 'utf8');
 });
 
 afterAll(() => {
-  resetTestSpecRoot();
+  restoreSpecRoot?.();
   rmSync(specRoot, { recursive: true, force: true });
 });
 

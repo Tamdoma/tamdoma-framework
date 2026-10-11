@@ -28,7 +28,7 @@ import { dirname, join } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { extractFrontmatter, isFrontmatterError } from '../../../../hooks/infrastructure/frontmatter-utils';
-import { normalizeRepoRelative, resetTestSpecRoot, rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
+import { normalizeRepoRelative, rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
 import { advancePhase, resetState } from '../../../../hooks/infrastructure/hook-state';
 import { writeActiveWorkspaceState } from '../../../../hooks/tests/harness/state-fixtures';
 import { satelliteConfigFixture } from '../../../../hooks/tests/harness/satellite-config-fixture';
@@ -43,6 +43,7 @@ const UNITS_PER_BATCH = 10;
 
 let specRoot = '';
 let originalCwd = '';
+let restoreSpecRoot: (() => void) | undefined;
 
 function spec(): string {
   return rootSpecDir();
@@ -408,7 +409,7 @@ function runCloseOrder(networkId: string, siteCount: number): void {
 
 beforeAll(() => {
   specRoot = mkdtempSync(join(tmpdir(), 'v2-close-order-spec-'));
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot = setTestSpecRoot(specRoot);
   originalCwd = process.cwd();
   process.chdir(REPO);
   writeActiveWorkspaceState(join(spec(), 'orchestrator', 'state.md'), 'seo');
@@ -419,7 +420,7 @@ beforeAll(() => {
 
 afterAll(() => {
   process.chdir(originalCwd);
-  resetTestSpecRoot();
+  restoreSpecRoot?.();
   rmSync(specRoot, { recursive: true, force: true });
 });
 

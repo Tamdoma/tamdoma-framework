@@ -16,7 +16,7 @@ import {
 } from '../infrastructure/hook-logger';
 import { parseSkillMcpTools, validateToolBudget } from '../validation/validate-tool-budget';
 import { extractSkillName, validateSkillNaming } from '../validation/skill-naming';
-import { resetTestSpecRoot, setTestSpecRoot } from '../infrastructure/paths';
+import { setTestSpecRoot } from '../infrastructure/paths';
 import { getProfile, invalidateCache } from '../infrastructure/validation-profile';
 
 const FRONTMATTER_BYTE_SHAPES: ReadonlyArray<{
@@ -115,9 +115,9 @@ test('CRLF config profile resolves and malformed existing config warns once per 
   const originalNow = Date.now;
   const logs: string[] = [];
   let now = 10000;
+  const restoreSpecRoot = setTestSpecRoot(tempRoot);
   try {
     Date.now = () => now;
-    setTestSpecRoot(tempRoot);
     fs.writeFileSync(configPath, '---\r\nvalidation_profile: fast\r\n---\r\n', 'utf8');
     invalidateCache();
     expect(getProfile(true).name, 'CRLF profile').toBe('fast');
@@ -135,7 +135,7 @@ test('CRLF config profile resolves and malformed existing config warns once per 
   } finally {
     console.log = originalLog;
     Date.now = originalNow;
-    resetTestSpecRoot();
+    restoreSpecRoot();
     fs.rmSync(tempRoot, { recursive: true, force: true });
     invalidateCache();
   }

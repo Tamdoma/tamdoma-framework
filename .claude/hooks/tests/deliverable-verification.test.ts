@@ -13,14 +13,14 @@ import {
 import { recordAnswer } from '../infrastructure/residue-triage';
 import { readHookState } from '../infrastructure/hook-state';
 import { evaluateVerificationDisposition } from '../posttool/posttool-core';
-import { resolveInRepo, setTestSpecRoot, resetTestSpecRoot } from '../infrastructure/paths';
+import { resolveInRepo, setTestSpecRoot } from '../infrastructure/paths';
 
 import { afterAll, expect, test } from 'bun:test';
 
 const TEST_ROOT = path.join(process.cwd(), '.tmp');
 fs.mkdirSync(TEST_ROOT, { recursive: true });
 const TEMP_ROOT = fs.mkdtempSync(path.join(TEST_ROOT, 'deliverable-verification-'));
-const origSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+let restoreSpecRoot: (() => void) | undefined;
 
 const FILE_SKILL = 'design-create-design-system';
 const DIR_SKILL = 'design-bootstrap-image-slots';
@@ -236,7 +236,7 @@ test('empty log and legacy directory checks retain their failed paths', () => {
 
 test('runDeliverableVerification resolves .spec obligation via test spec root', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot ??= setTestSpecRoot(specRoot);
   writeTempFile('spec-root/deliverables/spec-root-probe.md', '# Probe\n');
   const logPath = writeFactsLog('spec-root', { skill: FILE_SKILL });
 
@@ -251,7 +251,7 @@ test('runDeliverableVerification resolves .spec obligation via test spec root', 
 
 test('resolveRepoRelativePath routes .spec through test spec root', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot ??= setTestSpecRoot(specRoot);
   const specInputs = ['.spec/x', '/.spec/x', '\\.spec\\x'];
   for (const input of specInputs) {
     expect(resolveRepoRelativePath(input)).toBe(path.join(specRoot, 'x'));
@@ -363,10 +363,6 @@ test('unknown checks retain each finding and attempt through a scoped recheck', 
 });
 
 afterAll(() => {
-  if (origSpecRoot !== undefined) {
-    setTestSpecRoot(origSpecRoot);
-  } else {
-    resetTestSpecRoot();
-  }
+  restoreSpecRoot?.();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 });

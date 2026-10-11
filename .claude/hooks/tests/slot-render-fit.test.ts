@@ -13,7 +13,6 @@ let claimSlotDispatch: typeof import('../infrastructure/hook-state')['claimSlotD
 let releaseSlotDispatch: typeof import('../infrastructure/hook-state')['releaseSlotDispatch'];
 let resolveDispatchIdentity: typeof import('../infrastructure/hook-state')['resolveDispatchIdentity'];
 let setTestSpecRoot: typeof import('../infrastructure/paths')['setTestSpecRoot'];
-let resetTestSpecRoot: typeof import('../infrastructure/paths')['resetTestSpecRoot'];
 let buildContext: typeof import('../../skills/_shared/scripts/context-build')['buildContext'];
 let buildSlotRender: typeof import('../../skills/_shared/scripts/context-build')['buildSlotRender'];
 let PAGE_COUNT: typeof import('../../skills/_shared/scripts/context-pages')['PAGE_COUNT'];
@@ -23,6 +22,7 @@ let copyRoot: string;
 let cleanup: () => void;
 let restoreEnv: () => void;
 let specRoot: string;
+let restoreSpecRoot: () => void;
 
 beforeAll(async () => {
   const copy = makeSizeFitCopy();
@@ -46,7 +46,6 @@ beforeAll(async () => {
     path.join('hooks', 'infrastructure', 'paths.ts'),
   );
   setTestSpecRoot = paths.setTestSpecRoot;
-  resetTestSpecRoot = paths.resetTestSpecRoot;
   const contextBuild = await copyModule<typeof import('../../skills/_shared/scripts/context-build')>(
     path.join('skills', '_shared', 'scripts', 'context-build.ts'),
   );
@@ -57,7 +56,7 @@ beforeAll(async () => {
   );
   PAGE_COUNT = contextPages.PAGE_COUNT;
   pageBodies = contextPages.pageBodies;
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot = setTestSpecRoot(specRoot);
 });
 
 test('claimed slot refuses a render over ten pages even when worker context fits', () => {
@@ -104,7 +103,7 @@ test('claimed slot refuses a render over ten pages even when worker context fits
 
 afterAll(() => {
   restoreEnv();
-  resetTestSpecRoot();
+  restoreSpecRoot();
   cleanup();
   fs.rmSync(specRoot, { recursive: true, force: true });
 });

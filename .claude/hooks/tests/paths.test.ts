@@ -28,7 +28,7 @@ const pathsModule = require(modulePath) as {
   resolveDeliverable: (category: string, name: string) => string | null;
   sharedDeliverablePath: (category: string, name: string) => string;
   resetWorkspaceCache: () => void;
-  setTestSpecRoot: (specRoot: string) => void;
+  setTestSpecRoot: (specRoot: string) => () => void;
 };
 
 afterAll(() => {
