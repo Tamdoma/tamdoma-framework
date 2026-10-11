@@ -175,6 +175,24 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
   const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
   const statusBefore: string = gitStatus();
   try {
+    // Sibling suite tests legitimately dirty the shared checkout mid-run,
+    // which would trip assertCleanTree before the failure path. The driver
+    // resolves ROOT from its own script location, so run the real script
+    // from a private clean repo (same recorder-proof-isolation pattern).
+    const repo: string = join(scratch, 'repo');
+    mkdirSync(repo);
+    cpSync(join(repoRoot, '.claude'), join(repo, '.claude'), {
+      recursive: true,
+      filter: (source: string): boolean => basename(source) !== '.env' && !basename(source).startsWith('.env.'),
+    });
+    cpSync(join(repoRoot, 'integrations'), join(repo, 'integrations'), { recursive: true });
+    for (const file of ['.gitignore', 'package.json', 'bun.lock']) {
+      cpSync(join(repoRoot, file), join(repo, file));
+    }
+    symlinkSync(join(repoRoot, 'node_modules'), join(repo, 'node_modules'), 'dir');
+    execFileSync('git', ['init', '-q'], { cwd: repo });
+    execFileSync('git', ['add', '-A'], { cwd: repo });
+    execFileSync('git', ['-c', 'user.name=Scratch Fixture', '-c', 'user.email=scratch@example.invalid', 'commit', '-qm', 'fixture'], { cwd: repo });
     const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_FAIL, bun: STUB_BUN_OK });
     const holder: string = join(scratch, 'caller-holder');
     const env: NodeJS.ProcessEnv = {
@@ -186,7 +204,7 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     const run: SpawnSyncReturns<string> = spawnSync(
       process.execPath,
       ['./.claude/workflow/scripts/run-batch-lane-trace.ts', '--scratch-root', holder],
-      { cwd: repoRoot, env, encoding: 'utf8', timeout: 280000 },
+      { cwd: repo, env, encoding: 'utf8', timeout: 280000 },
     );
     expect(run.status, run.stdout + run.stderr).toBe(1);
     expect(run.stdout + run.stderr).toContain('claude exited 1');
@@ -201,7 +219,7 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     expect(existsSync(consumer)).toBe(false);
     const failure: { exit_code: number; source_revision: string } = JSON.parse(readFileSync(join(runDir, 'failure.json'), 'utf8'));
     expect(failure.exit_code).toBe(1);
-    expect(failure.source_revision).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim());
+    expect(failure.source_revision).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim());
     expect(existsSync(join(runDir, 'failure-state/workspaces/trace/orchestrator/state.md'))).toBe(true);
     expect(existsSync(join(runDir, 'failure-state/workspaces/trace/orchestrator/handoffs/trace-prep-001.json'))).toBe(true);
 
