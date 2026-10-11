@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
@@ -326,7 +326,9 @@ function expectHalt(name: string, code: string, action: () => void): CaseResult 
     action();
     return { name, status: 'fail' };
   } catch (error) {
-    if (error instanceof StatusHalt && error.code === code) return { name, status: 'pass' };
+    // Duck-type the code: drift cases run the copied module graph, whose
+    // StatusHalt is a different class instance than this file's import.
+    if ((error as { code?: string }).code === code) return { name, status: 'pass' };
     throw error;
   }
 }
@@ -341,7 +343,7 @@ function expectThrow(name: string, action: () => void): CaseResult {
   }
 }
 
-function run(): CaseResult[] {
+async function run(): Promise<CaseResult[]> {
   const results: CaseResult[] = [];
 
   reset();
@@ -581,16 +583,35 @@ function run(): CaseResult[] {
   results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, '.temp', 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, '.temp', 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
 
   reset();
-  const rulesPath = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'risk-register-defaults.json');
-  const rules = readFileSync(rulesPath, 'utf8');
-  results.push(withTemporaryText(rulesPath, rules.replace('"_rules_version": "1.0.0"', '"_rules_version": "2.0.0"'), () => (
-    expectHalt('RULES_VERSION_DRIFT', 'RULES_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' })))
-  )));
-  const stateSchemaPath = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'network-state.schema.json');
-  const stateSchema = readFileSync(stateSchemaPath, 'utf8');
-  results.push(withTemporaryText(stateSchemaPath, stateSchema.replace('"_state_model_version": { "const": "1.0.0" }', '"_state_model_version": { "const": "2.0.0" }'), () => (
-    expectHalt('STATE_MODEL_VERSION_DRIFT', 'NETWORK_STATE_MODEL_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' })))
-  )));
+  // The drift cases need the whole module graph anchored at a private skill
+  // copy: skillDataPath resolves import.meta.dir, so swapping live data/ races
+  // parallel siblings while a copied graph reads the swapped copy instead.
+  const driftRoot: string = mkdtempSync(join(tmpdir(), 'cast-drift-'));
+  mkdirSync(join(driftRoot, '.claude'), { recursive: true });
+  cpSync(join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report'),
+    join(driftRoot, '.claude', 'skills', 'cast-satellite-status-report'), { recursive: true });
+  mkdirSync(join(driftRoot, '.claude', 'skills', '_shared'), { recursive: true });
+  symlinkSync(join(checkoutRoot, '.claude', 'skills', '_shared', 'libraries'),
+    join(driftRoot, '.claude', 'skills', '_shared', 'libraries'), 'dir');
+  symlinkSync(join(checkoutRoot, '.claude', 'workspaces'), join(driftRoot, '.claude', 'workspaces'), 'dir');
+  symlinkSync(join(checkoutRoot, '.claude', 'hooks'), join(driftRoot, '.claude', 'hooks'), 'dir');
+  symlinkSync(join(checkoutRoot, 'node_modules'), join(driftRoot, 'node_modules'), 'dir');
+  const copyModule = await import(join(driftRoot, '.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'run-dry-run.ts'));
+  const copyRunDryRun = copyModule.runDryRun as typeof runDryRun;
+  try {
+    const rulesPath = join(driftRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'risk-register-defaults.json');
+    const rules = readFileSync(rulesPath, 'utf8');
+    results.push(withTemporaryText(rulesPath, rules.replace('"_rules_version": "1.0.0"', '"_rules_version": "2.0.0"'), () => (
+      expectHalt('RULES_VERSION_DRIFT', 'RULES_VERSION_DRIFT', () => copyRunDryRun(handoff({ mode: 'dry-run' })))
+    )));
+    const stateSchemaPath = join(driftRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'network-state.schema.json');
+    const stateSchema = readFileSync(stateSchemaPath, 'utf8');
+    results.push(withTemporaryText(stateSchemaPath, stateSchema.replace('"_state_model_version": { "const": "1.0.0" }', '"_state_model_version": { "const": "2.0.0" }'), () => (
+      expectHalt('STATE_MODEL_VERSION_DRIFT', 'NETWORK_STATE_MODEL_VERSION_DRIFT', () => copyRunDryRun(handoff({ mode: 'dry-run' })))
+    )));
+  } finally {
+    rmSync(driftRoot, { recursive: true, force: true });
+  }
 
   return results;
 }
@@ -642,7 +663,7 @@ let results: CaseResult[];
 let runCompleted = false;
 let cleanupFailure: unknown;
 try {
-  results = run();
+  results = await run();
   runCompleted = true;
 } finally {
   if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
