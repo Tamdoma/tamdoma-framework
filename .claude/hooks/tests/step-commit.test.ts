@@ -24,6 +24,33 @@ const claudeDir = path.join(tmpDir, '.claude', 'workflow');
 fs.mkdirSync(claudeDir, { recursive: true });
 fs.writeFileSync(path.join(claudeDir, 'orchestrator.md'), '# Orchestrator');
 
+const checkoutRoot = path.resolve(__dirname, '../../..');
+
+// The batch-lane child anchors its context-build reads at the script tree
+// (import.meta.dir), not cwd: running the live batch-lane.ts resolves skills
+// against this checkout. Copy the module closure into tmpDir under the same
+// relative layout so import.meta.dir anchors the build at tmpDir, where
+// u4-skill and the slot pool already live. The shared constants are skipped:
+// the fixture pool below must stay the copy this tree resolves.
+fs.cpSync(path.join(checkoutRoot, '.claude', 'skills', '_shared'),
+  path.join(tmpDir, '.claude', 'skills', '_shared'),
+  { recursive: true, filter: (src: string) => !src.endsWith(path.join('constants', 'batch-slot-pool.json')) });
+for (const rel of [
+  path.join('.claude', 'hooks', 'infrastructure'),
+  path.join('.claude', 'hooks', 'validation'),
+  path.join('.claude', 'hooks', 'types'),
+  path.join('.claude', 'skills', 'write-content'),
+  path.join('.claude', 'skills', 'dev-build-astro'),
+  path.join('.claude', 'skills', 'dev-render-satellite'),
+  path.join('.claude', 'workspaces', 'seo', 'satellite-network'),
+]) {
+  fs.cpSync(path.join(checkoutRoot, rel), path.join(tmpDir, rel), { recursive: true });
+}
+fs.cpSync(path.join(checkoutRoot, 'integrations', 'lens', 'mockup-types.ts'),
+  path.join(tmpDir, 'integrations', 'lens', 'mockup-types.ts'));
+// Bare imports (js-yaml, ajv) resolve through the checkout's node_modules.
+fs.symlinkSync(path.join(checkoutRoot, 'node_modules'), path.join(tmpDir, 'node_modules'), 'dir');
+
 // batch-lane.ts create reads the slot pool and the worker's SKILL.md pin
 // under the repo it runs in: u4-skill pins opus/medium, matching group 'opus'.
 const constantsDir = path.join(tmpDir, '.claude', 'skills', '_shared', 'constants');
@@ -44,7 +71,7 @@ const U4_SKILL_MD =
   '---\nname: u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n' +
   'batch:\n  parent: write-content\n  libraries: []\n  units:\n    page: units/service-page\n---\n\n# u4-skill\n\n' +
   Array.from({ length: 10 }, (_, i) =>
-    '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" u4-skill "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n';
+    '!`bun "' + path.join(tmpDir, '.claude', 'skills', '_shared', 'scripts', 'inject-context.ts') + '" u4-skill "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n';
 fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'), U4_SKILL_MD);
 
 // Init git repo
@@ -81,8 +108,7 @@ pathsModule.resetWorkspaceCache();
 const { commitStepOutputs, resolveStepOutputs, buildStepCommitSubject } =
   require('../infrastructure/step-commit') as typeof import('../infrastructure/step-commit');
 
-const checkoutRoot = path.resolve(__dirname, '../../..');
-const batchLane = path.join(checkoutRoot, '.claude/skills/_shared/scripts/batch-lane.ts');
+const batchLane = path.join(tmpDir, '.claude/skills/_shared/scripts/batch-lane.ts');
 
 function git(args: string[]): string {
   return execFileSync('git', args, { cwd: tmpDir, encoding: 'utf8' }).trim();
@@ -258,21 +284,13 @@ test('batch isolation: each handoff commits only its assigned files', () => {
   ].join('\n'));
   fs.writeFileSync(path.join(fix, 'objective.txt'), 'Write the pages.\n');
 
-  // batch-lane's fit backstop renders against the builder's own .claude tree
-  // (the checkout), not tmpDir's, so u4-skill must exist there too.
-  const checkoutSkillDir = path.join(checkoutRoot, '.claude', 'skills', 'u4-skill');
-  fs.mkdirSync(checkoutSkillDir, { recursive: true });
-  fs.writeFileSync(path.join(checkoutSkillDir, 'SKILL.md'), U4_SKILL_MD);
-  let proc: ReturnType<typeof Bun.spawnSync>;
-  try {
-    proc = Bun.spawnSync(['bun', batchLane, 'create',
-      'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
-      'u4t', '1', 'batchfix/objective.txt',
-      '.spec/testing/logs/u4-skill', 'u4-phase', 'u4-skill'],
-      { cwd: tmpDir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
-  } finally {
-    fs.rmSync(checkoutSkillDir, { recursive: true, force: true });
-  }
+  // The spawned batch-lane is the copied script, so its fit backstop renders
+  // against tmpDir's .claude tree; nothing touches the live checkout.
+  const proc = Bun.spawnSync(['bun', batchLane, 'create',
+    'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
+    'u4t', '1', 'batchfix/objective.txt',
+    '.spec/testing/logs/u4-skill', 'u4-phase', 'u4-skill'],
+    { cwd: tmpDir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
   expect(proc.exitCode, 'batch-lane exited ' + proc.exitCode + ': ' + proc.stderr.toString()).toBe(0);
 
   const handoffDir = path.join(fix, 'handoffs');
