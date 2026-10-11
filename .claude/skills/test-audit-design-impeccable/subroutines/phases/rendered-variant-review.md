@@ -112,7 +112,7 @@ The playback probe covers `<video>` behavior per the playback markup contract (d
 
 Inventory is every `<video data-use-id>` element in the artifact: one item each, `role` from its `data-video-role` (`uncertain` markup renders as `content`, so map it `content`), `use_id` from `data-use-id`, `selector` a stable selector for the element. A `<video data-use-id>` element with no map item leaves that use unevidenced: treat that like `PLAN_REQUIREMENTS_MISSING`, never a vacuous pass. If a video use cannot be expressed as a selector, map it `unmapped: true` with a concrete `next_action`; unmapped items record `unknown` and never count as pass evidence.
 
-Then rerun the Step 1 command — it reruns measure plus both probes in one pass — and read `variant-NN-playback.json` beside `variant-NN.json`. The record holds `playback-probe-v1` items with status `measured` or `unknown` and per-check fields that are booleans or `unknown` (never fabricated pass). This is a separate map file and a separate record from the motion probe; do not mix them.
+Then rerun the Step 1 command — it reruns measure plus both probes in one pass — and read `variant-NN-playback.json` beside `variant-NN.json`. The record holds `playback-probe-v1` items with status `measured` or `unknown` and per-check fields that are booleans or `unknown` (never fabricated pass). Items also carry `wait_ms` (the item's total bounded-wait time) and a `<field>_reason` sibling naming the measuring branch whenever a field records `unknown`. This is a separate map file and a separate record from the motion probe; do not mix them.
 
 ### Step 2: Judge P1 (functional, per variant)
 
