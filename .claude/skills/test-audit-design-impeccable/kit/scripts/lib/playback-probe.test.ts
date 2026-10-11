@@ -123,7 +123,10 @@ test('pause persistence observes the page re-entry callback inside the window', 
         + ' const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
         + ' if (!v) return JSON.stringify({ hit: false, found: false });'
         + (scroll ? ' v.scrollIntoView({ block: "center" });' : '')
-        + ' for (let i = 0; i < 100; i++) {'
+        // Wall-clock bound, not an iteration count: throttled timers under a
+        // loaded lane must not push one eval past the 15s CDP timeout.
+        + ' const end = Date.now() + 5000;'
+        + ' while (Date.now() < end) {'
         + '   if (' + cond + ') return JSON.stringify({ hit: true });'
         + '   await new Promise((r) => setTimeout(r, 100));'
         + ' }'
