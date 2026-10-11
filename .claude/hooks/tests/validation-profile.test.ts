@@ -151,6 +151,7 @@ const LOG_PATH = '.spec/administration/logs/admin-activate-workspace/2026-09-14-
 // A temp spec root keeps that state out of the live .spec directory.
 function envWithLogDispatch() {
   const specRoot = trackTemp('profile-spec-');
+  const previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
   const { setTestSpecRoot, resetTestSpecRoot } = require('../infrastructure/paths');
   const tracking = require('../infrastructure/hook-state-tracking');
   const handoffPath = path.join(specRoot, 'orchestrator', 'handoffs', 'profile-log.json');
@@ -170,7 +171,8 @@ function envWithLogDispatch() {
       { session_id: 'profile-test', skill: 'admin-activate-workspace', log_path: LOG_PATH }
     );
   } finally {
-    resetTestSpecRoot();
+    if (previousSpecRoot === undefined) resetTestSpecRoot();
+    else setTestSpecRoot(previousSpecRoot);
   }
   return { ...balancedEnv(), TAMDOMA_TEST_SPEC_ROOT: specRoot };
 }
