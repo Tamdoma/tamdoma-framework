@@ -161,7 +161,8 @@ describe('brief criterion 3: real-cloudflare.test.ts leaves merge coverage with 
     const src = readFileSync(SMOKE_FILE, 'utf8');
     expect(src).toContain('merge coverage');
     expect(src).toMatch(/never calls Cloudflare|only checks env/i);
-    expect(src).toMatch(/real provider proof.*separate/i);
+    expect(src).toMatch(/real provider/i);
+    expect(src).toMatch(/separate work/i);
   });
 });
 
