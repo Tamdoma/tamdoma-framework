@@ -4,8 +4,8 @@
  * outcome (copied .claude/ plus integrations/, the run's fork worker
  * test-live-batch or test-live-batch-low, seeded .spec/) and drives four live
  * 'claude -p --output-format json' dispatches of meta-batch-slot-1. Each
- * receipt records its own consumer path; hook captures route to that
- * consumer via TAMDOMA_CAPTURE_DIR.
+ * receipt records its exported state consumer and original transcript
+ * consumer paths; hook captures route via TAMDOMA_CAPTURE_DIR.
  *
  * Usage: bun .claude/workflow/scripts/run-effort-guard-live.ts [--scratch-root <dir>] [--receipts <path>]
  * Default scratch root: a fresh mkdtemp under os.tmpdir(); default receipts
@@ -49,6 +49,7 @@ interface RunReceipt {
   handoff_path: string;
   exit_code: number;
   consumer: string;
+  transcript_consumer: string;
 }
 
 function fail(message: string): never {
@@ -231,7 +232,8 @@ export async function runClaude(scratch: string, run: RunSpec): Promise<RunRecei
     expected: run.expected,
     handoff_path: handoffRel,
     exit_code: exitCode,
-    consumer: scratch
+    consumer: scratch,
+    transcript_consumer: scratch
   };
 }
 

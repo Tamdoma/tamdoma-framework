@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 /**
  * CHECK EFFORT GUARD LIVE - correlates live-run receipts with each run's own
- * scratch consumer: its hook state, effort-evidence.jsonl,
+ * exported consumer: its hook state, effort-evidence.jsonl,
  * effort-guard-decisions.jsonl and the consumer main transcript under
- * ~/.claude/projects/. A verified run needs one verified evidence record; each
+ * ~/.claude/projects/ using the original transcript consumer path. A verified
+ * run needs one verified evidence record; each
  * blocked run needs a block decision with the expected reason and
  * slot_claimed false, an error tool_result naming the reason, and no
  * slot_dispatches entry for the session. Raw captured hook stdin never counts
@@ -33,6 +34,7 @@ interface RunReceipt {
   handoff_path: string;
   exit_code: number;
   consumer?: string;
+  transcript_consumer?: string;
 }
 
 interface DecisionRecord {
@@ -243,7 +245,7 @@ async function main(): Promise<void> {
       ? JSON.parse(fs.readFileSync(statePath, 'utf8')) as { slot_dispatches?: Record<string, { session_id?: string }> }
       : {};
     const slotDispatches = state.slot_dispatches ?? {};
-    const transcriptPath = await findTranscript(consumer, receipt.session_id);
+    const transcriptPath = await findTranscript(receipt.transcript_consumer ?? consumer, receipt.session_id);
     const entries = transcriptPath === null ? [] : parseJsonl(transcriptPath) as unknown as TranscriptEntry[];
     runs.push(checkReceipt(receipt, consumer, transcriptPath, entries, decisions, evidence, slotDispatches));
   }
