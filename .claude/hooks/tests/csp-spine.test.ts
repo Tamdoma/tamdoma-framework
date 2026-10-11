@@ -44,7 +44,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { afterAll, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { load as loadYaml } from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
@@ -55,9 +55,8 @@ import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
 
-// ROOT is .claude (composition-spine convention); REPO is the worktree root.
+// ROOT is .claude (composition-spine convention).
 const ROOT = path.resolve(import.meta.dir, '..', '..');
-const REPO = path.resolve(ROOT, '..');
 // Per-run fresh root: the site installs and every generated artifact lives in
 // the copy, so the committed fixture tree stays byte-clean.
 const SOURCE = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'csp-spine');
@@ -109,10 +108,6 @@ const CHECK_EFFECTIVE_POLICY = path.join(
 );
 const STAGE8_CAPTURE = path.join(FIXTURES, 'recordings', 'stage-8', 'capture.json');
 const FIXTURE_BASE_URL = 'https://csp-spine-fixture.tamdoma.workers.dev';
-
-afterAll(() => {
-  fx.dispose();
-});
 
 interface SessionJson {
   argv: string[];
