@@ -231,8 +231,9 @@ test("different lanes at the same revision cannot unlink each other's archive", 
   expect(fs.readdirSync(laneB)).toEqual([]);
 }, 15000);
 
-// F3: the mockup recorders' exact pair — acquireConsumerMutex at main() plus
-// claimConsumerScratch's real reset/exit cleanup, run in two real processes.
+// F3: the consumer lane flock plus claimConsumerScratch's real reset/exit
+// cleanup, run in two real processes. Recorders hold their rebuilt lane
+// until disposal; acquireConsumerMutex uses the same lane-lock helper.
 // A holder SIGTERMed mid-run must leave the successor blocked until release,
 // and neither the link nor the mkdtemp target may outlive a run.
 function scratchFixture(name: string): Fixture {

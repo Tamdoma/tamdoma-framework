@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, dirname, join, relative, resolve } from 'node:path';
+import { basename, delimiter, join, relative, resolve } from 'node:path';
 
 /**
  * driver-failure-mode Test — review-B F5 round-3 proofs for the live
@@ -29,7 +29,6 @@ import { basename, delimiter, dirname, join, relative, resolve } from 'node:path
  */
 
 const repoRoot: string = resolve(import.meta.dir, '../../..');
-const BLUEPRINT_REL: string = '.claude/workspaces/website/blueprints/local-business-website.md';
 
 const gitStatus = (): string =>
   execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
@@ -91,6 +90,9 @@ function prepareRecorder(scratch: string): { root: string; consumer: string } {
     filter: (source: string): boolean => basename(source) !== '.env' && !basename(source).startsWith('.env.'),
   });
   cpSync(join(repoRoot, 'integrations'), join(root, 'integrations'), { recursive: true });
+  for (const file of ['.gitignore', 'package.json', 'bun.lock']) {
+    cpSync(join(repoRoot, file), join(root, file));
+  }
   symlinkSync(join(repoRoot, 'node_modules'), join(root, 'node_modules'), 'dir');
   const consumer: string = join(scratch, 'consumer');
   const helper: string = join(root, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts');
@@ -98,10 +100,13 @@ function prepareRecorder(scratch: string): { root: string; consumer: string } {
     /export const CONSUMER_ROOT = [^;]+;/,
     'export const CONSUMER_ROOT = ' + JSON.stringify(consumer) + ';',
   ));
-  mkdirSync(dirname(join(consumer, BLUEPRINT_REL)), { recursive: true });
-  cpSync(join(repoRoot, BLUEPRINT_REL), join(consumer, BLUEPRINT_REL));
+  const home: string = join(scratch, 'home');
+  mkdirSync(home);
+  writeFileSync(join(home, '.claude.json'), JSON.stringify({ projects: { [consumer]: { hasTrustDialogAccepted: true } } }));
   execFileSync('git', ['init', '-q', root]);
-  execFileSync('git', ['-c', 'user.name=Scratch Fixture', '-c', 'user.email=scratch@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture'], { cwd: root });
+  writeFileSync(join(root, '.git/info/exclude'), 'node_modules\n');
+  execFileSync('git', ['add', '.claude', 'integrations', '.gitignore', 'package.json', 'bun.lock'], { cwd: root });
+  execFileSync('git', ['-c', 'user.name=Scratch Fixture', '-c', 'user.email=scratch@example.invalid', 'commit', '-qm', 'fixture'], { cwd: root });
   return { root, consumer };
 }
 
@@ -120,7 +125,7 @@ for (const recorder of recorders) {
       };
       const first: SpawnSyncReturns<string> = spawnSync(
         process.execPath,
-        [recorder.script, '--no-rebuild'],
+        [recorder.script],
         { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
       );
       expect(first.status, first.stdout + first.stderr).toBe(1);
@@ -130,18 +135,19 @@ for (const recorder of recorders) {
       expect(readdirSync(scratch).filter((entry) => entry.startsWith(recorder.scratchPrefix))).toEqual([]);
       expect(existsSync(join(fixture.consumer, recorder.linkRel))).toBe(false);
 
-      // No recording artifacts landed in the consumer: only the seeded
-      // .claude/.spec trees remain.
+      // The rebuilt consumer is empty after the recorder disposes it.
       const stray: string[] = listFiles(fixture.consumer)
         .map((abs) => relative(fixture.consumer, abs))
         .filter((rel) => !rel.startsWith('.claude/') && !rel.startsWith('.spec/'));
       expect(stray).toEqual([]);
 
+      execFileSync('git', ['restore', '--worktree', '--', recorder.fixtureRoot], { cwd: fixture.root });
+
       // The flock is released: a second run proceeds past the lock and
       // fails at the same claude boundary instead of blocking.
       const second: SpawnSyncReturns<string> = spawnSync(
         process.execPath,
-        [recorder.script, '--no-rebuild'],
+        [recorder.script],
         { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
       );
       expect(second.status, second.stdout + second.stderr).toBe(1);

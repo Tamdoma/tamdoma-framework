@@ -17,7 +17,9 @@ test('overlapping recorder proofs preserve existing consumer and developer fixtu
       filter: (source: string): boolean => basename(source) !== '.env' && !basename(source).startsWith('.env.'),
     });
     cpSync(join(repoRoot, 'integrations'), join(repo, 'integrations'), { recursive: true });
-    cpSync(join(repoRoot, '.gitignore'), join(repo, '.gitignore'));
+    for (const file of ['.gitignore', 'package.json', 'bun.lock']) {
+      cpSync(join(repoRoot, file), join(repo, file));
+    }
     symlinkSync(join(repoRoot, 'node_modules'), join(repo, 'node_modules'), 'dir');
     const consumer: string = join(scratch, 'existing-consumer');
     const blueprint: string = join(consumer, '.claude/workspaces/website/blueprints/local-business-website.md');
