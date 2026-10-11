@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import Ajv2020 from 'ajv/dist/2020';
 import {
   BRAND_ARCHETYPES,
@@ -18,7 +20,32 @@ import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/sat
 import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const skillDir = '.claude/skills/arch-define-entity';
-const tempDir = '.temp/arch-define-entity/tests';
+let runRoot: string | null = null;
+const savedEnv: Record<string, string | undefined> = {};
+
+function ensureRunRoot(): string {
+  if (runRoot === null) {
+    runRoot = mkdtempSync(join(tmpdir(), 'arch-define-entity-'));
+    for (const name of ['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT']) savedEnv[name] = process.env[name];
+    process.env.CLAUDE_PROJECT_DIR = runRoot;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
+    resetRepoRootCache();
+  }
+  return runRoot;
+}
+
+afterAll(() => {
+  for (const [name, value] of Object.entries(savedEnv)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+  resetRepoRootCache();
+  if (runRoot !== null) rmSync(runRoot, { recursive: true, force: true });
+});
+
+function tempDir(): string {
+  return join(ensureRunRoot(), '.temp', 'arch-define-entity', 'tests');
+}
 const siteTypes: SiteType[] = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
 const legacySiteTypes: SiteType[] = ['partner_business', 'review_or_comparison', 'info_or_blog'];
 const legacyRegressionExpected: Record<string, { brand_archetype: string; temperament: string; persona_id: string }> = {
@@ -77,8 +104,8 @@ function baseHandoff(slug: string, overrides: Partial<PersonaHandoff['inputs']> 
       ...overrides
     },
     outputs: {
-      persona_path: join(tempDir, `${slug}.persona.json`),
-      log_path: join(tempDir, `${slug}.log.json`)
+      persona_path: join(tempDir(), `${slug}.persona.json`),
+      log_path: join(tempDir(), `${slug}.log.json`)
     }
   };
 }
@@ -152,8 +179,8 @@ function poolPhrases(file: string): string[] {
 }
 
 describe('arch-define-entity deterministic core', () => {
-  rmSync(tempDir, { recursive: true, force: true });
-  mkdirSync(tempDir, { recursive: true });
+  rmSync(tempDir(), { recursive: true, force: true });
+  mkdirSync(tempDir(), { recursive: true });
 
   test('schema_validity_per_site_type', () => {
     const schema = JSON.parse(readFileSync(join(skillDir, 'data/persona.schema.json'), 'utf8')) as object;
@@ -195,8 +222,8 @@ describe('arch-define-entity deterministic core', () => {
         log_path: logPath
       }
     });
-    expect(existsSync(join(tempDir, 'canonical-output.persona.json'))).toBe(true);
-    expect(existsSync(join(tempDir, 'canonical-output.log.json'))).toBe(true);
+    expect(existsSync(join(tempDir(), 'canonical-output.persona.json'))).toBe(true);
+    expect(existsSync(join(tempDir(), 'canonical-output.log.json'))).toBe(true);
     expect(log.persona_path.endsWith(join('.temp', 'arch-define-entity', 'tests', 'canonical-output.persona.json'))).toBe(true);
   });
 
@@ -255,8 +282,8 @@ describe('arch-define-entity deterministic core', () => {
         seed: 'missing-blacklist'
       },
       outputs: {
-        persona_path: join(tempDir, 'invalid-input.persona.json'),
-        log_path: join(tempDir, 'invalid-input.log.json')
+        persona_path: join(tempDir(), 'invalid-input.persona.json'),
+        log_path: join(tempDir(), 'invalid-input.log.json')
       }
     })).toThrow(/invalid_handoff/);
   });
@@ -272,7 +299,7 @@ describe('arch-define-entity deterministic core', () => {
         archetype_blacklist: []
       },
       outputs: {
-        log_path: join(tempDir, 'invalid-output.log.json')
+        log_path: join(tempDir(), 'invalid-output.log.json')
       }
     })).toThrow(/invalid_handoff/);
   });

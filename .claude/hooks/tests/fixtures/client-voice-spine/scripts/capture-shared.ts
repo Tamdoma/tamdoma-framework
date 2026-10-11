@@ -400,3 +400,18 @@ export function cleanup(evidenceRoot: string, evidenceDir: string): boolean {
   log('absence check: case dir absent=' + evidenceGone + ' evidence root absent=' + rootGone + ' trust entries under root=' + trusted.length);
   return evidenceGone && trusted.length === 0;
 }
+
+/**
+ * Post-run evidence-root lifecycle for drivers whose consumer trees sit
+ * beside kept evidence under one root: clean every consumer dir, then drop
+ * an owned (default mkdtemp) root on success or keep it as the failure
+ * evidence holder. A caller-named root keeps its remaining evidence. Any
+ * failed absence check flips the status to 1.
+ */
+export function finishEvidenceRun(evidenceRoot: string, consumerDirs: readonly string[], owned: boolean, succeeded: boolean): number {
+  let ok = true;
+  for (const dir of consumerDirs) ok = cleanup(evidenceRoot, dir) && ok;
+  if (succeeded && owned && fs.existsSync(evidenceRoot)) fs.rmSync(evidenceRoot, { recursive: true });
+  if (!succeeded && fs.existsSync(evidenceRoot)) log('failure evidence kept at ' + evidenceRoot);
+  return ok ? 0 : 1;
+}

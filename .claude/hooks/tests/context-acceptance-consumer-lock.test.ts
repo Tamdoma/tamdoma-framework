@@ -230,3 +230,54 @@ test("different lanes at the same revision cannot unlink each other's archive", 
   expect(fs.readdirSync(laneA)).toEqual([]);
   expect(fs.readdirSync(laneB)).toEqual([]);
 }, 15000);
+
+// F3: the consumer lane flock plus claimConsumerScratch's real reset/exit
+// cleanup, run in two real processes. Recorders hold their rebuilt lane
+// until disposal; acquireConsumerMutex uses the same lane-lock helper.
+// A holder SIGTERMed mid-run must leave the successor blocked until release,
+// and neither the link nor the mkdtemp target may outlive a run.
+function scratchFixture(name: string): Fixture {
+  const root: string = path.join(scratch, name);
+  const consumer: string = path.join(root, 'consumer');
+  const events: string = path.join(root, 'events');
+  const runner: string = path.join(root, 'runner.ts');
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(events, '');
+  fs.writeFileSync(runner, [
+    'import { acquireConsumerMutex, claimConsumerScratch } from ' + JSON.stringify(helper) + ';',
+    'import * as fs from "fs";',
+    'acquireConsumerMutex(' + JSON.stringify(consumer) + ');',
+    'const scratch = claimConsumerScratch(' + JSON.stringify(consumer) + ', ".temp/mockup-bundle", "f3-test-");',
+    'scratch.reset();',
+    'fs.appendFileSync(' + JSON.stringify(events) + ', "enter " + process.pid + "\\n");',
+    'await Bun.sleep(2000);',
+    'fs.appendFileSync(' + JSON.stringify(events) + ', "exit " + process.pid + " " + scratch.root + "\\n");',
+  ].join('\n'));
+  return { root, consumer, events, runner, env: process.env };
+}
+
+test('a second recorder waits on the consumer lock and its scratch link is removed after exit', async (): Promise<void> => {
+  const f: Fixture = scratchFixture('mockup-f3');
+  const link: string = path.join(f.consumer, '.temp', 'mockup-bundle');
+  const holder: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = launch(f, true);
+  await waitForEntry(f);
+  const holderRoot: string = fs.readlinkSync(link);
+  const successor: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = launch(f, false);
+  await Bun.sleep(250);
+  // Successor is blocked on the holder's flock; the holder's link stands.
+  expect(fs.readFileSync(f.events, 'utf8').trim().split('\n')).toEqual(['enter ' + holder.pid]);
+  expect(fs.readlinkSync(link)).toBe(holderRoot);
+  holder.kill('SIGTERM');
+  await holder.exited;
+  expect(holder.exitCode).toBe(143);
+  expect(fs.existsSync(holderRoot)).toBe(false);
+  await successor.exited;
+  expect(successor.exitCode).toBe(0);
+  // Normal exit removed the successor's link and mkdtemp root.
+  const events: string[] = fs.readFileSync(f.events, 'utf8').trim().split('\n');
+  expect(events).toHaveLength(3);
+  expect(events[1]).toBe('enter ' + successor.pid);
+  const successorRoot: string = events[2].split(' ')[2];
+  expect(fs.existsSync(successorRoot)).toBe(false);
+  expect(() => fs.lstatSync(link)).toThrow();
+}, 15000);

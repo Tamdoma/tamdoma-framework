@@ -37,7 +37,12 @@
  *
  * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
  * from HEAD per run (a clean worktree is required) and emptied when the
- * run ends.
+ * run ends. The consumer's .temp/mockup-video is a symlink to a
+ * fresh mkdtemp under os.tmpdir(); both the link and its target are removed
+ * at process exit (success, throw, or signal). The run is single-flight: it
+ * holds the consumer flock for its whole lifetime, so an overlapping
+ * invocation of either mockup recorder waits instead of racing the shared
+ * scratch alias.
  *
  *   bun .claude/workflow/scripts/record-mockup-video.ts
  */
@@ -58,6 +63,7 @@ import {
 } from './lib/session-trace';
 import {
   CONSUMER_ROOT,
+  claimConsumerScratch,
   createAcceptanceConsumer,
   type AcceptanceConsumer,
 } from './lib/context-acceptance-consumer';
@@ -81,7 +87,12 @@ const MAX_FOREIGN_WIPE_RETRIES = 3;
 
 const WORKSPACE = 'mockup';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
+// Contract path inside the consumer: handoffs and recordings keep the
+// consumer-relative .temp/mockup-video strings, while the dir itself is a
+// symlink to a per-run mkdtemp under os.tmpdir() so the bytes never sit in
+// the checkout's .temp tree.
 const SCRATCH_REL = '.temp/mockup-video';
+const scratch = claimConsumerScratch(CONSUMER, SCRATCH_REL, 'mockup-video-');
 const OUTPUT_REL = WS_REL + '/deliverables/design/mockups/' + WORKSPACE;
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const LOG_DIR_REL = WS_REL + '/logs/design';
@@ -511,7 +522,7 @@ function encodeMp4(abs: string, args: string[], label: string): void {
 // content dir, IA, brand assets, the source photo pool, and the source video
 // pool.
 async function materializeSeeds(): Promise<void> {
-  fs.rmSync(path.join(CONSUMER, SCRATCH_REL), { recursive: true, force: true });
+  scratch.reset();
   fs.rmSync(path.join(CONSUMER, MEDIA_REL), { recursive: true, force: true });
   fs.rmSync(path.join(CONSUMER, OUTPUT_REL), { recursive: true, force: true });
   // Prior-run leftovers collide: a DONE log at the declared log_path blocks

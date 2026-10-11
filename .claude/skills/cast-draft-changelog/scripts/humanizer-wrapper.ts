@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +21,8 @@ const humanizerRules = [
 ];
 
 export function runHumanizer(bodyMarkdown: string): void {
-  const tempPath = join(repoRoot(), '.temp', 'cast-draft-changelog', `${randomUUID()}.md`);
-  mkdirSync(dirname(tempPath), { recursive: true });
+  const tempDir = mkdtempSync(join(tmpdir(), 'cast-draft-changelog-'));
+  const tempPath = join(tempDir, `${randomUUID()}.md`);
   writeFileSync(tempPath, humanizerEnvelope(bodyMarkdown));
   try {
     execFileSync('bun', [validatorPath(), tempPath, '--format', 'json', '--rules', humanizerRules.join(','), '--quiet'], { cwd: repoRoot(), encoding: 'utf8' });
@@ -30,7 +31,7 @@ export function runHumanizer(bodyMarkdown: string): void {
     if (isExecError(error) && error.status === 2) throw new ChangelogHalt(haltCodes.humanizerConfigHalt, error.stderr.toString());
     throw error;
   } finally {
-    rmSync(tempPath, { force: true });
+    rmSync(tempDir, { recursive: true, force: true });
   }
 }
 

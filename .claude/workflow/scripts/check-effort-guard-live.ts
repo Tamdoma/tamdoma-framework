@@ -1,16 +1,17 @@
 #!/usr/bin/env bun
 /**
  * CHECK EFFORT GUARD LIVE - correlates live-run receipts with each run's own
- * scratch consumer: its hook state, effort-evidence.jsonl,
+ * exported consumer: its hook state, effort-evidence.jsonl,
  * effort-guard-decisions.jsonl and the consumer main transcript under
- * ~/.claude/projects/. A verified run needs one verified evidence record; each
+ * ~/.claude/projects/ using the original transcript consumer path. A verified
+ * run needs one verified evidence record; each
  * blocked run needs a block decision with the expected reason and
  * slot_claimed false, an error tool_result naming the reason, and no
  * slot_dispatches entry for the session. Raw captured hook stdin never counts
  * as evidence. Exits 0 only on full match.
  *
- * Usage: bun .claude/workflow/scripts/check-effort-guard-live.ts --scratch-root <dir> --receipts <runs.json>
- * Writes .temp/effort-dispatch-guard/live-run.json relative to the worktree root.
+ * Usage: bun .claude/workflow/scripts/check-effort-guard-live.ts --scratch-root <dir> --receipts <runs.json> [--artifact <path>]
+ * Default artifact: live-run.json inside a fresh mkdtemp under os.tmpdir().
  */
 
 import * as fs from 'fs';
@@ -20,7 +21,7 @@ import { defaultRoot } from './shared-utils';
 
 const DEFAULT_SCRATCH = '.temp/effort-dispatch-guard-live';
 const DEFAULT_RECEIPTS = path.join('.temp', 'effort-dispatch-guard', 'runs.json');
-const ARTIFACT_REL = path.join('.temp', 'effort-dispatch-guard', 'live-run.json');
+const ARTIFACT_NAME = 'live-run.json';
 const TRANSCRIPT_WAIT_MS = 30_000;
 
 interface RunReceipt {
@@ -33,6 +34,7 @@ interface RunReceipt {
   handoff_path: string;
   exit_code: number;
   consumer?: string;
+  transcript_consumer?: string;
 }
 
 interface DecisionRecord {
@@ -212,6 +214,14 @@ function checkReceipt(
   };
 }
 
+// Omitted --artifact writes live-run.json into a fresh mkdtemp under os.tmpdir().
+export function resolveArtifactPath(args: string[]): string {
+  return path.resolve(
+    argValue(args, '--artifact')
+      ?? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'effort-guard-artifact-')), ARTIFACT_NAME)
+  );
+}
+
 async function main(): Promise<void> {
   const root = defaultRoot();
   const args = process.argv.slice(2);
@@ -235,7 +245,7 @@ async function main(): Promise<void> {
       ? JSON.parse(fs.readFileSync(statePath, 'utf8')) as { slot_dispatches?: Record<string, { session_id?: string }> }
       : {};
     const slotDispatches = state.slot_dispatches ?? {};
-    const transcriptPath = await findTranscript(consumer, receipt.session_id);
+    const transcriptPath = await findTranscript(receipt.transcript_consumer ?? consumer, receipt.session_id);
     const entries = transcriptPath === null ? [] : parseJsonl(transcriptPath) as unknown as TranscriptEntry[];
     runs.push(checkReceipt(receipt, consumer, transcriptPath, entries, decisions, evidence, slotDispatches));
   }
@@ -246,7 +256,7 @@ async function main(): Promise<void> {
     pass: runs.every((run) => run.pass),
     runs
   };
-  const artifactPath = path.resolve(root, ARTIFACT_REL);
+  const artifactPath = resolveArtifactPath(args);
   fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
   fs.writeFileSync(artifactPath, JSON.stringify(artifact, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify({ pass: artifact.pass, runs: runs.map((run) => ({ run: run.run, pass: run.pass, failures: run.failures })) }));

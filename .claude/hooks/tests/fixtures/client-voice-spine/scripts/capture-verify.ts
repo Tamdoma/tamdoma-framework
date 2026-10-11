@@ -9,18 +9,25 @@
  * content-writing-verify at the live test-verify pin.
  *
  *   record    writes fixtures/client-voice-spine/verify/website/ from
- *             .temp/client-voice/copy-gates-cleanup/website/. A failed session
+ *             <evidence-root>/website/. A failed session
  *             keeps its evidence there and exits non-zero. Never retried.
- *   cleanup   deletes .temp/client-voice/copy-gates-cleanup/ and its
+ *   cleanup   deletes the evidence root named by --evidence-root and its
  *             ~/.claude.json trust entries, then runs the absence check.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case record
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case cleanup
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case record [--evidence-root <dir>]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case cleanup --evidence-root <dir>
+ *
+ * record uses a fresh mkdtemp under os.tmpdir() as the evidence root
+ * (printed at run start) unless --evidence-root names one. When the run
+ * ends the consumer is removed; a caller-named root keeps the website/
+ * evidence, a default root is removed on success and kept as the failure
+ * holder on failure.
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
  */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
@@ -32,6 +39,7 @@ import {
   cleanup,
   declaredPin,
   fail,
+  finishEvidenceRun,
   log,
   mergeAvailableModels,
   PARENT,
@@ -51,7 +59,10 @@ import {
   type WorkspaceTarget,
 } from './capture-shared';
 
-const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'copy-gates-cleanup');
+// Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in main.
+let EVIDENCE_ROOT: string;
+// Consumer evidence dirs created this run.
+const CONSUMER_DIRS: string[] = [];
 const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 const FIXTURE_DIR: string = path.join(SPINE, 'verify', 'website');
 const TARGET: WorkspaceTarget = { workspace: 'website', blueprint: 'local-business-website' };
@@ -65,7 +76,7 @@ const REVIEW_HANDOFF_REL = HANDOFF_DIR_REL + '/review-website-001.json';
 const VERIFY_ID = 'stage-6-website-verify-001';
 const VERIFY_HANDOFF_REL = HANDOFF_DIR_REL + '/' + VERIFY_ID + '.json';
 const BUSINESS_REL = '.spec/shared/business';
-const USAGE = 'usage: capture-verify.ts --case <record|cleanup>';
+const USAGE = 'usage: capture-verify.ts --case <record [--evidence-root <dir>]|cleanup --evidence-root <dir>>';
 
 // The stage-4 recording already holds a DONE log at the unsuffixed name; pretool-skill blocks a colliding log path.
 const logRel = (): string => WS_REL + '/logs/testing/test-verify/' + today() + '-hollow-brook-' + PHASE + '-stage-6.md';
@@ -94,6 +105,7 @@ function verifyHandoff(): JsonObject {
 
 // Same steps as capture-review.ts prepareConsumer(dir, null), which is not exported.
 async function prepareConsumer(dir: string): Promise<ReplayConsumer> {
+  CONSUMER_DIRS.push(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
@@ -155,7 +167,7 @@ async function runRecord(): Promise<number> {
     writeMeta(caseDir, consumer, pin, [outcome]);
   } catch (error) {
     writeText(path.join(caseDir, 'error.txt'), (error instanceof Error ? (error.stack ?? error.message) : String(error)) + '\n');
-    log('failure evidence kept at ' + path.relative(ROOT, caseDir) + ' and ' + path.relative(ROOT, root));
+    log('failure evidence kept at ' + path.relative(ROOT, caseDir));
     throw error;
   }
   fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
@@ -165,11 +177,34 @@ async function runRecord(): Promise<number> {
 }
 
 async function main(): Promise<number> {
-  const caseName: string | null = argValue(process.argv.slice(2), '--case');
-  if (caseName === 'cleanup') return cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT) ? 0 : 1;
-  if (caseName === 'record') return runRecord();
-  console.error(USAGE);
-  return 2;
+  const args: string[] = process.argv.slice(2);
+  const caseName: string | null = argValue(args, '--case');
+  const evidenceFlag: string | null = argValue(args, '--evidence-root');
+  if (caseName === 'cleanup') {
+    if (evidenceFlag === null) {
+      console.error('capture-verify.ts: --case cleanup needs --evidence-root <dir>');
+      return 2;
+    }
+    EVIDENCE_ROOT = path.resolve(evidenceFlag);
+    return cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT) ? 0 : 1;
+  }
+  if (caseName !== 'record') {
+    console.error(USAGE);
+    return 2;
+  }
+  const ownedRoot: boolean = evidenceFlag === null;
+  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'copy-gates-cleanup-')));
+  log('evidence root: ' + EVIDENCE_ROOT);
+  let status = 0;
+  try {
+    status = await runRecord();
+  } catch (error) {
+    console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+    status = 1;
+  } finally {
+    status = finishEvidenceRun(EVIDENCE_ROOT, CONSUMER_DIRS, ownedRoot, status === 0) || status;
+  }
+  return status;
 }
 
 if (import.meta.main) process.exit(await main());

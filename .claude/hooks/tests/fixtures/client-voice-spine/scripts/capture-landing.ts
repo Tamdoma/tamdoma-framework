@@ -24,7 +24,7 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
- *     [--evidence-root <dir>]   default: <worktree>/.temp/client-voice/landing-writing-brief (the grant marker)
+ *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (the grant marker)
  *
  * Cases joined with + run in order in one consumer. Each case reseeds the
  * business folder, the campaign brief and the workspace before it runs, so
@@ -32,7 +32,9 @@
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
  * Cleanup removes the consumer and its ~/.claude.json trust entries on success
- * and on failure, then runs the absence check.
+ * and on failure, then runs the absence check. Failure evidence lands under
+ * <evidence-root>/failure-<case>-<stamp>, keeping the evidence root alive;
+ * an empty root is removed.
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -51,8 +53,11 @@ import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmat
 import { LANDING_FIXTURE_SOURCE as FIXTURE_SOURCE } from './capture-shared';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const DEFAULT_EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-brief');
-const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'landing-writing-failures');
+// Failure evidence lands inside the caller's evidence root, so a caller-named
+// holder collects it and a default root stays alive until it is removed.
+function failureDir(evidenceRoot: string, caseName: string): string {
+  return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
+}
 const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/landing');
 const RESEARCH_SOURCE: string = path.join(RECORDING_ROOT, 'happy', '01-research', 'research-after.md');
 const EMPTY_RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/empty/01-research/research-after.md');
@@ -640,7 +645,7 @@ function cleanup(evidenceRoot: string, evidenceDir: string): boolean {
 // Main
 // ---------------------------------------------------------------------------
 
-async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void> {
+async function capture(caseNames: CaseName[], evidenceRoot: string, evidenceDir: string): Promise<void> {
   const consumer = await createReplayConsumer(evidenceDir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
@@ -653,10 +658,11 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
     try {
       await runCase(run, caseName);
     } catch (error) {
-      // Cleanup deletes the consumer: keep the partial run outside the
-      // recordings and outside the absence-checked folder for the mismatch report.
-      writeRecording(path.join(FAILURE_ROOT, caseName), run);
-      log('failure evidence kept at ' + path.relative(ROOT, path.join(FAILURE_ROOT, caseName)));
+      // Cleanup deletes the consumer: keep the partial run inside the
+      // evidence root, outside the absence-checked case dir.
+      const dest: string = failureDir(evidenceRoot, caseName);
+      writeRecording(path.join(dest, caseName), run);
+      log('failure evidence kept at ' + path.join(dest, caseName));
       throw error;
     }
 
@@ -676,11 +682,12 @@ async function main(): Promise<number> {
     return 2;
   }
   const caseNames = parts as CaseName[];
-  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? DEFAULT_EVIDENCE_ROOT);
+  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'landing-writing-brief-')));
+  log('evidence root: ' + evidenceRoot);
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
-    await capture(caseNames, evidenceDir);
+    await capture(caseNames, evidenceRoot, evidenceDir);
   } catch (error) {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;

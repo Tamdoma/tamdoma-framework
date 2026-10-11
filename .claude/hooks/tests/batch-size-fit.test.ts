@@ -25,17 +25,20 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
 import { FINGERPRINT_PATTERN, PAGE_COUNT, PAGE_USABLE, pageBodies, pageBody } from '../../skills/_shared/scripts/context-pages';
 import { makeSizeFitCopy, type SizeFitCopy } from './fixtures/size-fit/size-fit-copy';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 
-const fixtureRoot = path.join(repoRoot, '.temp/batch-size-fit-test');
+const scratch = createScratchRepo('batch-size-fit-');
+const fixtureRoot = path.join(scratch.root, '.temp/batch-size-fit-test');
 const OBJECTIVE = 'Produce every unit the handoff carries.\n';
 const SLOT = 'meta-batch-slot-1';
 const LOG_DIR = '.spec/testing/logs/batch-size-fit';
@@ -44,7 +47,7 @@ const PHASE = 'fit-phase';
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -55,8 +58,11 @@ function writeFixture(relPath: string, content: string): string {
   return file;
 }
 
-const rootRef = (relPath: string): string => '/' + path.relative(repoRoot, path.join(fixtureRoot, relPath));
-const rel = (p: string): string => path.relative(repoRoot, p);
+// Absolute scratch paths: injected create-mode reads (design-variant-batch
+// spec_path) are opened by context-build, which anchors repo-relative '/.temp'
+// refs at its own physical checkout, not at cwd/CLAUDE_PROJECT_DIR.
+const rootRef = (relPath: string): string => path.join(fixtureRoot, relPath);
+const rel = (p: string): string => path.relative(scratch.root, p);
 
 function emittedIn(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -210,6 +216,27 @@ function runCopyCreate(copyRoot: string, manifestArg: string, assignmentsArg: st
     manifestArg, assignmentsArg, copyRel(copyRoot, handoffDirAbs),
     prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, 'size-fit-batch']);
 }
+
+// Writer route: every copy root is a disjoint mkdtemp under os.tmpdir(),
+// live while a sibling copy operates, gone after its own cleanup.
+test('size-fit copies live under disjoint os.tmpdir roots removed by cleanup', () => {
+  const a = makeSizeFitCopy();
+  const b = makeSizeFitCopy();
+  const tmp = fs.realpathSync(os.tmpdir());
+  for (const copy of [a, b]) {
+    expect(path.dirname(fs.realpathSync(copy.copyRoot)) === tmp, 'copyRoot must sit under os.tmpdir(): ' + copy.copyRoot).toBe(true);
+    expect(copy.copyRoot.startsWith(path.join(tmp, 'size-fit-')), 'copyRoot must be a size-fit- mkdtemp: ' + copy.copyRoot).toBe(true);
+  }
+  expect(a.copyRoot === b.copyRoot, 'copy roots must be disjoint').toBe(false);
+  writeCopyRef(b.copyRoot, 'concurrent/probe.txt', 'b is live');
+  expect(fs.existsSync(a.copyRoot) && fs.existsSync(path.join(copyTemp(b.copyRoot), 'concurrent/probe.txt')),
+    'A must still exist while B operates').toBe(true);
+  a.cleanup();
+  expect(fs.existsSync(a.copyRoot), 'A root must be gone after cleanup').toBe(false);
+  expect(fs.existsSync(b.copyRoot), 'B root must survive A cleanup').toBe(true);
+  b.cleanup();
+  expect(fs.existsSync(b.copyRoot), 'B root must be gone after cleanup').toBe(false);
+});
 
 // fit prints one 'batch=<id> pages=<n> size=<n>' line per emitted batch.
 function fitPages(stdout: string): Map<string, number> {
@@ -573,6 +600,6 @@ test('--batch-type scopes fit and create to one worker subset of a mixed file', 
 });
 
 afterAll(() => {
-  fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  scratch.cleanup();
   sizeFit?.cleanup();
 });

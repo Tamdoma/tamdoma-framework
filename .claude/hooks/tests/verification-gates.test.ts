@@ -11,6 +11,7 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import {
@@ -37,8 +38,7 @@ function test(name: string, fn: () => void): void {
 }
 
 function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolean): string {
-  fs.mkdirSync(path.join(process.cwd(), '.temp'), { recursive: true });
-  const fixtureRoot = fs.mkdtempSync(path.join(process.cwd(), '.temp', 'satellite-gate-phase-'));
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-gate-phase-'));
   const outputPath = path.join(fixtureRoot, 'site');
   const deliverableDir = path.join(outputPath, '05-design-system');
   const handoffPath = path.join(fixtureRoot, 'handoff.json');
@@ -699,8 +699,7 @@ console.log('\nSatellite token location gate:');
 
 const SATELLITE_GATES_PATH = path.join(process.cwd(), '.claude/skills/design-create-design-system/verification-gates.json');
 const SATELLITE_VERIFIER = path.join(process.cwd(), '.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs');
-fs.mkdirSync(path.join(process.cwd(), '.temp'), { recursive: true });
-const satelliteGateSandbox = fs.mkdtempSync(path.join(process.cwd(), '.temp', 'satellite-token-gate-'));
+const satelliteGateSandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-token-gate-'));
 const emittedTokensPath = path.join(satelliteGateSandbox, 'design-scratch', 'tokens.yaml');
 const canonicalTokensPath = path.join(satelliteGateSandbox, '05-design-system', 'tokens.yaml');
 fs.mkdirSync(path.dirname(emittedTokensPath), { recursive: true });

@@ -47,7 +47,7 @@ import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { copyFixture, freePort } from "../test/helpers/index";
 import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
-import { repoRoot } from "../../_shared/libraries/repo-paths";
+
 import type {
   AccessCredentials,
   GateClosure,
@@ -510,8 +510,8 @@ async function runGatedLaunch(input: StageOutput | null, ctx: SpineContext): Pro
   const port = await freePort();
   const localId = "emdash-dst-" + Date.now().toString(36);
   const server = await startLocalhostEmDash({ projectPath: ctx.projectDir, port, localId });
-  // runLaunch hands repo-relative paths to the deploy handoffs, so it sees the scratch project through a link under the repo's gitignored .temp.
-  const linkPath = path.join(repoRoot(), ".temp", "spine-" + localId);
+  // runLaunch hands repo-relative paths to the deploy handoffs, so it sees the scratch project through a link under a .temp next to the scratch root.
+  const linkPath = path.join(path.dirname(ctx.projectDir), ".temp", "spine-" + localId);
   const stop = async (): Promise<void> => {
     await server.stop();
     await unlink(linkPath);

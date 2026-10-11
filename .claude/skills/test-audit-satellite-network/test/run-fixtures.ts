@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 
-import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import {
   AuditHalt,
@@ -55,14 +57,29 @@ import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
-declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never; execPath: string };
+declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never; execPath: string; cwd: () => string; chdir: (path: string) => void };
 declare const Bun: {
   argv: string[];
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number };
 };
 
-const tempRoot = Bun.argv.includes('--selfcheck') ? '.temp/test-audit-satellite-network-selfcheck'
-  : Bun.argv.includes('--integration') ? '.temp/test-audit-satellite-network-integration' : '.temp/test-audit-satellite-network';
+// checkoutRoot holds the real .claude; scratchRoot is the scratch repo the
+// fixture runs inside (CLAUDE_PROJECT_DIR + cwd) so .temp, seo/ and .spec
+// writes never touch the checkout. The .claude symlink keeps file-relative
+// skill asset reads working.
+const checkoutRoot = process.cwd();
+const tempRootName = Bun.argv.includes('--selfcheck') ? 'test-audit-satellite-network-selfcheck'
+  : Bun.argv.includes('--integration') ? 'test-audit-satellite-network-integration' : 'test-audit-satellite-network';
+const scratchRoot = mkdtempSync(join(tmpdir(), tempRootName + '-'));
+const tempRoot = join('.temp', tempRootName);
+process.env.CLAUDE_PROJECT_DIR = scratchRoot;
+process.env.TAMDOMA_TEST_SPEC_ROOT = join(scratchRoot, '.spec');
+symlinkSync(join(checkoutRoot, '.claude'), join(scratchRoot, '.claude'), 'dir');
+symlinkSync(join(checkoutRoot, 'node_modules'), join(scratchRoot, 'node_modules'), 'dir');
+execFileSync('git', ['init', '-q'], { cwd: scratchRoot });
+resetRepoRootCache();
+process.chdir(scratchRoot);
+
 const configPath = join(tempRoot, 'satellite-network-config.json');
 const ledgerPath = join(tempRoot, 'ledger.json');
 const realLighthouseMode = Bun.argv.includes('--integration');
@@ -3661,15 +3678,21 @@ async function run(): Promise<CaseResult[]> {
   return results;
 }
 
-const results: CaseResult[] = Bun.argv.includes('--selfcheck')
-  ? [
-      { name: 'selfcheck-ok', status: 'pass' },
-      await capture('selfcheck-condition', () => fail('selfcheck label')),
-      await capture('selfcheck-throw', () => { throw new Error('selfcheck boom'); }),
-      await capture('selfcheck-nonerror', () => { throw 'selfcheck-string'; }),
-      await lighthouseNonZeroExitCase('not json')
-    ]
-  : await run();
+let results: CaseResult[];
+try {
+  results = Bun.argv.includes('--selfcheck')
+    ? [
+        { name: 'selfcheck-ok', status: 'pass' },
+        await capture('selfcheck-condition', () => fail('selfcheck label')),
+        await capture('selfcheck-throw', () => { throw new Error('selfcheck boom'); }),
+        await capture('selfcheck-nonerror', () => { throw 'selfcheck-string'; }),
+        await lighthouseNonZeroExitCase('not json')
+      ]
+    : await run();
+} finally {
+  process.chdir(checkoutRoot);
+  rmSync(scratchRoot, { recursive: true, force: true });
+}
 printResults(results);
 const failed = results.filter((result) => result.status === 'fail');
 if (failed.length > 0) {

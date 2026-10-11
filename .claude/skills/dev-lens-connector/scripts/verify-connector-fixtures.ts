@@ -52,7 +52,7 @@ const { extractMetaSlice } = require('../../_shared/libraries/meta-slice/index.j
 
 const skillRoot = '.claude/skills/dev-lens-connector';
 const fixtureRoot = `${skillRoot}/fixtures`;
-const fixtureDeliverableDir = '.temp/fixtures/lens-connector/deliverable';
+const fixtureDeliverableDir = mkdtempSync(join(tmpdir(), 'lens-connector-deliverable-'));
 const reviewStateSchema = JSON.parse(readFileSync(join(skillRoot, 'data/review-state.schema.json'), 'utf8')) as object;
 const validateReviewState = new Ajv2020({ allErrors: true, strict: false, unicodeRegExp: false }).compile(reviewStateSchema);
 
@@ -1142,7 +1142,7 @@ function reportResults(results: CaseResult[]): void {
     for (const failure of result.failures) console.log(`  - ${failure}`);
   }
   console.log(`${results.length - failed.length}/${results.length} connector fixture cases passed`);
-  if (failed.length > 0) process.exit(1);
+  if (failed.length > 0) process.exitCode = 1;
 }
 
 async function run(): Promise<void> {

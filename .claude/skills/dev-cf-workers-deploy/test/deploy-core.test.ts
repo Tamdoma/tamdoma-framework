@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { chromium, request, type APIResponse, type BrowserContext } from "@playwright/test";
-import { existsSync, readdirSync, readFileSync } from "fs";
-import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "fs";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 import { pathToFileURL } from "url";
@@ -21,6 +21,10 @@ import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-r
 import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient, type GithubRestClient } from "../scripts/libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "../scripts/libraries/hub-check";
+import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
+
+const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
+const fixtureRoots: string[] = [];
 import { buildAtCommit, captureSite, compareSites, discardBuildTree, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
@@ -405,7 +409,7 @@ const servedCspFetch = (header: string | null = PUBLISHED_CSP_HEADER): ((url: st
   });
 
 const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
     go_live: {
       durability_model: string;
@@ -453,7 +457,7 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
 };
 
 const prepareConfirmedGoLiveConfig = async (fixture: Fixture, durabilityModel: "api_preserved" | "config_declared"): Promise<void> => {
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
     go_live: {
       durability_model: "api_preserved" | "config_declared";
@@ -670,7 +674,12 @@ const installLiveBringUpStubs = async (
 };
 
 const fixturePaths = (name: string): Fixture => {
-  const root = path.join(".temp", "dev-cf-workers-deploy-tests", `${name}-${process.pid}-${Date.now()}`);
+  const root = mkdtempSync(path.join(tmpdir(), `dev-cf-workers-deploy-${name}-`));
+  fixtureRoots.push(root);
+  process.env.CLAUDE_PROJECT_DIR = root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(root, ".spec");
+  resetRepoRootCache();
+  symlinkSync(path.join(checkoutRoot, "node_modules"), path.join(root, "node_modules"), "dir");
   return {
     root,
     projectRoot: path.join(root, "project"),
@@ -748,8 +757,8 @@ const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
     objective: "emit Workers deploy config",
     inputs: {
       deploy_action: "prep",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
       workspace: "website",
       account_label: "primary",
       repo_owner: "tamdoma",
@@ -767,7 +776,7 @@ const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
       canonical_host: "www.example.test",
       dry_run: true,
     },
-    outputs: { log_path: path.join(fixture.logsDir, "prep.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "prep.log")) },
   });
 };
 
@@ -777,12 +786,12 @@ const writeBringUpFixtureHandoff = async (fixture: Fixture): Promise<void> => {
     objective: "bring up Workers deploy",
     inputs: {
       deploy_action: "bring_up",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
-      registry_path: fixture.registryPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
+      registry_path: repoRelativePath(fixture.registryPath),
       dry_run: true,
     },
-    outputs: { log_path: path.join(fixture.logsDir, "bring-up.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "bring-up.log")) },
   });
 };
 
@@ -792,13 +801,13 @@ const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
     objective: "go live on custom domain",
     inputs: {
       deploy_action: "go_live",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
-      registry_path: fixture.registryPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
+      registry_path: repoRelativePath(fixture.registryPath),
       confirm_cutover: true,
       dry_run: true,
     },
-    outputs: { log_path: path.join(fixture.logsDir, "go-live.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "go-live.log")) },
   });
 };
 
@@ -808,18 +817,20 @@ const writeReviewDeployFixtureHandoff = async (fixture: Fixture): Promise<void> 
     objective: "deploy the Lens review wrapper",
     inputs: {
       deploy_action: "review_deploy",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
-      registry_path: fixture.registryPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
+      registry_path: repoRelativePath(fixture.registryPath),
       affected_files: [],
     },
-    outputs: { log_path: path.join(fixture.logsDir, "review-deploy.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "review-deploy.log")) },
   });
 };
 
 const createFixture = async (name: string): Promise<Fixture> => {
   const fixture = fixturePaths(name);
   await rm(fixture.root, { recursive: true, force: true });
+  await mkdir(fixture.root, { recursive: true });
+  await symlink(path.join(checkoutRoot, "node_modules"), path.join(fixture.root, "node_modules"), "dir");
   await materializeArtifactAuthorityProject(fixture.projectRoot);
   const wranglerShimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
   await mkdir(path.dirname(wranglerShimPath), { recursive: true });
@@ -834,7 +845,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
 };
 
 const prepareReviewDeployFixture = async (fixture: Fixture): Promise<void> => {
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   await writeYaml(fixture.projectConfigPath, {
     ...config,
@@ -911,7 +922,7 @@ const expectReviewDeployFailureKeepsModeOn = async (
   errorCode: string,
 ): Promise<void> => {
   await prepareReviewDeployFixture(fixture);
-  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, dependencies)).rejects.toThrow(errorCode);
+  await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), dependencies)).rejects.toThrow(errorCode);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(config.review).toEqual({ mode: "on", wrapper_path: "lens-review-worker.mjs" });
   expect(existsSync(path.join(fixture.logsDir, "workers-review-deploy.json"))).toBe(false);
@@ -927,11 +938,13 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   process.env = { ...originalEnv };
+  resetRepoRootCache();
   globalThis.fetch = originalFetch;
   Bun.spawn = originalSpawn;
   Bun.sleep = originalSleep;
+  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
 test("writeJsonAtomic preserves formatted JSON output", async () => {
@@ -962,7 +975,7 @@ test("writeYamlAtomic validates before replacing YAML", async () => {
 
 test("prep writes preview-safe wrangler config and project deploy config", async () => {
   const fixture = await createFixture("prep");
-  const evidence = await runPrep(fixture.prepHandoffPath);
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
   const projectConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
   expect(evidence.deploy_action).toBe("prep");
@@ -983,7 +996,7 @@ test("prep writes preview-safe wrangler config and project deploy config", async
 
 test("prep rerun preserves current enriched downstream-owned regions", async () => {
   const fixture = await createFixture("prep-preserves-current-enriched");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as Record<string, unknown>;
   const ownedRegions = {
     builds: {
@@ -1016,7 +1029,7 @@ test("prep rerun preserves current enriched downstream-owned regions", async () 
     review: ownedRegions.review,
   });
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   const rerun = load(await readFile(fixture.projectConfigPath, "utf8")) as {
     builds: object;
@@ -1057,7 +1070,7 @@ test("prep rerun preserves earlier-version enriched downstream-owned regions", a
     review: ownedRegions.review,
   });
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   const rerun = load(await readFile(fixture.projectConfigPath, "utf8")) as {
     _schema_version: string;
@@ -1076,7 +1089,7 @@ test("prep rerun preserves earlier-version enriched downstream-owned regions", a
 
 test("prep rejects malformed existing deploy YAML", async () => {
   const fixture = await createFixture("prep-rejects-malformed-yaml");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
   const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
   const wrapperBefore = await readFile(wrapperPath);
@@ -1084,7 +1097,7 @@ test("prep rejects malformed existing deploy YAML", async () => {
   await writeFile(fixture.projectConfigPath, "builds: [\n");
   const configBefore = await readFile(fixture.projectConfigPath);
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: { config_path: path.resolve(fixture.projectConfigPath) },
@@ -1096,7 +1109,7 @@ test("prep rejects malformed existing deploy YAML", async () => {
 
 test("prep rejects malformed existing downstream-owned region", async () => {
   const fixture = await createFixture("prep-rejects-malformed-owned-region");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
   const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
   const wrapperBefore = await readFile(wrapperPath);
@@ -1107,7 +1120,7 @@ test("prep rejects malformed existing downstream-owned region", async () => {
   });
   const configBefore = await readFile(fixture.projectConfigPath);
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: {
@@ -1199,7 +1212,7 @@ test("prep rejects an existing artifact missing required builds", async () => {
   const fixture = await createFixture("prep-rejects-missing-builds");
   await writeYaml(fixture.projectConfigPath, { _schema_version: "1.0.0" });
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     context: {
       config_path: path.resolve(fixture.projectConfigPath),
@@ -1217,7 +1230,7 @@ test("prep accepts absent optional smoke and review regions", async () => {
     builds: {},
   });
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(config.builds).toEqual({});
@@ -1240,14 +1253,14 @@ test("prep rejects each malformed optional owned region", async () => {
   ];
   for (const entry of fixtures) {
     const fixture = await createFixture(`prep-rejects-malformed-${entry.region.replaceAll(".", "-")}`);
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
     const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
     const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
     const wrapperBefore = await readFile(wrapperPath);
     const wranglerBefore = await readFile(wranglerPath);
     await writeYaml(fixture.projectConfigPath, { _schema_version: "1.0.0", ...entry.artifact });
     const configBefore = await readFile(fixture.projectConfigPath);
-    const error = await runPrep(fixture.prepHandoffPath).then(
+    const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
       () => { throw new Error("expected malformed optional region halt"); },
       (reason) => reason as DeployHalt,
     );
@@ -1271,7 +1284,7 @@ test("prep propagates non-ENOENT project config read failures", async () => {
   const fixture = await createFixture("prep-propagates-config-read-failure");
   await mkdir(fixture.projectConfigPath, { recursive: true });
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "EISDIR" });
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "EISDIR" });
   expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(false);
   expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
 });
@@ -1282,7 +1295,7 @@ test("prep keeps artifact-authority precedence over malformed preservation input
   await writeFile(fixture.projectConfigPath, "builds: [\n");
   await writeFile(path.join(fixture.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toThrow("SITEMAP_FINALIZER_STALE");
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toThrow("SITEMAP_FINALIZER_STALE");
   expect(await readFile(fixture.projectConfigPath, "utf8")).toBe("builds: [\n");
   expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(false);
   expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
@@ -1297,14 +1310,14 @@ test("prep full-schema precheck protects target config writes", async () => {
   handoff.inputs.custom_domains = [];
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toThrow("schema validation failed");
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toThrow("schema validation failed");
   expect(await readFile(wranglerPath, "utf8")).toBe(wranglerBefore);
   expect(existsSync(fixture.projectConfigPath)).toBe(false);
 });
 
 test("prep installs the byte-equal kit review wrapper", async () => {
   const fixture = await createFixture("prep-review-wrapper");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
   expect(existsSync(wrapperPath)).toBe(true);
   const contractPath = path.join(fixture.projectRoot, "review-csp-contract.ts");
@@ -1328,7 +1341,7 @@ test("prep review files leave the consumer build output unchanged", async () => 
   const outputBefore = await readFile(path.join(fixture.projectRoot, "dist", "index.js"));
   await rm(path.join(fixture.projectRoot, "dist"), { recursive: true });
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(true);
   expect(existsSync(path.join(fixture.projectRoot, "review-csp-contract.ts"))).toBe(true);
   const after = build();
@@ -1341,7 +1354,7 @@ test("prep review files leave the consumer build output unchanged", async () => 
 
 test("pinned Wrangler bundles the copied review wrapper and CSP contract", async () => {
   const fixture = await createFixture("review-wrapper-bundle");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const version = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   const configPath = path.join(fixture.projectRoot, "wrangler-bundle.jsonc");
   await writeFile(configPath, JSON.stringify({
@@ -1389,7 +1402,7 @@ type InstalledReviewWorkerModule = {
 
 const importInstalledReviewWorker = async (name: string): Promise<InstalledReviewWorkerModule> => {
   const fixture = await createFixture(name);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const wrapperUrl = pathToFileURL(path.resolve(fixture.projectRoot, "lens-review-worker.mjs")).href;
   return await import(`${wrapperUrl}?fixture=${Date.now()}`) as InstalledReviewWorkerModule;
 };
@@ -1526,7 +1539,7 @@ test("review wrapper reconciles every enforced header and meta policy without to
 
 test("review config adds only main and the named assets binding to the static shape", async () => {
   const fixture = await createFixture("review-config-shape");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   const reviewConfig = wranglerReviewConfigFromProject({
     ...config,
@@ -1852,7 +1865,7 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   const fixture = await createFixture("review-deploy-config-only");
   await prepareReviewDeployFixture(fixture);
   const events: string[] = [];
-  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies(events));
+  const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(events).toEqual([
     "commit:wrangler.jsonc,lens-review-worker.mjs,review-csp-contract.ts",
@@ -1884,7 +1897,7 @@ test("review_deploy assertion failure preserves deployment inputs and performs n
     throw new DeployHalt("INVALID_CONFIG", "fixture malformed review config", "validation/preflight");
   };
 
-  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, {
+  await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
     ...successfulReviewDependencies(events),
     assertReviewConfig: rejectReviewConfig,
   })).rejects.toThrow("INVALID_CONFIG");
@@ -1904,7 +1917,7 @@ test("review_deploy dry run records no fabricated CSP observations and performs 
   const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   handoff.inputs.dry_run = true;
   await writeJson(fixture.reviewDeployHandoffPath, handoff);
-  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, {
+  const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
     ...successfulReviewDependencies(),
     probeReviewWidget: async () => { throw new Error("dry run invoked the review probe"); },
   });
@@ -1916,7 +1929,7 @@ test("review evidence types and schema reject impossible proof combinations", as
   expect(REVIEW_EVIDENCE_TYPE_ASSERTIONS).toEqual([false, false, false, false, false, false]);
   const fixture = await createFixture("review-evidence-closed-unions");
   await prepareReviewDeployFixture(fixture);
-  const live = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies());
+  const live = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies());
   if (live.dry_run) throw new Error("live fixture unexpectedly produced dry-run evidence");
   const dryProbe: DryRunReviewProbe = {
     status_code: 0,
@@ -1963,7 +1976,7 @@ test("review evidence types and schema reject impossible proof combinations", as
 test("review CSP verdict schema binds request kinds to canonical directive chains", async () => {
   const fixture = await createFixture("review-verdict-closed-union");
   await prepareReviewDeployFixture(fixture);
-  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies());
+  const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies());
   if (evidence.dry_run) throw new Error("live fixture unexpectedly produced dry-run evidence");
   const [scriptVerdict, ...remainingVerdicts] = evidence.widget_probe.csp_proof.verdicts;
   if (scriptVerdict === undefined) throw new Error("fixture did not produce a script verdict");
@@ -2041,7 +2054,7 @@ test("review_deploy uses a configured origin without GitHub credentials", async 
   await prepareReviewDeployFixture(fixture);
   delete process.env.GITHUB_REPO_TOKEN;
   const events: string[] = [];
-  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies(events));
+  const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events));
   expect(evidence.build_status).toBe("success");
   expect(events).toContain("trigger-build");
 });
@@ -2061,7 +2074,7 @@ test("prep persists optional build poll budget", async () => {
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { build_poll_budget_seconds?: number } };
   handoff.inputs.build_poll_budget_seconds = 1800;
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { build_poll_budget_seconds?: number } };
   expect(config.worker.build_poll_budget_seconds).toBe(1800);
 });
@@ -2071,7 +2084,7 @@ test("prep persists optional liveness routes", async () => {
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes?: string[] } };
   handoff.inputs.liveness_routes = ["/v/a", "/v/b"];
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { liveness_routes?: string[] } };
   expect(config.worker.liveness_routes).toEqual(["/v/a", "/v/b"]);
 });
@@ -2083,7 +2096,7 @@ test("prep anchors the local build root to project_root and derives assets.direc
   handoff.inputs.output_dir = "website/dist";
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(config.worker.repo_subdirectory).toBe("website");
@@ -2098,13 +2111,13 @@ test("bring_up wires both build triggers with worker.repo_subdirectory", async (
   prepHandoff.inputs.repo_subdirectory = "website";
   prepHandoff.inputs.output_dir = "website/dist";
   await writeJson(fixture.prepHandoffPath, prepHandoff);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete bringUpHandoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
 
-  await runBringUp(fixture.bringUpHandoffPath);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   const triggerPosts = requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"));
   expect(triggerPosts).toHaveLength(2);
@@ -2120,7 +2133,7 @@ test("prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory", asyn
   handoff.inputs.output_dir = "dist";
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
   });
@@ -2133,7 +2146,7 @@ test("prep halts INVALID_CONFIG on invalid repo_subdirectory values", async () =
     handoff.inputs.repo_subdirectory = repoSubdirectory;
     await writeJson(fixture.prepHandoffPath, handoff);
 
-    await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
       code: "INVALID_CONFIG",
       phase: "validation/preflight",
     });
@@ -2146,7 +2159,7 @@ test("prep defaults an omitted repo_subdirectory to the repo root", async () => 
   delete handoff.inputs.repo_subdirectory;
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(config.worker.repo_subdirectory).toBe("/");
@@ -2154,12 +2167,13 @@ test("prep defaults an omitted repo_subdirectory to the repo root", async () => 
 
 test("prep ships the built dist_root _headers block into public/_headers byte-equal", async () => {
   const fixture = await createFixture("prep-headers");
-  const distRoot = path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist");
+  const distRoot = path.join(fixture.root, "published-dist");
+  await cp(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist"), distRoot, { recursive: true });
   const built = await readFile(path.join(distRoot, "_headers"), "utf8");
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
-  handoff.inputs.dist_root = distRoot;
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
   expect(headers).toBe(built);
 });
@@ -2175,11 +2189,13 @@ test("prep replaces source headers with the published _headers file", async () =
     "  Cache-Control: public, max-age=31536000",
     "",
   ].join("\n"));
-  const built = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist", "_headers"), "utf8");
+  const built = await readFile(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist", "_headers"), "utf8");
+  const distRoot = path.join(fixture.root, "published-dist");
+  await cp(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist"), distRoot, { recursive: true });
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
-  handoff.inputs.dist_root = path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist");
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
   expect(headers).toBe(built);
   expect(headers.match(/Content-Security-Policy:/g)).toHaveLength(1);
@@ -2188,7 +2204,7 @@ test("prep replaces source headers with the published _headers file", async () =
 test("prep without dist_root writes no _headers file and logs no csp_headers_absent", async () => {
   const fixture = await createFixture("prep-headers-absent");
   const warn = spyOn(console, "warn").mockImplementation(() => {});
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
   expect(warn.mock.calls.flat().filter((arg) => typeof arg === "string" && arg.includes("csp_headers_absent"))).toHaveLength(0);
 });
@@ -2199,9 +2215,9 @@ test("prep with dist_root but no built _headers logs csp_headers_absent and writ
   const distRoot = path.join(fixture.root, "published");
   await mkdir(distRoot, { recursive: true });
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
-  handoff.inputs.dist_root = distRoot;
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
   expect(warn.mock.calls.flat().filter((arg) => typeof arg === "string" && arg.includes("csp_headers_absent"))).toHaveLength(1);
 });
@@ -2290,7 +2306,7 @@ test("sitemap verifier accepts the flat root and records expanded evidence", asy
 test("prep proves custom build scripts without rewriting them", async () => {
   const fixture = await createFixture("custom-build-script");
   await writeJson(path.join(fixture.projectRoot, "package.json"), { scripts: { build: "astro check && astro build" } });
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { build_command: string; artifact_authority: object } };
   expect(config.worker.build_command).toBe("bun run build");
   expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" });
@@ -2299,12 +2315,12 @@ test("prep proves custom build scripts without rewriting them", async () => {
 test("prep refuses to stamp artifact authority for a stale finalizer or non-Astro package script", async () => {
   const staleFixture = await createFixture("stale-finalizer");
   await writeFile(path.join(staleFixture.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
-  await expect(runPrep(staleFixture.prepHandoffPath)).rejects.toThrow("SITEMAP_FINALIZER_STALE");
+  await expect(runPrep(repoRelativePath(staleFixture.prepHandoffPath))).rejects.toThrow("SITEMAP_FINALIZER_STALE");
   expect(existsSync(staleFixture.projectConfigPath)).toBe(false);
 
   const scriptFixture = await createFixture("non-astro-build");
   await writeJson(path.join(scriptFixture.projectRoot, "package.json"), { scripts: { build: "vite build" } });
-  await expect(runPrep(scriptFixture.prepHandoffPath)).rejects.toThrow("resolved package script must invoke `astro build`");
+  await expect(runPrep(repoRelativePath(scriptFixture.prepHandoffPath))).rejects.toThrow("resolved package script must invoke `astro build`");
   expect(existsSync(scriptFixture.projectConfigPath)).toBe(false);
 });
 
@@ -2312,7 +2328,7 @@ test("prep maps missing and malformed package manifests to typed preflight failu
   const missingFixture = await createFixture("missing-package-manifest");
   const missingPackagePath = path.join(missingFixture.projectRoot, "package.json");
   await rm(missingPackagePath);
-  await expect(runPrep(missingFixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(missingFixture.prepHandoffPath))).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: {
@@ -2326,7 +2342,7 @@ test("prep maps missing and malformed package manifests to typed preflight failu
   const malformedFixture = await createFixture("malformed-package-manifest");
   const malformedPackagePath = path.join(malformedFixture.projectRoot, "package.json");
   await writeFile(malformedPackagePath, "{\n");
-  await expect(runPrep(malformedFixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(malformedFixture.prepHandoffPath))).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: {
@@ -2393,7 +2409,7 @@ test("prep skips the finalizer pair only for an all-noindex dist and records sit
   });
   await writeFile(path.join(fixture.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
 
-  const evidence = await runPrep(fixture.prepHandoffPath);
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect(evidence.sitemap_skip).toEqual({ reason: "all_noindex", page_count: 2 });
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
@@ -2407,7 +2423,7 @@ test("prep skips the finalizer pair only for an all-noindex dist and records sit
     "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
   });
   await writeJson(path.join(scriptFixture.projectRoot, "package.json"), { scripts: { build: "vite build" } });
-  await expect(runPrep(scriptFixture.prepHandoffPath)).rejects.toThrow("resolved package script must invoke `astro build`");
+  await expect(runPrep(repoRelativePath(scriptFixture.prepHandoffPath))).rejects.toThrow("resolved package script must invoke `astro build`");
   expect(existsSync(scriptFixture.projectConfigPath)).toBe(false);
 });
 
@@ -2418,13 +2434,13 @@ test("prep still enforces the finalizer pair for an indexable or empty dist", as
     "about.html": '<html><head><meta name="robots" content="index, follow"></head></html>',
   });
   await writeFile(path.join(indexable.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
-  await expect(runPrep(indexable.prepHandoffPath)).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
+  await expect(runPrep(repoRelativePath(indexable.prepHandoffPath))).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
   expect(existsSync(indexable.projectConfigPath)).toBe(false);
 
   const empty = await createFixture("prep-empty-dist-stale");
   await mkdir(path.join(empty.projectRoot, "dist"), { recursive: true });
   await writeFile(path.join(empty.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
-  await expect(runPrep(empty.prepHandoffPath)).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
+  await expect(runPrep(repoRelativePath(empty.prepHandoffPath))).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
   expect(existsSync(empty.projectConfigPath)).toBe(false);
 });
 
@@ -2433,7 +2449,7 @@ test("bring_up skips the live sitemap check for an all-noindex dist", async () =
   await writeDistPages(fixture.projectRoot, {
     "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
   });
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2442,7 +2458,7 @@ test("bring_up skips the live sitemap check for an all-noindex dist", async () =
     () => new Response("", { status: 404 }),
   );
 
-  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "all_noindex" });
   expect(requests.filter((request) => request.url.includes("sitemap"))).toHaveLength(0);
@@ -2455,7 +2471,7 @@ test("bring_up keeps the live sitemap check when a built page stays indexable", 
     "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
     "about.html": "<html><head></head></html>",
   });
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2464,7 +2480,7 @@ test("bring_up keeps the live sitemap check when a built page stays indexable", 
     () => new Response("", { status: 404 }),
   );
 
-  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("SITEMAP_MISSING");
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("SITEMAP_MISSING");
 });
 
 test("bring_up dry run records the dry_run skip without reading the dist", async () => {
@@ -2472,10 +2488,10 @@ test("bring_up dry run records the dry_run skip without reading the dist", async
   await writeDistPages(fixture.projectRoot, {
     "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
   });
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await chmod(path.join(fixture.projectRoot, "dist", "index.html"), 0o000);
 
-  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "dry_run" });
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
@@ -2605,9 +2621,9 @@ test("bring_up liveness and go_live readiness consume configured liveness routes
 
 test("bring_up dry run writes build evidence with redacted wrangler invocation surface", async () => {
   const fixture = await createFixture("bring-up");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const prepDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
-  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
   const bringUpDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: ProjectDeployConfig["builds"] };
   const topLevelGoLiveMarker = "\ngo_live:\n";
@@ -2636,12 +2652,12 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
 
 test("bring_up records recovery resources when liveness fails after Builds wiring", async () => {
   const fixture = await createFixture("bring-up-liveness-failure");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   const requests = await installLiveBringUpStubs(() => new Response("nope", { status: 500, headers: { "content-type": "text/html" } }));
-  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("LIVENESS_HTTP_ERROR");
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("LIVENESS_HTTP_ERROR");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: ProjectDeployConfig["builds"] };
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
@@ -2673,7 +2689,7 @@ test("bring_up records recovery resources when liveness fails after Builds wirin
 
 test("project config schema rejects provisioned builds missing every identifier", async () => {
   const fixture = await createFixture("provisioned-builds-missing-identifiers");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   await writeYaml(fixture.projectConfigPath, { ...config, builds: { provisioned: true } });
   let externalCalls = 0;
@@ -2687,7 +2703,7 @@ test("project config schema rejects provisioned builds missing every identifier"
     throw new Error("unexpected external mutation");
   });
 
-  const error = await runBringUp(fixture.bringUpHandoffPath).then(
+  const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)).then(
     () => { throw new Error("expected invalid config halt"); },
     (reason) => reason as DeployHalt,
   );
@@ -2707,7 +2723,7 @@ test("project config schema rejects provisioned builds missing every identifier"
 
 test("bring_up resumes partial builds and stamps provisioned completion", async () => {
   const fixture = await createFixture("bring-up-partial-provisioning");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2718,7 +2734,7 @@ test("bring_up resumes partial builds and stamps provisioned completion", async 
   });
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
 
-  await runBringUp(fixture.bringUpHandoffPath);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(persisted.builds).toEqual({
@@ -2734,7 +2750,7 @@ test("bring_up resumes partial builds and stamps provisioned completion", async 
 
 test("bring_up stamps a complete legacy build set without recreating resources", async () => {
   const fixture = await createFixture("bring-up-stamps-legacy-complete");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2748,7 +2764,7 @@ test("bring_up stamps a complete legacy build set without recreating resources",
   await writeYaml(fixture.projectConfigPath, { ...config, builds: legacyBuilds });
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
 
-  await runBringUp(fixture.bringUpHandoffPath);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(persisted.builds).toEqual({ ...legacyBuilds, provisioned: true });
@@ -2758,7 +2774,7 @@ test("bring_up stamps a complete legacy build set without recreating resources",
 
 test("bring_up leaves an already-provisioned config byte-identical", async () => {
   const fixture = await createFixture("bring-up-provisioned-idempotence");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   await writeYaml(fixture.projectConfigPath, {
     ...config,
@@ -2772,14 +2788,14 @@ test("bring_up leaves an already-provisioned config byte-identical", async () =>
   });
   const before = await readFile(fixture.projectConfigPath);
 
-  await runBringUp(fixture.bringUpHandoffPath);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect(await readFile(fixture.projectConfigPath)).toEqual(before);
 });
 
 test("bring_up persists provisioned completion before the first build trigger", async () => {
   const fixture = await createFixture("bring-up-marker-before-trigger");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2794,19 +2810,19 @@ test("bring_up persists provisioned completion before the first build trigger", 
     return await fetchStub(input, init);
   }) as typeof fetch;
 
-  await runBringUp(fixture.bringUpHandoffPath);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect(markerObservedAtTrigger).toBe(true);
 });
 
 test("bring_up reuses recorded Builds resources without duplicate trigger POSTs", async () => {
   const fixture = await createFixture("bring-up-rerun");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-  const firstEvidence = await runBringUp(fixture.bringUpHandoffPath);
+  const firstEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
   const triggerPostCount = (): number =>
     requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers")).length;
   const productionPatchRequests = (): CloudflareRequest[] =>
@@ -2815,7 +2831,7 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
   expect(firstEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
   expect(triggerPostCount()).toBe(2);
   expect(productionPatchRequests()).toHaveLength(1);
-  const secondEvidence = await runBringUp(fixture.bringUpHandoffPath);
+  const secondEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
   expect(secondEvidence.production_trigger_uuid).toBe("production-trigger-1");
   expect(secondEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
   expect(triggerPostCount()).toBe(2);
@@ -2829,12 +2845,12 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
 
 test("bring_up live liveness produces config-sync smoke evidence", async () => {
   const fixture = await createFixture("bring-up-smoke");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
     go_live: {
       durability_model: string;
@@ -2869,12 +2885,12 @@ test("bring_up live liveness produces config-sync smoke evidence", async () => {
 
 test("prep bring_up and greenfield go_live complete without hand-authored config-sync fixture", async () => {
   const fixture = await createFixture("greenfield-no-smoke-fixture");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete bringUpHandoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
   await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-  await runBringUp(fixture.bringUpHandoffPath);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
   await installWranglerDeploySuccess();
   const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete goLiveHandoff.inputs.dry_run;
@@ -2882,7 +2898,7 @@ test("prep bring_up and greenfield go_live complete without hand-authored config
   await writePublishedBuildIdentity(fixture);
   const client = createRollbackClient([], [], [], "active");
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
 
   expect(evidence.deploy_action).toBe("go_live");
   expect(evidence.cutover_summary.deleted_records).toEqual([]);
@@ -2893,9 +2909,9 @@ test("prep bring_up and greenfield go_live complete without hand-authored config
 
 test("go_live dry run previews domain actions without requiring config-sync completion", async () => {
   const fixture = await createFixture("go-live-dry-run");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
-  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
   expect(evidence.deploy_action).toBe("go_live");
   expect(evidence.durability_model).toBe("config_declared");
   expect(evidence.dns_preview.map((entry) => entry.hostname)).toEqual(["www.example.test", "example.test"]);
@@ -2908,7 +2924,7 @@ test("go_live dry run previews domain actions without requiring config-sync comp
 
 test("go_live dry run emits occupied plan without mutation or durable snapshot", async () => {
   const fixture = await createFixture("go-live-dry-run-occupied");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const occupiedRecord: DnsRecord = {
     id: "old-a",
     name: "www.example.test",
@@ -2927,7 +2943,7 @@ test("go_live dry run emits occupied plan without mutation or durable snapshot",
   };
   const requests = installDnsRecordsFetch({ "www.example.test": [occupiedRecord, txtRecord], "example.test": [] });
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
 
   expect(evidence.cutover_summary.deleted_records).toEqual([occupiedRecord]);
   expect(evidence.cutover_summary.preserved_records).toEqual([txtRecord]);
@@ -2941,7 +2957,7 @@ test("go_live dry run emits occupied plan without mutation or durable snapshot",
 
 test("go_live unconfirmed live preview emits occupied plan without config-sync smoke or mutation", async () => {
   const fixture = await createFixture("go-live-unconfirmed-preview");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
   handoff.inputs.confirm_cutover = false;
   delete handoff.inputs.dry_run;
@@ -2951,7 +2967,7 @@ test("go_live unconfirmed live preview emits occupied plan without config-sync s
     "example.test": [],
   });
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
 
   expect(evidence.cutover_summary.deleted_records.map((record) => record.id)).toEqual(["old-a"]);
   expect(evidence.custom_domain_results.every((entry) => entry.status === "planned_cutover_not_confirmed")).toBe(true);
@@ -2981,7 +2997,7 @@ test("go_live performs no DNS mutation when the review-off widget probe fails", 
     buildStatus: async () => "success",
   };
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: () => client,
     commitExactFiles: async () => "review-off-commit",
     pushProductionBranch: async () => true,
@@ -3008,7 +3024,7 @@ test("go_live preserves the review-off build identifier when the build fails", a
     buildStatus: async () => "failed",
   };
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: () => client,
     commitExactFiles: async () => "review-off-commit",
     pushProductionBranch: async () => true,
@@ -3036,7 +3052,7 @@ test("go_live persists dedicated review-off proof before the first DNS mutation"
     deleteDnsRecord: async () => { throw new Error("fixture DNS mutation reached"); },
   };
   delete process.env.GITHUB_REPO_TOKEN;
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: () => client,
     commitExactFiles: async () => "review-off-commit",
     pushProductionBranch: async () => true,
@@ -3077,7 +3093,7 @@ test("go_live config-declared failure after DNS deletion restores exact occupied
   const restoredRecords: DnsRecord[] = [];
   const client = createRollbackClient([occupiedRecord, txtRecord], deletedRecordIds, restoredRecords, "active");
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client })).rejects.toThrow("WRANGLER_DEPLOY_FAILED");
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), { createCfRestClient: () => client })).rejects.toThrow("WRANGLER_DEPLOY_FAILED");
 
   const snapshot = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"), "utf8")) as { deleted_records: DnsRecord[] };
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
@@ -3109,7 +3125,7 @@ test("go_live config-declared success persists durable go-live wrangler config a
   const restoredRecords: DnsRecord[] = [];
   const client = createRollbackClient([], deletedRecordIds, restoredRecords, "active");
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
 
   const wranglerConfigPath = path.join(fixture.projectRoot, "wrangler.jsonc");
   const wranglerConfig = JSON.parse(await readFile(wranglerConfigPath, "utf8")) as {
@@ -3141,7 +3157,7 @@ test("go_live config-declared readiness failure retains the deploy invocation", 
   const client = createRollbackClient([], [], [], "active");
 
   await expect(runGoLive(
-    fixture.goLiveHandoffPath,
+    repoRelativePath(fixture.goLiveHandoffPath),
     readinessDependencies({
       resolver_entries: [
         { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
@@ -3185,7 +3201,7 @@ test("go_live api-preserved failure after DNS deletion restores exact occupied r
   const restoredRecords: DnsRecord[] = [];
   const client = createRollbackClient([occupiedRecord, correctRecord], deletedRecordIds, restoredRecords, "fail");
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client })).rejects.toThrow("CF_CUSTOM_DOMAIN_FAILED");
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), { createCfRestClient: () => client })).rejects.toThrow("CF_CUSTOM_DOMAIN_FAILED");
 
   const snapshot = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"), "utf8")) as { deleted_records: DnsRecord[] };
   expect(snapshot.deleted_records).toEqual([occupiedRecord]);
@@ -3247,7 +3263,7 @@ test("go_live cutover preserves placeholders while deleting mixed conflicts", as
     route_paths: ["/"],
     dry_run: false,
   });
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
   handoff.inputs.confirm_cutover = false;
   delete handoff.inputs.dry_run;
@@ -3257,7 +3273,7 @@ test("go_live cutover preserves placeholders while deleting mixed conflicts", as
     "example.test": [],
   });
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
 
   expect(observation.matches_expected).toBe(false);
   expect(observation.placeholder_backed).toBe(false);
@@ -3295,7 +3311,7 @@ test("go_live trims decorated provider records before evidence and snapshot vali
   const rollbackClient = createRollbackClient([], [], [], "active");
   const client: CfRestClient = { ...rollbackClient, dnsRecords: connector.dnsRecords };
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), { createCfRestClient: () => client, fetchServedCsp: servedCspFetch() });
   const snapshot = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"), "utf8"));
   const expectedRecord = {
     id: "legacy-a",
@@ -3351,7 +3367,7 @@ test("placeholder records stay informational while certificate failure still col
   const certPackCalls = { count: 0 };
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
       { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
@@ -3379,7 +3395,7 @@ test("placeholder records stay informational and quorum is still required", asyn
   const fixture = await createFixture("go-live-placeholder-quorum-required");
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
       { resolver_id: "google", a: [], aaaa: [], working: false },
@@ -3625,7 +3641,7 @@ test("go_live readiness halt writes structured failure evidence exactly once", a
   const fixture = await createFixture("go-live-readiness-failure");
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
       { resolver_id: "google", a: [], aaaa: [], working: false },
@@ -3645,7 +3661,7 @@ test("go_live readiness halt writes structured failure evidence exactly once", a
 test("go_live success records SNI evidence and derives legacy liveness from the canonical route", async () => {
   const fixture = await createFixture("go-live-readiness-success");
   await prepareLiveGoLiveFixture(fixture);
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies());
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies());
 
   expect(evidence.liveness_check).toMatchObject({
     skipped: false,
@@ -3684,7 +3700,7 @@ test("go_live readiness consumes configured liveness routes without probing omit
   await writeJson(fixture.prepHandoffPath, handoff);
   await prepareLiveGoLiveFixture(fixture);
   const routeCalls: string[] = [];
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     route_calls: routeCalls,
     route_statuses: { "/health": 200, "/landing": 200 },
   }));
@@ -3725,7 +3741,7 @@ test("go_live verifies the served CSP of the published build identity on every l
     return new Response("", { status: 200, headers: { "content-security-policy": "default-src 'self'; script-src 'self' https:; style-src 'self' 'unsafe-inline'" } });
   };
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
     fetchServedCsp,
   });
@@ -3747,7 +3763,7 @@ test("go_live halts when the served CSP differs from the published build identit
   await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
   const client = createRollbackClient([], [], [], "active");
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: () => client,
     fetchServedCsp: servedCspFetch("default-src 'none'"),
   })).rejects.toMatchObject({ code: "GO_LIVE_CSP_MISMATCH" });
@@ -3770,7 +3786,7 @@ test("go_live halts when the published build identity is missing", async () => {
   const client = createRollbackClient([], [], [], "active");
   let fetches = 0;
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: () => client,
     fetchServedCsp: async (url) => {
       fetches += 1;
@@ -3783,10 +3799,10 @@ test("go_live halts when the published build identity is missing", async () => {
 
 test("go_live dry run records the served-CSP check as skipped without fetching", async () => {
   const fixture = await createFixture("go-live-csp-dry-run-skip");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
   let fetches = 0;
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, undefined, {
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), undefined, {
     createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
     fetchServedCsp: async () => {
       fetches += 1;
@@ -3803,7 +3819,7 @@ test("go_live verified-address certificate miss halts after cert-pack introspect
   const certPackCalls = { count: 0 };
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     probes: [{
       address: "203.0.113.10",
       reachable: true,
@@ -3831,7 +3847,7 @@ test("go_live all-empty resolver observations do not unlock cert-pack introspect
   const certPackCalls = { count: 0 };
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: [], aaaa: [], working: false },
       { resolver_id: "google", a: [], aaaa: [], working: false },
@@ -3857,7 +3873,7 @@ test("go_live cert-pack scope-limited token halts with permission evidence, not 
   const fixture = await createFixture("go-live-cert-pack-scope");
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     probes: [{
       address: "203.0.113.10",
       reachable: true,
@@ -3882,7 +3898,7 @@ test("go_live http failure uses the canonical route result for liveness and read
   const fixture = await createFixture("go-live-http-failure");
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({ route_status: 503 }))).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({ route_status: 503 }))).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
 
   const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
@@ -3897,7 +3913,7 @@ test("go_live http failure uses the canonical route result for liveness and read
 test("public resolution passes with stale local resolver when public quorum is healthy", async () => {
   const fixture = await createFixture("go-live-stale-local-passes");
   await prepareLiveGoLiveFixture(fixture);
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
       { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
@@ -3915,7 +3931,7 @@ test("public resolution passes with stale local resolver when public quorum is h
 test("public resolution fails dns with one working one unreachable and one error resolver", async () => {
   const fixture = await createFixture("go-live-one-working-dns-failed");
   await prepareLiveGoLiveFixture(fixture);
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
       { resolver_id: "google", a: [], aaaa: [], working: false },
@@ -3935,7 +3951,7 @@ test("public resolution fails dns with one working one unreachable and one error
 test("public resolution passes with two working resolvers and one failure", async () => {
   const fixture = await createFixture("go-live-two-working-passes");
   await prepareLiveGoLiveFixture(fixture);
-  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
     resolver_entries: [
       { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
       { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
@@ -3966,7 +3982,7 @@ test("public resolution fails certificate for expired and untrusted certs via re
       probeTls: createTlsProbe({ ca: expiredTls.ca, port: expiredTls.port }),
       probeRoutes: createRouteProbe({ ca: expiredTls.ca, port: expiredTls.port }),
     };
-    await expect(runGoLive(expiredFixture.goLiveHandoffPath, expiredDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
+    await expect(runGoLive(repoRelativePath(expiredFixture.goLiveHandoffPath), expiredDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
   } finally {
     await expiredTls.close();
   }
@@ -3979,7 +3995,7 @@ test("public resolution fails certificate for expired and untrusted certs via re
       probeTls: createTlsProbe({ port: validTls.port }),
       probeRoutes: createRouteProbe({ ca: validTls.ca, port: validTls.port }),
     };
-    await expect(runGoLive(untrustedFixture.goLiveHandoffPath, untrustedDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
+    await expect(runGoLive(repoRelativePath(untrustedFixture.goLiveHandoffPath), untrustedDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
   } finally {
     await validTls.close();
   }
@@ -4005,7 +4021,7 @@ test("public resolution fails http when TLS verifies but a route fails", async (
       probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
       probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port }),
     });
-    await expect(runGoLive(fixture.goLiveHandoffPath, deps)).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), deps)).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
   } finally {
     await tls.close();
   }
@@ -4028,7 +4044,7 @@ test("public resolution fails authoritative mismatch with valid TLS and HTTP", a
       probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
       probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port }),
     });
-    await expect(runGoLive(fixture.goLiveHandoffPath, deps)).rejects.toThrow("CUSTOM_DOMAIN_AUTH_DNS_MISMATCH");
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), deps)).rejects.toThrow("CUSTOM_DOMAIN_AUTH_DNS_MISMATCH");
   } finally {
     await tls.close();
   }
@@ -4062,7 +4078,7 @@ test("public resolution re-resolves cross-host redirects through public addresse
       probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
       probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port }),
     });
-    const evidence = await runGoLive(fixture.goLiveHandoffPath, deps);
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), deps);
     expect(evidence.custom_domain_readiness?.skipped).toBe(false);
     if (evidence.custom_domain_readiness?.skipped === false) {
       expect(evidence.custom_domain_readiness.verdict).toBe("ready");
@@ -4092,31 +4108,31 @@ test("prep rejects handoff with deploy_action outside inputs", async () => {
   delete handoff.inputs.deploy_action;
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toThrow("inputs must have required property 'deploy_action'");
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toThrow("inputs must have required property 'deploy_action'");
 });
 
 test("valid handoff shape with wrong action still halts at action requirement", async () => {
   const fixture = await createFixture("wrong-action");
-  await expect(runPrep(fixture.bringUpHandoffPath)).rejects.toThrow("expected deploy_action prep");
+  await expect(runPrep(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("expected deploy_action prep");
 });
 
 test("go_live live mode halts until config-sync smoke evidence is recorded", async () => {
   const fixture = await createFixture("go-live-smoke-gate");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
-  await expect(runGoLive(fixture.goLiveHandoffPath)).rejects.toThrow("CONFIG_SYNC_SMOKE_REQUIRED");
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath))).rejects.toThrow("CONFIG_SYNC_SMOKE_REQUIRED");
 });
 
 test("go_live dry run supports api-preserved domain attach", async () => {
   const fixture = await createFixture("go-live-api-preserved");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { go_live: { durability_model: string } };
   config.go_live.durability_model = "api_preserved";
   await writeYaml(fixture.projectConfigPath, config);
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
-  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
   expect(evidence.deploy_action).toBe("go_live");
   expect(evidence.durability_model).toBe("api_preserved");
   expect(evidence.custom_domain_results.every((entry) => entry.status === "dry_run_api_preserved")).toBe(true);
@@ -4124,9 +4140,9 @@ test("go_live dry run supports api-preserved domain attach", async () => {
 
 test("missing account token halts before external mutation", async () => {
   const fixture = await createFixture("missing-env");
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   delete process.env.CF_WORKERS_API_TOKEN;
-  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("MISSING_ENV");
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("MISSING_ENV");
 });
 
 test("REST dry run performs no fetch for mutating methods", async () => {
@@ -4826,7 +4842,7 @@ test("review_deploy transport preflight failure leaves configuration and commit 
   const projectConfigBefore = await readFile(fixture.projectConfigPath, "utf8");
   const wranglerConfigBefore = await readFile(wranglerConfigPath, "utf8");
   const events: string[] = [];
-  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, {
+  await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
     ...successfulReviewDependencies(events),
     resolveTransportRemote: async (input) => await resolveTransportRemote({
       ...input,
@@ -5087,7 +5103,13 @@ test("deploy error schema remains closed to unknown top-level properties", () =>
 
 test("prep resolves marker-rooted handoff paths to repo-rooted absolute paths", async () => {
   const base = fixturePaths("prep-marker-rooted");
-  const fixture = { ...base, projectRoot: path.join(base.root, "project", "website") };
+  const tempRoot = path.join(base.root, ".temp");
+  const fixture = {
+    ...base,
+    projectRoot: path.join(tempRoot, "project", "website"),
+    prepHandoffPath: path.join(tempRoot, "prep-handoff.json"),
+    logsDir: path.join(tempRoot, "logs"),
+  };
   await rm(fixture.root, { recursive: true, force: true });
   await materializeArtifactAuthorityProject(fixture.projectRoot);
   await writeFixtureRegistry(fixture.registryPath);
@@ -5098,12 +5120,12 @@ test("prep resolves marker-rooted handoff paths to repo-rooted absolute paths", 
   };
   handoff.inputs.repo_subdirectory = "website";
   handoff.inputs.output_dir = "website/dist";
-  handoff.inputs.project_root = "/" + fixture.projectRoot;
-  handoff.inputs.project_config_path = "/" + fixture.projectConfigPath;
-  handoff.outputs.log_path = "/" + path.join(fixture.logsDir, "prep.log");
+  handoff.inputs.project_root = "/.temp/project/website";
+  handoff.inputs.project_config_path = "/.spec/workspaces/website/infrastructure/deploy.yaml";
+  handoff.outputs.log_path = "/.temp/logs/prep.log";
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await runPrep("/" + fixture.prepHandoffPath);
+  await runPrep("/.temp/prep-handoff.json");
 
   const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as {
     assets: { directory: string };
@@ -5120,7 +5142,7 @@ test("prep rejects native absolute project_root as INVALID_HANDOFF", async () =>
   handoff.inputs.project_root = "/etc/deploy-path-repro";
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
 
   const quotedFixture = await createFixture("prep-native-absolute-quoted");
   const quotedHandoff = JSON.parse(await readFile(quotedFixture.prepHandoffPath, "utf8")) as {
@@ -5129,7 +5151,7 @@ test("prep rejects native absolute project_root as INVALID_HANDOFF", async () =>
   quotedHandoff.inputs.project_root = '"/etc/deploy-path-repro"';
   await writeJson(quotedFixture.prepHandoffPath, quotedHandoff);
 
-  await expect(runPrep(quotedFixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+  await expect(runPrep(repoRelativePath(quotedFixture.prepHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
 });
 
 type EmdashFakeState = { d1Created: boolean; kvCreated: boolean; r2Created: boolean };
@@ -5194,7 +5216,7 @@ const setEmdashEnv = (): void => {
 const prepareEmdashBringUpFixture = async (fixture: Fixture): Promise<void> => {
   await writeEmdashPrepHandoff(fixture);
   await writeEmdashWorkerEntry(fixture.projectRoot);
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await writeEmdashDeployedReceipt(fixture.projectRoot);
   await writeEmdashRegistry(fixture);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
@@ -5322,7 +5344,7 @@ describe("emdash prep", () => {
     const fixture = await createFixture("emdash-prep-missing-entry");
     await writeEmdashPrepHandoff(fixture);
 
-    await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
       code: "EMDASH_ENTRY_PROOF_FAILED",
       phase: "validation/emdash-entry-proof",
     });
@@ -5338,7 +5360,7 @@ describe("emdash prep", () => {
     await rm(path.join(fixture.projectRoot, "astro.config.mjs"));
     await rm(path.join(fixture.projectRoot, "sitemap-finalizer.cjs"));
 
-    const evidence = await runPrep(fixture.prepHandoffPath);
+    const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
     expect(evidence.wrangler_config_path).toBeUndefined();
     expect(evidence.forbidden_routing_keys_present).toEqual([]);
@@ -5358,7 +5380,7 @@ describe("emdash prep", () => {
     const fixture = await createFixture("emdash-prep-schema-block");
     await writeEmdashPrepHandoff(fixture);
     await writeEmdashWorkerEntry(fixture.projectRoot);
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
     const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
     const { emdash: _dropped, ...workerWithoutEmdash } = config.worker;
     expect(validateWithSchema(projectDeploySchema, { ...config, worker: workerWithoutEmdash })).toBe(false);
@@ -5386,7 +5408,7 @@ describe("emdash prep", () => {
       await writeJson(fixture.prepHandoffPath, handoff);
       await installPrepVersionSpawnStub();
 
-      const error = await runPrep(fixture.prepHandoffPath).then(
+      const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
         () => { throw new Error("expected invalid config halt"); },
         (reason) => reason as DeployHalt,
       );
@@ -5404,7 +5426,7 @@ describe("emdash prep", () => {
     await writeJson(path.join(fixture.projectRoot, "package.json"), { ...packageJson, packageManager: "bun@9.9.9" });
     await installPrepVersionSpawnStub();
 
-    const error = await runPrep(fixture.prepHandoffPath).then(
+    const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
       () => { throw new Error("expected invalid config halt"); },
       (reason) => reason as DeployHalt,
     );
@@ -5426,7 +5448,7 @@ describe("static parity", () => {
         handoff.inputs.runtime = runtime;
         await writeJson(fixture.prepHandoffPath, handoff);
       }
-      await runPrep(fixture.prepHandoffPath);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
       expect(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8"))
         .toBe(await readFile(path.join(baselineDir, "wrangler.jsonc"), "utf8"));
       expect(await readFile(fixture.projectConfigPath, "utf8"))
@@ -5504,7 +5526,7 @@ describe("emdash bring_up", () => {
     Bun.sleep = (async () => {}) as typeof Bun.sleep;
     const gitCalls: string[] = [];
 
-    const evidence = await runBringUp(fixture.bringUpHandoffPath, emdashBringUpDeps(client, gitCalls));
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, gitCalls));
 
     const dryRunCall = calls.find((call) => call.cmd.includes("--dry-run"));
     expect(dryRunCall).toBeDefined();
@@ -5568,13 +5590,13 @@ describe("emdash bring_up", () => {
     await installEmdashSpawnStub(state, firstCalls);
     installEmdashFetchStub();
     Bun.sleep = (async () => {}) as typeof Bun.sleep;
-    await runBringUp(fixture.bringUpHandoffPath, emdashBringUpDeps(client, []));
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, []));
     const persistedConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
     expect(persistedConfig.worker.emdash?.resources?.d1_database_id).toBe(EMDASH_FIXTURE_IDS.d1_database_id);
 
     const secondCalls: EmdashSpawnCall[] = [];
     await installEmdashSpawnStub(state, secondCalls);
-    const secondEvidence = await runBringUp(fixture.bringUpHandoffPath, emdashBringUpDeps(client, []));
+    const secondEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, []));
 
     const createCalls = secondCalls.filter((call) => call.cmd.slice(1).includes("create"));
     expect(createCalls).toEqual([]);
@@ -5600,7 +5622,7 @@ describe("emdash go-live", () => {
   const prepareEmdashGoLiveFixture = async (fixture: Fixture, workersDevPostGoLive: ProjectDeployConfig["worker"]["workers_dev_post_go_live"]): Promise<void> => {
     await writeEmdashPrepHandoff(fixture);
     await writeEmdashWorkerEntry(fixture.projectRoot);
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await writeEmdashRegistry(fixture);
     const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
     const emdash = config.worker.emdash ?? (() => { throw new Error("emdash prep wrote no worker.emdash"); })();
@@ -5656,7 +5678,7 @@ describe("emdash go-live", () => {
       const buildEvents: string[] = [];
       const client = emdashGoLiveClient(buildEvents);
 
-      const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+      const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
         createCfRestClient: () => client,
         resolveTransportRemote: async () => {
           gitCalls.push("resolve-remote");
@@ -5755,7 +5777,7 @@ describe("emdash go-live", () => {
     });
     Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
-    await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
       createCfRestClient: () => client,
       ...emdashGoLiveGitFakes(),
     })).rejects.toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
@@ -5777,7 +5799,7 @@ describe("emdash go-live", () => {
     });
     Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
-    await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
       createCfRestClient: () => client,
       ...emdashGoLiveGitFakes(),
     })).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
@@ -5950,8 +5972,8 @@ const writeJoinFixture = async (
     objective: "join prep for offer-b",
     inputs: {
       deploy_action: "prep",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
       workspace: "website",
       account_label: "primary",
       repo_owner: "tamdoma",
@@ -5970,32 +5992,32 @@ const writeJoinFixture = async (
       canonical_host: "www.example.test",
       offer_slug: "offer-b",
     },
-    outputs: { log_path: path.join(fixture.logsDir, "prep.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "prep.log")) },
   });
   await writeJson(fixture.bringUpHandoffPath, {
     $schema: "handoff-v1",
     objective: "join bring_up for offer-b",
     inputs: {
       deploy_action: "bring_up",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
-      registry_path: fixture.registryPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
+      registry_path: repoRelativePath(fixture.registryPath),
       offer_slug: "offer-b",
     },
-    outputs: { log_path: path.join(fixture.logsDir, "bring-up.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "bring-up.log")) },
   });
   await writeJson(fixture.goLiveHandoffPath, {
     $schema: "handoff-v1",
     objective: "join go-live for offer-b",
     inputs: {
       deploy_action: "go_live",
-      project_root: fixture.projectRoot,
-      project_config_path: fixture.projectConfigPath,
-      registry_path: fixture.registryPath,
+      project_root: repoRelativePath(fixture.projectRoot),
+      project_config_path: repoRelativePath(fixture.projectConfigPath),
+      registry_path: repoRelativePath(fixture.registryPath),
       confirm_cutover: true,
       offer_slug: "offer-b",
     },
-    outputs: { log_path: path.join(fixture.logsDir, "go-live.log") },
+    outputs: { log_path: repoRelativePath(path.join(fixture.logsDir, "go-live.log")) },
   });
 };
 
@@ -6236,7 +6258,7 @@ test("prep handoff without offer_slug runs create unchanged on a recorded hub co
   globalThis.fetch = fixtureFetch(async () => {
     throw new Error("hub check must not run without offer_slug");
   });
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
   expect(wranglerConfig.name).toBe("fixture-site");
   expect(existsSync(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME))).toBe(false);
@@ -6253,7 +6275,7 @@ test("extension-phase prep handoff with offer_slug runs join", async () => {
   await writeJson(fixture.prepHandoffPath, handoff);
   await rm(joinIntakePathFor(fixture, "offer-b"));
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "FORM_INTAKE_MISSING" });
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "FORM_INTAKE_MISSING" });
 
   expect(existsSync(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME))).toBe(true);
 });
@@ -6275,7 +6297,7 @@ test("extension-phase bring_up handoff with offer_slug runs join bring_up", asyn
   handoff.subroutines = ["phases/bring-up"];
   await writeJson(fixture.bringUpHandoffPath, handoff);
 
-  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect("deployment_id" in evidence).toBe(true);
   if ("deployment_id" in evidence) {
@@ -6294,7 +6316,7 @@ test("join prep keeps wrangler.jsonc and hub fields byte-identical and records t
   const configBefore = await readFile(fixture.projectConfigPath);
   const wranglerBefore = await readFile(wranglerPath);
 
-  const evidence = await runPrep(fixture.prepHandoffPath);
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect("hub_check_path" in evidence).toBe(true);
   if (!("hub_check_path" in evidence)) return;
@@ -6326,7 +6348,7 @@ test("join prep reads the branch head as live commit when none is recorded", asy
   await writeJoinFixture(fixture);
   installJoinFetch({ branchHead: liveSha });
 
-  const evidence = await runPrep(fixture.prepHandoffPath);
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect("hub_check_path" in evidence).toBe(true);
   if (!("hub_check_path" in evidence)) return;
@@ -6346,7 +6368,7 @@ test("join prep records an unbuilt liveness route as notBuilt", async () => {
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
   installJoinFetch();
 
-  const evidence = await runPrep(fixture.prepHandoffPath);
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect("hub_check_path" in evidence).toBe(true);
   if (!("hub_check_path" in evidence)) return;
@@ -6365,7 +6387,7 @@ test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is d
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
   installJoinFetch();
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
 
   const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
   expect(gate.pass).toBe(false);
@@ -6381,7 +6403,7 @@ test("join prep refuses an emdash hub with uncompared protected routes", async (
 
   let thrown: unknown;
   try {
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
   } catch (error) {
     thrown = error;
   }
@@ -6412,7 +6434,7 @@ test("join prep refuses an emdash hub listing only the uncompared protected rout
 
   let thrown: unknown;
   try {
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
   } catch (error) {
     thrown = error;
   }
@@ -6433,7 +6455,7 @@ test("join prep on an emdash hub passes when every protected route is compared",
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, runtime: "emdash" });
   installJoinFetch();
 
-  const evidence = await runPrep(fixture.prepHandoffPath);
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect("hub_check_path" in evidence).toBe(true);
   if (!("hub_check_path" in evidence)) return;
@@ -6458,7 +6480,7 @@ test("join prep refuses an emdash hub on a protected route the dist server answe
 
   let thrown: unknown;
   try {
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
   } catch (error) {
     thrown = error;
   }
@@ -6482,7 +6504,7 @@ test("join prep refuses an emdash hub when a protected live-built route is dropp
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub", "/about"], runtime: "emdash" });
   installJoinFetch();
 
-  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
     code: "UNCHANGED_OUTPUT_NOT_COMPARED",
     context: { uncompared_routes: "/about,/emdash-hub,/offer-a" },
   });
@@ -6511,7 +6533,7 @@ test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async ()
 
   let thrown: unknown;
   try {
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
   } catch (error) {
     thrown = error;
   }
@@ -6563,7 +6585,7 @@ test("join bring_up waits on deployments and forbids deploy, trigger and connect
     deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
   });
 
-  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect("deployment_id" in evidence).toBe(true);
   if (!("deployment_id" in evidence)) return;
@@ -6596,7 +6618,7 @@ test("join bring_up halts JOIN_HEAD_MOVED when the production head moved after p
     deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
   });
 
-  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "JOIN_HEAD_MOVED" });
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "JOIN_HEAD_MOVED" });
 
   expect(requests.some((request) => request.url.includes("api.github.com"))).toBe(true);
   expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
@@ -6620,7 +6642,7 @@ test("join bring_up halts JOIN_HEAD_MOVED when the production head moves during 
 
   let thrown: unknown;
   try {
-    await runBringUp(fixture.bringUpHandoffPath);
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
   } catch (error) {
     thrown = error;
   }
@@ -6648,7 +6670,7 @@ test("join bring_up times out with the last deployment list when nothing lands",
   });
   await installJoinBringUpStubs({ branchHead: candidateSha, deployments: [] });
 
-  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
 
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
@@ -6690,7 +6712,7 @@ test("join go-live checks every offer route on each custom domain with no mutati
   const requests = installJoinFetch();
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
-  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
 
   expect("offer_slug" in evidence).toBe(true);
   if (!("offer_slug" in evidence)) return;
@@ -6722,7 +6744,7 @@ test("join go-live fails a 500 route and leaves completed_at unset", async () =>
   installJoinFetch({ routeStatuses: { "/offer-b": 500 } });
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
-  await expect(runGoLive(fixture.goLiveHandoffPath)).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath))).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
 
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(config.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
@@ -6763,8 +6785,13 @@ const joinPhaseContexts = async (fixture: Fixture, branchHead: string, deploymen
   return { bringUpJoin };
 };
 
-const readHandoff = async (handoffPath: string): Promise<Parameters<typeof runJoinBringUp>[1]> =>
-  JSON.parse(await readFile(handoffPath, "utf8")) as Parameters<typeof runJoinBringUp>[1];
+const readHandoff = async (handoffPath: string): Promise<Parameters<typeof runJoinBringUp>[1]> => {
+  const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as Parameters<typeof runJoinBringUp>[1];
+  handoff.outputs.log_path = resolveRepoPathField(handoff.outputs.log_path);
+  handoff.inputs.project_root = resolveRepoPathField(handoff.inputs.project_root);
+  handoff.inputs.project_config_path = resolveRepoPathField(handoff.inputs.project_config_path);
+  return handoff;
+};
 
 const runJoinPhases = async (
   fixture: Fixture,
@@ -6861,7 +6888,7 @@ test("join go-live fails an emitted privacy page answering 404 without advancing
   installJoinFetch({ routeStatuses: { "/offer-b/privacy": 404 } });
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as Parameters<typeof runJoinGoLive>[1];
+  const handoff = await readHandoff(fixture.goLiveHandoffPath) as Parameters<typeof runJoinGoLive>[1];
 
   await expect(runJoinGoLive("f15-go-live", handoff, "offer-b", { config, hubCheck: passingHubCheck() }))
     .rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
@@ -7014,7 +7041,7 @@ describe("join draft stage", () => {
     await writeJson(fixture.bringUpHandoffPath, rawHandoff);
 
     const requests = installJoinFetch();
-    await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
     expect(requests).toEqual([]);
     expect(validateWithSchema(deployHandoffSchema, rawHandoff)).toBe(true);
   });
@@ -7025,7 +7052,7 @@ describe("join draft stage", () => {
     await writeJson(fixture.bringUpHandoffPath, await readBringUpHandoffMutable(fixture.bringUpHandoffPath));
     const requests: CloudflareRequest[] = installJoinFetch({ routeStatuses: { "/": 404 } });
 
-    await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
     expect(requests).toEqual([]);
   });
 
@@ -7040,7 +7067,7 @@ describe("join draft stage", () => {
       await writeJson(fixture.bringUpHandoffPath, { ...handoff, inputs: { ...handoff.inputs, dry_run: true } });
       const requests: CloudflareRequest[] = installJoinFetch();
 
-      await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+      await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
       expect(requests).toEqual([]);
     });
   }
@@ -7052,7 +7079,7 @@ describe("join draft stage", () => {
     await writeJson(fixture.bringUpHandoffPath, await readBringUpHandoffMutable(fixture.bringUpHandoffPath));
     const requests: CloudflareRequest[] = installJoinFetch();
 
-    await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
     expect(requests).toEqual([]);
   });
 
@@ -7197,7 +7224,7 @@ cpSync("src-site", "dist", { recursive: true });
   await gitInProject(fixture.projectRoot, ["commit", "-qm", "initial site"]);
   const baseSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
 
-  await runPrep(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   config.builds = {
     repo_connection_uuid: "repo-connection-1",
@@ -7229,7 +7256,7 @@ cpSync("src-site", "dist", { recursive: true });
     buildStatus: async () => "success",
   };
 
-  await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+  await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
     createCfRestClient: () => client,
     resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
     pushProductionBranch: async () => true,
@@ -7711,7 +7738,9 @@ test("capture resolves past a request the server never answers", async () => {
 }, 300000);
 
 test("gate wiring: buildAtCommit builds each recorded commit in its own worktree", async () => {
-  const repoDir = path.join(".temp", "dev-cf-workers-deploy-tests", `gate-build-at-commit-${process.pid}-${Date.now()}`, "repo");
+  const root: string = await mkdtemp(path.join(tmpdir(), "gate-build-at-commit-"));
+  fixtureRoots.push(root);
+  const repoDir = path.join(root, "repo");
   await mkdir(path.join(repoDir, "src-site"), { recursive: true });
   await gitInProject(repoDir, ["init", "-q"]);
   await gitInProject(repoDir, ["config", "user.email", "fixture@example.test"]);
@@ -7756,9 +7785,9 @@ for (const runtime of ["static", "emdash"] as const) {
     await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
     await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/new/*\n  Content-Security-Policy: default-src 'none'\n");
     const handoff: { inputs: { dist_root?: string } } = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8"));
-    handoff.inputs.dist_root = distRoot;
+    handoff.inputs.dist_root = repoRelativePath(distRoot);
     await writeJson(fixture.prepHandoffPath, handoff);
-    await runPrep(fixture.prepHandoffPath);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
     expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(built);
   });
 }

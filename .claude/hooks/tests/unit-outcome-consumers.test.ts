@@ -20,6 +20,7 @@ import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { createScratchRepo } from './harness/scratch-repo';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
 import { invalidateCache as invalidateSkillRegistry } from '../infrastructure/skill-registry';
@@ -36,7 +37,11 @@ const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const { createBatchItems } = require('../../skills/_shared/scripts/batch-size-fit') as typeof import('../../skills/_shared/scripts/batch-size-fit');
 const { evaluateAttempt, readOutcomes } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
 
-const fixtureRoot = path.join(repoRoot, '.temp/unit-outcome-consumers-test');
+// batch-lane child argv stays repo-relative ('../../tmp/...'), which
+// normalize handles; absolute item paths stay absolute by the absPath
+// convention, so a tmpdir fixture root needs no re-anchoring.
+const fixtureScratch = createScratchRepo('unit-outcome-consumers-');
+const fixtureRoot = fixtureScratch.root;
 const OBJECTIVE = 'Produce every unit the handoff carries.\n';
 const LOG_DIR = '.spec/testing/logs/write-batch';
 const PHASE = 'uo-phase';
@@ -44,11 +49,12 @@ const PHASE = 'uo-phase';
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  // CLAUDE_PROJECT_DIR may point at another file's temp project root in
-  // shared-process runs; the lane scripts must resolve this worktree.
+  // Spawned lane CLIs resolve '/'-rooted item paths against `git rev-parse`
+  // of their cwd, so they run inside the scratch repo: absolute fixture paths
+  // under it pass through verbatim and .spec log refs land there too.
   const env = { ...process.env };
   delete env.CLAUDE_PROJECT_DIR;
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env });
+  const proc = Bun.spawnSync(cmd, { cwd: fixtureRoot, stdout: 'pipe', stderr: 'pipe', env });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -128,8 +134,9 @@ function statusByUnit(manifestFile: string): Map<string, string> {
   return map;
 }
 
-fs.rmSync(fixtureRoot, { recursive: true, force: true });
-fs.mkdirSync(fixtureRoot, { recursive: true });
+afterAll(() => {
+  fixtureScratch.cleanup();
+});
 writeFixture('objective.txt', OBJECTIVE);
 
 describe('create emits only unfinished units (#158/#159)', () => {

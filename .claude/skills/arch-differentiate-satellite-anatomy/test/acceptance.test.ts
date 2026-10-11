@@ -1,4 +1,6 @@
+import { afterAll } from 'bun:test';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { generateSitemap, readProductionJaccardThreshold, SitemapGenerationError, validateSitemap } from '../scripts/generate-sitemap';
@@ -60,6 +62,11 @@ interface ThresholdFixture {
 type SiteType = 'partner_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
 
 const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arch-differentiate-satellite-anatomy-'));
+
+afterAll(() => {
+  fs.rmSync(scratchRoot, { recursive: true, force: true });
+});
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -207,7 +214,7 @@ function validateRuntimeContracts(): void {
 
   const missingInput = { ...input, persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'missing-archetype.json') };
   fs.writeFileSync(missingInput.persona_path, `${JSON.stringify({ persona_id: 'missing-archetype', brand_archetype: 'clinical' }, null, 2)}\n`, 'utf8');
-  const emptySlugDir = path.join(path.resolve(skillRoot, '..', '..', '..'), '.temp', 'arch-differentiate-satellite-anatomy', 'empty-slug-pools');
+  const emptySlugDir = path.join(scratchRoot, 'empty-slug-pools');
   fs.rmSync(emptySlugDir, { recursive: true, force: true });
   fs.mkdirSync(emptySlugDir, { recursive: true });
   const missingPool = capturedSitemapError(() => generateSitemap({ ...missingInput, pool_paths: { ...input.pool_paths, slug_pool_dir: emptySlugDir } }));
@@ -227,7 +234,7 @@ function validateCanonicalHandoffPathFields(input: {
   providers_path: string;
   pool_paths: PoolPaths;
 }): void {
-  const repoRootDir = path.resolve(skillRoot, '..', '..', '..');
+  const repoRootDir = scratchRoot;
   const tempRoot = path.join(repoRootDir, '.temp', 'arch-differentiate-satellite-anatomy', 'canonical-handoff');
   fs.rmSync(tempRoot, { recursive: true, force: true });
   fs.mkdirSync(tempRoot, { recursive: true });
@@ -249,7 +256,7 @@ function validateCanonicalHandoffPathFields(input: {
       sitemap_path: handoffRelative(sitemapPath)
     }
   }, null, 2)}\n`, 'utf8');
-  const result = Bun.spawnSync([process.execPath, path.join(skillRoot, 'scripts', 'generate-sitemap.ts'), handoffPath]);
+  const result = Bun.spawnSync([process.execPath, path.join(skillRoot, 'scripts', 'generate-sitemap.ts'), handoffPath], { env: { ...process.env, CLAUDE_PROJECT_DIR: repoRootDir } });
   assert(result.exitCode === 0, `canonical sitemap handoff failed: ${result.stderr.toString()}`);
   validateSitemap(readJson<SitemapLike>(sitemapPath));
 }
@@ -326,7 +333,7 @@ function validateProviderPipeline(): void {
   const tucson = capturedSitemapError(() => generateSitemap({ ...reviewInput, geography: { city: 'Tucson', region: 'AZ', country: 'US' } }));
   assert(tucson.code === 'PROVIDER_GEOGRAPHY_MISSING' && tucson.details.city === 'Tucson', `unexpected missing-geography code ${tucson.code}`);
 
-  const mutantDir = path.join(path.resolve(skillRoot, '..', '..', '..'), '.temp', 'arch-differentiate-satellite-anatomy', 'provider-mutants');
+  const mutantDir = path.join(scratchRoot, 'provider-mutants');
   fs.rmSync(mutantDir, { recursive: true, force: true });
   fs.mkdirSync(mutantDir, { recursive: true });
   const writeMutant = (name: string, mutate: (file: ProvidersFileLike) => void): string => {

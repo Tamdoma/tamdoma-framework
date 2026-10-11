@@ -6,6 +6,7 @@
     "types": ["bun"]
   },
   "include": [
+    ".claude/hooks/tests/harness/scratch-repo.ts",
     ".claude/hooks/tests/harness/state-fixtures.ts",
     ".claude/hooks/tests/harness/temp-project-root.ts",
     ".claude/hooks/tests/state-fixtures.test.ts",

@@ -27,6 +27,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
@@ -1260,23 +1261,24 @@ async function main(): Promise<void> {
 
   // Emit owns every write rule; on halt the findings doc lives in a temp dir so
   // the gate run directory keeps neither file (AC7.3).
-  let tempFindings: string | null = null;
-  if (verdict === 'halt') {
-    mkdirSync(join(root, '.temp'), { recursive: true });
-    tempFindings = mkdtempSync(join(root, '.temp', 'verify-findings-'));
+  const tempFindings = verdict === 'halt' ? mkdtempSync(join(tmpdir(), 'verify-findings-')) : null;
+  let emitExitCode = 0;
+  try {
+    const emitFindingsFile = tempFindings === null ? findingsFile : join(tempFindings, 'findings.json');
+    atomicWrite(emitFindingsFile, JSON.stringify(doc, null, 2) + '\n');
+    const emit = Bun.spawnSync({
+      cmd: [process.execPath, join(SHARED_SCRIPTS, 'gate-repairs.ts'), 'emit', emitFindingsFile, repairsFile],
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    process.stdout.write(emit.stdout.toString());
+    process.stderr.write(emit.stderr.toString());
+    if (emit.exitCode !== 0) emitExitCode = emit.exitCode ?? 1;
+  } finally {
+    if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
   }
-  const emitFindingsFile = tempFindings === null ? findingsFile : join(tempFindings, 'findings.json');
-  atomicWrite(emitFindingsFile, JSON.stringify(doc, null, 2) + '\n');
-  const emit = Bun.spawnSync({
-    cmd: [process.execPath, join(SHARED_SCRIPTS, 'gate-repairs.ts'), 'emit', emitFindingsFile, repairsFile],
-    cwd: root,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  process.stdout.write(emit.stdout.toString());
-  process.stderr.write(emit.stderr.toString());
-  if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
-  if (emit.exitCode !== 0) process.exit(emit.exitCode ?? 1);
+  if (emitExitCode !== 0) process.exit(emitExitCode);
   process.exit(verdict === 'halt' ? 1 : 0);
 }
 

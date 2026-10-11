@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
@@ -638,8 +639,7 @@ async function validateCanonicalHash(): Promise<Result> {
   const jsonB = await hashCanonicalContent('{\n  "a": 1,\n  "b": 2\n}\n', '.json');
   const markdownA = await hashCanonicalContent('Hello  \r\nWorld\t\r\n', '.md');
   const markdownB = await hashCanonicalContent('Hello\nWorld\n', '.md');
-  const tempRoot = join('.temp', 'satellite-network-blueprint-hash');
-  rmSync(tempRoot, { recursive: true, force: true });
+  const tempRoot = mkdtempSync(join(tmpdir(), 'satellite-network-blueprint-hash-'));
   mkdirSync(join(tempRoot, 'left'), { recursive: true });
   mkdirSync(join(tempRoot, 'right'), { recursive: true });
   writeFileSync(join(tempRoot, 'left', 'value.json'), '{"z":3,"a":1}\r\n');

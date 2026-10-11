@@ -23,8 +23,10 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { createHandoffValidationContext, validateHandoffSchema } from '../../hooks/validation/validate-handoff-schema';
+import { resetRepoRootCache, TEST_SPEC_ROOT_ENV } from '../../skills/_shared/libraries/repo-paths';
 import { defaultRoot } from './shared-utils';
 import { assertDiffTouchesOnlyTarget, type ApplyChangeCase } from './lib/apply-change-diff';
 
@@ -118,22 +120,46 @@ function readJson(file: string): unknown {
 
 // The recorded handoffs name consumer-relative paths under
 // .temp/apply-change-proof/; validateHandoffSchema resolves path inputs
-// against THIS checkout's repo root, so the fixture artifacts must exist at
-// the same relative location here. Mount them idempotently.
-function mountStagedFixtures(root: string): void {
+// against repoRoot(), so the fixture artifacts are staged inside a fresh
+// scratch repo under os.tmpdir() (symlinked .claude, pinned via
+// CLAUDE_PROJECT_DIR / TAMDOMA_TEST_SPEC_ROOT) instead of this checkout's
+// .temp. Mirrors apply-change-routes.test.ts:279-330.
+function mountStagedFixtures(checkout: string): { root: string; cleanup(): void } {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-change-proof-'));
+  fs.symlinkSync(path.join(checkout, '.claude'), path.join(root, '.claude'), 'dir');
+  const staging = path.join(root, '.temp', 'apply-change-proof');
   const fixtures = path.join(
-    root,
+    checkout,
     '.claude',
     'hooks',
     'tests',
     'fixtures',
     'apply-change-routes',
   );
-  const staging = path.join(root, '.temp', 'apply-change-proof');
   for (const dir of ['compositions', 'writing']) {
-    const dest = path.join(staging, dir);
-    if (!fs.existsSync(dest)) fs.cpSync(path.join(fixtures, dir), dest, { recursive: true });
+    fs.cpSync(path.join(fixtures, dir), path.join(staging, dir), { recursive: true });
   }
+  // workspace-artifact-root path classes resolve the active workspace from
+  // root state; seed the same fixture workspace the sibling test seeds.
+  const statePath = path.join(root, '.spec', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, '---\nworkspace: apply-change-test\n---\n', 'utf8');
+  const savedProjectDir = process.env.CLAUDE_PROJECT_DIR;
+  const savedSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
+  process.env.CLAUDE_PROJECT_DIR = root;
+  process.env[TEST_SPEC_ROOT_ENV] = path.join(root, '.spec');
+  resetRepoRootCache();
+  return {
+    root,
+    cleanup(): void {
+      if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+      else process.env.CLAUDE_PROJECT_DIR = savedProjectDir;
+      if (savedSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
+      else process.env[TEST_SPEC_ROOT_ENV] = savedSpecRoot;
+      resetRepoRootCache();
+      fs.rmSync(root, { recursive: true, force: true });
+    },
+  };
 }
 
 function checkCase(caseDir: string): CaseOutcome {
@@ -213,7 +239,6 @@ function checkCase(caseDir: string): CaseOutcome {
   } catch (error) {
     return done({ failure: 'handoff-unreadable', detail: (error as Error).message }, evidence);
   }
-  mountStagedFixtures(defaultRoot());
   const skill = isRecord(handoff) && typeof handoff.skill === 'string' ? handoff.skill : undefined;
   const validation = validateHandoffSchema(handoff, skill, createHandoffValidationContext());
   if (!validation.valid) {
@@ -302,7 +327,13 @@ export function main(): void {
     process.exit(1);
   }
 
-  const outcomes = caseDirs.map((dir) => checkCase(dir));
+  const mount = mountStagedFixtures(defaultRoot());
+  let outcomes: CaseOutcome[];
+  try {
+    outcomes = caseDirs.map((dir) => checkCase(dir));
+  } finally {
+    mount.cleanup();
+  }
 
   process.stdout.write('check-apply-change-proof evidence-dir=' + evidenceDir + '\n');
   for (const { result: r } of outcomes) {

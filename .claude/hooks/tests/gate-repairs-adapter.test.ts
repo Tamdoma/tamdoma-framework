@@ -22,16 +22,19 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateRunDir, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths/index';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const gateRepairs = path.join(scriptsDir, 'gate-repairs.ts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 
-const fixtureRoot = path.join(repoRoot, '.temp/gate-repairs-adapter-test');
+const scratch = createScratchRepo('gate-repairs-adapter-');
+const fixtureRoot = path.join(scratch.root, '.temp/gate-repairs-adapter-test');
 const OBJECTIVE = 'Repair the failed units.\n';
 const SKILL = 'write-batch';
 const PHASE = 'test-phase';
@@ -40,7 +43,7 @@ const LOG_DIR = '.spec/testing/logs/write-batch';
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -51,8 +54,8 @@ function writeFixture(rel: string, content: string): string {
   return file;
 }
 
-const rel = (p: string): string => path.relative(repoRoot, p);
-const rootRef = (relPath: string): string => '/' + path.relative(repoRoot, path.join(fixtureRoot, relPath));
+const rel = (p: string): string => path.relative(scratch.root, p);
+const rootRef = (relPath: string): string => '/' + path.relative(scratch.root, path.join(fixtureRoot, relPath));
 
 function emittedIn(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -99,7 +102,17 @@ function runRepair(envFile: string, handoffFile: string, dir: string): RunResult
 function boundRepairs(handoffFile: string, doc: Record<string, unknown>): string {
   envSeq += 1;
   const handoff = JSON.parse(fs.readFileSync(handoffFile, 'utf8')) as GateHandoffLike;
-  const dir = gateRunDir(handoff);
+  // gateRunDir resolves the handoff's '/.temp/...' refs through repo-paths:
+  // pin the scratch root in-process so the receipt lands where the spawned
+  // repair (CLAUDE_PROJECT_DIR=scratch.root) will look for it.
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let dir: string;
+  try {
+    dir = gateRunDir(handoff);
+  } finally {
+    resetRepoRootCache();
+  }
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'repairs-' + envSeq + '.json');
   fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
@@ -265,7 +278,9 @@ test('data check emits a script-producer finding that names its producer, not un
   expect(dispatched.work.items[0].context_paths).toEqual(findings[0].context_paths);
   expect(dispatched.work.items[0].producer).toBe(script);
   expect(dispatched.work.items[0].spec_path).toBe(script);
-  const injected = run(['bun', path.join(scriptsDir, 'inject-context.ts'), 'dev-extract-batch', rel(repairHandoff)]);
+  // inject-context anchors repo-relative args at its physical checkout, so
+  // pass the scratch-rooted handoff path absolutely.
+  const injected = run(['bun', path.join(scriptsDir, 'inject-context.ts'), 'dev-extract-batch', repairHandoff]);
   expect(injected.code, injected.stderr).toBe(0);
   expect(injected.stdout).toContain('## Subroutine: targeted/missing-fields');
 });
@@ -631,3 +646,4 @@ test('two gate runs sharing one logs dir keep both findings.json and repairs.jso
     expect(env.repairs.length === 1, 'one repair for ' + id).toBe(true);
   }
 });
+afterAll(() => scratch.cleanup());

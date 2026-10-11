@@ -1,4 +1,6 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { afterEach } from "bun:test";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createHash } from "crypto";
@@ -15,6 +17,10 @@ import {
 
 // Three levels above _helpers -> test -> dev-cf-pages-deploy -> skills -> .claude -> repo.
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
+const fixtureRoots: string[] = [];
+afterEach(async () => {
+  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
+});
 const CONTROL_CONFIG_PATH = path.join(
   REPO_ROOT,
   ".claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json",
@@ -86,7 +92,8 @@ export const setupNetwork = async (
   specs: SiteSpec[],
   controls: OfflineControls = { liveness: {}, kill_parent_after: null },
 ): Promise<NetFixture> => {
-  const root = path.resolve(".temp", "network-deploy-tests", name + "-" + process.pid + "-" + Date.now());
+  const root = await mkdtemp(path.join(os.tmpdir(), "network-deploy-tests-" + name + "-"));
+  fixtureRoots.push(root);
   const networkRoot = path.join(root, "network");
   const specRoot = path.join(root, ".spec");
   const configPath = path.join(networkRoot, "satellite-network-config.json");

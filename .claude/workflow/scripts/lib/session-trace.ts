@@ -1,5 +1,6 @@
 // SESSION TRACE - shared launch/capture helpers for live trace scripts.
-// Runs one 'claude -p' session with hook stdin capture on, then collects every
+// Runs one 'claude -p' session with hook stdin capture on (the spawn env
+// routes TAMDOMA_CAPTURE_DIR at the consumer's .temp), then collects every
 // Skill dispatch for its session_id from <consumer>/.temp/hook-capture/:
 // pretool-<toolUseId> names the dispatch, posttool-<toolUseId> carries
 // tool_response.agentId, subagentstop-<agentId> carries agent_transcript_path.
@@ -79,7 +80,7 @@ async function runSession(argv: string[], cwd: string): Promise<{ stdout: string
     cwd,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: { ...process.env, TAMDOMA_CAPTURE_HOOK_STDIN: '1' },
+    env: { ...process.env, TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
   });
   let timedOut = false;
   const timer = setTimeout(() => {

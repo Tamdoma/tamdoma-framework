@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import {
@@ -13,7 +14,12 @@ import {
 import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const skillDir = '.claude/skills/arch-define-entity';
-const tempDir = '.temp/arch-define-entity/identity-tests';
+const tempRoot = mkdtempSync(join(tmpdir(), 'arch-define-entity-'));
+const tempDir = join(tempRoot, 'identity-tests');
+
+afterAll(() => {
+  rmSync(tempRoot, { recursive: true, force: true });
+});
 const poolPath = join(skillDir, 'data', 'editorial-identities.json');
 const IDENTITY_TEXT_FIELDS = ['site_reason', 'topic_focus', 'research_method', 'voice'] as const;
 

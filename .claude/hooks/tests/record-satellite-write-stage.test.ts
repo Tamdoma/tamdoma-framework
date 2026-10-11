@@ -71,34 +71,44 @@ mock.module(path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts'), ()
   return root;
 }
 
-function run(root: string, failure: string): { code: number; stderr: string } {
+function run(root: string, failure: string): { code: number; stderr: string; stdout: string } {
   const result = Bun.spawnSync({
     cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, recorderRel)],
     cwd: root,
     env: { ...process.env, RECORDER_TEST_FAILURE: failure },
     stdout: 'pipe', stderr: 'pipe',
   });
-  return { code: result.exitCode, stderr: result.stderr.toString() };
+  return { code: result.exitCode, stderr: result.stderr.toString(), stdout: result.stdout.toString() };
+}
+
+// The run scratch is a fresh mkdtemp under os.tmpdir(); the recorder logs
+// its absolute path before the first step.
+function loggedScratchRoot(stdout: string): string {
+  return stdout.match(/^.*scratch root: (\S+)/m)?.[1] ?? '';
 }
 
 for (const failure of ['setup', 'session', 'tier']) {
   test(`failed ${failure} attempt removes scratch and trust without a model call`, () => {
     const root: string = fixture();
-    const result: { code: number; stderr: string } = run(root, failure);
+    const result: { code: number; stderr: string; stdout: string } = run(root, failure);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`fixture ${failure} failure`);
+    const scratchRoot: string = loggedScratchRoot(result.stdout);
+    expect(scratchRoot.startsWith(os.tmpdir() + path.sep)).toBe(true);
+    expect(fs.existsSync(scratchRoot)).toBe(false);
     expect(fs.existsSync(path.join(root, scratchRel))).toBe(false);
     expect(JSON.parse(fs.readFileSync(path.join(root, '.claude.json'), 'utf8'))).toEqual({ projects: { '/unrelated': { hasTrustDialogAccepted: true } } });
   });
 }
 
-test('pre-existing scratch is refused and preserved', () => {
+test('pre-existing checkout scratch is preserved while run scratch is removed', () => {
   const root: string = fixture();
   const scratch: string = path.join(root, scratchRel);
   fs.mkdirSync(scratch, { recursive: true });
   fs.writeFileSync(path.join(scratch, 'existing.txt'), 'preserve');
-  const result: { code: number; stderr: string } = run(root, 'setup');
+  const result: { code: number; stderr: string; stdout: string } = run(root, 'setup');
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain('already exists');
+  expect(result.stderr).toContain('fixture setup failure');
+  expect(fs.existsSync(loggedScratchRoot(result.stdout))).toBe(false);
   expect(fs.readFileSync(path.join(scratch, 'existing.txt'), 'utf8')).toBe('preserve');
 });

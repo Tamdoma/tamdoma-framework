@@ -10,8 +10,8 @@
  *   pin-test  plants from --packet <dir>/<lane>.json; every lane at each of
  *             opus55-medium, opus55-high and sonnet55-medium, with the
  *             consumer's write-review-copy pin rewritten to that pin. Evidence
- *             under .temp/client-voice/copy-review-step/pin-test/<pin>/<lane>/,
- *             a summary table and pin-test/results-<lanes>.json. --lanes limits
+ *             under <evidence-root>/pin-test/<pin>/<lane>/, a summary table
+ *             and pin-test/results-<lanes>.json. --lanes limits
  *             the run to the named lanes (RB3 rerun). A failed session keeps
  *             its evidence under failures/<pin>-<lane>/ and the run continues.
  *   record    the committed REVIEW_PLANTS at the live write-review-copy pin,
@@ -19,19 +19,25 @@
  *             sessions, satellite verify-network.ts locally). Writes
  *             fixtures/client-voice-spine/review/<lane>/ and stops at the first
  *             failure.
- *   cleanup   deletes .temp/client-voice/copy-review-step/ and its
+ *   cleanup   deletes the evidence root named by --evidence-root and its
  *             ~/.claude.json trust entries, then runs the absence check.
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case pin-test --packet <dir> [--lanes website,landing]
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case cleanup
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case cleanup --evidence-root <dir>
  *
- * Sessions run one at a time and are never retried. pin-test and record leave
- * the consumers in place; run --case cleanup afterwards. The worktree must be
+ * record/pin-test use a fresh mkdtemp under os.tmpdir() as the evidence
+ * root (printed at run start) unless --evidence-root names one.
+ *
+ * Sessions run one at a time and are never retried. When the run ends its
+ * consumer trees are removed; a caller-named --evidence-root keeps the
+ * record/pin-test and failures/ evidence, a default root is removed on
+ * success and kept as the failure holder on failure. The worktree must be
  * clean and committed: the consumer archives HEAD.
  */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
@@ -72,6 +78,7 @@ import {
   CONSUMER_TOKEN,
   declaredPin,
   fail,
+  finishEvidenceRun,
   LANDING_FIXTURE_SOURCE,
   lastAssistantText,
   log,
@@ -98,7 +105,10 @@ import {
   type WorkspaceTarget,
 } from './capture-shared';
 
-const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'copy-review-step');
+// Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in main.
+let EVIDENCE_ROOT: string;
+// Consumer evidence dirs (pin-test-<pin>, record-<pin>) created this run.
+const CONSUMER_DIRS: string[] = [];
 const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 export const REVIEW_RECORDING_ROOT: string = path.join(SPINE, 'review');
 const LANES: readonly ReviewLane[] = ['website', 'landing', 'pitch', 'satellite'];
@@ -111,7 +121,7 @@ const REVIEW_SKILL = 'write-review-copy';
 const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review-edit.ts';
 const SATELLITE_SCRIPTS = '.claude/skills/write-satellite-content/scripts/';
 const BUSINESS_REL = '.spec/shared/business';
-const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir> [--lanes <lane,...>]|record|cleanup>';
+const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir> [--lanes <lane,...>]|record> [--evidence-root <dir>]|cleanup --evidence-root <dir>';
 
 /** opus55-medium style folder label for a pin. */
 export const pinLabel = (pin: Pin): string => pin.model.replace('claude-', '').replace(/-/g, '') + '-' + pin.effort;
@@ -460,6 +470,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
 // ---------------------------------------------------------------------------
 
 async function prepareConsumer(dir: string, pin: Pin | null): Promise<ReplayConsumer> {
+  CONSUMER_DIRS.push(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
@@ -575,13 +586,39 @@ async function main(): Promise<number> {
   const args: string[] = process.argv.slice(2);
   const caseName: string | null = argValue(args, '--case');
   const packet: string | null = argValue(args, '--packet');
+  const evidenceFlag: string | null = argValue(args, '--evidence-root');
   const laneArg: string[] = (argValue(args, '--lanes') ?? LANES.join(',')).split(',');
   const lanes: ReviewLane[] = LANES.filter((lane) => laneArg.includes(lane));
-  if (caseName === 'cleanup') return cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT) ? 0 : 1;
-  if (caseName === 'record') return runRecord();
-  if (caseName === 'pin-test' && packet !== null && lanes.length === laneArg.length) return runPinTest(readPacket(path.resolve(packet)), lanes);
-  console.error(USAGE);
-  return 2;
+  if (caseName === 'cleanup') {
+    if (evidenceFlag === null) {
+      console.error('capture-review.ts: --case cleanup needs --evidence-root <dir>');
+      return 2;
+    }
+    EVIDENCE_ROOT = path.resolve(evidenceFlag);
+    return cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT) ? 0 : 1;
+  }
+  if (caseName !== 'record' && caseName !== 'pin-test') {
+    console.error(USAGE);
+    return 2;
+  }
+  const ownedRoot: boolean = evidenceFlag === null;
+  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'copy-review-step-')));
+  log('evidence root: ' + EVIDENCE_ROOT);
+  let status = 0;
+  try {
+    if (caseName === 'record') status = await runRecord();
+    else if (packet !== null && lanes.length === laneArg.length) status = await runPinTest(readPacket(path.resolve(packet)), lanes);
+    else {
+      console.error(USAGE);
+      return 2;
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+    status = 1;
+  } finally {
+    status = finishEvidenceRun(EVIDENCE_ROOT, CONSUMER_DIRS, ownedRoot, status === 0) || status;
+  }
+  return status;
 }
 
 if (import.meta.main) process.exit(await main());

@@ -18,13 +18,15 @@ import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { activeWorkspace } from '../infrastructure/paths';
 import { decideSpecPath, normalizePath, specPathFamily } from '../validation/validate-spec-path';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
-const fixtureRoot = path.join(repoRoot, '.temp/batch-scripts-test');
+const scratch = createScratchRepo('batch-scripts-');
+const fixtureRoot = path.join(scratch.root, '.temp/batch-scripts-test');
 // The emitHandoffs backstop renders every candidate batch against the worker's
 // SKILL.md, so the test worker must declare the fixture's unit types and repair
 // kinds. The real test-schema-batch maps only unit_type 'schema' and no repairs,
@@ -33,6 +35,10 @@ const fixtureRoot = path.join(repoRoot, '.temp/batch-scripts-test');
 // carries a test- prefix so the skill registry discovers it.
 const SKILL = 'test-bsf-scripts-batch';
 const WORKER_DIR = path.join(repoRoot, '.claude/skills', SKILL);
+const WORKER_SKILL_MD = path.join(WORKER_DIR, 'SKILL.md');
+// The name is committed: restore whatever SKILL.md was there instead of
+// deleting it, or the run leaves a tracked-tree deletion behind.
+const WORKER_SKILL_PRIOR = fs.existsSync(WORKER_SKILL_MD) ? fs.readFileSync(WORKER_SKILL_MD) : null;
 fs.mkdirSync(WORKER_DIR, { recursive: true });
 fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
   '---\nname: ' + SKILL + '\ndescription: Temp batch-scripts fixture worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
@@ -42,7 +48,9 @@ fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
   Array.from({ length: 10 }, (_, i) =>
     '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + SKILL + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n');
 afterAll(() => {
-  fs.rmSync(WORKER_DIR, { recursive: true, force: true });
+  if (WORKER_SKILL_PRIOR === null) fs.rmSync(WORKER_DIR, { recursive: true, force: true });
+  else fs.writeFileSync(WORKER_SKILL_MD, WORKER_SKILL_PRIOR);
+  scratch.cleanup();
 });
 const WRITE_SKILL = 'write-batch';
 const PHASE = 'test-phase';
@@ -50,7 +58,7 @@ const PHASE = 'test-phase';
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -169,7 +177,7 @@ writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: {
 
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
 
-const rel = (p: string): string => path.relative(repoRoot, p);
+const rel = (p: string): string => path.relative(scratch.root, p);
 const handoffDir = path.join(fixtureRoot, 'handoffs');
 
 // sync sources status from the evaluator store, not file presence: seed one

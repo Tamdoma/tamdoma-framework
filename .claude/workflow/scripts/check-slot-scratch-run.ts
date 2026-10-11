@@ -9,11 +9,12 @@
  * assistant entry carries effort with message.model claude-opus-5-5 and
  * effort medium (transcript and tier checks delegated to lib/session-trace).
  *
- * Usage: bun .claude/workflow/scripts/check-slot-scratch-run.ts --receipt <path> --child <path>
- * Writes .temp/opus-effort-pins/slot-scratch-run.json relative to cwd.
+ * Usage: bun .claude/workflow/scripts/check-slot-scratch-run.ts --receipt <path> --child <path> [--artifact <path>]
+ * Writes the check artifact to --artifact, or a fresh mkdtemp dir under os.tmpdir() when omitted.
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { checkChildTier, type SkillDispatchRecord, type TranscriptEntry } from './lib/session-trace';
 
@@ -22,7 +23,7 @@ export type { TranscriptEntry };
 const EXPECTED_MODEL = 'claude-opus-5-5';
 const EXPECTED_EFFORT = 'medium';
 const SLOT = 'meta-batch-slot-1';
-const ARTIFACT_REL = path.join('.temp', 'opus-effort-pins', 'slot-scratch-run.json');
+const ARTIFACT_NAME = 'slot-scratch-run.json';
 
 export interface RunReceipt {
   argv: string[];
@@ -135,7 +136,10 @@ export function main(): void {
     pass: result.pass,
     failure: result.failure,
   };
-  const artifactPath = path.resolve(ARTIFACT_REL);
+  const artifactPath = path.resolve(
+    flagValue(args, '--artifact')
+      ?? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slot-scratch-artifact-')), ARTIFACT_NAME)
+  );
   fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
   fs.writeFileSync(artifactPath, JSON.stringify(artifact, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify(result));

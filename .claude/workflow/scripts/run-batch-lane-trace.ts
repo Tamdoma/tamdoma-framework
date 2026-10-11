@@ -9,12 +9,14 @@
  * check-batch-lane-trace.ts --receipt.
  *
  * Usage: bun .claude/workflow/scripts/run-batch-lane-trace.ts [--out-dir <dir>] [--scratch-root <dir>]
- * Default run root: .temp/batch-lane-trace; run dir = <root>/<head7>-<timestamp>.
+ * Default run root: a fresh mkdtemp under os.tmpdir(); run dir = <root>/<head7>-<timestamp>.
+ * Caller-named failure evidence: failure.json, failure-state (.spec), and failure-captures (.temp); consumer removed.
  * Exits 2 when the framework worktree is dirty (label 'live' must reflect HEAD).
  */
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import * as yaml from 'js-yaml';
@@ -36,7 +38,6 @@ const PHASE = 'content-writing';
 const MODEL = 'sonnet';
 const EFFORT = 'high';
 const MUTATION_LINE = '## TODO: confirm pricing';
-const DEFAULT_RUN_ROOT = path.join('.temp', 'batch-lane-trace');
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
@@ -484,6 +485,38 @@ function findDispatch(record: SessionRecord, predicate: (d: DispatchRecord) => b
   return found;
 }
 
+// The retained consumer set is exactly what check-batch-lane-trace
+// dereferences from the receipt: every artifact_sha256 key, manifest_path,
+// assignments_path, batches[].handoff_path, repair_handoff_path, and
+// gates[].repairs_path. child_transcript_path lives in the Claude project
+// store outside consumer/, so the consumer-prefix filter excludes it (it
+// stays an artifact_sha256 key, never a pruned or copied file).
+export function pruneConsumerToReceipt(consumer: string, receipt: TraceReceipt<BatchLaneTraceExtension>): number {
+  const kept = new Set<string>([
+    ...Object.keys(receipt.extension.artifact_sha256),
+    receipt.extension.manifest_path,
+    receipt.extension.assignments_path,
+    receipt.extension.repair_handoff_path,
+    ...receipt.extension.batches.map((batch) => batch.handoff_path),
+    ...receipt.gates.map((gate) => gate.repairs_path),
+    ...receipt.sessions.flatMap((session) => session.dispatches.map((dispatch) => dispatch.child_transcript_path)),
+  ].map((p) => path.resolve(p)).filter((p) => p.startsWith(consumer + path.sep)));
+
+  const prune = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        prune(entryPath);
+        if (fs.readdirSync(entryPath).length === 0) fs.rmdirSync(entryPath);
+      } else if (!kept.has(entryPath)) {
+        fs.unlinkSync(entryPath);
+      }
+    }
+  };
+  prune(consumer);
+  return kept.size;
+}
+
 interface GateRun { status: 'pass' | 'fail'; report_json_path: string }
 interface RepairsEnvelope { repairs?: Array<{ unit_id?: string }> }
 
@@ -494,7 +527,28 @@ async function main(): Promise<void> {
   delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 
   const args = process.argv.slice(2);
-  const runRoot = path.resolve(argValue(args, '--out-dir') ?? argValue(args, '--scratch-root') ?? DEFAULT_RUN_ROOT);
+  const owned = argValue(args, '--out-dir') === null && argValue(args, '--scratch-root') === null;
+  const runRoot = path.resolve(
+    owned
+      ? fs.mkdtempSync(path.join(os.tmpdir(), 'batch-lane-trace-'))
+      : (argValue(args, '--out-dir') ?? argValue(args, '--scratch-root'))!
+  );
+
+  // Self-created scratch produces nothing a caller can name: once a
+  // trace-receipt.json exists anywhere under it the root is the named
+  // evidence, on every other exit (dirty-tree refusal, fail(), throw) it is
+  // removed. Fires on the 'exit' event so process.exit paths are covered too.
+  const removeOwnedRoot = (): void => {
+    if (!fs.existsSync(runRoot)) return;
+    const producedReceipt = fs.readdirSync(runRoot, { withFileTypes: true }).some((entry) => (
+      entry.isDirectory() && fs.existsSync(path.join(runRoot, entry.name, 'trace-receipt.json'))
+    ));
+    if (!producedReceipt) fs.rmSync(runRoot, { recursive: true, force: true });
+  };
+  if (owned) {
+    console.log('run root: ' + runRoot);
+    process.on('exit', removeOwnedRoot);
+  }
 
   assertCleanTree();
   const head = runGit(['rev-parse', 'HEAD'], ROOT);
@@ -503,6 +557,22 @@ async function main(): Promise<void> {
   const runId = head7 + '-' + stamp;
   const runDir = path.join(runRoot, runId);
   fs.mkdirSync(runDir, { recursive: true });
+  const receiptPath: string = path.join(runDir, 'trace-receipt.json');
+  if (!owned) {
+    process.on('exit', (exitCode: number): void => {
+      if (exitCode === 0 || fs.existsSync(receiptPath)) return;
+      const failedConsumer: string = path.join(runDir, 'consumer');
+      for (const [source, destination] of [
+        ['.spec', 'failure-state'],
+        ['.temp', 'failure-captures'],
+      ] as const) {
+        const sourcePath: string = path.join(failedConsumer, source);
+        if (fs.existsSync(sourcePath)) fs.renameSync(sourcePath, path.join(runDir, destination));
+      }
+      writeJson(path.join(runDir, 'failure.json'), { exit_code: exitCode, source_revision: head });
+      fs.rmSync(failedConsumer, { recursive: true, force: true });
+    });
+  }
 
   const nowIso = new Date().toISOString();
   const seeds = generateTraceSeeds(nowIso);
@@ -870,8 +940,11 @@ async function main(): Promise<void> {
     gates,
     extension,
   };
-  const receiptPath = path.join(runDir, 'trace-receipt.json');
   writeJson(receiptPath, receipt);
+  // The consumer is owned scratch under runDir whether the root is the
+  // default mkdtemp or caller-named; once the receipt exists, the run's
+  // named evidence is the receipt plus the receipt-bound files only.
+  console.log('consumer pruned to ' + pruneConsumerToReceipt(consumer, receipt) + ' kept files');
   console.log('run-id: ' + runId);
   console.log('consumer: ' + consumer);
   console.log('receipt: ' + receiptPath);

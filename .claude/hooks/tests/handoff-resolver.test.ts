@@ -26,6 +26,8 @@ const {
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const { activeWorkspace, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+resetRepoRootCache();
 const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
 const { parseBlueprintPhases, invalidatePhaseSkillCache } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { getSkillInputs } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
@@ -49,7 +51,7 @@ interface TestPageAssemblyFidelitySource {
   page_id: string;
 }
 
-const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
+const TEST_DIR = path.join(tempRoot, '.temp', 'handoff-resolver-tests');
 const BLUEPRINT_MOCKUP_DIR = rootSpecPath('workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
 const CONFIG_PATH = rootSpecPath('config.md');
 const STATE_PATH = rootSpecPath('orchestrator', 'state.md');
@@ -138,6 +140,7 @@ function restoreWorkspace(): void {
 function cleanupFixture(): void {
   resetWorkspaceCache();
   project.cleanup();
+  resetRepoRootCache();
 }
 
 const dependencyRegistry = {

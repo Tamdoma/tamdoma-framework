@@ -5,25 +5,42 @@
 // broken fixtures, and asserts both names appear.
 import { afterAll, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 
 const skillDir = path.resolve(__dirname, '..');
-const tempParent = path.resolve(skillDir, '..', '..', '..', '.temp', 'test-cleanup-design');
-const tempRoots: string[] = [];
+const repoRoot = path.resolve(skillDir, '..', '..', '..');
+const skillName = path.basename(skillDir);
+const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), 'test-cleanup-design-'));
 
 interface RunResult {
   status: number;
   output: string;
 }
 
+// The verifier scripts resolve repoRoot as ..x4 and read sibling skills, so
+// the copy sits at <root>/.claude/skills/<skill> with the rest of .claude and
+// node_modules symlinked back to the checkout.
 function copiedSkillRoot(): string {
-  fs.mkdirSync(tempParent, { recursive: true });
   const root = fs.mkdtempSync(path.join(tempParent, 'skill-'));
-  tempRoots.push(root);
-  for (const entry of ['scripts', 'kit', 'subroutines']) {
-    fs.cpSync(path.join(skillDir, entry), path.join(root, entry), { recursive: true });
+  const claudeDir = path.join(root, '.claude');
+  const skillsDir = path.join(claudeDir, 'skills');
+  fs.mkdirSync(skillsDir, { recursive: true });
+  for (const entry of fs.readdirSync(path.join(repoRoot, '.claude'))) {
+    if (entry === 'skills') continue;
+    fs.symlinkSync(path.join(repoRoot, '.claude', entry), path.join(claudeDir, entry), 'dir');
   }
-  return root;
+  for (const entry of fs.readdirSync(path.join(repoRoot, '.claude', 'skills'))) {
+    if (entry === skillName) continue;
+    fs.symlinkSync(path.join(repoRoot, '.claude', 'skills', entry), path.join(skillsDir, entry), 'dir');
+  }
+  const skillCopy = path.join(skillsDir, skillName);
+  fs.mkdirSync(skillCopy);
+  for (const entry of ['scripts', 'kit', 'subroutines']) {
+    fs.cpSync(path.join(skillDir, entry), path.join(skillCopy, entry), { recursive: true });
+  }
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'), 'dir');
+  return skillCopy;
 }
 
 function runVerifier(scriptPath: string): RunResult {
@@ -38,7 +55,7 @@ function breakJson(filePath: string, mutate: (data: Record<string, unknown>) => 
 }
 
 afterAll(() => {
-  for (const root of tempRoots) fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(tempParent, { recursive: true, force: true });
 });
 
 test('canonical-section-coherence names two failing fixtures and exits non-zero', () => {

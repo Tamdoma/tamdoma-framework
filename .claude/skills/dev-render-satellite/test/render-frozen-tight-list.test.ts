@@ -7,7 +7,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -23,7 +24,7 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(HERE, "..");
 const REPO = resolve(SKILL_DIR, "..", "..", "..");
-const RUN_ROOT = join(REPO, ".temp", "frozen-tight-list");
+const RUN_ROOT = mkdtempSync(join(tmpdir(), "frozen-tight-list-"));
 const VERSION_DIR = join(SKILL_DIR, "renderers", "1.1.0");
 const SLUG = "leak-detection-basics";
 
@@ -126,8 +127,6 @@ function extendSite(siteRoot: string): void {
 
 describe("frozen 1.1.0 tight list", () => {
 	test("dist HTML emits no <p> inside <li> and stays balanced", async () => {
-		rmSync(RUN_ROOT, { recursive: true, force: true });
-		mkdirSync(RUN_ROOT, { recursive: true });
 		let personaOriginal: string | null = null;
 		try {
 			const ctx = makeRunRoot(RUN_ROOT);

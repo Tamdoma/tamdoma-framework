@@ -9,17 +9,16 @@
  */
 
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
 
 const skillRoot = path.resolve(__dirname, '..');
-const repoRoot = path.resolve(skillRoot, '..', '..', '..');
 const serializerPath = path.join(skillRoot, 'scripts', 'serialize-gtm-import.js');
 const verifierPath = path.join(skillRoot, 'scripts', 'verify-gtm-import.js');
 const fixtureRoot = path.join(skillRoot, 'test', 'fixtures', 'declined-import');
-const tempParent = path.join(repoRoot, '.temp', 'declined-import');
-const tempRoots: string[] = [];
+const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), 'declined-import-'));
 
 interface GoalDef {
   goal_type: string;
@@ -130,9 +129,7 @@ function runNode(scriptPath: string, args: string[]): RunResult {
 }
 
 function tempDir(name: string): string {
-  fs.mkdirSync(tempParent, { recursive: true });
   const dir = fs.mkdtempSync(path.join(tempParent, name));
-  tempRoots.push(dir);
   return dir;
 }
 
@@ -308,7 +305,7 @@ function readImport(dir: string): { raw: string; parsed: GtmImportEnvelope } {
 }
 
 afterAll(() => {
-  for (const root of tempRoots) fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(tempParent, { recursive: true, force: true });
 });
 
 test('declined gtm import serializes and verifies (clarity disabled)', () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdir, readFile, rm, writeFile } from "fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { tmpdir } from "os";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../../dev-cf-workers-deploy/data/deploy-handoff.schema.json";
@@ -10,6 +11,7 @@ import { validateWithSchema } from "../scripts/libraries/json-schema";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
+const fixtureRoots: string[] = [];
 
 type Fixture = {
   root: string;
@@ -36,7 +38,8 @@ const writeYaml = async (filePath: string, value: object): Promise<void> => {
 };
 
 const createFixture = async (name: string): Promise<Fixture> => {
-  const root = path.join(".temp", "dev-cf-workers-setup-tests", `${name}-${process.pid}-${Date.now()}`);
+  const root = await mkdtemp(path.join(tmpdir(), `dev-cf-workers-setup-${name}-`));
+  fixtureRoots.push(root);
   const logsDir = path.join(root, "logs");
   const registryPath = path.join(root, ".spec", "shared", "infrastructure", "deploy-accounts.yaml");
   const doctorHandoffPath = path.join(root, "doctor-handoff.json");
@@ -194,9 +197,10 @@ beforeEach(() => {
   }) as unknown as typeof fetch;
 });
 
-afterEach(() => {
+afterEach(async () => {
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
+  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
 test("doctor emits four-class readiness without secret values", async () => {

@@ -5,17 +5,18 @@
  * receipt tying the session to the captured hook payloads. Launch and capture
  * collection delegate to lib/session-trace.
  *
- * Usage: bun .claude/workflow/scripts/run-slot-scratch.ts --consumer <dir>
- * Writes .temp/opus-effort-pins/run-receipt.json relative to cwd.
+ * Usage: bun .claude/workflow/scripts/run-slot-scratch.ts --consumer <dir> [--receipt <path>]
+ * Writes the run receipt to --receipt, or a fresh mkdtemp dir under os.tmpdir() when omitted.
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
 
 const SLOT = 'meta-batch-slot-1';
 const HANDOFF_REL = '/.spec/orchestrator/handoffs/live-effort-001.json';
-const RECEIPT_REL = path.join('.temp', 'opus-effort-pins', 'run-receipt.json');
+const RECEIPT_NAME = 'run-receipt.json';
 const PROMPT = 'Invoke the Skill tool with skill "' + SLOT + '" and args "' + HANDOFF_REL + '". Then stop.';
 
 interface RunReceipt {
@@ -43,8 +44,14 @@ function argValue(args: string[], flag: string): string {
   return args[index + 1];
 }
 
+function flagValue(args: string[], flag: string): string | null {
+  const index = args.indexOf(flag);
+  return index >= 0 && index + 1 < args.length ? args[index + 1] : null;
+}
+
 async function main(): Promise<void> {
-  const consumer = path.resolve(argValue(process.argv.slice(2), '--consumer'));
+  const args = process.argv.slice(2);
+  const consumer = path.resolve(argValue(args, '--consumer'));
   if (!fs.existsSync(path.join(consumer, '.claude', 'skills', SLOT, 'SKILL.md'))) {
     fail('consumer missing ' + SLOT + ': ' + consumer);
   }
@@ -79,7 +86,10 @@ async function main(): Promise<void> {
     agent_id: dispatch.agent_id,
     child_transcript_path: dispatch.child_transcript_path,
   };
-  const receiptPath = path.resolve(RECEIPT_REL);
+  const receiptPath = path.resolve(
+    flagValue(args, '--receipt')
+      ?? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slot-scratch-receipt-')), RECEIPT_NAME)
+  );
   fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
   fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify(receipt));

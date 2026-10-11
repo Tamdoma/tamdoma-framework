@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   AccountSemaphore,
@@ -47,7 +48,7 @@ interface CaseResult {
   status: 'pass' | 'fail';
 }
 
-const tempRoot = '.temp/dev-cf-domain-purchase';
+const tempRoot = mkdtempSync(join(tmpdir(), 'dev-cf-domain-purchase-'));
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -599,7 +600,12 @@ async function run(): Promise<CaseResult[]> {
   return results;
 }
 
-const results = await run();
-const failed = results.filter((result) => result.status === 'fail');
-for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
+let failed: CaseResult[] = [];
+try {
+  const results = await run();
+  failed = results.filter((result) => result.status === 'fail');
+  for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
+} finally {
+  rmSync(tempRoot, { recursive: true, force: true });
+}
 if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);

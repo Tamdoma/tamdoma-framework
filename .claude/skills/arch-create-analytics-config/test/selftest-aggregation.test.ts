@@ -8,21 +8,20 @@
  */
 
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, expect, test } from 'bun:test';
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/arch-create-analytics-config/scripts');
-const tempParent = path.join(repoRoot, '.temp', 'selftest-aggregation');
-const tempRoots: string[] = [];
+const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), 'selftest-aggregation-'));
 
 interface RunResult { status: number; output: string }
 
 function tempScriptsDir(): string {
-  fs.mkdirSync(tempParent, { recursive: true });
   const root = fs.mkdtempSync(path.join(tempParent, 'case-'));
-  tempRoots.push(root);
   fs.cpSync(scriptsDir, path.join(root, 'scripts'), { recursive: true });
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'), 'dir');
   return path.join(root, 'scripts');
 }
 
@@ -38,7 +37,7 @@ function breakJson(filePath: string, mutate: (data: Record<string, unknown>) => 
 }
 
 afterAll(() => {
-  for (const root of tempRoots) fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(tempParent, { recursive: true, force: true });
 });
 
 test('verify-gtm-import --self-test names two failing fixtures', () => {

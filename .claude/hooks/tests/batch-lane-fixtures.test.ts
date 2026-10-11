@@ -13,7 +13,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
 
@@ -23,13 +24,14 @@ const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const injectContext = path.join(scriptsDir, 'inject-context.ts');
 const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
-const fixtureRoot = path.join(repoRoot, '.temp/batch-lane-fixtures-test');
+const scratch = createScratchRepo('batch-lane-fixtures-');
+const fixtureRoot = path.join(scratch.root, '.temp/batch-lane-fixtures-test');
 const OBJECTIVE = 'Produce every unit the handoff carries.\n';
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -40,8 +42,14 @@ function writeFixture(rel: string, content: string): string {
   return file;
 }
 
-const rootRef = (rel: string): string => '/' + path.relative(repoRoot, path.join(fixtureRoot, rel));
-const rel = (p: string): string => path.relative(repoRoot, p);
+// Absolute scratch paths for unit-file refs: injected create-mode reads
+// (design-variant-batch spec_path) are opened by context-build, which anchors
+// repo-relative '/.temp' refs at its own physical checkout, not at
+// cwd/CLAUDE_PROJECT_DIR. Envelope output_dir stays repo-rooted '/.temp/...':
+// the handoff schema requires deliverable_dir repo-relative.
+const rootRef = (rel: string): string => path.join(fixtureRoot, rel);
+const envRef = (rel: string): string => '/' + path.relative(scratch.root, path.join(fixtureRoot, rel));
+const rel = (p: string): string => path.relative(scratch.root, p);
 
 // sync sources status from the evaluator store, not file presence: seed one
 // recorded complete attempt for unitId naming the on-disk artifact.
@@ -165,7 +173,7 @@ batches:
 test('write-batch repair handoff validates', () => {
   writeFixture('wb/out/service-pages/u1.md', '# u1 needs repair\n');
   writeFixture('gate-fixture-1/repairs-wb.yaml', `blueprint: test-blueprint
-output_dir: ${rootRef('wb/out')}
+output_dir: ${envRef('wb/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -252,7 +260,7 @@ units:
 test('dev-extract-batch repair handoff validates', () => {
   writeFixture('dx/out/data/p1.json', '{ "unit": "dx1", "broken": true }\n');
   writeFixture('gate-fixture-1/repairs-dx.yaml', `blueprint: test-blueprint
-output_dir: ${rootRef('dx/out')}
+output_dir: ${envRef('dx/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -331,7 +339,7 @@ test('dev-extract-batch repair refuses an entry missing the context_paths key', 
   writeFixture('dxp/out/data/pr1.json', '{ "unit": "dxpr1", "broken": true }\n');
   writeFixture('dxp/specs/pr1.yaml', 'unit_id: dxpr1\n');
   writeFixture('gate-fixture-1/repairs-dxp.yaml', `blueprint: test-blueprint
-output_dir: ${rootRef('dxp/out')}
+output_dir: ${envRef('dxp/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -356,7 +364,7 @@ test('write-satellite-batch repair dispatches a dilutor_choice unit whose path d
   // The choice file the entry points at is absent on disk by construction:
   // that is the stale-choice case this repair exists for.
   writeFixture('gate-fixture-1/repairs-sc.yaml', `blueprint: satellite-network-v2
-output_dir: ${rootRef('sc/out')}
+output_dir: ${envRef('sc/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -381,7 +389,9 @@ repairs:
   // inject-context on the emitted handoff injects both the unit subroutine
   // and the repair subroutine for a repair item carrying unit_type.
   const emitted = emittedIn(dir);
-  const ctx = run(['bun', injectContext, 'write-satellite-batch', '/' + rel(path.join(dir, emitted[0]))]);
+  // inject-context anchors repo-relative args at its physical checkout, so
+  // pass the scratch-rooted handoff path absolutely.
+  const ctx = run(['bun', injectContext, 'write-satellite-batch', path.join(dir, emitted[0])]);
   expect(ctx.code === 0, 'inject-context exited ' + ctx.code + ': ' + ctx.stderr).toBe(true);
   expect(ctx.stdout.includes('## Subroutine: units/dilutor-choice'), 'missing unit subroutine').toBe(true);
   expect(ctx.stdout.includes('## Subroutine: targeted/repair-links'), 'missing repair subroutine').toBe(true);
@@ -390,7 +400,7 @@ repairs:
 test('write-satellite-batch repair still blocks a page unit whose path is missing', () => {
   writeFixture('sc/specs/page-01.json', '{ "slug": "page-01" }\n');
   writeFixture('gate-fixture-1/repairs-sc-page-missing.yaml', `blueprint: satellite-network-v2
-output_dir: ${rootRef('sc/out')}
+output_dir: ${envRef('sc/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -444,7 +454,7 @@ test('design-variant-batch repair handoff validates', () => {
   writeFixture('dv/out/variants/v1.html', '<html><body>v1</body></html>\n');
   writeFixture('dv/specs/v1-revised.md', '# revised variant brief v1\n');
   writeFixture('gate-fixture-1/repairs-dv.yaml', `blueprint: test-blueprint
-output_dir: ${rootRef('dv/out')}
+output_dir: ${envRef('dv/out')}
 units_per_batch: 2
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -625,7 +635,7 @@ units:
   writeFixture('sr/out/src/pages/index.astro', '<h1>Home</h1>\n');
   writeFixture('sr/out/src/pages/about.astro', '<h1>About</h1>\n');
   writeFixture('gate-fixture-1/repairs-sr.yaml', `blueprint: test-blueprint
-output_dir: ${rootRef('sr/out')}
+output_dir: ${envRef('sr/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -663,7 +673,7 @@ units:
 `);
   writeFixture('sx/out/src/pages/index.astro', '<h1>Home</h1>\n');
   writeFixture('gate-fixture-1/repairs-sx.yaml', `blueprint: test-blueprint
-output_dir: ${rootRef('sx/out')}
+output_dir: ${envRef('sx/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -681,3 +691,4 @@ repairs:
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
+afterAll(() => scratch.cleanup());

@@ -17,17 +17,19 @@
  * - stages 4-6 and 8-10 run real code: parseSchemaPlan, inject-schema-facts.ts,
  *   batch-lane.ts create/repair, bunx astro build, pattern-build-origin.cjs
  *   (byte-identical kit copy inside fixture-site), verify-schema-conformance.js
- * - pure replay: no network, no claude spawn, writes only under the repo .temp
+ * - pure replay: no network, no claude spawn, writes only under a per-run
+ *   scratch repo (os.tmpdir), removed at exit
  *   scratch (repo-relative path contract for batch-lane/verifier inputs)
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { test, expect, describe } from 'bun:test';
+import { test, expect, describe, afterAll } from 'bun:test';
 import * as yaml from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { createScratchRepo } from './harness/scratch-repo';
 import schemaPlan from '../../skills/_shared/libraries/schema-plan/index.js';
 
 interface TemplateGraph {
@@ -63,7 +65,8 @@ const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'schema-spine');
 const REC = path.join(FIXTURES, 'recordings');
 const SITE = path.join(FIXTURES, 'fixture-site');
 const GIT_ROOT = path.resolve(ROOT, '..');
-const SCRATCH = path.join(GIT_ROOT, '.temp', 'schema-spine-test');
+const scratchRepo = createScratchRepo('schema-spine-');
+const SCRATCH = scratchRepo.root;
 const INJECTOR = path.join(ROOT, 'skills', '_shared', 'scripts', 'inject-schema-facts.ts');
 const BATCH_LANE = path.join(ROOT, 'skills', '_shared', 'scripts', 'batch-lane.ts');
 const GATE_REPAIRS = path.join(ROOT, 'skills', '_shared', 'scripts', 'gate-repairs.ts');
@@ -110,8 +113,11 @@ const run = (cmd: string[], cwd: string): { status: number; stdout: string; stde
   return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 };
 
-// batch-lane/gate-repairs resolve '/...' against the git root; ROOT is .claude.
-const repoRel = (abs: string): string => '/' + path.relative(GIT_ROOT, abs);
+// batch-lane/gate-repairs spawn with cwd SCRATCH and resolve '/...' against
+// that git root: scratch files anchor at SCRATCH, checkout files at GIT_ROOT
+// (reached through the scratch .claude symlink or realpath).
+const repoRel = (abs: string): string =>
+  '/' + path.relative(abs.startsWith(SCRATCH + path.sep) ? SCRATCH : GIT_ROOT, abs);
 
 function copyDir(src: string, dest: string): void {
   fs.mkdirSync(dest, { recursive: true });
@@ -301,8 +307,12 @@ function rewriteJsonLd(html: string, mutate: (block: Record<string, unknown>) =>
 
 // ---------------------------------------------------------------------------
 
-fs.rmSync(SCRATCH, { recursive: true, force: true });
-fs.mkdirSync(SCRATCH, { recursive: true });
+// stage-8 runs `bunx astro build` under SCRATCH; the link lets bunx resolve
+// astro from the checkout's node_modules the same way the repo .temp did.
+fs.symlinkSync(path.join(GIT_ROOT, 'node_modules'), path.join(SCRATCH, 'node_modules'), 'dir');
+afterAll(() => {
+  scratchRepo.cleanup();
+});
 
 describe('stage table', () => {
   const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
@@ -398,7 +408,7 @@ describe('stage 6: batch-lane create carries schema_facts into work.items', () =
     const result: { status: number; stdout: string; stderr: string } = run(['bun', BATCH_LANE, 'create',
       repoRel(manifestPath), repoRel(path.join(dir, '_batch-assignments.yaml')),
       repoRel(handoffDir), 'spine-missing', '1', repoRel(path.join(dir, 'objective.md')),
-      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], ROOT);
+      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], SCRATCH);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('SCHEMA_FACTS_MISSING:drain-cleaning');
     expect(fs.readdirSync(handoffDir)).toEqual([]);
@@ -416,7 +426,7 @@ describe('stage 6: batch-lane create carries schema_facts into work.items', () =
     const r = run(['bun', BATCH_LANE, 'create',
       repoRel(manifestPath), repoRel(path.join(dir, '_batch-assignments.yaml')),
       repoRel(handoffDir), 'spine-assembly', '1', repoRel(path.join(dir, 'objective.md')),
-      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], ROOT);
+      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], SCRATCH);
     expect(r.status, 'batch-lane create stderr: ' + r.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length, 'create output: ' + r.stdout).toBe(1);
@@ -558,13 +568,13 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
     }, null, 2) + '\n');
     fs.writeFileSync(path.join(dir, 'objective.md'), 'Repair the schema-spine fixture page.\n');
 
-    const emit = run(['bun', GATE_REPAIRS, 'emit', repoRel(findingsPath), repoRel(repairsPath)], ROOT);
+    const emit = run(['bun', GATE_REPAIRS, 'emit', repoRel(findingsPath), repoRel(repairsPath)], SCRATCH);
     expect(emit.status, 'gate-repairs emit stderr: ' + emit.stderr).toBe(0);
     const handoffDir = path.join(dir, 'handoffs');
     const repair = run(['bun', BATCH_LANE, 'repair',
       repoRel(repairsPath), repoRel(handoffDir), 'spine-repair', '2',
       repoRel(path.join(dir, 'objective.md')), LOG_DIR, 'development-page-assembly', 'dev-assemble-batch',
-      repoRel(path.join(gateDir, 'gate-handoff.json'))], ROOT);
+      repoRel(path.join(gateDir, 'gate-handoff.json'))], SCRATCH);
     return { repair, handoffDir };
   }
 

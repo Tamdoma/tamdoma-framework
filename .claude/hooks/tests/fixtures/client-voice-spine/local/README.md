@@ -34,18 +34,18 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 
 ## Recapture
 
-A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `.temp/client-voice/local-area-facts/<case>-<pin>`, where `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
+A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `<evidence-root>/<case>-<pin>`, where `<evidence-root>` is a fresh mkdtemp under `os.tmpdir()` printed at run start and `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
 
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case sab
 ```
 
-Sessions run one at a time and are never retried. A failed session fails the run, and the completed sessions are kept under `.temp/client-voice/local-area-facts-failures/`. Cleanup deletes `.temp/client-voice/local-area-facts/` and its `~/.claude.json` trust entries on success and on failure, then runs the absence check. After a run, check `blepsis list_tabs` for browser tabs the research child left open.
+Sessions run one at a time and are never retried. A failed session fails the run, and the completed sessions are kept under `<evidence-root>/failure-<case>-<stamp>` printed in the failure log line. Cleanup deletes the case dir and the `~/.claude.json` trust entries on success and on failure, then runs the absence check; the evidence root is removed once nothing is kept under it. After a run, check `blepsis list_tabs` for browser tabs the research child left open.
 
 ## Restart boundaries
 
-`--from S<n>` (n from 1 to 7, or 1 to 2 for `sab`) resumes at step n on the intact consumer and its `run-state.json`, both under `.temp/client-voice/local-area-facts/<case>-<pin>/`. Sessions, scripts and hashes from step n onward are dropped and run again. The run state is saved after each completed step, so a step that stopped partway reruns whole. Cleanup deletes the consumer when a run ends, so `--from` works only after a run that was interrupted before cleanup ran.
+`--from S<n>` (n from 1 to 7, or 1 to 2 for `sab`) resumes at step n on the intact consumer and its `run-state.json`, both under `<evidence-root>/<case>-<pin>/`. Sessions, scripts and hashes from step n onward are dropped and run again. The run state is saved after each completed step, so a step that stopped partway reruns whole. Cleanup deletes the consumer when a run ends, so `--from` works only after a run that was interrupted before cleanup ran.
 
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local --from S4

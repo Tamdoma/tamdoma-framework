@@ -36,10 +36,12 @@
  *   drift check to flag it.
  *
  * No network in the test itself: astro build uses the fixture's installed
- * deps, runPrep runs dry-run in-process. Scratch state lives under .temp/.
+ * deps, runPrep runs dry-run in-process. Scratch state lives in per-run
+ * mkdtemp roots outside the checkout (os.tmpdir / scratch repos).
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -47,6 +49,8 @@ import { load as loadYaml } from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
+import { createScratchRepo } from './harness/scratch-repo';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
@@ -157,41 +161,44 @@ interface PolicyRun {
 }
 
 function scratchDir(prefix: string): string {
-  fs.mkdirSync(path.join(REPO, '.temp'), { recursive: true });
-  return fs.mkdtempSync(path.join(REPO, '.temp', prefix));
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
 function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?: string }): PolicyRun {
   const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
   const embedDir = scratchDir('csp-spine-embeds-');
-  const embedArgs: string[] = [];
-  embedNotes.forEach((note, index) => {
-    const notePath = path.join(embedDir, 'embed-' + index + '.json');
-    fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-    embedArgs.push('--embed', notePath);
-  });
-  const args = [
-    WRITE_POLICY,
-    '--project', projectDir,
-    ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
-    '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
-    '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
-    ...embedArgs,
-    '--out-headers', 'public/_headers',
-    '--out-policy', 'csp-policy.json',
-  ];
-  const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
-  const headersPath = path.join(projectDir, 'public', '_headers');
-  const policyPath = path.join(projectDir, 'csp-policy.json');
-  return {
-    status: run.status ?? -1,
-    stderr: run.stderr,
-    headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
-    policy: fs.existsSync(policyPath)
-      ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
-      : { contributions: [], contributions_sha256: '', header: '' },
-    policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
-  };
+  try {
+    const embedArgs: string[] = [];
+    embedNotes.forEach((note, index) => {
+      const notePath = path.join(embedDir, 'embed-' + index + '.json');
+      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
+      embedArgs.push('--embed', notePath);
+    });
+    const args = [
+      WRITE_POLICY,
+      '--project', projectDir,
+      ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
+      '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
+      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
+      ...embedArgs,
+      '--out-headers', 'public/_headers',
+      '--out-policy', 'csp-policy.json',
+    ];
+    const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
+    const headersPath = path.join(projectDir, 'public', '_headers');
+    const policyPath = path.join(projectDir, 'csp-policy.json');
+    return {
+      status: run.status ?? -1,
+      stderr: run.stderr,
+      headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
+      policy: fs.existsSync(policyPath)
+        ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
+        : { contributions: [], contributions_sha256: '', header: '' },
+      policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
+    };
+  } finally {
+    fs.rmSync(embedDir, { recursive: true, force: true });
+  }
 }
 
 function cspLine(headersText: string): string {
@@ -281,19 +288,22 @@ interface PrepFixture {
   logsDir: string;
 }
 
-function prepFixturePaths(name: string): PrepFixture {
-  const root = path.join('.temp', 'csp-spine-tests', name + '-' + process.pid + '-' + Date.now());
+function prepFixturePaths(scratchRoot: string, name: string): PrepFixture {
+  const rel = path.join('.temp', 'csp-spine-tests', name + '-' + process.pid + '-' + Date.now());
   return {
-    root,
-    projectConfigPath: path.join(root, '.spec', 'workspaces', 'website', 'infrastructure', 'deploy.yaml'),
-    prepHandoffPath: path.join(root, 'prep-handoff.json'),
-    logsDir: path.join(root, 'logs'),
+    root: scratchRoot,
+    projectConfigPath: path.join(rel, '.spec', 'workspaces', 'website', 'infrastructure', 'deploy.yaml'),
+    prepHandoffPath: path.join(rel, 'prep-handoff.json'),
+    logsDir: path.join(rel, 'logs'),
   };
 }
 
 async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
-  const fixture = prepFixturePaths('prep');
-  fs.rmSync(fixture.root, { recursive: true, force: true });
+  // runPrep resolves repo-relative fields against repoRoot(), so pin it to a
+  // scratch repo for the in-process call; fixture.root is the scratch root
+  // and callers remove it wholesale.
+  const scratch = createScratchRepo('csp-spine-');
+  const fixture = prepFixturePaths(scratch.root, 'prep');
   const handoff = {
     $schema: 'handoff-v1',
     objective: 'emit Workers deploy config',
@@ -321,9 +331,16 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
     },
     outputs: { log_path: path.join(fixture.logsDir, 'prep.log') },
   };
-  fs.mkdirSync(path.dirname(fixture.prepHandoffPath), { recursive: true });
-  fs.writeFileSync(fixture.prepHandoffPath, JSON.stringify(handoff, null, 2) + '\n');
-  await runPrep(fixture.prepHandoffPath);
+  const handoffAbs = path.join(scratch.root, fixture.prepHandoffPath);
+  fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+  fs.writeFileSync(handoffAbs, JSON.stringify(handoff, null, 2) + '\n');
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } finally {
+    resetRepoRootCache();
+  }
   return fixture;
 }
 

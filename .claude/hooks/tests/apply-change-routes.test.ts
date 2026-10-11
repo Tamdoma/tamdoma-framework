@@ -26,6 +26,8 @@ import {
 } from '../validation/validate-handoff-schema';
 import { resolveRouteEntries } from '../infrastructure/subroutine-registry';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
+import { createScratchRepo } from './harness/scratch-repo';
+import { resetRepoRootCache, setRepoRootOverride, TEST_SPEC_ROOT_ENV } from '../../skills/_shared/libraries/repo-paths';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
@@ -270,13 +272,20 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
       changed: Record<string, { before: string; after: string }>
     ) => void;
   };
-  // Recorded handoffs name consumer-relative .temp/apply-change-proof paths;
-  // the validator resolves path inputs against this checkout, so mount the
-  // committed fixtures at that relative location when absent.
+  // Recorded handoffs name consumer-relative .temp/apply-change-proof paths
+  // verbatim; the validator resolves them against repoRoot(), so mount the
+  // committed fixtures inside a scratch repo and pin it as the project dir
+  // while validating. Nothing lands under this checkout's .temp.
+  const proofScratch = createScratchRepo('apply-change-proof-');
   for (const dir of ['compositions', 'writing']) {
-    const dest = path.join(repoRoot, '.temp', 'apply-change-proof', dir);
-    if (!fs.existsSync(dest)) fs.cpSync(path.join(fixtureRoot, dir), dest, { recursive: true });
+    fs.cpSync(path.join(fixtureRoot, dir), path.join(proofScratch.root, '.temp', 'apply-change-proof', dir), { recursive: true });
   }
+  const savedSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
+  process.env[TEST_SPEC_ROOT_ENV] = path.join(proofScratch.root, '.spec');
+  writeActiveWorkspaceState(path.join(proofScratch.root, '.spec', 'orchestrator', 'state.md'), 'apply-change-test');
+  resetRepoRootCache();
+  setRepoRootOverride(proofScratch.root);
+  try {
   for (const caseName of cases) {
     const dir = path.join(recordingsRoot, caseName);
     const handoff = JSON.parse(fs.readFileSync(path.join(dir, 'handoff.json'), 'utf8')) as Record<string, unknown>;
@@ -309,5 +318,11 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
       Array.isArray(meta.child_models) && meta.child_models.every((model) => model === meta.model),
       `${caseName} meta.child_models must all equal meta.model`
     ).toBe(true);
+  }
+  } finally {
+    if (savedSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
+    else process.env[TEST_SPEC_ROOT_ENV] = savedSpecRoot;
+    proofScratch.cleanup();
+    resetRepoRootCache();
   }
 });

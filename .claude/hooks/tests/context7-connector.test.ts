@@ -1,8 +1,13 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { chmod, mkdir, writeFile } from 'fs/promises';
-import { test, expect } from 'bun:test';
+import { test, expect, afterAll } from 'bun:test';
 const REPO_ROOT = path.resolve(__dirname, '../../..');
+const TMP_BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'context7-connector-tests-'));
+afterAll(() => {
+  fs.rmSync(TMP_BASE, { recursive: true, force: true });
+});
 const CONTEXT7_MD = path.join(REPO_ROOT, '.claude/skills/_shared/subroutines/connectors/context7.md');
 const FIXTURES_ROOT = path.join(__dirname, 'fixtures', 'context7-connector');
 const NL = String.fromCharCode(10);
@@ -118,9 +123,8 @@ return md.slice(contentStart, endIdx);
 }
 async function runConnector(scenario, env) {
 const scenarioDir = path.join(FIXTURES_ROOT, scenario);
-const tmpBase = path.join(REPO_ROOT, '.temp', 'context7-connector-tests');
 const uniq = scenario + '-' + String(process.pid) + '-' + String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-const tmpDir = path.join(tmpBase, uniq);
+const tmpDir = path.join(TMP_BASE, uniq);
 const binDir = path.join(tmpDir, 'bin');
 await mkdir(binDir, { recursive: true });
 const md = fs.readFileSync(CONTEXT7_MD, 'utf8');

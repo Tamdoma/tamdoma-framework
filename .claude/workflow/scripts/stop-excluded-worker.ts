@@ -21,6 +21,7 @@
  */
 
 import * as fs from 'fs';
+import * as path from 'path';
 import {
   buildDeclaredOutputAuthority,
   getTerminationRecord,
@@ -150,9 +151,14 @@ function captureAttestation(dispatch: SkillDispatch): TerminationAttestation | n
   if (ids.length === 0) {
     return null;
   }
+  // TAMDOMA_CAPTURE_DIR matches the spawner's capture root; unset keeps the
+  // legacy <repo>/.temp/hook-capture lookup.
+  const captureDir = process.env.TAMDOMA_CAPTURE_DIR
+    ? path.join(process.env.TAMDOMA_CAPTURE_DIR, 'hook-capture')
+    : resolveInRepo('.temp', 'hook-capture');
   let files: string[];
   try {
-    files = fs.readdirSync(resolveInRepo('.temp', 'hook-capture'));
+    files = fs.readdirSync(captureDir);
   } catch {
     return null;
   }
@@ -162,7 +168,7 @@ function captureAttestation(dispatch: SkillDispatch): TerminationAttestation | n
     }
     let raw = '';
     try {
-      raw = fs.readFileSync(resolveInRepo('.temp', 'hook-capture', file), 'utf8');
+      raw = fs.readFileSync(path.join(captureDir, file), 'utf8');
     } catch {
       continue;
     }

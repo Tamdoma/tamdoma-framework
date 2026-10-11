@@ -126,6 +126,58 @@ export function sweepAbandonedLanes(parentDir: string): string[] {
   return emptied;
 }
 
+const heldMutexes: Set<string> = new Set();
+
+export function acquireConsumerMutex(consumerRoot: string): void {
+  const lock: string = consumerRoot + '.flock';
+  if (heldMutexes.has(lock)) return;
+  acquireLaneLock(lock);
+  heldMutexes.add(lock);
+}
+
+export interface ConsumerScratch {
+  abs: string;   // fixed consumer-relative alias path (the symlink)
+  root: string | null; // current mkdtemp target, null before the first reset
+  reset(): void; // re-point the alias at a fresh mkdtemp, removing the previous root
+}
+
+// Scratch-alias lifecycle for consumers whose contract path stays fixed
+// (e.g. .temp/mockup-bundle in recorded handoffs) while the backing bytes
+// live in a per-run mkdtemp outside the consumer. Registers exit cleanup
+// once: the mkdtemp root and the symlink itself are removed on process exit,
+// including signal exits (SIGINT/SIGTERM route through process.exit so the
+// 'exit' handler still runs). The link is removed only when it still points
+// at this run's root — a link left by, or stolen by, a foreign writer is not
+// this run's to delete. Callers serialize runs with acquireConsumerMutex
+// before reset(); the symlink stays shared by contract, never per-run.
+export function claimConsumerScratch(consumerRoot: string, scratchRel: string, tmpPrefix: string): ConsumerScratch {
+  const scratch: ConsumerScratch = {
+    abs: path.join(consumerRoot, scratchRel),
+    root: null,
+    reset(): void {
+      if (scratch.root !== null) fs.rmSync(scratch.root, { recursive: true, force: true });
+      scratch.root = fs.mkdtempSync(path.join(os.tmpdir(), tmpPrefix));
+      fs.rmSync(scratch.abs, { recursive: true, force: true });
+      fs.mkdirSync(path.dirname(scratch.abs), { recursive: true });
+      fs.symlinkSync(scratch.root, scratch.abs, 'dir');
+    },
+  };
+  const cleanup = (): void => {
+    if (scratch.root !== null) fs.rmSync(scratch.root, { recursive: true, force: true });
+    try {
+      if (fs.lstatSync(scratch.abs).isSymbolicLink() && fs.readlinkSync(scratch.abs) === scratch.root) {
+        fs.rmSync(scratch.abs);
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  };
+  process.once('exit', cleanup);
+  process.once('SIGINT', (): void => process.exit(128 + 2));
+  process.once('SIGTERM', (): void => process.exit(128 + 15));
+  return scratch;
+}
+
 export class ConsumerTrustError extends Error {
   constructor(consumerRoot: string, detail: string) {
     super(

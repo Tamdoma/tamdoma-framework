@@ -4,7 +4,7 @@
  * inside a disposable consumer, then freezes the produced receipt files into
  * the committed fixture dir the checker replays (brief-4 / plan D7).
  *
- *   consumer: .temp/gate-run-receipts-live/<HEAD>/consumer
+ *   consumer: $TMPDIR/gate-run-receipts-live/<HEAD>/consumer
  *     (git archive HEAD + bun install; a dirty worktree aborts before the
  *     expensive session via DirtyWorktreeError)
  *   receipt:  .claude/workflow/scripts/fixtures/gate-run-receipts/receipt.json

@@ -24,10 +24,12 @@
  *   S2    write-content prep create on the SAB IA with local/sab-inputs/
  *
  * Usage: see USAGE below. The worktree must be clean and committed for a fresh
- * run: the consumer archives HEAD. Cleanup deletes .temp/client-voice/local-area-facts/
- * and its ~/.claude.json trust entries on success and on failure.
+ * run: the consumer archives HEAD. The evidence root is a fresh mkdtemp
+ * under os.tmpdir() (printed at run start); cleanup deletes it and its
+ * ~/.claude.json trust entries on success and on failure.
  */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -84,8 +86,12 @@ const LOCAL: string = path.join(SPINE, 'local');
 const RECORDING: string = path.join(LOCAL, 'recording');
 const SAB_INPUTS: string = path.join(LOCAL, 'sab-inputs');
 const SAB_RECORDING: string = path.join(LOCAL, 'sab-recording');
-const EVIDENCE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'local-area-facts');
-const FAILURE_ROOT: string = path.join(ROOT, '.temp', 'client-voice', 'local-area-facts-failures');
+// Kept-evidence root: a fresh mkdtemp under os.tmpdir() assigned in main.
+// Failure evidence lands inside it, so the root survives as the failure holder.
+let EVIDENCE_ROOT: string;
+function failureDir(caseName: string): string {
+  return path.join(EVIDENCE_ROOT, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
+}
 
 const RESEARCH_SKILL = 'write-research-voc';
 const RESEARCH_PHASE = 'info-gathering-research';
@@ -135,7 +141,7 @@ const AREA_SECTION: Readonly<Record<string, string>> = { 'location-page': 'areas
 const YEAR = /\b(1[5-9]\d\d|20\d\d)\b/;
 
 const USAGE: string = [
-  'usage: capture-local.ts --case local|sab [--from S<n>]',
+  'usage: capture-local.ts --case local|sab [--from S<n>] [--evidence-root <dir>]',
   '       capture-local.ts --help',
   '',
   'cases:',
@@ -145,7 +151,8 @@ const USAGE: string = [
   '  sab    seed (SAB variant), S1 research build (route local), S2 prep create on the SAB IA',
   '',
   '--from S<n>  resume at step n (1-7 for local, 1-2 for sab) on the intact consumer and run state under',
-  '             .temp/client-voice/local-area-facts/<case>-<pin>/',
+  '             <evidence-root>/<case>-<pin>/ (evidence root printed at run start)',
+  '--evidence-root <dir>  name the evidence root (default: a fresh mkdtemp under os.tmpdir())',
 ].join('\n');
 
 /** A script run kept in scripts.json, with its exit status and both streams. */
@@ -598,7 +605,6 @@ const statePath = (evidenceDir: string): string => path.join(evidenceDir, 'run-s
 async function freshState(evidenceDir: string, captureCase: CaptureCase): Promise<RunState> {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
   const consumer = await createReplayConsumer(evidenceDir);
-  fs.rmSync(captureCase.recording, { recursive: true, force: true });
   return { consumer, recording: captureCase.recording, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
 }
 
@@ -663,11 +669,15 @@ async function capture(evidenceDir: string, from: number, command: string, caseN
       writeJson(statePath(evidenceDir), state);
     }
   } catch (error) {
-    // Cleanup deletes the consumer: keep the completed sessions outside the evidence root.
-    writeRecording(FAILURE_ROOT, state, command, caseName);
-    log('failure evidence kept at ' + path.relative(ROOT, FAILURE_ROOT));
+    // Cleanup deletes the consumer: keep the completed sessions inside the evidence root.
+    const dest: string = failureDir(caseName);
+    writeRecording(dest, state, command, caseName);
+    log('failure evidence kept at ' + dest);
     throw error;
   }
+  // A fresh run wipes the committed recording only once the run succeeded;
+  // a failed run keeps the checkout's recordings and the failure evidence.
+  if (from === 1) fs.rmSync(state.recording, { recursive: true, force: true });
   writeRecording(state.recording, state, command, caseName);
   for (const o of state.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
   log('recorded ' + path.relative(ROOT, state.recording));
@@ -687,6 +697,9 @@ async function main(): Promise<number> {
     console.error(USAGE);
     return 2;
   }
+  const evidenceFlag: string | null = argValue(args, '--evidence-root');
+  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'local-area-facts-')));
+  log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir: string = path.join(EVIDENCE_ROOT, caseName + '-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
   const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts ' + args.join(' ');
   let status = 0;
@@ -696,7 +709,8 @@ async function main(): Promise<number> {
     console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
     status = 1;
   } finally {
-    if (!cleanup(EVIDENCE_ROOT, EVIDENCE_ROOT)) status = 1;
+    // The root stays only when failure evidence was written under it.
+    if (!cleanup(EVIDENCE_ROOT, evidenceDir)) status = 1;
   }
   return status;
 }
