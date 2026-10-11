@@ -3,14 +3,15 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
 import {
   activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
   navigateTab, openBlankTab, setViewport,
-} from '../../skills/_shared/libraries/page-measure.mjs';
-import { PAUSE_PERSIST_EXPR, TOGGLE_POINT_EXPR, runPlaybackProbe } from '../../skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.mjs';
+  type IsolatedBrowser,
+} from '../../../../_shared/libraries/page-measure.mjs';
+import { PAUSE_PERSIST_EXPR, TOGGLE_POINT_EXPR, runPlaybackProbe } from './playback-probe.mjs';
 
-const FIXTURES: string = path.join(import.meta.dir, 'fixtures/mockup-video');
+const FIXTURES: string = path.join(import.meta.dir, '../../../../../hooks/tests/fixtures/mockup-video');
 const SELECTOR: string = 'video[data-use-id="bg-loop"]';
 
 interface ProbeCase { source: string; artifact: string }
@@ -25,8 +26,9 @@ async function withProbeSite(
     writeFileSync(path.join(root, entry.artifact), readFileSync(path.join(FIXTURES, entry.source)));
   }
   const server = await serveStatic(root, null);
-  const browser = await launchIsolatedBrowser();
+  let browser: IsolatedBrowser | undefined;
   try {
+    browser = await launchIsolatedBrowser();
     await run(async (entry: ProbeCase) => {
       const map = {
         schema: 'playback-probe-map-v1',
@@ -36,7 +38,7 @@ async function withProbeSite(
       return await runPlaybackProbe(browser, server.origin + '/' + entry.artifact, map, server.requests) as Record<string, unknown>;
     });
   } finally {
-    await closeBrowser(browser);
+    if (browser) await closeBrowser(browser);
     await server.close();
     rmSync(root, { recursive: true });
   }
@@ -101,8 +103,9 @@ test('pause persistence observes the page re-entry callback inside the window', 
   cpSync(path.join(FIXTURES, 'delivery/assets'), path.join(root, 'assets'), { recursive: true });
   writeFileSync(path.join(root, 'page.html'), html);
   const server = await serveStatic(root, null);
-  const browser = await launchIsolatedBrowser();
+  let browser: IsolatedBrowser | undefined;
   try {
+    browser = await launchIsolatedBrowser();
     const target: string = await openBlankTab(browser);
     await setViewport(browser, target, 360);
     await navigateTab(browser, target, server.origin + '/page.html');
@@ -125,7 +128,7 @@ test('pause persistence observes the page re-entry callback inside the window', 
         + '})()';
       for (let round = 0; round < 6; round++) {
         await activateTab(browser.port, target);
-        const r: Record<string, unknown> = await evalOnPage(browser, target, expr);
+        const r = await evalOnPage(browser, target, expr) as Record<string, unknown>;
         if (r.hit === true) return r;
         await new Promise((r2) => setTimeout(r2, 200));
       }
@@ -136,9 +139,9 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // Same reachable-toggle-point logic the probe uses: scroll, viewport
     // clamp, and elementFromPoint containment so the real click lands on
     // the button even when a label span covers its center.
-    const point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]'));
+    const point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]')) as Record<string, unknown>;
     expect(point.state, JSON.stringify(point)).toBe('reachable');
-    await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
+    await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x as number)), String(Math.round(point.y as number))]);
     // No scroll here: bringing the video back into view lets the page's
     // IO re-entry play() immediately erase the pause before the poll sees
     // it — the same re-entry behavior the persist step measures.
@@ -152,7 +155,7 @@ test('pause persistence observes the page re-entry callback inside the window', 
       + ' const o = JSON.parse(r);'
       + ' o.exprStart = t0; o.exprEnd = Date.now(); o.calls = window.__ioCalls;'
       + ' return JSON.stringify(o);'
-      + '})()');
+      + '})()') as Record<string, unknown>;
     await closePage(browser, target);
     expect(out.ran, JSON.stringify(out)).toBe(true);
     expect(out.paused, JSON.stringify(out)).toBe(true);
@@ -164,7 +167,7 @@ test('pause persistence observes the page re-entry callback inside the window', 
     expect(calls.some((c) => c.on === false && inWindow(c)), JSON.stringify(out)).toBe(true);
     expect(calls.some((c) => c.on === true && inWindow(c)), JSON.stringify(out)).toBe(true);
   } finally {
-    await closeBrowser(browser);
+    if (browser) await closeBrowser(browser);
     await server.close();
     rmSync(root, { recursive: true });
   }
