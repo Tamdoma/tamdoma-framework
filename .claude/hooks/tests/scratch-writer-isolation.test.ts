@@ -446,6 +446,27 @@ console.log(JSON.stringify({ session_id: session }));
 
 import { execFileSync } from 'node:child_process';
 
+test('variant geometry retains trace and boxes under the caller capture holder', async () => {
+  const scratch: string = makeScratch();
+  const holder: string = join(scratch, 'evidence');
+  const run: ChildRun = spawnChild(
+    ['test', './.claude/skills/dev-render-satellite/test/variant-geometry.test.ts', '-t', 'retains trace and closes browser'],
+    { ...process.env, TMPDIR: scratch, TAMDOMA_CAPTURE_DIR: holder },
+  );
+  try {
+    const code: number | null = await run.exit;
+    expect(code, run.output()).toBe(0);
+    const roots: string[] = readdirSync(holder).filter((entry: string): boolean => entry.startsWith('variant-geometry-'));
+    expect(roots).toHaveLength(1);
+    expect(existsSync(join(holder, roots[0]!, 'trace.zip'))).toBe(true);
+    expect(existsSync(join(holder, roots[0]!, 'boxes.json'))).toBe(true);
+    expect(readdirSync(scratch).filter((entry: string): boolean => entry.startsWith('variant-geometry-'))).toEqual([]);
+  } finally {
+    if (run.child.exitCode === null) run.child.kill('SIGKILL');
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}, 120000);
+
 // run-gate-receipts-live's consumer is kept evidence under TMPDIR (no
 // mkdtemp). The stub claude writes the capture set plus the epilogue
 // artifacts assertPostRun requires. The driver refuses dirty trees before
