@@ -633,3 +633,40 @@ Verification evidence is unchanged from the immediately preceding review: 70 foc
 Request check.fix for F10. The command owns repair-cap disposition. Actual result follows.
 
 Actual result: `akrogon phase check-scratch check.fix --slot B` exited 0 and returned `moved check.fix`. The command accepted the F10 handoff to A.
+
+
+## 2026-10-11 check.review re-check after F10 replay — slot B
+
+Repair-diff base: `2826a62caeddb7eca352deb95587fe364b8a2337`. Reviewed head: `e543c28346a1e192c134c478aa7f8980e9f0aaf8`. Integration base: `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`. Verdict: **ready**.
+
+Reviewed the three repair commits/three changed test files and the full rejected-command replay evidence. F1–F9 remain closed. The capture/driver checkout assertions now test after-minus-before, matching brief criterion 1 and the demonstrated concurrent removal of pre-existing ignored fixture entries. The separate recorder-proof-isolation regression still preserves existing developer fixture and consumer bytes. The batch failure case runs the actual unchanged driver from a private clean source copy, commits that fixture source and checks the failure receipt against its HEAD. Framework scratch removal and named state/handoff assertions remain intact. Child bun-test timeouts now match the existing selftest budget; no outcome assertion changes. All copied source/test data remains owned by the test root and finally cleanup remains intact.
+
+No documented product behavior changed. No AREA.md or lesson change appears in the repair. The unchanged source and previously reviewed root binding retain F9's closure.
+
+**F10 closed.** implementation/report.md now records the rejected command/base/head, replay command/base/head, final result and retained full log. Checked `implementation/check-verify-1791709530037-2416504.log`: the configured frozen-lock copyfile setup completes; both framework:verify:fast and framework:verify:core have terminal exit_code=0. The fast lane includes full hooks:selftest **3633 pass/0 fail across 243 files**; cheap completes, then all core/rest/deploy/render/review/audit lanes complete. The report's final replay head is the reviewed head. The earlier stage-only result is now supplemented by the full-command result required by the merge rejection.
+
+The intermediate replay logs are retained under implementation/check-verify-*.log, and the report names the concurrency/timeout failures and their scoped fixes. No new unexpected red is observed in the final replay. No base-defect claim is made. This review reuses the completed exact-command evidence at unchanged HEAD instead of rerunning it; B ran no merge_checks and committed nothing. Worktree clean; git diff --check passes.
+
+### Test-Change trailers in the repair range
+
+```text
+Test-Change: .claude/hooks/tests/capture-failure-mode.test.ts equality tripped on concurrent fixture cleanup; assert only that the run adds no entry
+Test-Change: .claude/hooks/tests/driver-failure-mode.test.ts same pattern, same fix
+Test-Change: .claude/hooks/tests/driver-failure-mode.test.ts concurrent suite dirt tripped assertCleanTree on the shared checkout; same private-repo isolation as the recorder proof
+Test-Change: .claude/hooks/tests/scratch-writer-isolation.test.ts bun's 5s default child timeout flaked under suite load; assertions unchanged
+```
+
+The cited real suite failures and criterion 1 justify the changed status expectation. The private clean copy preserves the actual CLI clean-source contract and failure outcome. The timeout change retains assertions and aligns with the existing harness command. Earlier whole-branch trailer listing remains in implementation/recheck-F9-B-evidence/test-change-trailers.log; the list above covers all new repair trailers.
+
+All Fixes closed. No reusable Nit or operator action. Request merge with verdict ready. Actual phase result follows.
+
+Actual result: `akrogon phase check-scratch merge --slot B --verdict ready` returned `moved merge`.
+
+
+## 2026-10-11 merge solo — attempt 87bf3329-b670-4cb5-9333-faca62cfb8c2
+
+Prior reviewed head: e543c28346a1e192c134c478aa7f8980e9f0aaf8. Old base: ee8255d11184f58ff7ba9fcd0214b4103454a0eb. Fetched/rebase target and refreshed AKROGON_BASE: c45d6693f3142a888b0f2205a3041eb4f1b79513. Resolved head: ee22d92255af1d3c408afce75581f88e106b706a.
+
+Resolved the CSP test conflict by preserving main's createFixtureRoot/dispose lifecycle, with all site installs/generated output in its private copy. Removed the obsolete unreferenced SITE_GENERATED list introduced by the replayed older scratch-move commit; it is unnecessary with the private fixture copy. All assertions and both branches' scratch routing remain. Rebase comparison: git range-diff ee8255d11184f58ff7ba9fcd0214b4103454a0eb..e543c28346a1e192c134c478aa7f8980e9f0aaf8 origin/main..ee22d92255af1d3c408afce75581f88e106b706a, retained in implementation/merge-87bf3329-range-diff.log. Retired-lesson helper returned none.
+
+All six configured checks are in merge_covers; run the configured verify merge gate only. Fresh checks required because main changed since the prior complete replay. No outstanding code changes, advisory, live grants or retained resources. Gate command/result/status snapshots go in implementation/merge-87bf3329-evidence.

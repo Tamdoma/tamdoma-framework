@@ -68,6 +68,20 @@ A repaired F9 with `2826a62ca`: in-process pins moved to `resetRepoRootCache()` 
 - Replay base/head: base `ee8255d11184f58ff7ba9fcd0214b4103454a0eb` (unchanged), head `2826a62ca`.
 - Replay result: the failing stage `hooks:selftest` exits **0 — 3633 pass / 0 fail across 243 files** (354s), all 18 named cases green; ignored set identical before/after; `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean. The full `framework:verify` runs under the merge replay gate.
 
+## F10 — full rejected-command replay (complete)
+
+The exact rejected command was replayed at the repaired head. Two intermediate reds surfaced concurrency flakes in this leaf's own proof harness (not production defects) and were fixed:
+
+- Replay 1 (head `35bb9e353`): red — `capture-failure-mode` asserted full `git status` equality and tripped on a concurrent test legitimately removing pre-existing ignored `csp-spine/site` fixtures. Fixed by asserting *no new entries* (`35bb9e353`).
+- Replay 2 (head `610c7a487`): red — `driver-failure-mode`'s trace case hit `assertCleanTree` on checkout dirt left by concurrent tests; fixed by running the real script from a private clean git copy, same `recorder-proof-isolation` pattern (`610c7a487`).
+- Replay 3 setup: red — a spawned `bun test` child hit bun's 5s default timeout under suite load; children now get `--timeout=30000` matching the selftest (`e543c2834`).
+
+**Replay 4 — the rejected command, exit 0.**
+- Command: `akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c \'bun install --frozen-lockfile --backend=copyfile\' && akrogon guard own-modules && sh -c \'bun run framework:verify\''` (verbatim from `implementation/merge-56737d2e-evidence/verify-command.txt`).
+- Rejected base/head: `ee8255d` / `61aaa948f` — exit 1 (18 F9 fails).
+- Replay base/head: `ee8255d` / `e543c2834` — exit 0.
+- Full log: `implementation/check-verify-1791709530037-2416504.log`. All lanes Done: `verify:cheap` 14.5s, `hooks:selftest` 398s (**3633 pass / 0 fail / 243 files**), `rest-a` 258.7s, `rest-b` 243.6s, `test:cf-workers-deploy` 294.6s, `test:render-satellite`, `test:variant-review`, `test:audit-satellite-network`. No `error:` or `exited with code` lines.
+
 ## Boundary notes
 
 - `run-satellite-live-replay.ts` keeps `ROOT/.temp` default — sibling `recording-consumers` owns it.

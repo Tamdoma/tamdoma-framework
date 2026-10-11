@@ -1,0 +1,77 @@
+ 1:  191c60434 =  1:  6b9015085 check-scratch: add scratch-repo test harness helper
+ 2:  f83790397 =  2:  e5d8ef0cf check-scratch: move batch-lane test scratch roots off checkout .temp
+ 3:  b230d9b2b !  3:  6c6e20593 check-scratch: move owned test scratch to per-run mkdtemp roots
+    @@ .claude/hooks/tests/csp-spine.test.ts: import { load as loadYaml } from 'js-yaml
+     +import { createScratchRepo } from './harness/scratch-repo';
+     +import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+      import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
+    - 
+    - // ROOT is .claude (composition-spine convention); REPO is the worktree root.
+    -@@ .claude/hooks/tests/csp-spine.test.ts: const FIXTURE_BASE_URL = 'https://csp-spine-fixture.tamdoma.workers.dev';
+    - // so every run leaves the site clean for `bun run lint`.
+    - const SITE_GENERATED = [
+    -   '.astro',
+    -+  '.build-published.json',
+    -   'dist',
+    -   'csp-policy.json',
+    -+  'node_modules',
+    -   'public/_headers',
+    -   'lens-review-worker.mjs',
+    -   'review-csp-contract.ts',
+    + // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+    + import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
+     @@ .claude/hooks/tests/csp-spine.test.ts: interface PolicyRun {
+      }
+      
+ 4:  69da4fd8f =  4:  61c1c9049 check-scratch: route slot-scratch artifact/receipt and test .temp writes to os.tmpdir
+ 5:  dbf5a344e =  5:  9a0578266 feat(check-scratch): add --check-scratch leftover sensor to root-state guard
+ 6:  80d070665 =  6:  ff7370f06 check-scratch: route hook captures via TAMDOMA_CAPTURE_DIR, move effort-guard/batch-trace defaults off .temp
+ 7:  34d9d52fd =  7:  d121ad62c check-scratch: move script and test .temp scratch to per-run tmpdir roots
+ 8:  a15d2c6aa =  8:  6763f21f3 check-scratch: restore TAMDOMA_TEST_SPEC_ROOT in resetTestSpecRoot
+ 9:  4406cc10d =  9:  d2ede072c check-scratch: re-pin shape-inline receipt to moved skill tree
+10:  083e18feb = 10:  eba9be010 check-scratch: spec-sandbox tests assert reset-restores semantics
+11:  dd21d0d27 = 11:  ea74526bd check-scratch: move unowned workflow-driver and test scratch off .temp
+12:  c59b7931d = 12:  a0bea5796 check-scratch: test-change citations for remaining moved writers
+13:  191668406 = 13:  e44dbb6ac check-scratch: test-change citations for fixture/harness edits
+14:  1991c9adc = 14:  f63530cbe check-scratch: complete test-change citations
+15:  48d5a413e = 15:  22c2cdc5c test(check-scratch): reproduce F1 scratch roots retained after exit
+16:  85ed5491e = 16:  6f2cf008a fix(check-scratch): remove F1 fixture scratch after tests
+17:  3fb1fc1a5 = 17:  d4cd10f1b test(check-scratch): prove F2 live drivers clean owned scratch
+18:  51dc533d2 = 18:  652b758fc fix(check-scratch): remove F2 live-driver owned scratch, export .spec evidence
+19:  7bb710b4d = 19:  424568e87 fix(check-scratch): route F4 failure evidence into the caller holder and clean F2 capture roots
+20:  0fef256fe = 20:  64ea50d12 fix(check-scratch): serialize mockup recorders on consumer flock
+21:  c4b496ff6 = 21:  8c54e6ac3 test(check-scratch): prove F5 writer routes and site/network fixture pair isolation
+22:  cad378cce = 22:  63ad3b006 test(check-scratch): reproduce effort transcript loss after export
+23:  e09547ba0 = 23:  d97316dc9 fix(check-scratch): preserve transcript source across state export
+24:  34dbac976 = 24:  e97b04831 fix(check-scratch): prune batch-lane-trace consumer to receipt-bound files
+25:  eb7d0f643 = 25:  816d932a2 fix(check-scratch): export pitch failure kept set and route variant-geometry evidence
+26:  9de95f977 = 26:  5997be1d9 test(check-scratch): same-writer pair proofs and remaining writer route cases
+27:  05dda3d95 = 27:  5d5c59f89 test(check-scratch): require moved CSP scratch cleanup
+28:  4da7d0afa = 28:  70e827959 fix(check-scratch): remove CSP embed scratch after policy run
+29:  c55507236 = 29:  ba494cb1e test(check-scratch): reproduce pitch caller-holder deletion
+30:  1718538ec = 30:  efaff5b11 fix(check-scratch): preserve caller-owned pitch evidence holders
+31:  b2a1b2dbc = 31:  bd4ec857e test(check-scratch): guard the geometry caller evidence route
+32:  86664c9a0 = 32:  40afbb8e5 fix(check-scratch): wipe local recordings only after a successful capture
+33:  4bd82fc3a = 33:  92d81870a test(check-scratch): prove capture drivers keep failure evidence at the caller holder
+34:  17407e419 = 34:  f072d7291 test(check-scratch): prove driver failure-mode scratch boundaries
+35:  b9b2a4a40 = 35:  191dfd0e8 test(check-scratch): drain fs.watch queue before close in root watcher
+36:  95f0d6180 = 36:  fb51b0a6f test(check-scratch): reproduce recorder proof data loss in isolation
+37:  4f4bd99fc = 37:  d32e498d4 fix(check-scratch): isolate recorder failure proofs
+38:  0df6e0f21 = 38:  1818b3438 test(check-scratch): require named batch failure evidence without consumer scratch
+39:  3e069da85 = 39:  7a8a5ebad fix(check-scratch): export batch failure evidence and remove consumer scratch
+40:  61aaa948f = 40:  883209de0 test(check-scratch): align private recorder proofs with rebuilt consumer lifecycle
+41:  2826a62ca ! 41:  5a305f0fa test(check-scratch): bind in-process scratch roots with setRepoRootOverride
+    @@ .claude/hooks/tests/csp-spine.test.ts: import { checkChildTier, type TranscriptE
+     -import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+     +import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
+      import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
+    - 
+    - // ROOT is .claude (composition-spine convention); REPO is the worktree root.
+    + // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+    + import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
+     @@ .claude/hooks/tests/csp-spine.test.ts: async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
+        const handoffAbs = path.join(scratch.root, fixture.prepHandoffPath);
+        fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+42:  35bb9e353 = 42:  de6a222ef test(check-scratch): assert no new ignored entries, not status equality
+43:  610c7a487 = 43:  c060e0088 test(check-scratch): run the trace failure proof from a private clean repo
+44:  e543c2834 = 44:  ee22d9225 test(check-scratch): give spawned bun-test children the selftest timeout

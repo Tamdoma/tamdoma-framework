@@ -1,5 +1,5 @@
 slug: check-scratch
-phase: check.fix
+phase: merge
 created: 2026-10-10
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#221"
 busy_since: 
-  A: 2026-10-11T07:58:30.473Z
+  B: 2026-10-11T09:25:43.262Z
 busy_notified: 
   {}
 attempts: 
@@ -28,9 +28,25 @@ pane:
   A: wA:pS9
   B: wA:pSA
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-check-scratch--/2026-10-10T21-09-59-737Z_01a127a6-b739-71e9-a8e7-c2d2ebebe30f.jsonl
+  B: 01a12822-ccf6-7f90-9f89-bdb91b558b2f
 prompted_at: 
-  A: 2026-10-11T07:58:30.474Z
+  B: 2026-10-11T09:25:43.263Z
 delivery_error: 
   {}
-merge_stamp: 2026-10-11T01:46:51.547Z
+merge_stamp: 2026-10-11T09:25:19.292Z
+batch: 
+  attempt: 87bf3329-b670-4cb5-9333-faca62cfb8c2
+  started: 2026-10-11T09:25:20.457Z
+  pressure_start: 
+    cpu: 7155617354
+    memory: 37925972
+    io: 1136852907
+    boot_id: eba49490-bb3a-4234-bd49-ec968ac11dae
+  built_on: c45d6693f3142a888b0f2205a3041eb4f1b79513
+  holder: 
+    base: ee8255d11184f58ff7ba9fcd0214b4103454a0eb
+    head: e543c28346a1e192c134c478aa7f8980e9f0aaf8
+  members: 
+    []
+  applied: true
+  solo: true

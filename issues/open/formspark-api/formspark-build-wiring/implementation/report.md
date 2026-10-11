@@ -126,3 +126,20 @@ Grant (readiness.yaml): ≤3 creates+deletes of leaf-created forms, ≤3 labeled
 ## Operator acceptance (2026-10-11)
 
 Operator accepted the code as repaired after fix rounds were exhausted and moved the leaf to merge. Review-B F3 live outcomes stay open findings, not proven: real dispatch of the seven build paths, two-offer isolation, pending stop on a real dispatch, labeled submission from a generated protected page with trace, and final-report recipient WARN. Review B verified J19fnerr6, e1zISIPqU and wWHFR471u all return GET 404, so the ledger line "J19fnerr6 remains open" is stale. Creates stayed at 4 against the grant bound of 3.
+
+## F3 check.fix — round 4 replay on rebased head (2026-10-11)
+
+B's merge attempt (attempt 662d9a76) rebased onto `ee8255d1` → resolved head `24a7a096` and found F15–F17 plus B's own F13/F14 repairs. This round replays the real matrix on top of those fixes.
+
+**Rejected-run replay record** (required by B's merge handoff): exact configured verify command `akrogon run-check --name 'verify' -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c "bun install --frozen-lockfile --backend=copyfile" && akrogon guard own-modules && sh -c "bun run framework:verify"'` — rejected at exit 2 on head `24a7a096` (F15 typecheck + F16/F17 lint). Re-run after repair: pending B re-verify; local `hooks:typecheck` exit 0 and `lint --diagnostic-level=error` exit 0 at head `90b9abd80`.
+
+| Case | Head | Verdict | Evidence |
+|---|---|---|---|
+| real-site-form | `f580a5339`+ (this branch) | **PASS 15/15** | `consumer/.temp/formspark-build-wiring-proof/report.json` (10:01Z); CDP POST `submit-form.com/DflCxYxDi` + 302 `formspark-status: ok` in `submission.json` |
+| real-landing-noform | same | **PASS 7/7** | `consumer-u4/…/report.json` (10:08Z) — F13's stricter checks met: finalize ran, `offer-z.html` built, zero provider requests |
+| real-offer-chain | `003400cec` | **PASS 11/11** | `consumer-spine/…/report.json` — F14 verified: `offers.yaml` `form_entries` for both slugs now written by the real forms-declaration route through the admitted canonical path |
+| real-pending-path, wire-refusals, validation-refusals | earlier heads | PASS (saved evidence) | unchanged wiring; no rerun (pending-path rerun would consume a create — bound already exceeded) |
+
+Harness defects fixed this round: `createBatchHandoffs` returned stale handoffs from prior legs (log-collision); `-reeval` handoffs reused the batch `log_path` (given `-reeval.md`); `wipeCaseResidue` destroyed the fetch-call-log shim (replanted after wipe); `FRAMEWORK_ROOT_DIR` climbed one level too far; `releaseConsumerMutex` emptied consumer roots via dispose (split into lock-release vs dispose — consumer evidence now survives); reused consumers adopted through the real disposal lifecycle (F15); offer page layout resolved lazily (`<slug>.astro` vs `<slug>/index.astro` — assembler emits either); noform assertions now read the prep log's own outcome lines.
+
+Infra findings retained: `pre-page-gate` requires a dist that only assembly produces on a fresh consumer; `log-collision`/`pending-log` gates correctly refuse log-path reuse; `orchestrator-write` admits deliverables only for non-main callers under a declared-output window.
