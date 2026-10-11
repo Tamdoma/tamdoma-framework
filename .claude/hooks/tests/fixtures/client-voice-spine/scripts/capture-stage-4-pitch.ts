@@ -281,7 +281,7 @@ function reduceToKeptSet(caseName: CaseName, error: unknown): void {
   console.log('failure evidence kept at ' + dir);
 }
 
-function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]; evidenceRoot: string } {
+export function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]; evidenceRoot: string } {
   const usage = 'usage: capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all [--evidence-root <dir>]';
   const rootIndex = argv.indexOf('--evidence-root');
   const rootArg = rootIndex === -1 ? null : argv[rootIndex + 1];
@@ -292,27 +292,35 @@ function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]; evide
   return { cases, evidenceRoot: path.resolve(rootArg ?? fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'))) };
 }
 
-const args = parseArgs(process.argv);
-const cases = args.cases;
-EVIDENCE_ROOT = args.evidenceRoot;
-console.log('evidence root: ' + EVIDENCE_ROOT);
-let failed = true;
-let failureError: unknown;
-try {
-  // Recordings land in this tree and dirty it, so every consumer is built from the clean HEAD before the first session.
-  const consumers: [CaseName, ReplayConsumer][] = [];
-  for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(caseName))]);
-  for (const [caseName, consumer] of consumers) await captureCase(caseName, consumer);
-  failed = false;
-} catch (error) {
-  failureError = error;
-  throw error;
-} finally {
-  if (failed) {
-    for (const caseName of cases) reduceToKeptSet(caseName, failureError);
-  } else {
-    for (const caseName of cases) fs.rmSync(evidenceDirFor(caseName), { recursive: true, force: true });
-    fs.rmSync(EVIDENCE_ROOT, { recursive: true, force: true });
-  }
-  removeTrustEntries(EVIDENCE_ROOT);
+export function cleanupSuccessfulCapture(args: ReturnType<typeof parseArgs>, caseDirs: readonly string[]): void {
+  for (const dir of caseDirs) fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(args.evidenceRoot, { recursive: true, force: true });
 }
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv);
+  const cases = args.cases;
+  EVIDENCE_ROOT = args.evidenceRoot;
+  console.log('evidence root: ' + EVIDENCE_ROOT);
+  let failed = true;
+  let failureError: unknown;
+  try {
+    // Recordings land in this tree and dirty it, so every consumer is built from the clean HEAD before the first session.
+    const consumers: [CaseName, ReplayConsumer][] = [];
+    for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(caseName))]);
+    for (const [caseName, consumer] of consumers) await captureCase(caseName, consumer);
+    failed = false;
+  } catch (error) {
+    failureError = error;
+    throw error;
+  } finally {
+    if (failed) {
+      for (const caseName of cases) reduceToKeptSet(caseName, failureError);
+    } else {
+      cleanupSuccessfulCapture(args, cases.map(evidenceDirFor));
+    }
+    removeTrustEntries(EVIDENCE_ROOT);
+  }
+}
+
+if (import.meta.main) await main();
