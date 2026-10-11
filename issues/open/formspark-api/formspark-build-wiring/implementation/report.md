@@ -131,7 +131,13 @@ Operator accepted the code as repaired after fix rounds were exhausted and moved
 
 B's merge attempt (attempt 662d9a76) rebased onto `ee8255d1` → resolved head `24a7a096` and found F15–F17 plus B's own F13/F14 repairs. This round replays the real matrix on top of those fixes.
 
-**Rejected-run replay record** (required by B's merge handoff): exact configured verify command `akrogon run-check --name 'verify' -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c "bun install --frozen-lockfile --backend=copyfile" && akrogon guard own-modules && sh -c "bun run framework:verify"'` — rejected at exit 2 on head `24a7a096` (F15 typecheck + F16/F17 lint). Re-run after repair: pending B re-verify; local `hooks:typecheck` exit 0 and `lint --diagnostic-level=error` exit 0 at head `90b9abd80`.
+**Rejected-run replay record** (required by B's merge handoff): exact configured verify command `akrogon run-check --name 'verify' -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c "bun install --frozen-lockfile --backend=copyfile" && akrogon guard own-modules && sh -c "bun run framework:verify"'` — rejected at exit 2 on head `24a7a096` (F15 typecheck + F16/F17 lint). Re-run after repair (F18, A replay — merge_checks.verify cannot be run by B in check.repair):
+
+- Rerun base (merge-base of `90b9abd80` and origin/main): `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`
+- Rerun head: `90b9abd80ebe011b5c40d2a7c2ed29f16040cf99`
+- Exact command (unchanged): `akrogon run-check --name 'verify' -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c "bun install --frozen-lockfile --backend=copyfile" && akrogon guard own-modules && sh -c "bun run framework:verify"'`
+- Terminal result: **exit 0** — `verify-stage framework:verify:fast exit_code=0` (318.0s), `verify-stage framework:verify:core exit_code=0` (399.1s); recorded check log `implementation/check-verify-1791715028313-1118431.log`.
+- First replay attempt exited 1 on `test:mpa-navigation` only (`browser_launch_failed: process exited before announcing DevTools` — local Chrome flake under parallel load; same script passes standalone exit 0 and passed inside the successful rerun). Log retained `implementation/check-verify-1791713082870-3317331.log`.
 
 | Case | Head | Verdict | Evidence |
 |---|---|---|---|
