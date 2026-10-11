@@ -1,7 +1,10 @@
 <!-- Canonical markup for library rule `source-fields` (INDEX.md). Emitters
      substitute %%PAGE_URL%% with <site_url><route> at build time; the form
-     carries the `data-source-fields` marker attribute. Emit this script
-     after the inputs exist; it runs immediately. -->
+     carries the `data-source-fields` marker attribute. The script below is
+     page-scoped: emit it once on every page (Astro: the layout, end of
+     <body>), never once per form, so landing capture runs even on pages
+     without a Formspark form. It runs immediately; place it after the form
+     markup on the page. -->
 <input type="hidden" name="page_url" value="%%PAGE_URL%%">
 <input type="hidden" name="landing_url" value="">
 <input type="hidden" name="utm_source" value="">

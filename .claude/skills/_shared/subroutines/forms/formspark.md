@@ -67,9 +67,12 @@ the form). The SDK is the sole submitter; emit no submission JavaScript. Apply
 library rule `source-fields` on every Formspark form this subroutine wires,
 including offer pages and Botpoison-declared forms: emit the rule's seven
 hidden inputs `page_url`, `landing_url`, `utm_source`, `utm_medium`,
-`utm_campaign`, `utm_term`, `utm_content` and its load-time fill script
-from the canonical snippet file, substituting the build-time `%%PAGE_URL%%`
-value per the snippet. Emit the static hidden inputs below.
+`utm_campaign`, `utm_term`, `utm_content` inside the marked form,
+substituting the build-time `%%PAGE_URL%%` value per the snippet, and emit
+the snippet's load-time fill script once on every page (the shared layout
+in Astro, end of `<body>`; offer pages and other fixtures emit it with the
+form markup on that page) so first-URL capture also runs on pages without a
+Formspark form. Emit the static hidden inputs below.
 
 Static hidden inputs (both declared and undeclared): `site_url` is required —
 `HALT: MISSING_INPUT` when absent. Emit hidden inputs `_redirect` =

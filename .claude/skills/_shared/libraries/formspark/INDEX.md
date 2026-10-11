@@ -101,7 +101,10 @@ Every emitted form carries seven hidden fields plus a load-time fill script:
 `utm_term`, and `utm_content`. No field name starts with `_`. The
 canonical markup is `source-fields.html` in this directory: emitters
 substitute the `%%PAGE_URL%%` token in `page_url`'s `value` with
-`<site_url><route>` and mark the form with `data-source-fields`.
+`<site_url><route>` and mark the form with `data-source-fields`. The
+snippet's fill script is page-scoped — emit it once on every page (the
+layout in Astro), after the form markup — so the first-URL capture below
+runs even on pages that carry no Formspark form.
 
 Fill happens once at page load, never on submit:
 

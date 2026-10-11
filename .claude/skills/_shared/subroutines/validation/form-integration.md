@@ -58,11 +58,12 @@ inspection — no browser, no consent. **FAIL** when one form carries
 action; report the file and line of both the attribute and the handler.
 
 Per library rule `source-fields`: `SOURCE_FIELDS_MISSING` is an always-on
-static inspection — no browser, no consent. **FAIL** when a rendered Formspark
-form (action satisfying library rule `endpoint-shape`) lacks the
-`data-source-fields` marker, any of the seven hidden inputs `page_url`,
+static inspection — no browser, no consent. **FAIL** when a rendered
+Formspark form (action satisfying library rule `endpoint-shape`) lacks the
+`data-source-fields` marker or any of the seven hidden inputs `page_url`,
 `landing_url`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`,
-`utm_content`, or the load-time fill script; report the file and form.
+`utm_content`, or when its rendered page lacks the load-time fill script;
+report the file and form.
 
 This gate needs no browser and no consent; it runs identically in browser and
 fallback modes.
