@@ -272,7 +272,13 @@ test('framework:verify closure preserves fast baseline, base core files and base
   const baseCoverage = coreCoverage(base, 'framework:verify:core', baseTree(sourceRoot, akrogonBase));
   const tree = worktreeTree(sourceRoot);
   const currentCoverage = coreCoverage(current, 'framework:verify:core', tree);
-  const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file))), new Set(currentCoverage.keys()));
+  // Files deliberately removed from merge coverage by a leaf brief; each
+  // names the leaf that took it out and stays until it returns or is deleted.
+  const allowedOrphans = new Set([
+    // prereq-fails: env-presence-only smoke check, out of test:cf-pages-deploy (D8)
+    '.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts',
+  ]);
+  const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file) && !allowedOrphans.has(file))), new Set(currentCoverage.keys()));
 
   const fileCoveredScripts = new Set<string>();
   for (const scripts of baseCoverage.values()) {
