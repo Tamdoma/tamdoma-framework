@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { extractFrontmatter, isFrontmatterError } from '../../../../hooks/infrastructure/frontmatter-utils';
-import { normalizeRepoRelative, resetTestSpecRoot, rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
+import { normalizeRepoRelative, rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
 import { validatePhaseSequence } from '../../../../hooks/validation/validate-phase-sequence';
 import { writeActiveWorkspaceState } from '../../../../hooks/tests/harness/state-fixtures';
 import { satelliteConfigFixture } from '../../../../hooks/tests/harness/satellite-config-fixture';
@@ -57,6 +57,7 @@ const SKILL_PHASES: Array<{ phase: string; skill: string }> = [
 
 let specRoot = '';
 let originalCwd = '';
+let restoreSpecRoot: (() => void) | undefined;
 
 function spec(): string {
   return rootSpecDir();
@@ -162,7 +163,7 @@ function writeNetworkFixture(networkId: string): void {
 
 beforeAll(() => {
   specRoot = mkdtempSync(join(tmpdir(), 'v2-bindings-spec-'));
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot = setTestSpecRoot(specRoot);
   originalCwd = process.cwd();
   process.chdir(REPO);
   writeActiveWorkspaceState(join(spec(), 'orchestrator', 'state.md'), 'seo');
@@ -174,7 +175,7 @@ beforeAll(() => {
 
 afterAll(() => {
   process.chdir(originalCwd);
-  resetTestSpecRoot();
+  restoreSpecRoot?.();
   rmSync(specRoot, { recursive: true, force: true });
 });
 

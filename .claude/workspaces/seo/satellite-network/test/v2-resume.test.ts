@@ -26,7 +26,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { resetTestSpecRoot, rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
+import { rootSpecDir, setTestSpecRoot } from '../../../../hooks/infrastructure/paths';
 import { resolveCanonicalPhaseTarget } from '../../../../hooks/validation/validate-phase-sequence';
 import { writeActiveWorkspaceState } from '../../../../hooks/tests/harness/state-fixtures';
 
@@ -40,7 +40,7 @@ const RETIRED_PHASE = 'per-site-build';
 const RETIRED_SKILL = 'dev-build-astro';
 
 let specRoot = '';
-let previousSpecRoot = '';
+let restoreSpecRoot: (() => void) | undefined;
 
 function spec(): string {
   return rootSpecDir();
@@ -75,22 +75,17 @@ function runEnterBlueprint(blueprint: string): { status: number | null; stdout: 
 }
 
 beforeAll(() => {
-  previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT ?? '';
   specRoot = mkdtempSync(join(tmpdir(), 'v2-resume-spec-'));
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot = setTestSpecRoot(specRoot);
   writeActiveWorkspaceState(join(spec(), 'orchestrator', 'state.md'), 'seo');
   writeBlueprintState(V2_BLUEPRINT);
 });
 
 afterAll(() => {
-  // bun shares module state across test files in one invocation: hand the
-  // preload's spec root back instead of deleting the var, so later files'
-  // spawned CLIs still resolve a spec root.
-  if (previousSpecRoot) {
-    setTestSpecRoot(previousSpecRoot);
-  } else {
-    resetTestSpecRoot();
-  }
+  // bun shares module state across test files in one invocation: the
+  // restore hands the preload's spec root back instead of deleting the
+  // var, so later files' spawned CLIs still resolve a spec root.
+  restoreSpecRoot?.();
   rmSync(specRoot, { recursive: true, force: true });
 });
 

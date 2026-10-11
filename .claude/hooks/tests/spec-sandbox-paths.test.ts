@@ -8,7 +8,6 @@ import { parseHandoffFile } from '../infrastructure/handoff';
 import {
   businessDir,
   repoRoot,
-  resetTestSpecRoot,
   resolveRepoPathField,
   rootSpecDir,
   setTestSpecRoot,
@@ -95,12 +94,12 @@ test('override redirects root, workspace, business, and handoff path-field resol
   expect(resolveRepoPathField('/.spec/example.md'), 'rooted path field must use sandbox').toBe(path.join(sandboxRoot, 'example.md'));
 });
 
-test('setter normalizes and reset restores the prior spec override', () => {
+test('setter normalizes and restore restores the prior spec override', () => {
   const relativeRoot = path.relative(process.cwd(), fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-')));
-  setTestSpecRoot(relativeRoot);
+  const restoreSpecRoot = setTestSpecRoot(relativeRoot);
   try {
     expect(rootSpecDir(), 'setter must normalize to an absolute root').toBe(path.resolve(relativeRoot));
-    resetTestSpecRoot();
+    restoreSpecRoot();
     expect(process.env[TEST_SPEC_ROOT_ENV], 'reset must restore the preload spec root').toBe(sandboxRoot);
     expect(rootSpecDir(), 'reset must restore the prior spec root resolution').toBe(sandboxRoot);
   } finally {
@@ -108,13 +107,13 @@ test('setter normalizes and reset restores the prior spec override', () => {
   }
 });
 
-test('reset removes the spec override when no prior override existed', () => {
+test('restore removes the spec override when no prior override existed', () => {
   const saved = process.env[TEST_SPEC_ROOT_ENV];
   delete process.env[TEST_SPEC_ROOT_ENV];
   try {
     const relativeRoot = path.relative(process.cwd(), fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-')));
-    setTestSpecRoot(relativeRoot);
-    resetTestSpecRoot();
+    const restoreSpecRoot = setTestSpecRoot(relativeRoot);
+    restoreSpecRoot();
     expect(process.env[TEST_SPEC_ROOT_ENV] === undefined, 'reset must delete the override it introduced').toBe(true);
   } finally {
     if (saved === undefined) delete process.env[TEST_SPEC_ROOT_ENV];

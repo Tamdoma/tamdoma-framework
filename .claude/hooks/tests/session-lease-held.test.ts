@@ -25,25 +25,21 @@ import {
   withLeaseOwner
 } from '../infrastructure/session-lease';
 import type { HeldLease, LeaseResult } from '../infrastructure/session-lease';
-import { resetTestSpecRoot, setTestSpecRoot } from '../infrastructure/paths';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
-const PRELOAD_SPEC_ROOT = process.env.TAMDOMA_TEST_SPEC_ROOT;
 const SESSION_A = 'sess-held-a';
 const NOW = 1_800_000_000_000;
 
 let specRoot = '';
+let restoreSpecRoot: (() => void) | undefined;
 
 beforeEach(() => {
   specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'session-lease-held-'));
-  setTestSpecRoot(specRoot);
+  restoreSpecRoot = setTestSpecRoot(specRoot);
 });
 
 afterEach(() => {
-  if (PRELOAD_SPEC_ROOT === undefined) {
-    resetTestSpecRoot();
-  } else {
-    setTestSpecRoot(PRELOAD_SPEC_ROOT);
-  }
+  restoreSpecRoot?.();
   if (specRoot !== '') {
     fs.rmSync(specRoot, { recursive: true, force: true });
     specRoot = '';
