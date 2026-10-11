@@ -420,7 +420,11 @@ async function probeItem(browser, url, item) {
       wait_ms: 0,
       checks: {},
       controls: [],
-      loads: { initial: 'unknown', reduced_motion: 'unknown', js_off: 'unknown' },
+      loads: {
+        initial: 'unknown', initial_reason: 'unmapped',
+        reduced_motion: 'unknown', reduced_motion_reason: 'unmapped',
+        js_off: 'unknown', js_off_reason: 'unmapped',
+      },
       next_action: item.next_action,
     };
   }
