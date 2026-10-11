@@ -163,7 +163,7 @@ test('hooks:selftest runs under the checkout guard', () => {
   };
 
   expect(manifest.scripts['hooks:selftest'], 'hooks:selftest body').toBe(
-    'bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate ./.claude/hooks/tests'
+    'bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate --parallel=8 --timings=.claude/hooks/selftest-timings.json ./.claude/hooks/tests'
   );
 });
 
