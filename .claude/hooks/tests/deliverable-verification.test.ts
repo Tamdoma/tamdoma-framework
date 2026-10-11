@@ -3,6 +3,7 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import {
   openDeliverableProblems,
@@ -17,8 +18,7 @@ import { resolveInRepo, setTestSpecRoot } from '../infrastructure/paths';
 
 import { afterAll, expect, test } from 'bun:test';
 
-const TEST_ROOT = path.join(process.cwd(), '.tmp');
-fs.mkdirSync(TEST_ROOT, { recursive: true });
+const TEST_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'deliverable-verification-root-'));
 const TEMP_ROOT = fs.mkdtempSync(path.join(TEST_ROOT, 'deliverable-verification-'));
 let restoreSpecRoot: (() => void) | undefined;
 

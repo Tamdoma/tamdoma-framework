@@ -7,6 +7,7 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { resetHookState } from './harness/index';
@@ -20,8 +21,7 @@ import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase
 import type { ParsedHandoff } from '../types';
 
 const SKILL = 'test-check-batch';
-const TEST_ROOT = path.join(process.cwd(), '.tmp');
-fs.mkdirSync(TEST_ROOT, { recursive: true });
+const TEST_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'deliverable-notice-root-'));
 const TEMP_ROOT = fs.mkdtempSync(path.join(TEST_ROOT, 'deliverable-notice-'));
 
 function writeTempFile(relativePath: string, content: string): string {

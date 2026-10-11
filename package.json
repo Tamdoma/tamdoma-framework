@@ -5,7 +5,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "hooks:selftest": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate ./.claude/hooks/tests",
+    "hooks:selftest": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate --parallel=8 --timings=.claude/hooks/selftest-timings.json ./.claude/hooks/tests",
     "hooks:parity": "bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts",
     "contracts:verify": "bun .claude/workflow/scripts/contracts-verify.ts",
     "test:changed": "bun .claude/workflow/scripts/run-test-changed.ts",

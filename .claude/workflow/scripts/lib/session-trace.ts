@@ -107,7 +107,13 @@ async function runSession(argv: string[], cwd: string, env?: Record<string, stri
       } catch {
         state = null; // reaped elsewhere
       }
-      if (state === 'Z' || state === null || state === 'X') break;
+      if (state === 'Z' || state === null || state === 'X') {
+        // The child is gone but exitCode may not have been delivered yet;
+        // wait for the real code instead of misreading a dead child as 0.
+        const grace = Date.now() + 5000;
+        while (proc.exitCode === null && Date.now() < grace) await Bun.sleep(25);
+        break;
+      }
       if (Date.now() > deadline) {
         timedOut = true;
         proc.kill();

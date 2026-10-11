@@ -13,6 +13,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
@@ -74,6 +75,43 @@ import {
   type BackupHandle
 } from './harness/state-fixtures';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
+
+// Mirrors the .claude subtrees validation reads (skill manifests, subroutine
+// markdown, _shared constants, workspace packages, schemas, extensions,
+// workflow templates) into a private root. Skill content trees (scripts,
+// renderers, test data) are skipped so describe-scoped copies stay fast.
+function copyClaudeMirror(sourceRoot: string, destRoot: string): void {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', 'skills'),
+    path.join(destRoot, '.claude', 'skills'),
+    {
+      recursive: true,
+      filter: (src: string) => {
+        const relative = path.relative(path.join(sourceRoot, '.claude'), src).split(path.sep).join('/');
+        const skillPart = relative.replace(/^skills\//, '');
+        if (!skillPart.includes('/')) return true;
+        return skillPart.startsWith('_shared/')
+          || skillPart.endsWith('/SKILL.md')
+          || skillPart.split('/')[1] === 'subroutines';
+      }
+    }
+  );
+  for (const subtree of ['schemas', 'workspaces', 'extensions']) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', subtree),
+      path.join(destRoot, '.claude', subtree),
+      { recursive: true }
+    );
+  }
+  for (const subtree of ['.spec-template', 'templates', 'orchestrator.md']) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', 'workflow', subtree),
+      path.join(destRoot, '.claude', 'workflow', subtree),
+      { recursive: true }
+    );
+  }
+}
 
 describe('handoff-schema-delta', () => {
   /**
@@ -2915,6 +2953,7 @@ describe('handoff-schema-subroutine-contracts', () => {
 const sourceRoot = path.resolve(__dirname, '../../..');
 let project: TempProjectRoot;
 let tempRoot: string;
+let repoFixtureRoot: string;
 
 const {
   createHandoffValidationContext,
@@ -2970,6 +3009,8 @@ function writeWorkspaceState(workspace: string | null): void {
 function cleanupFixture(): void {
   pathsModule.resetWorkspaceCache();
   project.cleanup();
+  resetRepoRootCache();
+  fs.rmSync(repoFixtureRoot, { recursive: true, force: true });
 }
 
 function assertContains(haystack: string[], needle: string, msg: string): void {
@@ -3721,13 +3762,14 @@ let sharedOutputsWrittenEntries: ParsedOutputWritten[];
 beforeAll(() => {
   project = createTempProjectRoot('handoff-schema-subroutine-contracts-');
   tempRoot = project.root;
-  for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
-    fs.cpSync(
-      path.join(sourceRoot, '.claude', ...subtree),
-      path.join(tempRoot, '.claude', ...subtree),
-      { recursive: true }
-    );
-  }
+  repoFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-repo-fixture-'));
+  copyClaudeMirror(sourceRoot, repoFixtureRoot);
+  // The spawned pretool-skill child anchors at tempRoot; expose the private
+  // mirror there through a symlink so its registry and subroutine reads match
+  // the in-process root. The link target is repoFixtureRoot, never the live tree.
+  fs.symlinkSync(path.join(repoFixtureRoot, '.claude'), path.join(tempRoot, '.claude'), 'dir');
+  resetRepoRootCache();
+  setRepoRootOverride(repoFixtureRoot);
   ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
   WORKSPACE_STATE_PATH = rootSpecPath('workspaces', 'website', 'orchestrator', 'state.md');
   TEST_DIR = rootSpecPath('_test-subroutine-contracts');
@@ -5842,13 +5884,8 @@ beforeAll(() => {
   const sourceRoot = path.resolve(__dirname, '../../..');
   project = createTempProjectRoot('handoff-schema-invariants-');
   const tempRoot = project.root;
-  for (const subtree of [['skills'], ['schemas'], ['workflow']]) {
-    fs.cpSync(
-      path.join(sourceRoot, '.claude', ...subtree),
-      path.join(tempRoot, '.claude', ...subtree),
-      { recursive: true }
-    );
-  }
+  copyClaudeMirror(sourceRoot, tempRoot);
+  resetRepoRootCache();
   STATE_PATH = rootSpecPath('orchestrator', 'state.md');
   WORKSPACE_ROOT = rootSpecPath('workspaces', 'invariant-fixture');
   OTHER_WORKSPACE_ROOT = rootSpecPath('workspaces', 'other-invariant-fixture');
@@ -6113,6 +6150,7 @@ test('repeated validation in one hook invocation uses cached active declarations
 afterAll(() => {
   resetWorkspaceCache();
   project.cleanup();
+  resetRepoRootCache();
 });
 });
 
@@ -6469,8 +6507,6 @@ describe('blueprint-output-declarations', () => {
 });
 
 describe('workspace-state-scoping', () => {
-  const WRITE_CONTENT_SKILL_PATH = resolveInRepo('.claude', 'skills', 'write-content', 'SKILL.md');
-  const WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-state-scoping.bak`;
   const WRITE_CONTENT_SKILL_FIXTURE = `---
 name: write-content
 argument-kind: handoff
@@ -6478,6 +6514,10 @@ argument-kind: handoff
 
 # Skill
 `;
+  const scopingSourceRoot = path.resolve(__dirname, '../../..');
+  let scopingProject: TempProjectRoot;
+  let WRITE_CONTENT_SKILL_PATH: string;
+  let WRITE_CONTENT_SKILL_BACKUP: string;
   let writeContentSkillHandle: BackupHandle;
   const createdArtifactRoots: string[] = [];
 
@@ -6502,6 +6542,11 @@ argument-kind: handoff
   }
 
   beforeAll(() => {
+    scopingProject = createTempProjectRoot('handoff-schema-workspace-state-scoping-');
+    copyClaudeMirror(scopingSourceRoot, scopingProject.root);
+    resetRepoRootCache();
+    WRITE_CONTENT_SKILL_PATH = resolveInRepo('.claude', 'skills', 'write-content', 'SKILL.md');
+    WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-state-scoping.bak`;
     writeContentSkillHandle = backupFile(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_BACKUP);
     fs.writeFileSync(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_FIXTURE, 'utf8');
     invalidateSkillRegistryCache();
@@ -6709,12 +6754,13 @@ last_updated: null`);
     for (const artifactRoot of createdArtifactRoots) {
       fs.rmSync(artifactRoot, { recursive: true, force: true });
     }
+    scopingProject.cleanup();
+    resetRepoRootCache();
+    resetWorkspaceCache();
   });
 });
 
 describe('workspace-pathing-migration', () => {
-  const WRITE_CONTENT_SKILL_PATH = resolveInRepo('.claude', 'skills', 'write-content', 'SKILL.md');
-  const WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-pathing-migration.bak`;
   const WRITE_CONTENT_SKILL_FIXTURE = `---
 name: write-content
 argument-kind: handoff
@@ -6722,6 +6768,10 @@ argument-kind: handoff
 
 # Skill
 `;
+  const migrationSourceRoot = path.resolve(__dirname, '../../..');
+  let migrationProject: TempProjectRoot;
+  let WRITE_CONTENT_SKILL_PATH: string;
+  let WRITE_CONTENT_SKILL_BACKUP: string;
   let writeContentSkillHandle: BackupHandle;
 
   function writeRootState(frontmatter: string): void {
@@ -6738,6 +6788,11 @@ argument-kind: handoff
   }
 
   beforeAll(() => {
+    migrationProject = createTempProjectRoot('handoff-schema-pathing-migration-');
+    copyClaudeMirror(migrationSourceRoot, migrationProject.root);
+    resetRepoRootCache();
+    WRITE_CONTENT_SKILL_PATH = resolveInRepo('.claude', 'skills', 'write-content', 'SKILL.md');
+    WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-pathing-migration.bak`;
     writeContentSkillHandle = backupFile(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_BACKUP);
     fs.writeFileSync(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_FIXTURE, 'utf8');
     invalidateSkillRegistryCache();
@@ -6778,6 +6833,9 @@ last_updated: null
   afterAll(() => {
     restoreFile(writeContentSkillHandle);
     invalidateSkillRegistryCache();
+    migrationProject.cleanup();
+    resetRepoRootCache();
+    resetWorkspaceCache();
   });
 });
 
@@ -7070,9 +7128,15 @@ describe('handoff-schema-write-destination', () => {
 describe('handoff-business-paths-admission', () => {
   const BP_SKILL = 'test-business-paths-fixture';
   const BP_DECLARED = '/.spec/shared/business/voc/research.md';
-  const BP_DIR = path.join(repoRoot(), '.claude', 'skills', BP_SKILL);
+  const bpSourceRoot = path.resolve(__dirname, '../../..');
+  let bpProject: TempProjectRoot;
+  let BP_DIR: string;
 
   beforeAll(() => {
+    bpProject = createTempProjectRoot('handoff-schema-business-paths-');
+    copyClaudeMirror(bpSourceRoot, bpProject.root);
+    resetRepoRootCache();
+    BP_DIR = path.join(repoRoot(), '.claude', 'skills', BP_SKILL);
     fs.mkdirSync(BP_DIR, { recursive: true });
     fs.writeFileSync(path.join(BP_DIR, 'SKILL.md'), `---
 name: ${BP_SKILL}
@@ -7093,7 +7157,9 @@ produces:
   });
 
   afterAll(() => {
-    fs.rmSync(BP_DIR, { recursive: true, force: true });
+    bpProject.cleanup();
+    resetRepoRootCache();
+    resetWorkspaceCache();
     invalidateSkillRegistryCache();
   });
 

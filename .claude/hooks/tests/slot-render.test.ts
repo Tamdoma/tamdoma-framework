@@ -1,11 +1,26 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
 import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
-const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
+// The injector anchors .claude resolution at the script's own tree
+// (import.meta.dir), and writeTempSkill creates _test-slot-* dirs beside the
+// real skills. A private copy keeps both off the live checkout, where parallel
+// siblings scan the same skills dir.
+const copyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'slot-render-copy-'));
+for (const rel of [
+  path.join('.claude', 'skills'),
+  path.join('.claude', 'hooks', 'infrastructure'),
+  path.join('.claude', 'hooks', 'validation'),
+  path.join('.claude', 'hooks', 'types'),
+]) {
+  fs.cpSync(path.join(repoRoot, rel), path.join(copyRoot, rel), { recursive: true });
+}
+fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(copyRoot, 'node_modules'), 'dir');
+const script = path.join(copyRoot, '.claude/skills/_shared/scripts/inject-context.ts');
 const scratchRepo = createScratchRepo('slot-render-');
 const fixtureRoot = scratchRepo.root;
 
@@ -24,7 +39,7 @@ const WORKERS = [
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(args: string[]): RunResult {
-  const proc = Bun.spawnSync(['bun', script, ...args], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  const proc = Bun.spawnSync(['bun', script, ...args], { cwd: copyRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -98,6 +113,7 @@ for (const worker of WORKERS) {
 
 afterAll(() => {
   scratchRepo.cleanup();
+  fs.rmSync(copyRoot, { recursive: true, force: true });
 });
 
 test('render fails for skill without batch frontmatter', () => {
@@ -115,7 +131,7 @@ test('render fails for slot name without batch', () => {
 });
 
 function writeTempSkill(name: string, pageNumbers: number[]): string {
-  const dir = path.join(repoRoot, '.claude/skills', name);
+  const dir = path.join(copyRoot, '.claude/skills', name);
   fs.mkdirSync(dir, { recursive: true });
   const parts = pageNumbers.map(
     (n) =>

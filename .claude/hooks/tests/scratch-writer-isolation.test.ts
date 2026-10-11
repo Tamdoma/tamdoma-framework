@@ -70,7 +70,9 @@ const repoRoot: string = resolve(import.meta.dir, '../../..');
 
 // Proof containers: a short fixed parent under the real system temp, so
 // nested roots stay valid for unix-socket writers (playwright singleton).
-const scratchParent: string = join(process.env.TMPDIR ?? '/tmp', 'swi');
+// The inherited TMPDIR can be a deep per-run root whose length overflows
+// chromium's SingletonSocket sun_path, so the parent anchors at /tmp.
+const scratchParent: string = join('/tmp', 'swi');
 mkdirSync(scratchParent, { recursive: true });
 
 const makeScratch = (): string => mkdtempSync(join(scratchParent, 'w-'));
