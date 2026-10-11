@@ -304,12 +304,18 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
   // and callers remove it wholesale.
   const scratch = createScratchRepo('csp-spine-');
   const fixture = prepFixturePaths(scratch.root, 'prep');
+  // project_root and dist_root resolve against the pinned scratch root:
+  // absolute paths are rejected by the handoff path contract and '..'
+  // segments climb out of the scratch repo, so link both targets inside it
+  // and pass plain root-relative names.
+  fs.symlinkSync(SITE, path.join(scratch.root, 'site'), 'dir');
+  fs.symlinkSync(distRoot, path.join(scratch.root, 'prep-dist'), 'dir');
   const handoff = {
     $schema: 'handoff-v1',
     objective: 'emit Workers deploy config',
     inputs: {
       deploy_action: 'prep',
-      project_root: path.relative(REPO, SITE),
+      project_root: 'site',
       project_config_path: fixture.projectConfigPath,
       workspace: 'website',
       account_label: 'primary',
@@ -326,7 +332,7 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
       zone_id: 'zone-1',
       custom_domains: ['www.example.test', 'example.test'],
       canonical_host: 'www.example.test',
-      dist_root: distRoot,
+      dist_root: 'prep-dist',
       dry_run: true,
     },
     outputs: { log_path: path.join(fixture.logsDir, 'prep.log') },
@@ -560,9 +566,8 @@ describe('stage 4: fixture astro build ships the written policy', () => {
 describe('stage 5: runPrep ships the built _headers byte-equal', () => {
   test('prep with the analytics-on dist ships the CSP line byte-equal', { timeout: 240000 }, async () => {
     ensureBuiltSite();
-    const distRoot = path.relative(REPO, path.join(SITE, 'dist'));
     const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
-    const fixture = await runSpinePrep(distRoot);
+    const fixture = await runSpinePrep(path.join(SITE, 'dist'));
     try {
       expectShippedHeaders(SITE, built);
     } finally {
@@ -573,7 +578,7 @@ describe('stage 5: runPrep ships the built _headers byte-equal', () => {
   test('prep with a baseline-only dist (analytics off) still ships headers', async () => {
     const distDir = scratchDir('csp-spine-baseline-dist-');
     writeBaselineOnlyDist(distDir);
-    const fixture = await runSpinePrep(path.relative(REPO, distDir));
+    const fixture = await runSpinePrep(distDir);
     try {
       const shipped = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
       expect(shipped).toContain('Content-Security-Policy: ' + BASELINE_HEADER);
