@@ -1,5 +1,2 @@
-[install]
-backend = "copyfile"
-
 [test]
 preload = ["./.claude/hooks/tests/harness/spec-sandbox-preload.ts"]
