@@ -225,3 +225,192 @@ Restored only the selftest-caused deletion of tracked test-bsf-scripts-batch/SKI
 Repair trailers: 0dbb7000f cites F4's real configured TMPDIR for page-measure-runtime.test.ts; 05e58b0b6 cites F2 and criteria 2/3 for verify-aliases.test.ts. 9ec6abc5c modifies only the launcher. No co-author trailers, open reusable Nits, or new lessons to record.
 
 Requested destination: `merge`.
+
+## Re-check after merge failure M1 — 2026-10-11
+
+Prior reviewed/repaired head: `05e58b0b6ac58fbedca182597ba573612981e5a6`
+Repair head: `a383ab71be30d25fce3623659c3d8a6d067aeb40`
+Verdict: **fix**.
+
+Reviewed only a383ab71b's two-file repair, the preceding merge finding M1 and implementation/report.md's round-3 entry. F1–F4 remain closed. No peer initial review was reopened.
+
+### M1 remains open: the copied runner still does not execute real gates
+
+The helper import now resolves through FIXTURE_INSTALL_HELPER, but `mpa-navigation/run.js:19–20` still derives skillDir/scriptsDir from the copied script's sourceDir. The real source is unchanged run-meta.test.mjs's copied-fixture invocation: it copies only mpa-navigation into an OS scratch directory, sets the helper override, corrupts composition maps and analytics config, then runs the copied run.js.
+
+The helper correctly copies/installs that corrupted project into another fresh root, but it does not supply the skill's verifier scripts. For the actual meta-test layout, scriptsDir resolves into the scratch ancestry instead of the committed dev-build-astro/scripts directory. Consequently, every verifier command fails to load its module. The runner labels any nonzero command `gate failed: <name>`, so both required labels appear even though the real gate logic never executes.
+
+Evidence:
+
+- Replayed `node .claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs`: **exit 0**, `[PASS] run-meta: corrupted run.js reports both gate failures`.
+- Reproduced that same caller's copy/filter/symlink/corruption/child argv/environment in a temporary directory while retaining the child's output. Child **exit 1**, both required gate labels present, but **all 15 script modules missing**. Representative output:
+
+```text
+Error: Cannot find module '/tmp/akrogon-1000/scripts/verify-composition-coverage.js'
+Error: Cannot find module '/tmp/akrogon-1000/scripts/verify-analytics-id.js'
+Error: Cannot find module '/tmp/akrogon-1000/scripts/verify-mockup-prefix.js'
+mpa-navigation: gate failed: mockup-prefix
+mpa-navigation: FAILED
+```
+
+The same output lists missing verify-astro-architecture.js, verify-404.js, verify-astro-data-granularity.js, verify-markdown-leak.js, verify-h1-meta-content.js, verify-motion-coverage.js, verify-sitemap.js, verify-nonindexable-archetypes.js, verify-nav-closure.js, verify-consent-lifecycle.js, verify-script-execution.js and verify-schema-conformance.js. Removed the entire reproduction directory; no in-tree node_modules or git changes remain.
+
+Consequence today: the required merge gate can accept a false PASS without proving the real composition-coverage/analytics-id failure-reporting contract. This is the unresolved second half of the original M1 finding, which explicitly required retaining the real script root. The repair must bind that root for the copied caller, and verification must establish real gate execution, not merely labels from module-load failures. Do not weaken the existing corruption checks.
+
+### M2: Required merge-rejection replay evidence is missing
+
+This check.fix pass came from a red merge ending. The check-issue re-check rule requires implementation/report.md to carry the exact rejected command and arguments, rejected base/head, rerun base/head, and result. Its round-3 entry records only the focused meta-test and normal fixture run. It contains no full rejected-command replay, its result, or the required SHA pair records. The earlier merge artifact in review-B.md establishes the rejected run but does not substitute for the required report/replay.
+
+Required rejected-run identifiers:
+
+- Attempt `a88b2ac0-b65c-40c5-ad79-eccb666f9019`.
+- Tested base `b98039b3297d32b4b8b9b097b529e8ff11814d9c`.
+- Tested top `07e5d7e812b79927ae6003bac46bc1bfdd1d6f35`.
+- Rejected command: the configured `akrogon run-check --name verify -- sh -c ...` invocation recorded verbatim in the preceding merge-attempt entry, including guards, locked flagged install and `bun run framework:verify`.
+
+Consequence: the merge-gate failure has not been shown repaired by the required replay. This is material verification evidence, expressly a Fix under the re-check rule. A must run the exact rejected command after correcting M1 and record both SHA pairs, command/arguments and terminal result in implementation/report.md. B ran no merge_checks command.
+
+### Trailers and final state
+
+a383ab71b carries Test-Change trailers for run.js and run-meta.test.mjs, both citing M1 and the copied-fixture helper resolution. The existing corruption and gate-label expectations are unchanged. The source justifies the helper binding, but its evidence does not establish execution of the actual verifiers. No additional code defect or reusable Nit is asserted. No documented behavior changed in the two-file repair.
+
+Flagged dependency setup exited 0. Focused reruns were justified by the changed copied-runner behavior and the original M1's script-root concern. Final git status is clean and the committed MPA fixture contains no node_modules. No code was changed or committed during review.
+
+Requested destination: `check.repair` for unresolved M1 and missing replay evidence M2.
+
+## Merge attempt a88b2ac0 — 2026-10-11
+
+Attempt: `a88b2ac0-b65c-40c5-ad79-eccb666f9019`.
+Tested base: `b98039b3297d32b4b8b9b097b529e8ff11814d9c`.
+Tested top: `07e5d7e812b79927ae6003bac46bc1bfdd1d6f35` (matched prompt and clean HEAD before run).
+Carried member: copyfile-install, saved head `05e58b0b6ac58fbedca182597ba573612981e5a6`, applied tip `9c66410eec13773d77a205ee2e8bf94ee1c1fab8`.
+Holder saved head: `9d2927f9f75a7a8d77bdc392f9f47d36dee4a742`.
+Worktree: `/home/ivan/.akrogon/worktrees/framework/root-influence`.
+All leaf checks are named in merge_covers, so only configured merge_checks.verify ran. No fetch, rebase or commit performed by B.
+
+Exact invoked command:
+
+```sh
+akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '"'"'bun install --frozen-lockfile --backend=copyfile'"'"' && akrogon guard own-modules && sh -c '"'"'bun run framework:verify'"'"''
+```
+
+The configured runner constructs its own check environment and scratch; AKROGON_BASE was refreshed from config to the tested base. Terminal result: exit 1. Fast stage passed; core stage completed in 299.0s, exit 1. Full log: `/tmp/akrogon-1000/root-influence-f17b6bd14bac/root-influence-merge-HZnnx43V/verify.log`. Exit status independently preserved in `verify.exit`.
+
+### M1 — Fix attributed to copyfile-install: copied MPA runner cannot import fixture-install
+
+Real source: required merge command's `test:sb-mpa-meta`, running `.claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs`. Its existing contract copies the MPA fixture folder to a test-owned `mpa-meta-*` root, corrupts the composition maps and analytics config, launches copied run.js, and requires both real gate failures.
+
+copyfile-install adds `import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs'` to run.js:8. That relative import resolves from the copied script in OS scratch instead of the checkout. The unchanged run-meta caller copies only the fixture folder, so the helper is absent at the required relative layout. The copied process dies before executing any gate. Changing sourceDir also makes skillDir derive from scratch, so preserving helper resolution alone is insufficient unless the real script root remains bound correctly.
+
+Actual output: `[FAIL] run-meta: output missing "gate failed: composition-coverage"; output missing "gate failed: analytics-id"`, followed by `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/_shared/libraries/fixture-install/index.mjs' imported from /tmp/akr-7zM8U2/mpa-meta-qaMXbF/run.js`, then exit 1. This is the only failing task; other printed negative-case FAIL messages belong to passing selftests. Root-influence's seven previously failed fixture scenarios pass in this run.
+
+Consequence today: framework:verify is red, and the real MPA runner failure-reporting contract no longer reaches its gates. Attributed diff: the carried member's mpa-navigation/run.js conversion (base to applied member tip); the meta-test is unchanged. This trace establishes a direct stack cause, so no detached-base rerun is warranted. Preserve the copied-fixture meta-test's gate checks while making the fixture conversion work for that caller. Record fail-before/pass-after and full replay evidence under copyfile-install.
+
+Before phase handoff, verification-created context-loading-coverage.md was restored from HEAD, and only the generated Python __pycache__ bytecode file/directory was removed. Worktree was clean before the run and clean after cleanup. No code commits or push attempted. Requested check.fix for culprit copyfile-install, not holder root-influence.
+
+Phase result: `ejected copyfile-install`, `moved check.fix`. Confirmed culprit restored head: `05e58b0b6ac58fbedca182597ba573612981e5a6`. Holder remains in merge for command-owned restacking. No completion lines printed and no broadcast required.
+
+
+## check.repair — 2026-10-11 — copied MPA script binding
+
+Starting reviewed head: `a383ab71be30d25fce3623659c3d8a6d067aeb40`. Base remains `35bd4ce02db82187c70f687f8e65d9fcc378eecf`. Repaired head: `0469778e9eceab76219f14593874d58fda32a986`.
+
+### M1: script-path defect repaired, existing corruption expectation handed to A
+
+Reproduction commit `aeaba2e85` adds two assertions to the existing real merge meta-test: no verifier MODULE_NOT_FOUND, and the removed analytics config must produce ANALYTICS_ID_CONFIG_NOT_FOUND. Existing corruption and gate-label assertions remain unchanged. Before fix, `node .claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs` exited 1:
+
+```text
+[FAIL] run-meta: a verifier module failed to load; analytics verifier did not detect the removed config
+Error: Cannot find module '/tmp/akrogon-1000/scripts/verify-schema-conformance.js'
+```
+
+Fix commit `0469778e9` binds scriptsDir through MPA_SCRIPTS_DIR for the copied caller, retaining the sourceDir-derived path for the normal caller. Both commits carry exact test-file Test-Change trailers citing M1's real required merge meta-test. No existing test expectation was changed.
+
+After fix, that same command exited 1 solely on the old composition expectation. Both new regression assertions passed, and the actual analytics verifier ran:
+
+```text
+[FAIL] run-meta: output missing "gate failed: composition-coverage"
+mpa-navigation: gates: composition-coverage=pass astro-architecture=pass ... consent-lifecycle=FAIL analytics-id=FAIL ...
+CONSENT_CONFIG_NOT_FOUND: <fresh fixture>/analytics-config.yaml
+ANALYTICS_ID_CONFIG_NOT_FOUND: <fresh fixture>/analytics-config.yaml
+mpa-navigation: gate failed: analytics-id
+```
+
+This exposes an existing wrong expectation: verify-composition-coverage.js:112 checks custom maps only when customDir exists, and likewise templatesDir:167; removing the maps yields zero composition sections and no violation in this fixture. The normal fixture also reports zero composition sections. Module-load failures previously made the old meta-test pass falsely. This is directly reached by the required merge meta-test, not a handcrafted new scenario. The remaining correction belongs to A under the skill's explicit test-expectation rule. Do not change the product verifier to make missing maps fail without a current source contract. Preserve the meta-test's real failure-reporting coverage by choosing an actual supported failure condition and citing that source if changing its corruption/expectation.
+
+`bun run test:mpa-navigation` exited 0: 5 browser tests, all 15 main gates, and the existing negative phases passed. Success root `/tmp/akrogon-1000/copyfile-install-2258dbe2ef28/mpa-navigation-lfHUbq` and failing meta root `/tmp/akrogon-1000/copyfile-install-2258dbe2ef28/mpa-meta-3AtcKS-ug7rro` were independently checked absent after completion. No generated reproduction helper was retained.
+
+### Done-criterion evidence
+
+1. Flagged setup in each configured check; current dependency files have zero hardlinks excluding Bun's own internal exe aliases, as previously recorded. Root bunfig remains without an install backend key.
+2. Changed MPA caller runs in a fresh external root on both normal and copied-meta routes. Both success and failure roots are absent after the runs. Unchanged helper/callers retain earlier successful per-fixture proof in implementation/report.md; the full configured selftest reruns helper and csp-spine coverage.
+3. Recursive scan of `.claude` found zero node_modules directories; changed run.js contains no existsSync/lstatSync node_modules skip. Fixture git paths stayed clean after each run.
+4. Helper/install behavior is unchanged. Existing measured per-fixture timings in implementation/report.md remain applicable (9–760 ms, MPA 138 ms, csp-spine 100 ms against 64–66 ms baseline).
+
+### Handed to A
+
+- M1 remainder: correct the copied MPA meta-test's unsupported composition-map-removal expectation with a cited current real source and retain actual verifier failure coverage. B never corrects an existing test expectation.
+- M2: replay the exact rejected merge_checks.verify command and record its complete arguments, rejected base `b98039b3297d32b4b8b9b097b529e8ff11814d9c` / top `07e5d7e812b79927ae6003bac46bc1bfdd1d6f35`, rerun base/head, and terminal result in implementation/report.md. Command is verbatim in the preceding merge-attempt entry. B runs no merge_checks; skill assigns this replay exclusively to A's check.fix after a red merge.
+
+No new reusable Nit or documented behavior change. This pass repairs the script-resolution portion of M1, not the full merge failure.
+
+### Configured checks and cleanup
+
+All five configured checks completed with exit 0. Selftest: 3509 pass, 0 fail, 234 files, 174.15 seconds.
+
+- `parity`: exit 0, log `/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/copyfile-install/implementation/check-parity-1791703723238-2280868.log`.
+- `contracts`: exit 0, log `/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/copyfile-install/implementation/check-contracts-1791703723633-2281337.log`.
+- `test`: exit 0, log `/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/copyfile-install/implementation/check-test-1791703725024-2281458.log`.
+- `test_changed`: exit 0, log `/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/copyfile-install/implementation/check-test_changed-1791703726435-2281991.log`.
+- `selftest`: exit 0, log `/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/copyfile-install/implementation/check-selftest-1791703900715-2282613.log`.
+
+Restored only the tracked test-bsf-scripts-batch/SKILL.md removed by the existing selftest, using exact HEAD bytes. Final code status is clean. The standalone MPA meta-test remains red on the unsupported old composition expectation described above. Initial phase attempt rejected the test-created deletion before restoration; requested destination after cleanup: check.fix for M1 remainder and M2.
+
+Actual phase result: `moved check.fix`. Next seat: implement-issue A, check.fix, for the two handoff items above.
+
+
+## check.review — 2026-10-11 — re-check A's M1/M2 repair
+
+Prior reviewed/repaired head: `0469778e9eceab76219f14593874d58fda32a986`. Reviewed head: `b0b99ff199507d1593392a464307b0a4ec454591`. Leaf base: `35bd4ce02db82187c70f687f8e65d9fcc378eecf`. Scope: one-file repair diff in run-meta.test.mjs plus required replay evidence in implementation/report.md. Starting and final git status clean. No code edited or committed during review.
+
+M1 resolved. The existing meta-test now supplies an invalid custom composition map instead of deleting an unused maps directory. verify-composition-coverage.js:126–140 enforces matching data and valid component IDs for custom map sections; BAD ID! violates that actual contract. This catches a real gate failure without changing the product verifier or dropping either gate assertion. The earlier no-MODULE_NOT_FOUND and real ANALYTICS_ID_CONFIG_NOT_FOUND assertions remain. Its Test-Change trailer is accepted:
+
+```text
+Test-Change: .claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs copyfile-install M1: corruption 1 must violate the verifier's component-ID contract, not remove an unused directory
+```
+
+Before evidence is the previous repair's exit-1 missing composition-coverage label. After locked configured setup (exit 0), B reran `node .claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs` on current HEAD: exit 0, `[PASS] run-meta: corrupted run.js reports both gate failures`. No in-tree node_modules. The current successful meta run removed its roots. Historical failed meta scratch source copies predated this pass; removed the known B-created mpa-meta-3AtcKS source copy from the preceding repair. No fixture-install root leaked by the current run.
+
+M2 resolved. implementation/report.md records the rejected command's complete guards/install/framework verification arguments, rejected base/top pair, rerun base/head and terminal result. Verified its referenced `implementation/check-verify-1791704512260-2401325.log`: fast exit_code=0 (183.3s), core exit_code=0 (303.3s), and test:sb-mpa-meta PASS (9.92s). Report's rerun head b0b99ff19 is the current single test-correction commit; the log's schema baseline head_ref is the preceding 0469778e9, whose only subsequent diff is this meta corruption. The full replay runs that corrected meta-test successfully, establishing the changed behavior on the reported tree. These records establish the functional replay; no additional full-check rerun is warranted. B ran no merge_checks.
+
+Earlier criteria and configured check evidence remain valid: only the existing meta corruption changed, fixture installer/product behavior is unchanged, and A's full replay covers the changed meta-test. No planned test was skipped, filtered or disabled. No documented behavior changed. No new blocking finding or reusable Nit.
+
+Verdict: ready. Requested destination: merge.
+
+Actual phase result: `moved merge`. Next: merge-issue copyfile-install slot=B phase=merge.
+
+
+## Merge attempt 9bb0a82d — 2026-10-11
+
+Attempt: `9bb0a82d-5708-4d59-ba66-212fc874db15`. Tested base: `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`. Tested top: `2ac1af1cbbe31ae7cc348e829365d433e6960182`, matched supplied top and clean HEAD. Holder saved reviewed head: `b0b99ff199507d1593392a464307b0a4ec454591`. No carried members. Worktree: `/home/ivan/.akrogon/worktrees/framework/copyfile-install`. No fetch, rebase or commits performed by B.
+
+All configured leaf checks are named in merge_covers, so only merge_checks.verify runs. AKROGON_BASE explicitly refreshed from config for this invocation. Exact command:
+
+```sh
+akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '"'"'bun install --frozen-lockfile --backend=copyfile'"'"' && akrogon guard own-modules && sh -c '"'"'bun run framework:verify'"'"''
+```
+
+Completion ownership inspected: worktree-isolation has check-scratch still in check.fix, while root-influence and recording-consumers are merged. This holder alone cannot complete that parent issue; completion output from the command remains authoritative for any broadcast.
+
+Terminal result: exit 0. Full log: `/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/copyfile-install/implementation/check-verify-1791705362579-2864953.log`.
+
+```text
+verify-stage framework:verify:fast wall_time=183.8s exit_code=0
+framework:verify:rest-b      | test:sb-mpa-meta                      | [PASS] run-meta: corrupted run.js reports both gate failures
+verify-stage framework:verify:core wall_time=281.9s exit_code=0
+framework:verify:rest-b      | test:sb-mpa-meta                      | Done in 10.19s
+```
+
+Restored only verification-generated context-loading-coverage.md to exact HEAD bytes and removed only the generated backlink-portfolio Python bytecode directory. Temporary seo test directory self-cleaned. Final git status clean; HEAD unchanged at recorded top.
+
+`merged --check --attempt 9bb0a82d-5708-4d59-ba66-212fc874db15` returned `ok`. Final `merged` call exited 0 and printed `moved merged`, with no issue complete or epic complete line. Command-owned fast-forward landing completed at tested top `2ac1af1cbbe31ae7cc348e829365d433e6960182`. No broadcast required because the parent remains open.

@@ -1,5 +1,5 @@
 slug: copyfile-install
-phase: merge
+phase: merged
 created: 2026-10-10
 repo: framework
 debate: "no"
@@ -16,11 +16,14 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 1
+fix_rounds: 3
 verdict: 
   {}
 tab: wA:tCZ
 worktree: /home/ivan/.akrogon/worktrees/framework/copyfile-install
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pS5
   B: wA:pS6
@@ -30,4 +33,4 @@ prompted_at:
   {}
 delivery_error: 
   {}
-merge_stamp: 2026-10-11T06:28:15.654Z
+merge_stamp: 2026-10-11T07:47:35.811Z

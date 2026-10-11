@@ -1,0 +1,2 @@
+# Rebuttal brief: flake, 2026-10-11
+Read only /home/ivan/Work/infra/tamdoma/framework/issues/chart/merge-flow/slots/flake-merged.md. Return disagreements only (wrong attribution, wrong fact, missing option, wrong cost), each with evidence. Return path: /home/ivan/Work/infra/tamdoma/framework/issues/chart/merge-flow/slots/flake-rebuttal-B.md for slot B, /home/ivan/Work/infra/tamdoma/framework/issues/chart/merge-flow/slots/flake-rebuttal-C.md for slot C. Edit nothing else. If none, write "none".

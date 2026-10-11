@@ -1,0 +1,27 @@
+18 tests failed:
+hooks:selftest         | (fail) data check emits a script-producer finding that names its producer, not unmappable [11.77ms]
+hooks:selftest         | (fail) repair refuses a stale envelope against a newer gate handoff even though the old log is valid [1.78ms]
+hooks:selftest         | (fail) repair refuses when the gate log is missing [1.65ms]
+hooks:selftest         | (fail) repair refuses when the gate log is halted [1.29ms]
+hooks:selftest         | (fail) repair refuses an envelope without gate_handoff_id [1.38ms]
+hooks:selftest         | (fail) repair accepts a matching empty-repairs envelope and emits zero handoffs [1.24ms]
+hooks:selftest         | (fail) an extra top-level envelope key survives repair with raw byte-identical (failed envelope) [1.40ms]
+hooks:selftest         | (fail) an extra top-level envelope key survives repair with raw byte-identical (empty repairs) [1.13ms]
+hooks:selftest         | (fail) the envelope boundary rejects non-array repairs, missing gate_handoff_id and kind-less entries [1.44ms]
+hooks:selftest         | (fail) repair refuses FAILED outcome in facts gate log [1.02ms]
+hooks:selftest         | (fail) repair refuses FAILED outcome in json gate log [1.15ms]
+hooks:selftest         | (fail) recorded apply-change runs replay: handoff validates and diff touches only the target [10.37ms]
+hooks:selftest         | (fail) residueDisposition tracks accepted, fix, open, void and hard-break [2.19ms]
+hooks:selftest         | (fail) bindings void on changed unit artifact, manifest and attempt inputs [3.30ms]
+hooks:selftest         | (fail) bindings skip missing manifest and attempt files but void on missing artifact [2.85ms]
+hooks:selftest         | (fail) stage 5: runPrep ships the built _headers byte-equal > prep with the analytics-on dist ships the CSP line byte-equal [3.86ms]
+hooks:selftest         | (fail) stage 5: runPrep ships the built _headers byte-equal > prep with a baseline-only dist (analytics off) still ships headers [2.46ms]
+hooks:selftest         | (fail) .claude/hooks/tests/apply-change-routes.test.ts routes scratch through os.tmpdir() [pinned leak: apply-change-routes-* module tmpRoot is never removed] [201.46ms]
+hooks:selftest         | 
+hooks:selftest         |  3615 pass
+hooks:selftest         |  18 fail
+hooks:selftest         |  23660 expect() calls
+hooks:selftest         | Ran 3633 tests across 243 files. [313.49s]
+hooks:selftest         | Exited with code 1
+error: script "framework:verify:fast" exited with code 1
+error: script "framework:verify" exited with code 1

@@ -1,0 +1,243 @@
+ 1:  b5167b5b8 =  1:  191c60434 check-scratch: add scratch-repo test harness helper
+ 2:  719f3df2b =  2:  f83790397 check-scratch: move batch-lane test scratch roots off checkout .temp
+ 3:  cc7325eda =  3:  b230d9b2b check-scratch: move owned test scratch to per-run mkdtemp roots
+ 4:  fcd573277 =  4:  69da4fd8f check-scratch: route slot-scratch artifact/receipt and test .temp writes to os.tmpdir
+ 5:  a6d9275ab !  5:  dbf5a344e feat(check-scratch): add --check-scratch leftover sensor to root-state guard
+    @@ .claude/hooks/scripts/run-with-root-state-guard.ts: function childFailure(
+      
+      const [command, ...commandArgs] = args;
+      const sentinelPath = path.join(detectRepoRoot(), '.spec', 'orchestrator', 'state.md');
+    - const before = snapshotSentinel(sentinelPath);
+    +@@ .claude/hooks/scripts/run-with-root-state-guard.ts: const before = snapshotSentinel(sentinelPath);
+    + for (const parent of new Set([path.dirname(CONSUMER_ROOT), path.join(detectRepoRoot(), '.temp', 'proof-34b')])) {
+    +   sweepAbandonedLanes(parent);
+    + }
+     +const ignoredBefore = checkScratch ? snapshotIgnoredEntries(process.cwd()) : null;
+      const child = spawnSync(command, commandArgs, {
+        cwd: process.cwd(),
+ 6:  5382ebc28 =  6:  80d070665 check-scratch: route hook captures via TAMDOMA_CAPTURE_DIR, move effort-guard/batch-trace defaults off .temp
+ 7:  dcce7ac36 =  7:  34d9d52fd check-scratch: move script and test .temp scratch to per-run tmpdir roots
+ 8:  36aa243f9 =  8:  a15d2c6aa check-scratch: restore TAMDOMA_TEST_SPEC_ROOT in resetTestSpecRoot
+ 9:  434eb1e37 =  9:  4406cc10d check-scratch: re-pin shape-inline receipt to moved skill tree
+10:  b2ea42b58 = 10:  083e18feb check-scratch: spec-sandbox tests assert reset-restores semantics
+11:  a14489564 ! 11:  dd21d0d27 check-scratch: move unowned workflow-driver and test scratch off .temp
+    @@ .claude/workflow/scripts/record-mockup-bundle.ts
+     @@
+       *
+       * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
+    -  * from HEAD so a clean worktree is required; --no-rebuild reuses the
+    -- * current consumer.
+    -+ * current consumer. The consumer's .temp/mockup-bundle is a symlink to a
+    +  * from HEAD per run (a clean worktree is required) and emptied when the
+    +- * run ends.
+    ++ * run ends. The consumer's .temp/mockup-bundle is a symlink to a
+     + * fresh mkdtemp under os.tmpdir(), removed at process exit.
+       *
+       *   bun .claude/workflow/scripts/record-mockup-bundle.ts
+    -  *   bun .claude/workflow/scripts/record-mockup-bundle.ts --no-rebuild
+       */
+      
+      import * as fs from 'fs';
+    @@ .claude/workflow/scripts/record-mockup-bundle.ts: async function runWalk(): Prom
+     +
+      async function main(): Promise<void> {
+        for (const key of STRIPPED_ENV_VARS) delete process.env[key];
+    -   const rebuild = !process.argv.includes('--no-rebuild');
+    +   const revision = runGit(['rev-parse', 'HEAD'], ROOT);
+     
+      ## .claude/workflow/scripts/record-mockup-video.ts ##
+     @@
+       *
+       * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
+    -  * from HEAD so a clean worktree is required; --no-rebuild reuses the
+    -- * current consumer.
+    -+ * current consumer. The consumer's .temp/mockup-video is a symlink to a
+    +  * from HEAD per run (a clean worktree is required) and emptied when the
+    +- * run ends.
+    ++ * run ends. The consumer's .temp/mockup-video is a symlink to a
+     + * fresh mkdtemp under os.tmpdir(), removed at process exit.
+       *
+       *   bun .claude/workflow/scripts/record-mockup-video.ts
+    -  *   bun .claude/workflow/scripts/record-mockup-video.ts --no-rebuild
+       */
+      
+      import * as fs from 'fs';
+    @@ .claude/workflow/scripts/record-mockup-video.ts: async function runWalk(): Promi
+     +
+      async function main(): Promise<void> {
+        for (const key of STRIPPED_ENV_VARS) delete process.env[key];
+    -   const rebuild = !process.argv.includes('--no-rebuild');
+    +   const revision = runGit(['rev-parse', 'HEAD'], ROOT);
+     
+      ## .claude/workflow/scripts/record-satellite-write-stage.ts ##
+     @@
+12:  dd5371f67 = 12:  c59b7931d check-scratch: test-change citations for remaining moved writers
+13:  33365a923 = 13:  191668406 check-scratch: test-change citations for fixture/harness edits
+14:  13c68fc4d = 14:  1991c9adc check-scratch: complete test-change citations
+15:  c9293977b = 15:  48d5a413e test(check-scratch): reproduce F1 scratch roots retained after exit
+16:  32547d9da = 16:  85ed5491e fix(check-scratch): remove F1 fixture scratch after tests
+17:  b7fed1fb4 = 17:  3fb1fc1a5 test(check-scratch): prove F2 live drivers clean owned scratch
+18:  8ad64af0c = 18:  51dc533d2 fix(check-scratch): remove F2 live-driver owned scratch, export .spec evidence
+19:  fa42e61a2 = 19:  7bb710b4d fix(check-scratch): route F4 failure evidence into the caller holder and clean F2 capture roots
+20:  8e0f2d4b6 ! 20:  0fef256fe fix(check-scratch): serialize mockup recorders on consumer flock
+    @@ Commit message
+         Test-Change: .claude/hooks/tests/context-acceptance-consumer-lock.test.ts review-B F3 and fix-brief-3 AC4 require a real-flock pair proof; add a two-process case exercising the recorders' acquire+claim sequence, asserting the successor waits while the holder lives and that link plus mkdtemp target are gone after signal and normal exits.
+     
+      ## .claude/hooks/tests/context-acceptance-consumer-lock.test.ts ##
+    -@@ .claude/hooks/tests/context-acceptance-consumer-lock.test.ts: test('killing the holder releases the consumer lock for its waiting successor',
+    -   const events: string[] = fs.readFileSync(f.events, 'utf8').trim().split('\n');
+    -   expect(events).toEqual(['enter ' + holder.pid, 'enter ' + successor.pid, 'exit ' + successor.pid]);
+    +@@ .claude/hooks/tests/context-acceptance-consumer-lock.test.ts: test("different lanes at the same revision cannot unlink each other's archive",
+    +   expect(fs.readdirSync(laneA)).toEqual([]);
+    +   expect(fs.readdirSync(laneB)).toEqual([]);
+      }, 15000);
+     +
+     +// F3: the mockup recorders' exact pair — acquireConsumerMutex at main() plus
+    @@ .claude/hooks/tests/context-acceptance-consumer-lock.test.ts: test('killing the
+     +}, 15000);
+     
+      ## .claude/workflow/scripts/lib/context-acceptance-consumer.ts ##
+    -@@ .claude/workflow/scripts/lib/context-acceptance-consumer.ts: type ConsumerLockApi = Library<{
+    -   __errno_location: { args: []; returns: FFIType.ptr };
+    - }>;
+    +@@ .claude/workflow/scripts/lib/context-acceptance-consumer.ts: export function sweepAbandonedLanes(parentDir: string): string[] {
+    +   return emptied;
+    + }
+      
+    --function acquireConsumerMutex(consumerRoot: string): void {
+    -+const heldMutexes = new Set<string>();
+    ++const heldMutexes: Set<string> = new Set();
+     +
+    -+// Held for the process lifetime; the kernel releases on exit, including
+    -+// SIGKILL. Re-entrant within one process: flock(2) locks the open file
+    -+// description, so a recorder taking the lock in main() to serialize its whole
+    -+// run would deadlock when createAcceptanceConsumer re-acquires the same file.
+     +export function acquireConsumerMutex(consumerRoot: string): void {
+    -   const lock: string = consumerRoot + '.flock';
+    ++  const lock: string = consumerRoot + '.flock';
+     +  if (heldMutexes.has(lock)) return;
+    -   fs.mkdirSync(path.dirname(lock), { recursive: true });
+    -   const descriptor: number = fs.openSync(lock, 'a', 0o600);
+    -   const native: ConsumerLockApi = dlopen('libc.so.6', {
+    -@@ .claude/workflow/scripts/lib/context-acceptance-consumer.ts: function acquireConsumerMutex(consumerRoot: string): void {
+    -   }
+    -   // Keep the inode and descriptor for the full run; the kernel releases on exit, including SIGKILL.
+    -   process.once('exit', (): void => fs.closeSync(descriptor));
+    ++  acquireLaneLock(lock);
+     +  heldMutexes.add(lock);
+     +}
+     +
+    @@ .claude/workflow/scripts/lib/context-acceptance-consumer.ts: function acquireCon
+     +  process.once('SIGINT', (): void => process.exit(128 + 2));
+     +  process.once('SIGTERM', (): void => process.exit(128 + 15));
+     +  return scratch;
+    - }
+    - 
+    ++}
+    ++
+      export class ConsumerTrustError extends Error {
+    +   constructor(consumerRoot: string, detail: string) {
+    +     super(
+     
+      ## .claude/workflow/scripts/record-mockup-bundle.ts ##
+     @@
+       * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
+    -  * from HEAD so a clean worktree is required; --no-rebuild reuses the
+    -  * current consumer. The consumer's .temp/mockup-bundle is a symlink to a
+    +  * from HEAD per run (a clean worktree is required) and emptied when the
+    +  * run ends. The consumer's .temp/mockup-bundle is a symlink to a
+     - * fresh mkdtemp under os.tmpdir(), removed at process exit.
+     + * fresh mkdtemp under os.tmpdir(); both the link and its target are removed
+     + * at process exit (success, throw, or signal). The run is single-flight: it
+    @@ .claude/workflow/scripts/record-mockup-bundle.ts
+     + * scratch alias.
+       *
+       *   bun .claude/workflow/scripts/record-mockup-bundle.ts
+    -  *   bun .claude/workflow/scripts/record-mockup-bundle.ts --no-rebuild
+       */
+      
+      import * as fs from 'fs';
+    @@ .claude/workflow/scripts/record-mockup-bundle.ts: import {
+      } from './lib/session-trace';
+      import {
+        CONSUMER_ROOT,
+    -+  acquireConsumerMutex,
+     +  claimConsumerScratch,
+        createAcceptanceConsumer,
+    +   type AcceptanceConsumer,
+      } from './lib/context-acceptance-consumer';
+    - import { extractFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
+     @@ .claude/workflow/scripts/record-mockup-bundle.ts: const WS_REL = '.spec/workspaces/' + WORKSPACE;
+      // symlink to a per-run mkdtemp under os.tmpdir() so the bytes never sit in
+      // the checkout's .temp tree.
+    @@ .claude/workflow/scripts/record-mockup-bundle.ts: async function runWalk(): Prom
+     -
+      async function main(): Promise<void> {
+        for (const key of STRIPPED_ENV_VARS) delete process.env[key];
+    -   const rebuild = !process.argv.includes('--no-rebuild');
+    -+  log('consumer lock ' + CONSUMER + '.flock');
+    -+  acquireConsumerMutex(CONSUMER);
+        const revision = runGit(['rev-parse', 'HEAD'], ROOT);
+    -   log('source revision ' + revision.slice(0, 12));
+    - 
+     
+      ## .claude/workflow/scripts/record-mockup-video.ts ##
+     @@
+       * Requires the trusted consumer at CONSUMER_ROOT. The consumer is rebuilt
+    -  * from HEAD so a clean worktree is required; --no-rebuild reuses the
+    -  * current consumer. The consumer's .temp/mockup-video is a symlink to a
+    +  * from HEAD per run (a clean worktree is required) and emptied when the
+    +  * run ends. The consumer's .temp/mockup-video is a symlink to a
+     - * fresh mkdtemp under os.tmpdir(), removed at process exit.
+     + * fresh mkdtemp under os.tmpdir(); both the link and its target are removed
+     + * at process exit (success, throw, or signal). The run is single-flight: it
+    @@ .claude/workflow/scripts/record-mockup-video.ts
+     + * scratch alias.
+       *
+       *   bun .claude/workflow/scripts/record-mockup-video.ts
+    -  *   bun .claude/workflow/scripts/record-mockup-video.ts --no-rebuild
+       */
+      
+      import * as fs from 'fs';
+    @@ .claude/workflow/scripts/record-mockup-video.ts: import {
+      } from './lib/session-trace';
+      import {
+        CONSUMER_ROOT,
+    -+  acquireConsumerMutex,
+     +  claimConsumerScratch,
+        createAcceptanceConsumer,
+    +   type AcceptanceConsumer,
+      } from './lib/context-acceptance-consumer';
+    - import { extractFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
+     @@ .claude/workflow/scripts/record-mockup-video.ts: const WS_REL = '.spec/workspaces/' + WORKSPACE;
+      // symlink to a per-run mkdtemp under os.tmpdir() so the bytes never sit in
+      // the checkout's .temp tree.
+    @@ .claude/workflow/scripts/record-mockup-video.ts: async function runWalk(): Promi
+     -
+      async function main(): Promise<void> {
+        for (const key of STRIPPED_ENV_VARS) delete process.env[key];
+    -   const rebuild = !process.argv.includes('--no-rebuild');
+    -+  log('consumer lock ' + CONSUMER + '.flock');
+    -+  acquireConsumerMutex(CONSUMER);
+        const revision = runGit(['rev-parse', 'HEAD'], ROOT);
+    -   log('source revision ' + revision.slice(0, 12));
+    - 
+21:  6cc49f8c5 = 21:  c4b496ff6 test(check-scratch): prove F5 writer routes and site/network fixture pair isolation
+22:  79f562fde = 22:  cad378cce test(check-scratch): reproduce effort transcript loss after export
+23:  c5f364d74 = 23:  e09547ba0 fix(check-scratch): preserve transcript source across state export
+24:  3bd5b60a4 = 24:  34dbac976 fix(check-scratch): prune batch-lane-trace consumer to receipt-bound files
+25:  4fd6ba42b = 25:  eb7d0f643 fix(check-scratch): export pitch failure kept set and route variant-geometry evidence
+26:  eda6230a5 = 26:  9de95f977 test(check-scratch): same-writer pair proofs and remaining writer route cases
+27:  459c3429c = 27:  05dda3d95 test(check-scratch): require moved CSP scratch cleanup
+28:  c50d2910c = 28:  4da7d0afa fix(check-scratch): remove CSP embed scratch after policy run
+29:  38c02a14d = 29:  c55507236 test(check-scratch): reproduce pitch caller-holder deletion
+30:  39c7faf0f = 30:  1718538ec fix(check-scratch): preserve caller-owned pitch evidence holders
+31:  75cd24d3a = 31:  b2a1b2dbc test(check-scratch): guard the geometry caller evidence route
+32:  f5bfa949e = 32:  86664c9a0 fix(check-scratch): wipe local recordings only after a successful capture
+33:  f86e2457d = 33:  4bd82fc3a test(check-scratch): prove capture drivers keep failure evidence at the caller holder
+34:  9f0b8a613 = 34:  17407e419 test(check-scratch): prove driver failure-mode scratch boundaries
+35:  5a84019e9 = 35:  b9b2a4a40 test(check-scratch): drain fs.watch queue before close in root watcher
+36:  a1395aedf = 36:  95f0d6180 test(check-scratch): reproduce recorder proof data loss in isolation
+37:  75e601210 = 37:  4f4bd99fc fix(check-scratch): isolate recorder failure proofs
+38:  5a07d2de8 = 38:  0df6e0f21 test(check-scratch): require named batch failure evidence without consumer scratch
+39:  a85008a29 = 39:  3e069da85 fix(check-scratch): export batch failure evidence and remove consumer scratch

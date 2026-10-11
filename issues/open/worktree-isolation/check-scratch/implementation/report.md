@@ -56,6 +56,18 @@ A supplied the remaining F5 planned units — runnable failure-mode proofs via s
 
 Final gate: `bun run hooks:selftest` **3597 pass / 0 fail** (239 files), ignored set identical; `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean.
 
+## merge-gate F9 repair + replay evidence
+
+B's merge attempt rebased the leaf onto `origin/main` (`ee8255d`), which landed root-influence's `detectRepoRoot` env/cwd toplevel guard. F9: 18 red cases where leaf tests pin `CLAUDE_PROJECT_DIR=<scratch>` in-process while cwd stays in the real checkout. B repaired F5's retained batch failure evidence and F8's recorder-proof data loss first (`95f0d6180`..`61aaa948f`).
+
+A repaired F9 with `2826a62ca`: in-process pins moved to `resetRepoRootCache()` + `setRepoRootOverride(scratch.root)` (the API built for named-caller root binding, exempt from the env/cwd guard) across `gate-repairs-adapter`, `apply-change-routes`, `residue-triage`, `csp-spine`. Spawned children keep `env` + `cwd` pairs. Production `detectRepoRoot` untouched.
+
+**Merge replay evidence** (required by the merge-gate note):
+- Rejected command: `akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c \'bun install --frozen-lockfile --backend=copyfile\' && akrogon guard own-modules && sh -c \'bun run framework:verify\''`
+- Rejected base/head: base `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`, head `61aaa948fa5d6813b2e0fda8e582004c5d992a31` — exit 1, 3615 pass / 18 fail.
+- Replay base/head: base `ee8255d11184f58ff7ba9fcd0214b4103454a0eb` (unchanged), head `2826a62ca`.
+- Replay result: the failing stage `hooks:selftest` exits **0 — 3633 pass / 0 fail across 243 files** (354s), all 18 named cases green; ignored set identical before/after; `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean. The full `framework:verify` runs under the merge replay gate.
+
 ## Boundary notes
 
 - `run-satellite-live-replay.ts` keeps `ROOT/.temp` default — sibling `recording-consumers` owns it.

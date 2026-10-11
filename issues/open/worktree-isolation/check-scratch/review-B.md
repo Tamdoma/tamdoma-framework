@@ -555,3 +555,81 @@ The batch failure proof no longer requires copied framework/integrations scratch
 No live model/API session or real shared consumer/fixture mutation was performed. Local proof containers are owned and cleaned on success/failure. No open operator action, reusable Nit, or item handed to A remains. Request merge. Actual lifecycle result follows.
 
 Actual phase result: `akrogon phase check-scratch merge --slot B` exited 0 and returned `moved merge`. The command reports the existing framework hold at `caa617ec986c15fe9d79fe1a427bdf2fd21bb8a7` for framework:verify. That merge check was not run in this repair.
+
+
+## 2026-10-11 merge solo — attempt 56737d2e-fe2c-447c-8a34-0b67c8b7c214
+
+Remote/default branch: origin/main. Prior reviewed head: a85008a29235328a858a8f3a2f2223e41615b45c. Old base: 35bd4ce02db82187c70f687f8e65d9fcc378eecf. Fetch/rebase target and refreshed AKROGON_BASE: ee8255d11184f58ff7ba9fcd0214b4103454a0eb. Rebase resolved head: 3e069da85d98c309ae04f77738a20b37cd7e04be. Current candidate after scoped proof correction: 61aaa948fa5d6813b2e0fda8e582004c5d992a31.
+
+Resolved root-state guard conflict by preserving abandoned-lane sweeping before the scratch baseline snapshot. Preserved main's consumer lane creation/disposal and sweeping, added the scratch-alias lifecycle beside it, and reused its lane-lock helper for the exported process mutex. Recorders retain main's whole-run consumer lock/disposal rather than taking a second lock that would deadlock. Both sets of consumer lock tests survive the append conflict. Recorder headers retain both cleanup contracts and remove the obsolete --no-rebuild claim.
+
+Rebase comparison: git range-diff 35bd4ce02db82187c70f687f8e65d9fcc378eecf..a85008a29235328a858a8f3a2f2223e41615b45c origin/main..3e069da85d98c309ae04f77738a20b37cd7e04be, retained in implementation/merge-range-diff.log. Retired-lesson re-removal helper returned none.
+
+The rebased recorder proof was red at its real boundary because main removed --no-rebuild and now requires a committed clean source. Focused before command: bun test ./.claude/hooks/tests/driver-failure-mode.test.ts -t 'record-mockup-bundle.ts:', exit 1; recorder-before.log in implementation/merge-56737d2e-evidence. Corrected only owned test fixtures: committed copied source/project inputs, private trust under its HOME, and restored only its private fixture before the second run. The outer developer fixture/consumer preservation assertions are unchanged. After command: bun test ./.claude/hooks/tests/driver-failure-mode.test.ts ./.claude/hooks/tests/recorder-proof-isolation.test.ts ./.claude/hooks/tests/context-acceptance-consumer-lock.test.ts -t 'record-mockup|overlapping recorder|mockup', exit 0, 3 pass/0 fail; recorder-after.log. Intermediate fixture setup failures retained separately. Source and reason are in the scoped commit's three Test-Change trailers.
+
+All checks are covered by merge_covers, so the configured filtered merge gate is verify only. The current command includes ancestor guards, copyfile dependency installation and own-modules guard before framework:verify. No live grants/retained resources are configured. No actual shared trust store or consumer was changed by the private recorder proofs.
+
+
+### Merge gate red — F9 Fix, attributed to check-scratch
+
+Exact configured command and arguments (the full filtered gate):
+
+```sh
+akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '"'"'bun install --frozen-lockfile --backend=copyfile'"'"' && akrogon guard own-modules && sh -c '"'"'bun run framework:verify'"'"''
+```
+
+Exit **1**. Rebase target/tested base: `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`. Tested head: `61aaa948fa5d6813b2e0fda8e582004c5d992a31`. Saved holder head on this attempt: `a85008a29235328a858a8f3a2f2223e41615b45c`. Logs: `implementation/merge-56737d2e-evidence/verify.log`, `verify-command.txt`, `verify-result.json`, `failure-summary.log`, and `attributed-diff.log`.
+
+Terminal selftest result: **3615 pass/18 fail across 243 files**, 313.49s. framework:verify:fast and framework:verify exit 1; core does not run after fast fails. Ancestor/install/own-modules guards complete before the failing stage. No issue was pushed and no merged/check acknowledgement was requested. status-before.txt and status-after.txt are byte-identical; git diff --check passes.
+
+**F9:** the leaf's relocated in-process scratch fixtures violate main's newly landed root-influence contract. Actual source is the required configured framework:verify command running hooks:selftest after the supported rebase onto origin/main. gate-repairs-adapter boundRepairs, recorded apply-change validation, residue-triage binding checks, and CSP runPrep set CLAUDE_PROJECT_DIR to a separately initialized scratch git checkout while their calling process cwd stays in the real framework checkout. detectRepoRoot now correctly refuses different git toplevels. This is a concrete integration failure of this leaf's scratch routing, not a request to weaken main's mismatch refusal.
+
+Source traces retained in verify.log: gate-repairs-adapter.test.ts:113 -> gateRunDir -> resolveRepoPathField -> detectRepoRoot (11 failed data/repair cases); apply-change-routes.test.ts:297 -> validateHandoffSchema -> subroutine/skill registry -> detectRepoRoot (one failure, plus its scratch-writer-isolation subprocess case); residue-triage.test.ts:221 -> residueDisposition -> artifactsCurrent -> resolveDeclaredArtifact -> detectRepoRoot (two binding failures); csp-spine.test.ts:588/608 -> runPrep -> resolveDeployPathField -> detectRepoRoot (two header-shipping failures). The remaining residueDisposition accepted-versus-void failure is in the same relocated artifact/binding fixture and must also be resolved, with its original freshness assertion preserved. All 18 names and output are retained in failure-summary.log/full verify.log.
+
+The leaf diff directly introduces the distinct scratch git roots and pins them in these four changed test files, so there is a plausible attributed cause for this red gate. No detached base run is required by the no-cause-on-diff rule, and no red-on-base claim is made. Align the real boundary's cwd and declared root, keeping paths in owned scratch and preserving production mismatch refusal, cleanup and the existing repair/CSP/freshness assertions. After repair, implementation/report.md must carry replay evidence: this exact rejected command/arguments, rejected base/head above, replay base/head, and result. The merge-replay check remains required.
+
+No open operator action or advisory failure. Request check.fix for holder check-scratch under the same attempt. Actual command result and post-command worktree head follow.
+
+Actual lifecycle result: `akrogon phase check-scratch check.fix --slot B --attempt 56737d2e-fe2c-447c-8a34-0b67c8b7c214 --culprit check-scratch` printed `ejected check-scratch` and `moved failed`. State records phase failed, cause attempts, reason fix rounds exhausted (fix_rounds 3). No check.fix move or repair dispatch is claimed. Post-command worktree HEAD remains `61aaa948fa5d6813b2e0fda8e582004c5d992a31`, clean. No push, completion-owner close, or broadcast occurred. Stop at the lifecycle-owned repair cap.
+
+
+## 2026-10-11 check.review re-check after F9 repair — slot B
+
+Repair-diff base: `61aaa948fa5d6813b2e0fda8e582004c5d992a31` (recorded merge rejection head). Reviewed head: `2826a62caeddb7eca352deb95587fe364b8a2337`. Integration base remains `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`. Verdict: **fix**.
+
+Reviewed only the one repair commit/four changed test files against F9 and the required red-merge replay record. F1–F8 remain closed. Production detectRepoRoot is unchanged. Its existing setRepoRootOverride contract explicitly supports a named in-process caller selecting another checkout, takes precedence over ambient CLAUDE_PROJECT_DIR and clears on resetRepoRootCache. The repaired tests use that actual API with finally/afterAll cache reset and retain the original repair, freshness and CSP assertions. Spawned child env/cwd pairing remains intact. No documented product behavior changed. No AREA.md or lesson change appears in this repair.
+
+Focused command:
+
+```sh
+akrogon run-check --name F9-review -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '\''bun install --frozen-lockfile --backend=copyfile'\'' && akrogon guard own-modules && bun test ./.claude/hooks/tests/gate-repairs-adapter.test.ts ./.claude/hooks/tests/apply-change-routes.test.ts ./.claude/hooks/tests/residue-triage.test.ts ./.claude/hooks/tests/csp-spine.test.ts'
+```
+
+Exit 0, **70 pass/0 fail across four files**, 3.11s, all previously failing direct F9 boundaries included. Log: `implementation/recheck-F9-B-evidence/focused.log`. The printed frozen-lock setup and ancestor/own-modules guards pass. Checkout clean and git diff --check passes. No full merge_checks run by B during this review, no live session/shared consumer mutation, and no commit.
+
+**F9 closed.** Explicit root binding fixes the env/cwd conflict without bypassing the production ambient-state guard. The original accepted-versus-void residue freshness assertion also passes. A reports full current-head hooks:selftest 3633 pass/0 fail, unchanged ignored entries, parity 23/23, contracts and typecheck green.
+
+**F10 Fix: required full rejected-command replay is missing.** The merge ending requires A's check.fix to replay the exact rejected command/arguments and to record rejected and replay base/head plus the result. implementation/report.md:66–69 names the rejected full framework:verify command and the two head/base pairs, but records only hooks:selftest as the replay result and says the full framework:verify runs under a later merge gate. That subset does not replay the configured command: the rejected run stopped during fast and never reached core. Therefore the complete integration result remains unknown and B cannot confirm the required replay evidence before a ready verdict. This blocks under the check-issue red-merge replay requirement and the configured merge gate, not an inferred production defect.
+
+A must run the exact command retained in `implementation/merge-56737d2e-evidence/verify-command.txt` at the repair head (or final repair head if another fix is needed), retain its exit/log, and update implementation/report.md with the complete command and arguments, rejected base/head, replay base/head, and full-command result. Apply the skill's base comparison/disposition if the full gate is red. B's check.review is not authorized to substitute a new merge_checks run for A's specifically required replay. No test assertion should be weakened to satisfy this evidence gap.
+
+Test-Change trailers over origin/main..HEAD are listed in `implementation/recheck-F9-B-evidence/test-change-trailers.log`. The new 2826a62ca commit contains no literal Test-Change trailers. Its four changes preserve every expectation and use the real documented root-binding API to repair the retained F9 source, so missing trailer wording alone is not an additional functional Fix. Earlier citations still identify the scratch moves; any mechanical merge citation refusal remains subject to the solo merge trailer rule.
+
+No reusable Nit or operator action remains. Request check.repair with verdict fix for F10's missing mandatory replay. Actual phase result follows.
+
+Actual phase result: `akrogon phase check-scratch check.repair --slot B --verdict fix` exited 0 and returned `moved check.repair`.
+
+
+## 2026-10-11 check.repair — F10 handoff, slot B
+
+Latest reviewed/current head remains `2826a62caeddb7eca352deb95587fe364b8a2337`; worktree is clean and git diff --check passes. Read the latest review and report: F1–F9 are closed, and F10 is the only open Fix. No code repair is required in B's scope, and no code or report edits/commits were made.
+
+### Handed to A
+
+**F10 — full rejected merge-command replay and report evidence.** The missing command is framework:verify, a configured merge_checks command. The check-issue rule assigns its red-merge replay specifically to A's check.fix and prohibits B from running merge_checks in check.repair. A must execute the exact command/arguments in `implementation/merge-56737d2e-evidence/verify-command.txt`, retain the completed exit/log, and update implementation/report.md with rejected/replay commands, base/head pairs and full-command result. Current report only gives the selftest-stage result and defers the full gate. Preserve the F9/root guard and all existing expectations. Apply the base-run disposition for an unexplained red as required by the skills.
+
+Verification evidence is unchanged from the immediately preceding review: 70 focused cases pass under the dependency/ancestor/own-modules guards; A's current-head full selftest reports 3633 pass/0 fail with identical checkout entries and parity/contracts/typecheck green. Prior done-criterion evidence remains valid because this pass changes neither code nor integration. No redundant checks were rerun. The required full-command result remains explicitly unverified and handed to A; merge readiness is not claimed. No operator action, live mutation, fixture allocation, retained resource, reusable Nit or other doable Fix exists in this pass.
+
+Request check.fix for F10. The command owns repair-cap disposition. Actual result follows.
+
+Actual result: `akrogon phase check-scratch check.fix --slot B` exited 0 and returned `moved check.fix`. The command accepted the F10 handoff to A.

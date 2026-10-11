@@ -1,5 +1,5 @@
 slug: root-influence
-phase: merge
+phase: merged
 created: 2026-10-10
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#221"
 busy_since: 
-  B: 2026-10-11T07:04:23.077Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -21,35 +21,16 @@ verdict:
   {}
 tab: wA:tC0
 worktree: /home/ivan/.akrogon/worktrees/framework/root-influence
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pS7
   B: wA:pS8
 prompted: 
-  B: 01a127c9-713d-7772-a786-8babea84a200
+  {}
 prompted_at: 
-  B: 2026-10-11T07:04:23.078Z
+  {}
 delivery_error: 
   {}
 merge_stamp: 2026-10-10T22:20:36.773Z
-batch: 
-  attempt: a88b2ac0-b65c-40c5-ad79-eccb666f9019
-  started: 2026-10-11T07:04:11.193Z
-  pressure_start: 
-    cpu: 6997027412
-    memory: 37853220
-    io: 1132679117
-    boot_id: eba49490-bb3a-4234-bd49-ec968ac11dae
-  built_on: b98039b3297d32b4b8b9b097b529e8ff11814d9c
-  holder: 
-    base: caa617ec986c15fe9d79fe1a427bdf2fd21bb8a7
-    head: 9d2927f9f75a7a8d77bdc392f9f47d36dee4a742
-  members: 
-    - slug: copyfile-install
-      base: 35bd4ce02db82187c70f687f8e65d9fcc378eecf
-      head: 05e58b0b6ac58fbedca182597ba573612981e5a6
-      tip: 9c66410eec13773d77a205ee2e8bf94ee1c1fab8
-  excluded: 
-    - check-scratch
-    - formspark-build-wiring
-  top: 07e5d7e812b79927ae6003bac46bc1bfdd1d6f35
-  applied: true

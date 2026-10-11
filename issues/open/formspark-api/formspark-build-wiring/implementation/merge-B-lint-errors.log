@@ -1,0 +1,44 @@
+$ biome lint .claude integrations shared "--diagnostic-level=error" "--max-diagnostics=10"
+.claude/workflow/scripts/run-formspark-build-wiring-proof.ts:1735:22 lint/correctness/noUnsafeOptionalChaining ━━━━━━━━━━
+
+  × Unsafe usage of optional chaining.
+  
+    1733 │     const offerBEntry = offerEntries.find((o) => o.slug === 'offer-b');
+    1734 │     check(assertions, 'offer-b-form-entries', Array.isArray(offerBEntry?.form_entries)
+  > 1735 │       && (offerBEntry?.form_entries as unknown[]).includes('offer/offer-b/lead'));
+         │                      ^^
+    1736 │ 
+    1737 │     void transcriptsA;
+  
+  i If it short-circuits with 'undefined' the evaluation will throw TypeError here:
+  
+    1733 │     const offerBEntry = offerEntries.find((o) => o.slug === 'offer-b');
+    1734 │     check(assertions, 'offer-b-form-entries', Array.isArray(offerBEntry?.form_entries)
+  > 1735 │       && (offerBEntry?.form_entries as unknown[]).includes('offer/offer-b/lead'));
+         │                                                   ^^^^^^^^
+    1736 │ 
+    1737 │     void transcriptsA;
+  
+
+.claude/workflow/scripts/run-formspark-build-wiring-proof.ts:1804:67 lint/correctness/noUnsafeFinally ━━━━━━━━━━
+
+  × Unsafe usage of 'throw'.
+  
+    1802 │       // including IDs written before a build leg fails.
+    1803 │       const workspaceId: string | undefined = process.env.FORMSPARK_WORKSPACE_ID;
+  > 1804 │       if (workspaceId === undefined || workspaceId.trim() === '') throw new Error('Missing FORMSPARK_WORKSPACE_ID for pending cleanup');
+         │                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    1805 │       const receipt = loadReceipt(bc.consumer.root);
+    1806 │       for (const entry of receipt.entries) {
+  
+  i 'throw' in 'finally' overwrites the control flow statements inside 'try' and 'catch'.
+  
+
+Checked 1392 files in 504ms. No fixes applied.
+Found 2 errors.
+lint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
+error: script "lint" exited with code 1

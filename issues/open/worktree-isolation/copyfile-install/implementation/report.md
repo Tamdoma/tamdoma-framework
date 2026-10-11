@@ -91,6 +91,26 @@ Proof: B's repro (syntax error injected into a copied `site/src/worker.ts`) prev
 
 `akrogon guard ancestors` (now the first gate of every configured check) exits 1 in every leaf worktree — worktrees live under `<repo>/issues/worktrees/`, so the checkout itself is the offending ancestor. B proved it red at base `35bd4ce02` too (`/tmp/akrogon-1000/copyfile-install-2258dbe2ef28/tmp.PNIyEOUoIS/base-guard.log`). The guard lives in the akrogon repo, outside this leaf's surfaces; the operator must reconcile the guard with the registered `worktree_root` layout before configured checks can run in leaf worktrees.
 
+## check.fix round 3 (2026-10-11, merge attempt a88b2ac0 M1)
+
+`run-meta.test.mjs` copies the mpa-navigation fixture into bare scratch and runs the copied `run.js`; the relative `createFixtureRoot` import in `run.js` dies at module load there (`ERR_MODULE_NOT_FOUND` for `/_shared/libraries/fixture-install/index.mjs`), so the copied script never reached its gates and the meta-test's `gate failed: composition-coverage`/`analytics-id` assertions went red inside merge_checks `framework:verify` (`test:sb-mpa-meta`).
+
+Repaired in `a383ab71b`: a static specifier cannot survive that layout, so `run.js` resolves the helper via `process.env.FIXTURE_INSTALL_HELPER ?? '../../../_shared/libraries/fixture-install/index.mjs'` through a dynamic import (same boundary-override shape as `SEED_RECORDINGS_DIR` in `declared-surfaces/seed.ts`), and `run-meta.test.mjs` sets the env to the real helper path for its copied child.
+
+Proof: `node run-meta.test.mjs` → `[PASS] run-meta: corrupted run.js reports both gate failures` (was red under merge); `bun run test:mpa-navigation` → 15/15 gates pass, fresh root `mpa-navigation-z8BTjb` absent after the run, no in-tree `node_modules`.
+
+Between this fix and B's last review, B's check.repair landed `0dbb7000f` (Chrome socket regression test), `9ec6abc5c` (launcher TMPDIR fix) and `05e58b0b6` (verify-aliases expectation updated for the F2 command change) on this branch — all green on this head.
+
+## check.fix round 4 (2026-10-11, review-B M1 remainder + M2)
+
+B's check.repair split M1: `aeaba2e85` strengthened the meta-test (no verifier `MODULE_NOT_FOUND`, real `ANALYTICS_ID_CONFIG_NOT_FOUND`) and `0469778e9` bound `scriptsDir` through `MPA_SCRIPTS_DIR` for the copied caller. Handed to A:
+
+- **M1 remainder** (`b0b99ff19`): the meta-test's composition corruption removed `composition-maps/`, which ships only `.gitkeep` — `verify-composition-coverage.js` checks custom maps only when the dir exists, so removal yields zero sections and no violation; the old expectation passed falsely while module loads were failing. The corruption now plants `composition-maps/custom/bad-page.json` violating the verifier's real component-ID contract (`/^comp-[a-z0-9-]+$/` → `Section 0 invalid component ID`). Fail-before: only `gate failed: composition-coverage` missing; pass-after: both real gate failures asserted.
+- **M2 replay**: exact rejected merge_checks.verify command rerun under `akrogon run-check --name verify`:
+  - Command: `akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify''`
+  - Rejected run: attempt `a88b2ac0`, tested base `b98039b3297d32b4b8b9b097b529e8ff11814d9c`, top `07e5d7e812b79927ae6003bac46bc1bfdd1d6f35`, exit 1 at `test:sb-mpa-meta`.
+  - Rerun: base `35bd4ce02db82187c70f687f8e65d9fcc378eecf` (this leaf's base; merge-base at run time), head `b0b99ff19`, worktree `issues/worktrees/copyfile-install`. Terminal result **exit 0**: `verify-stage framework:verify:fast wall_time=183.3s exit_code=0`, `verify-stage framework:verify:core wall_time=303.3s exit_code=0`; `test:sb-mpa-meta` → `[PASS] run-meta: corrupted run.js reports both gate failures` (9.92s). Full log: `implementation/check-verify-1791704512260-2401325.log`.
+
 ## Unverified criteria
 
 - None on the amended brief: criterion 1 proven under `--backend=copyfile` (the mechanism the reconciled design mandates); criteria 2–4 verified above.

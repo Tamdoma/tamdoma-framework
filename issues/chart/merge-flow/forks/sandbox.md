@@ -18,3 +18,8 @@ Notes: slots/sandbox-A.md, sandbox-B.md, sandbox-C.md, merged slots/sandbox-merg
 - B rebuttal F1: sensors are not blind in old worktrees. They miss only an idempotent create of an already-present file, which a run without .spec/ catches.
 
 ## Taken
+Operator 2026-10-11: `1a | 2a | 3a`
+- Q1 1a: delete `resetTestSpecRoot`. `setTestSpecRoot` returns a restore that puts the previous value back. All 11 callers (7 hooks tests, 4 satellite-network v2 tests) move to it in one commit, found by grep. spec-sandbox-paths.test.ts asserts restore. No test-mode branch in production code. Reason: removes the only API that drops the sandbox. Foreclosed: resolver refusal under a test marker (B), hook refusal in index.ts.
+- Q2 2a: own leaf after check-scratch merges. Extends run-with-root-state-guard.ts to fail on changed tracked files and new untracked non-ignored files, treats a failed git read on the real checkout as an error, scoped to hooks:selftest first. Reason: does not reopen check-scratch. Foreclosed: adding scope to check-scratch.
+- Q3 3a: push d78282a71. Already on origin/main at answer time, no action taken.
+- Binding pitfall removals: callers fixed in one commit (hooks tests are not typechecked, tsconfig.hooks.json:14-16). A child env built from scratch is caught by the Q2 sensor.

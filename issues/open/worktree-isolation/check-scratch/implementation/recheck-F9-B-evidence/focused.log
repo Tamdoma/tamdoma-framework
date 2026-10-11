@@ -1,0 +1,88 @@
+bun install v1.4.2 (744846f84)
+
+Checked 630 installs across 732 packages (no changes) [8.00ms]
+bun test v1.4.2 (744846f84)
+[0.02ms] ".env"
+
+.claude/hooks/tests/gate-repairs-adapter.test.ts:
+(pass) adapter: content-writing-verify [61.98ms]
+(pass) adapter: development-foundation-verify [65.28ms]
+(pass) adapter: development-foundation-data-verify [68.32ms]
+(pass) adapter: development-foundation-component-verify [63.95ms]
+(pass) adapter: development-render-verify [64.57ms]
+(pass) adapter: mockups-impeccable-audit [66.69ms]
+(pass) adapter: composition-maps-impeccable-audit [64.87ms]
+(pass) unmappable finding exits 1 naming route, code and unit, and writes no file [11.87ms]
+(pass) split foundation checks refuse each other's kind with no file [24.85ms]
+(pass) data check emits a script-producer finding that names its producer, not unmappable [137.77ms]
+(pass) repair refuses a stale envelope against a newer gate handoff even though the old log is valid [173.50ms]
+(pass) repair refuses when the gate log is missing [81.97ms]
+(pass) repair refuses when the gate log is halted [79.61ms]
+(pass) repair refuses an envelope without gate_handoff_id [81.04ms]
+(pass) repair accepts a matching empty-repairs envelope and emits zero handoffs [87.58ms]
+(pass) repair refuses a receipt outside its gate run dir even when the id matches [159.54ms]
+(pass) an extra top-level envelope key survives repair with raw byte-identical (failed envelope) [96.06ms]
+(pass) an extra top-level envelope key survives repair with raw byte-identical (empty repairs) [83.15ms]
+(pass) the envelope boundary rejects non-array repairs, missing gate_handoff_id and kind-less entries [75.70ms]
+(pass) repair refuses FAILED outcome in facts gate log [80.58ms]
+(pass) repair refuses FAILED outcome in json gate log [82.36ms]
+(pass) run-dir resolves each declared-output branch and falls back to <log_dir>/<id> [56.47ms]
+(pass) run-dir exits 1 on an invalid or missing handoff id and with no usable output, 2 on usage [52.65ms]
+(pass) emit passes phase, scope and artifact_revision through to the envelope verbatim [40.35ms]
+(pass) emit refuses a phase that differs from route and a non-string scope [24.02ms]
+(pass) two gate runs sharing one logs dir keep both findings.json and repairs.json [47.58ms]
+
+.claude/hooks/tests/apply-change-routes.test.ts:
+(pass) apply-change route resolves targeted/apply-change and handoff validates: design-create-compositions [28.16ms]
+(pass) retired targeted route refused by schema and injector: design-create-compositions [16.80ms]
+(pass) apply-change route resolves targeted/apply-change and handoff validates: write-content [0.42ms]
+(pass) retired targeted route refused by schema and injector: write-content [16.13ms]
+(pass) apply-change route resolves targeted/apply-change and handoff validates: dev-build-astro [0.43ms]
+(pass) retired targeted route refused by schema and injector: dev-build-astro [17.58ms]
+(pass) repair kind resolves subroutine and handoff validates: design-compose-batch missing_slots [17.07ms]
+(pass) repair kind resolves subroutine and handoff validates: dev-extract-batch missing_fields [18.74ms]
+(pass) repair kind resolves subroutine and handoff validates: dev-assemble-batch failing_checks [18.32ms]
+(pass) repair kind resolves subroutine and handoff validates: write-batch missing_sections [17.25ms]
+(pass) repair kind resolves subroutine and handoff validates: write-batch violations [16.36ms]
+(pass) repair unit missing spec_path refused naming batch-missing-read [17.26ms]
+(pass) recorded worker log is retained: compositions [0.07ms]
+(pass) recorded worker log is retained: write-content
+(pass) recorded apply-change runs replay: handoff validates and diff touches only the target [6.52ms]
+
+.claude/hooks/tests/residue-triage.test.ts:
+(pass) buildTriageProblems builds one record per problem with stable ids [0.34ms]
+(pass) recommend returns harmless only with evidence and uncertainty [0.04ms]
+(pass) recordAnswer accepts, routes and refuses [1.00ms]
+(pass) per-finding gates coexist and resolve independently [0.31ms]
+(pass) singleton-shaped calls keep old behavior [0.14ms]
+(pass) legacy singleton disk field migrates to the map on read [0.08ms]
+(pass) recordHardBreak is idempotent and writers record facts [0.72ms]
+(pass) residueDisposition tracks accepted, fix, open, void and hard-break [0.43ms]
+(pass) bindings void on changed unit artifact, manifest and attempt inputs [0.61ms]
+(pass) bindings skip missing manifest and attempt files but void on missing artifact [0.21ms]
+(pass) canonicalJson is stable under key order [0.04ms]
+
+.claude/hooks/tests/csp-spine.test.ts:
+(pass) stage table > lists all 8 stages exactly once [0.02ms]
+(pass) stage table > every stage is real or recorded (no stand-ins remain) [0.03ms]
+(pass) stage 1: arch-create-analytics-config recording > records exactly one arch-create-analytics-config dispatch [0.04ms]
+(pass) stage 1: arch-create-analytics-config recording > child transcript matches the skill model/effort pin [1.31ms]
+(pass) stage 1: arch-create-analytics-config recording > recorded analytics-config carries only typed csp contributions [0.23ms]
+(pass) stages 2-3: contributions compile to a production policy > analytics-on policy covers formspark, botpoison, fonts, embed, analytics and baseline [14.15ms]
+(pass) stages 2-3: contributions compile to a production policy > analytics-off policy ships the same non-analytics grants (no --analytics input by design) [11.17ms]
+(pass) stage 4: fixture astro build ships the written policy > dist/_headers is byte-equal to the written file and build identity records the csp block [539.26ms]
+(pass) stage 4: fixture astro build ships the written policy > a changed contribution produces a different contributions_sha256 than the recorded build [14.07ms]
+(pass) stage 4: fixture astro build ships the written policy > csp-freshness accepts the current build and returns CSP_STALE when a contribution input changes post-build [23.26ms]
+(pass) stage 5: runPrep ships the built _headers byte-equal > prep with the analytics-on dist ships the CSP line byte-equal [75.66ms]
+(pass) stage 5: runPrep ships the built _headers byte-equal > prep with a baseline-only dist (analytics off) still ships headers [4.49ms]
+(pass) stage 6: emdash worker responses carry the compiled CSP > a redirect response carries Content-Security-Policy equal to the policy header [16.26ms]
+(pass) red case: missing contribution in shipped headers flags drift > a _headers missing one compiled contribution fails the shipped-headers check [0.13ms]
+(pass) stage 7: effective-policy check on built output > the built dist passes --built with no findings [28.42ms]
+(pass) stage 7: effective-policy check on built output > a dist whose _headers drops the youtube frame-src grant fails naming frame-src [26.98ms]
+(pass) stage 8: served-policy check replays the committed capture > the hand-written capture passes --served [22.71ms]
+(pass) stage 8: served-policy check replays the committed capture > a served / policy missing the youtube frame-src token fails the check [28.04ms]
+
+ 70 pass
+ 0 fail
+ 448 expect() calls
+Ran 70 tests across 4 files. [3.11s]

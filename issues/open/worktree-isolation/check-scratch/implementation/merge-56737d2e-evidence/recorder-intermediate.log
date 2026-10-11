@@ -1,0 +1,76 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/driver-failure-mode.test.ts:
+126 |         process.execPath,
+127 |         [recorder.script],
+128 |         { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
+129 |       );
+130 |       expect(first.status, first.stdout + first.stderr).toBe(1);
+131 |       expect(first.stdout + first.stderr).toContain('claude exited 1');
+                                                ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "claude exited 1"
+Received: "[07:28:14] source revision 5b9be4bc5eec\n167 | function log(msg: string): void {\n168 |   process.stdout.write('[' + new Date().toISOString().slice(11, 19) + '] ' + msg + CHAR_NL);\n169 | }\n170 | \n171 | function fail(msg: string): never {\n172 |   throw new Error('record-mockup-bundle: ' + msg);\n                  ^\nerror: record-mockup-bundle: dirty worktree; commit before recording (recordings are written after the consumer build):\n?? node_modules\n      at fail (/tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-YFk1BS/repo/.claude/workflow/scripts/record-mockup-bundle.ts:172:13)\n      at buildConsumer (/tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-YFk1BS/repo/.claude/workflow/scripts/record-mockup-bundle.ts:811:5)\n      at main (/tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-YFk1BS/repo/.claude/workflow/scripts/record-mockup-bundle.ts:912:26)\n      at /tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-YFk1BS/repo/.claude/workflow/scripts/record-mockup-bundle.ts:1023:7\n\nBun v1.4.2 (Linux x64)\n"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/check-scratch/.claude/hooks/tests/driver-failure-mode.test.ts:131:43)
+(fail) record-mockup-bundle.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [1142.68ms]
+126 |         process.execPath,
+127 |         [recorder.script],
+128 |         { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
+129 |       );
+130 |       expect(first.status, first.stdout + first.stderr).toBe(1);
+131 |       expect(first.stdout + first.stderr).toContain('claude exited 1');
+                                                ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "claude exited 1"
+Received: "[07:28:15] source revision b103f344936e\n248 | function log(msg: string): void {\n249 |   process.stdout.write('[' + new Date().toISOString().slice(11, 19) + '] ' + msg + CHAR_NL);\n250 | }\n251 | \n252 | function fail(msg: string): never {\n253 |   throw new Error('record-mockup-video: ' + msg);\n                  ^\nerror: record-mockup-video: dirty worktree; commit before recording (recordings are written after the consumer build):\n?? node_modules\n      at fail (/tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-UA2G9y/repo/.claude/workflow/scripts/record-mockup-video.ts:253:13)\n      at buildConsumer (/tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-UA2G9y/repo/.claude/workflow/scripts/record-mockup-video.ts:1159:5)\n      at main (/tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-UA2G9y/repo/.claude/workflow/scripts/record-mockup-video.ts:1264:26)\n      at /tmp/akrogon-1000/check-scratch-f71a1652f02b/driver-failure-UA2G9y/repo/.claude/workflow/scripts/record-mockup-video.ts:1355:7\n\nBun v1.4.2 (Linux x64)\n"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/check-scratch/.claude/hooks/tests/driver-failure-mode.test.ts:131:43)
+(fail) record-mockup-video.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [1150.37ms]
+
+.claude/hooks/tests/recorder-proof-isolation.test.ts:
+51 |     };
+52 |     const results: { code: number | null; output: string }[] = await Promise.all([run(), run()]);
+53 |     expect(readFileSync(readme, 'utf8')).toBe('developer fixture edits\n');
+54 |     expect(existsSync(notes)).toBe(true);
+55 |     expect(readFileSync(blueprint, 'utf8')).toBe('existing consumer blueprint\n');
+56 |     for (const result of results) expect(result.code, result.output).toBe(0);
+                                                                          ^
+error: bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/driver-failure-mode.test.ts:
+131 |       errno: EINVAL,
+132 |       code: "EINVAL"
+133 |     });
+134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };
+135 | }
+136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);
+                                                                                                                                                            ^
+error: ENOENT: no such file or directory, lstat '/tmp/akrogon-1000/check-scratch-f71a1652f02b/recorder-proof-isolation-Da87QO/repo/package.json'
+      at getStatsSync (internal:fs/cp-sync:136:151)
+      at checkPathsSync (internal:fs/cp-sync:98:43)
+      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)
+      at cpSync (node:fs:342:48)
+      at prepareRecorder (/tmp/akrogon-1000/check-scratch-f71a1652f02b/recorder-proof-isolation-Da87QO/repo/.claude/hooks/tests/driver-failure-mode.test.ts:94:5)
+      at <anonymous> (/tmp/akrogon-1000/check-scratch-f71a1652f02b/recorder-proof-isolation-Da87QO/repo/.claude/hooks/tests/driver-failure-mode.test.ts:117:59)
+(fail) record-mockup-bundle.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [292.84ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+Ran 1 test across 1 file. [304.00ms]
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/check-scratch/.claude/hooks/tests/recorder-proof-isolation.test.ts:56:70)
+(fail) overlapping recorder proofs preserve existing consumer and developer fixture files [601.72ms]
+
+ 0 pass
+ 3 filtered out
+ 3 fail
+ 8 expect() calls
+Ran 3 tests across 2 files. [2.90s]

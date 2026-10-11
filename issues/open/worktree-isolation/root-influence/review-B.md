@@ -158,3 +158,52 @@ Test-Change: .claude/hooks/tests/git-ops.test.ts leaf root-influence: added proc
 Test-Change: .claude/hooks/tests/step-commit.test.ts leaf root-influence: added process.chdir to its git fixture so cwd matches the pinned CLAUDE_PROJECT_DIR; no existing expectation changed
 Test-Change: .claude/hooks/tests/video-intake-optimizer.test.ts leaf root-influence: C8 rewritten to copied-closure test root; added NODE_PATH/FFMPEG_BIN/symlink refusal and acceptance cases
 ```
+
+## Merge attempt a88b2ac0 — 2026-10-11
+
+Attempt: `a88b2ac0-b65c-40c5-ad79-eccb666f9019`.
+Tested base: `b98039b3297d32b4b8b9b097b529e8ff11814d9c`.
+Tested top: `07e5d7e812b79927ae6003bac46bc1bfdd1d6f35` (matched prompt and clean HEAD before run).
+Carried member: copyfile-install, saved head `05e58b0b6ac58fbedca182597ba573612981e5a6`, applied tip `9c66410eec13773d77a205ee2e8bf94ee1c1fab8`.
+Holder saved head: `9d2927f9f75a7a8d77bdc392f9f47d36dee4a742`.
+Worktree: `/home/ivan/.akrogon/worktrees/framework/root-influence`.
+All leaf checks are named in merge_covers, so only configured merge_checks.verify ran. No fetch, rebase or commit performed by B.
+
+Exact invoked command:
+
+```sh
+akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '"'"'bun install --frozen-lockfile --backend=copyfile'"'"' && akrogon guard own-modules && sh -c '"'"'bun run framework:verify'"'"''
+```
+
+The configured runner constructs its own check environment and scratch; AKROGON_BASE was refreshed from config to the tested base. Terminal result: exit 1. Fast stage passed; core stage completed in 299.0s, exit 1. Full log: `/tmp/akrogon-1000/root-influence-f17b6bd14bac/root-influence-merge-HZnnx43V/verify.log`. Exit status independently preserved in `verify.exit`.
+
+### M1 — Fix attributed to copyfile-install: copied MPA runner cannot import fixture-install
+
+Real source: required merge command's `test:sb-mpa-meta`, running `.claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs`. Its existing contract copies the MPA fixture folder to a test-owned `mpa-meta-*` root, corrupts the composition maps and analytics config, launches copied run.js, and requires both real gate failures.
+
+copyfile-install adds `import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs'` to run.js:8. That relative import resolves from the copied script in OS scratch instead of the checkout. The unchanged run-meta caller copies only the fixture folder, so the helper is absent at the required relative layout. The copied process dies before executing any gate. Changing sourceDir also makes skillDir derive from scratch, so preserving helper resolution alone is insufficient unless the real script root remains bound correctly.
+
+Actual output: `[FAIL] run-meta: output missing "gate failed: composition-coverage"; output missing "gate failed: analytics-id"`, followed by `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/_shared/libraries/fixture-install/index.mjs' imported from /tmp/akr-7zM8U2/mpa-meta-qaMXbF/run.js`, then exit 1. This is the only failing task; other printed negative-case FAIL messages belong to passing selftests. Root-influence's seven previously failed fixture scenarios pass in this run.
+
+Consequence today: framework:verify is red, and the real MPA runner failure-reporting contract no longer reaches its gates. Attributed diff: the carried member's mpa-navigation/run.js conversion (base to applied member tip); the meta-test is unchanged. This trace establishes a direct stack cause, so no detached-base rerun is warranted. Preserve the copied-fixture meta-test's gate checks while making the fixture conversion work for that caller. Record fail-before/pass-after and full replay evidence under copyfile-install.
+
+Before phase handoff, verification-created context-loading-coverage.md was restored from HEAD, and only the generated Python __pycache__ bytecode file/directory was removed. Worktree was clean before the run and clean after cleanup. No code commits or push attempted. Requested check.fix for culprit copyfile-install, not holder root-influence.
+
+Phase result: `ejected copyfile-install`, `moved check.fix`. Confirmed culprit restored head: `05e58b0b6ac58fbedca182597ba573612981e5a6`. Holder remains in merge for command-owned restacking. No completion lines printed and no broadcast required.
+
+## Merge attempt 0fd25f81 — 2026-10-11
+
+Attempt: `0fd25f81-cac4-4e9c-afa1-4b81e74b2087`.
+Base: `57e4c56826f401b52f76c029140c1f675e90f3dd`.
+Tested top: `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`, matching prompt and unchanged HEAD through verification.
+No carried members. Clean tree before checks. B did not fetch, rebase or commit. Refreshed config uses the isolated run-check environment, ancestor guard, locked copyfile install and own-modules guard. Every leaf check is covered by merge_covers, so ran only configured merge_checks.verify.
+
+```sh
+akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '"'"'bun install --frozen-lockfile --backend=copyfile'"'"' && akrogon guard own-modules && sh -c '"'"'bun run framework:verify'"'"''
+```
+
+Result: exit 0. framework:verify:fast completed in 250.1s, exit 0; framework:verify:core completed in 299.9s, exit 0. No advisory commands configured. Persisted complete log, independent terminal exit status, exact command and base/head under `implementation/merge-0fd25f81/` for later evidence. Existing report and review evidence cover F1–F4, and the full current-top run passed.
+
+Restored only the verification-regenerated context-loading-coverage.md from HEAD, and removed only generated verify-canonical-pull-fixture Python bytecode and its now-empty __pycache__ directory. No code changed. Clean worktree confirmed after cleanup. Parent worktree-isolation still has three other open leaves, so this attempt completes no standalone issue or epic owner. No broadcast is expected unless the command prints a completion line.
+
+Phase results: `merged --check` returned `ok`; `merged` returned `moved merged` and exit 0. Akrogon pushed tested top `ee8255d11184f58ff7ba9fcd0214b4103454a0eb` and completed the leaf. No issue complete or epic complete line printed, so no broadcast required.

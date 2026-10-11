@@ -6,15 +6,18 @@ framework:verify gives the same verdict in a fresh checkout and in a leaf worktr
 Route: undecided
 
 ## Forks taken
+- [sandbox](forks/sandbox.md): delete resetTestSpecRoot for a restore (1a), tracked-change sensor as its own leaf after check-scratch (2a), d78282a71 on main (3a)
+- [flake](forks/flake.md): bounded waits plus reason field in playback-probe.mjs and motion-probe.mjs, test keeps expecting false (1a 2a 3b)
+- [gate-speed](forks/gate-speed.md): parallel selftest kept only if measured faster, playback test to core with a one-test browser failure, core speed charted now (1a 2a 3b)
+- [silent-pass](forks/silent-pass.md): missing prerequisite fails the test in 5 sites, Cloudflare smoke leaves merge coverage, prepare-in-charting note to akrogon
+- [core-speed](forks/core-speed.md): two `.rejects` assertions to try/catch as its own leaf, motion-probe out of rest-a after the flake leaf, no deploy-core split (1a 2a 3a)
+- [split](forks/split.md): L1-L8 under one issue with real dependencies only, plus cheap checks in the leaf check, done on main as an operator step (1a 2a)
 
 ## Open forks
-- [sandbox](forks/sandbox.md): how tests are kept out of the checkout, and where the sensor for it lives
-- [flake](forks/flake.md): how the playback probe stops failing under load
-- [gate-speed](forks/gate-speed.md): parallel selftest, changed-test selector, both, or measure first
-- [split](forks/split.md): one small verification leaf first, or repairs inside the blocked leaves
+none
 
 ## Fog
-- Full list of tests that write the checkout (C sweep stopped at 190/234 files).
+none. Writes through scratch-repo.ts:20's .claude symlink edit tracked files, so the sandbox 2a sensor catches them.
 
 ## Off route
 - Hold, held.yaml, base-run, check-issue repair rules: akrogon red-base-wait chart.

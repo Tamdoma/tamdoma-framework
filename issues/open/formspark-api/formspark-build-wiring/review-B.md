@@ -455,3 +455,33 @@ The preceding review's authenticated absence reads proved J19fnerr6, e1zISIPqU a
 ### Final check.repair result
 
 `bun run hooks:selftest`: exit 0, 3492/3492, 22963 assertions, 178.05 seconds (`implementation/repair-B-round4-check-selftest.log`). All configured checks and hook typecheck passed. `git diff --check` passes, worktree clean at 1e1538659, no iteration files remain. F13/F14 repaired with red/green evidence. F3 handed to A. Destination requested: check.fix; the command owns repair-count and any cap disposition.
+
+
+## merge — 2026-10-11, slot B, solo attempt 662d9a76-5632-49b6-94c3-dfd4fbcd2c65
+
+Operator moved failed → merge, accepting the repaired code while explicitly retaining F3's unproven live outcomes in implementation/report.md. This merge pass does not claim that F3 is verified and performs no bounded live mutation.
+
+Authoritative worktree moved to `/home/ivan/.akrogon/worktrees/framework/formspark-build-wiring`. Prior reviewed/repair head: `1e1538659b3046c0fd129077adf68e0792fe85ce`. Old base: `26320418e678da3a4aef35bd15cb6c600ca84d1d`. Fetched origin/main rebase target and refreshed AKROGON_BASE: `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`. Resolved head: `24a7a096437c64080634edfe3db8dd6604eb4c37`.
+
+Resolved three conflicts preserving both behaviors: offer-reservation proof retains main's try/finally consumer.dispose while selecting the leaf's canonical receipt source_ref; deploy-core test import retains resolveDistFile and adds formKeysFromHtml without changing assertions; acceptance consumer retains main's abandoned-lane sweeping/dispose lifecycle and exposes the leaf's early-release entrypoint through registered disposal callbacks, so reused roots release their lane locks and clean up consistently. Rebase completed. `git range-diff <old-base>..<prior-head> <target>..<resolved-head>` is retained at `implementation/merge-B-range-diff.log`.
+
+Retired-lessons re-removal ran through the installed akrogon lessons.ts helper: `none`. No retirement commit required. All regular checks are named in merge_covers; the remaining required command is the configured verify merge check (framework:verify with ancestor, copyfile installation and own-module guards). Its exact command and result are recorded below.
+
+
+### Red merge verification — attributed to formspark-build-wiring
+
+Exact configured command:
+
+```sh
+akrogon run-check --name 'verify' -- sh -c 'akrogon guard ancestors && flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '\''bun install --frozen-lockfile --backend=copyfile'\'' && akrogon guard own-modules && sh -c '\''bun run framework:verify'\'''
+```
+
+Terminal result: exit 2 (`implementation/merge-B-verify.log`). Tested base/rebase target: `ee8255d11184f58ff7ba9fcd0214b4103454a0eb`. Tested rebased head: `24a7a096437c64080634edfe3db8dd6604eb4c37`. Holder saved head before this attempt: `1e1538659b3046c0fd129077adf68e0792fe85ce`; the phase command owns any restoration. `framework:verify:fast` failed, `framework:verify:core` not_run. hooks:selftest itself passed 3540/3540, 23147 assertions in 176.60 seconds.
+
+- F15: hooks:typecheck fails TS2741 in `.claude/workflow/scripts/lib/blueprint-run.ts:97`: the leaf-added reused-consumer object lacks the required dispose method introduced on current main. Resolve reuse through the actual consumer lifecycle rather than a success-shaped/no-op stub. This is leaf/main integration failure with the newly added file named by typecheck, so a detached base run cannot explain it.
+- F16: lint fails noUnsafeOptionalChaining at runner line 1735 in the offer-b-form-entries assertion. The leaf's `(offerBEntry?.form_entries as unknown[]).includes(...)` expression is rejected by the configured lint check. Make the permitted missing-entry state explicit without unsafe chaining/casting.
+- F17: lint fails noUnsafeFinally at runner line 1804: missing-workspace validation throws inside the pending cleanup finally block. Validate the required cleanup environment before any creating proof leg, preserving authenticated cleanup and failure propagation while avoiding replacement of the original control flow. Do not silently ignore cleanup errors or allow new resources when cleanup credentials/configuration are absent.
+
+Focused diagnostic command `bun run lint --diagnostic-level=error --max-diagnostics=10`: exit 1, two errors, retained at `implementation/merge-B-lint-errors.log`. Both errors name leaf-added runner code absent from origin/main. The combined configured command is therefore leaf-red, attributed to this solo holder; no unrelated/base-red comparison is needed. Neither remaining core checks nor push ran. Working tree remains clean after the resolved rebase.
+
+A's check.fix must retain the required rejected-run replay evidence (exact command/arguments, rejected base/head, rerun base/head and result) in implementation/report.md and replay this command after repair. Requested ending: check.fix with culprit formspark-build-wiring and attempt 662d9a76-5632-49b6-94c3-dfd4fbcd2c65. No broadcast: nothing merged.

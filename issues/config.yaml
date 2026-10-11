@@ -2,7 +2,7 @@ remote: origin
 default_branch: main
 setup: bun install --frozen-lockfile --backend=copyfile
 rebuttal: true
-fix_rounds: 3
+fix_rounds: 8
 implement: subagents
 env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 checks: 
@@ -11,9 +11,10 @@ checks:
   test: bun run hooks:parity && bun run contracts:verify
   test_changed: ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify"
   selftest: bun run hooks:selftest
+  cheap: bun run framework:verify:cheap
 merge_checks:
   verify: bun run framework:verify
-merge_covers: [parity, contracts, test, test_changed, selftest]
+merge_covers: [parity, contracts, test, test_changed, selftest, cheap]
 grounding:
   index: docs/reference-index.md
 broadcast: 

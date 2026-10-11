@@ -1,0 +1,16 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/driver-failure-mode.test.ts:
+(pass) record-mockup-bundle.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [2099.29ms]
+(pass) record-mockup-video.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [4879.36ms]
+
+.claude/hooks/tests/recorder-proof-isolation.test.ts:
+(pass) overlapping recorder proofs preserve existing consumer and developer fixture files [2633.48ms]
+
+.claude/hooks/tests/context-acceptance-consumer-lock.test.ts:
+
+ 3 pass
+ 12 filtered out
+ 0 fail
+ 25 expect() calls
+Ran 3 tests across 3 files. [9.63s]

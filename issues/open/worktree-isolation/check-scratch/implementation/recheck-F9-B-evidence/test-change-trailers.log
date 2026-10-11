@@ -1,0 +1,176 @@
+2826a62ca test(check-scratch): bind in-process scratch roots with setRepoRootOverride
+
+61aaa948f test(check-scratch): align private recorder proofs with rebuilt consumer lifecycle
+.claude/hooks/tests/context-acceptance-consumer-lock.test.ts origin/main ee8255d11184 holds the consumer lane lock until disposal. Correct the proof comment to describe the shared lane-lock helper and preserve both branches assertions.
+
+3e069da85 fix(check-scratch): export batch failure evidence and remove consumer scratch
+
+0df6e0f21 test(check-scratch): require named batch failure evidence without consumer scratch
+.claude/hooks/tests/driver-failure-mode.test.ts brief and plan done-criterion 7 and review-B F5 require named failure artifacts to survive while scratch is removed. Full copied framework/integrations retention contradicted that outcome, so assert removed consumer and exported failure state instead.
+
+4f4bd99fc fix(check-scratch): isolate recorder failure proofs
+.claude/hooks/tests/driver-failure-mode.test.ts review-B F8 requires preserving existing developer fixture and consumer bytes during overlapping recorder proofs. Run actual recorder sources in owned repositories and consumers, removing shared seeding and destructive git restore/clean.
+
+95f0d6180 test(check-scratch): reproduce recorder proof data loss in isolation
+
+b9b2a4a40 test(check-scratch): drain fs.watch queue before close in root watcher
+.claude/hooks/tests/scratch-writer-isolation.test.ts finish() dropped queued inotify events on close; async drain preserves the same assertions
+
+17407e419 test(check-scratch): prove driver failure-mode scratch boundaries
+.claude/hooks/tests/driver-failure-mode.test.ts review-B F5 round-3 requires runnable failure-mode proofs for the live recorder/trace drivers; stub claude exits 1 so the mockup recorders drop their mkdtemp root and consumer link and free the flock, run-batch-lane-trace keeps the caller-named debug root with no default root, and run-effort-guard-live records nonzero receipts with .spec exports while pruning the owned root or keeping caller consumers verbatim.
+
+4bd82fc3a test(check-scratch): prove capture drivers keep failure evidence at the caller holder
+
+86664c9a0 fix(check-scratch): wipe local recordings only after a successful capture
+
+b2a1b2dbc test(check-scratch): guard the geometry caller evidence route
+.claude/hooks/tests/scratch-writer-isolation.test.ts review-B F5 requires trace and boxes at the named capture holder; add the real geometry process-boundary case, with a deliberately disabled caller route showing it fails.
+
+1718538ec fix(check-scratch): preserve caller-owned pitch evidence holders
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts review-B F7 requires successful cleanup to remove only owned case scratch and an owned default root, preserving unrelated caller evidence.
+.claude/hooks/tests/fixtures/client-voice-spine/recordings/README.md review-B F7 corrects the documented success cleanup to preserve caller holders and unrelated evidence.
+
+c55507236 test(check-scratch): reproduce pitch caller-holder deletion
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts review-B F7 requires testing the real argument and success-cleanup path without a live session; expose the unchanged cleanup and guard CLI execution on import, preserving current CLI behavior.
+
+4da7d0afa fix(check-scratch): remove CSP embed scratch after policy run
+.claude/hooks/tests/csp-spine.test.ts review-B F5 and brief criterion 3 require the moved embed root to be removed on normal success or failure; assertions and generated policy bytes are unchanged.
+
+05dda3d95 test(check-scratch): require moved CSP scratch cleanup
+.claude/hooks/tests/scratch-writer-isolation.test.ts review-B F5 and brief criterion 3 require moved CSP embed scratch absence, contradicting the positive retained-leak expectation.
+
+9de95f977 test(check-scratch): same-writer pair proofs and remaining writer route cases
+
+eb7d0f643 fix(check-scratch): export pitch failure kept set and route variant-geometry evidence
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts failure path keeps a named reduced set instead of the full consumer; --evidence-root added per sibling convention; no recording content changed
+.claude/skills/dev-render-satellite/test/variant-geometry.test.ts retained trace and boxes honor TAMDOMA_CAPTURE_DIR; unset keeps the mkdtemp plus print fallback; no expectation weakened
+.claude/hooks/tests/fixtures/client-voice-spine/recordings/README.md capture docs updated for --evidence-root and the reduced failure kept set; no fixture bytes changed
+
+34dbac976 fix(check-scratch): prune batch-lane-trace consumer to receipt-bound files
+
+e09547ba0 fix(check-scratch): preserve transcript source across state export
+
+cad378cce test(check-scratch): reproduce effort transcript loss after export
+
+c4b496ff6 test(check-scratch): prove F5 writer routes and site/network fixture pair isolation
+
+0fef256fe fix(check-scratch): serialize mockup recorders on consumer flock
+.claude/hooks/tests/context-acceptance-consumer-lock.test.ts review-B F3 and fix-brief-3 AC4 require a real-flock pair proof; add a two-process case exercising the recorders' acquire+claim sequence, asserting the successor waits while the holder lives and that link plus mkdtemp target are gone after signal and normal exits.
+
+7bb710b4d fix(check-scratch): route F4 failure evidence into the caller holder and clean F2 capture roots
+.claude/skills/dev-render-satellite/test/variant-geometry.test.ts review-B F4 requires retained trace/boxes under a reported named path; print the kept dir, assertions unchanged.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts review-B F4 and criterion 5 require failure evidence inside the caller's holder; failureDir now writes under evidence-root.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts review-B F4 and criterion 5 require failure evidence inside the caller's holder; adds --evidence-root and cleans only the case dir.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts review-B F4 and criterion 5 require failure evidence inside the caller's holder; failureDir now writes under evidence-root.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts review-B F4 and criterion 5 require failure evidence inside the caller's holder; adds --evidence-root.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts review-B F2 and criterion 3 require consumer removal post-run; finishEvidenceRun owns the default-root lifecycle.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts review-B F2 and criterion 3 require consumer removal post-run; finishEvidenceRun owns the default-root lifecycle.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts review-B F2 and criterion 3 require the default root removed on success; failure keeps and prints the evidence dirs.
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-shared.ts adds finishEvidenceRun; cleanup/removeTrustEntries signatures unchanged.
+
+51dc533d2 fix(check-scratch): remove F2 live-driver owned scratch, export .spec evidence
+
+3fb1fc1a5 test(check-scratch): prove F2 live drivers clean owned scratch
+.claude/hooks/tests/scratch-writer-cleanup.test.ts review-B F2 and brief criteria 3/7 require post-exit lifecycle proof at the real CLI boundary; new cases only, existing expectations untouched.
+
+85ed5491e fix(check-scratch): remove F1 fixture scratch after tests
+.claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts review-B F1 and brief criterion 3 require post-run scratch absence; add teardown without changing existing expectations.
+.claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts review-B F1 and brief criterion 3 require post-run scratch absence; add teardown without changing existing expectations.
+.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts review-B F1 and brief criterion 3 require post-run scratch absence; add teardown without changing existing expectations.
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts review-B F1 and brief criterion 3 require post-run scratch absence; add teardown without changing existing expectations.
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts review-B F1 and brief criterion 3 require post-run scratch absence; add teardown without changing existing expectations.
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts review-B F1 and brief criterion 3 require post-run scratch absence; add teardown without changing existing expectations.
+
+48d5a413e test(check-scratch): reproduce F1 scratch roots retained after exit
+
+1991c9adc check-scratch: complete test-change citations
+.claude/hooks/tests/record-satellite-write-stage.test.ts replaces refused-scratch case with mkdtemp scratch assertion; validate-handoff-fixtures loses only a dead .temp mkdir
+.claude/hooks/tests/run-with-root-state-guard.test.ts new check-scratch describe covers sensor AC cases; existing guard assertions untouched
+.claude/hooks/tests/spec-sandbox-paths.test.ts asserts reset-restores-previous semantics plus unset-when-no-prior case
+
+191668406 check-scratch: test-change citations for fixture/harness edits
+.claude/hooks/tests/fixtures/client-voice-spine/local/README.md evidence-root wording updated for mkdtemp defaults; no fixture bytes changed
+.claude/hooks/tests/fixtures/client-voice-spine/recordings/README.md evidence-root wording updated for mkdtemp defaults; no fixture bytes changed
+.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/README.md evidence-root wording updated for mkdtemp defaults; no fixture bytes changed
+.claude/hooks/tests/fixtures/client-voice-spine/website/README.md evidence-root wording updated for mkdtemp defaults; no fixture bytes changed
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts default evidence root moved to mkdtemp; --evidence-root verbatim
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts default evidence root moved to mkdtemp; --evidence-root verbatim
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts default evidence root moved to mkdtemp; --evidence-root verbatim
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts default evidence root moved to mkdtemp; --case cleanup requires --evidence-root
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts default evidence root moved to mkdtemp
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts default evidence root moved to mkdtemp; --case cleanup requires --evidence-root
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts default evidence root moved to mkdtemp; --evidence-root verbatim
+.claude/hooks/tests/fixtures/shape-inline-trace/trace-receipt.json source_skill_tree re-pinned to HEAD tree after leaf moved skill test scratch
+.claude/hooks/tests/fixtures/size-fit/size-fit-copy.ts mkdtemp parent under os.tmpdir plus node_modules symlink for copied-script requires
+.claude/skills/dev-render-satellite/test/record-expectations.ts default run root moved to mkdtemp under os.tmpdir
+
+c59b7931d check-scratch: test-change citations for remaining moved writers
+.claude/hooks/tests/validate-handoff-fixtures.test.ts removed a dead .temp/fixtures/lens-connector mkdir/rmSync pair; no expectation changed
+.claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts mkdtemp root replaces checkout .temp; fixture behavior unchanged
+.claude/skills/cast-draft-changelog/test/run-fixtures.ts mkdtemp roots replace checkout .temp; fixture behavior unchanged
+.claude/skills/cast-satellite-status-report/test/run-fixtures.ts mkdtemp root replaces checkout .temp; fixture behavior unchanged
+.claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts mkdtemp root replaces checkout .temp; fixture behavior unchanged
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts mkdtemp roots replace checkout .temp; fixture behavior unchanged
+.claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs stale .temp comment updated only
+
+dd21d0d27 check-scratch: move unowned workflow-driver and test scratch off .temp
+
+083e18feb check-scratch: spec-sandbox tests assert reset-restores semantics
+.claude/hooks/tests/spec-sandbox-paths.test.ts
+
+4406cc10d check-scratch: re-pin shape-inline receipt to moved skill tree
+
+a15d2c6aa check-scratch: restore TAMDOMA_TEST_SPEC_ROOT in resetTestSpecRoot
+
+34d9d52fd check-scratch: move script and test .temp scratch to per-run tmpdir roots
+.claude/skills/arch-create-analytics-config/test/declined-import.test.ts check-scratch brief-6 AC1 (owned scratch leaves checkout .temp): fixture root moved to mkdtemp under os.tmpdir with .claude and node_modules symlinks; no expectation weakened.
+.claude/skills/arch-create-analytics-config/test/selftest-aggregation.test.ts check-scratch brief-6 AC1: copied skill roots sit under .claude/skills/<skill> in a scratch repo with symlinked .claude siblings and node_modules so the 4-level repoRoot lookup still resolves; no expectation weakened.
+.claude/skills/arch-define-entity/test/generate-persona.test.ts check-scratch brief-6 AC1: run root moved to mkdtemp with CLAUDE_PROJECT_DIR and TAMDOMA_TEST_SPEC_ROOT pinned and restored; no expectation weakened.
+.claude/skills/arch-define-entity/test/select-identity.test.ts check-scratch brief-6 AC1: fixture root moved to mkdtemp under os.tmpdir; no expectation weakened.
+.claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts check-scratch brief-6 AC1: spawn children run against a mkdtemp scratch root via CLAUDE_PROJECT_DIR env; no expectation weakened.
+.claude/skills/arch-differentiate-satellite-anatomy/test/question-records.test.ts check-scratch brief-6 AC1: fixture root moved to mkdtemp under os.tmpdir; no expectation weakened.
+.claude/skills/design-create-components/test/coverage-runner-aggregation.test.ts check-scratch brief-6 AC1: copied skill roots sit under .claude/skills/<skill> with symlinked siblings so shared-library lookups resolve; no expectation weakened.
+.claude/skills/design-create-compositions/test/aggregation.test.ts check-scratch brief-6 AC1: same scratch repo layout for the 4-level repoRoot verifier scripts; no expectation weakened.
+.claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts check-scratch brief-6 AC1: fixture root moved to mkdtemp; no expectation weakened.
+.claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts check-scratch brief-6 AC1: fixture root moved to mkdtemp; no expectation weakened.
+.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts check-scratch brief-6 AC1: fixture root moved to mkdtemp; no expectation weakened.
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts check-scratch brief-6 AC1: fixture roots moved to mkdtemp pinned via CLAUDE_PROJECT_DIR and TAMDOMA_TEST_SPEC_ROOT with a node_modules symlink; handoff fields and run* calls emit repo-relative paths via repoRelativePath; marker-rooted test restructured to real /.temp and /.spec markers; no expectation weakened.
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts check-scratch brief-6 AC1: fixture root moved to mkdtemp; no expectation weakened.
+.claude/skills/dev-render-satellite/test/render-frozen-tight-list.test.ts check-scratch brief-6 AC1: scratch moved to mkdtemp; no expectation weakened.
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts check-scratch brief-6 AC1: scratch moved to mkdtemp; no expectation weakened.
+.claude/skills/dev-render-satellite/test/variant-geometry.test.ts check-scratch brief-6 AC1: scratch moved to mkdtemp; no expectation weakened.
+.claude/skills/test-audit-satellite-network/test/fixture-reporting.test.ts check-scratch brief-6 AC5 (no new !! entries): asserts no tmpdir leftovers instead of checkout .temp leftovers; no expectation weakened.
+.claude/skills/write-satellite-content/test/batch-admission.test.ts check-scratch brief-6 AC1: handoffs written under a mkdtemp spec root and passed as /.spec/ args so enforce/inject-context resolve them through the spec-root override; no expectation weakened.
+.claude/skills/write-satellite-content/test/batch-sentinel-instruction.test.ts check-scratch brief-6 AC1: SKILL.md arg moved to /.spec/ under the mkdtemp spec root; no expectation weakened.
+
+80d070665 check-scratch: route hook captures via TAMDOMA_CAPTURE_DIR, move effort-guard/batch-trace defaults off .temp
+.claude/workflow/scripts/dispatch-costs-route.test.ts check-scratch brief-5 AC1-3,5 (env routing, flag routing): new file proves captures write under <dir>/hook-capture and <dir>/skill-response-capture when TAMDOMA_CAPTURE_DIR is set and under <repo>/.temp when unset, spawn-env routing for session-trace and runClaude via a Bun.spawn stub, findAttestation's env/fallback capture lookup, and the --scratch-root/--receipts/--artifact defaults and overrides; no existing expectation weakened.
+
+dbf5a344e feat(check-scratch): add --check-scratch leftover sensor to root-state guard
+.claude/hooks/tests/run-with-root-state-guard.test.ts
+
+69da4fd8f check-scratch: route slot-scratch artifact/receipt and test .temp writes to os.tmpdir
+.claude/hooks/tests/check-slot-scratch-run.test.ts check-scratch brief-3 AC2-3 (caller-named artifact path, mkdtemp default): fixtures pass --artifact inside their own mkdtemp dir, added --artifact routing and no-flag/.temp-absent cases; no existing expectation weakened.
+.claude/hooks/tests/handoff-resolver.test.ts check-scratch brief-3 AC1 (no owned writes under checkout .temp): TEST_DIR pinned under the existing createTempProjectRoot mkdtemp and the repo-root cache reset, instead of resolveInRepo against a possibly stale cache; no existing expectation weakened.
+.claude/hooks/tests/residue-triage.test.ts check-scratch brief-3 AC1 (no owned writes under checkout .temp): seedArtifact and binding files moved from process.cwd() to a createScratchRepo root pinned via CLAUDE_PROJECT_DIR; no existing expectation weakened.
+
+b230d9b2b check-scratch: move owned test scratch to per-run mkdtemp roots
+.claude/hooks/tests/csp-spine.test.ts scratchDir and the stage-5 prep root moved to os.tmpdir mkdtemp plus a createScratchRepo root pinned via CLAUDE_PROJECT_DIR for the in-process runPrep call; SITE_GENERATED now also removes the fixture site's build-published record and node_modules so git status stays unchanged; no expectation weakened.
+.claude/hooks/tests/schema-spine.test.ts SCRATCH moved from <repo>/.temp/schema-spine-test to a createScratchRepo root with a node_modules symlink for bunx; repoRel anchors scratch files at the scratch root and lane children spawn there so receipt dirs compare clean; recorded proof-34b strings kept verbatim; no expectation weakened.
+.claude/hooks/tests/verification-gates.test.ts both satellite sandboxes now mkdtemp under os.tmpdir instead of <cwd>/.temp; no expectation weakened.
+.claude/hooks/tests/slot-render.test.ts fixtureRoot moved to a createScratchRepo root cleaned in afterAll; temp skill dirs still land under the real skills tree via the repoRoot constant; no expectation weakened.
+.claude/hooks/tests/unit-outcome-consumers.test.ts fixtureRoot moved to a createScratchRepo root and spawned batch-lane runs with cwd inside it so '/'-rooted and absolute paths resolve under the scratch root; no expectation weakened.
+.claude/hooks/tests/context7-connector.test.ts per-run tmpBase moved to an os.tmpdir mkdtemp removed in afterAll; connector script does no repo-relative writes so spawn cwd unchanged; no expectation weakened.
+.claude/hooks/tests/foundation-split-acceptance.test.ts compRoot moved under <scratch>/.temp inside a createScratchRepo whose git root anchors the spawned lane CLIs; inject-context gets the scratch-absolute handoff because it resolves paths against its own script tree; no expectation weakened.
+.claude/hooks/tests/apply-change-routes.test.ts recorded .temp/apply-change-proof mount moved from the checkout into a createScratchRepo root validated under pinned CLAUDE_PROJECT_DIR/TAMDOMA_TEST_SPEC_ROOT with seeded workspace state; recorded handoff strings verbatim; no expectation weakened.
+
+f83790397 check-scratch: move batch-lane test scratch roots off checkout .temp
+.claude/hooks/tests/batch-size-fit.test.ts moved scratch root to os.tmpdir per check-scratch plan
+.claude/hooks/tests/batch-lane-fixtures.test.ts moved scratch root to os.tmpdir per check-scratch plan
+.claude/hooks/tests/batch-lane-rewrite.test.ts moved scratch root to os.tmpdir per check-scratch plan
+.claude/hooks/tests/batch-scripts.test.ts moved scratch root to os.tmpdir per check-scratch plan
+.claude/hooks/tests/gate-repairs-adapter.test.ts moved scratch root to os.tmpdir per check-scratch plan
+.claude/hooks/tests/inject-schema-facts.test.ts moved scratch root to os.tmpdir per check-scratch plan
+
+191c60434 check-scratch: add scratch-repo test harness helper
+
