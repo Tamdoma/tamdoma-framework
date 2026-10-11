@@ -106,7 +106,8 @@ const heavyLanes: string[] = [
   'test:variant-review',
   'test:cf-workers-deploy',
   'test:audit-satellite-network',
-  'test:playback-probe'
+  'test:playback-probe',
+  'test:motion-probe'
 ];
 
 interface TreeAccess {
