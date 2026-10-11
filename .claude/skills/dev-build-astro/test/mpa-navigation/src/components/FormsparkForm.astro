@@ -1,8 +1,12 @@
 ---
 // FormsparkForm: plain static POST to Formspark (no JS interception).
 // Sibling of ContactForm, which keeps its JS-intercepted behavior untouched.
+import { pageUrl } from '../scripts/page-url';
+
+// Empty Props interface keeps Astro.site non-nullable for astro check (astro2tsx augmentation).
+interface Props {}
 ---
-<form id="formspark-form" action="https://submit-form.com/fixture-form" method="post">
+<form id="formspark-form" action="https://submit-form.com/fixture-form" method="post" data-source-fields>
   <label for="formspark-name">Name</label>
   <input id="formspark-name" name="name" type="text" autocomplete="name" required />
   <label for="formspark-email">Email</label>
@@ -12,5 +16,14 @@
   <input type="hidden" name="_redirect" value="http://localhost/thank-you/?form=fixture-contact" />
   <input type="hidden" name="_error" value="http://localhost/form-error/" />
   <input type="hidden" name="_append" value="false" />
+  <input type="hidden" name="page_url" value={pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD)}>
+  <input type="hidden" name="landing_url" value="">
+  <input type="hidden" name="utm_source" value="">
+  <input type="hidden" name="utm_medium" value="">
+  <input type="hidden" name="utm_campaign" value="">
+  <input type="hidden" name="utm_term" value="">
+  <input type="hidden" name="utm_content" value="">
   <button type="submit">Send</button>
 </form>
+<!-- Fill script lives in BaseLayout (site-wide) so landing capture runs
+     on every page including ones without a Formspark form. -->

@@ -20,6 +20,7 @@ covered by official documentation; re-verify them empirically, not by doc diff.
 | ajax-json-body | delivery-evidence | required | /examples/ajax |
 | no-raw-formdata | wiring | hard-fail | /troubleshooting/common-issues; observed-behavior |
 | control-fields | wiring | optional | /customization/redirection; /customization/notification-email |
+| source-fields | wiring | required | internal-contract |
 | botpoison | spam-protection | optional | /setup/spam-protection; /examples/ajax |
 | status-header | delivery-evidence | evidence | observed-behavior |
 
@@ -92,6 +93,34 @@ Reserved underscore-prefixed fields, sent as hidden inputs:
 
 Usage note: `_redirect` and `_error` must be absolute URLs; `_append=false`
 keeps submitted field values out of the redirect URL.
+
+## source-fields
+
+Every emitted form carries seven hidden fields plus a load-time fill script:
+`page_url`, `landing_url`, `utm_source`, `utm_medium`, `utm_campaign`,
+`utm_term`, and `utm_content`. No field name starts with `_`. The
+canonical markup is `source-fields.html` in this directory: emitters
+substitute the `%%PAGE_URL%%` token in `page_url`'s `value` with
+`<site_url><route>` and mark the form with `data-source-fields`. The
+snippet's fill script is page-scoped — emit it once on every page (the
+layout in Astro), after the form markup — so the first-URL capture below
+runs even on pages that carry no Formspark form.
+
+Fill happens once at page load, never on submit:
+
+- `page_url` is the full `location.href` of the form page, query included.
+  Its static `value` is the substituted build-time URL, so a no-JavaScript
+  submit is never blank.
+- `landing_url` is the first URL opened in the tab, kept in
+  `sessionStorage` under the key `landing_url`. First write wins; later
+  pages never overwrite it.
+- The five `utm_*` fields (`utm_source`, `utm_medium`, `utm_campaign`,
+  `utm_term`, `utm_content`) parse from `landing_url`'s query; absent
+  parameters submit as empty strings. A parameter-free landing still records
+  `landing_url`.
+- A throwing `sessionStorage` access takes exactly one fallback branch:
+  `landing_url` is `location.href`, `utm_*` parses from it, and the form
+  still submits.
 
 ## botpoison
 

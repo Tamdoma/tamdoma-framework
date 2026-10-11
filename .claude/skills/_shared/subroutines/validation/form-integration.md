@@ -1,7 +1,7 @@
 ---
 name: validation/form-integration
 type: shared
-version: "2.1.0"
+version: "2.2.0"
 description: |
   Validates landing-page form structure in all cases, adds browser-based
   client-side behavior checks when the blepsis CLI is available,
@@ -56,6 +56,14 @@ Per library rule `botpoison`: `MIXED_SUBMISSION_OWNER` is an always-on static
 inspection — no browser, no consent. **FAIL** when one form carries
 `data-botpoison-public-key` while a submit handler posts to its Formspark
 action; report the file and line of both the attribute and the handler.
+
+Per library rule `source-fields`: `SOURCE_FIELDS_MISSING` is an always-on
+static inspection — no browser, no consent. **FAIL** when a rendered
+Formspark form (action satisfying library rule `endpoint-shape`) lacks the
+`data-source-fields` marker or any of the seven hidden inputs `page_url`,
+`landing_url`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`,
+`utm_content`, or when its rendered page lacks the load-time fill script;
+report the file and form.
 
 This gate needs no browser and no consent; it runs identically in browser and
 fallback modes.

@@ -81,3 +81,24 @@ test('static botpoison: SDK sole submitter, navigates once with _botpoison', asy
   expect(postData.includes('stub-solution-123')).toBe(true);
 });
 
+test('static botpoison: SDK submits the seven source fields', async ({ page }) => {
+  const counts: RouteCounts = await setupRoutes(page);
+  const landingQuery =
+    'utm_source=google&utm_medium=cpc&utm_campaign=drains-spring&utm_term=drain-cleaning&utm_content=ad-a&gclid=click-123';
+  await page.goto('/static-botpoison.html?' + landingQuery);
+  await fillForm(page);
+  await Promise.all([
+    page.waitForURL('**/submitted.formspark.io/**'),
+    page.click('button[type="submit"]')
+  ]);
+  expect(counts.submitted.length).toBe(1);
+  const fields = new URLSearchParams(counts.submitted[0].postData() as string);
+  expect(fields.get('page_url')).toBe('http://127.0.0.1:8123/static-botpoison.html?' + landingQuery);
+  expect(fields.get('landing_url')).toBe('http://127.0.0.1:8123/static-botpoison.html?' + landingQuery);
+  expect(fields.get('utm_source')).toBe('google');
+  expect(fields.get('utm_medium')).toBe('cpc');
+  expect(fields.get('utm_campaign')).toBe('drains-spring');
+  expect(fields.get('utm_term')).toBe('drain-cleaning');
+  expect(fields.get('utm_content')).toBe('ad-a');
+});
+

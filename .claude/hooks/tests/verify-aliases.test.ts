@@ -21,7 +21,8 @@ const fastBaseline = [
   'lint',
   'test:schema-version-bumps',
   'validators:verify-secret-env',
-  'validators:verify-secret-env-index'
+  'validators:verify-secret-env-index',
+  'test:sb-offer-forms'
 ];
 
 interface PackageManifest {
