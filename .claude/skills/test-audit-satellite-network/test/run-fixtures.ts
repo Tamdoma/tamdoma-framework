@@ -95,7 +95,7 @@ process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = process.env.AUDIT_SATELLITE_EXIFT
 
 interface CaseResult {
   name: string;
-  status: 'pass' | 'fail';
+  status: 'pass' | 'fail' | 'skip';
   detail?: string;
 }
 
@@ -123,7 +123,7 @@ async function capture(name: string, fn: () => unknown | Promise<unknown>): Prom
 const ONLY = (() => { const i = Bun.argv.indexOf('--only'); return i === -1 ? null : (Bun.argv[i + 1] ?? ''); })();
 const captureCase = (name: string, fn: () => unknown | Promise<unknown>): Promise<CaseResult> =>
   ONLY !== null && !name.includes(ONLY)
-    ? Promise.resolve({ name: 'SKIP ' + name, status: 'pass' })
+    ? Promise.resolve({ name, status: 'skip' })
     : capture(name, fn);
 
 function printResults(results: CaseResult[]): void {
