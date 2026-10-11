@@ -27,7 +27,12 @@ try {
     cwd: scratch,
     encoding: 'utf8',
     timeout: 600_000,
-    env: { ...process.env },
+    // The copied run.js cannot resolve the shared fixture-install helper by
+    // its relative path from scratch; point it at the real helper.
+    env: {
+      ...process.env,
+      FIXTURE_INSTALL_HELPER: path.resolve(here, '../../../_shared/libraries/fixture-install/index.mjs'),
+    },
   });
   const output = (res.stdout || '') + (res.stderr || '');
   const missing = [];

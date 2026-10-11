@@ -5,9 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
-
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+// FIXTURE_INSTALL_HELPER overrides the shared installer path when run.js is
+// copied to a scratch root (run-meta.test.mjs), where the relative import
+// would not resolve; it must be dynamic because a static specifier fails at
+// module load before any code runs.
+const { createFixtureRoot } = await import(
+  process.env.FIXTURE_INSTALL_HELPER ?? '../../../_shared/libraries/fixture-install/index.mjs'
+);
 const fx = createFixtureRoot(sourceDir, { installs: ['.'] });
 process.on('exit', () => fx.dispose());
 const here = fx.fixtureDir;
