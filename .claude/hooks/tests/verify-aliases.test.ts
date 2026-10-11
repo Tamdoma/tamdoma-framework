@@ -524,7 +524,7 @@ test('parallel no-exit-on-error run names every failing lane script and exits no
   expect(output, 'lane-b should run b-ok-after').toContain('b-ok-after');
 });
 
-test('emdash-kit install, unit and e2e stay in one lane in today order', () => {
+test('emdash-kit unit and e2e stay in one lane in order', () => {
   const laneRoots = directTokens(script(current, 'framework:verify:core'));
   const restLanes = laneRoots.filter((name) => name.startsWith('framework:verify:rest'));
   const lanesWith = (member: string): string[] => restLanes.filter((lane) =>
@@ -535,13 +535,13 @@ test('emdash-kit install, unit and e2e stay in one lane in today order', () => {
   const restDirect = directTokens(script(current, lanesWith('test:emdash-kit')[0]));
   const kitIndex = restDirect.indexOf('test:emdash-kit');
   const e2eIndex = restDirect.indexOf('test:e2e:emdash-kit');
-  expect(kitIndex < e2eIndex, 'install/unit before e2e').toBe(true);
+  expect(kitIndex < e2eIndex, 'unit before e2e').toBe(true);
 
   const segments = script(current, 'test:emdash-kit').split('&&');
   const installIndex = segments.findIndex((segment) => segment.includes('bun install'));
   const unitIndex = segments.findIndex((segment) => segment.includes('bun test'));
-  expect(installIndex, 'install segment present').not.toBe(-1);
-  expect(unitIndex > installIndex, 'unit after install').toBe(true);
+  expect(installIndex, 'fixture installs belong to the tests').toBe(-1);
+  expect(unitIndex, 'unit command present').not.toBe(-1);
 });
 
 });
