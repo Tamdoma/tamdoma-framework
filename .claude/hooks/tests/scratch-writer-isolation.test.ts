@@ -554,7 +554,7 @@ const matches = (entry: string, prefixes: readonly string[] | undefined): boolea
 interface RootWatch {
   ownedSeen: Set<string>;
   keptSeen: Set<string>;
-  finish(): void;
+  finish(): Promise<void>;
 }
 
 const startRootWatch = (
@@ -578,7 +578,12 @@ const startRootWatch = (
   return {
     ownedSeen,
     keptSeen,
-    finish(): void {
+    async finish(): Promise<void> {
+      // Inotify events queued while the child ran are delivered async; closing
+      // immediately would drop a create+remove pair that never hit the queue.
+      await Bun.sleep(150);
+      rescan();
+      await Bun.sleep(0);
       rescan();
       watcher.close();
     },
@@ -601,7 +606,7 @@ for (const writer of writers) {
       );
       try {
         const code: number | null = await run.exit;
-        roots.finish();
+        await roots.finish();
         const ownedSeen: Set<string> = roots.ownedSeen;
         const keptSeen: Set<string> = roots.keptSeen;
         const exitCodes: readonly number[] = writer.exitCodes ?? [0];
