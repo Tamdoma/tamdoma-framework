@@ -621,38 +621,247 @@ describe('video intake optimizer', () => {
   }, { timeout: 300000 });
 });
 
+/** D4 binary-boundary fixtures: a copied optimizer closure under a
+ * test-owned 'checkout' root whose ancestor node_modules holds usable binary
+ * packages. Exact-path loading must ignore ancestors, NODE_PATH and PATH;
+ * every spawned binary must realpath inside the copied checkout's own
+ * node_modules package directory. */
+const CHECKOUT_ROOT = path.dirname(NODE_MODULES);
+const CLOSURE_SOURCES: readonly string[] = [
+  '.claude/skills/_shared/scripts/video-intake-optimizer.ts',
+  '.claude/skills/_shared/scripts/photo-intake-optimizer.ts',
+  'integrations/lens/mockup-types.ts'
+];
+const BINARY_PKGS: readonly string[] = ['ffmpeg-static', 'ffprobe-static'];
+const BINARY_PKG_BIN: Readonly<Record<string, string>> = {
+  'ffmpeg-static': FFMPEG,
+  'ffprobe-static': FFPROBE
+};
+
+/** Minimal usable package copy: package.json, index.js and the real binary
+ * file the package exports. No symlinks, so its realpath stays put. */
+const copyBinaryPkg = (pkg: string, dest: string): void => {
+  const src = path.join(NODE_MODULES, pkg);
+  const binary = BINARY_PKG_BIN[pkg];
+  const rel = path.relative(src, binary);
+  if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(pkg + ' binary escapes its package directory');
+  }
+  fs.mkdirSync(dest, { recursive: true });
+  for (const name of ['package.json', 'index.js']) {
+    fs.copyFileSync(path.join(src, name), path.join(dest, name));
+  }
+  const destBin = path.join(dest, rel);
+  fs.mkdirSync(path.dirname(destBin), { recursive: true });
+  fs.copyFileSync(binary, destBin);
+};
+
+interface CopiedRoot {
+  root: string;
+  parent: string;
+  specRoot: string;
+  script: string;
+  markers: string[];
+  env: NodeJS.ProcessEnv;
+}
+
+/** Test-owned tree: <parent>/node_modules holds usable binary packages (a
+ * bare-name walk would find them) and <parent>/checkout is the fake checkout
+ * root with the copied closure, its own node_modules and an auto-install-
+ * disabling bunfig. PATH shims record any PATH lookup via sentinel files. */
+const makeCopiedRoot = (): CopiedRoot => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'vopt-boundary-'));
+  const root = path.join(parent, 'checkout');
+  const specRoot = path.join(root, 'spec-root');
+  fs.mkdirSync(path.join(parent, 'node_modules'), { recursive: true });
+  for (const pkg of BINARY_PKGS) {
+    fs.symlinkSync(path.join(NODE_MODULES, pkg), path.join(parent, 'node_modules', pkg), 'dir');
+  }
+  for (const source of CLOSURE_SOURCES) {
+    const destination = path.join(root, source);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(CHECKOUT_ROOT, source), destination);
+  }
+  fs.writeFileSync(path.join(root, 'bunfig.toml'), '[install]\nauto = "disable"\n');
+  const modules = path.join(root, 'node_modules');
+  fs.mkdirSync(modules, { recursive: true });
+  fs.symlinkSync(path.join(NODE_MODULES, 'sharp'), path.join(modules, 'sharp'), 'dir');
+  fs.symlinkSync(path.join(NODE_MODULES, '@img'), path.join(modules, '@img'), 'dir');
+  const pathbin = path.join(parent, 'pathbin');
+  const markersDir = path.join(parent, 'markers');
+  fs.mkdirSync(pathbin);
+  fs.mkdirSync(markersDir);
+  const markers: string[] = [];
+  for (const name of ['ffmpeg', 'ffprobe']) {
+    const marker = path.join(markersDir, name + '.ran');
+    markers.push(marker);
+    const shim = path.join(pathbin, name);
+    fs.writeFileSync(shim, '#!/bin/sh\ntouch "' + marker + '"\n');
+    fs.chmodSync(shim, 0o755);
+  }
+  const env: NodeJS.ProcessEnv = { ...process.env, PATH: pathbin + path.delimiter + process.env.PATH };
+  delete env.VIDEO_INTAKE_JUDGMENTS;
+  delete env.NODE_PATH;
+  delete env.FFMPEG_BIN;
+  return { root, parent, specRoot, script: path.join(root, CLOSURE_SOURCES[0]), markers, env };
+};
+
+const runCopiedCli = (ctx: CopiedRoot, extraEnv?: NodeJS.ProcessEnv): SpawnSyncReturns<string> =>
+  spawnSync(process.execPath, ['--no-install', ctx.script, '--spec-root', ctx.specRoot], {
+    cwd: ctx.root,
+    encoding: 'utf8',
+    env: extraEnv === undefined ? ctx.env : { ...ctx.env, ...extraEnv }
+  });
+
+/** First CLI run holds the use for its missing judgment; a judgment binding
+ * that candidate's hashes turns the rerun into a produced use. */
+const expectCliSuccess = (ctx: CopiedRoot): void => {
+  const srcBytes = genSilentH264(24);
+  writeSource(ctx.specRoot, 'ok.mp4', srcBytes);
+  writeUses(ctx.specRoot, [{ use_id: 'ok', source_path: SOURCE_VIDEOS_REL + '/ok.mp4', role: 'background', captions: [], text_alternative: 'ok' }]);
+  const first = runCopiedCli(ctx);
+  expect(first.status, first.stderr).toBe(0);
+  const firstOut = JSON.parse(first.stdout) as { held: number; holds: { candidate?: { output_hash: string } }[] };
+  expect(firstOut.held).toBe(1);
+  const outputHash = firstOut.holds[0].candidate!.output_hash;
+  const judgments = path.join(ctx.specRoot, VIDEO_JUDGMENTS_REL);
+  fs.mkdirSync(judgments, { recursive: true });
+  fs.writeFileSync(path.join(judgments, 'ok.json'), JSON.stringify({
+    verdict: 'acceptable', reasons: ['looks right'], recording: 'boundary-review',
+    compared: { source: { sha256: sha256Hex(srcBytes) }, output: { sha256: outputHash } }
+  }));
+  const second = runCopiedCli(ctx);
+  expect(second.status, second.stderr).toBe(0);
+  const secondOut = JSON.parse(second.stdout) as { produced: number; held: number };
+  expect(secondOut.produced).toBe(1);
+  expect(secondOut.held).toBe(0);
+};
+
 describe('video intake CLI and binary resolution', () => {
-  test('C8: missing ffmpeg-static/ffprobe-static fails the run naming the dependency; no PATH spawn happens', async () => {
-    const packages: readonly string[] = ['ffmpeg-static', 'ffprobe-static'];
-    const sources: readonly string[] = [
-      '.claude/skills/_shared/scripts/video-intake-optimizer.ts',
-      '.claude/skills/_shared/scripts/photo-intake-optimizer.ts',
-      'integrations/lens/mockup-types.ts'
+  test('C8: PATH marker executables record execution', () => {
+    const ctx: CopiedRoot = makeCopiedRoot();
+    try {
+      for (const name of ['ffmpeg', 'ffprobe']) {
+        const proc: SpawnSyncReturns<string> = spawnSync(name, [], { cwd: ctx.root, encoding: 'utf8', env: ctx.env });
+        expect(proc.status, proc.stderr).toBe(0);
+      }
+      for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(true);
+    } finally {
+      fs.rmSync(ctx.parent, { recursive: true, force: true });
+    }
+  });
+
+  test('C8: a missing binary package fails naming it; ancestor node_modules and NODE_PATH never satisfy it and PATH is never spawned', () => {
+    const cases: { missing: string; useNodePath: boolean }[] = [
+      { missing: 'ffmpeg-static', useNodePath: false },
+      { missing: 'ffprobe-static', useNodePath: false },
+      { missing: 'ffmpeg-static', useNodePath: true },
+      { missing: 'ffprobe-static', useNodePath: true }
     ];
-    for (const pkg of packages) {
-      const specRoot: string = makeSpecRoot();
+    for (const { missing, useNodePath } of cases) {
+      const ctx = makeCopiedRoot();
       try {
-        writeSource(specRoot, 'x.mp4', genSilentH264(24));
-        writeUses(specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
-        for (const source of sources) {
-          const destination: string = path.join(specRoot, source);
-          fs.mkdirSync(path.dirname(destination), { recursive: true });
-          fs.copyFileSync(path.join(path.dirname(NODE_MODULES), source), destination);
-        }
-        const modules: string = path.join(specRoot, 'node_modules');
-        fs.mkdirSync(modules);
-        for (const dependency of ['sharp', ...packages.filter((candidate: string): boolean => candidate !== pkg)]) {
-          fs.symlinkSync(path.join(NODE_MODULES, dependency), path.join(modules, dependency), 'dir');
-        }
-        const optimizer: string = path.join(specRoot, '.claude/skills/_shared/scripts/video-intake-optimizer.ts');
-        const proc: SpawnSyncReturns<string> = spawnSync('bun', [optimizer, '--spec-root', specRoot], { encoding: 'utf8' });
-        expect(proc.status).not.toBe(0);
-        expect(proc.stderr + proc.stdout).toContain(pkg);
+        writeSource(ctx.specRoot, 'x.mp4', genSilentH264(24));
+        writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
+        for (const pkg of BINARY_PKGS.filter((p) => p !== missing)) copyBinaryPkg(pkg, path.join(ctx.root, 'node_modules', pkg));
+        const ancestorPkg = path.join(ctx.parent, 'node_modules', missing);
+        const ancestorReal = fs.realpathSync(ancestorPkg);
+        expect(ancestorReal).toBe(fs.realpathSync(path.join(NODE_MODULES, missing)));
+        const installReal = fs.realpathSync(path.join(NODE_MODULES, missing));
+        const proc = runCopiedCli(ctx, useNodePath ? { NODE_PATH: path.join(ctx.parent, 'node_modules') } : undefined);
+        expect(proc.status, proc.stdout).not.toBe(0);
+        expect(proc.stderr + proc.stdout).toContain(missing);
+        for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(false);
+        expect(fs.existsSync(path.join(NODE_MODULES, missing))).toBe(true);
+        expect(fs.realpathSync(path.join(NODE_MODULES, missing))).toBe(installReal);
       } finally {
-        fs.rmSync(specRoot, { recursive: true, force: true });
+        fs.rmSync(ctx.parent, { recursive: true, force: true });
       }
     }
   }, { timeout: 120000 });
+
+  test('C8: FFMPEG_BIN pointing outside the package is refused naming the resolved path', () => {
+    const ctx = makeCopiedRoot();
+    try {
+      copyBinaryPkg('ffmpeg-static', path.join(ctx.root, 'node_modules', 'ffmpeg-static'));
+      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
+      writeSource(ctx.specRoot, 'x.mp4', genSilentH264(24));
+      writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
+      const proc = runCopiedCli(ctx, { FFMPEG_BIN: FFMPEG });
+      expect(proc.status, proc.stdout).not.toBe(0);
+      expect(proc.stderr + proc.stdout).toContain('ffmpeg-static');
+      expect(proc.stderr + proc.stdout).toContain(fs.realpathSync(FFMPEG));
+      for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(false);
+    } finally {
+      fs.rmSync(ctx.parent, { recursive: true, force: true });
+    }
+  }, { timeout: 120000 });
+
+  test('C8: a package symlink resolving outside the checkout node_modules is refused naming the resolved path', () => {
+    const ctx = makeCopiedRoot();
+    try {
+      const outsidePkg = path.join(ctx.parent, 'outside-ffmpeg');
+      copyBinaryPkg('ffmpeg-static', outsidePkg);
+      fs.symlinkSync(outsidePkg, path.join(ctx.root, 'node_modules', 'ffmpeg-static'), 'dir');
+      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
+      writeSource(ctx.specRoot, 'x.mp4', genSilentH264(24));
+      writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
+      const proc = runCopiedCli(ctx);
+      expect(proc.status, proc.stdout).not.toBe(0);
+      expect(proc.stderr + proc.stdout).toContain('ffmpeg-static');
+      expect(proc.stderr + proc.stdout).toContain(fs.realpathSync(outsidePkg));
+      for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(false);
+    } finally {
+      fs.rmSync(ctx.parent, { recursive: true, force: true });
+    }
+  }, { timeout: 120000 });
+
+  test('C8: a package symlink into the checkout node_modules .bun store is accepted', () => {
+    const ctx = makeCopiedRoot();
+    try {
+      const version = (JSON.parse(fs.readFileSync(path.join(NODE_MODULES, 'ffmpeg-static', 'package.json'), 'utf8')) as { version: string }).version;
+      const bunDir = path.join(ctx.root, 'node_modules', '.bun', 'ffmpeg-static@' + version, 'node_modules');
+      const bunPkg = path.join(bunDir, 'ffmpeg-static');
+      copyBinaryPkg('ffmpeg-static', bunPkg);
+      fs.symlinkSync(bunPkg, path.join(ctx.root, 'node_modules', 'ffmpeg-static'), 'dir');
+      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
+      expectCliSuccess(ctx);
+      for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(false);
+    } finally {
+      fs.rmSync(ctx.parent, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
+
+  test('C8: the CLI succeeds with cwd and spec-root outside the checkout', () => {
+    const cwdDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vopt-cwd-'));
+    const specRoot = makeSpecRoot();
+    try {
+      const srcBytes = genSilentH264(24);
+      writeSource(specRoot, 'ok.mp4', srcBytes);
+      writeUses(specRoot, [{ use_id: 'ok', source_path: SOURCE_VIDEOS_REL + '/ok.mp4', role: 'background', captions: [], text_alternative: 'ok' }]);
+      const env: NodeJS.ProcessEnv = { ...process.env };
+      delete env.VIDEO_INTAKE_JUDGMENTS;
+      const argv = [OPTIMIZER_SRC, '--spec-root', specRoot];
+      const first = spawnSync(process.execPath, argv, { cwd: cwdDir, encoding: 'utf8', env });
+      expect(first.status, first.stderr).toBe(0);
+      const firstOut = JSON.parse(first.stdout) as { held: number; holds: { candidate?: { output_hash: string } }[] };
+      expect(firstOut.held).toBe(1);
+      const judgments = path.join(specRoot, VIDEO_JUDGMENTS_REL);
+      fs.mkdirSync(judgments, { recursive: true });
+      fs.writeFileSync(path.join(judgments, 'ok.json'), JSON.stringify({
+        verdict: 'acceptable', reasons: ['looks right'], recording: 'outside-cwd-review',
+        compared: { source: { sha256: sha256Hex(srcBytes) }, output: { sha256: firstOut.holds[0].candidate!.output_hash } }
+      }));
+      const second = spawnSync(process.execPath, argv, { cwd: cwdDir, encoding: 'utf8', env });
+      expect(second.status, second.stderr).toBe(0);
+      const secondOut = JSON.parse(second.stdout) as { produced: number; held: number };
+      expect(secondOut.produced).toBe(1);
+      expect(secondOut.held).toBe(0);
+    } finally {
+      fs.rmSync(cwdDir, { recursive: true, force: true });
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 300000 });
 
   test('B-F5: a CLI judgment cannot approve a replacement source', async () => {
     const specRoot: string = makeSpecRoot();

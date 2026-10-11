@@ -1,3 +1,4 @@
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -6,11 +7,21 @@ export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
 
 let cachedRepoRoot: string | null = null;
 let cachedClaudeDir: string | null = null;
+let repoRootOverride: string | null = null;
+
+/** Explicit in-process root binding for code that deliberately reads another
+ * checkout (phase-actor's read override). Binds until the next cache reset,
+ * ahead of CLAUDE_PROJECT_DIR, and is exempt from the env/cwd checkout
+ * guard because a named caller choosing a root is not ambient state. */
+export function setRepoRootOverride(root: string): void {
+  repoRootOverride = root;
+}
 
 /** Test-only: drop the cached root so a new CLAUDE_PROJECT_DIR takes effect in-process. */
 export function resetRepoRootCache(): void {
   cachedRepoRoot = null;
   cachedClaudeDir = null;
+  repoRootOverride = null;
 }
 
 export interface PathOperations {
@@ -38,10 +49,37 @@ function walkUpFind(startDir: string): string | null {
   return null;
 }
 
+// Real git toplevel of a directory, or null when it is not inside a
+// checkout (non-git dir, nonexistent dir, or git missing entirely).
+function gitToplevel(dir: string): string | null {
+  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' });
+  if (r.status !== 0) return null;
+  try {
+    return fs.realpathSync(r.stdout.trim());
+  } catch {
+    return null;
+  }
+}
+
 export function detectRepoRoot(): string {
   if (cachedRepoRoot) return cachedRepoRoot;
 
+  if (repoRootOverride !== null) {
+    cachedRepoRoot = repoRootOverride;
+    cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
+    return cachedRepoRoot;
+  }
+
   if (process.env.CLAUDE_PROJECT_DIR) {
+    const envTop = gitToplevel(process.env.CLAUDE_PROJECT_DIR);
+    if (envTop !== null) {
+      const cwdTop = gitToplevel(process.cwd());
+      if (cwdTop !== null && envTop !== cwdTop) {
+        throw new Error(
+          `CLAUDE_PROJECT_DIR ${process.env.CLAUDE_PROJECT_DIR} resolves to git checkout ${envTop}, which differs from the current directory's checkout ${cwdTop}. Unset CLAUDE_PROJECT_DIR or run inside that checkout.`
+        );
+      }
+    }
     cachedRepoRoot = process.env.CLAUDE_PROJECT_DIR;
     cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
     return cachedRepoRoot;

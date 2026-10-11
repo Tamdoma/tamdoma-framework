@@ -1007,17 +1007,26 @@ describe('stage 3: prep', () => {
     });
 
     test('pretool-read allows the declared voice and research files and refuses business/info.md under the batch window', () => {
-      openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, createdHandoff()));
+      // repoRoot() refuses an env root in a different checkout than cwd, so
+      // the in-process normalizeRepoRelative calls run with cwd inside the
+      // pinned temp repo.
+      const origCwd: string = process.cwd();
+      process.chdir(root());
       try {
-        for (const declared of [WEB_VOICE, WEB_VOC]) {
-          const allowed = runRead(declared.slice(1));
-          expect(allowed.exitCode, declared + ' read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
+        openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, createdHandoff()));
+        try {
+          for (const declared of [WEB_VOICE, WEB_VOC]) {
+            const allowed = runRead(declared.slice(1));
+            expect(allowed.exitCode, declared + ' read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
+          }
+          const refused = runRead(WEB_UNDECLARED);
+          expect(refused.exitCode).toBe(2);
+          expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
+        } finally {
+          closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
         }
-        const refused = runRead(WEB_UNDECLARED);
-        expect(refused.exitCode).toBe(2);
-        expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
       } finally {
-        closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
+        process.chdir(origCwd);
       }
     }, { timeout: 60000 });
   });

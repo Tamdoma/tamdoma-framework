@@ -4,8 +4,9 @@
 // H.264 MP4 derivatives under .spec/shared/business/media/web/videos/ plus
 // companion captions and posters, publishes video-map.json as one completed
 // revision via prepare-then-switch. Originals are never modified. ffmpeg and
-// ffprobe resolve only to the project-local ffmpeg-static/ffprobe-static
-// packages; no PATH lookup ever runs.
+// ffprobe load only from <checkout>/node_modules/ffmpeg-static|ffprobe-static,
+// and the resolved binary must realpath inside that package's canonical
+// directory; no ancestor, NODE_PATH or PATH lookup ever runs.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -173,9 +174,14 @@ const toPosix = (p: string): string => p.split(path.sep).join('/');
 const require_ = createRequire(import.meta.url);
 const PROJECT_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 
-/** D4: project-local binaries only. ffmpeg resolves to ffmpeg-static's own
- * binary export, ffprobe to ffprobe-static's exported path; a missing
- * package or missing binary fails the run naming the dependency. */
+/** D4: checkout-bound binaries only. ffmpeg resolves to ffmpeg-static's own
+ * binary export, ffprobe to ffprobe-static's exported path, each loaded by
+ * exact path from PROJECT_ROOT/node_modules so ancestors and NODE_PATH cannot
+ * satisfy it. Both the package directory and the resolved binary must stay
+ * inside the canonical node_modules after realpath: a package symlink that
+ * escapes the checkout or an env-overridden binary path (FFMPEG_BIN) is
+ * refused; a missing package or missing binary fails the run naming the
+ * dependency. */
 const binaryPath = (pkg: 'ffmpeg-static' | 'ffprobe-static', exportName: 'default' | 'path'): string => {
   let candidate: unknown;
   try {
@@ -191,6 +197,20 @@ const binaryPath = (pkg: 'ffmpeg-static' | 'ffprobe-static', exportName: 'defaul
   if (typeof candidate !== 'string' || candidate === '' || !fs.existsSync(candidate)) {
     throw new Error(
       `video-intake-optimizer found no usable binary in the '${pkg}' package (resolved '${String(candidate)}'). Reinstall with bun install.`
+    );
+  }
+  const inside = (child: string, parent: string): boolean => child === parent || child.startsWith(parent + path.sep);
+  const canonicalModules = fs.realpathSync(path.join(PROJECT_ROOT, 'node_modules'));
+  const canonicalPkg = fs.realpathSync(path.join(PROJECT_ROOT, 'node_modules', pkg));
+  if (!inside(canonicalPkg, canonicalModules)) {
+    throw new Error(
+      `video-intake-optimizer refuses '${pkg}': resolved package path '${canonicalPkg}' lies outside '${canonicalModules}'.`
+    );
+  }
+  const canonicalBinary = fs.realpathSync(candidate);
+  if (!inside(canonicalBinary, canonicalPkg)) {
+    throw new Error(
+      `video-intake-optimizer refuses '${pkg}': resolved binary path '${canonicalBinary}' lies outside its package directory '${canonicalPkg}'.`
     );
   }
   return candidate;

@@ -65,6 +65,10 @@ const origDir = process.env.CLAUDE_PROJECT_DIR;
 const origSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
 process.env.CLAUDE_PROJECT_DIR = tmpDir;
 process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(tmpDir, '.spec');
+// repoRoot() refuses when CLAUDE_PROJECT_DIR and cwd resolve to different
+// git checkouts, so cwd must live inside the fixture repo.
+const origCwd = process.cwd();
+process.chdir(tmpDir);
 
 // Invalidate caches
 const { invalidateCache } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
@@ -115,6 +119,7 @@ afterAll(() => {
   invalidateCache();
   invalidateGitConfigCache();
   pathsModule.resetWorkspaceCache();
+  process.chdir(origCwd);
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 

@@ -51,6 +51,7 @@ import {
 } from './contact-page-e2e.fixtures';
 
 let runRoot: string | null = null;
+let savedCwd: string | null = null;
 const savedEnv: Record<string, string | undefined> = {};
 
 // The temp root doubles as the evidence path the worker report records; the
@@ -64,11 +65,16 @@ function ensureRunRoot(): string {
     resetRepoRootCache();
     process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
     process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
+    // seedRoot git-inits runRoot; cwd must resolve to the same checkout so the
+    // env/cwd repo-root guard accepts in-process calls while env is pinned.
+    savedCwd = process.cwd();
+    process.chdir(runRoot);
   }
   return runRoot;
 }
 
 afterAll(() => {
+  if (savedCwd !== null) process.chdir(savedCwd);
   for (const [name, value] of Object.entries(savedEnv)) {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
