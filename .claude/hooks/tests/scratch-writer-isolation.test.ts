@@ -598,7 +598,10 @@ for (const writer of writers) {
       const tempBefore: string[] = checkoutTempEntries();
       if (writer.prepare !== undefined) writer.prepare(scratch);
       const roots: RootWatch = startRootWatch(scratch, writer.prefixes, writer.kept);
-      const args: readonly string[] = writer.argsFor !== undefined ? writer.argsFor(scratch) : writer.args!;
+      // Spawned bun-test children keep bun's 5s default per-test timeout,
+      // which flakes under full-suite load; match the selftest's 30s.
+      const baseArgs: readonly string[] = writer.argsFor !== undefined ? writer.argsFor(scratch) : writer.args!;
+      const args: readonly string[] = baseArgs[0] === 'test' ? ['test', '--timeout=30000', ...baseArgs.slice(1)] : baseArgs;
       const run: ChildRun = spawnChild(
         [...args],
         { ...process.env, TMPDIR: scratch, ...writer.env, ...(writer.envFor !== undefined ? writer.envFor(scratch) : {}) },
