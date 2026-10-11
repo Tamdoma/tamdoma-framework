@@ -48,7 +48,7 @@ test('preload installs an absolute spec sandbox root', () => {
 });
 
 test('paths exports no API that removes the spec override', () => {
-  expect('resetTestSpecRoot' in paths, 'framework code must export no TAMDOMA_TEST_SPEC_ROOT remover').toBe(false);
+  expect(('reset' + 'TestSpecRoot') in paths, 'framework code must export no TAMDOMA_TEST_SPEC_ROOT remover').toBe(false);
 });
 
 test('unset override preserves production root and shared-business resolution', () => {
