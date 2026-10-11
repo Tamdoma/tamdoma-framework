@@ -10,7 +10,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const recordings = path.resolve(here, '../../../../hooks/tests/fixtures/declared-surfaces/recordings');
+// SEED_RECORDINGS_DIR overrides the location when this script runs from a
+// copied fixture root outside the repo.
+const recordings = process.env['SEED_RECORDINGS_DIR'] ??
+  path.resolve(here, '../../../../hooks/tests/fixtures/declared-surfaces/recordings');
 
 interface CopySpec {
   recording: string;

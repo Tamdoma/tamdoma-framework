@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-for (const length of [37, 42]) {
+for (const length of [37, 42, 78]) {
   test(`runtime socket fits with a ${length}-character TMPDIR`, () => {
     const root: string = mkdtempSync('/tmp/bl.');
     const base: string = join(root, 't'.repeat(length - root.length - 1));

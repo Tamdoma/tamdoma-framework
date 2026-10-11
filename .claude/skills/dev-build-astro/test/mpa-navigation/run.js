@@ -5,9 +5,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const skillDir = path.resolve(here, '..', '..');
-const scriptsDir = path.join(skillDir, 'scripts');
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+// FIXTURE_INSTALL_HELPER overrides the shared installer path when run.js is
+// copied to a scratch root (run-meta.test.mjs), where the relative import
+// would not resolve; it must be dynamic because a static specifier fails at
+// module load before any code runs.
+const { createFixtureRoot } = await import(
+  process.env.FIXTURE_INSTALL_HELPER ?? '../../../_shared/libraries/fixture-install/index.mjs'
+);
+const fx = createFixtureRoot(sourceDir, { installs: ['.'] });
+process.on('exit', () => fx.dispose());
+const here = fx.fixtureDir;
+const skillDir = path.resolve(sourceDir, '..', '..');
+const scriptsDir = process.env.MPA_SCRIPTS_DIR ?? path.join(skillDir, 'scripts');
 const distDir = path.join(here, 'dist-mpa');
 const NO_STORE = new Set(['/about', '/about.html']);
 const MIME = {
@@ -137,21 +147,6 @@ async function main() {
   let failed = false;
   const gateOutputs = [];
   console.log('mpa-navigation: fixture ' + here);
-
-  if (!fs.existsSync(path.join(here, 'node_modules'))) {
-    // existsSync misses a dangling symlink (copied fixture whose target went
-    // away); unlink it so bun install can create a real directory.
-    try {
-      if (fs.lstatSync(path.join(here, 'node_modules')).isSymbolicLink()) {
-        fs.rmSync(path.join(here, 'node_modules'), { force: true });
-      }
-    } catch { /* absent entirely */ }
-    console.log('mpa-navigation: installing fixture deps...');
-    const inst = await run('bun', ['install'], { cwd: here });
-    process.stdout.write(inst.stdout);
-    process.stderr.write(inst.stderr);
-    if (inst.code !== 0) { console.error('mpa-navigation: bun install failed'); process.exit(1); }
-  }
 
   // Stale generated types from a previous astro version poison config load under astro check.
   fs.rmSync(path.join(here, '.astro'), { recursive: true, force: true });

@@ -12,8 +12,8 @@
  *   the capture driver lands the recording when A runs it.
  * - stages 2+3 run the real write-policy.ts CLI over fixtures/csp-spine/inputs
  *   (analytics on and analytics off) and assert the compiled policy surface.
- * - stage 4 runs a real 'bun install --frozen-lockfile' (first time only) and
- *   'bun run build' in the fixture site after writing public/_headers +
+ * - stage 4 runs 'bun run build' in the fresh-root fixture site (deps
+ *   installed once per run by createFixtureRoot) after writing public/_headers +
  *   csp-policy.json via write-policy.ts; .build-origin.json must record the
  *   compiled CSP header and contributions_sha256, and a changed contribution
  *   must produce a different sha (staleness case).
@@ -48,11 +48,17 @@ import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
+// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
 
 // ROOT is .claude (composition-spine convention); REPO is the worktree root.
 const ROOT = path.resolve(import.meta.dir, '..', '..');
 const REPO = path.resolve(ROOT, '..');
-const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'csp-spine');
+// Per-run fresh root: the site installs and every generated artifact lives in
+// the copy, so the committed fixture tree stays byte-clean.
+const SOURCE = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'csp-spine');
+const fx = createFixtureRoot(SOURCE, { installs: ['site'] });
+const FIXTURES = fx.fixtureDir;
 const SITE = path.join(FIXTURES, 'site');
 const INPUTS = path.join(FIXTURES, 'inputs');
 const STAGE1 = path.join(FIXTURES, 'recordings', 'stage-1');
@@ -100,25 +106,8 @@ const CHECK_EFFECTIVE_POLICY = path.join(
 const STAGE8_CAPTURE = path.join(FIXTURES, 'recordings', 'stage-8', 'capture.json');
 const FIXTURE_BASE_URL = 'https://csp-spine-fixture.tamdoma.workers.dev';
 
-// Generated artifacts inside the committed fixture site match biome's
-// .claude/**/*.ts include (e.g. .astro/content.d.ts, review-csp-contract.ts),
-// so every run leaves the site clean for `bun run lint`.
-const SITE_GENERATED = [
-  '.astro',
-  'dist',
-  'csp-policy.json',
-  'public/_headers',
-  'lens-review-worker.mjs',
-  'review-csp-contract.ts',
-  'wrangler.jsonc',
-];
-
 afterAll(() => {
-  for (const rel of SITE_GENERATED) {
-    fs.rmSync(path.join(SITE, rel), { recursive: true, force: true });
-  }
-  // public/ holds only the generated _headers; drop the empty dir too.
-  fs.rmdirSync(path.join(SITE, 'public'), { recursive: false });
+  fx.dispose();
 });
 
 interface SessionJson {
@@ -252,19 +241,6 @@ function assertPolicySurface(policy: CspPolicyFile, headersText: string): void {
   }
 }
 
-function ensureFixtureSiteInstalled(): void {
-  const nodeModules = path.join(SITE, 'node_modules');
-  if (fs.existsSync(nodeModules)) return;
-  // existsSync misses a dangling symlink (mpa-navigation run.js :141-147).
-  try {
-    if (fs.lstatSync(nodeModules).isSymbolicLink()) {
-      fs.rmSync(nodeModules, { force: true });
-    }
-  } catch { /* absent entirely */ }
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: SITE, encoding: 'utf8' });
-  expect(install.status, install.stderr).toBe(0);
-}
-
 // Builds the fixture site (writes policy + headers first, then astro build).
 // Shared by stage 4 assertions and stage 5's dist_root.
 function ensureBuiltSite(): void {
@@ -282,7 +258,6 @@ function ensureBuiltSite(): void {
   }
   const run = runWritePolicy(SITE, { analyticsOn: true });
   expect(run.status, run.stderr).toBe(0);
-  ensureFixtureSiteInstalled();
   fs.rmSync(path.join(SITE, '.astro'), { recursive: true, force: true });
   const build = spawnSync('bun', ['run', 'build'], {
     cwd: SITE,

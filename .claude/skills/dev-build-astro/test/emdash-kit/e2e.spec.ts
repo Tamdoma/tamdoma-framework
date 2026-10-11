@@ -8,6 +8,8 @@ import path from "node:path";
 
 import { startLocalEmDash } from "../../kit/emdash/local-dev";
 import { toSchemaSlug } from "../../kit/emdash/schema-slug";
+// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
 // Playwright runs specs under Node while local-dev.ts targets Bun globals;
 // the three members it touches map onto Node primitives.
@@ -26,11 +28,13 @@ bunGlobal.Bun ??= {
 };
 
 const HERE = __dirname;
-const SITE = path.join(HERE, "site");
-const ENTRY_IDS_PATH = path.join(SITE, "src/emdash/entry-ids.json");
+const SOURCE = path.join(HERE, "site");
+// SITE is rebound to the per-run fixture copy in beforeAll.
+let SITE = SOURCE;
+const ENTRY_IDS_PATH = path.join(SOURCE, "src/emdash/entry-ids.json");
 // The committed bytes hold placeholders; seed-apply gives slugged entries
-// fresh persisted ULIDs, so beforeAll rewrites this file with the recorded
-// IDs and afterAll restores these exact bytes.
+// fresh persisted ULIDs, so beforeAll writes the recorded IDs into the
+// fixture copy and the committed file stays byte-identical.
 const COMMITTED_ENTRY_IDS = readFileSync(ENTRY_IDS_PATH);
 const committedEntryIds = JSON.parse(COMMITTED_ENTRY_IDS.toString("utf8")) as {
   home: string;
@@ -40,8 +44,8 @@ const committedEntryIds = JSON.parse(COMMITTED_ENTRY_IDS.toString("utf8")) as {
 const securityHeaders = JSON.parse(
   readFileSync(path.join(SITE, "src/emdash/security-headers.json"), "utf8"),
 ) as Record<string, string>;
-const WRANGLER_JSONC = path.join(SITE, "wrangler.jsonc");
-const LOCAL_WRANGLER = path.join(SITE, ".emdash", "wrangler.local.jsonc");
+let WRANGLER_JSONC = path.join(SITE, "wrangler.jsonc");
+let LOCAL_WRANGLER = path.join(SITE, ".emdash", "wrangler.local.jsonc");
 const DEPLOYED_ORIGIN = "https://fixture-e2e.example.com";
 const INDEXABLE_PATHS = ["/", "/about", "/locations/north-town", "/spring-sale", "/spring-sale/v/alt"];
 const COLLECTION_SITEMAP_404S = [
@@ -57,7 +61,7 @@ const COLLECTION_SITEMAP_404S = [
 let token = "";
 let server: { origin: string; stop: () => Promise<void> } | undefined;
 let wranglerHashBefore = "";
-let installedNodeModules = false;
+let fixtureRoot: { fixtureDir: string; dispose(): void } | undefined;
 // Persisted IDs recorded after the seed fill, for the entry-ids assertions.
 let recordedEntryIds: { home: string; site: string; offers: Record<string, string> } | undefined;
 
@@ -177,16 +181,20 @@ if (!underBun) {
       // Cold runs install deps, boot twice (record IDs, restart same localId)
       // and fill: beyond Playwright's 30s hook default.
       testInfo.setTimeout(300_000);
-      if (!existsSync(path.join(SITE, "node_modules"))) {
-        execFileSync("bun", ["install"], { cwd: SITE, stdio: "inherit" });
-        installedNodeModules = true;
-      }
+      fixtureRoot = createFixtureRoot(SOURCE, { installs: ["."] }) as {
+        fixtureDir: string;
+        dispose(): void;
+      };
+      SITE = fixtureRoot.fixtureDir;
+      WRANGLER_JSONC = path.join(SITE, "wrangler.jsonc");
+      LOCAL_WRANGLER = path.join(SITE, ".emdash", "wrangler.local.jsonc");
       wranglerHashBefore = createHash("sha256")
         .update(execFileSync("cat", [WRANGLER_JSONC]))
         .digest("hex");
       // Miniflare persists local D1/KV under .wrangler across runs; a stale
-      // database would carry prior mutations into baseline assertions.
-      rmSync(path.join(SITE, ".wrangler"), { recursive: true, force: true });
+      // database would carry prior mutations into baseline assertions. Leftover
+      // guard on the committed tree; the fresh copy cannot contain one.
+      rmSync(path.join(SOURCE, ".wrangler"), { recursive: true, force: true });
       server = await startLocalEmDash({
         projectPath: SITE,
         port: await freePort(),
@@ -214,7 +222,10 @@ if (!underBun) {
         site: siteItem.id,
         offers: { spring_sale: offerItem.id },
       };
-      writeFileSync(ENTRY_IDS_PATH, JSON.stringify(recordedEntryIds, null, 2) + "\n");
+      writeFileSync(
+        path.join(SITE, "src/emdash/entry-ids.json"),
+        JSON.stringify(recordedEntryIds, null, 2) + "\n",
+      );
 
       // Restart on the SAME localId so the seeded local D1 carries over
       // (stable D1), now serving against the recorded IDs.
@@ -239,18 +250,14 @@ if (!underBun) {
       const running = server;
       server = undefined;
       await running?.stop();
-      // The committed file holds placeholders; restore its exact bytes and
-      // prove git sees no modification.
-      writeFileSync(ENTRY_IDS_PATH, COMMITTED_ENTRY_IDS);
+      // beforeAll only rewrote the fixture copy; the committed file must
+      // still be byte-identical.
       const status = execFileSync("git", ["status", "--porcelain", "--", ENTRY_IDS_PATH], {
-        cwd: SITE,
+        cwd: HERE,
       }).toString("utf8");
       expect(status).toBe("");
-      // Online runs must not leave the installed tree behind: the mojibake
-      // scan reads ignored files, so residue fails framework:verify.
-      if (installedNodeModules) {
-        rmSync(path.join(SITE, "node_modules"), { recursive: true, force: true });
-      }
+      fixtureRoot?.dispose();
+      fixtureRoot = undefined;
     });
 
     test("routing and SEO head", async ({ request }) => {

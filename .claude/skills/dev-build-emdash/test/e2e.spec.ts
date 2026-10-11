@@ -219,15 +219,16 @@ if (!underBun) {
       expect(await page.getAttribute('link[rel="icon"]', "href")).toBe("/images/brand/favicon.svg");
       await expect(aside.getByText(FOOTER_LABEL)).toBeVisible();
 
-      // The middleware skip is path-scoped: public pages keep the strict
-      // site CSP while EmDash-owned admin/API responses carry none of it.
+      // The worker wraps every response in the compiled policy header, so
+      // public and EmDash-owned admin/API responses carry the identical CSP.
       const home = await request.get(`${origin}/`);
       expect(home.headers()["content-security-policy"]).toContain("default-src 'self'");
+      const homeCsp = home.headers()["content-security-policy"];
       const adminHtml = await page.request.get(`${origin}/_emdash/admin`);
       expect(adminHtml.status()).toBe(200);
-      expect(adminHtml.headers()["content-security-policy"]).toBeUndefined();
+      expect(adminHtml.headers()["content-security-policy"]).toBe(homeCsp);
       const manifest = await request.get(`${origin}/_emdash/api/manifest`, { headers: authHeaders() });
-      expect(manifest.headers()["content-security-policy"]).toBeUndefined();
+      expect(manifest.headers()["content-security-policy"]).toBe(homeCsp);
       const manifestBody = (await manifest.json()) as { data?: { admin?: Record<string, unknown> } };
       expect(manifestBody.data?.admin).toMatchObject({
         siteName: "Fixture Site",

@@ -13,8 +13,9 @@
  *   c) the public workers.dev URL returns 404 on recheck (edge lag poll)
  *
  * Artifacts land under .temp/csp-live-proof/ (run log, raw curl captures,
- * absence reads, deploy package) and capture.json is copied into
- * recordings/stage-8/ only on a fully verified run.
+ * absence reads, deploy package). The fixture site installs into a per-run
+ * fresh root, so capture.json lands in that copy's recordings/stage-8/ and
+ * the committed tree stays byte-clean.
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/csp-spine/scripts/live-worker-proof.ts --deploy
@@ -26,9 +27,13 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { runPrep } from '../../../../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import type { CspPolicyFile } from '../../../../../skills/_shared/libraries/csp/compile';
+// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+import { createFixtureRoot } from '../../../../../skills/_shared/libraries/fixture-install/index.mjs';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'csp-spine');
+const SOURCE = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'csp-spine');
+const fx = createFixtureRoot(SOURCE, { installs: ['site'] });
+const FIXTURES = fx.fixtureDir;
 const SITE = path.join(FIXTURES, 'site');
 const INPUTS = path.join(FIXTURES, 'inputs');
 const WRITE_POLICY = path.join(ROOT, '.claude', 'skills', '_shared', 'libraries', 'csp', 'scripts', 'write-policy.ts');
@@ -44,18 +49,6 @@ const EVIDENCE = path.join(SCRATCH, 'evidence');
 
 const FORBIDDEN_ORIGINS = ['lens.tamdoma.ai', 'workers.dev'];
 const PROOF_MARKER = 'tamdoma-csp-u5-live';
-
-// Generated outputs inside the committed fixture site; removed after every
-// run so git status stays clean (same list as csp-spine.test.ts afterAll).
-const SITE_GENERATED = [
-  '.astro',
-  'dist',
-  'csp-policy.json',
-  'public',
-  'lens-review-worker.mjs',
-  'review-csp-contract.ts',
-  'wrangler.jsonc',
-];
 
 class ProofError extends Error {}
 
@@ -127,9 +120,6 @@ function runWritePolicy(projectDir: string): { policy: CspPolicyFile; headersTex
 
 function buildFixtureSite(): { policy: CspPolicyFile; distDir: string } {
   const { policy } = runWritePolicy(SITE);
-  const install = run('bun', ['install', '--frozen-lockfile'], { cwd: SITE });
-  if (install.status !== 0) fail('fixture bun install failed: ' + install.stderr);
-  log('$ bun install --frozen-lockfile (site) -> 0');
   fs.rmSync(path.join(SITE, '.astro'), { recursive: true, force: true });
   const build = run('bun', ['run', 'build'], { cwd: SITE, env: { ...process.env, SITE: 'http://localhost' } });
   log('$ bun run build (site) -> ' + build.status);
@@ -431,13 +421,6 @@ function writeCapture(workerName: string, captures: RouteCapture[], policy: CspP
   log('capture written to ' + STAGE8_CAPTURE);
 }
 
-function cleanSite(): void {
-  for (const rel of SITE_GENERATED) {
-    fs.rmSync(path.join(SITE, rel), { recursive: true, force: true });
-  }
-  fs.rmSync(path.join(SITE, 'node_modules'), { recursive: true, force: true });
-}
-
 async function main(): Promise<void> {
   const deploy = process.argv.includes('--deploy');
   process.chdir(ROOT);
@@ -460,13 +443,13 @@ async function main(): Promise<void> {
     }
   } finally {
     flushLog();
-    cleanSite();
+    fx.dispose();
   }
 }
 
 await main().catch((error: unknown) => {
   flushLog();
-  cleanSite();
+  fx.dispose();
   console.error('live-worker-proof: ' + (error instanceof Error ? error.message : String(error)));
   process.exit(1);
 });

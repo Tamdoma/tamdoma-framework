@@ -9,9 +9,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+// The fresh root is the whole test/ dir, not just motion-probe/: the spec
+// imports ../../kit and serve.mjs reads ../variant-review-fixtures, so both
+// must resolve inside the copied tree. kit/ stays in the repo (it imports
+// _shared libraries) and is linked into the root.
+const fx = createFixtureRoot(path.resolve(sourceDir, '..'), { installs: ['motion-probe'] });
+process.on('exit', () => fx.dispose());
+fs.symlinkSync(path.resolve(sourceDir, '..', '..', 'kit'), path.join(fx.root, 'kit'));
+const here = path.join(fx.fixtureDir, 'motion-probe');
 const fixtureDir = path.resolve(here, '..', 'variant-review-fixtures', 'probe');
-const probeScript = path.resolve(here, '..', '..', 'kit', 'scripts', 'lib', 'motion-probe.mjs');
+const probeScript = path.resolve(sourceDir, '..', '..', 'kit', 'scripts', 'lib', 'motion-probe.mjs');
 // Scratch lives outside the repo tree in a run-scoped temp dir: the parallel
 // framework gate walks .claude/skills while this runner (re)creates its temp
 // files, and in-tree scratch races that walk with ENOENT (merge F5).
@@ -45,19 +55,6 @@ function fail(msg) {
 async function main() {
   let failed = false;
   const problems = [];
-
-  if (!fs.existsSync(path.join(here, 'node_modules'))) {
-    try {
-      if (fs.lstatSync(path.join(here, 'node_modules')).isSymbolicLink()) {
-        fs.rmSync(path.join(here, 'node_modules'), { force: true });
-      }
-    } catch { /* absent entirely */ }
-    console.log('motion-probe: installing fixture deps...');
-    const inst = await run('bun', ['install'], { cwd: here });
-    process.stdout.write(inst.stdout);
-    process.stderr.write(inst.stderr);
-    if (inst.code !== 0) { fs.rmSync(SCRATCH, { recursive: true, force: true }); console.error('motion-probe: bun install failed'); process.exit(1); }
-  }
 
   fs.mkdirSync(probeDir, { recursive: true });
 

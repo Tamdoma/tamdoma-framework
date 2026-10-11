@@ -6,10 +6,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+
 const require = createRequire(import.meta.url);
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const skillDir = path.resolve(here, '..', '..');
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+const fx = createFixtureRoot(sourceDir, { installs: ['.'] });
+process.on('exit', () => fx.dispose());
+const here = fx.fixtureDir;
+const skillDir = path.resolve(sourceDir, '..', '..');
 const engine = path.join(skillDir, 'scripts', 'migrate-to-baseline.js');
 const IGNORE = new Set(['node_modules', 'dist', '.git', '.astro']);
 const EXPECTED_ROUTES = ['/', '/about', '/contact'];

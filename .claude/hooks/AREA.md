@@ -23,6 +23,7 @@
 - One test file per source module, named `<module>.test.ts`, using `bun:test` only.
 - The root `bunfig.toml` `[test] preload` installs the spec sandbox, so tests never touch the real `.spec/`; `bun test` must run from the repo root.
 - Never spawn the real hooks against the checkout cwd; tests exercise modules in-process or through `harness/run-hook.ts` inside the sandbox.
+- Tests that install packages call `.claude/skills/_shared/libraries/fixture-install/index.mjs`: the install lands in a per-run `os.tmpdir()` root, never in the committed fixture.
 - Hook state lives in `.spec/orchestrator/.hook-state.json`, cleared by `bun run clean:state`.
 
 ## See also
