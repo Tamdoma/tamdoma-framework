@@ -211,10 +211,10 @@ function runCopyFit(copyRoot: string, manifestArg: string, assignmentsArg: strin
     '--objective', copyObjectiveArg(copyRoot), '--log-dir', LOG_DIR, '--phase', PHASE]);
 }
 
-function runCopyCreate(copyRoot: string, manifestArg: string, assignmentsArg: string, handoffDirAbs: string, prefix: string): RunResult {
+function runCopyCreate(copyRoot: string, manifestArg: string, assignmentsArg: string, handoffDirAbs: string, prefix: string, skill: string = 'size-fit-batch'): RunResult {
   return runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'create',
     manifestArg, assignmentsArg, copyRel(copyRoot, handoffDirAbs),
-    prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, 'size-fit-batch']);
+    prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, skill]);
 }
 
 // Writer route: every copy root is a disjoint mkdtemp under os.tmpdir(),
@@ -502,8 +502,11 @@ test('create refuses a singleton oversize unit with unit-over-limit naming the u
 // A temp worker whose own library overflows the page budget: the empty-items
 // shared-overhead probe refuses create with handoff-over-limit batch=shared.
 test('shared overhead alone refuses create with handoff-over-limit batch=shared', () => {
+  const copyRoot = copyRootForCase();
   const skill = 'test-bsf-fat-batch';
-  const dir = path.join(repoRoot, '.claude/skills', skill);
+  // The worker lives in the copied tree, never the live .claude: parallel
+  // siblings snapshot or copy the checkout while this dir exists.
+  const dir = path.join(copyRoot, '.claude/skills', skill);
   fs.mkdirSync(path.join(dir, 'libraries'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'subroutines'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'libraries', 'fat.md'), lined('fat library line', 300 * 1024));
@@ -515,17 +518,13 @@ test('shared overhead alone refuses create with handoff-over-limit batch=shared'
     'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
     'context_loading:\n  always: { libraries: [] }\n' +
     'batch:\n  parent: ' + skill + '\n  libraries:\n    - libraries/fat.md\n  units:\n    page: page\n---\n\n# Temp ' + skill + '\n\nHandoff path: $ARGUMENTS\n\n' + pages + '\n');
-  try {
-    writeFixture('fat/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n- unit_id: u1\n  unit_type: page\n  path: u1.md\n  status: pending\n');
-    writeFixture('fat/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1]\n');
-    const handoffDir = path.join(fixtureRoot, 'fat/handoffs');
-    const r = runCreate(rel(path.join(fixtureRoot, 'fat/manifest.yaml')), rel(path.join(fixtureRoot, 'fat/assignments.yaml')), handoffDir, 'fat', skill);
-    expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout).toBe(true);
-    expect(r.stderr.includes('reason=handoff-over-limit') && r.stderr.includes('batch=shared'), 'expected handoff-over-limit batch=shared: ' + r.stderr).toBe(true);
-    expect(emittedIn(handoffDir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(handoffDir).join(', ')).toBe(true);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  const manifestArg = writeCopyRef(copyRoot, 'fat/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n- unit_id: u1\n  unit_type: page\n  path: u1.md\n  status: pending\n');
+  const assignmentsArg = writeCopyRef(copyRoot, 'fat/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1]\n');
+  const handoffDir = path.join(copyTemp(copyRoot), 'fat/handoffs');
+  const r = runCopyCreate(copyRoot, manifestArg, assignmentsArg, handoffDir, 'fat', skill);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('reason=handoff-over-limit') && r.stderr.includes('batch=shared'), 'expected handoff-over-limit batch=shared: ' + r.stderr).toBe(true);
+  expect(emittedIn(handoffDir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(handoffDir).join(', ')).toBe(true);
 });
 
 test('a single over-page line in an injected spec passes through as line-over-page', () => {
