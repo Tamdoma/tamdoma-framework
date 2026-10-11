@@ -13,7 +13,7 @@
  * the first session. The evidence root is --evidence-root or a fresh mkdtemp
  * under os.tmpdir() (printed at run start); the consumer trust entries are
  * removed afterwards on success and on failure. On success the evidence dirs
- * and the root are removed. On failure each case dir is reduced to its kept
+ * and an owned root are removed; caller holders are preserved. On failure each case dir is reduced to its kept
  * set (failure.json naming the error, trap.log, the consumer's .spec state
  * and .temp outputs), the rest of the consumer tree is removed and the kept
  * dirs are printed. Cases run sequentially.
@@ -281,7 +281,7 @@ function reduceToKeptSet(caseName: CaseName, error: unknown): void {
   console.log('failure evidence kept at ' + dir);
 }
 
-export function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]; evidenceRoot: string } {
+export function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]; evidenceRoot: string; ownsRoot: boolean } {
   const usage = 'usage: capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all [--evidence-root <dir>]';
   const rootIndex = argv.indexOf('--evidence-root');
   const rootArg = rootIndex === -1 ? null : argv[rootIndex + 1];
@@ -289,12 +289,12 @@ export function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]
   const caseArg = argv[argv.indexOf('--case') + 1];
   const cases = caseArg === 'all' ? CASES : CASES.filter((name) => name === caseArg);
   if (cases.length === 0) throw new Error(usage);
-  return { cases, evidenceRoot: path.resolve(rootArg ?? fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'))) };
+  return { cases, evidenceRoot: path.resolve(rootArg ?? fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'))), ownsRoot: rootIndex === -1 };
 }
 
 export function cleanupSuccessfulCapture(args: ReturnType<typeof parseArgs>, caseDirs: readonly string[]): void {
   for (const dir of caseDirs) fs.rmSync(dir, { recursive: true, force: true });
-  fs.rmSync(args.evidenceRoot, { recursive: true, force: true });
+  if (args.ownsRoot) fs.rmSync(args.evidenceRoot, { recursive: true, force: true });
 }
 
 async function main(): Promise<void> {
