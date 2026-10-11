@@ -438,8 +438,7 @@ test('unit manifest_path symlink under .spec/ that resolves outside is rejected'
         fs.symlinkSync(outsideDir, dirLinkPath, 'junction');
         invocationPath = '/.spec/writing/_test-unit-manifest-link/manifest-link-dir/manifest.yaml';
       } catch {
-        console.log('  [SKIP] symlink/junction creation not permitted; unit manifest escape test skipped');
-        return;
+        throw new Error('MISSING_PREREQ(unprivileged symlink creation): fs.symlinkSync under .spec/ manifest escape test. Provide it: run hooks tests on a host that permits unprivileged symlinks (Linux, or Windows developer mode)');
       }
     }
 

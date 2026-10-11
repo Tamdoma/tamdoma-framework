@@ -45,6 +45,7 @@ import { type CaptureState, captureSite, readSitemap } from '../../_shared/libra
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
 import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
@@ -94,7 +95,7 @@ process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = process.env.AUDIT_SATELLITE_EXIFT
 
 interface CaseResult {
   name: string;
-  status: 'pass' | 'fail';
+  status: 'pass' | 'fail' | 'skip';
   detail?: string;
 }
 
@@ -118,6 +119,12 @@ async function capture(name: string, fn: () => unknown | Promise<unknown>): Prom
     return { name, status: 'fail', detail: errorDetail(error) };
   }
 }
+
+const ONLY = (() => { const i = Bun.argv.indexOf('--only'); return i === -1 ? null : (Bun.argv[i + 1] ?? ''); })();
+const captureCase = (name: string, fn: () => unknown | Promise<unknown>): Promise<CaseResult> =>
+  ONLY !== null && !name.includes(ONLY)
+    ? Promise.resolve({ name, status: 'skip' })
+    : capture(name, fn);
 
 function printResults(results: CaseResult[]): void {
   for (const result of results) {
@@ -234,7 +241,7 @@ function enumValuesForSurface(surface: EnumInventory['surfaces'][number]): strin
 }
 
 async function validateCrossLeafEnumInventory(): Promise<CaseResult> {
-  return capture('cross-leaf enum inventory', () => {
+  return captureCase('cross-leaf enum inventory', () => {
     const inventory = readJsonFile<EnumInventory>('.claude/skills/test-audit-satellite-network/test/fixtures/cross-leaf-enum-inventory.json');
     const manifestPaths = Array.from(new Set(inventory.surfaces.map((surface) => surface.path))).sort();
     const discoveredPaths = discoveredClosedSetSurfacePaths().sort();
@@ -266,7 +273,7 @@ function isClosedSetSurface(path: string, source: string): boolean {
 }
 
 async function validateSyntheticEnumDiscovery(): Promise<CaseResult> {
-  return capture('cross-leaf enum inventory synthetic discovery', async () => {
+  return captureCase('cross-leaf enum inventory synthetic discovery', async () => {
     const syntheticPath = '.claude/skills/_enum-inventory-synthetic/unfamiliar.surface.txt';
     writeText(syntheticPath, 'partner_business review_or_comparison info_or_blog local_qa');
     try {
@@ -279,7 +286,7 @@ async function validateSyntheticEnumDiscovery(): Promise<CaseResult> {
 }
 
 async function validateAuditRuleCoverage(): Promise<CaseResult> {
-  return capture('audit rule coverage', () => {
+  return captureCase('audit rule coverage', () => {
   const expectedPairs = [
     'partner_business/home',
     'partner_business/service',
@@ -882,7 +889,7 @@ function sameViolations(actual: ClientLinkViolationRow[], expected: ClientLinkVi
 async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank'; scenario?: RankLinkPassScenario }): Promise<CaseResult> {
   const rankScenario = typeof scenario === 'object' && scenario.placement === 'rank' ? scenario.scenario ?? 'clean' : 'clean';
   const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} ${rankScenario}`;
-  return capture(name, async () => {
+  return captureCase(name, async () => {
     reset();
     const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
       : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite(rankScenario);
@@ -904,7 +911,7 @@ async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement:
 
 async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scenario: string): Promise<CaseResult> {
   const name = `client-link ${placement} ${scenario}`;
-  return capture(name, async () => {
+  return captureCase(name, async () => {
   reset();
   const siteRoot = placement === 'footer' ? makeClientLinkSite(scenario as ClientLinkScenario)
     : placement === 'home' ? makeHomeLinkSite(scenario as HomeLinkScenario)
@@ -942,7 +949,7 @@ async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scen
 }
 
 async function clientLinkRefusedCase(): Promise<CaseResult> {
-  return capture('client-link refused placement excused', async () => {
+  return captureCase('client-link refused placement excused', async () => {
     reset();
     writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const siteRoot = makeClientLinkSite('one-missing');
@@ -1070,7 +1077,7 @@ function canonicalNetworkHandoff(payloads: string[], suffix: string): AuditHando
 }
 
 async function expectHalt(name: string, expectedCode: string, action: () => unknown | Promise<unknown>): Promise<CaseResult> {
-  return capture(name, async () => {
+  return captureCase(name, async () => {
     try {
       await action();
     } catch (error) {
@@ -1139,7 +1146,7 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
 }
 
 async function deterministicCase(): Promise<CaseResult> {
-  return capture('byte-identical', async () => {
+  return captureCase('byte-identical', async () => {
   const first = await runPassingNetwork();
   const snapshotPaths = [
     join(tempRoot, 'snapshot', 'deploy-readiness.json'),
@@ -1165,7 +1172,7 @@ async function deterministicCase(): Promise<CaseResult> {
 }
 
 async function canonicalPathFieldCase(): Promise<CaseResult> {
-  return capture('canonical handoff path fields', async () => {
+  return captureCase('canonical handoff path fields', async () => {
   reset();
   const site1 = makeSite('site-1', { bodyText: `Canonical alpha service text. ${secondSentence}` });
   const site2 = makeSite('site-2', { bodyText: `Canonical beta service text. ${secondSentence}`, pages: 2 });
@@ -1222,7 +1229,7 @@ function liveLighthouseHandoff(siteRoot: string): AuditHandoff {
 }
 
 async function expectCheckResultHalt(name: string, expectedCode: string, action: () => Promise<unknown>): Promise<CaseResult> {
-  return capture(name, async () => {
+  return captureCase(name, async () => {
     try {
       await action();
     } catch (error) {
@@ -1365,7 +1372,7 @@ function evaluatorCarrierPasses(): boolean {
 }
 
 async function evaluatorCases(): Promise<CaseResult> {
-  return capture('contrast evaluator boundaries, alpha composition, opaque scrims, carriers, and unresolved images', () => {
+  return captureCase('contrast evaluator boundaries, alpha composition, opaque scrims, carriers, and unresolved images', () => {
     if (![evaluatorMathPasses(), evaluatorBackgroundPasses(), evaluatorCarrierPasses()].every(Boolean)) {
       fail('evaluatorMathPasses() && evaluatorBackgroundPasses() && evaluatorCarrierPasses()');
     }
@@ -1373,7 +1380,7 @@ async function evaluatorCases(): Promise<CaseResult> {
 }
 
 async function contentOverlapSensitivityCase(): Promise<CaseResult> {
-  return capture('content overlap is text-sensitive and retains blocking authority', async () => {
+  return captureCase('content overlap is text-sensitive and retains blocking authority', async () => {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
@@ -1407,7 +1414,7 @@ async function contentOverlapSensitivityCase(): Promise<CaseResult> {
 }
 
 async function contentShingleSuppressionCase(): Promise<CaseResult> {
-  return capture('content shingles suppress shared chrome, preserve page prose, and remain canonical', async () => {
+  return captureCase('content shingles suppress shared chrome, preserve page prose, and remain canonical', async () => {
   reset();
   writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const shared = 'Trusted roof advice contact our team today';
@@ -1437,7 +1444,7 @@ async function contentShingleSuppressionCase(): Promise<CaseResult> {
 }
 
 async function emptyContentOverlapCase(): Promise<CaseResult> {
-  return capture('empty content overlap is zero and threshold equality passes', async () => {
+  return captureCase('empty content overlap is zero and threshold equality passes', async () => {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
@@ -1453,7 +1460,7 @@ async function emptyContentOverlapCase(): Promise<CaseResult> {
 }
 
 async function manifestShingleSelectionCase(): Promise<CaseResult> {
-  return capture('overlap audit shingles only weave-manifest pages; identical 404s pass, copied editorial fails', async () => {
+  return captureCase('overlap audit shingles only weave-manifest pages; identical 404s pass, copied editorial fails', async () => {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
@@ -1657,7 +1664,7 @@ export function reviewGapGateHandoff(): string {
 }
 
 export async function expectVerifyGapHalt(name: string, expected: string, findings: Record<string, { kind: string }[]>, expectNoEnvelope = false): Promise<CaseResult> {
-  return capture(name, async () => {
+  return captureCase(name, async () => {
     try {
       await stageReviewGapNetwork(findings);
       try {
@@ -1932,7 +1939,7 @@ function writeRepairEnvelope(networkId: string, gateHandoffId: string, repairs: 
 }
 
 async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void): Promise<CaseResult> {
-  return capture(name, async () => {
+  return captureCase(name, async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet(netId);
     try {
       await stageReviewNetwork(networkId, controlRoot, sites, reviews, options);
@@ -1954,7 +1961,7 @@ async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSp
 }
 
 async function expectRepairHalt(name: string, netId: string, repairs: Array<Record<string, unknown>>, detail: string): Promise<CaseResult> {
-  return capture(name, async () => {
+  return captureCase(name, async () => {
     const { networkId, controlRoot } = reviewNet(netId);
     try {
       await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
@@ -1977,7 +1984,7 @@ async function expectRepairHalt(name: string, netId: string, repairs: Array<Reco
 // fixture blueprint, and the gate dispatch record is seeded in hook state. The
 // envelope lives where the gate handoff's outputs.report_dir points.
 async function advancePhaseCase(name: string, repairsBody: Record<string, unknown>, expectAdvance: boolean, detail: string): Promise<CaseResult> {
-  return capture(name, () => {
+  return captureCase(name, () => {
   // Absolute: the child resolves repo paths from CLAUDE_PROJECT_DIR verbatim.
   const sandbox = resolve(tempRoot, 'advance-phase');
   rmSync(sandbox, { recursive: true, force: true });
@@ -2065,7 +2072,7 @@ async function advancePhaseCase(name: string, repairsBody: Record<string, unknow
 }
 
 async function lighthouseNonZeroExitCase(report: string): Promise<CaseResult> {
-  return capture('lighthouse accepts report json on non-zero exit', async () => {
+  return captureCase('lighthouse accepts report json on non-zero exit', async () => {
     reset();
     try {
       const handoff = liveLighthouseHandoff(makeSite('site-1'));
@@ -2079,7 +2086,7 @@ async function lighthouseNonZeroExitCase(report: string): Promise<CaseResult> {
 async function run(): Promise<CaseResult[]> {
   const results: CaseResult[] = [await validateCrossLeafEnumInventory(), await validateSyntheticEnumDiscovery(), await validateAuditRuleCoverage(), await evaluatorCases(), await deterministicCase(), await canonicalPathFieldCase()];
 
-  results.push(await capture('origin normalization helper strips path and preserves ports', () => {
+  results.push(await captureCase('origin normalization helper strips path and preserves ports', () => {
     if (!(normalizeOrigin('https://client.example/path?x=1') === 'https://client.example' && normalizeOrigin('https://client.example:8443/path?x=1') === 'https://client.example:8443' && normalizeOrigin('https://blog.client.example/') !== normalizeOrigin('https://client.example/'))) fail("normalizeOrigin('https://client.example/path?x=1') === 'https://client.example' && normalizeOrigin('https://client.example:8443/path?x=1') === 'https://client.example:8443' && normalizeOrigin('https://blog.client.example/') !== normalizeOrigin('https://client.example/')");
   }));
 
@@ -2098,7 +2105,7 @@ async function run(): Promise<CaseResult[]> {
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'old-payload'));
   }));
 
-  results.push(await capture('network DOM similarity fails', async () => {
+  results.push(await captureCase('network DOM similarity fails', async () => {
       reset();
       writeBaseConfig({ dom_structural_similarity_threshold: 0 });
       const site1 = makeSite('site-1');
@@ -2109,7 +2116,7 @@ async function run(): Promise<CaseResult[]> {
       return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'dom_structural_similarity') ? 'pass' : fail("result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'dom_structural_similarity')");
   }));
 
-  results.push(await capture('network URL slug Jaccard fails', async () => {
+  results.push(await captureCase('network URL slug Jaccard fails', async () => {
       reset();
       writeBaseConfig({ url_slug_jaccard_threshold: 0.1 });
       const site1 = makeSite('site-1');
@@ -2120,7 +2127,7 @@ async function run(): Promise<CaseResult[]> {
       return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'url_slug_jaccard') ? 'pass' : fail("result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'url_slug_jaccard')");
   }));
 
-  results.push(await capture('network design-system uniqueness fails', async () => {
+  results.push(await captureCase('network design-system uniqueness fails', async () => {
       reset();
       const site1 = makeSite('site-1', { designSystemSlug: 'same-ds' });
       const site2 = makeSite('site-2', { designSystemSlug: 'same-ds', pages: 2 });
@@ -2130,7 +2137,7 @@ async function run(): Promise<CaseResult[]> {
       return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'design_system_uniqueness') ? 'pass' : fail("result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'design_system_uniqueness')");
   }));
 
-  results.push(await capture('payload carries sorted photo_hashes, empty when photos.json is absent', async () => {
+  results.push(await captureCase('payload carries sorted photo_hashes, empty when photos.json is absent', async () => {
       reset();
       const withPhotos = makeSite('site-1', { photos: [
         { file: 'b.webp', page: 'index', bytes: 'photo-b' },
@@ -2144,7 +2151,7 @@ async function run(): Promise<CaseResult[]> {
       return emptyPayload.photo_hashes.length === 0 ? 'pass' : fail('emptyPayload.photo_hashes.length === 0');
   }));
 
-  results.push(await capture('PHOTO_HASH_SHARED names both sites and the shared hash', async () => {
+  results.push(await captureCase('PHOTO_HASH_SHARED names both sites and the shared hash', async () => {
       reset();
       const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
       const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
@@ -2163,7 +2170,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('network comparison passes when photo hashes differ between sites', async () => {
+  results.push(await captureCase('network comparison passes when photo hashes differ between sites', async () => {
       reset();
       const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'site-1-photo' }] });
       const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'site-2-photo' }] });
@@ -2189,7 +2196,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push(await capture('readiness records resolved peer versions and fixture hash', async () => {
+  results.push(await captureCase('readiness records resolved peer versions and fixture hash', async () => {
       reset();
       const site = makeSite('site-1');
       await runPerSite(perSiteHandoff('site-1', site));
@@ -2206,7 +2213,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { pages: 8 })));
   }));
 
-  results.push(await capture('Lighthouse sample covers page kinds', async () => {
+  results.push(await captureCase('Lighthouse sample covers page kinds', async () => {
       reset();
       writeBaseConfig({ lighthouse_sample_size_per_site: 3, sentence_length_variance_min: 0.2 });
       const site = makeSite('site-1', {
@@ -2229,7 +2236,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
   }));
 
-  results.push(await capture('lighthouse chrome flags disable crash reporter', async () => {
+  results.push(await captureCase('lighthouse chrome flags disable crash reporter', async () => {
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
     const env = installLighthouseStub(lighthouseStubReport, 0);
@@ -2241,7 +2248,7 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await lighthouseNonZeroExitCase(lighthouseStubReport));
 
-  results.push(await capture('LIGHTHOUSE_RUN_FAILED', async () => {
+  results.push(await captureCase('LIGHTHOUSE_RUN_FAILED', async () => {
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
     const result = await withEnv(installLighthouseStub('not json', 1), () => expectHalt('LIGHTHOUSE_RUN_FAILED', 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff)));
@@ -2325,7 +2332,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site, lighthouse, contrast));
   }));
 
-  results.push(await capture('contrast light-only performs one light pass', async () => {
+  results.push(await captureCase('contrast light-only performs one light pass', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'light' });
       const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
@@ -2333,14 +2340,14 @@ async function run(): Promise<CaseResult[]> {
       return details.pages === 1 ? 'pass' : fail('details.pages === 1');
   }));
 
-  results.push(await capture('contrast light-only ignores dark-media text outside CSS', async () => {
+  results.push(await captureCase('contrast light-only ignores dark-media text outside CSS', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS. This trailing clause keeps the fixture page prose long enough to exercise the sentence length variance check during a normal deterministic audit run.' });
       await runPerSite(perSiteHandoff('site-1', site));
       return 'pass' as const;
   }));
 
-  results.push(await capture('contrast dark-only performs one dark base pass', async () => {
+  results.push(await captureCase('contrast dark-only performs one dark base pass', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'dark' });
       const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
@@ -2354,7 +2361,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push(await capture('contrast both performs light and forced-dark passes', async () => {
+  results.push(await captureCase('contrast both performs light and forced-dark passes', async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'both' });
       const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
@@ -2418,14 +2425,14 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { deadDilutor: true })));
   }));
 
-  results.push(await capture('check-image-slots-and-exif passes with no photos.json', async () => {
+  results.push(await captureCase('check-image-slots-and-exif passes with no photos.json', async () => {
       reset();
       const site = makeSite('site-1');
       const result = await runNamedCheck('check-image-slots-and-exif', perSiteHandoff('site-1', site));
       return result.id === 'check-image-slots-and-exif' && result.status === 'pass' ? 'pass' : fail("result.id === 'check-image-slots-and-exif' && result.status === 'pass'");
   }));
 
-  results.push(await capture('IMAGE_SLOT_MISSING names the absent declared photo file', async () => {
+  results.push(await captureCase('IMAGE_SLOT_MISSING names the absent declared photo file', async () => {
       reset();
       const site = makeSite('site-1', { photos: [{ file: 'missing-photo.webp', page: 'index', present: false }] });
       try {
@@ -2436,7 +2443,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('IMAGE_EXIF_NOT_STRIPPED names the photos.json file fed to recorded exiftool', async () => {
+  results.push(await captureCase('IMAGE_EXIF_NOT_STRIPPED names the photos.json file fed to recorded exiftool', async () => {
       reset();
       const site = makeSite('site-1', { exifLeak: true, photos: [{ file: 'hero.webp', page: 'index' }] });
       try {
@@ -2457,12 +2464,12 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSchema: true })));
   }));
 
-  results.push(await capture('local QA network checks pass', async () => {
+  results.push(await captureCase('local QA network checks pass', async () => {
       await runLocalQaNetwork();
       return 'pass' as const;
   }));
 
-  results.push(await capture('network missing payload_paths halt writes failed log', async () => {
+  results.push(await captureCase('network missing payload_paths halt writes failed log', async () => {
       reset();
       try {
         await runNetworkComparison(networkHandoff([], 'missing-inputs'));
@@ -2502,7 +2509,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSitemap: true })));
   }));
 
-  results.push(await capture('INSUFFICIENT_SITES', async () => {
+  results.push(await captureCase('INSUFFICIENT_SITES', async () => {
       reset();
       const site = makeSite('site-1');
       await runPerSite(perSiteHandoff('site-1', site));
@@ -2535,7 +2542,7 @@ async function run(): Promise<CaseResult[]> {
 
   // C18/D10: renderer contract end to end: 0.4.0 ledger, build record required,
   // payload 3.1.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
-  results.push(await capture('renderer contract payload and identity binding', async () => {
+  results.push(await captureCase('renderer contract payload and identity binding', async () => {
       reset();
       writeBaseConfig({
         geography: { region: 'AZ', country: 'US' },
@@ -2578,7 +2585,7 @@ async function run(): Promise<CaseResult[]> {
   // checkSatellitePairs: a weak border.default passes surface contrast (>=4.5+0.5
   // token gate) but fails the pair table (>=3+0.5); the renderer contract
   // surfaces the pair finding.
-  results.push(await capture('renderer border.default pair finding', async () => {
+  results.push(await captureCase('renderer border.default pair finding', async () => {
       reset();
       const site = makeSite('site-1', { weakBorder: true });
       try {
@@ -2591,12 +2598,12 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('audit source serves pages over http, no file urls', () => {
+  results.push(await captureCase('audit source serves pages over http, no file urls', () => {
     if (readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://')) fail("readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://')");
   }));
 
   // brief-5 negative gaps for the rendered-review gate and batch lane.
-  results.push(await capture('site review without evidence rejected by its parser', async () => {
+  results.push(await captureCase('site review without evidence rejected by its parser', async () => {
       try {
         const mod = await import('../../_shared/libraries/satellite-review-records');
         mod.parseSiteReviewValue({
@@ -2620,7 +2627,7 @@ async function run(): Promise<CaseResult[]> {
   // A handoff with 11 site units must be refused before judgment: the
   // batch-lane cap validation fails create, and the worker skill documents
   // the same refusal.
-  results.push(await capture('eleven-site handoff refused', () => {
+  results.push(await captureCase('eleven-site handoff refused', () => {
       const dir = join(tempRoot, 'batch-cap');
       mkdirSync(dir, { recursive: true });
       const manifestPath = join(dir, 'review-manifest.yaml');
@@ -2673,7 +2680,7 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- rendered-review prep (brief-2, recovered by brief-7) ----------
 
-  results.push(await capture('rendered-review prep captures page set and writes manifests plus handoffs', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep captures page set and writes manifests plus handoffs', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('capture-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -2742,7 +2749,7 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await capture('rendered-review prep captures / when another home-kind page precedes it', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep captures / when another home-kind page precedes it', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -2768,7 +2775,7 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await capture('rendered-review prep splits 23 sites into 3 handoffs and reprep reviews afresh', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep splits 23 sites into 3 handoffs and reprep reviews afresh', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('batch23-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 23 }, (_, index) => ({
@@ -2807,7 +2814,7 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await capture('rendered-review prep resumes on a matching fingerprint, skips capture and emits r2 handoffs only for unfinished units', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep resumes on a matching fingerprint, skips capture and emits r2 handoffs only for unfinished units', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('resume-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -2913,7 +2920,7 @@ async function run(): Promise<CaseResult[]> {
   // itself writes plus a bulk payload field. Baseline prep publishes the
   // canonical assignments first; fitRegroup then bisects the oversized
   // candidate through the real fit CLI and rewrites only the candidate.
-  results.push(await capture('rendered-review fit regroups an over-budget candidate batch and leaves the published assignments untouched', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review fit regroups an over-budget candidate batch and leaves the published assignments untouched', () => withCaptureStub(async () => {
       try {
         // Prep-only staging: stageReviewNetwork also writes site reviews,
         // which would mark every unit emitted-skip and void the fit drive.
@@ -2990,7 +2997,7 @@ async function run(): Promise<CaseResult[]> {
   // unit_ids, so the real prep run's fit refuses the candidate partition.
   // PrepHalt propagates, the candidate is removed, the published assignments
   // stay byte-identical and no new handoffs are emitted.
-  results.push(await capture('rendered-review prep refusal removes the candidate and preserves the published assignments', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep refusal removes the candidate and preserves the published assignments', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('fitrefuse-2026-q2');
         await stageReviewNetwork(networkId, controlRoot, [
@@ -3021,7 +3028,7 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await capture('rendered-review prep halts naming site and path when sitemap page is missing from dist', () => withCaptureStub(async () => {
+  results.push(await captureCase('rendered-review prep halts naming site and path when sitemap page is missing from dist', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('missing-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [{
@@ -3041,7 +3048,7 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  results.push(await capture('rendered-review prep halts BROWSER_UNAVAILABLE with no browser', async () => {
+  results.push(await captureCase('rendered-review prep halts BROWSER_UNAVAILABLE with no browser', async () => {
       const { networkId, controlRoot } = reviewNet('nobrowser-2026-q2');
       try {
         await writeReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
@@ -3057,10 +3064,9 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('rendered-review prep captures real pages through headless chrome', async () => {
-      const chromeBinary = ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser']
-        .find((name) => spawnSync('which', [name], { encoding: 'utf8' }).status === 0);
-      if (chromeBinary === undefined) return 'pass' as const; // no chrome on this host; stub cases cover the write path
+  results.push(await captureCase('rendered-review prep captures real pages through headless chrome', async () => {
+      const chromeBinary = resolveBrowserBinary(process.env);
+      if (chromeBinary === null) fail('MISSING_PREREQ(headless Chrome): browser binary not found via CDP_BROWSER_BINARY or CHROME_PATH env, then PATH lookup of google-chrome-stable / google-chrome / chromium / chromium-browser / brave-browser / microsoft-edge. Provide it: install one of those browsers or set CHROME_PATH to a Chrome binary path');
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('chrome-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [{
@@ -3087,7 +3093,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('rendered-review worker maps units and repairs and batch lane refuses 11-plus batches', async () => {
+  results.push(await captureCase('rendered-review worker maps units and repairs and batch lane refuses 11-plus batches', async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('inject-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -3140,7 +3146,7 @@ async function run(): Promise<CaseResult[]> {
 
   // P2 distinctness lives only in the worker rubric (no executable check
   // consumes it), so the closest executable assertion is rubric content.
-  results.push(await capture('P2 rubric tolerates single-slot sharing (hero+columns, header_nav+footer) and scrolled carries no anchor verdict', () => {
+  results.push(await captureCase('P2 rubric tolerates single-slot sharing (hero+columns, header_nav+footer) and scrolled carries no anchor verdict', () => {
       const subroutine = readFileSync(resolve(repoRoot(), '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md'), 'utf8');
       const pins = [
         'fails only when it shares both hero and columns',
@@ -3173,7 +3179,7 @@ async function run(): Promise<CaseResult[]> {
     { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { hero: 'hero-nonexistent' }, failure: 'x' }], spec_path: 'x' }
   ], 'VARIANT_ASSIGNMENT_INVALID'));
 
-  results.push(await capture('apply-review-repair writes the merged assignment before the render halt', async () => {
+  results.push(await captureCase('apply-review-repair writes the merged assignment before the render halt', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('repair-order-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
@@ -3205,7 +3211,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('rendered-review gate accepts failing reviews into one repair entry per site', async () => {
+  results.push(await captureCase('rendered-review gate accepts failing reviews into one repair entry per site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-accept-2026-q2');
       try {
         const finding = (site: string, module: string): ReviewFinding => ({ kind: 'assignment', slots: { hero: module }, failure: site + ' shares chrome with a peer' });
@@ -3275,7 +3281,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(reviewPath, review);
     }));
 
-  results.push(await capture('gate exempts a peer review with no menu-open P1 entry', async () => {
+  results.push(await captureCase('gate exempts a peer review with no menu-open P1 entry', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-menu-peer-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot,
@@ -3300,7 +3306,7 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
 
-  results.push(await capture('seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty', async () => {
+  results.push(await captureCase('seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('dispatch-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [
@@ -3355,7 +3361,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('parseReviewEnvelope rejects malformed domain keys', async () => {
+  results.push(await captureCase('parseReviewEnvelope rejects malformed domain keys', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('envelope-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [
@@ -3421,7 +3427,7 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- advisory metric plus calibration (brief-4, recovered) ----------
 
-  results.push(await capture('near similarity scores identical DOMs 1 and disjoint tags 0 per region', () => {
+  results.push(await captureCase('near similarity scores identical DOMs 1 and disjoint tags 0 per region', () => {
       const html = '<html><body><header><nav><a>Home</a></nav></header><main><article><h1>T</h1><p>text</p></article></main><footer><span>F</span></footer></body></html>';
       const regions = tagRegions(html);
       if (regions.chrome.length === 0 || regions.main.length === 0) fail('regions.chrome.length === 0 || regions.main.length === 0');
@@ -3433,7 +3439,7 @@ async function run(): Promise<CaseResult[]> {
       return 'pass' as const;
   }));
 
-  results.push(await capture('advisory pairs score duplicated skeletons 1 and differentiated below 1', async () => {
+  results.push(await captureCase('advisory pairs score duplicated skeletons 1 and differentiated below 1', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('advisory-2026-q2');
       try {
         const skeletonA = (title: string, text: string): string =>
@@ -3504,7 +3510,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('downgraded 3.0.0 payloads compare with no advisory rows', async () => {
+  results.push(await captureCase('downgraded 3.0.0 payloads compare with no advisory rows', async () => {
       // A 3.0.0 payload (tag_shingles stripped) is accepted and produces no
       // advisory rows.
       const { networkId, networkRoot, controlRoot } = reviewNet('downgrade-2026-q2');
@@ -3544,7 +3550,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await capture('calibration reports per-candidate false rates on a labelled set', () => {
+  results.push(await captureCase('calibration reports per-candidate false rates on a labelled set', () => {
       // P4 flags every containment cut (all left shingles inside right) but no
       // jaccard cut; P5 is identical-1-token: only size-1 cuts flag it.
       const pairs = [
@@ -3576,7 +3582,7 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- cycle scoping (brief-3, recovered) ----------
 
-  results.push(await capture('open cycle scopes prep to the affected site and covers every pair', async () => {
+  results.push(await captureCase('open cycle scopes prep to the affected site and covers every pair', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('cycle-2026-q2');
       try {
         const sites = [
@@ -3655,7 +3661,7 @@ async function run(): Promise<CaseResult[]> {
       gate_intent: null
     }] }));
 
-  results.push(await capture('no-cycle network prep reviews every site', async () => {
+  results.push(await captureCase('no-cycle network prep reviews every site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('nocycle-2026-q2');
       try {
         // Prep-only: staging reviews first would mark every unit review_only.
@@ -3694,6 +3700,9 @@ try {
   rmSync(scratchRoot, { recursive: true, force: true });
 }
 printResults(results);
+if (ONLY !== null && results.every((result) => result.status === 'skip')) {
+  fail('--only ' + JSON.stringify(ONLY) + ' matched no fixture cases');
+}
 const failed = results.filter((result) => result.status === 'fail');
 if (failed.length > 0) {
   throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);

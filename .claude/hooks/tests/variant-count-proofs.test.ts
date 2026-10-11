@@ -15,6 +15,13 @@ const CHECK_SCRIPT = join(ROOT, '.claude/workflow/scripts/check-variant-count-pr
 const RECORDING_DIR = join(ROOT, '.claude/workflow/scripts/recordings/variant-count-proofs');
 const CASES = ['one-design', 'mini-blueprint', 'targeted', 'conflict'];
 
+function copyRecordings(destination: string): void {
+  if (!existsSync(RECORDING_DIR)) {
+    throw new Error('MISSING_PREREQ(variant-count recordings): ' + RECORDING_DIR + ' absent. Provide it: restore the committed recordings or regenerate with bun .claude/workflow/scripts/check-variant-count-proofs.ts --record');
+  }
+  cpSync(RECORDING_DIR, destination, { recursive: true });
+}
+
 function runCheck(args: string[]): { status: number; output: string } {
   const result = Bun.spawnSync(['bun', CHECK_SCRIPT, ...args], {
     cwd: ROOT,
@@ -29,13 +36,9 @@ function runCheck(args: string[]): { status: number; output: string } {
 
 describe('variant-count-proofs check', () => {
   test('replays committed evidence and re-derives verdicts', () => {
-    if (!existsSync(join(RECORDING_DIR, 'cases', 'one-design', 'evidence.json'))) {
-      console.log('variant-count-proofs: recordings not yet committed; skipping replay');
-      return;
-    }
     const scratch = mkdtempSync(join(tmpdir(), 'vcb-replay-'));
     const copied = join(scratch, 'recordings');
-    cpSync(RECORDING_DIR, copied, { recursive: true });
+    copyRecordings(copied);
     const { status, output } = runCheck(['--recording', copied]);
     expect(status).toBe(0);
     for (const name of CASES) {
@@ -44,13 +47,9 @@ describe('variant-count-proofs check', () => {
   });
 
   test('recording dir with corrupted evidence fails', () => {
-    if (!existsSync(join(RECORDING_DIR, 'cases', 'one-design', 'evidence.json'))) {
-      console.log('variant-count-proofs: recordings not yet committed; skipping negative check');
-      return;
-    }
     const scratch = mkdtempSync(join(tmpdir(), 'vcb-bad-'));
     const copied = join(scratch, 'recordings');
-    cpSync(RECORDING_DIR, copied, { recursive: true });
+    copyRecordings(copied);
     const ev = join(copied, 'cases', 'one-design', 'evidence.json');
     const parsed = JSON.parse(require('fs').readFileSync(ev, 'utf8'));
     parsed.launch_error = 'tampered';
@@ -61,13 +60,9 @@ describe('variant-count-proofs check', () => {
   });
 
   test('conflict recording with the report stripped fails', () => {
-    if (!existsSync(join(RECORDING_DIR, 'cases', 'conflict', 'evidence.json'))) {
-      console.log('variant-count-proofs: conflict recording not yet committed; skipping negative check');
-      return;
-    }
     const scratch = mkdtempSync(join(tmpdir(), 'vcb-conflict-bad-'));
     const copied = join(scratch, 'recordings');
-    cpSync(RECORDING_DIR, copied, { recursive: true });
+    copyRecordings(copied);
     const assignments = join(copied, 'cases', 'conflict', 'plan', '_variant-assignments.yaml');
     const stripped = require('fs').readFileSync(assignments, 'utf8').split('\n')
       .filter((line: string, i: number, lines: string[]) => {

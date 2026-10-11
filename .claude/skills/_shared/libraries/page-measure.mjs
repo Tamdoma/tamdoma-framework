@@ -238,7 +238,7 @@ function probePath(name) {
   return r.stdout.split(/\r?\n/).map((l) => l.trim()).find(Boolean);
 }
 
-function resolveBrowserBinary(env) {
+export function resolveBrowserBinary(env) {
   const override = env.CDP_BROWSER_BINARY?.trim() || env.CHROME_PATH?.trim();
   if (override) return existsSync(override) ? override : null;
   for (const name of ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'brave-browser', 'microsoft-edge']) {

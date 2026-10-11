@@ -8,8 +8,8 @@
  * - stage 1 replays the committed 'claude -p' recording of a real
  *   arch-create-analytics-config run: exactly one dispatch, child tier pin,
  *   and a security block of typed csp_contributions only (no Lens/preview
- *   origins, no csp_hints, no headers key). Absent recording -> test.skip;
- *   the capture driver lands the recording when A runs it.
+ *   origins, no csp_hints, no headers key). Absent recording ->
+ *   MISSING_PREREQ failure.
  * - stages 2+3 run the real write-policy.ts CLI over fixtures/csp-spine/inputs
  *   (analytics on and analytics off) and assert the compiled policy surface.
  * - stage 4 runs 'bun run build' in the fresh-root fixture site (deps
@@ -369,16 +369,16 @@ describe('stage table', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Stage 1 (replay): recorded arch-create-analytics-config run. Lands when A
-// runs fixtures/csp-spine/scripts/capture.ts --stage 1; absent -> skipped.
+// Stage 1 (replay): recorded arch-create-analytics-config run.
 // ---------------------------------------------------------------------------
-const stage1Present = fs.existsSync(STAGE1);
-const stage1Suite = stage1Present ? describe : describe.skip;
-
-// bun's describe.skip still runs the callback to register tests, so the
-// recording loads lazily inside each test body.
-stage1Suite('stage 1: arch-create-analytics-config recording', () => {
-  const load = (): SessionJson => readJson(path.join(STAGE1, 'session.json')) as SessionJson;
+describe('stage 1: arch-create-analytics-config recording', () => {
+  const load = (): SessionJson => {
+    const sessionPath = path.join(STAGE1, 'session.json');
+    if (!fs.existsSync(sessionPath)) {
+      throw new Error('MISSING_PREREQ(csp-spine stage-1 recording): fixtures/csp-spine/recordings/stage-1/session.json absent. Provide it: it is committed at .claude/hooks/tests/fixtures/csp-spine/recordings/stage-1; recapture with .claude/hooks/tests/fixtures/csp-spine/scripts/capture.ts --stage 1');
+    }
+    return readJson(sessionPath) as SessionJson;
+  };
 
   test('records exactly one arch-create-analytics-config dispatch', () => {
     const session = load();
@@ -412,10 +412,6 @@ stage1Suite('stage 1: arch-create-analytics-config recording', () => {
     }
   });
 });
-
-if (!stage1Present) {
-  test.skip('stage 1 replay: recording absent until scripts/capture.ts --stage 1 lands it', () => {});
-}
 
 // ---------------------------------------------------------------------------
 // Stages 2+3 (real): contribution collection + compilation via write-policy.

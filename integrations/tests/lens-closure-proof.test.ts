@@ -730,8 +730,7 @@ describe('Lens resolve closure boundary', () => {
     try {
       fs.symlinkSync(path.join(outsideDir, 'home.md'), path.join(deliverableDir, 'copy/home.md'), 'file');
     } catch {
-      console.log('skipped: this platform cannot create a symlink unprivileged');
-      return;
+      throw new Error("MISSING_PREREQ(unprivileged symlink creation): fs.symlinkSync for deliverable evidence path. Provide it: run integration tests on a host that permits unprivileged symlinks (Linux, or Windows developer mode)");
     }
     return captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
