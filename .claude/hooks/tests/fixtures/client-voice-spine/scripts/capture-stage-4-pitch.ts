@@ -47,9 +47,9 @@ const STRIPPED_ENV: readonly string[] = [
 
 const REPO = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const SPINE_FIXTURES = path.join(REPO, '.claude', 'hooks', 'tests', 'fixtures', 'client-voice-spine');
-const COMMITTED_INPUTS = path.join(SPINE_FIXTURES, 'stage-4-pitch', 'inputs');
+const PITCH_FIXTURES = path.join(SPINE_FIXTURES, 'stage-4-pitch');
+const COMMITTED_INPUTS = path.join(PITCH_FIXTURES, 'inputs');
 const RECORDINGS = path.join(SPINE_FIXTURES, 'recordings', 'stage-4-pitch');
-const CHART_FIXTURES = path.join(REPO, 'issues', 'chart', 'client-voice-writing', 'fixtures');
 // Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in the run
 // block; REPO_SPINE_TMP deletes the legacy checkout staging dir.
 let EVIDENCE_ROOT: string;
@@ -77,9 +77,9 @@ interface Seed {
 function seedsFor(caseName: CaseName): Seed[] {
   const outline = OUTLINE_FILE[caseName];
   return [
-    { source: path.join(CHART_FIXTURES, 'pitch', 'business'), consumerRel: AGENCY_REL, snapshotRel: 'business' },
-    { source: path.join(CHART_FIXTURES, 'pitch', 'prospect', 'notes.md'), consumerRel: `${PROSPECT_REL}/notes.md`, snapshotRel: 'prospect/notes.md' },
-    { source: path.join(CHART_FIXTURES, 'website', 'business'), consumerRel: `${PROSPECT_REL}/business`, snapshotRel: 'prospect/business' },
+    { source: path.join(PITCH_FIXTURES, 'business'), consumerRel: AGENCY_REL, snapshotRel: 'business' },
+    { source: path.join(PITCH_FIXTURES, 'prospect', 'notes.md'), consumerRel: `${PROSPECT_REL}/notes.md`, snapshotRel: 'prospect/notes.md' },
+    { source: path.join(SPINE_FIXTURES, 'website', 'business'), consumerRel: `${PROSPECT_REL}/business`, snapshotRel: 'prospect/business' },
     { source: path.join(COMMITTED_INPUTS, outline), consumerRel: `${SPINE_TMP_REL}/inputs/${outline}`, snapshotRel: outline },
     { source: path.join(COMMITTED_INPUTS, 'source-manifest.json'), consumerRel: `${SPINE_TMP_REL}/inputs/source-manifest.json`, snapshotRel: 'source-manifest.json' },
   ];

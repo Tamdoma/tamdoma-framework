@@ -25,7 +25,7 @@ Cases:
 - `accept`: every proper noun in the outline exists in its owner's source. Expects a copy file with a `proper_noun_allowlist` of owned entries.
 - `missing-prospect-noun`: section 3 names "Dr. Marcus Feld", which is in no fixture. Expects no copy file and `MISSING_PITCH_SOURCE_EVIDENCE`.
 
-Committed inputs live in `../stage-4-pitch/inputs/`. Agency and prospect records are seeded from `issues/chart/client-voice-writing/fixtures/`.
+Committed inputs live in `../stage-4-pitch/inputs/`. Agency and prospect records are seeded from `../stage-4-pitch/business/`, `../stage-4-pitch/prospect/` and `../website/business/`.
 
 ## Capture
 
