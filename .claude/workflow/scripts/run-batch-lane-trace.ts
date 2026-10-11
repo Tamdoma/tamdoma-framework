@@ -484,6 +484,38 @@ function findDispatch(record: SessionRecord, predicate: (d: DispatchRecord) => b
   return found;
 }
 
+// The retained consumer set is exactly what check-batch-lane-trace
+// dereferences from the receipt: every artifact_sha256 key, manifest_path,
+// assignments_path, batches[].handoff_path, repair_handoff_path, and
+// gates[].repairs_path. child_transcript_path lives in the Claude project
+// store outside consumer/, so the consumer-prefix filter excludes it (it
+// stays an artifact_sha256 key, never a pruned or copied file).
+export function pruneConsumerToReceipt(consumer: string, receipt: TraceReceipt<BatchLaneTraceExtension>): number {
+  const kept = new Set<string>([
+    ...Object.keys(receipt.extension.artifact_sha256),
+    receipt.extension.manifest_path,
+    receipt.extension.assignments_path,
+    receipt.extension.repair_handoff_path,
+    ...receipt.extension.batches.map((batch) => batch.handoff_path),
+    ...receipt.gates.map((gate) => gate.repairs_path),
+    ...receipt.sessions.flatMap((session) => session.dispatches.map((dispatch) => dispatch.child_transcript_path)),
+  ].map((p) => path.resolve(p)).filter((p) => p.startsWith(consumer + path.sep)));
+
+  const prune = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        prune(entryPath);
+        if (fs.readdirSync(entryPath).length === 0) fs.rmdirSync(entryPath);
+      } else if (!kept.has(entryPath)) {
+        fs.unlinkSync(entryPath);
+      }
+    }
+  };
+  prune(consumer);
+  return kept.size;
+}
+
 interface GateRun { status: 'pass' | 'fail'; report_json_path: string }
 interface RepairsEnvelope { repairs?: Array<{ unit_id?: string }> }
 
@@ -893,6 +925,10 @@ async function main(): Promise<void> {
   };
   const receiptPath = path.join(runDir, 'trace-receipt.json');
   writeJson(receiptPath, receipt);
+  // The consumer is owned scratch under runDir whether the root is the
+  // default mkdtemp or caller-named; once the receipt exists, the run's
+  // named evidence is the receipt plus the receipt-bound files only.
+  console.log('consumer pruned to ' + pruneConsumerToReceipt(consumer, receipt) + ' kept files');
   console.log('run-id: ' + runId);
   console.log('consumer: ' + consumer);
   console.log('receipt: ' + receiptPath);
