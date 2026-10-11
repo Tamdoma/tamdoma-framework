@@ -385,6 +385,10 @@ test('destructive child fails both guarded public package entry points', () => {
     fs.mkdirSync(consumerLibDir, { recursive: true });
     fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
     fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'checkout-guard-shared.ts'),
+      path.join(scriptsDir, 'checkout-guard-shared.ts')
+    );
+    fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'context-acceptance-consumer.ts'),
       path.join(consumerLibDir, 'context-acceptance-consumer.ts')
     );
