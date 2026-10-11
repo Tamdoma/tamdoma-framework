@@ -1692,7 +1692,12 @@ realCase('offer-chain', async (root) => {
     check(assertions, 'offer-a-clean', legA.prep.launchError === null
       && legA.assemble.every((r) => r.launchError === null)
       && legA.finalize !== null && legA.finalize.launchError === null);
-    const offerAPage = spec.siteRel + '/src/pages/offer-a/index.astro';
+    // The assembler emits either <slug>.astro or <slug>/index.astro depending
+    // on the batch shape; resolve the produced layout lazily at each check.
+    const offerPage = (slug: string): string =>
+      [spec.siteRel + '/src/pages/' + slug + '/index.astro', spec.siteRel + '/src/pages/' + slug + '.astro']
+        .find((rel) => consumerExists(bc, rel)) ?? spec.siteRel + '/src/pages/' + slug + '/index.astro';
+    const offerAPage = offerPage('offer-a');
     check(assertions, 'offer-a-page-wired', consumerExists(bc, offerAPage)
       && consumerRead(bc, offerAPage).includes('submit-form.com')
       && consumerRead(bc, offerAPage).includes(FIXTURES.offerBLead.form_id));
@@ -1706,7 +1711,7 @@ realCase('offer-chain', async (root) => {
       && legB.assemble.every((r) => r.launchError === null)
       && legB.finalize !== null && legB.finalize.launchError === null,
       'prep=' + JSON.stringify(legB.prep.launchError) + ' assemble=' + JSON.stringify(legB.assemble.map((r) => r.launchError)) + ' finalize=' + JSON.stringify(legB.finalize?.launchError));
-    const offerBPage = spec.siteRel + '/src/pages/offer-b/index.astro';
+    const offerBPage = offerPage('offer-b');
     check(assertions, 'offer-b-page-wired', consumerExists(bc, offerBPage)
       && consumerRead(bc, offerBPage).includes('submit-form.com')
       && consumerRead(bc, offerBPage).includes(FIXTURES.offerCLead.form_id));
