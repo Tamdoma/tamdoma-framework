@@ -60,11 +60,16 @@ type ConsumerLockApi = Library<{
 
 interface LaneLock { release(): void }
 
-const consumerDisposals = new Map<string, () => void>();
+interface ConsumerEntry { dispose(): void; releaseLock(): void }
 
+const consumerDisposals = new Map<string, ConsumerEntry>();
+
+// Releases only the lane flock; the consumer root keeps its contents. The
+// mutex exists to free a lane for the NEXT consumer build, not to destroy
+// this consumer's evidence — full teardown is consumer.dispose().
 export function releaseConsumerMutex(consumerRoot: string): void {
-  const dispose = consumerDisposals.get(consumerRoot);
-  if (dispose !== undefined) dispose();
+  const entry = consumerDisposals.get(consumerRoot);
+  if (entry !== undefined) entry.releaseLock();
 }
 
 // Wraps an already-materialized consumer root in the same disposal
@@ -75,14 +80,20 @@ export function adoptReusedConsumer(consumerRoot: string, revision: string, env:
   const lockPath = consumerRoot + '.flock';
   const lock: LaneLock = acquireLaneLock(lockPath);
   let disposed: boolean = false;
+  let lockReleased: boolean = false;
+  const releaseLock = (): void => {
+    if (lockReleased) return;
+    lock.release();
+    lockReleased = true;
+  };
   const dispose = (): void => {
     if (disposed) return;
     emptyDirContents(consumerRoot);
-    lock.release();
+    releaseLock();
     disposed = true;
     consumerDisposals.delete(consumerRoot);
   };
-  consumerDisposals.set(consumerRoot, dispose);
+  consumerDisposals.set(consumerRoot, { dispose, releaseLock });
   return { root: consumerRoot, revision, env, dispose };
 }
 
@@ -354,14 +365,20 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
     }
 
     let disposed: boolean = false;
+    let lockReleased: boolean = false;
+    const releaseLock = (): void => {
+      if (lockReleased) return;
+      lock.release();
+      lockReleased = true;
+    };
     const dispose = (): void => {
       if (disposed) return;
       emptyDirContents(consumerRoot);
-      lock.release();
+      releaseLock();
       disposed = true;
       consumerDisposals.delete(consumerRoot);
     };
-    consumerDisposals.set(consumerRoot, dispose);
+    consumerDisposals.set(consumerRoot, { dispose, releaseLock });
     return { root: consumerRoot, revision, env, dispose };
   } catch (error) {
     emptyDirContents(consumerRoot);

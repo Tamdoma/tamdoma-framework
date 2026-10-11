@@ -2251,6 +2251,7 @@ async function main(): Promise<void> {
 
   if (pass) {
     console.log('PROOF: pass');
+    process.exit(0);
   } else {
     console.log('PROOF: fail — see ' + reportDir + '/report.json');
     process.exit(1);
