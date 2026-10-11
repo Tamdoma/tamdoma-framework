@@ -116,7 +116,8 @@ function sandboxGuard(root: string, sharedParent: string): string {
   fs.writeFileSync(path.join(dir, 'consumer.ts'), consumer);
   const guard: string = fs.readFileSync(guardScript, 'utf8')
     .replace("'../infrastructure/paths'", JSON.stringify(path.join(sourceRoot, '.claude/hooks/infrastructure/paths')))
-    .replace("'../../workflow/scripts/lib/context-acceptance-consumer'", "'./consumer'");
+    .replace("'../../workflow/scripts/lib/context-acceptance-consumer'", "'./consumer'")
+    .replace("'./checkout-guard-shared'", JSON.stringify(path.join(sourceRoot, '.claude/hooks/scripts/checkout-guard-shared.ts')));
   const file: string = path.join(dir, 'guard.ts');
   fs.writeFileSync(file, guard);
   return file;
@@ -383,6 +384,10 @@ test('destructive child fails both guarded public package entry points', () => {
     fs.mkdirSync(repoPathsDir, { recursive: true });
     fs.mkdirSync(consumerLibDir, { recursive: true });
     fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'checkout-guard-shared.ts'),
+      path.join(scriptsDir, 'checkout-guard-shared.ts')
+    );
     fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'context-acceptance-consumer.ts'),
       path.join(consumerLibDir, 'context-acceptance-consumer.ts')
