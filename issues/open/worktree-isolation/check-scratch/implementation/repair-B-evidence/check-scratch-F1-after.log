@@ -1,0 +1,15 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/scratch-writer-cleanup.test.ts:
+(pass) .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts removes its scratch root before process exit [89.44ms]
+(pass) .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts removes its scratch root before process exit [350.85ms]
+(pass) .claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts removes its scratch root before process exit [66.01ms]
+(pass) .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts removes its scratch root before process exit [241.38ms]
+(pass) .claude/skills/dev-cf-workers-setup/test/setup-core.test.ts removes its scratch root before process exit [63.48ms]
+(pass) .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts removes its scratch root before process exit [280.73ms]
+(pass) .claude/skills/dev-render-satellite/test/run-render-sites.test.ts removes its scratch root before process exit [101.26ms]
+
+ 7 pass
+ 0 fail
+ 14 expect() calls
+Ran 7 tests across 1 file. [1202.00ms]

@@ -1,0 +1,14 @@
+scratch consumers under: /tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch
+run verified (expect verified, consumer /tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch/verified)...
+  session_id probe-verified exit 0
+  reconcile: {
+run effort-override-mismatch (expect effort-override-mismatch, consumer /tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch/effort-override-mismatch)...
+  session_id probe-effort-override-mismatch exit 0
+  reconcile: {
+run effort-cap-below-pin (expect effort-cap-below-pin, consumer /tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch/effort-cap-below-pin)...
+  session_id probe-effort-cap-below-pin exit 0
+  reconcile: {
+run slot-worker-pin-mismatch (expect slot-worker-pin-mismatch, consumer /tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch/slot-worker-pin-mismatch)...
+  session_id probe-slot-worker-pin-mismatch exit 0
+  reconcile: {
+receipts: /tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/holder/runs.json

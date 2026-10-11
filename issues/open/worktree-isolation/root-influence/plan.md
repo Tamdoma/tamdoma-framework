@@ -54,6 +54,11 @@ Leaf checks per repo config: `bun run hooks:parity` and `bun run contracts:verif
 
 - No agent or human doc is affected. The only doc claiming the old behavior is the optimizer's own header comment (:6-8, :175), corrected in place per criterion 7. Blueprint prose (`local-business-website.md` et al.) says "the project ffmpeg", consistent with the change.
 
+## Implementation notes
+
+- 2026-10-10 — `detectRepoRoot` gained `setRepoRootOverride(root)`, an explicit in-process binding consulted before `CLAUDE_PROJECT_DIR` and exempt from the env/cwd checkout guard (cleared by `resetRepoRootCache`). `phase-actor.withRepoRootOverride` now uses it instead of env juggling. Reason: `resolveHandoffPhaseDetailed({ repoRoot })` deliberately reads another checkout while cwd is foreign — exactly the pattern the env guard refuses — and the inject-context decoy test proved it must keep working. The guard guards ambient env, not a named code option. Covered by a new case in `repo-paths.test.ts`.
+- 2026-10-10 — `pinCopyEnv` (size-fit-copy) and one `client-voice-spine` test needed the same `process.chdir` adaptation as git-ops/step-commit: they pin `CLAUDE_PROJECT_DIR` to a git-inited fixture while calling `repoRoot()` in-process. `pinCopyEnv` now chdirs into the copy and restores on unpin; the client-voice-spine test chdirs around its `normalizeRepoRelative` calls.
+
 ## Notes for review
 
 - N1 — The design's standing rule expects C8's new form "shown red against the pre-1a optimizer (an ancestor copy resolves)". At HEAD `binaryPath` already loads the exact `<checkout>/node_modules/<pkg>` path, so an ancestor copy does not resolve and the missing-package case is green before and after. The discriminating red cases are FFMPEG_BIN, outside-symlink and env-mismatch. The ancestor-usable parent is still built (it proves no walk is introduced later), but the red-before claim is only partially demonstrable.

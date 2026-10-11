@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+../../../../../../../../../tmp/akrogon-1000/check-scratch-f71a1652f02b/F5-regression.test.ts:
+182 |     const runDirs: string[] = readdirSync(holder);
+183 |     expect(runDirs).toHaveLength(1);
+184 |     const runDir: string = join(holder, runDirs[0]);
+185 |     expect(existsSync(join(runDir, 'trace-receipt.json'))).toBe(false);
+186 |     const consumer: string = join(runDir, 'consumer');
+187 |     expect(existsSync(consumer)).toBe(false);
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/tmp/akrogon-1000/check-scratch-f71a1652f02b/F5-regression.test.ts:187:34)
+(fail) run-batch-lane-trace: claude failure keeps the caller-named debug root and creates no default root [339.65ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [354.00ms]

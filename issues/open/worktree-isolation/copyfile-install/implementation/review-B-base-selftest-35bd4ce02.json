@@ -1,0 +1,1 @@
+{"exit_code": 0, "command": ["bun", "run", "hooks:selftest"], "base": "35bd4ce02db82187c70f687f8e65d9fcc378eecf"}

@@ -1,5 +1,7 @@
 # Lessons
 
+- 2026-10-10: an ambient-env equality guard on a root detector breaks every fixture that pins the env in-process — mechanism: `detectRepoRoot` refusing a `CLAUDE_PROJECT_DIR` in a different git checkout than cwd broke five suites that env-pin git-inited temp repos; fixture pins need `process.chdir`, and deliberate root reads (`{ repoRoot }` options) need a module binding, not env juggling; see learnings/history/2026-10-10-env-cwd-guard-vs-in-process-pins.md.
+
 - 2026-10-08: a determinism test that executes the real generator rewrites the tracked artifact it checks — mechanism: `manifest-deterministic.test.ts` runs full `generate-checksums.ts` twice per selftest and the generator unconditionally writes `checksums.json`, so every whole run re-dirties the tree when the committed file is stale; re-checkout generated files before asserting a clean tree; see learnings/history/2026-10-08-manifest-determinism-rewrites-checksums.md.
 
 - 2026-09-30: a static name resolver can let unrelated declarations change a query verdict — mechanism: storing parameters in their function's parent and collapsing const/let blocks overwrites an outer array binding; use compiler symbols or preserve each binding's owning lexical scope, with unrelated-name and legitimate-shadow checks; see learnings/history/2026-09-30-static-checker-scope-ownership.md.

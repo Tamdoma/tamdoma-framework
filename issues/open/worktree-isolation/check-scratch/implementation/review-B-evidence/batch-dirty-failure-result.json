@@ -1,0 +1,12 @@
+{
+  "command": [
+    "bun",
+    ".claude/workflow/scripts/run-batch-lane-trace.ts"
+  ],
+  "exit": 2,
+  "log": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/check-scratch-review-B-070kx8r4/batch-dirty-failure.log",
+  "condition": "isolated Git index marks package.json removed, worktree unchanged",
+  "leftovers": [
+    "batch-lane-trace-x338JX"
+  ]
+}

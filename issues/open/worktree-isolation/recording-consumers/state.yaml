@@ -1,5 +1,5 @@
 slug: recording-consumers
-phase: implement
+phase: merged
 created: 2026-10-10
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#221"
 busy_since: 
-  A: 2026-10-10T21:18:07.517Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -20,13 +20,14 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tD2
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/recording-consumers
+worktree: /home/ivan/.akrogon/worktrees/framework/recording-consumers
 pane: 
   A: wA:pSB
   B: wA:pSC
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-recording-consumers--/2026-10-10T21-10-05-351Z_01a127a6-cd26-76db-9033-3f39b5294798.jsonl
+  {}
 prompted_at: 
-  A: 2026-10-10T21:18:07.517Z
+  {}
 delivery_error: 
   {}
+merge_stamp: 2026-10-10T22:07:05.801Z

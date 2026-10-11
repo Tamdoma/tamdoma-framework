@@ -1,0 +1,7 @@
+{
+  "base": "35bd4ce02db82187c70f687f8e65d9fcc378eecf",
+  "working_directory": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/tmpjrmp61l3",
+  "command": "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'",
+  "exit": 0,
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/check-scratch/implementation/repair-B-round3-evidence/base-selftest.log"
+}

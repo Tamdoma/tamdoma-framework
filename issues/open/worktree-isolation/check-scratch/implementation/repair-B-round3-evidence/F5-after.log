@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/scratch-writer-isolation.test.ts:
+(pass) .claude/hooks/tests/csp-spine.test.ts routes scratch through os.tmpdir() [725.58ms]
+
+ 1 pass
+ 47 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [733.00ms]

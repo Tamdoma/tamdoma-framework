@@ -1,0 +1,7 @@
+# Sandbox rebuttal, slot C, 2026-10-11
+
+One disagreement, a wrong fact in O1 that C also wrote in its own notes and withdraws.
+
+R1 "The compiler finds every caller (11 files)" is false for the verify chain. `hooks:typecheck` is `tsc -p tsconfig.hooks.json` (package.json:173), and that config excludes `.claude/**/tests/**` (tsconfig.hooks.json:14-16). `tsconfig.tests.json` includes the hooks tests but no package.json script runs it (grep: only issues/closed references). `skills:typecheck` (package.json:175) is an explicit file list without the four `workspaces/seo/satellite-network/test/v2-*.test.ts` files. So deleting `resetTestSpecRoot` is found at runtime, not compile time: the 7 hooks test callers fail at import or at the `finally` call in `hooks:selftest` (fast stage), and the 4 workspace callers fail only in `test:satellite-network`, which runs in `framework:verify:rest-a` (core stage, 327 s). Pick O1 stands. Correction to the cost line: the leaf finds callers with `grep -rn resetTestSpecRoot` or a one-off `tsc --noEmit -p tsconfig.tests.json` plus the four workspace files, and fixes all 11 in one commit so no verify red is spent on discovery. Evidence: T3 package.json:173,175, tsconfig.hooks.json:10-16, tsconfig.tests.json:7-10, `framework:verify:rest-a` lane listing; caller list in sandbox-C.md Q1 evidence (11 files, 11 call sites).
+
+No other disagreement with attribution, facts, options or costs.

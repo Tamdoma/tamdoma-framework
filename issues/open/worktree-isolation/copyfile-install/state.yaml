@@ -1,5 +1,5 @@
 slug: copyfile-install
-phase: implement
+phase: merge
 created: 2026-10-10
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#221"
 busy_since: 
-  A: 2026-10-10T21:19:11.179Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -16,17 +16,18 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCZ
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/copyfile-install
+worktree: /home/ivan/.akrogon/worktrees/framework/copyfile-install
 pane: 
   A: wA:pS5
   B: wA:pS6
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-copyfile-install--/2026-10-10T21-09-49-049Z_01a127a6-8d79-74f3-a757-511b3aa90b2b.jsonl
+  {}
 prompted_at: 
-  A: 2026-10-10T21:19:11.180Z
+  {}
 delivery_error: 
   {}
+merge_stamp: 2026-10-11T06:28:15.654Z

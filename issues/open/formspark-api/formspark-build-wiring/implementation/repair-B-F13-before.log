@@ -1,0 +1,36 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-formspark-noform.test.ts:
+ 6 | 
+ 7 | test('a no-form prep gate halt cannot replace a completed build', () => {
+ 8 |   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'formspark-noform-'));
+ 9 |   const page: string = path.join(root, 'offer-z.html');
+10 |   try {
+11 |     expect(noFormOutcome('pre-page-gate: DIST_ROOT_MISSING', false, page, classifyCallLog('')).built).toBe(false);
+                                                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-build-wiring/.claude/workflow/scripts/check-formspark-noform.test.ts:11:103)
+(fail) a no-form prep gate halt cannot replace a completed build [0.32ms]
+14 |     expect(noFormOutcome('pre-page-gate: DONE', false, page, classifyCallLog('')).built).toBe(false);
+15 |   } finally { fs.rmSync(root, { recursive: true }); }
+16 | });
+17 | 
+18 | test('a no-form build must make zero provider requests including GET', () => {
+19 |   expect(noFormOutcome('pre-page-gate: DONE', true, 'unused', classifyCallLog('{"method":"GET","path":"api.formspark.io/me"}')).zeroRequests).toBe(false);
+                                                                                                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-build-wiring/.claude/workflow/scripts/check-formspark-noform.test.ts:19:143)
+(fail) a no-form build must make zero provider requests including GET [0.07ms]
+
+ 0 pass
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [39.00ms]

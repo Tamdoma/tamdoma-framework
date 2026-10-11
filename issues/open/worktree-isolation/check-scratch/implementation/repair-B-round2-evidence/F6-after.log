@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/effort-guard-export.test.ts:
+(pass) effort runner receipts remain checkable after exporting state and removing scratch consumers [1200.27ms]
+
+ 1 pass
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1209.00ms]

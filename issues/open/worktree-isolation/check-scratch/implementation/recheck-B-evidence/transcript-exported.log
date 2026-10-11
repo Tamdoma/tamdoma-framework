@@ -1,0 +1,2 @@
+{"pass":false,"runs":[{"run":"verified","pass":false,"failures":["transcript-missing"]}]}
+artifact: /home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/check-scratch/implementation/recheck-B-evidence/transcript-exported.json

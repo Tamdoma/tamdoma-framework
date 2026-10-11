@@ -4,7 +4,7 @@
 
 ### install-sharing (forks/install-sharing.md, Taken)
 - 2a: no cache lock and no per-worktree cache. Cache identity is pinned explicitly in outside-inputs. Operator, 2026-10-10.
-- 1a: repo `bunfig.toml` sets `[install] backend = "copyfile"`, covering the root checkout and every worktree. The shared fixture-install helper (binary-boundary 3a) passes `--backend=copyfile` for roots outside the repo. Existing hardlinked installs are recreated: root once, worktrees at their move (migration done-criterion). Operator asked whether this duplicates data; the btrfs probe above shows 0 B exclusive. Cost about 0.05 s per install. Operator, 2026-10-10.
+- 1a: the install command passes `--backend=copyfile`: `setup` in issues/config.yaml carries the flag, covering the root checkout and every worktree. bun 1.4.2 ignores an `[install] backend` bunfig key, so bunfig.toml carries none. Operator, 2026-10-11, reconciling the original bunfig form. The shared fixture-install helper (binary-boundary 3a) passes `--backend=copyfile` for roots outside the repo. Existing hardlinked installs are recreated: root once, worktrees at their move (migration done-criterion). Operator asked whether this duplicates data; the btrfs probe above shows 0 B exclusive. Cost about 0.05 s per install. Operator, 2026-10-10.
 - Foreclosed: 1b, 2b, 2c, isolated linker, symlink backend, global virtual store.
 
 ### binary-boundary 3a (forks/binary-boundary.md, Taken)
@@ -12,7 +12,7 @@
 
 ### Exclusions
 - C8 itself (binary-boundary 2a) belongs to root-influence. It links sharp into its own root and does not install, so it does not use this helper.
-- Recreating the root checkout's install is operator step S3. Recreating worktree installs happens at their move (akrogon worktree-reconciler). Adding `--backend=copyfile` to `setup` in issues/config.yaml is operator step S1.
+- Recreating the root checkout's install is operator step S3. Recreating worktree installs happens at their move (akrogon worktree-reconciler). Adding `--backend=copyfile` to `setup` in issues/config.yaml is operator step S1, done by the operator 2026-10-11.
 - The cache identity pin and the constructed check env belong to akrogon check-env.
 - Fresh roots go under os.tmpdir(). Inside an akrogon check that is the per-run TMPDIR (akrogon check-env), which akrogon removes after the run.
 

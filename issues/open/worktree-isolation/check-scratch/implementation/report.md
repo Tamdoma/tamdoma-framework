@@ -1,0 +1,63 @@
+# Implementation report — check-scratch
+
+Lane: `check-scratch` @ `a14489564` (7 leaf commits on `35bd4ce02db8`).
+
+## What landed
+
+- **`scratch-repo` harness** (`b5167b5b8`): `createScratchRepo(prefix)` — mkdtemp git repo, `.claude` symlinked to the checkout, `cleanup()`.
+- **Wave 1 writers** (`719f3df2b`, `cc7325eda`, `fcd573277`): 19 test files moved to mkdtemp/scratch-repo roots; `check-slot-scratch-run --artifact`, `run-slot-scratch --receipt` caller-named with os.tmpdir defaults.
+- **Sensor** (`a6d9275ab`): `run-with-root-state-guard.ts` `--check-scratch` flag — diffs `git status --porcelain --ignored` (`!!` + recursive dir children, no symlinks, `node_modules`/`.pi-command-logs` excluded) before/after the child; exits 1 naming each new path; `hooks:selftest` wired through it; `test:renderer-expectations` `.temp` args dropped.
+- **Capture route** (`5382ebc28`): `TAMDOMA_CAPTURE_DIR` honored by `dispatch-costs`; `session-trace`/`run-effort-guard-live`/`stop-excluded-worker` route it; `run-effort-guard-live`/`check-effort-guard-live`/`run-batch-lane-trace` defaults → mkdtemp; `dispatch-costs-route.test.ts` proves routing.
+- **Skills + drivers tail** (`dcce7ac36`, `a14489564`): ~40 files — `spine.ts` link dir → `dirname(projectDir)/.temp`; `verify-connector-fixtures` `fixtureDeliverableDir` mkdtemp (fixture `log_path` strings kept); capture-script defaults mkdtemp+printed; unowned drivers (`check-apply-change-proof`, `test-satellite-network-blueprint`, `record-mockup-*`, `record-satellite-write-stage`) moved; docs/comments updated.
+
+## Defects the sensor caught and the lane fixed
+
+- `resetTestSpecRoot()` deleted `TAMDOMA_TEST_SPEC_ROOT` instead of restoring it — spawned children materialized `.spec/` in the checkout (`36aa243f9` fix + `b2ea42b58` test update).
+- `shape-inline-trace` receipt re-pinned (`434eb1e37`): `design-create-components` tree moved by the leaf.
+- `validate-handoff-fixtures.test.ts` dead `.temp` mkdir/rmSync removed (in `a14489564`).
+
+## Verification
+
+- `bun run hooks:selftest` — 3515 pass, 0 fail; `git status --porcelain --ignored` identical before/after (`!! .env`, `.pi-command-logs/`, `node_modules/` only). Sensor live in the command path.
+- `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean.
+
+## check.fix round 1 (review-B F1–F5)
+
+B repaired F1 (`c9293977b` test + `32547d9da` fix): afterEach teardown for the ledger/deploy/setup/render fixture roots + process-boundary proof file `scratch-writer-cleanup.test.ts`. A repaired F2–F5 in two waves:
+
+- `b7fed1fb4` + `8ad64af0c` — F2: `run-batch-lane-trace` owned-root exit handler (removed unless a receipt exists; caller roots untouched); `run-effort-guard-live` exports each run's `.spec` under `<receipts>/consumers/<run>/`, repoints `receipt.consumer`, prunes the copied trees; CLI-boundary proofs appended to `scratch-writer-cleanup.test.ts`.
+- `fa42e61a2` — F2+F4: `capture-shared.finishEvidenceRun` (consumer cleanup + owned-root lifecycle); `failureDir()` now routes under `<evidence-root>/failure-<case>-<stamp>`; `capture-review`/`capture-verify`/`capture-stage-4-pitch` remove consumers + default roots on success, keep+print on failure; `variant-geometry` prints its retained-evidence dir.
+- `8e0f2d4b6` — F3: `acquireConsumerMutex` exported + re-entrant; both mockup recorders hold it for the whole run; `claimConsumerScratch` removes link+root on exit/signals; real-flock pair proof in `context-acceptance-consumer-lock.test.ts`.
+- `6cc49f8c5` — F5: `scratch-writer-isolation.test.ts` — route/absent proofs for site-fixture, network-fixture, batch-lane-fixtures, gate-repairs-adapter + the overlapping site/network pair case.
+
+Final gate: `bun run hooks:selftest` 3530 pass / 0 fail (235 files), ignored set identical before/after; `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean. One empty `.temp/fixtures/lens-connector` dir (pre-repair residue, not an ignored entry) removed by hand.
+
+## check.fix round 2 (B re-check F2/F4/F5 + repair-introduced F6)
+
+B repaired F6 itself (`79f562fde` test + `c5f364d74` fix): runner records `transcript_consumer` before repointing `consumer`; checker uses it for the projects-slug lookup; `effort-guard-export.test.ts` proves all four real runner receipts checkable after owned-root removal.
+
+A repaired the remaining F2/F4/F5:
+
+- `3bd5b60a4` — F2 batch-trace: `pruneConsumerToReceipt` deletes every consumer file outside the receipt-bound set after the receipt write (checker dereferences absolute paths, so paths stay put; transcripts live outside in `~/.claude/projects`). Proof case added to `scratch-writer-cleanup.test.ts`.
+- `4fd6ba42b` — F2 pitch + F4 geometry: failed cases keep `failure.json`/`trap.log`/`.spec`/`.temp` and lose the consumer (printed, `--evidence-root` added); `variant-geometry` honors `TAMDOMA_CAPTURE_DIR`.
+- `eda6230a5` — F5: same-writer site/site + network/network overlap proofs; route/absent cases for the remaining reachable moved inventory (~40 new cases); live-only writers mapped, not faked.
+
+Final gate: `bun run hooks:selftest` **3575 pass / 0 fail** (236 files), ignored set identical; `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean.
+
+## check.fix round 3 (B re-check F5/F7; B repaired CSP+geometry proofs + F7)
+
+B repaired in round 3: CSP embed root finally-cleanup + absence proof (`459c3429c`+`c50d2910c`), geometry named-holder proof (`75cd24d3a`), and repair-introduced F7 (caller `--evidence-root` deleted on success — `38c02a14d`+`39c7faf0f` records root ownership, removes only owned case dirs).
+
+A supplied the remaining F5 planned units — runnable failure-mode proofs via stub `claude`, no live sessions:
+
+- `f5bfa949e` + `f86e2457d` — `capture-failure-mode.test.ts`: 7 capture scripts × caller-holder + default-root failure matrix (evidence inside holder, sentinel survives, consumers pruned, checkout unchanged). Caught a real defect: `capture-local` wiped committed recordings before outcome; moved to success path.
+- `9f0b8a613` — `driver-failure-mode.test.ts`: mockup recorders (flock released, link+mkdtemp gone), batch-trace `--scratch-root` failure keeps debug tree in holder with no default-root leak, effort-guard owned/caller root failure dispositions.
+- `5a84019e9` — flake fix in the isolation harness: `fs.watch` close dropped queued inotify events; `finish()` now drains before close (the `batch-sentinel` red B saw was this, plus `playback-probe` was a timing flake passing standalone and on base).
+
+Final gate: `bun run hooks:selftest` **3597 pass / 0 fail** (239 files), ignored set identical; `hooks:parity` 23/23; `contracts:verify` ok; `hooks:typecheck` clean.
+
+## Boundary notes
+
+- `run-satellite-live-replay.ts` keeps `ROOT/.temp` default — sibling `recording-consumers` owns it.
+- `capture-review`/`capture-verify` `--case cleanup` now requires `--evidence-root`.
+- `check-effort-guard-live` `.temp` read-fallbacks retained for old receipts.

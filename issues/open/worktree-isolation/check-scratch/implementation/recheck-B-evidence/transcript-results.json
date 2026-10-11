@@ -1,0 +1,75 @@
+{
+  "runner_command": [
+    "bun",
+    ".claude/workflow/scripts/run-effort-guard-live.ts",
+    "--scratch-root",
+    "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch",
+    "--receipts",
+    "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/holder/runs.json"
+  ],
+  "runner_exit": 0,
+  "checks": [
+    {
+      "label": "original",
+      "command": [
+        "bun",
+        ".claude/workflow/scripts/check-effort-guard-live.ts",
+        "--scratch-root",
+        "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch",
+        "--receipts",
+        "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/original-runs.json",
+        "--artifact",
+        "/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/check-scratch/implementation/recheck-B-evidence/transcript-original.json"
+      ],
+      "exit": 0,
+      "result": {
+        "scratch_root": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch",
+        "receipts_path": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/original-runs.json",
+        "pass": true,
+        "runs": [
+          {
+            "run": "verified",
+            "session_id": "probe-verified",
+            "expected": "verified",
+            "consumer": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch/verified",
+            "transcript_path": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/home/.claude/projects/-tmp-akrogon-1000-check-scratch-f71a1652f02b-effort-transcript-probe-ckyub2l--caller-scratch-verified/probe-verified.jsonl",
+            "pass": true,
+            "failures": []
+          }
+        ]
+      }
+    },
+    {
+      "label": "exported",
+      "command": [
+        "bun",
+        ".claude/workflow/scripts/check-effort-guard-live.ts",
+        "--scratch-root",
+        "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch",
+        "--receipts",
+        "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/exported-runs.json",
+        "--artifact",
+        "/home/ivan/Work/infra/tamdoma/framework/issues/open/worktree-isolation/check-scratch/implementation/recheck-B-evidence/transcript-exported.json"
+      ],
+      "exit": 1,
+      "result": {
+        "scratch_root": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch",
+        "receipts_path": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/exported-runs.json",
+        "pass": false,
+        "runs": [
+          {
+            "run": "verified",
+            "session_id": "probe-verified",
+            "expected": "verified",
+            "consumer": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/holder/consumers/verified",
+            "transcript_path": null,
+            "pass": false,
+            "failures": [
+              "transcript-missing"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

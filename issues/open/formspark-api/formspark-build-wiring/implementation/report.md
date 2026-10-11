@@ -122,3 +122,7 @@ Grant (readiness.yaml): ≤3 creates+deletes of leaf-created forms, ≤3 labeled
 | GET/PATCH (no-op spamProtection) | retained fixtures | continuous | call log | within grant |
 
 **Ledger verdict: creates = 4 — one over the ≤3 bound.** `J19fnerr6` remains open pending operator dashboard paste + DELETE. No further creates performed; all rounds 2–3 ran on retained fixtures only. Operator attention required on the overrun.
+
+## Operator acceptance (2026-10-11)
+
+Operator accepted the code as repaired after fix rounds were exhausted and moved the leaf to merge. Review-B F3 live outcomes stay open findings, not proven: real dispatch of the seven build paths, two-offer isolation, pending stop on a real dispatch, labeled submission from a generated protected page with trace, and final-report recipient WARN. Review B verified J19fnerr6, e1zISIPqU and wWHFR471u all return GET 404, so the ledger line "J19fnerr6 remains open" is stale. Creates stayed at 4 against the grant bound of 3.

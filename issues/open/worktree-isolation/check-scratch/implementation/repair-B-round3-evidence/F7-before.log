@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/pitch-capture-cleanup.test.ts:
+12 |     const args: ReturnType<typeof parseArgs> = parseArgs(['--case', 'accept', '--evidence-root', holder]);
+13 |     const caseDir: string = join(holder, 'accept-sonnet55-high');
+14 |     mkdirSync(join(caseDir, 'consumer'), { recursive: true });
+15 |     cleanupSuccessfulCapture(args, [caseDir]);
+16 |     expect(existsSync(caseDir)).toBe(false);
+17 |     expect(existsSync(sentinel)).toBe(true);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/check-scratch/.claude/hooks/tests/pitch-capture-cleanup.test.ts:17:34)
+(fail) successful pitch cleanup preserves unrelated evidence in the caller holder [0.37ms]
+(pass) successful pitch cleanup removes its own default root [0.06ms]
+
+ 1 pass
+ 1 fail
+ 3 expect() calls
+Ran 2 tests across 1 file. [13.00ms]

@@ -1,0 +1,3 @@
+[run-batch-lane-trace] dirty framework worktree; commit or stash before a live trace run:
+D  package.json
+?? package.json

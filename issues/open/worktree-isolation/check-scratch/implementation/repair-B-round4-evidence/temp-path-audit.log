@@ -1,0 +1,323 @@
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts:18: * and .temp outputs), the rest of the consumer tree is removed and the kept
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts:56:const REPO_SPINE_TMP = path.join(REPO, '.temp', 'client-voice-spine');
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts:58:const SPINE_TMP_REL = '.temp/client-voice-spine';
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts:179:  const captureDir = path.join(consumer.root, '.temp', 'hook-capture');
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts:259:// .temp recording outputs written so far; everything else under the case dir
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-stage-4-pitch.ts:261:const CONSUMER_KEPT: readonly string[] = ['.spec', '.temp'];
+.claude/hooks/tests/record-satellite-write-stage.test.ts:8:const scratchRel: string = '.temp/client-voice/satellite-writing-brief';
+.claude/workflow/scripts/lib/context-acceptance-consumer.ts:6: * .temp/proof-34b/consumer under the main framework checkout: the whole
+.claude/workflow/scripts/lib/context-acceptance-consumer.ts:29:export const CONSUMER_ROOT = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer';
+.claude/workflow/scripts/lib/context-acceptance-consumer.ts:37:// scratch-hook script landing under .temp/context-acceptance/.
+.claude/workflow/scripts/lib/context-acceptance-consumer.ts:39:const SCRATCH_HOOK_REL = path.join('.temp', 'context-acceptance', 'scratch-hook.ts');
+.claude/workflow/scripts/lib/context-acceptance-consumer.ts:87:// (e.g. .temp/mockup-bundle in recorded handoffs) while the backing bytes
+.claude/workflow/scripts/lib/context-acceptance-consumer.ts:205:// hook script lands under .temp/context-acceptance/ and is wired into
+.claude/skills/cast-satellite-status-report/test/run-fixtures.ts:306:  const canonicalOutputPath = join(tempRoot, '.temp', 'canonical-output', 'STATUS.html');
+.claude/skills/cast-satellite-status-report/test/run-fixtures.ts:319:      log_path: canonicalRepoPath(join(tempRoot, '.temp', 'canonical-status-report.log.json'))
+.claude/skills/cast-satellite-status-report/test/run-fixtures.ts:581:  results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, '.temp', 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, '.temp', 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
+.claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:33://     dir_abs entries are .temp paths from capture time and are ignored;
+package.json:171:    "clean:scratch": "bun -e \"const fs=require('fs'); ['.temp'].forEach(d=>{if(fs.existsSync(d)){fs.rmSync(d,{recursive:true});console.log('Removed',d);}});\"",
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-shared.ts:356:  const captureDir = path.join(consumer, '.temp', 'hook-capture');
+.claude/workflow/scripts/dispatch-costs-route.test.ts:5: * --artifact) that moved off .temp to mkdtemp roots under os.tmpdir().
+.claude/workflow/scripts/dispatch-costs-route.test.ts:99:  test('unset TAMDOMA_CAPTURE_DIR keeps the legacy <repo>/.temp paths', () => {
+.claude/workflow/scripts/dispatch-costs-route.test.ts:106:    expect(fs.existsSync(path.join(root, '.temp', 'hook-capture', 'subagentstop-a-9.json'))).toBe(true);
+.claude/workflow/scripts/dispatch-costs-route.test.ts:107:    expect(fs.existsSync(path.join(root, '.temp', 'skill-response-capture', 'tu-9.json'))).toBe(true);
+.claude/workflow/scripts/dispatch-costs-route.test.ts:112:  test('session-trace spawns the claude session with TAMDOMA_CAPTURE_DIR=<consumer>/.temp', async () => {
+.claude/workflow/scripts/dispatch-costs-route.test.ts:122:    expect(spawnCalls[0].options.env?.TAMDOMA_CAPTURE_DIR).toBe(path.join('/tmp/cap-consumer', '.temp'));
+.claude/workflow/scripts/dispatch-costs-route.test.ts:126:  test('run-effort-guard-live runClaude spawns with TAMDOMA_CAPTURE_DIR=<scratch>/.temp', async () => {
+.claude/workflow/scripts/dispatch-costs-route.test.ts:138:    expect(spawnCalls[0].options.env?.TAMDOMA_CAPTURE_DIR).toBe(path.join('/tmp/effort-scratch', '.temp'));
+.claude/workflow/scripts/dispatch-costs-route.test.ts:164:  test('findAttestation keeps the <repo>/.temp fallback when TAMDOMA_CAPTURE_DIR is unset', () => {
+.claude/workflow/scripts/dispatch-costs-route.test.ts:167:    fs.mkdirSync(path.join(root, '.temp', 'hook-capture'), { recursive: true });
+.claude/workflow/scripts/dispatch-costs-route.test.ts:168:    fs.writeFileSync(path.join(root, '.temp', 'hook-capture', 'subagentstop-a-3.json'), '{"agent_id":"a-3"}', 'utf8');
+.claude/hooks/tests/inject-schema-facts.test.ts:18:const fixtureRoot = path.join(scratch.root, '.temp/inject-schema-facts-test');
+.claude/hooks/tests/inject-schema-facts.test.ts:77:  const r = run(['.temp/inject-schema-facts-test/plan.md', '.temp/inject-schema-facts-test/facts.json']);
+.claude/hooks/tests/inject-schema-facts.test.ts:83:  expect(home.template).toBe('local-page');
+.claude/hooks/tests/inject-schema-facts.test.ts:104:  const r = run(['.temp/inject-schema-facts-test/plan.md', '.temp/inject-schema-facts-test/facts-route.json']);
+.claude/hooks/tests/inject-schema-facts.test.ts:116:  const r = run(['.temp/inject-schema-facts-test/plan.md', '.temp/inject-schema-facts-test/facts-partial.json']);
+.claude/hooks/tests/inject-schema-facts.test.ts:127:  const r = run(['.temp/inject-schema-facts-test/no-marker.md', '.temp/inject-schema-facts-test/facts.json']);
+.claude/hooks/tests/inject-schema-facts.test.ts:137:  const r = run(['.temp/inject-schema-facts-test/plan.md', '.temp/inject-schema-facts-test/facts-missing-route.json']);
+.claude/hooks/tests/inject-schema-facts.test.ts:143:  const r = run(['.temp/inject-schema-facts-test/plan.md', '.temp/inject-schema-facts-test/absent.json']);
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts:151:const PITCH_TMP_REL = '.temp/client-voice-spine';
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts:170:      copyInto(consumer, path.join(SPINE, 'website/inputs'), '.temp/website-inputs');
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts:388:  const beforeRecord: string = path.join(root, '.temp', 'review-' + laneName + '.before.json');
+.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts:514:    outputs: { log_path: '.temp/fixtures/lens-connector/subroutines.log.md' },
+.claude/hooks/tests/check-slot-scratch-run.test.ts:10: * - --artifact names the holder; without it nothing lands in <cwd>/.temp
+.claude/hooks/tests/check-slot-scratch-run.test.ts:186:  expect(fs.existsSync(path.join(fixture.dir, '.temp'))).toBe(false);
+.claude/hooks/tests/check-slot-scratch-run.test.ts:189:test('without --artifact no .temp appears under the fixture cwd', () => {
+.claude/hooks/tests/check-slot-scratch-run.test.ts:193:  expect(fs.existsSync(path.join(fixture.dir, '.temp'))).toBe(false);
+.claude/workflow/scripts/stop-excluded-worker.ts:155:  // legacy <repo>/.temp/hook-capture lookup.
+.claude/workflow/scripts/stop-excluded-worker.ts:158:    : resolveInRepo('.temp', 'hook-capture');
+.claude/hooks/tests/context-acceptance-consumer-lock.test.ts:119:    'const scratch = claimConsumerScratch(' + JSON.stringify(consumer) + ', ".temp/mockup-bundle", "f3-test-");',
+.claude/hooks/tests/context-acceptance-consumer-lock.test.ts:130:  const link: string = path.join(f.consumer, '.temp', 'mockup-bundle');
+.claude/hooks/tests/harness/scratch-repo.ts:14: * repo-relative .temp/ writes land outside the checkout. cleanup() removes
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts:467:  const captureDir = path.join(consumer, '.temp', 'hook-capture');
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:51:  const envTemplatePath = path.join(logsDir, "setup.env.local.template");
+.claude/workflow/scripts/check-effort-guard-live.ts:22:const DEFAULT_SCRATCH = '.temp/effort-dispatch-guard-live';
+.claude/workflow/scripts/check-effort-guard-live.ts:23:const DEFAULT_RECEIPTS = path.join('.temp', 'effort-dispatch-guard', 'runs.json');
+.claude/hooks/tests/handoff-resolver.test.ts:54:const TEST_DIR = path.join(tempRoot, '.temp', 'handoff-resolver-tests');
+.claude/hooks/tests/handoff-resolver.test.ts:176:      output_path_pattern: '/.temp/handoff-resolver-tests/variant-*-*.html'
+.claude/hooks/tests/handoff-resolver.test.ts:300:      for (const value of ['.spec/path-policy/out.md', '/.spec/path-policy/out.md', '.temp/path-policy/out.md', '/.temp/path-policy/out.md']) {
+.claude/hooks/tests/handoff-resolver.test.ts:831:  expect(sources[0].path, 'Should use chosen variant path').toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+.claude/hooks/tests/handoff-resolver.test.ts:867:        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+.claude/hooks/tests/handoff-resolver.test.ts:871:    fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-02-bold.html'])
+.claude/hooks/tests/handoff-resolver.test.ts:878:  expect(sources[0].path, 'Should use overlay chosen variant path').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:879:  expect(report.draft_handoff.inputs?.chosen_variant_path, 'Overlay chosen variant should round-trip into inputs').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:898:        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+.claude/hooks/tests/handoff-resolver.test.ts:907:  expect(sources[0].path, 'Should use the confirmed chosen variant').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:927:        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:936:  expect(sources[0].path, 'Should use the existing handoff chosen variant').toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+.claude/hooks/tests/handoff-resolver.test.ts:955:      chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+.claude/hooks/tests/handoff-resolver.test.ts:963:  expect(sources[0].path, 'Should use the phase-declared chosen variant').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:964:  expect(report.draft_handoff.inputs?.chosen_variant_path, 'Phase chosen variant should round-trip into inputs').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1099:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1116:    expect(sources[0].path, 'Should use the recorded selected artifact').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1117:    expect(report.draft_handoff.inputs?.chosen_variant_path, 'Selected artifact should become the chosen variant input').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1129:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1142:          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1152:      '.temp/handoff-resolver-tests/variant-02-bold.html',
+.claude/hooks/tests/handoff-resolver.test.ts:1153:      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1159:    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1174:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1187:          chosen_variant_path: '.temp/handoff-resolver-tests/variant-02-bold.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1196:    expect(sources[0].path, 'Should use the recorded selected artifact').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1197:    expect(report.draft_handoff.inputs?.chosen_variant_path, 'Equal supplied path should round-trip into inputs').toBe('.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1227:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1241:          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1251:      '.temp/handoff-resolver-tests/variant-02-bold.html',
+.claude/hooks/tests/handoff-resolver.test.ts:1252:      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1257:    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1272:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1286:          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1293:    expect(report.draft_handoff.inputs?.chosen_variant_path, 'Equal supplied path should round-trip into inputs').toBe('/.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1306:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1320:          chosen_variant_path: '/.temp/handoff-resolver-tests/final.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1329:    expect(report.draft_handoff.inputs?.chosen_variant_path, 'final.html should round-trip into inputs').toBe('/.temp/handoff-resolver-tests/final.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1340:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1354:          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1365:      '.temp/handoff-resolver-tests/variant-02-bold.html',
+.claude/hooks/tests/handoff-resolver.test.ts:1366:      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1382:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1396:          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1407:      '.temp/handoff-resolver-tests/variant-02-bold.html',
+.claude/hooks/tests/handoff-resolver.test.ts:1408:      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1413:    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1428:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-02-bold.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1442:          chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1452:      '.temp/handoff-resolver-tests/variant-02-bold.html',
+.claude/hooks/tests/handoff-resolver.test.ts:1453:      '/.temp/handoff-resolver-tests/variant-01-clean.html'
+.claude/hooks/tests/handoff-resolver.test.ts:1458:    ).not.toBe('/.temp/handoff-resolver-tests/variant-01-clean.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1477:    const selected: string = '.temp/handoff-resolver-tests/variant-02-bold.html';
+.claude/hooks/tests/handoff-resolver.test.ts:1484:        existingHandoff: { inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.existing}` } },
+.claude/hooks/tests/handoff-resolver.test.ts:1486:          inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.overlay}` },
+.claude/hooks/tests/handoff-resolver.test.ts:1531:  const statePath = writeSelectionState('website', '.temp/handoff-resolver-tests/variant-03-gone.html');
+.claude/hooks/tests/handoff-resolver.test.ts:1548:      report.verification_actions.some((action) => action.target === '.temp/handoff-resolver-tests/variant-03-gone.html'),
+.claude/hooks/tests/handoff-resolver.test.ts:1623:    fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-01-clean.html']),
+.claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts:238:  const tempRoot = path.join(repoRootDir, '.temp', 'arch-differentiate-satellite-anatomy', 'canonical-handoff');
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts:104:const LOCAL_INPUTS_REL = '.temp/local-inputs';
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts:105:const SAB_INPUTS_REL = '.temp/sab-inputs';
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts:106:const BEFORE_RECORD_REL = '.temp/review-website.before.json';
+.claude/hooks/tests/gate-repairs-adapter.test.ts:37:const fixtureRoot = path.join(scratch.root, '.temp/gate-repairs-adapter-test');
+.claude/hooks/tests/gate-repairs-adapter.test.ts:105:  // gateRunDir resolves the handoff's '/.temp/...' refs through repo-paths:
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts:555:  const captureDir = path.join(consumer, '.temp', 'hook-capture');
+.claude/hooks/tests/foundation-split-acceptance.test.ts:39:// Spawned lane CLIs resolve '/.temp/...' repo-relative, so they run inside a
+.claude/hooks/tests/foundation-split-acceptance.test.ts:41:// <scratch>/.temp to keep the same path contract.
+.claude/hooks/tests/foundation-split-acceptance.test.ts:43:const compRoot = path.join(compScratch.root, '.temp', 'foundation-split-acceptance');
+.claude/hooks/tests/foundation-split-acceptance.test.ts:273:  fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
+.claude/hooks/tests/foundation-split-acceptance.test.ts:327:  const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
+.claude/workflow/scripts/run-effort-guard-live.ts:174:  env.TAMDOMA_CAPTURE_DIR = path.join(scratch, '.temp');
+.claude/hooks/tests/scratch-writer-isolation.test.ts:9: *    after the process exits. The checkout's .temp must be unchanged.
+.claude/hooks/tests/scratch-writer-isolation.test.ts:190:    args: ['test', './.claude/hooks/tests/check-slot-scratch-run.test.ts', '-t', 'without --artifact no .temp appears under the fixture cwd'],
+.claude/hooks/tests/scratch-writer-isolation.test.ts:421:const capDir = path.join(process.cwd(), '.temp', 'hook-capture');
+.claude/hooks/tests/scratch-writer-isolation.test.ts:440:    expect(checkoutTempEntries(), 'checkout .temp gained entries').toEqual(tempBefore);
+.claude/hooks/tests/scratch-writer-isolation.test.ts:485:const capDir = path.join(cwd, '.temp', 'hook-capture');
+.claude/hooks/tests/scratch-writer-isolation.test.ts:522:    expect(checkoutTempEntries(), 'checkout .temp gained entries').toEqual(tempBefore);
+.claude/hooks/tests/scratch-writer-isolation.test.ts:545:  const tempDir: string = join(repoRoot, '.temp');
+.claude/hooks/tests/scratch-writer-isolation.test.ts:626:        expect(checkoutTempEntries(), 'checkout .temp gained entries').toEqual(tempBefore);
+.claude/hooks/tests/scratch-writer-isolation.test.ts:741:    expect(checkoutTempEntries(), 'checkout .temp gained entries').toEqual(tempBefore);
+.claude/hooks/tests/batch-lane-rewrite.test.ts:25:const fixtureRoot = path.join(scratch.root, '.temp/batch-lane-rewrite-test');
+.claude/hooks/tests/batch-lane-rewrite.test.ts:308:  copy(path.join(RECORDING, 'inputs'), '.temp/website-inputs');
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:47:  return join(ensureRunRoot(), '.temp', 'arch-define-entity', 'tests');
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:216:    const personaPath = '/.temp/arch-define-entity/tests/canonical-output.persona.json';
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:217:    const logPath = '/.temp/arch-define-entity/tests/canonical-output.log.json';
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:227:    expect(log.persona_path.endsWith(join('.temp', 'arch-define-entity', 'tests', 'canonical-output.persona.json'))).toBe(true);
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:245:        expect(first.persona.temperament).toBe(expected.temperament);
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:262:    expect(warm.temperament).toBe('warm');
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:268:    expect(neutral.temperament).toBe('neutral');
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:313:    expect(persona.temperament).toBe('sharp');
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:323:    expect(TEMPERAMENTS).toContain(persona.temperament);
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:335:      seen.add(`${persona.brand_archetype}:${persona.temperament}`);
+.claude/skills/arch-define-entity/test/generate-persona.test.ts:352:      persona.temperament
+.claude/skills/write-satellite-content/test/batch-admission.test.ts:17:// paths (inject-context resolves "/.temp/..." under its own anchor, which must
+.claude/skills/write-satellite-content/test/batch-admission.test.ts:138:      log_path: ".temp/batch-admission/logs/" + id + ".md",
+.claude/skills/write-satellite-content/test/batch-admission.test.ts:169:      log_path: ".temp/batch-admission/logs/admission-legacy.md",
+.claude/hooks/tests/fixtures/client-voice-spine/recordings/README.md:38:Every case's consumer is built from the committed HEAD under `<evidence-root>/<case>-sonnet55-high` before the first session, because a written recording dirties the tree. The evidence root is `--evidence-root <dir>` or a fresh mkdtemp under `os.tmpdir()` (printed at run start). The spine test and spine fixtures are deleted from each consumer before launch, so the child cannot read the assertions. Cases then run one after another. The `~/.claude.json` trust entries are removed on success and on failure; the evidence dirs and a default root are removed on success, while a caller-named holder and unrelated files are preserved. On failure each case dir is reduced to `failure.json`, `trap.log` and the consumer's `.spec` and `.temp`, the rest of the consumer tree is removed, and the kept dirs are printed.
+.claude/hooks/tests/fixtures/client-voice-spine/recordings/README.md:44:- The handoff carries `.temp/` paths for session-scoped output. Re-running the capture rewrites the case directory in place.
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:5106:  const tempRoot = path.join(base.root, ".temp");
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:5123:  handoff.inputs.project_root = "/.temp/project/website";
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:5125:  handoff.outputs.log_path = "/.temp/logs/prep.log";
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:5128:  await runPrep("/.temp/prep-handoff.json");
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:5474:    const template = await readFile(path.join(skillDir, "data", "emdash-env.template"), "utf8");
+.claude/hooks/tests/batch-lane-fixtures.test.ts:28:const fixtureRoot = path.join(scratch.root, '.temp/batch-lane-fixtures-test');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:47:// repo-relative '/.temp' refs at its own physical checkout, not at
+.claude/hooks/tests/batch-lane-fixtures.test.ts:48:// cwd/CLAUDE_PROJECT_DIR. Envelope output_dir stays repo-rooted '/.temp/...':
+.claude/hooks/tests/batch-lane-fixtures.test.ts:113:    '.temp/batch-lane-fixtures-test/gate-handoff.json']);
+.claude/hooks/tests/batch-lane-fixtures.test.ts:127:writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-fixture-1', outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' } }, null, 2) + '\n');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:164:  const r = runCreate('.temp/batch-lane-fixtures-test/wb/manifest.yaml', dir, 'wbc', '.spec/testing/logs/write-batch', 'write-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:190:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-wb.yaml', dir, 'wbrp', '.spec/testing/logs/write-batch', 'write-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:241:  const r = runCreate('.temp/batch-lane-fixtures-test/dx/manifest.yaml', dir, 'dxc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:279:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-dx.yaml', dir, 'dxrp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:304:  const r = runCreate('.temp/batch-lane-fixtures-test/dxm/manifest.yaml', dir, 'dxmc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:331:  const r = runCreate('.temp/batch-lane-fixtures-test/dxb/manifest.yaml', dir, 'dxbc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:355:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-dxp.yaml', dir, 'dxprp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:381:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sc.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:417:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sc-page-missing.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:448:  const r = runCreate('.temp/batch-lane-fixtures-test/dv/manifest.yaml', dir, 'dvc', '.spec/testing/logs/design-variant-batch', 'design-variant-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:475:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-dv.yaml', dir, 'dvrp', '.spec/testing/logs/design-variant-batch', 'design-variant-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:510:  const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/sy/manifest.yaml']);
+.claude/hooks/tests/batch-lane-fixtures.test.ts:537:  const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/sz/manifest.yaml']);
+.claude/hooks/tests/batch-lane-fixtures.test.ts:567:    const result: RunResult = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/' + fixture + '/manifest.yaml']);
+.claude/hooks/tests/batch-lane-fixtures.test.ts:611:  const r = runCreate('.temp/batch-lane-fixtures-test/sa/manifest.yaml', dir, 'sac', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:656:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sr.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+.claude/hooks/tests/batch-lane-fixtures.test.ts:688:  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sx.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+.claude/workflow/scripts/run-batch-lane-trace.ts:13: * Caller-named failure evidence: failure.json, failure-state (.spec), and failure-captures (.temp); consumer removed.
+.claude/workflow/scripts/run-batch-lane-trace.ts:567:        ['.temp', 'failure-captures'],
+.claude/workflow/scripts/check-apply-change-proof.ts:122:// .temp/apply-change-proof/; validateHandoffSchema resolves path inputs
+.claude/workflow/scripts/check-apply-change-proof.ts:126:// .temp. Mirrors apply-change-routes.test.ts:279-330.
+.claude/workflow/scripts/check-apply-change-proof.ts:130:  const staging = path.join(root, '.temp', 'apply-change-proof');
+.claude/workflow/scripts/record-satellite-write-stage.ts:255:  const captureDir: string = path.join(consumer.root, '.temp', 'hook-capture');
+.claude/hooks/tests/fixtures/shape-inline-trace/trace-receipt.json:19:      "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
+.claude/workflow/scripts/run-gate-receipts-live.ts:367:  // Consumers live under TMPDIR, not the worktree's .temp: the git-archive
+.claude/hooks/tests/schema-spine.test.ts:163:  expect(session.cwd.replace(/\/$/, '')).toBe('/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer');
+.claude/hooks/tests/schema-spine.test.ts:311:// astro from the checkout's node_modules the same way the repo .temp did.
+.claude/hooks/tests/schema-spine.test.ts:361:        expect(plan.templates[binding.template], stage + ' route binds undeclared template ' + binding.template).toBeDefined();
+.claude/hooks/tests/schema-spine.test.ts:377:      expect(facts[route].template).toBe(PLAN.routes[route].template);
+.claude/hooks/tests/schema-spine.test.ts:440:      expect(item.schema_facts!.template).toBe(PLAN.routes[route].template);
+.claude/hooks/tests/apply-change-routes.test.ts:102:      log_path: '/.temp/apply-change-routes/log.md',
+.claude/hooks/tests/apply-change-routes.test.ts:103:      deliverable_dir: '/.temp/apply-change-routes/deliverables/',
+.claude/hooks/tests/apply-change-routes.test.ts:158:      output_path: '/.temp/apply-change-routes/out/',
+.claude/hooks/tests/apply-change-routes.test.ts:171:      output_path: '/.temp/apply-change-routes/out/',
+.claude/hooks/tests/apply-change-routes.test.ts:183:      output_path: '/.temp/apply-change-routes/out/',
+.claude/hooks/tests/apply-change-routes.test.ts:195:      output_path: '/.temp/apply-change-routes/out/',
+.claude/hooks/tests/apply-change-routes.test.ts:207:      output_path: '/.temp/apply-change-routes/out/',
+.claude/hooks/tests/apply-change-routes.test.ts:221:      log_path: '/.temp/apply-change-routes/log.md',
+.claude/hooks/tests/apply-change-routes.test.ts:222:      deliverable_dir: '/.temp/apply-change-routes/deliverables/',
+.claude/hooks/tests/apply-change-routes.test.ts:275:  // Recorded handoffs name consumer-relative .temp/apply-change-proof paths
+.claude/hooks/tests/apply-change-routes.test.ts:278:  // while validating. Nothing lands under this checkout's .temp.
+.claude/hooks/tests/apply-change-routes.test.ts:281:    fs.cpSync(path.join(fixtureRoot, dir), path.join(proofScratch.root, '.temp', 'apply-change-proof', dir), { recursive: true });
+.claude/hooks/tests/batch-size-fit.test.ts:41:const fixtureRoot = path.join(scratch.root, '.temp/batch-size-fit-test');
+.claude/hooks/tests/batch-size-fit.test.ts:62:// spec_path) are opened by context-build, which anchors repo-relative '/.temp'
+.claude/hooks/tests/batch-size-fit.test.ts:172:// copy root), every moved-test path under <copy>/.temp/<case>/. runIn pins
+.claude/hooks/tests/batch-size-fit.test.ts:175:const copyTemp = (copyRoot: string): string => path.join(copyRoot, '.temp');
+.claude/hooks/tests/batch-size-fit.test.ts:180:// each moved test's fixtures under .temp/<case>/.
+.claude/hooks/tests/batch-size-fit.test.ts:195:// copy root (/.temp/... resolves via the copy's repo-paths markers).
+.claude/hooks/tests/batch-size-fit.test.ts:198:// Writes relPath under <copy>/.temp/ and returns its copyRel form; fixture
+.claude/hooks/tests/batch-size-fit.test.ts:381:// copyRel '/.temp/...' ref so the copy's repair resolves it under the copy.
+.claude/hooks/tests/run-with-root-state-guard.test.ts:519:    writeScratchGitignore(root, ['.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:523:      `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`
+.claude/hooks/tests/run-with-root-state-guard.test.ts:528:    expect(result.stderr, 'planted ignored file should name .temp/planted').toContain('.temp/planted');
+.claude/hooks/tests/run-with-root-state-guard.test.ts:529:    expect(result.stderr, 'planted ignored file should name the collapsed ignored dir').toContain('.temp');
+.claude/hooks/tests/run-with-root-state-guard.test.ts:535:    writeScratchGitignore(root, ['.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:536:    fs.mkdirSync(path.join(root, '.temp'), { recursive: true });
+.claude/hooks/tests/run-with-root-state-guard.test.ts:537:    fs.writeFileSync(path.join(root, '.temp', 'keep'), 'old');
+.claude/hooks/tests/run-with-root-state-guard.test.ts:545:      `require('fs').writeFileSync('.temp/planted','x')`
+.claude/hooks/tests/run-with-root-state-guard.test.ts:549:    expect(result.stderr, 'new child should be named').toContain('.temp/planted');
+.claude/hooks/tests/run-with-root-state-guard.test.ts:550:    expect(result.stderr.includes('.temp/keep'), 'pre-existing child should not be blamed').toBe(false);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:556:    writeScratchGitignore(root, ['node_modules/', '.pi-command-logs/', '.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:571:    writeScratchGitignore(plain, ['.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:575:        `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`],
+.claude/hooks/tests/run-with-root-state-guard.test.ts:588:    writeScratchGitignore(root, ['.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:591:      `fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x');`,
+.claude/hooks/tests/run-with-root-state-guard.test.ts:600:    expect(result.stderr, 'scratch violation should name the planted path').toContain('.temp/planted');
+.claude/hooks/tests/run-with-root-state-guard.test.ts:608:    writeScratchGitignore(root, ['.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:612:        `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`],
+.claude/hooks/tests/run-with-root-state-guard.test.ts:623:    writeScratchGitignore(root, ['.temp/']);
+.claude/hooks/tests/run-with-root-state-guard.test.ts:627:      `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x');process.exit(23)`
+.claude/hooks/tests/run-with-root-state-guard.test.ts:631:    expect(result.stderr, 'scratch violation should report').toContain('.temp/planted');
+.claude/hooks/tests/capture-failure-mode.test.ts:105:    requiredRel: [/^accept-sonnet55-high\/failure\.json$/, /^accept-sonnet55-high\/consumer\/(\.spec|\.temp)(\/|$)/],
+.claude/hooks/tests/capture-failure-mode.test.ts:229:  // and pitch reduces its consumer to .spec/.temp before keeping it.
+.claude/skills/dev-build-emdash/scripts/spine.ts:513:  // runLaunch hands repo-relative paths to the deploy handoffs, so it sees the scratch project through a link under a .temp next to the scratch root.
+.claude/skills/dev-build-emdash/scripts/spine.ts:514:  const linkPath = path.join(path.dirname(ctx.projectDir), ".temp", "spine-" + localId);
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts:116:export const INPUTS_REL = '.temp/website-inputs';
+.claude/skills/test-audit-satellite-network/test/fixture-reporting.test.ts:66:  expect(existsSync(join(repoRootDir, '.temp/test-audit-satellite-network-selfcheck'))).toBe(false);
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:67:// fixture runs inside (CLAUDE_PROJECT_DIR + cwd) so .temp, seo/ and .spec
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:74:const tempRoot = join('.temp', tempRootName);
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2645:          '/' + '.temp/test-audit-satellite-network/batch-cap/review-manifest.yaml',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2646:          '/' + '.temp/test-audit-satellite-network/batch-cap/batch-assignments.yaml',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2647:          '/' + '.temp/test-audit-satellite-network/batch-cap/handoffs',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2650:          '/' + '.temp/test-audit-satellite-network/batch-cap/objective.md',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:3121:        writeText(join(overRoot, 'manifest.yaml'), 'blueprint: test-blueprint\noutput_dir: /.temp/test-audit-satellite-network/over-cap/out\nunits_per_batch: 10\nunits:\n' + Array.from({ length: 11 }, (_, index) => '  - unit_id: u' + (index + 1) + '\n    unit_type: site\n    path: u' + (index + 1) + '.json\n    spec_path: .temp/test-audit-satellite-network/over-cap/spec.yaml\n').join(''));
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:3127:          '/.temp/test-audit-satellite-network/over-cap/manifest.yaml',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:3128:          '/.temp/test-audit-satellite-network/over-cap/assignments.yaml',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:3129:          '/.temp/test-audit-satellite-network/over-cap/handoffs',
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:3131:          '/.temp/test-audit-satellite-network/over-cap/objective.md',
+.claude/workflow/scripts/record-mockup-bundle.ts:21: * current consumer. The consumer's .temp/mockup-bundle is a symlink to a
+.claude/workflow/scripts/record-mockup-bundle.ts:64:// consumer-relative .temp/mockup-bundle strings, while the dir itself is a
+.claude/workflow/scripts/record-mockup-bundle.ts:66:// the checkout's .temp tree.
+.claude/workflow/scripts/record-mockup-bundle.ts:67:const SCRATCH_REL = '.temp/mockup-bundle';
+.claude/workflow/scripts/record-mockup-bundle.ts:313:  const captureDir = path.join(CONSUMER, '.temp', 'hook-capture');
+.claude/hooks/tests/residue-triage.test.ts:48:// under os.tmpdir(); nothing lands under the checkout's .temp.
+.claude/hooks/tests/residue-triage.test.ts:177:  const artifact = seedArtifact('.temp/residue-triage-tests/a.md', 'v1');
+.claude/hooks/tests/residue-triage.test.ts:205:  const unit = seedArtifact('.temp/residue-triage-tests/unit.md', 'u1');
+.claude/hooks/tests/residue-triage.test.ts:206:  const manifest = seedArtifact('.temp/residue-triage-tests/manifest.yaml', 'units: [u]');
+.claude/hooks/tests/residue-triage.test.ts:207:  const handoffAbs = path.join(scratch.root, '.temp/residue-triage-tests/h.json');
+.claude/hooks/tests/residue-triage.test.ts:217:    attempt: { path: '.temp/residue-triage-tests/h.json', id: 'h1', inputs_sha: inputsSha }
+.claude/hooks/tests/residue-triage.test.ts:240:  const unit = seedArtifact('.temp/residue-triage-tests/unit-gone.md', 'u1');
+.claude/hooks/tests/residue-triage.test.ts:247:    manifest: { path: '.temp/residue-triage-tests/no-manifest.yaml', sha: 'x' },
+.claude/hooks/tests/residue-triage.test.ts:248:    attempt: { path: '.temp/residue-triage-tests/no-handoff.json', id: 'h9', inputs_sha: 'y' }
+.claude/hooks/tests/driver-failure-mode.test.ts:14: *    .temp/mockup-* symlink must be gone at exit, the consumer flock must be
+.claude/hooks/tests/driver-failure-mode.test.ts:74:    linkRel: '.temp/mockup-bundle',
+.claude/hooks/tests/driver-failure-mode.test.ts:81:    linkRel: '.temp/mockup-video',
+.claude/workflow/scripts/record-mockup-video.ts:40: * current consumer. The consumer's .temp/mockup-video is a symlink to a
+.claude/workflow/scripts/record-mockup-video.ts:92:// consumer-relative .temp/mockup-video strings, while the dir itself is a
+.claude/workflow/scripts/record-mockup-video.ts:94:// the checkout's .temp tree.
+.claude/workflow/scripts/record-mockup-video.ts:95:const SCRATCH_REL = '.temp/mockup-video';
+.claude/workflow/scripts/record-mockup-video.ts:394:  const captureDir = path.join(CONSUMER, '.temp', 'hook-capture');
+.claude/workflow/scripts/lib/session-trace.ts:3:// routes TAMDOMA_CAPTURE_DIR at the consumer's .temp), then collects every
+.claude/workflow/scripts/lib/session-trace.ts:4:// Skill dispatch for its session_id from <consumer>/.temp/hook-capture/:
+.claude/workflow/scripts/lib/session-trace.ts:12:const CAPTURE_REL = path.join('.temp', 'hook-capture');
+.claude/workflow/scripts/lib/session-trace.ts:83:    env: { ...process.env, TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
+.claude/hooks/posttool/dispatch-costs.ts:7: * dispatch's raw tool_response JSON to .temp/skill-response-capture/.
+.claude/hooks/posttool/dispatch-costs.ts:9: * skill-response-capture/ join under it); unset keeps .temp under the repo.
+.claude/hooks/posttool/dispatch-costs.ts:18:// scratch/consumer root, else the legacy repo .temp.
+.claude/hooks/posttool/dispatch-costs.ts:20:  return process.env.TAMDOMA_CAPTURE_DIR ?? resolveInRepo('.temp');
+.claude/hooks/tests/csp-spine.test.ts:319:  const rel = path.join('.temp', 'csp-spine-tests', name + '-' + process.pid + '-' + Date.now());
+.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts:120:  fs.cpSync(path.join(SPINE, 'website/inputs'), path.join(root, '.temp/website-inputs'), { recursive: true });
+.claude/hooks/tests/recorder-proof-isolation.test.ts:8:const sharedConsumer: string = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer';
+.claude/hooks/tests/batch-scripts.test.ts:29:const fixtureRoot = path.join(scratch.root, '.temp/batch-scripts-test');
+.claude/hooks/tests/batch-scripts.test.ts:132:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:139:  spec_path: /.temp/batch-scripts-test/specs/u2.md
+.claude/hooks/tests/batch-scripts.test.ts:155:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:168:  spec_path: /.temp/batch-scripts-test/specs/u2.md
+.claude/hooks/tests/batch-scripts.test.ts:176:writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: { log_path: '/.temp/batch-scripts-test/gate-log.md' } }, null, 2) + '\n');
+.claude/hooks/tests/batch-scripts.test.ts:215:const invalidLogDir = '.temp/batch-scripts-test/logs';
+.claude/hooks/tests/batch-scripts.test.ts:373:  expect(u2.unit_id === 'u2' && u2.unit_type === 'service-page' && u2.path === '/.temp/batch-scripts-test/out/services.md', `u2 core keys: ${JSON.stringify(u2)}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:376:  expect(u2.output_path === '/.temp/batch-scripts-test/out/services.md', `u2 output_path: ${JSON.stringify(u2.output_path)}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:380:  expect(b1.inputs.manifest_path === '/.temp/batch-scripts-test/manifest.yaml', `manifest_path: ${b1.inputs.manifest_path}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:381:  expect(b1.inputs.batch_assignments_path === '/.temp/batch-scripts-test/assignments.yaml', `batch_assignments_path: ${b1.inputs.batch_assignments_path}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:382:  expect(b1.inputs.output_path === '/.temp/batch-scripts-test/out/', `output_path: ${b1.inputs.output_path}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:383:  expect(b1.outputs.deliverable_dir === '/.temp/batch-scripts-test/out/', `deliverable_dir: ${b1.outputs.deliverable_dir}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:417:  expect(repairUnit!.spec_path === '/.temp/batch-scripts-test/specs/u2.md', `spec_path rides into work.items: ${JSON.stringify(repairUnit)}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:428:  expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/gate-test-1/repairs.yaml.batches.yaml', `batch_assignments_path: ${h.inputs.batch_assignments_path}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:429:  expect(h.inputs.manifest_path === '/.temp/batch-scripts-test/gate-test-1/repairs.yaml', `manifest_path: ${h.inputs.manifest_path}`).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:514:  expect(r.stderr.includes('.temp/batch-scripts-test/logs'), 'stderr must name offender: ' + r.stderr).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:520:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:541:  expect(r.stderr.includes('.temp/batch-scripts-test/logs'), 'stderr must name offender: ' + r.stderr).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:616:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:757:  spec_path: /.temp/batch-scripts-test/specs/s1.md
+.claude/hooks/tests/batch-scripts.test.ts:763:  spec_path: /.temp/batch-scripts-test/specs/s2.md
+.claude/hooks/tests/batch-scripts.test.ts:788:    expect(u.spec_path === '/.temp/batch-scripts-test/specs/' + id + '.md', 'spec_path pass-through for ' + id + ': ' + JSON.stringify(u)).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:829:  spec_path: /.temp/batch-scripts-test/specs/no-such-file.md
+.claude/hooks/tests/batch-scripts.test.ts:859:  spec_path: /.temp/batch-scripts-test/specs/rfail.md
+.claude/hooks/tests/batch-scripts.test.ts:888:  spec_path: /.temp/batch-scripts-test/specs/rpass.md
+.claude/hooks/tests/batch-scripts.test.ts:910:  expect(item.spec_path === '/.temp/batch-scripts-test/specs/rpass.md', 'spec_path: ' + JSON.stringify(item)).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:911:  expect(item.path === '/.temp/batch-scripts-test/out/index.md', 'path repo-rooted: ' + JSON.stringify(item)).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:919:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:949:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:955:  spec_path: /.temp/batch-scripts-test/specs/repfail2.md
+.claude/hooks/tests/batch-scripts.test.ts:978:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:1004:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:1011:  spec_path: /.temp/batch-scripts-test/specs/rep1.md
+.claude/hooks/tests/batch-scripts.test.ts:1033:  expect(item.spec_path === '/.temp/batch-scripts-test/specs/rep1.md', 'spec_path preserved: ' + JSON.stringify(item)).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:1035:  expect(item.path === '/.temp/batch-scripts-test/out/index.md', 'path repo-rooted: ' + JSON.stringify(item)).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:1283:    expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/assignments-norecompute.yaml', f + ' must reference the supplied assignments file: ' + h.inputs.batch_assignments_path).toBe(true);
+.claude/hooks/tests/batch-scripts.test.ts:1289:output_dir: /.temp/batch-scripts-test/out
+.claude/hooks/tests/batch-scripts.test.ts:1362:output_dir: /.temp/batch-scripts-test/out

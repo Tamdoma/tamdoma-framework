@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/scratch-writer-cleanup.test.ts:
+(pass) run-batch-lane-trace prunes the consumer to receipt-bound files [1.17ms]
+
+.claude/hooks/tests/scratch-writer-isolation.test.ts:
+(pass) .claude/hooks/tests/csp-spine.test.ts routes scratch through os.tmpdir() [pinned leak: csp-spine-embeds-* roots from runWritePolicy are never removed] [797.38ms]
+(pass) overlapping same-writer runs (site/site and network/network) get disjoint roots, keep files intact, and clean both [281.74ms]
+
+ 3 pass
+ 55 filtered out
+ 0 fail
+ 35 expect() calls
+Ran 3 tests across 2 files. [1096.00ms]

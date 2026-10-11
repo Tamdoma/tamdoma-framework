@@ -86,7 +86,36 @@ Plus the per-file self-test commands your changed scripts document (e.g. `bun <s
 
 Owned files moved and green; contract strings untouched; ignored before/after pasted; `Test-Change:` trailers on `.test.ts` commits. Then fill:
 
-Changed files and reasons: <paths and why>
-Tests run: <commands and results>
-Known limitations: <limitations or none>
-Unverified criteria: <criterion and why, or none>
+Changed files and reasons:
+- .claude/skills/write-satellite-content/scripts/verify-network.ts: scratch root -> mkdtemp + try/finally + emitExitCode so the root is removed at normal exit.
+- .claude/skills/arch-create-analytics-config/scripts/verify-offer-tracking.ts: selftest root -> mkdtemp under os.tmpdir().
+- .claude/skills/dev-render-satellite/test/record-expectations.ts: default runRoot -> mkdtemp; positional caller-named runRoot kept verbatim (AC1 kept-artifact path).
+- .claude/skills/_shared/libraries/humanizer-validator/scripts/run-validator.ts: stdin scratch -> mkdtemp with finally cleanup and exitCode propagation.
+- .claude/skills/cast-draft-changelog/scripts/humanizer-wrapper.ts: temp dir -> mkdtemp plus rm at exit.
+- .claude/skills/dev-build-emdash/scripts/spine.ts: link dir -> path.dirname(ctx.projectDir)/.temp (consumer contract string, verbatim); repoRoot import dropped.
+- .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts: fixtureDeliverableDir -> mkdtemp with exitCode plumbing.
+- .claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts, _helpers/network-fixture.ts, test/regression/concurrent-ledger-write.test.ts, dev-cf-workers-setup/test/setup-core.test.ts, arch-create-analytics-config/test/declined-import.test.ts, arch-define-entity/test/select-identity.test.ts, arch-differentiate-satellite-anatomy/test/question-records.test.ts, dev-render-satellite/test/{render-frozen-tight-list,run-render-sites,variant-geometry}.test.ts: checkout .temp fixture roots -> mkdtemp under os.tmpdir().
+- .claude/skills/arch-define-entity/test/generate-persona.test.ts: run root -> mkdtemp pinned via CLAUDE_PROJECT_DIR + TAMDOMA_TEST_SPEC_ROOT + resetRepoRootCache, restored in afterAll.
+- .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts: spawned children get CLAUDE_PROJECT_DIR of a mkdtemp scratch root.
+- .claude/skills/arch-create-analytics-config/test/selftest-aggregation.test.ts, design-create-components/test/coverage-runner-aggregation.test.ts, design-create-compositions/test/aggregation.test.ts: copied scripts sit at <root>/.claude/skills/<skill> with real .claude/skills dirs and the rest of .claude plus node_modules symlinked back, because verifier scripts anchor repoRoot via dirname chains and read sibling skills/shared libraries.
+- .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: fixturePaths -> mkdtemp root + CLAUDE_PROJECT_DIR + TAMDOMA_TEST_SPEC_ROOT + node_modules symlink + resetRepoRootCache in afterEach; handoff fields and run* args emit repo-relative paths via repoRelativePath (deploy-core halts on native absolutes); dist_root fixtures copied into the fixture root; marker-rooted test restructured to real /.temp and /.spec markers; readHandoff resolves outputs.log_path and inputs project_root/project_config_path for direct runJoin* calls.
+- .claude/skills/write-satellite-content/test/batch-admission.test.ts, batch-sentinel-instruction.test.ts: handoffs/SKILL.md live under the mkdtemp spec root and are passed as /.spec/ args so enforce and inject-context resolve through the spec-root override.
+- .claude/skills/test-audit-satellite-network/test/{run-fixtures.ts,fixture-reporting.test.ts}: scratch repo root keeps .claude/node_modules symlinks plus git init, env pinning, chdir with restore; reporting test asserts no tmpdir leftovers.
+- .claude/skills/cast-draft-changelog/test/run-fixtures.ts, cast-satellite-status-report/test/run-fixtures.ts, dev-cf-domain-purchase/test/run-fixtures.ts, admin-satellite-network-decommission/test/run-fixtures.ts: mkdtemp scratch roots with .claude symlinks, env pinning and chdir restore; decommission/cast runners clear tempRoot contents selectively so cwd and symlinks survive resets; decommission fixtureSource/peerMockRoot read from checkoutRoot.
+Tests run:
+- bun test ./.claude/skills/dev-cf-pages-deploy/test/ ./.claude/skills/write-satellite-content/test/ ./.claude/skills/arch-define-entity/test/ ./.claude/skills/arch-differentiate-satellite-anatomy/test/ ./.claude/skills/arch-create-analytics-config/test/ ./.claude/skills/dev-cf-workers-setup/test/ ./.claude/skills/test-audit-satellite-network/test/ ./.claude/skills/test-verify/test/ -> 489 pass, 0 fail.
+- bun test ./.claude/skills/dev-cf-workers-deploy/test/ -> 355 pass, 0 fail.
+- bun test ./.claude/skills/dev-render-satellite/test/ -> 145 pass, 0 fail.
+- bun test ./.claude/skills/design-create-compositions/test/ ./.claude/skills/design-create-components/test/ ./.claude/skills/admin-satellite-network-decommission/test/ ./.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts -> all pass.
+- bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts -> 137/137 PASS.
+- bun .claude/skills/cast-satellite-status-report/test/run-fixtures.ts, cast-draft-changelog/test/run-fixtures.ts, dev-cf-domain-purchase/test/run-fixtures.ts, admin-satellite-network-decommission/test/run-fixtures.ts -> all PASS lines, no FAIL.
+- bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts -> 59/59 cases passed; verify-connector-fixtures-meta.test.mjs and run-fixtures-meta.test.mjs -> PASS.
+- bun .claude/skills/arch-create-analytics-config/scripts/verify-offer-tracking.ts --self-test -> tracking PASS, artifacts removed at exit.
+- record-expectations.ts: default run -> all expectations reproduce; --scenario old-pin and removed-module invoked with tmpdir positional args -> PASS.
+- git status --porcelain --ignored: only !! node_modules/ before and after; no .temp entry created.
+Known limitations:
+- test:renderer-expectations in package.json passes positional .temp/renderer-* runRoots; per AC1 caller-named paths stay verbatim, so the npm target still creates a checkout .temp/. The runner was verified with tmpdir positional args instead; package.json is outside this unit's editable scope.
+- Preload spec sandboxes (/tmp/.../tamdoma-hooks-spec-*) are shared bunfig harness state, not owned by this leaf.
+Unverified criteria:
+- none; every owned test dir and fixture runner named in the brief was executed and passed.
+

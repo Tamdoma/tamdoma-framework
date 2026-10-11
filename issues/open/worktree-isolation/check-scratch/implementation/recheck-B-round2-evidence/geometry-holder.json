@@ -1,0 +1,14 @@
+{
+  "command": [
+    "bun",
+    "test",
+    "./.claude/skills/dev-render-satellite/test/variant-geometry.test.ts",
+    "-t",
+    "retains trace and closes browser"
+  ],
+  "exit": 0,
+  "files": [
+    "variant-geometry-VbfiM0/boxes.json",
+    "variant-geometry-VbfiM0/trace.zip"
+  ]
+}

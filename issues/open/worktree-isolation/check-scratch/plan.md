@@ -134,6 +134,20 @@ Restart boundaries (slow-run): inner loop is `bun test ./<file>` per touched fil
 
 ## Implementation notes
 
+### 2026-10-11 — check.fix round 1 (review-B F2–F5)
+
+- **Refined meaning of the kept set for live drivers.** `run-batch-lane-trace` and `run-effort-guard-live` record *absolute* consumer paths in receipts (`artifact_sha256` keys, `receipt.consumer`); their checkers re-read those paths. Deleting or relocating consumer state without rewriting receipts would break replay, so: for `run-batch-lane-trace` the run root IS the exported evidence (receipt + bound artifacts + transcripts); default-mkdtemp roots get printed at start and are removed when the run produces nothing (dirty-tree refusal, pre-receipt failure). For `run-effort-guard-live`, the runner exports each run's `.spec` state to `<receipts-dir>/consumers/<run>/.spec`, rewrites the recorded consumer path to the export, then deletes the scratch consumer; caller-given `--scratch-root` keeps its consumers (caller-named holder). `check-effort-guard-live` unchanged — it follows `receipt.consumer`.
+- **Mockup recorders serialize on the consumer flock.** `acquireConsumerMutex` already exists in `lib/context-acceptance-consumer.ts`. `claude` trust is keyed to the consumer folder path, so per-run consumer roots are not attainable without operator config; holding the mutex for the whole run makes concurrent invocations wait rather than corrupt each other's `.temp/mockup-*` link, and exit cleanup now also removes the symlink itself.
+- **Failure evidence exports into the evidence root.** Capture `failureDir()` becomes `<evidence-root>/failure-<case>-<stamp>` when the root is caller-named, and the default mkdtemp evidence root is kept on failure (printed) but removed on success. `variant-geometry.test.ts` copies `trace.zip`/`boxes.json` to a printed retained dir or drops them.
+
+### 2026-10-11 — check.fix round 2 (B re-check F2/F4/F5; B repaired F6)
+
+- **Batch-trace kept set pruned, not exported.** `check-batch-lane-trace` dereferences absolute receipt paths; `pruneConsumerToReceipt` removes every consumer file outside the receipt-bound set (artifact_sha256 keys + gates/handoffs/manifest/assignments/log paths the checker reads) after the receipt write — absolute paths stay valid, no rewriting, kept set is explicit and minimal. Child transcripts live in `~/.claude/projects`, untouched.
+- **Pitch failure keeps the failure set, not the consumer.** `capture-stage-4-pitch` retains `failure.json` + `trap.log` + `.spec`/`.temp` per failed case, removes the rest of the consumer, prints kept dirs; `--evidence-root` added per sibling convention.
+- **Geometry takes the caller route.** `TAMDOMA_CAPTURE_DIR` env names the retained-evidence parent; unset keeps the printed mkdtemp fallback.
+- **F5 proofs completed.** Same-writer site/site and network/network overlap cases (the cross-pair case could not catch a shared-root regression inside one writer); route/absent cases for the remaining reachable inventory; live-only writers (captures, recorders, live success paths) mapped as code-inspection in the file header.
+- **F6 (B's repair):** runner records `transcript_consumer` (original cwd) before repointing `consumer` to the `.spec` export; checker uses it for the Claude projects-slug lookup. Proven by `effort-guard-export.test.ts` — real runner receipts checkable after owned-root removal.
+
 2026-10-10:
 - `.claude/hooks/tests/harness/scratch-repo.ts` lands ahead of wave 1 as a lane commit so parallel units can import it without overlap; `tsconfig.hooks-tests-fixtures.json` gains an include entry (the strict fixture check lists files, no glob).
 - `mkdtemp`-under-`os.tmpdir()` is the rule for framework scratch only; `.temp/` *strings* in handoff fixtures stay where the assertion proves the consumer contract (path-security prefixes, `/.temp/` path inputs); workers distinguish on read, not by blanket replace.

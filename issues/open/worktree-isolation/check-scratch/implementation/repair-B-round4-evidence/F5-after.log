@@ -1,0 +1,16 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/driver-failure-mode.test.ts:
+(pass) record-mockup-bundle.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [595.94ms]
+(pass) record-mockup-video.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock [3425.77ms]
+(pass) run-batch-lane-trace: claude failure keeps the caller-named debug root and creates no default root [415.83ms]
+(pass) run-effort-guard-live: nonzero stub exits still record receipts, export .spec, and remove the owned root [1283.50ms]
+(pass) run-effort-guard-live: caller --scratch-root keeps consumers verbatim after nonzero stub exits [1274.48ms]
+
+.claude/hooks/tests/recorder-proof-isolation.test.ts:
+(pass) overlapping recorder proofs preserve existing consumer and developer fixture files [799.89ms]
+
+ 6 pass
+ 0 fail
+ 68 expect() calls
+Ran 6 tests across 2 files. [7.81s]

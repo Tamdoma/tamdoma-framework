@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/dispatch-costs-route.test.ts:
+(pass) dispatch-costs capture routing > TAMDOMA_CAPTURE_DIR routes hook stdin capture under <dir>/hook-capture [0.40ms]
+(pass) dispatch-costs capture routing > TAMDOMA_CAPTURE_DIR routes skill response capture under <dir>/skill-response-capture [0.17ms]
+(pass) dispatch-costs capture routing > unset TAMDOMA_CAPTURE_DIR keeps the legacy <repo>/.temp paths [0.20ms]
+(pass) spawn env routing > session-trace spawns the claude session with TAMDOMA_CAPTURE_DIR=<consumer>/.temp [0.94ms]
+(pass) spawn env routing > run-effort-guard-live runClaude spawns with TAMDOMA_CAPTURE_DIR=<scratch>/.temp [0.32ms]
+(pass) stop-excluded-worker capture lookup > findAttestation reads captures under TAMDOMA_CAPTURE_DIR/hook-capture [0.30ms]
+(pass) stop-excluded-worker capture lookup > findAttestation keeps the <repo>/.temp fallback when TAMDOMA_CAPTURE_DIR is unset [0.09ms]
+(pass) effort-guard flag routing > run-effort-guard-live defaults scratch to mkdtemp and receipts to <scratch>/runs.json [0.07ms]
+(pass) effort-guard flag routing > run-effort-guard-live honors --scratch-root and --receipts [0.01ms]
+(pass) effort-guard flag routing > run-effort-guard-live --receipts default follows an explicit --scratch-root
+(pass) effort-guard flag routing > check-effort-guard-live defaults artifact to live-run.json in a mkdtemp under os.tmpdir() [0.04ms]
+(pass) effort-guard flag routing > check-effort-guard-live honors --artifact [0.01ms]
+
+ 12 pass
+ 0 fail
+ 23 expect() calls
+Ran 12 tests across 1 file. [20.00ms]

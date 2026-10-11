@@ -1,0 +1,18 @@
+{
+  "scratch_root": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/caller-scratch",
+  "receipts_path": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/exported-runs.json",
+  "pass": false,
+  "runs": [
+    {
+      "run": "verified",
+      "session_id": "probe-verified",
+      "expected": "verified",
+      "consumer": "/tmp/akrogon-1000/check-scratch-f71a1652f02b/effort-transcript-probe-ckyub2l_/holder/consumers/verified",
+      "transcript_path": null,
+      "pass": false,
+      "failures": [
+        "transcript-missing"
+      ]
+    }
+  ]
+}
