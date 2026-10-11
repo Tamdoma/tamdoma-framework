@@ -20,16 +20,45 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
-import {
-  createHandoffValidationContext,
-  validateHandoffSchema,
-} from '../validation/validate-handoff-schema';
 import { PAGE_COUNT, PAGE_SIZE } from '../../skills/_shared/scripts/context-pages';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-fit-'));
 const OVER_LIMIT = PAGE_COUNT * PAGE_SIZE;
 const NL = String.fromCharCode(10);
+
+// The fit step's builder anchors reads at its own tree (import.meta.dir), so a
+// fixture skill under this checkout's .claude would land in the live tree. Copy
+// the closure the exercised code reaches into fixtureRoot and require the copy;
+// worker SKILL.md files the test writes then live under the private root.
+for (const rel of [
+  '.claude/hooks/infrastructure',
+  '.claude/hooks/validation',
+  '.claude/hooks/types',
+  '.claude/skills/_shared',
+  '.claude/skills/write-batch',
+  '.claude/skills/write-content',
+  '.claude/skills/admin-factory-update',
+  '.claude/skills/dev-build-astro',
+  '.claude/skills/dev-render-satellite',
+  '.claude/skills/meta-batch-slot-1',
+  '.claude/schemas',
+]) {
+  const dst = path.join(fixtureRoot, rel);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.cpSync(path.join(repoRoot, rel), dst, { recursive: true });
+}
+fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(fixtureRoot, 'node_modules'), 'dir');
+
+// CLAUDE_PROJECT_DIR names the private root for repo-paths reads and makes
+// buildSeesProjectDir see the same tree the copied builder anchors at.
+const origProjectDir = process.env.CLAUDE_PROJECT_DIR;
+process.env.CLAUDE_PROJECT_DIR = fixtureRoot;
+
+const {
+  createHandoffValidationContext,
+  validateHandoffSchema,
+} = require(path.join(fixtureRoot, '.claude/hooks/validation/validate-handoff-schema')) as typeof import('../validation/validate-handoff-schema');
 
 const specFile = path.join(fixtureRoot, 'spec.md');
 fs.writeFileSync(specFile, '# spec' + NL);
@@ -81,7 +110,7 @@ test('oversize handoff file refuses with reason=handoff-over-limit', () => {
 // the batch worker; buildSlotRender's failure lands verbatim in errors.
 test('slot invocation routes through buildSlotRender: render failure lands verbatim', () => {
   const worker = '_test-fit-badrender';
-  const workerDir = path.join(repoRoot, '.claude/skills', worker);
+  const workerDir = path.join(fixtureRoot, '.claude/skills', worker);
   fs.mkdirSync(workerDir, { recursive: true });
   fs.writeFileSync(path.join(workerDir, 'SKILL.md'), [
     '---',
@@ -177,6 +206,11 @@ test('foreign CLAUDE_PROJECT_DIR skips the fit step', () => {
 });
 
 afterAll(() => {
+  if (origProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = origProjectDir;
+  }
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 });
 
