@@ -95,28 +95,27 @@ const SNAP_OBJ = (sel) => '(() => {'
 
 const SNAP_EXPR = (sel) => 'JSON.stringify(' + SNAP_OBJ(sel) + ')';
 
-// Scroll the element into view, then a bounded play-settle poll: the video
-// starts playing (paused false with advanced time), the page surfaces manual
-// playback (controls attr set or a previously hidden toggle revealed), or the
-// deadline expires. Resolution checked in that order: playing, controls_set,
-// toggle_revealed, deadline.
+// Scroll the element into view, then a bounded play-settle poll: hit only on
+// playing (paused false with advanced time). A page can surface manual
+// playback off a transient AbortError while a retry still lands playback, so
+// controls-set / toggle-reveal are tracked as signals across polls, not as
+// early exits — only the deadline resolves them.
 const SCROLLED_SNAP_EXPR = (sel, toggleSel) => '(async () => {'
   + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (v) v.scrollIntoView({ block: "center" });'
   + ' const t0 = document.querySelector(' + JSON.stringify(toggleSel) + ');'
   + ' const wasHidden = t0 === null || t0.hidden === true;'
+  + ' let sawManual = false;'
   + ' const p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
   + '   const snap = ' + SNAP_OBJ(sel) + ';'
   + '   const t = document.querySelector(' + JSON.stringify(toggleSel) + ');'
-  + '   const revealed = t !== null && wasHidden && t.hidden === false;'
-  + '   return { hit: snap.paused === false && snap.current_time > 0'
-  + '     || snap.controls === true || revealed, snap, revealed };'
+  + '   if (snap.controls === true || (t !== null && wasHidden && t.hidden === false)) sawManual = true;'
+  + '   return { hit: snap.paused === false && snap.current_time > 0, snap };'
   + ' });'
   + ' const snap = p.state.snap;'
-  + ' const resolution = snap.paused === false ? "playing"'
-  + '   : snap.controls === true ? "controls_set"'
-  + '   : p.state.revealed === true ? "toggle_revealed" : "deadline";'
+  + ' const resolution = snap.paused === false && snap.current_time > 0 ? "playing"'
+  + '   : sawManual ? "play_rejected" : "deadline";'
   + ' return JSON.stringify({ snap, resolution, wait_ms: p.wait_ms });'
   + '})()';
 
@@ -522,8 +521,12 @@ async function probeBackground(browser, url, item, requests) {
       rec.paused_persists_reason = 'toggle_blocked';
     }
     if (point.state === 'reachable') {
-      const before = await evalOnPage(browser, target, SNAP_EXPR(item.selector));
-      if (before.paused === false) {
+      // TOGGLE_POINT's scrollIntoView can trigger the page's own IO
+      // pause/play churn: a transiently-paused snapshot after the settle
+      // resolved 'playing' is not a never-playing video. Bound the check.
+      const beforeWait = await waitForState(browser, target, item.selector, (s) => s.paused === false);
+      waitMs += beforeWait.wait_ms;
+      if (beforeWait.snap.paused === false) {
         await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
         const pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
         waitMs += pausedWait.wait_ms;

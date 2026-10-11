@@ -352,7 +352,7 @@ live repair bay, narrated by the owner. English captions are provided.</p>
       if (userPaused) return;
       bind();
       var p = video.play();
-      if (p && typeof p.catch === 'function') p.catch(reveal);
+      if (p && typeof p.catch === 'function') p.catch(function (e) { if (e && e.name === 'NotAllowedError') reveal(); });
     }
     video.addEventListener('pause', function () { if (!autoPausing) userPaused = true; autoPausing = false; label(); });
     video.addEventListener('play', function () { userPaused = false; label(); });
