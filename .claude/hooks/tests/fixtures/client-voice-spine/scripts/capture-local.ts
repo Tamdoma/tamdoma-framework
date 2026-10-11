@@ -605,7 +605,6 @@ const statePath = (evidenceDir: string): string => path.join(evidenceDir, 'run-s
 async function freshState(evidenceDir: string, captureCase: CaptureCase): Promise<RunState> {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
   const consumer = await createReplayConsumer(evidenceDir);
-  fs.rmSync(captureCase.recording, { recursive: true, force: true });
   return { consumer, recording: captureCase.recording, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
 }
 
@@ -676,6 +675,9 @@ async function capture(evidenceDir: string, from: number, command: string, caseN
     log('failure evidence kept at ' + dest);
     throw error;
   }
+  // A fresh run wipes the committed recording only once the run succeeded;
+  // a failed run keeps the checkout's recordings and the failure evidence.
+  if (from === 1) fs.rmSync(state.recording, { recursive: true, force: true });
   writeRecording(state.recording, state, command, caseName);
   for (const o of state.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
   log('recorded ' + path.relative(ROOT, state.recording));
