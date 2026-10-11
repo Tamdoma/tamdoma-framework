@@ -176,7 +176,11 @@ const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' return { state: "reachable", x, y };'
   + '})())';
 
-// Scroll to the farther document edge and require actual exit and re-entry.
+// Scroll to the farther document edge, require actual exit and re-entry,
+// then hold a bounded observation window: the page's re-entry handlers
+// (IntersectionObserver play() retry) fire after the geometry changes, so a
+// persisting pause must still read paused once those handlers have had the
+// window to run. Window length mirrors the pre-fix re-entry settle.
 const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + POLL_HELPER
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
@@ -190,12 +194,17 @@ const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + ' if (away.bottom > 0 && away.top < innerHeight) return JSON.stringify({ ran: false, wait_ms: 0 });'
   + ' v.scrollIntoView({ block: "center", behavior: "instant" });'
   + ' let back = null;'
-  + ' const bp = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
+  + ' let reentered = false;'
+  + ' let resumed = null;'
+  + ' const bp = await __ppPoll(1200, () => {'
   + '   back = v.getBoundingClientRect();'
-  + '   return { hit: back.bottom > 0 && back.top < innerHeight };'
+  + '   if (back.bottom > 0 && back.top < innerHeight) reentered = true;'
+  + '   if (v.paused === false) resumed = Date.now();'
+  + '   return { hit: v.paused === false };'
   + ' });'
-  + ' return JSON.stringify({ ran: back.bottom > 0 && back.top < innerHeight,'
-  + '   paused: v.paused, wait_ms: bp.wait_ms });'
+  + ' return JSON.stringify({ ran: reentered === true,'
+  + '   paused: v.paused, resumed: resumed !== null,'
+  + '   wait_ms: bp.wait_ms });'
   + '})()';
 
 const CONTENT_PAUSE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
