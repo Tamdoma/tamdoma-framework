@@ -84,9 +84,10 @@ test('a new untracked file fails and names the path, including inside a new dire
 
 test('a new file under .spec/ fails and names the path', () => {
   withCheckoutRepo((repo) => {
+    const specDir = path.join(repo.root, '.spec');
     const result = runCheckoutGuard(
       repo,
-      `const fs=require('fs');fs.mkdirSync('.spec/orchestrator',{recursive:true});fs.writeFileSync('.spec/orchestrator/state.md','x')`
+      `const fs=require('fs');const p=${JSON.stringify(specDir)};fs.mkdirSync(p+'/orchestrator',{recursive:true});fs.writeFileSync(p+'/orchestrator/state.md','x')`
     );
 
     expect(result.status, '.spec write guard status').toBe(1);
