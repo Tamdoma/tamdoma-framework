@@ -152,6 +152,10 @@ function prefixedPattern(prefix: string, definition: SpecPatternDef): SpecPatter
 function buildWorkspaceOutputPatterns(prefix: string): SpecPatternDef[] {
   return [
     prefixedPattern(prefix, {
+      pattern: /deliverables\/development\/offers\.yaml/, description: 'workspace offer reservation registry',
+      displayPattern: '.spec/workspaces/[workspace]/deliverables/development/offers.yaml', scope: 'workspace', family: 'deliverables', extractAgent: () => 'development'
+    }),
+    prefixedPattern(prefix, {
       pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\.[a-z0-9]+|\/.+)?/, description: 'workspace agent deliverable',
       displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[name][.ext|/path]', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[1]
     }),

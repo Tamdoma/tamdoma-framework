@@ -90,7 +90,7 @@ const DOC_CONTRACTS: Record<string, string[]> = {
 interface OfferLeg {
   slug: string;
   variants: string[];
-  intakePath: string;
+  formsSourceRef: string;
   reservedAt: string;
 }
 
@@ -361,7 +361,7 @@ function runCase(name: string, fixture: Fixture, root: string): void {
       projectRoot,
       slug: leg.slug,
       variants: leg.variants,
-      intakePath: leg.intakePath,
+      formsSourceRef: leg.formsSourceRef,
       reservedAt: leg.reservedAt,
     });
     assert(result.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(result)}`);

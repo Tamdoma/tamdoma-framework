@@ -9,7 +9,7 @@ import { verifyOffersYaml, type OfferProofExpected } from './run-offer-reservati
 const EXPECTED: OfferProofExpected = {
   slug: 'offer-proof',
   forms_key_env: 'FORM_ACCESS_KEY_OFFER_PROOF',
-  forms_source_ref: '/.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt',
+  forms_source_ref: '/.spec/shared/business/integrations/formspark.yaml',
   routes: ['/offer-proof', '/offer-proof/v/a', '/offer-proof/v/b', '/offer-proof/disclaimer', '/offer-proof/thank-you'],
 };
 
@@ -24,9 +24,9 @@ const PASS_TEXT = [
   '  routes: [/offer-proof, /offer-proof/v/a, /offer-proof/v/b, /offer-proof/disclaimer, /offer-proof/thank-you]',
   '  optional_routes: [/offer-proof/privacy]',
   '  sitemap_urls: [/offer-proof, /offer-proof/v/a, /offer-proof/v/b, /offer-proof/disclaimer, /offer-proof/privacy]',
-  '  form_entries: [offer-proof-lead]',
+  '  form_entries: []',
   '  forms_key_env: FORM_ACCESS_KEY_OFFER_PROOF',
-  '  forms_source_ref: /.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt',
+  '  forms_source_ref: /.spec/shared/business/integrations/formspark.yaml',
   '',
 ].join('\n');
 

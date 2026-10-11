@@ -60,6 +60,43 @@ type ConsumerLockApi = Library<{
 
 interface LaneLock { release(): void }
 
+interface ConsumerEntry { dispose(): void; releaseLock(): void }
+
+const consumerDisposals = new Map<string, ConsumerEntry>();
+
+// Releases only the lane flock; the consumer root keeps its contents. The
+// mutex exists to free a lane for the NEXT consumer build, not to destroy
+// this consumer's evidence — full teardown is consumer.dispose().
+export function releaseConsumerMutex(consumerRoot: string): void {
+  const entry = consumerDisposals.get(consumerRoot);
+  if (entry !== undefined) entry.releaseLock();
+}
+
+// Wraps an already-materialized consumer root in the same disposal
+// lifecycle createAcceptanceConsumer returns: an idempotent dispose that
+// empties the root and releases its lane lock. Reused pool roots must not
+// bypass disposal — that leaks the lock and the sibling .flock.
+export function adoptReusedConsumer(consumerRoot: string, revision: string, env: Record<string, string>): AcceptanceConsumer {
+  const lockPath = consumerRoot + '.flock';
+  const lock: LaneLock = acquireLaneLock(lockPath);
+  let disposed: boolean = false;
+  let lockReleased: boolean = false;
+  const releaseLock = (): void => {
+    if (lockReleased) return;
+    lock.release();
+    lockReleased = true;
+  };
+  const dispose = (): void => {
+    if (disposed) return;
+    emptyDirContents(consumerRoot);
+    releaseLock();
+    disposed = true;
+    consumerDisposals.delete(consumerRoot);
+  };
+  consumerDisposals.set(consumerRoot, { dispose, releaseLock });
+  return { root: consumerRoot, revision, env, dispose };
+}
+
 function openLaneLockFd(lockPath: string, flag: number): LaneLock | null {
   fs.mkdirSync(path.dirname(lockPath), { recursive: true });
   const descriptor: number = fs.openSync(lockPath, 'a', 0o600);
@@ -328,12 +365,20 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
     }
 
     let disposed: boolean = false;
+    let lockReleased: boolean = false;
+    const releaseLock = (): void => {
+      if (lockReleased) return;
+      lock.release();
+      lockReleased = true;
+    };
     const dispose = (): void => {
       if (disposed) return;
       emptyDirContents(consumerRoot);
-      lock.release();
+      releaseLock();
       disposed = true;
+      consumerDisposals.delete(consumerRoot);
     };
+    consumerDisposals.set(consumerRoot, { dispose, releaseLock });
     return { root: consumerRoot, revision, env, dispose };
   } catch (error) {
     emptyDirContents(consumerRoot);

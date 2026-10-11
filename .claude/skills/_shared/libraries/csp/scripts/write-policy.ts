@@ -104,6 +104,7 @@ function analyticsContributions(filePath: string): CspContribution[] {
 const FORM_FIELDS: ReadonlySet<string> = new Set([
   'provider',
   'form_id',
+  'form_key',
   'name',
   'owner',
   'action',

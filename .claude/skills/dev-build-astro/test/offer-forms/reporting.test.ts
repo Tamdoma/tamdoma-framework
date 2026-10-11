@@ -22,24 +22,23 @@ const mutate = (dir: string, fn: (fixture: Record<string, unknown>) => void): vo
 test('offer-forms runner reports every failing case', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'offer-forms-reporting-'));
   try {
-    for (const name of ['missing-intake', 'two-offer-actions']) {
+    for (const name of ['missing-receipt', 'two-offer-actions']) {
       cpSync(join(import.meta.dir, name), join(scratch, name), { recursive: true });
     }
     expect(run(scratch).status).toBe(0);
 
-    // Drop each case's intake seed for one leg: wiring halts where the runner
-    // expects success (or a halt on a different slug).
-    mutate(join(scratch, 'missing-intake'), (f) => {
-      delete (f.seeds as Record<string, string>)['spec/shared/business/integrations/offers/offer-a/form-access-key.txt'];
-    });
-    mutate(join(scratch, 'two-offer-actions'), (f) => {
-      delete (f.seeds as Record<string, string>)['spec/shared/business/integrations/offers/offer-b/form-access-key.txt'];
-    });
+    // Drop each case's receipt seed: wiring halts where the runner expects
+    // success (or a halt on a different slug).
+    for (const name of ['missing-receipt', 'two-offer-actions']) {
+      mutate(join(scratch, name), (f) => {
+        delete (f.seeds as Record<string, string>)['spec/shared/business/integrations/formspark.yaml'];
+      });
+    }
 
     const res = run(scratch);
     const output = (res.stdout ?? '') + (res.stderr ?? '');
     expect(res.status).toBe(1);
-    expect(output).toContain('[FAIL] missing-intake');
+    expect(output).toContain('[FAIL] missing-receipt');
     expect(output).toContain('[FAIL] two-offer-actions');
   } finally {
     rmSync(scratch, { recursive: true, force: true });

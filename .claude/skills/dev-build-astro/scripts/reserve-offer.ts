@@ -4,7 +4,7 @@
  *
  * Usage:
  *   bun reserve-offer.ts --workspace-root <dir> --slug <slug> --variants <csv>
- *       --intake <intake-artifact-path> --project-root <dir>
+ *       --forms-source-ref <receipt-path> --project-root <dir>
  *
  * Appends the offer's entry to <workspace-root>/deliverables/development/offers.yaml
  * (schema offers-v1). Refuses any slug, folder, or route already reserved by
@@ -23,8 +23,8 @@ export interface ReserveOfferInput {
   slug: string;
   /** Variant ids; one /<slug>/v/<variant> route per entry. */
   variants: string[];
-  /** Form intake artifact path recorded as forms_source_ref. */
-  intakePath: string;
+  /** Provision receipt path recorded verbatim as forms_source_ref; never resolved or existence-checked here. */
+  formsSourceRef: string;
   /** Astro project root used for the built-site collision scan. */
   projectRoot: string;
   /** Deterministic timestamp override for fixtures. */
@@ -79,9 +79,9 @@ function buildEntry(input: ReserveOfferInput): OfferEntry {
     routes: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/thank-you`],
     optional_routes: [`/${slug}/privacy`],
     sitemap_urls: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/privacy`],
-    form_entries: [`${slug}-lead`],
+    form_entries: [],
     forms_key_env: formsKeyEnvFor(slug),
-    forms_source_ref: input.intakePath,
+    forms_source_ref: input.formsSourceRef,
   };
 }
 
@@ -158,7 +158,7 @@ interface CliArgs {
   workspaceRoot: string;
   slug: string;
   variants: string[];
-  intakePath: string;
+  formsSourceRef: string;
   projectRoot: string;
 }
 
@@ -172,7 +172,7 @@ function parseArgs(argv: string[]): CliArgs {
     workspaceRoot: read('--workspace-root'),
     slug: read('--slug'),
     variants: read('--variants').split(',').filter((v) => v !== ''),
-    intakePath: read('--intake'),
+    formsSourceRef: read('--forms-source-ref'),
     projectRoot: read('--project-root'),
   };
 }

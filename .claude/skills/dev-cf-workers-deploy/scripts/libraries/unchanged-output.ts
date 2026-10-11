@@ -221,6 +221,9 @@ type Worker = ReturnType<BrowserContext["serviceWorkers"]>[number];
 // Per-route form keys: the ?form=<key> value carried on a form's _redirect
 // hidden input (forms.yaml entry keys per R4b). Only input controls named
 // _redirect yield keys; unrelated links carrying a form= query do not.
+// Captured values are percent-decoded: wiring emits
+// ?form=<encodeURIComponent(form_key)> (e.g. offer%2Fb%2Flead), so the raw
+// query value must decode before it compares to a declared form_key.
 
 // Normalization substitutes only inside URL-bearing attribute values,
 // url(...) occurrences (style attributes and style element text), and
@@ -496,7 +499,7 @@ const substitutableSpans = (html: string): TextSpan[] => {
 
 const FORM_KEY_RE = /[?&]form=([^&]+)/;
 
-const formKeysFromHtml = (html: string): string[] => {
+export const formKeysFromHtml = (html: string): string[] => {
   const keys: string[] = [];
   for (const tag of eachTag(html)) {
     if (tag.name !== "input" || tag.closing) continue;
@@ -508,7 +511,7 @@ const formKeysFromHtml = (html: string): string[] => {
     }
     if (!isRedirect || redirectValue === null) continue;
     const m = redirectValue.replaceAll("&amp;", "&").match(FORM_KEY_RE);
-    if (m) keys.push(m[1]);
+    if (m) keys.push(decodeURIComponent(m[1]));
   }
   return keys.sort();
 };

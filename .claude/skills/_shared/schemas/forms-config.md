@@ -5,8 +5,8 @@ version: "2.1.0"
 description: |
   YAML schema for the per-project form declaration file. Declares every
   provider-backed form a built project renders, with provenance back to the
-  operator intake artifact, so validation can trace rendered action URLs to
-  operator-supplied form IDs. Provider-neutral.
+  provision receipt, so validation can trace rendered action URLs to
+  provisioned form IDs. Provider-neutral.
 ---
 
 # Forms Config Schema (v1)
@@ -17,8 +17,8 @@ Defines the structure of `forms.yaml` — the build-time declaration of every
 provider-backed form in a project. Entries are produced by form-wiring
 subroutines (e.g., `forms/formspark`) and merged by the building skill's
 single-writer finalize pass. `validation/form-integration` consumes this file
-as the middle link of its provenance chain: rendered action URL → `forms.yaml`
-entry → operator intake artifact (`source_ref`).
+as the middle link of its provenance chain: rendered action URL + route →
+`forms.yaml` entry → provision receipt (`source_ref`).
 
 **Canonical path:** `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml`
 
@@ -36,11 +36,12 @@ entry → operator intake artifact (`source_ref`).
 |-------|------|----------|-------------|
 | `provider` | string | Yes | Form backend identifier (e.g., `formspark`). Not an enum — new providers add values, not schema versions. |
 | `form_id` | string | Yes | Provider-issued form identifier |
+| `form_key` | string | Yes | Provision receipt key the form was provisioned under (e.g., `site/contact`) |
 | `name` | string | Yes | Human-readable form name |
-| `owner` | string | Yes | Business/client identifier the form belongs to |
+| `owner` | string | Yes | Page scope (`site` or `offer/<slug>`), matching the selected receipt entry |
 | `action` | string | Yes | Full rendered action/submission URL |
 | `source` | string | Yes | Page or route identifier where the form renders |
-| `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from. Must resolve to an existing file. |
+| `source_ref` | path | Yes | Provision receipt the `form_id` was provisioned under; must resolve to an existing file (canonical `/.spec/shared/business/integrations/formspark.yaml`). |
 | `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page; `_redirect` uses it instead of `/thank-you/`. |
 | `key_env` | string | No | Declared environment-variable name for the provider key, matching `^[A-Z][A-Z0-9_]*$` (e.g., `FORM_ACCESS_KEY_OFFER_B`). Declared name only — nothing reads the env value at build or request time. |
@@ -53,11 +54,12 @@ generated: "2026-07-02"
 forms:
   - provider: formspark
     form_id: "AbCdEfGh"
+    form_key: "site/contact"
     name: "Lead capture"
-    owner: "acme-dental"
+    owner: "site"
     action: "https://submit-form.com/AbCdEfGh"
     source: "/"
-    source_ref: "/.spec/shared/business/integrations/form-access-key.txt"
+    source_ref: "/.spec/shared/business/integrations/formspark.yaml"
     spam_protection: botpoison
 ```
 
@@ -65,10 +67,14 @@ forms:
 
 Consumed by `validation/form-integration` on provider-form-bearing projects:
 
-1. Every rendered form action URL must match the `action` of exactly one
-   entry — an undeclared rendered form ID is a FAIL.
-2. Every entry's `source_ref` must resolve to an existing operator intake
-   artifact — an untraceable declaration is a FAIL.
+1. Every rendered form's action URL + page route must match exactly one
+   entry on (`action`, `source`) — route + action match; an undeclared
+   rendered form is a FAIL.
+2. Every entry's `source_ref` must resolve to an existing provision
+   receipt containing its `form_key` with `protection: ready`. Its receipt
+   `form_id` must match the declaration and action URL, its `owner` must
+   match the declaration and page scope, and its `workspace_id` must be
+   recorded. An untraceable, mismatched, or unready declaration is a FAIL.
 3. A provider-form-bearing project with no `forms.yaml` at the canonical path
    is a FAIL.
 4. When `spam_protection` is present, its value must be `botpoison`; any other

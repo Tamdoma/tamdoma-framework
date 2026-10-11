@@ -18,15 +18,21 @@
  * sections absent on a page are skipped by the CLI before this call, so an
  * optional action absent under its condition passes without reaching here.
  *
- * formsConfig: { entries: [{ action, source_ref? }], intakeRoot?: string }
- * parsed from forms.yaml. A form action matching zero or 2+ entries, an
- * entry without a resolvable source_ref, or a missing intakeRoot is
- * form-provenance. No provider call is made here or by any caller.
+ * formsConfig: { entries: [{ action, source, source_ref? }], intakeRoot?: string }
+ * parsed from forms.yaml. Entries match by page route + action: the entry's
+ * normalized source must equal the page's normalized route and its action
+ * must equal the wired value, so one form_id rendering on several routes
+ * carries one entry per route. A wired action matching zero or 2+ entries
+ * on that route+action pair, an entry without a resolvable source_ref
+ * (the provision receipt path under intakeRoot), or a missing intakeRoot
+ * is form-provenance. When the page carries no usable route, matching
+ * falls back to action alone. No provider call is made here or by any
+ * caller.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { resolvePropValues } = require('./candidate-binding.js');
+const { resolvePropValues, normalizeRouteValue } = require('./candidate-binding.js');
 
 // Keep in sync with candidate-binding.js HREF_PROP / ACTION_PROP / SUBMIT_PROP;
 // the action fixture suite (link + form cases through the CLI) is the
@@ -73,6 +79,13 @@ function checkActionSection(args) {
 
   // --- form provenance -------------------------------------------------------
   // Present action URLs only; missing/blank actions stay with checkBinding.
+  // Entries match on (page route, action): a shared form_id renders the same
+  // action on several routes with one forms.yaml entry each. No usable page
+  // route -> action-only matching (template/unknown pages keep prior
+  // behavior).
+  const pageRoute = page && typeof page.route === 'string' && page.route.trim().length > 0
+    ? normalizeRouteValue(page.route)
+    : null;
   const { values } = resolvePropValues(binding, inventory, {});
   const props = binding && binding.props && typeof binding.props === 'object' ? binding.props : {};
   for (const prop of Object.keys(props)) {
@@ -85,8 +98,12 @@ function checkActionSection(args) {
       continue;
     }
     const entries = Array.isArray(formsConfig.entries) ? formsConfig.entries : [];
-    const matches = entries.filter((entry) =>
-      entry && typeof entry.action === 'string' && entry.action.trim() === text);
+    const matches = entries.filter((entry) => {
+      if (!entry || typeof entry.action !== 'string' || entry.action.trim() !== text) return false;
+      if (pageRoute === null) return true;
+      return typeof entry.source === 'string' && entry.source.trim().length > 0 &&
+        normalizeRouteValue(entry.source) === pageRoute;
+    });
     if (matches.length === 0) {
       findings.push({
         page: pageSlug, consumerId,

@@ -331,6 +331,15 @@ export const buildContext = (args: {
     sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
   }
 
+  // Units carrying form_keys invoke forms/formspark during page wiring; the
+  // shared subroutine lives outside the parent skill's subroutines tree, so
+  // batch injection adds it as a context section keyed on the unit field.
+  if (batch && (handoff.work?.items ?? []).some((item) => Array.isArray(item?.form_keys) && item.form_keys.length > 0)) {
+    const formsDoc = join(root, '.claude', 'skills', '_shared', 'subroutines', 'forms', 'formspark.md');
+    if (!existsSync(formsDoc)) return fail(`Subroutine: forms/formspark file missing: ${formsDoc}`);
+    sections.push(`## Subroutine: forms/formspark\n\n${readFileSync(formsDoc, 'utf8').trim()}\n`);
+  }
+
   if (batch && batch.reads) {
     for (const item of handoff.work?.items ?? []) {
       const mode = deriveUnitMode(item);

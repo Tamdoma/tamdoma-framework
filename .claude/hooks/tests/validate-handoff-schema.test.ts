@@ -1810,6 +1810,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
     'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
     'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
+    'dev-build-astro/prep/forms-provision.inputs.required.output_path',
     'dev-build-astro/prep/offer-reservation.inputs.required.output_path',
     'dev-build-astro/prep/shared-data-prepass.inputs.required.output_path',
     'dev-build-astro/targeted/apply-change.inputs.required.output_path',
@@ -5316,7 +5317,7 @@ const OFFER_RESERVATION_INPUTS: Record<string, unknown> = {
   offer_slug: 'offer-b',
   workspace: 'website',
   output_path: 'website/test-project',
-  form_intake_path: '.spec/shared/business/integrations/offers/offer-b/form-access-key.txt',
+  forms_source_ref: '.spec/shared/business/integrations/formspark.yaml',
   variants: ['v-a']
 };
 
@@ -5324,9 +5325,8 @@ test('offer-data-extraction-prep accepts all reservation inputs without route re
   writeWorkspaceState('website');
   const handoff = {
     ...makeAstroRouteHandoff('offer-data-extraction-prep', {
-      ...OFFER_RESERVATION_INPUTS,
-      form_intake_path: createPlaceholder('offer-form-intake.txt')
-    }, ['output_path', 'component_map', 'business_data_path', 'form_intake_path']),
+      ...OFFER_RESERVATION_INPUTS
+    }, ['output_path', 'component_map', 'business_data_path']),
     outputs: { log_path: '.spec/development/logs/dev-build-astro/test.md' }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
@@ -5339,7 +5339,7 @@ test('offer-data-extraction-prep accepts all reservation inputs without route re
   assertNotContains(result.errors, 'phase-route-unknown', 'Offer route must be declared in dev-build-astro routes');
 });
 
-for (const missing of ['variants', 'form_intake_path']) {
+for (const missing of ['variants', 'forms_source_ref']) {
   test('offer-data-extraction-prep fails when ' + missing + ' is omitted', () => {
     writeWorkspaceState('website');
     const handoff = makeAstroRouteHandoff('offer-data-extraction-prep', { ...OFFER_RESERVATION_INPUTS, [missing]: undefined }, ['output_path', 'component_map', 'business_data_path']);

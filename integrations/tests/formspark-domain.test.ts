@@ -186,9 +186,17 @@ describe('parseProvisionInput', () => {
 });
 
 describe('loadSpamWords', () => {
-  test('returns the library file bytes verbatim', () => {
-    expect(loadSpamWords(REPO_ROOT)).toBe(fs.readFileSync(SPAM_WORDS_PATH, 'utf8'));
+  test('returns the library content normalized for provider storage', () => {
+    expect(loadSpamWords(REPO_ROOT)).toBe(fs.readFileSync(SPAM_WORDS_PATH, 'utf8').trim());
   });
+});
+
+test('created receipt hash matches the provider-normalized spam words on rerun', () => {
+  const payload: FormCreateFields = createPayload('Acme - Website - Contact', 'ws-1', ['a@example.com'], loadSpamWords(REPO_ROOT));
+  const providerSpamWords: string = fs.readFileSync(SPAM_WORDS_PATH, 'utf8').trim();
+  const applied: AppliedSettings = toApplied(payload);
+  expect(applied.custom_spam_words_sha256).toBe(sha256Hex(providerSpamWords));
+  expect(diffApplied(applied, { ...payload, customSpamWords: providerSpamWords })).toEqual([]);
 });
 
 describe('sha256Hex', () => {

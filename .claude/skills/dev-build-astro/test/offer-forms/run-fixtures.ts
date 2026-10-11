@@ -4,23 +4,26 @@
  *
  * Each case dir holds fixture.json:
  *   seeds   — map of "<spec|workspace|project>/<rel>" -> file content to plant.
- *             spec/ mirrors /.spec (intake artifacts live at
- *             .spec/shared/business/integrations/offers/<slug>/form-access-key.txt).
+ *             spec/ mirrors /.spec; the provision receipt lives at
+ *             spec/shared/business/integrations/formspark.yaml
+ *             (formspark-receipt-v1, one entry per provisioned form_key).
  *   offers  — legs run in order: a real reserveOffer() call, then the
  *             offer-page form wiring model below
- *   missingIntake — slug whose intake artifact is deleted before wiring; the
- *                   model must halt naming that artifact path
+ *   missingReceipt — slug whose receipt entry is deleted before wiring; the
+ *                    model must halt naming the receipt path
  *
  * The wiring model is the minimal executable form of the contract in
  * subroutines/phases/page-assembly.md (Offer-Scoped Paths) plus
  * _shared/subroutines/forms/formspark.md Steps 3-4 and
- * finalize/forms-declaration.md: read form_id from the offer intake artifact,
- * POST to the library-rule endpoint shape, emit _redirect with form key and
- * variant, merge forms-config-v1 entries keyed by (action, source), stamp
- * key_env via formsKeyEnvFor, and rewrite the offer's form_entries in
- * offers.yaml with the entry keys written (the `?form=<key>` values).
- * ponytail: the subroutine docs are agent-executed; DOC_CONTRACTS greps
- * them for the literals the model relies on so doc drift fails here.
+ * finalize/forms-declaration.md: resolve the offer's form_key
+ * offer/<slug>/lead against the provision receipt, take form_id (and the
+ * Botpoison key) from the ready entry, POST to the library-rule endpoint
+ * shape, emit _redirect with the encodeURIComponent'd form_key and variant,
+ * merge forms-config-v1 entries keyed by (action, source), stamp key_env via
+ * formsKeyEnvFor, and rewrite the offer's form_entries in offers.yaml with
+ * the entries' form_key values. ponytail: the subroutine docs are
+ * agent-executed; DOC_CONTRACTS greps them for the literals the model relies
+ * on so doc drift fails here.
  * No env value is read anywhere; key_env is a declared name only.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,13 +46,15 @@ const DOC_CONTRACTS: Record<string, string[]> = {
     'src/pages/<slug>/thank-you.astro',
     'src/pages/<slug>/privacy.astro',
     'export const prerender = true',
-    '/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt',
+    '/.spec/shared/business/integrations/formspark.yaml',
+    'form_key',
     '/<slug>/thank-you',
     'variant',
   ],
   'subroutines/finalize/forms-declaration.md': [
     'offer_slug',
     'formsKeyEnvFor',
+    'form_key',
     'form_entries',
     'offers.yaml',
   ],
@@ -65,19 +70,34 @@ interface OfferLeg {
 interface Fixture {
   seeds?: Record<string, string>;
   offers?: OfferLeg[];
-  missingIntake?: string;
+  missingReceipt?: string;
 }
 
 interface FormEntry {
   provider: string;
   form_id: string;
+  form_key: string;
   name: string;
   owner: string;
   action: string;
   source: string;
   source_ref: string;
   thank_you_path?: string;
+  spam_protection?: string;
   key_env?: string;
+}
+
+interface ReceiptEntry {
+  key: string;
+  owner: string;
+  name: string;
+  form_id: string | null;
+  protection: string;
+  botpoison_public_key: string;
+}
+
+interface Receipt {
+  entries: ReceiptEntry[];
 }
 
 class CaseFailure extends Error {}
@@ -92,8 +112,11 @@ function plant(base: string, rel: string, content: string): void {
   writeFileSync(target, content);
 }
 
-function intakeArtifactPath(slug: string): string {
-  return `/.spec/shared/business/integrations/offers/${slug}/form-access-key.txt`;
+const RECEIPT_ABS = '/.spec/shared/business/integrations/formspark.yaml';
+
+/** The offer's provision key: one form per offer leg. */
+function formKeyFor(slug: string): string {
+  return `offer/${slug}/lead`;
 }
 
 /** Resolve a /.spec absolute path against the fixture's spec/ tree. */
@@ -101,15 +124,27 @@ function specPath(root: string, specAbs: string): string {
   return join(root, specAbs.replace(/^\/\.spec\//, 'spec/'));
 }
 
-/** formspark Step 3 form-key rule: name lowercased, non-[a-z0-9] runs to '-', trimmed. */
-function formKeyFor(formName: string): string {
-  return formName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+function readReceipt(root: string): Receipt {
+  const file = specPath(root, RECEIPT_ABS);
+  if (!existsSync(file)) return { entries: [] };
+  return yaml.load(readFileSync(file, 'utf8')) as Receipt;
+}
+
+function writeReceipt(root: string, receipt: Receipt): void {
+  plant(root, RECEIPT_ABS.replace(/^\/\.spec\//, 'spec/'), yaml.dump({ $schema: 'formspark-receipt-v1', ...receipt }));
+}
+
+function dropReceiptEntry(root: string, key: string): void {
+  const receipt = readReceipt(root);
+  receipt.entries = receipt.entries.filter((entry) => entry.key !== key);
+  writeReceipt(root, receipt);
 }
 
 /**
  * Minimal executable model of one offer's page-assembly form wiring plus the
  * forms-declaration merge for that offer. Returns the emitted page files and
- * the collected entry, or halts when the intake artifact is missing.
+ * the collected entry, or halts when the receipt lacks a ready entry for the
+ * offer's form_key.
  */
 function wireOfferForms(
   root: string,
@@ -117,15 +152,16 @@ function wireOfferForms(
   projectRoot: string,
   leg: OfferLeg
 ): { ok: true; pages: Record<string, string>; entry: FormEntry } | { ok: false; halt: string } {
-  const intakeAbs = intakeArtifactPath(leg.slug);
-  const intakeFile = specPath(root, intakeAbs);
-  if (!existsSync(intakeFile)) {
-    return { ok: false, halt: `HALT: MISSING_INPUT ${intakeAbs}` };
+  const formKey = formKeyFor(leg.slug);
+  const receipt = readReceipt(root);
+  const provisioned = receipt.entries.find((entry) => entry.key === formKey);
+  if (provisioned === undefined || provisioned.protection !== 'ready' || provisioned.form_id === null) {
+    return { ok: false, halt: `HALT: MISSING_INPUT ${RECEIPT_ABS} entry ${formKey}` };
   }
-  const formId = readFileSync(intakeFile, 'utf8').trim();
+  const formId = provisioned.form_id;
   const siteUrl = 'https://hub.example.com';
   const thankYouPath = `/${leg.slug}/thank-you`;
-  const formKey = formKeyFor(leg.formName);
+  const encodedKey = encodeURIComponent(formKey);
   const action = `https://submit-form.com/${formId}`;
 
   const pageRoutes = [`/${leg.slug}`, ...leg.variants.map((v) => `/${leg.slug}/v/${v}`)];
@@ -133,13 +169,13 @@ function wireOfferForms(
   const entries: FormEntry[] = [];
   for (const route of pageRoutes) {
     const variant = route === `/${leg.slug}` ? 'main' : route.split('/').pop()!;
-    const redirect = `${siteUrl}${thankYouPath}?form=${formKey}&variant=${variant}`;
+    const redirect = `${siteUrl}${thankYouPath}?form=${encodedKey}&variant=${variant}`;
     const rel = route === `/${leg.slug}` ? `src/pages/${leg.slug}/index.astro` : `src/pages/${leg.slug}/v/${variant}.astro`;
     pages[rel] = [
       '---',
       'export const prerender = true;',
       '---',
-      `<form method="post" action="${action}" data-offer="${leg.slug}">`,
+      `<form method="post" action="${action}" data-botpoison-public-key="${provisioned.botpoison_public_key}" data-offer="${leg.slug}">`,
       `  <input type="hidden" name="_redirect" value="${redirect}">`,
       `  <input type="hidden" name="_error" value="${siteUrl}/form-error/">`,
       `  <input type="hidden" name="_append" value="false">`,
@@ -150,12 +186,14 @@ function wireOfferForms(
     entries.push({
       provider: 'formspark',
       form_id: formId,
+      form_key: formKey,
       name: leg.formName,
-      owner: 'fixture-client',
+      owner: provisioned.owner,
       action,
       source: route,
-      source_ref: intakeAbs,
+      source_ref: RECEIPT_ABS,
       thank_you_path: thankYouPath,
+      spam_protection: 'botpoison',
     });
   }
   // Archetype pages the offer namespace owns.
@@ -186,14 +224,14 @@ function wireOfferForms(
   );
 
   // finalize/forms-declaration Step 3: replace the offer's form_entries with
-  // the entry keys written; every other offer's entry is untouched.
+  // the written entries' form_key values; every other offer's entry is untouched.
   const offersPath = join(workspaceRoot, OFFERS_REL);
   const offersDoc = yaml.load(readFileSync(offersPath, 'utf8')) as {
     offers: Array<{ slug: string; form_entries: string[] }>;
   };
   for (const offer of offersDoc.offers) {
     if (offer.slug === leg.slug) {
-      offer.form_entries = [...new Set(stamped.map((e) => formKeyFor(e.name)))];
+      offer.form_entries = [...new Set(stamped.map((e) => e.form_key))];
     }
   }
   writeFileSync(offersPath, yaml.dump({ $schema: 'offers-v1', ...offersDoc }, { lineWidth: -1 }));
@@ -217,6 +255,12 @@ for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
 }
 if (docFailures > 0) process.exit(1);
 
+function receiptEntryFor(root: string, slug: string): ReceiptEntry {
+  const entry = readReceipt(root).entries.find((e) => e.key === formKeyFor(slug));
+  assert(entry !== undefined, `${slug} receipt entry ${formKeyFor(slug)} missing`);
+  return entry;
+}
+
 function runCase(name: string, fixture: Fixture, root: string): void {
   const workspaceRoot = join(root, 'workspace');
   const projectRoot = join(root, 'project');
@@ -227,36 +271,36 @@ function runCase(name: string, fixture: Fixture, root: string): void {
   }
 
   for (const leg of fixture.offers ?? []) {
-    if (fixture.missingIntake === leg.slug) {
-      rmSync(specPath(root, intakeArtifactPath(leg.slug)), { force: true });
+    if (fixture.missingReceipt === leg.slug) {
+      dropReceiptEntry(root, formKeyFor(leg.slug));
     }
     const reserve = reserveOffer({
       workspaceRoot,
       projectRoot,
       slug: leg.slug,
       variants: leg.variants,
-      intakePath: intakeArtifactPath(leg.slug),
+      formsSourceRef: RECEIPT_ABS,
       reservedAt: leg.reservedAt,
     });
     assert(reserve.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(reserve)}`);
 
     const result = wireOfferForms(root, workspaceRoot, projectRoot, leg);
-    if (fixture.missingIntake === leg.slug) {
-      assert(result.ok === false, `${name}: ${leg.slug} wiring should halt without intake`);
+    if (fixture.missingReceipt === leg.slug) {
+      assert(result.ok === false, `${name}: ${leg.slug} wiring should halt without its receipt entry`);
       assert(
-        result.halt.includes(intakeArtifactPath(leg.slug)),
-        `${name}: halt must name the missing artifact, got ${result.halt}`
+        result.halt.includes(RECEIPT_ABS),
+        `${name}: halt must name the receipt path, got ${result.halt}`
       );
       assert(
         !existsSync(join(projectRoot, 'src', 'pages', leg.slug)),
-        `${name}: ${leg.slug} wrote pages despite missing intake`
+        `${name}: ${leg.slug} wrote pages despite the missing receipt entry`
       );
       continue;
     }
     assert(result.ok === true, `${name}: ${leg.slug} wiring failed`);
 
-    const formId = readFileSync(specPath(root, intakeArtifactPath(leg.slug)), 'utf8').trim();
-    const formKey = formKeyFor(leg.formName);
+    const formId = receiptEntryFor(root, leg.slug).form_id;
+    const formKey = formKeyFor(leg.slug);
     for (const [rel, content] of Object.entries(result.pages)) {
       assert(content.includes('export const prerender = true'), `${name}: ${rel} missing prerender`);
       if (!rel.endsWith('disclaimer.astro') && !rel.endsWith('thank-you.astro')) {
@@ -266,22 +310,24 @@ function runCase(name: string, fixture: Fixture, root: string): void {
         );
         const variant = rel.endsWith('index.astro') ? 'main' : rel.split('/').pop()!.replace('.astro', '');
         assert(
-          content.includes(`/${leg.slug}/thank-you?form=${formKey}&variant=${variant}`),
-          `${name}: ${rel} _redirect missing form key or variant`
+          content.includes(`/${leg.slug}/thank-you?form=${encodeURIComponent(formKey)}&variant=${variant}`),
+          `${name}: ${rel} _redirect missing encoded form key or variant`
         );
       }
     }
   }
 
-  if ((fixture.offers ?? []).length > 0 && !fixture.missingIntake) {
+  if ((fixture.offers ?? []).length > 0 && !fixture.missingReceipt) {
     const formsPath = join(workspaceRoot, FORMS_REL);
     const formsDoc = yaml.load(readFileSync(formsPath, 'utf8')) as { forms: FormEntry[] };
     for (const leg of fixture.offers ?? []) {
-      const formId = readFileSync(specPath(root, intakeArtifactPath(leg.slug)), 'utf8').trim();
+      const formId = receiptEntryFor(root, leg.slug).form_id;
+      const formKey = formKeyFor(leg.slug);
       const own = formsDoc.forms.filter((e) => e.source.startsWith(`/${leg.slug}`));
       assert(own.length === 1 + leg.variants.length, `${name}: ${leg.slug} expected ${1 + leg.variants.length} entries, got ${own.length}`);
       for (const e of own) {
         assert(e.action === `https://submit-form.com/${formId}`, `${name}: ${leg.slug} entry action ${e.action} wrong`);
+        assert(e.form_key === formKey, `${name}: ${leg.slug} entry form_key ${e.form_key} !== ${formKey}`);
         assert(e.key_env === formsKeyEnvFor(leg.slug), `${name}: ${leg.slug} entry key_env ${e.key_env} wrong`);
         assert(e.thank_you_path === `/${leg.slug}/thank-you`, `${name}: ${leg.slug} entry thank_you_path wrong`);
         assert(
@@ -294,14 +340,14 @@ function runCase(name: string, fixture: Fixture, root: string): void {
       offers: Array<{ slug: string; form_entries: string[]; forms_source_ref: string }>;
     };
     for (const leg of fixture.offers ?? []) {
-      const formKey = formKeyFor(leg.formName);
+      const formKey = formKeyFor(leg.slug);
       const entry = offersDoc.offers.find((o) => o.slug === leg.slug)!;
       assert(
         JSON.stringify(entry.form_entries) === JSON.stringify([formKey]),
         `${name}: ${leg.slug} form_entries ${entry.form_entries.join(',')} !== [${formKey}]`
       );
       assert(
-        entry.forms_source_ref === intakeArtifactPath(leg.slug),
+        entry.forms_source_ref === RECEIPT_ABS,
         `${name}: ${leg.slug} forms_source_ref drifted`
       );
     }

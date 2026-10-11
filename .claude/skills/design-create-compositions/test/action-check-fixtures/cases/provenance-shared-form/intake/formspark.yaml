@@ -1,0 +1,32 @@
+schema: formspark-receipt-v1
+entries:
+  - key: site/quote
+    owner: fixture-biz
+    name: "Quote"
+    form_id: "abc123"
+    workspace_id: "ws-fixture"
+    protection: ready
+    intent_at: "2026-10-08T00:00:00Z"
+    botpoison_public_key: "bp-fixture"
+    recipients_confirmation: "unknown"
+    applied:
+      notification_emails: ["ops@fixture-biz.test"]
+      custom_spam_words_sha256: ""
+      automatic_spam_filter: true
+      custom_honeypot: null
+      email_threading: false
+  - key: site/contact
+    owner: fixture-biz
+    name: "Quote on contact"
+    form_id: "abc123"
+    workspace_id: "ws-fixture"
+    protection: ready
+    intent_at: "2026-10-08T00:00:00Z"
+    botpoison_public_key: "bp-fixture"
+    recipients_confirmation: "unknown"
+    applied:
+      notification_emails: ["ops@fixture-biz.test"]
+      custom_spam_words_sha256: ""
+      automatic_spam_filter: true
+      custom_honeypot: null
+      email_threading: false

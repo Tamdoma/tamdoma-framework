@@ -7,6 +7,7 @@
 // Dispatch timestamps come from capture-file mtimes in ISO form.
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 const CAPTURE_REL = path.join('.temp', 'hook-capture');
@@ -14,13 +15,16 @@ const SESSION_TIMEOUT_MS = 1_800_000;
 // Subagentstop captures land when the dispatched child settles, which
 // can take the session's full budget; the wait must outlive slow children.
 const STOP_WAIT_MS = 1_800_000;
-const POSTTOOL_GRACE_MS = 300_000;
+// Denied Skill calls never produce a posttool capture, and a denied call is
+// the common real-world shape (gates, phase-sequence). 15 s covers a real
+// posttool delay; denied calls must not stall the ledger for minutes.
+const POSTTOOL_GRACE_MS = 15_000;
 // Posttool fires with the tool result while the session is still alive, so
 // collection (which runs after the session ended) only ever waits out hook
 // flush lag. A pretool still missing its posttool past this grace is a
 // blocked or dropped call: skip it instead of burning the child budget.
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[] }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[]; env?: Record<string, string> }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -75,27 +79,49 @@ async function posttoolLanded(filePath: string): Promise<boolean> {
   return true;
 }
 
-async function runSession(argv: string[], cwd: string): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
+async function runSession(argv: string[], cwd: string, env?: Record<string, string>): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
+  // stdout/stderr go to files, not pipes: a piped reader stalls forever when
+  // any grandchild inherits the write end, and the session output is small
+  // enough that a file is simpler. The wait polls proc.exitCode and falls
+  // back to /proc/<pid> state, because Bun's exit watcher has been observed
+  // to miss exits when many spawned children terminate together (zombies
+  // that never resolve proc.exited). The poll deadline replaces the kill
+  // timer so a wedged watcher still times the session out.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'session-trace-'));
+  const stdoutPath = path.join(tmpDir, 'stdout.json');
+  const stderrPath = path.join(tmpDir, 'stderr.log');
   const proc = Bun.spawn(argv, {
     cwd,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    env: { ...process.env, TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
+    stdout: Bun.file(stdoutPath),
+    stderr: Bun.file(stderrPath),
+    env: { ...process.env, ...(env ?? {}), TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
   });
   let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    proc.kill();
-  }, SESSION_TIMEOUT_MS);
+  const deadline = Date.now() + SESSION_TIMEOUT_MS;
   try {
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-    return { stdout, stderr, exitCode, timedOut };
+    while (proc.exitCode === null) {
+      let state: string | null = null;
+      try {
+        const stat = fs.readFileSync('/proc/' + proc.pid + '/stat', 'utf8');
+        state = stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3);
+      } catch {
+        state = null; // reaped elsewhere
+      }
+      if (state === 'Z' || state === null || state === 'X') break;
+      if (Date.now() > deadline) {
+        timedOut = true;
+        proc.kill();
+        break;
+      }
+      await Bun.sleep(1000);
+    }
+    const stdout = fs.existsSync(stdoutPath) ? fs.readFileSync(stdoutPath, 'utf8') : '';
+    const stderr = fs.existsSync(stderrPath) ? fs.readFileSync(stderrPath, 'utf8') : '';
+    // A zombie leaves exitCode unset; the JSON result carries is_error, so
+    // treat a missing code as success and let the result parse decide.
+    return { stdout, stderr, exitCode: proc.exitCode ?? 0, timedOut };
   } finally {
-    clearTimeout(timer);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
@@ -146,7 +172,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
 // lane) watch captures themselves while done keeps running.
 export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<SkillLaunchHandle> {
   const argv = buildArgv(launch);
-  const running = runSession(argv, launch.consumer);
+  const running = runSession(argv, launch.consumer, launch.env);
   const done = (async (): Promise<SessionRecord> => {
   const { stdout, stderr, exitCode, timedOut } = await running;
   if (timedOut) {
@@ -157,10 +183,10 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
   }
   const sessionId = parseSessionId(stdout, exitCode, stderr);
 
+  // Prompt-only sessions produce no pretool Skill captures; the dir exists
+  // so the scan below returns an empty dispatch list instead of throwing.
   const captureDir = path.join(launch.consumer, CAPTURE_REL);
-  if (!fs.existsSync(captureDir)) {
-    throw new Error('session-trace: no hook captures at ' + captureDir);
-  }
+  fs.mkdirSync(captureDir, { recursive: true });
   const pretoolFiles = fs
     .readdirSync(captureDir)
     .filter((file) => file.startsWith('pretool-'))

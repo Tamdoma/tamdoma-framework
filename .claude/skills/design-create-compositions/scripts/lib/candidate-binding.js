@@ -1203,4 +1203,4 @@ function loadComponentProps(astroSource) {
   return props;
 }
 
-module.exports = { buildInventory, checkBinding, loadComponentProps, resolvePropValues };
+module.exports = { buildInventory, checkBinding, loadComponentProps, resolvePropValues, normalizeRouteValue };

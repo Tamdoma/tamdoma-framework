@@ -56,7 +56,7 @@ interface Fixture {
   seeds?: Record<string, string>;
   offers?: OfferLeg[];
   privacy?: Record<string, 'shared' | 'own'>;
-  variantRedirect?: { slug: string; variant: string; formName: string; siteUrl: string };
+  variantRedirect?: { slug: string; variant: string; siteUrl: string };
 }
 
 class CaseFailure extends Error {}
@@ -156,7 +156,7 @@ function runCase(name: string, fixture: Fixture, root: string): void {
       projectRoot,
       slug: leg.slug,
       variants: leg.variants,
-      intakePath: `/.spec/shared/business/integrations/offers/${leg.slug}/form-access-key.txt`,
+      formsSourceRef: '/.spec/shared/business/integrations/formspark.yaml',
       reservedAt: leg.reservedAt,
     });
     assert(reserve.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(reserve)}`);
@@ -204,8 +204,8 @@ function runCase(name: string, fixture: Fixture, root: string): void {
   );
 
   if (fixture.variantRedirect) {
-    const { slug, variant, formName, siteUrl } = fixture.variantRedirect;
-    const formKey = formName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const { slug, variant, siteUrl } = fixture.variantRedirect;
+    const formKey = encodeURIComponent(`offer/${slug}/lead`);
     const redirect = `${siteUrl}/${slug}/thank-you?form=${formKey}&variant=${variant}`;
     const page = [
       '---',

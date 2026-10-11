@@ -1572,14 +1572,48 @@ export const runJoinPrep = async (
   const hubCheckPath = path.join(evidenceDir, HUB_CHECK_FILE_NAME);
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
   const offer = offerEntryFor(offers, offerSlug, handoff.inputs.project_config_path);
-  const intakeRef = offer.forms_source_ref ?? `/.spec/shared/business/integrations/offers/${offerSlug}/form-access-key.txt`;
-  const intakePaths = [specRootedInputPath(intakeRef, handoff.inputs.project_root, handoff.inputs.project_config_path)];
-  const missing = intakePaths.filter((candidate) => !existsSync(candidate));
-  if (missing.length > 0) {
-    halt("FORM_INTAKE_MISSING", `offer form intake artifact missing: ${missing.join(", ")}`, "validation/join-prep", {
-      missing: missing.join(","),
-      offer_slug: offerSlug,
-    });
+  const declaredFormKeys = offer.form_entries ?? [];
+  if (declaredFormKeys.length > 0) {
+    const receiptPath = offer.forms_source_ref === undefined
+      ? undefined
+      : specRootedInputPath(offer.forms_source_ref, handoff.inputs.project_root, handoff.inputs.project_config_path);
+    if (receiptPath === undefined || !existsSync(receiptPath)) {
+      halt("FORM_RECEIPT_MISSING", `offer form receipt missing: ${offer.forms_source_ref ?? "forms_source_ref unset"}`, "validation/join-prep", {
+        offer_slug: offerSlug,
+        forms_source_ref: offer.forms_source_ref ?? "",
+      });
+    }
+    let receipt: unknown;
+    try {
+      receipt = load(await readFile(receiptPath, "utf8"));
+    } catch (error) {
+      if (!(error instanceof YAMLException)) throw error;
+      halt("FORM_RECEIPT_NOT_READY", `offer form receipt is not readable: ${error.message}`, "validation/join-prep", {
+        offer_slug: offerSlug,
+        forms_source_ref: offer.forms_source_ref ?? "",
+        receipt_error: error.message,
+      });
+    }
+    const entries = ((receipt as { entries?: Array<{ key?: string; protection?: string }> } | null)?.entries) ?? [];
+    const protectionByKey = new Map(entries.flatMap((entry) => (entry.key === undefined ? [] : [[entry.key, entry.protection ?? "unknown"] as const])));
+    const missingKeys = declaredFormKeys.filter((key) => !protectionByKey.has(key));
+    if (missingKeys.length > 0) {
+      halt("FORM_RECEIPT_NOT_READY", `offer form receipt lacks declared form keys: ${missingKeys.join(", ")}`, "validation/join-prep", {
+        offer_slug: offerSlug,
+        forms_source_ref: offer.forms_source_ref ?? "",
+        missing: missingKeys.join(","),
+      });
+    }
+    const notReady = declaredFormKeys
+      .filter((key) => protectionByKey.get(key) !== "ready")
+      .map((key) => `${key}:${protectionByKey.get(key)}`);
+    if (notReady.length > 0) {
+      halt("FORM_RECEIPT_NOT_READY", `offer form receipt keys not ready: ${notReady.join(", ")}`, "validation/join-prep", {
+        offer_slug: offerSlug,
+        forms_source_ref: offer.forms_source_ref ?? "",
+        protection: notReady.join(","),
+      });
+    }
   }
   const config = join.config;
   const branchHeadRead = config.live_commit_sha === undefined;

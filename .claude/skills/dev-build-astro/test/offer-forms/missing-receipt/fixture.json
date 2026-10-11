@@ -1,0 +1,25 @@
+{
+  "seeds": {
+    "spec/shared/business/integrations/formspark.yaml": "schema: formspark-receipt-v1\nentries:\n  - key: offer/offer-a/lead\n    owner: offer/offer-a\n    name: Offer A Lead\n    form_id: AAAA1111\n    workspace_id: ws1\n    protection: ready\n    intent_at: \"2026-09-01T08:00:00Z\"\n    botpoison_public_key: bp-pub-a\n    recipients_confirmation: unknown\n    applied:\n      notification_emails: [ops@example.test]\n      custom_spam_words_sha256: \"\"\n      automatic_spam_filter: true\n      custom_honeypot: null\n      email_threading: true\n  - key: offer/offer-b/lead\n    owner: offer/offer-b\n    name: Offer B Lead\n    form_id: BBBB2222\n    workspace_id: ws1\n    protection: ready\n    intent_at: \"2026-10-01T08:00:00Z\"\n    botpoison_public_key: bp-pub-b\n    recipients_confirmation: unknown\n    applied:\n      notification_emails: [ops@example.test]\n      custom_spam_words_sha256: \"\"\n      automatic_spam_filter: true\n      custom_honeypot: null\n      email_threading: true\n",
+    "project/src/pages/index.astro": "---\nexport const prerender = true;\n---\n<html>hub</html>\n"
+  },
+  "offers": [
+    {
+      "slug": "offer-a",
+      "variants": [
+        "a"
+      ],
+      "formName": "Offer A Lead",
+      "reservedAt": "2026-09-01T09:00:00Z"
+    },
+    {
+      "slug": "offer-b",
+      "variants": [
+        "a"
+      ],
+      "formName": "Offer B Lead",
+      "reservedAt": "2026-10-01T09:00:00Z"
+    }
+  ],
+  "missingReceipt": "offer-b"
+}

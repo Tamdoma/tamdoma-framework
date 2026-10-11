@@ -19,9 +19,9 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Astro project root scanned for built-site collisions"
-    - key: form_intake_path
-      type: path
-      description: "Offer form intake artifact recorded as forms_source_ref, e.g. /.spec/shared/business/integrations/offers/<offer_slug>/form-access-key.txt"
+    - key: forms_source_ref
+      type: string
+      description: "Provision receipt path recorded verbatim as forms_source_ref (default /.spec/shared/business/integrations/formspark.yaml); never resolved or existence-checked"
     - key: variants
       type: array
       description: "Variant ids; each adds /<offer_slug>/v/<variant> to routes and sitemap_urls"
@@ -54,7 +54,7 @@ Invoke on the `offer-data-extraction-prep` route after `phases/environment-check
 | `workspace` | string | Yes | Workspace name resolving `[workspace]` in the offers.yaml path |
 | `offer_slug` | string | Yes | Bound offer slug, kebab-case (e.g. `offer-b`) |
 | `output_path` | path | Yes | Astro project root scanned for built-site collisions |
-| `form_intake_path` | path | Yes | Offer form intake artifact recorded as `forms_source_ref` |
+| `forms_source_ref` | string | Yes | Provision receipt path recorded verbatim as `forms_source_ref` (default `/.spec/shared/business/integrations/formspark.yaml`); never resolved or existence-checked |
 | `variants` | array | Yes | Variant ids; each adds `/<offer_slug>/v/<variant>` to routes and `sitemap_urls` |
 
 ## Process
@@ -67,14 +67,14 @@ bun "$REPO_ROOT/.claude/skills/dev-build-astro/scripts/reserve-offer.ts" \
   --workspace-root "$REPO_ROOT/.spec/workspaces/<workspace>" \
   --slug <offer_slug> \
   --variants <variants joined by ','> \
-  --intake <form_intake_path> \
+  --forms-source-ref <forms_source_ref> \
   --project-root <output_path resolved to an absolute filesystem path under REPO_ROOT>
 ```
 
 - `--workspace-root`: the absolute workspace directory `$REPO_ROOT/.spec/workspaces/<workspace>` from `workspace`
 - `--slug`: the bound `offer_slug`
 - `--variants`: `variants` joined into a comma-separated list
-- `--intake`: `form_intake_path` verbatim, in its repo-relative `/.spec/...` form — the value is recorded as `forms_source_ref` and must not be resolved to an absolute filesystem path
+- `--forms-source-ref`: `forms_source_ref` verbatim, in its repo-relative `/.spec/...` form — the provision receipt path is recorded as `forms_source_ref` and must not be resolved to an absolute filesystem path or existence-checked (provision creates the receipt later in `page-assembly-prep`, so it legitimately may not exist yet)
 - `--project-root`: resolve `output_path` against `REPO_ROOT`, removing its repo-relative leading `/` when present; pass the resulting absolute filesystem path
 
 The script:
@@ -84,9 +84,9 @@ The script:
    - `routes`: `/<offer_slug>`, `/<offer_slug>/v/<variant>` per variant, `/<offer_slug>/disclaimer`, `/<offer_slug>/thank-you`
    - `optional_routes`: `/<offer_slug>/privacy` — always reserved so a later per-offer privacy page cannot collide. Join route checks require 200 on `routes`; on `optional_routes` they require 200 when the candidate emitted the page (prep records emitted optional routes) and tolerate 200 or 404 otherwise (5xx and transport errors still fail).
    - `sitemap_urls`: all of the above except `/<offer_slug>/thank-you`; keeping `/<offer_slug>/privacy` here is a pure allowance with no existence assertion
-   - `form_entries`: `[<offer_slug>-lead]` placeholder; `finalize/forms-declaration` replaces it with the form keys it writes
+   - `form_entries`: `[]`; `finalize/forms-declaration` replaces it with the form keys it writes when the offer declares forms — a formless offer keeps `[]` and deploy skips its receipt check
    - `forms_key_env`: `formsKeyEnvFor(offer_slug)` — `FORM_ACCESS_KEY_<OFFER_SLUG>`, offer_slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.
-   - `forms_source_ref`: `form_intake_path`
+   - `forms_source_ref`: `forms_source_ref` input verbatim
 2. Refuses when the offer_slug, any folder, or any route in `routes` or `optional_routes` is already reserved by another offer's entry in `offers.yaml`.
 3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` (built-site collision). A route resolves when `<route>.<ext>` or `<route>/index.<ext>` exists for `astro`, `md`, `mdx`, `ts`, `js`, `mts`, `mjs`, or `cjs`, covering both page files and endpoint sources.
 4. On success, appends the entry to `offers.yaml` at `/.spec/workspaces/<workspace>/deliverables/development/offers.yaml`, creating the file and directory when absent.
@@ -112,9 +112,9 @@ offers:
     routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you]
     optional_routes: [/offer-b/privacy]
     sitemap_urls: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/privacy]
-    form_entries: [offer-b-lead]
+    form_entries: []
     forms_key_env: FORM_ACCESS_KEY_OFFER_B
-    forms_source_ref: /.spec/shared/business/integrations/offers/offer-b/form-access-key.txt
+    forms_source_ref: /.spec/shared/business/integrations/formspark.yaml
 ```
 
 ## Validation Checklist

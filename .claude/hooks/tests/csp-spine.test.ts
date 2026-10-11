@@ -483,11 +483,12 @@ describe('stage 4: fixture astro build ships the written policy', () => {
     const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
       '  - provider: formspark',
       '    form_id: "SecondF0rm"',
+      '    form_key: "site/second"',
       '    name: "Second form"',
       '    owner: "csp-spine-fixture"',
       '    action: "https://submit-form.com/SecondF0rm"',
       '    source: "/about"',
-      '    source_ref: "inputs/form-intake.txt"',
+      '    source_ref: "inputs/formspark.yaml"',
       '',
     ].join('\n');
     const dir = scratchDir('csp-spine-s4-');
@@ -534,11 +535,12 @@ describe('stage 4: fixture astro build ships the written policy', () => {
     const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
       '  - provider: formspark',
       '    form_id: "SecondF0rm"',
+      '    form_key: "site/second"',
       '    name: "Second form"',
       '    owner: "csp-spine-fixture"',
       '    action: "https://submit-form.com/SecondF0rm"',
       '    source: "/about"',
-      '    source_ref: "inputs/form-intake.txt"',
+      '    source_ref: "inputs/formspark.yaml"',
       '',
     ].join('\n');
     const formsPath = path.join(embedDir, 'forms-two.yaml');
