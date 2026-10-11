@@ -69,6 +69,17 @@ test('a deleted tracked file fails and names the path', () => {
   });
 });
 
+test('restoring an already modified tracked file fails and names the path', () => {
+  withCheckoutRepo((repo) => {
+    fs.writeFileSync(path.join(repo.root, 'tracked.txt'), 'pre-modified');
+
+    const result = runCheckoutGuard(repo, `require('child_process').execFileSync('git',['restore','tracked.txt'])`);
+
+    expect(result.status, 'restored tracked file guard status').toBe(1);
+    expect(result.stderr, 'restored tracked file diagnostic').toContain('tracked.txt');
+  });
+});
+
 test('a new untracked file fails and names the path, including inside a new directory', () => {
   withCheckoutRepo((repo) => {
     const result = runCheckoutGuard(
