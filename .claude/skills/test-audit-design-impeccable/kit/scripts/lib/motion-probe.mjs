@@ -39,12 +39,26 @@ const RECORD_SCHEMA = 'motion-probe-v1';
 const PROBE_WIDTH = 360;
 const STATES = new Set(['initial', 'scrolled', 'controlled']);
 const KINDS = new Set(['toggle', 'modal']);
-const SETTLE_MS = 600;
 // Scrolled states wait for post-scroll visibility with a bounded poll: a
 // fixed settle races IntersectionObserver callbacks that land a frame after
 // the scroll, reading pre-class state under load (motion-probe reveal
 // mismatch). The poll ends early once the target reads visible.
 const SCROLL_SETTLE_MS = 3000;
+// Bounded waits: every replaced sleep polls the state the next read
+// consumes (100 ms interval, one total deadline, last observed state kept
+// on expiry). Exported for playback-probe.mjs (wave 2).
+export const WAIT_DEADLINE_MS = 5000;
+export const POLL_HELPER = 'function __ppPoll(d, f) {'
+  + ' const t0 = Date.now();'
+  + ' return (async () => {'
+  + '   let s = f();'
+  + '   while (!s.hit && Date.now() - t0 < d) {'
+  + '     await new Promise((r) => setTimeout(r, 100));'
+  + '     s = f();'
+  + '   }'
+  + '   return { hit: s.hit === true, wait_ms: Date.now() - t0, state: s };'
+  + ' })();'
+  + '}';
 
 // ---------------------------------------------------------------------------
 // In-page eval source. Each expression returns a JSON string.
@@ -127,37 +141,59 @@ export function itemVisibilityExpr(selector) {
     + ' return __mpSnap(' + JSON.stringify(selector) + '); })())';
 }
 
-// Combined evals: wait SETTLE_MS, scroll the target into view (eval-borne per
-// the D5 note: blepsis scroll <sel> is not relied on for into-view), settle,
-// snapshot. Returns {snap}. clickSnapExpr additionally returns {effect}.
+// Combined evals: bounded-poll until the target exists, scroll it into view
+// (eval-borne per the D5 note: blepsis scroll <sel> is not relied on for
+// into-view), bounded-poll the visible state, snapshot. Returns
+// {snap, wait_ms}. clickSnapExpr additionally returns {effect}; its first
+// poll exits early once the post-click effect differs from the passed-in
+// pre-click effect, its post-scroll poll exits once the target reads
+// visible or its rect is stable across two consecutive polls.
 function reachSnapExpr(selector, withScroll) {
   return '(async () => {'
-    + 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
+    + POLL_HELPER
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
-    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + 'const sel = ' + JSON.stringify(selector) + ';'
+    + 'let w = 0;'
+    + 'let p = await __ppPoll(' + WAIT_DEADLINE_MS + ','
+    + ' () => { const snap = __mpSnap(sel); return { hit: snap.found === true, snap }; });'
+    + 'w += p.wait_ms;'
+    + 'const el = document.querySelector(sel);'
     + (withScroll ? 'if (el) el.scrollIntoView({block: "center"});' : '')
-    + (withScroll
-      ? 'let s = __mpSnap(' + JSON.stringify(selector) + ');'
-      + ' for (const d = Date.now() + ' + SCROLL_SETTLE_MS + ';'
-      + '   !s.visible && Date.now() < d;) {'
-      + '   await new Promise((r) => setTimeout(r, 100));'
-      + '   s = __mpSnap(' + JSON.stringify(selector) + ');'
-      + ' }'
-      : 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
-      + 'const s = __mpSnap(' + JSON.stringify(selector) + ');')
-    + 'return JSON.stringify({ snap: s });'
+    + 'p = await __ppPoll(' + (withScroll ? SCROLL_SETTLE_MS : WAIT_DEADLINE_MS) + ','
+    + ' () => { const snap = __mpSnap(sel); return { hit: snap.visible === true, snap }; });'
+    + 'w += p.wait_ms;'
+    + 'return JSON.stringify({ snap: p.state.snap, wait_ms: w });'
     + '})()';
 }
 
-function clickSnapExpr(selector, controlSelector) {
+function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
   return '(async () => {'
-    + 'await new Promise((r) => setTimeout(r, ' + SETTLE_MS + '));'
+    + POLL_HELPER
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN + EFFECT_FN
-    + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
+    + 'const sel = ' + JSON.stringify(selector) + ';'
+    + 'const ctrlSel = ' + JSON.stringify(controlSelector) + ';'
+    + 'const beforeEff = ' + JSON.stringify(beforeEffectJson) + ';'
+    + 'let w = 0;'
+    + 'let p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
+    + ' const snap = __mpSnap(sel);'
+    + ' const eff = { ...__mpEffect(sel, ctrlSel) };'
+    + ' delete eff.focus;'
+    + ' return { hit: snap.found === true || JSON.stringify(eff) !== beforeEff }; });'
+    + 'w += p.wait_ms;'
+    + 'const el = document.querySelector(sel);'
     + 'if (el) el.scrollIntoView({block: "center"});'
-    + 'await new Promise((r) => setTimeout(r, 200));'
-    + 'return JSON.stringify({ snap: __mpSnap(' + JSON.stringify(selector) + '),'
-    + ' effect: __mpEffect(' + JSON.stringify(selector) + ', ' + JSON.stringify(controlSelector) + ') });'
+    + 'let prevRect = null;'
+    + 'p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
+    + ' const snap = __mpSnap(sel);'
+    + ' const r = snap.rect || null;'
+    + ' const stable = prevRect !== null && r !== null'
+    + '   && prevRect.top === r.top && prevRect.left === r.left'
+    + '   && prevRect.w === r.w && prevRect.h === r.h;'
+    + ' prevRect = r;'
+    + ' return { hit: snap.visible === true || stable, snap }; });'
+    + 'w += p.wait_ms;'
+    + 'return JSON.stringify({ snap: p.state.snap, wait_ms: w,'
+    + ' effect: __mpEffect(sel, ctrlSel) });'
     + '})()';
 }
 
@@ -269,7 +305,7 @@ export function assertMapBinding(map, artifactPath, filePath) {
 
 async function measureTarget(browser, target, selector, scroll) {
   const out = await evalOnPage(browser, target, reachSnapExpr(selector, scroll));
-  return out.snap;
+  return out;
 }
 
 // Click each mapped control; modal controls get the focus-in/focus-return
@@ -279,13 +315,16 @@ async function probeControls(browser, target, selector, controls) {
   const recorded = [];
   let after = null;
   let closed = null;
+  let waitMs = 0;
   for (const control of controls) {
     const before = await evalOnPage(browser, target, effectExpr(selector, control.selector));
-    await bcOk(browser.runtimeDir, ['click', target, control.selector]);
-    const opened = await evalOnPage(browser, target, clickSnapExpr(selector, control.selector));
     const effBefore = { ...before };
-    const effAfter = { ...opened.effect };
     delete effBefore.focus;
+    await bcOk(browser.runtimeDir, ['click', target, control.selector]);
+    const opened = await evalOnPage(browser, target,
+      clickSnapExpr(selector, control.selector, JSON.stringify(effBefore)));
+    waitMs += opened.wait_ms;
+    const effAfter = { ...opened.effect };
     delete effAfter.focus;
     const effect = JSON.stringify(effAfter) !== JSON.stringify(effBefore);
     const entry = {
@@ -304,36 +343,52 @@ async function probeControls(browser, target, selector, controls) {
       } else {
         await bcOk(browser.runtimeDir, ['press_key', target, 'Escape']);
       }
-      const post = await evalOnPage(browser, target, clickSnapExpr(selector, control.selector));
+      const post = await evalOnPage(browser, target,
+        clickSnapExpr(selector, control.selector, JSON.stringify(effAfter)));
+      waitMs += post.wait_ms;
       closed = post.snap;
       entry.focus_returned = post.effect.focus === triggerDesc;
     }
     recorded.push(entry);
     after = opened.snap;
   }
-  return { recorded, after, closed };
+  return { recorded, after, closed, waitMs };
 }
 
 // Reach-path under a load mode: controls click without effect bookkeeping,
 // scrolled scrolls, initial measures as loaded. Binary visibility status.
 async function loadState(browser, target, item, sync) {
+  let waitMs = 0;
   if (item.state === 'controlled') {
     for (const control of item.controls) {
+      const beforeAria = sync ? null : (await evalOnPage(browser, target,
+        'JSON.stringify(((el) => (el ? el.getAttribute("aria-expanded") : null))'
+        + '(document.querySelector(' + JSON.stringify(control.selector) + ')))'));
       await bcOk(browser.runtimeDir, ['click', target, control.selector]);
       if (!sync) {
-        await evalOnPage(browser, target,
-          'new Promise((r) => setTimeout(() => r(\'null\'), ' + SETTLE_MS + '))');
+        const settle = await evalOnPage(browser, target,
+          '(async () => {' + POLL_HELPER
+          + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
+          + 'const p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
+          + ' const snap = __mpSnap(' + JSON.stringify(item.target) + ');'
+          + ' const ctrl = document.querySelector(' + JSON.stringify(control.selector) + ');'
+          + ' const aria = ctrl ? ctrl.getAttribute("aria-expanded") : null;'
+          + ' return { hit: snap.found === true || aria !== ' + JSON.stringify(beforeAria) + ' }; });'
+          + 'return JSON.stringify(p); })()');
+        waitMs += settle.wait_ms;
       }
     }
   }
-  const snap = sync
-    ? await evalOnPage(browser, target, reachSnapExprSync(item.target, item.state !== 'initial'))
+  const snapRes = sync
+    ? { snap: await evalOnPage(browser, target, reachSnapExprSync(item.target, item.state !== 'initial')), wait_ms: 0 }
     : await measureTarget(browser, target, item.target, item.state !== 'initial');
-  return snap.visible === true ? 'visible' : 'not_visible';
+  waitMs += snapRes.wait_ms;
+  return { status: snapRes.snap.visible === true ? 'visible' : 'not_visible', wait_ms: waitMs };
 }
 
 async function measureLoads(browser, url, item) {
   const loads = {};
+  let waitMs = 0;
   const modes = [
     ['reduced_motion', 'emulate_media', 'reduced-motion', 'emulate_media', 'none', false],
     ['js_off', 'set_script_enabled', 'false', 'set_script_enabled', 'true', true],
@@ -344,13 +399,15 @@ async function measureLoads(browser, url, item) {
       await setViewport(browser, target, PROBE_WIDTH);
       await bcOk(browser.runtimeDir, [op, target, arg]);
       await navigateTab(browser, target, url);
-      loads[key] = await loadState(browser, target, item, sync);
+      const state = await loadState(browser, target, item, sync);
+      loads[key] = state.status;
+      waitMs += state.wait_ms;
     } finally {
       try { await bcOk(browser.runtimeDir, [restoreOp, target, restoreArg]); } catch (e) { /* closing anyway */ }
       await closePage(browser, target);
     }
   }
-  return loads;
+  return { loads, wait_ms: waitMs };
 }
 
 async function probeItem(browser, url, item) {
@@ -359,6 +416,8 @@ async function probeItem(browser, url, item) {
       id: item.id,
       source: item.source,
       status: 'unknown',
+      status_reason: 'unmapped',
+      wait_ms: 0,
       checks: {},
       controls: [],
       loads: { initial: 'unknown', reduced_motion: 'unknown', js_off: 'unknown' },
@@ -371,6 +430,7 @@ async function probeItem(browser, url, item) {
     id: item.id,
     source: item.source,
     status: 'unknown',
+    wait_ms: 0,
     checks: {},
     controls: [],
     loads: {},
@@ -378,7 +438,9 @@ async function probeItem(browser, url, item) {
   try {
     await setViewport(browser, target, PROBE_WIDTH);
     await navigateTab(browser, target, url);
-    const before = await measureTarget(browser, target, item.target, false);
+    const beforeRes = await measureTarget(browser, target, item.target, false);
+    itemRecord.wait_ms += beforeRes.wait_ms;
+    const before = beforeRes.snap;
     itemRecord.checks.before = before;
 
     let after = before;
@@ -387,9 +449,12 @@ async function probeItem(browser, url, item) {
       // IntersectionObserver delivery, so re-activate right before the
       // scroll+snap eval closes the window where the class can never land.
       await activateTab(browser.port, target);
-      after = await measureTarget(browser, target, item.target, true);
+      const afterRes = await measureTarget(browser, target, item.target, true);
+      itemRecord.wait_ms += afterRes.wait_ms;
+      after = afterRes.snap;
     } else if (item.state === 'controlled') {
       const res = await probeControls(browser, target, item.target, item.controls ?? []);
+      itemRecord.wait_ms += res.waitMs;
       itemRecord.controls = res.recorded;
       after = res.after ?? before;
       if (res.closed !== null) itemRecord.checks.closed = res.closed;
@@ -408,7 +473,9 @@ async function probeItem(browser, url, item) {
     await closePage(browser, target);
   }
 
-  Object.assign(itemRecord.loads, await measureLoads(browser, url, item));
+  const loadsRes = await measureLoads(browser, url, item);
+  Object.assign(itemRecord.loads, loadsRes.loads);
+  itemRecord.wait_ms += loadsRes.wait_ms;
   return itemRecord;
 }
 
