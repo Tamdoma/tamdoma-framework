@@ -47,7 +47,7 @@
     "test:mockup-types-release": "bun integrations/lens/scripts/check-mockup-types.ts",
     "test:cf-workers-deploy": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
     "test:emdash-fleet": "bun test ./.claude/skills/admin-emdash-fleet/test",
-    "test:cf-pages-deploy": "bun test ./.claude/skills/dev-cf-pages-deploy/test/",
+    "test:cf-pages-deploy": "bun test ./.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts ./.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts ./.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts ./.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts ./.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts ./.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts",
     "test:cf-workers-setup": "bun test ./.claude/skills/dev-cf-workers-setup/test/",
     "test:cf-domain-purchase:fixtures": "bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts",
     "test:cf-domain-purchase:unit": "bun test ./.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts",
