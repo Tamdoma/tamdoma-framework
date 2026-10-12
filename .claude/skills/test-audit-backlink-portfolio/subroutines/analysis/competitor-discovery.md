@@ -12,7 +12,7 @@ inputs:
       description: "Path to the per-run backlink audit manifest."
     - key: "clustered_anchors"
       type: "ClusteredAnchorSummaryRow[]"
-      description: "Exact-match clustered anchors produced by analysis/anchor-cluster-keywords."
+      description: "Exact-match classified anchors read from analysis/clustered-anchors.json, produced by rebuild-analysis-inputs.ts. Rows without cluster_id stay in the evidence but are excluded from cluster selection and SERP queries."
 outputs_written:
   - path: "[manifest_path]"
     description: "Manifest updated with competitors, discovery metadata, exclusions, and notes."
@@ -33,7 +33,7 @@ Discover the top SERP competitors for the audit target's highest-refdomain exact
 | Input | Type | Description |
 |-------|------|-------------|
 | `manifest_path` | path | Path to the per-run backlink audit manifest. |
-| `clustered_anchors` | `ClusteredAnchorSummaryRow[]` | Exact-match clustered anchors from [06]. |
+| `clustered_anchors` | `ClusteredAnchorSummaryRow[]` | Exact-match classified anchors from `analysis/clustered-anchors.json` (produced by `rebuild-analysis-inputs.ts`); rows without `cluster_id` stay in the evidence but never form a cluster. |
 | `AHREFS_API_KEY` | env | Ahrefs API key resolved by the bun runner from the project `.env` for the chosen SERP endpoint. |
 
 ## Locked Types
@@ -142,9 +142,9 @@ Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-u
 1. Validate `manifest_path` and `clustered_anchors`; otherwise HALT `MISSING_INPUT: <key>`.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH: expected ahrefs-api` unless `manifest.input_source == "ahrefs-api"`.
 3. Read `manifest.filter_overrides[]`; default to `[]` when absent.
-4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters.
+4. Filter `clustered_anchors` to exact-match rows that carry a non-empty `cluster_id`; rows without one are skipped for cluster selection and SERP queries but remain in the classified input evidence. Group the surviving rows by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters.
 5. For each selected cluster, choose the anchor with the highest `links_to_target` as the service phrase; tie-break lexicographically by anchor. Resolve the location qualifier from `manifest.discovery.query_location || manifest.target_site_tokens.location_tokens[0]`, then persist `queried_keyword` as `<service phrase> <location qualifier>`.
-6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json <clustered_anchors_json>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/serp-overview/serp-overview` for each keyword with `select=position,url,type` and `top_positions=3`, reads `positions[]`, and takes the organic candidates whose `type` includes `organic`. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
+6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json analysis/clustered-anchors.json` from the project root, where `analysis/clustered-anchors.json` is the classified-anchors file produced by `rebuild-analysis-inputs.ts`. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/serp-overview/serp-overview` for each keyword with `select=position,url,type` and `top_positions=3`, reads `positions[]`, and takes the organic candidates whose `type` includes `organic`. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
 7. If `manifest.discovery.declared_competitors[cluster_id]` exists for a selected cluster, skip SERP for that cluster and normalize the declared hosts through the same slug derivation rule; use `registrable_domain` override when supplied for multi-segment-TLD cases.
 8. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, national-brand, and override filters. Record every dropped candidate in `exclusions[]`.
 9. Dedupe remaining candidates by `competitor_slug`; merge all SERP `source_clusters[]` entries into the surviving competitor record in cluster order. Operator-declared competitors may have empty `source_clusters[]`; their membership authority is `manifest.discovery.cohorts`.
@@ -167,6 +167,7 @@ After completion, verify:
 
 - [ ] API mode only; CSV mode HALTs with `INPUT_SOURCE_MISMATCH`.
 - [ ] Refdomain ranking selects the expected top-five clusters in the fixture.
+- [ ] Rows without `cluster_id` reach no SERP query and remain in the classified input evidence.
 - [ ] Self-filter drops the audit target every run.
 - [ ] Filter exclusions include `matched_filter_rule` and `filter_source`.
 - [ ] National-brand drops record `matched_filter_rule: filter_national_brands` and `filter_source: default` unless overridden.

@@ -152,7 +152,7 @@ type TargetSiteTokens = {
 type ClusteredAnchorRow = {
   anchor: string;
   bucket: string;
-  cluster_id: string;
+  cluster_id?: string;
   refdomains: number;
   links_to_target?: number;
 };
@@ -517,7 +517,9 @@ const effectiveFilters = (manifest: Manifest): EffectiveFilters => {
 
 const groupedTopClusters = (rows: ClusteredAnchorRow[]): Array<{ cluster_id: string; queried_keyword: string; refdomains: number }> => {
   const groups = new Map<string, ClusteredAnchorRow[]>();
-  for (const row of rows.filter((candidate) => ["exact-match", "exact_match"].includes(candidate.bucket))) {
+  for (const row of rows.filter((candidate): candidate is ClusteredAnchorRow & { cluster_id: string } =>
+    ["exact-match", "exact_match"].includes(candidate.bucket) && typeof candidate.cluster_id === "string" && candidate.cluster_id !== "",
+  )) {
     groups.set(row.cluster_id, [...(groups.get(row.cluster_id) ?? []), row]);
   }
   return [...groups.entries()]
