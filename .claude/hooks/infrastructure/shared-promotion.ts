@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
+import * as yaml from 'js-yaml';
 import { emit } from './hook-logger';
 import {
   activeWorkspace,
@@ -15,9 +15,11 @@ import { getSkillByName } from './skill-registry';
 import {
   declaredOutputShape,
   loadSubroutineOutputsWritten,
+  normalizeDeclaredOutputPath,
   outputPathSatisfiesDeclaredPath,
   substituteTemplateSegments
 } from './subroutine-registry';
+import { collectObligations, obligationSatisfied } from './deliverable-verification';
 import { resolveHandoffRouteEntries } from './handoff-route';
 import type { OutputsWrittenEntry } from './subroutine-registry';
 import type { ParsedHandoff } from '../types';
@@ -39,12 +41,13 @@ interface CanonicalDeliverableRoots {
   sharedRootPath: string;
 }
 
-interface PromotionResult {
+export interface PromotionResult {
   attempted: boolean;
   promoted: boolean;
   alreadyPromoted: boolean;
   localRootRelative?: string;
   sharedRootRelative?: string;
+  sharedRootPath?: string;
   error?: string;
 }
 
@@ -197,54 +200,69 @@ export function deriveSharedDeliverableRoots(deliverablePath: string): Canonical
   };
 }
 
-function readPromotedMarker(localRootPath: string): string | null {
-  const markerPath = path.join(localRootPath, 'promoted-to.txt');
-  if (!fs.existsSync(markerPath)) {
+interface PromotionRecord {
+  originalPath: string;
+}
+
+/**
+ * Read the promotion record at a shared root. Returns null when the record is
+ * missing or does not parse as a mapping; a parsed record exposes the raw
+ * original_path string (empty when the field is absent or non-string).
+ */
+function readPromotionRecord(sharedRootPath: string): PromotionRecord | null {
+  const recordPath = path.join(sharedRootPath, 'promotion.yaml');
+  if (!fs.existsSync(recordPath)) {
     return null;
   }
 
-  const content = fs.readFileSync(markerPath, 'utf8').trim();
-  if (!content.startsWith('promoted-to:')) {
+  try {
+    const parsed = yaml.load(fs.readFileSync(recordPath, 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+    const originalPath = (parsed as Record<string, unknown>).original_path;
+    return { originalPath: typeof originalPath === 'string' ? originalPath : '' };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Canonical local/shared roots for a deliverable path, but only when a
+ * promotion record at the shared root names this local root. Callers use
+ * this as the read-only probe that backs the verifier's shared-root remap;
+ * a missing, unparsable, or foreign record yields null.
+ */
+export function validatedPromotionRoots(
+  deliverablePath: string
+): { localRootRelative: string; sharedRootRelative: string } | null {
+  const roots = deriveSharedDeliverableRoots(deliverablePath);
+  if (!roots) {
     return null;
   }
 
-  return normalizePath(content.slice('promoted-to:'.length)).replace(/^\/+/, '').replace(/\/+$/, '');
-}
-
-function isGitTracked(relativePath: string): boolean {
-  const result = spawnSync('git', ['ls-files', '--', relativePath], {
-    cwd: repoRoot(),
-    stdio: ['ignore', 'pipe', 'ignore']
-  });
-  return result.status === 0 && Boolean(result.stdout?.toString().trim());
-}
-
-function runGit(args: string[]): Error | null {
-  const result = spawnSync('git', args, {
-    cwd: repoRoot(),
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-
-  if (result.status === 0) {
+  const record = readPromotionRecord(roots.sharedRootPath);
+  if (!record?.originalPath) {
     return null;
   }
 
-  const message = (result.stderr?.toString() || result.stdout?.toString() || 'git command failed').trim();
-  return new Error(message || 'git command failed');
+  return normalizeDeclaredOutputPath(record.originalPath) === normalizeDeclaredOutputPath(roots.localRootRelative)
+    ? { localRootRelative: roots.localRootRelative, sharedRootRelative: roots.sharedRootRelative }
+    : null;
 }
 
-function writePromotionMetadata(sharedRootPath: string, localRootRelative: string): void {
+function writePromotionMetadata(localRootPath: string, localRootRelative: string): void {
   const workspace = activeWorkspace() || '';
   const promotionYaml = [
-    `promoted_from: ${workspace}`,
-    `promoted_at: ${new Date().toISOString()}`,
+    'promoted_from: ' + workspace,
+    'promoted_at: ' + new Date().toISOString(),
     'promoted_by: shared-promotion-automation',
     'artifact_kind: directory',
-    `original_path: ${normalizePath(localRootRelative).replace(/\/+$/, '')}/`,
+    'original_path: ' + normalizePath(localRootRelative).replace(/\/+$/, '') + '/',
     'consumers: []',
     ''
   ].join('\n');
-  fs.writeFileSync(path.join(sharedRootPath, 'promotion.yaml'), promotionYaml, 'utf8');
+  fs.writeFileSync(path.join(localRootPath, 'promotion.yaml'), promotionYaml, 'utf8');
 }
 
 function writeForwardingMarker(localRootPath: string, sharedRootRelative: string): void {
@@ -256,41 +274,24 @@ function writeForwardingMarker(localRootPath: string, sharedRootRelative: string
   );
 }
 
-function ensureSharedPromotion(localRootRelative: string, sharedRootRelative: string): Error | null {
-  const localRootPath = resolveInRepo(localRootRelative);
-  const sharedRootPath = resolveInRepo(sharedRootRelative);
-
-  if (!fs.existsSync(localRootPath)) {
-    return new Error(`Local deliverable root not found: ${localRootRelative}`);
+function ensureSharedPromotion(roots: CanonicalDeliverableRoots): Error | null {
+  if (!fs.existsSync(roots.localRootPath)) {
+    return new Error(`Local deliverable root not found: ${roots.localRootRelative}`);
   }
 
-  if (fs.existsSync(sharedRootPath)) {
-    return new Error(`Shared deliverable already exists without a forwarding marker: ${sharedRootRelative}`);
+  if (fs.existsSync(roots.sharedRootPath)) {
+    return new Error(`Shared deliverable root already exists: ${roots.sharedRootRelative}`);
   }
 
-  fs.mkdirSync(path.dirname(sharedRootPath), { recursive: true });
-
-  if (isGitTracked(localRootRelative)) {
-    const gitMoveError = runGit(['mv', localRootRelative, sharedRootRelative]);
-    if (gitMoveError) {
-      return gitMoveError;
-    }
-  } else {
-    fs.renameSync(localRootPath, sharedRootPath);
-  }
-
-  writePromotionMetadata(sharedRootPath, localRootRelative);
-  writeForwardingMarker(localRootPath, sharedRootRelative);
-
-  const gitAddError = runGit(['add', '-A', '--', localRootRelative, sharedRootRelative]);
-  if (gitAddError) {
-    return gitAddError;
-  }
+  writePromotionMetadata(roots.localRootPath, roots.localRootRelative);
+  fs.mkdirSync(path.dirname(roots.sharedRootPath), { recursive: true });
+  fs.renameSync(roots.localRootPath, roots.sharedRootPath);
+  writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
 
   return null;
 }
 
-export function promoteSharedDeliverableForHandoff(inputPath: string): PromotionResult {
+export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: string): PromotionResult {
   const parsed = parseHandoffFile(inputPath);
   if (!parsed) {
     return { attempted: false, promoted: false, alreadyPromoted: false, error: `Could not read handoff: ${inputPath}` };
@@ -316,21 +317,64 @@ export function promoteSharedDeliverableForHandoff(inputPath: string): Promotion
     };
   }
 
-  const promotedMarker = readPromotedMarker(roots.localRootPath);
-  if (
-    (promotedMarker === roots.sharedRootRelative && fs.existsSync(roots.sharedRootPath)) ||
-    (fs.existsSync(roots.sharedRootPath) && !fs.existsSync(roots.localRootPath))
-  ) {
+  if (fs.existsSync(roots.sharedRootPath)) {
+    const record = readPromotionRecord(roots.sharedRootPath);
+    if (record === null) {
+      return {
+        attempted: true,
+        promoted: false,
+        alreadyPromoted: false,
+        localRootRelative: roots.localRootRelative,
+        sharedRootRelative: roots.sharedRootRelative,
+        sharedRootPath: roots.sharedRootPath,
+        error: 'Shared deliverable root exists without a readable promotion record: '
+          + roots.sharedRootRelative + ' (local root: ' + roots.localRootRelative + ')'
+      };
+    }
+    if (normalizeDeclaredOutputPath(record.originalPath) !== normalizeDeclaredOutputPath(roots.localRootRelative)) {
+      return {
+        attempted: true,
+        promoted: false,
+        alreadyPromoted: false,
+        localRootRelative: roots.localRootRelative,
+        sharedRootRelative: roots.sharedRootRelative,
+        sharedRootPath: roots.sharedRootPath,
+        error: 'Shared deliverable record names a different origin: '
+          + roots.sharedRootRelative + ' (local root: ' + roots.localRootRelative + ')'
+      };
+    }
+
+    const missingArtifacts = collectObligations(logPath ?? null, handoff, (handoff.skill || '').toLowerCase())
+      .obligations
+      .filter((obligation) => !obligationSatisfied(
+        obligation,
+        { localRootRelative: roots.localRootRelative, sharedRootRelative: roots.sharedRootRelative }
+      ));
+    if (missingArtifacts.length > 0) {
+      return {
+        attempted: true,
+        promoted: false,
+        alreadyPromoted: false,
+        localRootRelative: roots.localRootRelative,
+        sharedRootRelative: roots.sharedRootRelative,
+        sharedRootPath: roots.sharedRootPath,
+        error: 'Shared deliverable is missing required artifacts under ' + roots.sharedRootRelative
+          + ': ' + missingArtifacts.map((obligation) => obligation.path).join(', ')
+      };
+    }
+
+    writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
     return {
       attempted: true,
       promoted: false,
       alreadyPromoted: true,
       localRootRelative: roots.localRootRelative,
-      sharedRootRelative: roots.sharedRootRelative
+      sharedRootRelative: roots.sharedRootRelative,
+      sharedRootPath: roots.sharedRootPath
     };
   }
 
-  const promotionError = ensureSharedPromotion(roots.localRootRelative, roots.sharedRootRelative);
+  const promotionError = ensureSharedPromotion(roots);
   if (promotionError) {
     emit(
       'WARN',
@@ -348,6 +392,7 @@ export function promoteSharedDeliverableForHandoff(inputPath: string): Promotion
       alreadyPromoted: false,
       localRootRelative: roots.localRootRelative,
       sharedRootRelative: roots.sharedRootRelative,
+      sharedRootPath: roots.sharedRootPath,
       error: promotionError.message
     };
   }
@@ -368,6 +413,7 @@ export function promoteSharedDeliverableForHandoff(inputPath: string): Promotion
     promoted: true,
     alreadyPromoted: false,
     localRootRelative: roots.localRootRelative,
-    sharedRootRelative: roots.sharedRootRelative
+    sharedRootRelative: roots.sharedRootRelative,
+    sharedRootPath: roots.sharedRootPath
   };
 }
