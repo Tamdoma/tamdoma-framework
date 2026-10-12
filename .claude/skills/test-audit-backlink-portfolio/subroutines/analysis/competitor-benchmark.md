@@ -17,9 +17,9 @@ inputs:
       type: "Record<string, BacklinkPull>"
       description: "Normalised competitor backlink pulls keyed by competitor slug."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/analysis/competitor-benchmark.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/competitor-benchmark.json"
     description: "Structured competitor benchmark artifact."
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/competitor-benchmark.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/competitor-benchmark.csv"
     description: "Promotable competitor benchmark CSV."
 outputs:
   - key: "competitor_benchmark"
@@ -111,7 +111,7 @@ interface BenchmarkObservation {
 5. Legacy path: Compute the target `BucketDistribution` from `target_clustered_anchors` and one per competitor from classified competitor anchor rows.
 6. Segmented path: read `manifest.discovery.cohorts` as the benchmark authority; iterate cohorts in ascending `cluster_id`; filter competitor pulls to `cohort.members`; compute each cohort under its narrowed lens; a cohort with no pulled members uses the no-competitor branch for that cohort only and never borrows another line's competitors.
 7. Merge cluster coverage into `cluster_shape`, with target counts and per-competitor counts keyed by cluster ID.
-8. Emit this deterministic observation set; on segmented runs append `@line:<cluster_id>` to each `observation_id`:
+8. Emit this deterministic observation set; on segmented runs append `@line:[cluster_id]` to each `observation_id`:
    - `branded_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`.
    - `naked_url_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`.
    - `exact_match_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`.
@@ -143,7 +143,7 @@ After completion, verify:
 - [ ] `CompetitorBenchmark`, `BucketDistribution`, `ClusterCoverage`, and `BenchmarkObservation` shapes match this file.
 - [ ] `SegmentedCompetitorBenchmark` and `CompetitorBenchmarkCohort` shapes match this file when segmentation inputs are present.
 - [ ] All five stable `observation_id` strings are emitted when applicable.
-- [ ] Segmented observation IDs are namespaced as `<observation_id>@line:<cluster_id>`.
+- [ ] Segmented observation IDs are namespaced as `[observation_id]@line:[cluster_id]`.
 - [ ] No-competitor branch returns `competitor_count: 0`, empty competitors, empty cluster shape, and empty observations.
 - [ ] JSON and CSV persistence use temp-file plus atomic rename.
 - [ ] Legacy `competitor-benchmark.csv` keeps the pinned byte shape; segmented CSV starts with `cluster_id`.

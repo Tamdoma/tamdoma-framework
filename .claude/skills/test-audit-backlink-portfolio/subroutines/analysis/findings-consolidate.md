@@ -10,7 +10,7 @@ inputs:
   required:
     - key: "run_root"
       type: "path"
-      description: "Path shaped as seo/<site-slug>/backlink-pulls/<timestamp>/."
+      description: "Path shaped as seo/[site_slug]/backlink-pulls/[run_id]/."
     - key: "manifest_path"
       type: "path"
       description: "Run manifest containing run_id and site_slug."
@@ -49,7 +49,7 @@ inputs:
       type: "CompetitorBenchmark"
       description: "Competitor benchmark object."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<timestamp>/findings.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/findings.json"
     type: "BacklinkAuditFindings"
 outputs:
   - key: "findings"
@@ -67,7 +67,7 @@ Write the single structured `findings.json` artifact that promotion and next-run
 
 | Input | Type | Description |
 |---|---|---|
-| `run_root` | path | Existing run folder shaped as `seo/<site-slug>/backlink-pulls/<timestamp>/`. |
+| `run_root` | path | Existing run folder shaped as `seo/[site_slug]/backlink-pulls/[run_id]/`. |
 | `manifest_path` | path | Manifest containing `run_id` and `site_slug`. |
 | `surge_detection_findings` | `PatentFinding[]` | Findings from `analysis/patent-surge-detection`. |
 | `context_fingerprint_findings` | `PatentFinding[]` | Findings from `analysis/patent-context-fingerprint`. |
@@ -102,7 +102,7 @@ interface BacklinkAuditFindings {
 3. Build `BacklinkAuditFindings` with `schema_version: 1` and `patent_findings` formed by concatenating the four detector arrays in canonical detector order: surge detection, context fingerprint, source topicality, branded share.
 4. Preserve each input collection's existing order. Do not sort, filter, dedupe, grade, or rewrite detector output.
 5. Use empty arrays for omitted optional collection inputs and `null` for omitted optional object inputs.
-6. Write `<run_root>/findings.json` from the same object returned as `findings`.
+6. Write `[run_root]/findings.json` from the same object returned as `findings`.
 
 ## HALT Conditions
 

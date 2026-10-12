@@ -10,7 +10,7 @@ inputs:
   required:
     - key: "run_root"
       type: "path"
-      description: "Path shaped as seo/<site-slug>/backlink-pulls/<timestamp>/."
+      description: "Path shaped as seo/[site_slug]/backlink-pulls/[run_id]/."
     - key: "manifest_path"
       type: "path"
       description: "Run manifest containing site_slug and disavow_justification."
@@ -28,11 +28,11 @@ inputs:
       type: "path"
       description: "Explicit prior disavow file to validate and use instead of discovery."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<timestamp>/disavow.txt"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/disavow.txt"
     type: "text/plain"
-  - path: "seo/<site-slug>/backlink-pulls/<timestamp>/disavow-tld-aggressive.txt"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/disavow-tld-aggressive.txt"
     type: "text/plain"
-  - path: "seo/<site-slug>/backlink-pulls/<timestamp>/disavow-cumulative.txt"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/disavow-cumulative.txt"
     type: "text/plain"
   - path: "[manifest_path]"
     description: "Manifest updated with disavow_summary."
@@ -52,13 +52,13 @@ Write three reviewer-facing disavow artifacts at the raw run path:
 - `disavow-tld-aggressive.txt`: reviewer-only TLD-collapse candidates.
 - `disavow-cumulative.txt`: prior submitted entries plus this run's domain and URL candidates.
 
-All three files stay in `seo/<site-slug>/backlink-pulls/<timestamp>/`. They are never promoted to the shared deliverables pack.
+All three files stay in `seo/[site_slug]/backlink-pulls/[run_id]/`. They are never promoted to the shared deliverables pack.
 
 ## Required Inputs
 
 | Input | Type | Description |
 |---|---|---|
-| `run_root` | path | Existing run folder shaped as `seo/<site-slug>/backlink-pulls/<timestamp>/`. |
+| `run_root` | path | Existing run folder shaped as `seo/[site_slug]/backlink-pulls/[run_id]/`. |
 | `manifest_path` | path | Run manifest containing `site_slug`, `timestamp`, and `disavow_justification`. |
 | `toxic_links_csv` | path | Detector [16] `raw/toxic-links.csv`. |
 | `link_grade_findings` | `LinkGradeFinding[]` | Detector [15] normalized findings. |
@@ -125,7 +125,7 @@ The single formatter owns:
 - root-domain fallback for known two-level suffixes: `co.uk`, `co.za`, `com.au`, `com.br`, `com.mx`, `co.in`
 - dedup key computation as `(entry_type, normalized_host_or_url)`
 - rendered-line preservation for cumulative prior lines
-- line-form validation: blank, `#` comment, `domain:<host>`, or bare URL
+- line-form validation: blank, `#` comment, `domain:[host]`, or bare URL
 - per-URL length limit of 2,048 characters
 - total line limit of 100,000, including comments, headers, banners, and blank lines
 - total size limit of 2 MB, including comments, headers, banners, and blank lines
@@ -208,7 +208,7 @@ If `prior_disavow` is supplied:
 
 If `prior_disavow` is absent:
 
-1. Enumerate `seo/<site-slug>/backlink-pulls/*/`.
+1. Enumerate `seo/[site_slug]/backlink-pulls/*/`.
 2. Exclude the current `run_root`.
 3. Parse folder names as ISO-8601 timestamps.
 4. Ignore unparseable folder names.
@@ -305,7 +305,7 @@ Non-blocking condition:
 
 After completion, verify:
 
-- [ ] `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` are written under `seo/<site-slug>/backlink-pulls/<timestamp>/`.
+- [ ] `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` are written under `seo/[site_slug]/backlink-pulls/[run_id]/`.
 - [ ] Tier 1, Tier 2, and Tier 3 enter the candidate pool but never render without a second detector.
 - [ ] [15] target-scope `high` and `critical` findings enter the candidate pool.
 - [ ] Competitor-scope [15] findings never enter the candidate pool.

@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-04-29T12-00-00Z",
+  "site_slug": "fixture-run.test",
+  "target_url": "https://fixture-run.test/",
+  "input_source": "user-csv",
+  "target_resolved_at": "2026-04-29T12-05-00Z",
+  "preflight_doctor_status": "ok",
+  "preflight_doctor_notes": null,
+  "toxicity_window_days": 90
+}

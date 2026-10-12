@@ -209,8 +209,8 @@ def assert_subroutine_contract() -> None:
         fail(f"toxicity subroutine inputs mismatch: {sorted(inputs)}")
     outputs_written = {item["path"] for item in data.get("outputs_written", [])}
     for expected in {
-        "seo/<site-slug>/backlink-pulls/<timestamp>/raw/toxic-links.csv",
-        "seo/<site-slug>/backlink-pulls/<timestamp>/raw/toxic-links-summary.json",
+        "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links.csv",
+        "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links-summary.json",
         "[manifest_path]",
     }:
         if expected not in outputs_written:

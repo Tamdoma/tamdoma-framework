@@ -11,8 +11,11 @@ inputs:
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
+    - key: "site_slug"
+      type: "string"
+      description: "Bound site slug for the run; consumed verbatim."
 outputs_written:
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/"
 outputs:
   - key: "promotion_summary"
     type: "object"
@@ -30,6 +33,7 @@ Convert an approved review checkpoint into a curated shared deliverable pack. Th
 | Input | Type | Description |
 |---|---|---|
 | `manifest_path` | path | Path from `handoff.inputs.manifest_path`. |
+| `site_slug` | string | Bound site slug for the run; consumed verbatim. |
 
 ## Procedure
 

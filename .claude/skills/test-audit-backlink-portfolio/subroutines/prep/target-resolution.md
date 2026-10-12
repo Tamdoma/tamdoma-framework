@@ -17,7 +17,7 @@ inputs:
 outputs_written:
   - path: "[manifest_path]"
     description: "Manifest updated with canonical target identity and target_site_tokens."
-  - path: "seo/<site-slug>/target-vocabulary.template.yaml"
+  - path: "seo/[site_slug]/target-vocabulary.template.yaml"
     description: "Template vocabulary file written when target-vocabulary.yaml is missing."
 outputs:
   - key: "manifest_path"
@@ -47,12 +47,12 @@ Canonicalize the backlink audit target and load analyst-authored target vocabula
 ## Procedure
 
 1. Validate inputs. Confirm `manifest_path` is present and points to an existing `manifest.json`; otherwise HALT with the matching condition.
-2. Read `libraries/url-normalisation.md` and the manifest.
-3. Apply the library rules to `manifest.target_url`; HALT `MALFORMED_URL` when it cannot be canonicalized.
-4. Compare derived `site_slug` to `manifest.site_slug`. If they differ and there is no upstream multi-segment-TLD override reason, HALT `TARGET_SITE_SLUG_MISMATCH`.
-5. Derive `domain_tokens` mechanically from canonical `target_url`: include `site_slug`, `www.<site_slug>`, and the first label when it is not a public suffix edge-case override.
-6. Resolve the vocabulary path from `target_vocabulary_path` or `seo/<site-slug>/target-vocabulary.yaml`.
-7. If the vocabulary file is missing, write `seo/<site-slug>/target-vocabulary.template.yaml` with empty `brand_tokens`, `service_tokens`, `body_scrape_sentinels`, `location_tokens`, and `competitor_domain_tokens`, and scaffold `cluster_taxonomy` from the Default Fallback Taxonomy in `analysis/anchor-cluster-keywords`, then HALT `MISSING_TARGET_VOCABULARY`.
+2. Read `libraries/url-normalisation.md` and the manifest. The slug rule itself lives in `scripts/resolve-run-identity.ts` — the single rule shared by writers and checkers — so this subroutine never derives or re-derives `site_slug` from `manifest.target_url`.
+3. Compare `manifest.site_slug` and `manifest.run_id` to the `seo/[site_slug]/backlink-pulls/[run_id]/` segments of the manifest's own path; HALT `TARGET_SITE_SLUG_MISMATCH` naming the disagreeing value and the path segment when they differ.
+4. Canonicalize `manifest.target_url` per the library rules; HALT `MALFORMED_URL` when it cannot be canonicalized. As an independent check, compare the canonical host to `manifest.site_slug` under the resolver-derived convention — the host must equal the slug or carry it as a dot-suffix parent, the same acceptance shape the resolver applies to overrides — and HALT `TARGET_SITE_SLUG_MISMATCH` naming the host and slug when they disagree.
+5. Derive `domain_tokens` mechanically from canonical `target_url`: include `site_slug`, `www.[site_slug]`, and the first label when it is not a public suffix edge-case override.
+6. Resolve the vocabulary path from `target_vocabulary_path` or `seo/[site_slug]/target-vocabulary.yaml`.
+7. If the vocabulary file is missing, write `seo/[site_slug]/target-vocabulary.template.yaml` with empty `brand_tokens`, `service_tokens`, `body_scrape_sentinels`, `location_tokens`, and `competitor_domain_tokens`, and scaffold `cluster_taxonomy` from the Default Fallback Taxonomy in `analysis/anchor-cluster-keywords`, then HALT `MISSING_TARGET_VOCABULARY`. `scripts/resolve-run-identity.ts` prints the same template content before dispatch when its new-audit vocabulary check fails.
 8. Read the vocabulary YAML. Require `brand_tokens`, `service_tokens`, and `body_scrape_sentinels` to be non-empty arrays. HALT `EMPTY_TARGET_SITE_TOKENS` listing every empty required field.
 9. Treat `location_tokens`, `competitor_domain_tokens`, and `cluster_taxonomy` as analyst-authored conditional fields; preserve their provided values and document emptiness in `preflight_doctor_notes` only when the tiering scheme does not require them.
 10. Update `target_url`, `site_slug`, `target_resolved_at`, `toxicity_window_days` (defaulting to `90` only when absent), and the full `target_site_tokens` block in the manifest through read-modify-write via a temp file in the same directory, then atomic rename over `manifest.json`.
@@ -62,7 +62,7 @@ Canonicalize the backlink audit target and load analyst-authored target vocabula
 | Output | Location | Description |
 |--------|----------|-------------|
 | manifest_path | `[manifest_path]` | Manifest containing canonical target identity and target_site_tokens. |
-| target_vocabulary_template_path | `seo/<site-slug>/target-vocabulary.template.yaml` | Template path written when vocabulary is missing. |
+| target_vocabulary_template_path | `seo/[site_slug]/target-vocabulary.template.yaml` | Template path written when vocabulary is missing. |
 
 ## Verification
 
@@ -79,6 +79,6 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: [manifest_path]` - Required input missing.
 - `HALT: MALFORMED_URL: [target_url]` - Target URL cannot be canonicalized.
-- `HALT: TARGET_SITE_SLUG_MISMATCH: [derived, manifest]` - Derived and supplied site slug disagree outside an accepted override.
+- `HALT: TARGET_SITE_SLUG_MISMATCH: [value, path-segment]` - Recorded manifest identity disagrees with its run path or the resolver-derived slug convention.
 - `HALT: MISSING_TARGET_VOCABULARY: [path]` - Analyst-authored vocabulary file missing after template write.
 - `HALT: EMPTY_TARGET_SITE_TOKENS: [fields]` - Required analyst-authored token arrays are empty.

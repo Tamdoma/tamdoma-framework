@@ -44,7 +44,7 @@ inputs:
       type: "DisavowSummary"
       description: "[11] per-run disavow summary."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/report-team.md"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/report-team.md"
     type: "MarkdownReport"
 outputs:
   - key: "report_team_path"
@@ -109,13 +109,13 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
    - no rendered Ahrefs spam-score claim outside that explicit CSV-enrichment label.
 11. In section 14, render upload-line provenance from `disavow_summary.rendered_candidates`, including entry, detector IDs, rule IDs, and source IDs. Render a separate `Single-detector candidates` sub-table from `disavow_summary.single_detector_candidates`. For [15]-only rows, render the exact withheld note `No corroborating [16] or [08] signal - disavow withheld.`.
 12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
-13. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-team.md` after all citation checks pass.
+13. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-team.md` after all citation checks pass.
 
 ## Outputs
 
 | Output | Location | Description |
 |---|---|---|
-| `report_team_path` | `seo/<site-slug>/backlink-pulls/<run_id>/report-team.md` | Team-facing markdown report. |
+| `report_team_path` | `seo/[site_slug]/backlink-pulls/[run_id]/report-team.md` | Team-facing markdown report. |
 
 ## Verification
 

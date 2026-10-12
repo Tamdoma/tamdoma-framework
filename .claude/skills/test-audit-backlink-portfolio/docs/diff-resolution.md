@@ -3,7 +3,7 @@
 [10]'s diff-vs-prior-run subroutine reads the prior canonical pack from:
 
 ```text
-.spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/
+.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/
 ```
 
 This path is set by [14]'s promote-deliverable subroutine. The deliverables tree is the state store. There is no parallel registry, no prior_run key in manifest, no separate run-history file. The diff never opens `.spec/workspaces/...`.

@@ -14,10 +14,16 @@ inputs:
     - key: "backlink_pull_result"
       type: "object"
       description: "Canonical target plus optional competitor pulls from phases/whole-skill-pull."
+    - key: "site_slug"
+      type: "string"
+      description: "Bound site slug for the run; consumed verbatim."
+    - key: "run_id"
+      type: "string"
+      description: "Bound run identifier for the run; consumed verbatim."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/findings.json"
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/report-team.md"
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/report-client.md"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/findings.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/report-team.md"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/report-client.md"
 outputs:
   - key: "analysis_summary"
     type: "object"
@@ -36,10 +42,12 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 |---|---|---|
 | `manifest_path` | path | Path from `handoff.inputs.manifest_path`. |
 | `backlink_pull_result` | `BacklinkPullResult` | Target and competitor pulls returned by `phases/whole-skill-pull`. |
+| `site_slug` | string | Bound site slug for the run; consumed verbatim. |
+| `run_id` | string | Bound run identifier for the run; consumed verbatim. |
 
 ## Dispatch Order
 
-1. Resolve `run_root`, `site_slug`, and `run_id` from `manifest_path`.
+1. Take `site_slug` and `run_id` from the bound inputs; resolve `run_root` from `manifest_path`.
 2. Extract the target `BacklinkPull` and competitor pulls from `backlink_pull_result`.
 3. Consume target-side classified and clustered anchor rows from the pull handoff when present. Execute `analysis/anchor-classification` and `analysis/anchor-cluster-keywords` for competitor pulls.
 4. When the pull handoff is CSV-mode and has no cached target-side classified or clustered anchor rows, execute `analysis/anchor-classification` and `analysis/anchor-cluster-keywords` once for the target pull before competitor analysis.
@@ -53,7 +61,7 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 12. Execute `analysis/service-page-coverage` for the target pull.
 13. Execute `validation/temporal-distribution-sanity` against `analysis/patent-surge-detection` output.
 14. Execute `analysis/diff-vs-prior-run` with current run artifacts and `site_slug`.
-15. Execute `analysis/findings-consolidate` and write `<run_root>/findings.json`.
+15. Execute `analysis/findings-consolidate` and write `[run_root]/findings.json`.
 16. Execute `analysis/disavow-tail-build` on target-scope inputs only.
 17. Execute `report/render-team-report`.
 18. Execute `report/render-client-report`.

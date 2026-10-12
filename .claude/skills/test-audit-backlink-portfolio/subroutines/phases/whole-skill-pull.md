@@ -10,6 +10,12 @@ inputs:
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
+    - key: "site_slug"
+      type: "string"
+      description: "Bound site slug for the run; consumed verbatim."
+    - key: "run_id"
+      type: "string"
+      description: "Bound run identifier for the run; consumed verbatim."
 outputs_written: []
 outputs:
   - key: "backlink_pull_result"
@@ -28,6 +34,8 @@ Dispatch the backlink audit pull phase in Direct Mode and return the canonical `
 | Input | Type | Description |
 |-------|------|-------------|
 | `manifest_path` | path | Path from `handoff.inputs.manifest_path`. |
+| `site_slug` | string | Bound site slug for the run; consumed verbatim. |
+| `run_id` | string | Bound run identifier for the run; consumed verbatim. |
 
 ## Procedure
 

@@ -45,7 +45,7 @@ Validate required-column presence only. Do not validate order, exact full-header
 
 1. Validate inputs. Confirm `manifest_path` is present and points to an existing `manifest.json`; otherwise HALT with the matching condition.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH` unless `manifest.input_source == user-csv`.
-3. Resolve `raw_dir` as `seo/<site_slug>/backlink-pulls/<run_id>/raw/` from manifest fields. Do not derive `site_slug` locally.
+3. Resolve `raw_dir` as `seo/[site_slug]/backlink-pulls/[run_id]/raw/` from manifest fields. Do not derive `site_slug` locally.
 4. Verify `anchors.csv`, `referring-domains.csv`, and `backlinks.csv` exist directly under `raw_dir`; HALT with the per-file missing condition when absent.
 5. Read the first row of each target CSV.
 6. Validate required-column presence against the documented sets in this file. HALT `HEADER_REQUIRED_COLUMN_MISSING` with the filename and missing columns.

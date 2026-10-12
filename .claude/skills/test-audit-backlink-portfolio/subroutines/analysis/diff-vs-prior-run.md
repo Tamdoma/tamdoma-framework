@@ -5,7 +5,7 @@ version: "1.0.0"
 subroutine_kind: "analysis"
 description: |
   Produce a structured RunDiff against the most recent prior canonical pack
-  at .spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/.
+  at .spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/.
   Emits a baseline sentinel on first run. State store is the deliverables
   tree only; workspace run folders are excluded from prior-state reads.
 inputs:
@@ -22,7 +22,7 @@ inputs:
         Normalized site slug consumed verbatim from current run state
         (prep/target-resolution's output). Never re-normalized locally.
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/analysis/diff.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/diff.json"
     type: "RunDiff"
 outputs:
   - key: "run_diff"
@@ -52,12 +52,12 @@ This subroutine returns `RunDiff` per `.claude/skills/test-audit-backlink-portfo
 1. Resolve `prior_pack_path := ".spec/shared/deliverables/seo/backlink-portfolio-audit/" + site_slug + "/"`.
 2. Verify current `findings.json` carries `run_id`; HALT `current findings.json missing run_id` otherwise.
 3. If `prior_pack_path` does not exist, return `BaselineSentinel(current_run_id)`. Stop.
-4. Verify each required prior-pack artifact exists; for each missing artifact, HALT `prior pack incomplete; missing <artifact>`.
+4. Verify each required prior-pack artifact exists; for each missing artifact, HALT `prior pack incomplete; missing [artifact]`.
 5. If the current run's `competitor-benchmark.csv` is segmented (leading `cluster_id`) and the prior pack's `competitor-benchmark.csv` is blended, return the segmented migration baseline sentinel from `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md`. Stop.
-6. For each prior artifact carrying `schema_version`, HALT `prior <artifact> schema_version=<v>, expected <expected_v>` on incompatibility.
+6. For each prior artifact carrying `schema_version`, HALT `prior [artifact] schema_version=[v], expected [expected_v]` on incompatibility.
 7. Read toxic-tail evidence from `raw/toxic-links-summary.json`.
 8. Compute each of the six dimensions per `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md`; segmented-to-segmented competitor-benchmark rows key on `(cluster_id, existing row key)`.
-9. Return `RunDiff`. Caller writes `diff.json` to `seo/<site-slug>/backlink-pulls/<run_id>/analysis/diff.json`.
+9. Return `RunDiff`. Caller writes `diff.json` to `seo/[site_slug]/backlink-pulls/[run_id]/analysis/diff.json`.
 
 ## Hard-fail Behavior
 
