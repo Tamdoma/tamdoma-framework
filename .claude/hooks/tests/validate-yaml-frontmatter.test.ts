@@ -37,7 +37,7 @@ test('blueprint without extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.1"
+_schema_version: "1.0.2"
 phases:
   - name: build
     skill: dev-build-astro
@@ -55,7 +55,7 @@ test('blueprint with well-formed extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.1"
+_schema_version: "1.0.2"
 phases:
   - name: build
     skill: dev-build-astro
@@ -78,7 +78,7 @@ test('extension_points item missing after_phase is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.1"
+_schema_version: "1.0.2"
 phases:
   - name: build
     skill: dev-build-astro
@@ -100,7 +100,7 @@ test('extension_points item missing extension_ids is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.1"
+_schema_version: "1.0.2"
 phases:
   - name: build
     skill: dev-build-astro
@@ -123,7 +123,7 @@ test('project_binding naming an undeclared binding is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.1"
+_schema_version: "1.0.2"
 phases:
   - name: build
     skill: dev-build-astro
@@ -145,7 +145,7 @@ test('project_binding without bindings is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.1"
+_schema_version: "1.0.2"
 phases:
   - name: build
     skill: dev-build-astro
