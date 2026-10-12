@@ -8,9 +8,6 @@ description: |
   curated nine-artifact pack to the shared deliverables tree.
 inputs:
   required:
-    - key: "handoff"
-      type: "object"
-      description: "Validated handoff-v1 object with inputs.scope=review."
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
@@ -32,7 +29,6 @@ Convert an approved review checkpoint into a curated shared deliverable pack. Th
 
 | Input | Type | Description |
 |---|---|---|
-| `handoff` | object | Validated handoff-v1 object with `inputs.scope=review`. |
 | `manifest_path` | path | Path from `handoff.inputs.manifest_path`. |
 
 ## Procedure
