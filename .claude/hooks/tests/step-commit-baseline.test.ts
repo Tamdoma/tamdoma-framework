@@ -94,7 +94,7 @@ beforeEach(() => {
 });
 
 function git(args: string[]): string {
-  return execFileSync('git', args, { cwd: project.root, encoding: 'utf8' }).trim();
+  return execFileSync('git', args, { cwd: project.root, encoding: 'utf8' }).replace(/\n$/, '');
 }
 
 function headSha(): string {
@@ -255,7 +255,7 @@ test('C1: commit holds only files new or changed since baseline; pre-existing fi
   const files = committedFiles();
   expect(files.sort(), 'commit holds exactly the step files').toEqual(['out-c1/a.txt', 'out-c1/b.txt', 'out-c1/clean.txt'].sort());
   expect(git(['show', 'HEAD:out-c1/clean.txt']), 'clean.txt committed at step bytes').toBe('clean v2 edited by step');
-  const status = git(['status', '--porcelain', '--', 'out-c1']);
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c1']);
   expect(status, 'pre-existing untracked file stays uncommitted').toContain('?? out-c1/pre.txt');
   expect(status, 'pre-existing modified file stays uncommitted').toContain(' M out-c1/stale.txt');
   expect(fs.readFileSync(path.join(project.root, 'out-c1/pre.txt'), 'utf8'), 'pre bytes unchanged').toBe('pre-existing untracked\n');
@@ -289,7 +289,7 @@ test('C2: a pre-existing file the step changed is held; proven siblings commit; 
   });
 
   expect(committedFiles(), 'only the proven new file commits').toEqual(['out-c2/new.txt']);
-  const status = git(['status', '--porcelain', '--', 'out-c2']);
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c2']);
   expect(status).toContain('?? out-c2/pre.txt');
   expect(status).toContain(' M out-c2/stale.txt');
   expect(fs.readFileSync(path.join(project.root, 'out-c2/pre.txt'), 'utf8'), 'held file keeps step bytes').toBe('pre-existing edited by step\n');
@@ -332,7 +332,7 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
     'drift hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
   expect(git(['show', 'HEAD:out-c3a/f.txt']), 'HEAD keeps step bytes').toBe('step f');
   expect(fs.readFileSync(path.join(project.root, 'out-c3a/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
-  const status = git(['status', '--porcelain', '--', 'out-c3a']);
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c3a']);
   expect(status, 'late file never staged').toContain('?? out-c3a/late.txt');
   expect(status).toContain(' M out-c3a/f.txt');
   expect(readStatePhase(), 'phase advanced on approval').toBe('par-phase');
@@ -374,7 +374,7 @@ test('C3b: advance-phase close holds drift and ignores post-completion files', (
   expect(result.status, 'advance-phase closes: ' + result.stderr + result.stdout).toBe(0);
   expect(result.stdout + result.stderr, 'drift hold names the file').toContain('out-c3b/extra.md');
   expect(git(['show', 'HEAD:out-c3b/extra.md']), 'HEAD keeps step bytes').toBe('extra output');
-  const status = git(['status', '--porcelain', '--', 'out-c3b']);
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c3b']);
   expect(status, 'late file never staged').toContain('?? out-c3b/late.md');
   expect(status).toContain(' M out-c3b/extra.md');
   expect(readStatePhase(), 'phase advanced').toBe('after');
@@ -411,7 +411,7 @@ test('C4: files under roots intersecting another open dispatch hold, including a
   });
 
   expect(committedFiles(), 'only the file outside the intersection commits').toEqual(['out-c4/solo.txt']);
-  const status = git(['status', '--porcelain', '--', 'out-c4']);
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c4']);
   expect(status).toContain('?? out-c4/deep/a-deep.txt');
   expect(lines.some((l) => l.includes('out-c4/deep/a-deep.txt') && l.includes('held')),
     'overlap hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
