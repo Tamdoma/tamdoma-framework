@@ -255,10 +255,69 @@ workspace: website`);
     expect(allowlistedResult.allowed, `allowlisted shared infrastructure file should validate, got: ${allowlistedResult.message}`).toBe(true);
   });
 
+  test('sibling category advisory names a close existing folder for new categories', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+    for (const family of ['deliverables', 'qa', 'context']) {
+      fs.mkdirSync(path.join(tempRoot, '.spec', 'design', family), { recursive: true });
+      fs.mkdirSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'design'), { recursive: true });
+      fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'deliverables', 'design'), { recursive: true });
+    }
+
+    const rootResult = validateSpecPath('.spec/desing/deliverables/skill/name.md');
+    expect(rootResult.allowed, `root desing path should be allowed, got: ${rootResult.message}`).toBe(true);
+    expect(rootResult.advisory, 'expected advisory naming design sibling').toContain('design');
+
+    const workspaceResult = validateSpecPath('.spec/workspaces/website/deliverables/desing/skill/name.md');
+    expect(workspaceResult.allowed, `workspace desing path should be allowed, got: ${workspaceResult.message}`).toBe(true);
+    expect(workspaceResult.advisory, 'expected advisory naming design sibling').toContain('design');
+
+    const sharedResult = validateSpecPath('.spec/shared/deliverables/desing/skill/name.md');
+    expect(sharedResult.allowed, `shared desing path should be allowed, got: ${sharedResult.message}`).toBe(true);
+    expect(sharedResult.advisory, 'expected advisory naming design sibling').toContain('design');
+  });
+
+  test('sibling category advisory stays silent in the negative cases', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'design', 'deliverables'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'design'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'deliverables', 'design'), { recursive: true });
+
+    const existing = validateSpecPath('.spec/design/deliverables/skill/name.md');
+    expect(existing.advisory, 'write into an existing category folder gives no advisory').toBeUndefined();
+
+    const farName = validateSpecPath('.spec/zztop/deliverables/skill/name.md');
+    expect(farName.advisory === undefined || !farName.advisory.includes('design'), 'no close sibling gives no design advisory').toBe(true);
+
+    fs.rmSync(path.join(tempRoot, '.spec', 'shared', 'deliverables', 'design'), { recursive: true });
+    const otherLayout = validateSpecPath('.spec/shared/deliverables/desig/skill/name.md');
+    expect(otherLayout.advisory === undefined || !otherLayout.advisory.includes('design'), 'a close name only in another layout gives no advisory').toBe(true);
+
+    fs.rmSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'design'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'workspaces', 'seo', 'deliverables', 'design'), { recursive: true });
+    const otherWorkspace = validateSpecPath('.spec/workspaces/website/deliverables/desig/skill/name.md');
+    expect(otherWorkspace.advisory === undefined || !otherWorkspace.advisory.includes('design'), 'a close name only in another workspace gives no advisory').toBe(true);
+  });
+
+  test('missing category parent produces no advisory and never fails', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+    fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+    const result = validateSpecPath('.spec/workspaces/website/deliverables/desing/skill/name.md');
+    expect(result.allowed, 'missing category parent still allows the write').toBe(true);
+    expect(result.advisory, 'missing parent yields no advisory').toBeUndefined();
+  });
+
   test('shared business research paths pass spec-path validation', () => {
     const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+    const { PREFIX_TO_CATEGORY } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+    const logCategories: ReadonlySet<string> = new Set(Object.values(PREFIX_TO_CATEGORY));
     for (const businessPath of ['.spec/shared/business/voc/research.md', '.spec/shared/business/facts/local.md']) {
-      const result = decideSpecPath(businessPath, 'website');
+      const result = decideSpecPath(businessPath, 'website', logCategories);
       expect(result.allowed, `business path should validate, got: ${result.message}`).toBe(true);
     }
   });

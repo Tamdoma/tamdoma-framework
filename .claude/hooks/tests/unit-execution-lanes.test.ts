@@ -38,6 +38,8 @@ const PREFIX_TO_CATEGORY: Record<string, string> = {
   write: 'writing'
 };
 
+const LOG_CATEGORIES: ReadonlySet<string> = new Set(Object.values(PREFIX_TO_CATEGORY));
+
 interface UnitPatternCase {
   skill: string;
   key: string;
@@ -108,7 +110,7 @@ function collectUnitPatternCases(): UnitPatternCase[] {
         substituted.startsWith('/.spec/workspaces/') || substituted.startsWith('.spec/workspaces/')
           ? 'website'
           : null;
-      const result: { allowed: boolean; message: string } = decideSpecPath(normalized, workspace);
+      const result: { allowed: boolean; message: string } = decideSpecPath(normalized, workspace, LOG_CATEGORIES);
       cases.push({
         skill: entry.name,
         key,

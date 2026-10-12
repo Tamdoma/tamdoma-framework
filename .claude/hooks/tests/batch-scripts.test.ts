@@ -18,6 +18,9 @@ import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { activeWorkspace } from '../infrastructure/paths';
 import { decideSpecPath, normalizePath, specPathFamily } from '../validation/validate-spec-path';
+import { PREFIX_TO_CATEGORY } from '../infrastructure/skill-registry';
+
+const LOG_CATEGORIES: ReadonlySet<string> = new Set(Object.values(PREFIX_TO_CATEGORY));
 import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -255,7 +258,7 @@ function expectLaneValid(logPath: string): void {
   expect(normalized !== null, `normalizePath null for ${logPath}`).toBe(true);
   const ws = activeWorkspace();
   expect(specPathFamily(normalized as string, ws) === 'logs', `family not logs for ${logPath}`).toBe(true);
-  expect(decideSpecPath(normalized as string, ws).allowed, `lane blocked for ${logPath}`).toBe(true);
+  expect(decideSpecPath(normalized as string, ws, LOG_CATEGORIES).allowed, `lane blocked for ${logPath}`).toBe(true);
 }
 
 function emittedHandoffs(): string[] {
