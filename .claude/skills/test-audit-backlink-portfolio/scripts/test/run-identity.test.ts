@@ -86,6 +86,19 @@ test("new audit prints site_slug and run_id; same slug across calls, fresh run_i
   }
 });
 
+test("new audit normalizes a bare domain with a port", () => {
+  const root = workspace();
+  try {
+    seedVocabulary(root, "example.com");
+    const result = runResolver(["--root", root, "--target-url", "example.com:443/path"]);
+    expect(result.code, `bare domain with port failed: ${result.stderr}`).toBe(0);
+    const identity = JSON.parse(result.stdout) as { site_slug: string; run_id: string };
+    expect(identity.site_slug).toBe("example.com");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("new audit accepts a multi-segment-TLD site_slug override", () => {
   const root = workspace();
   try {
