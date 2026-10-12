@@ -870,52 +870,6 @@ test('Duplicate-skill: scope field preserved in gate', () => {
   expect(gate!.phase, 'Phase should be seo-validation not seo-planning').toBe('seo-validation');
 });
 
-test('Override field null by default', () => {
-  hookState.setCheckpointGate({
-    blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
-    skill: 'arch-create-wireframe'
-  });
-
-  const gate = hookState.getCheckpointGate();
-  expect(gate, 'Gate should exist').not.toBeNull();
-  expect(gate!.override, 'Override should be null by default').toBeNull();
-});
-
-test('setCheckpointOverride sets override', () => {
-  hookState.setCheckpointGate({
-    blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
-    skill: 'arch-create-wireframe'
-  });
-
-  hookState.setCheckpointOverride('skip');
-
-  const gate = hookState.getCheckpointGate();
-  expect(gate, 'Gate should exist').not.toBeNull();
-  expect(gate!.override, 'Override should be skip').toBe('skip');
-  expect(gate!.overrideAt, 'overrideAt should be set').not.toBeNull();
-});
-
-test('Override requires hook-state entry (anti-spoofing)', () => {
-  hookState.setCheckpointGate({
-    blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
-    skill: 'arch-create-wireframe'
-  });
-
-  // Gate has no override set - should still be blocking.
-  // The PreTool gate predicate (checkpoint-gate.ts) requires override === 'skip'
-  // plus overrideAt; both are absent until UserPromptSubmit writes them.
-  const gate = hookState.getCheckpointGate();
-  expect(gate!.override, 'Override should be null').toBeNull();
-  expect(gate!.overrideAt ?? null, 'overrideAt should be unset').toBeNull();
-  expect(gate!.status, 'Status should still be awaiting_user').toBe('awaiting_user');
-});
-
 test('Stop semantics: status is stopped after D', () => {
   hookState.setCheckpointGate({
     blueprint: 'local-business-website',

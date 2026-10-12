@@ -435,7 +435,7 @@ test('SKIP at a stopped checkpoint refuses and keeps the stopped gate', () => {
   mutateHookStateStrict((state: any) => {
     state.checkpoint_gate = {
       blueprint: BP, phase: 'worker_gate', phaseIndex: 0, skill: SKILL, scope: null,
-      status: 'stopped', createdAt: Date.now(), resolvedAt: Date.now(), override: null
+      status: 'stopped', createdAt: Date.now(), resolvedAt: Date.now()
     };
   });
   const before = fs.readFileSync(statePath(), 'utf8');
@@ -453,7 +453,7 @@ test('SKIP on a gate that does not match the current phase refuses unchanged', (
   mutateHookStateStrict((state: any) => {
     state.checkpoint_gate = {
       blueprint: BP, phase: 'manual_gate', phaseIndex: 9, skill: 'manual', scope: null,
-      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null, override: null
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null
     };
   });
   const before = fs.readFileSync(statePath(), 'utf8');
@@ -503,7 +503,7 @@ test('SKIP at backlink-review (approval_required) refuses; approve advances to b
   mutateHookStateStrict((state: any) => {
     state.checkpoint_gate = {
       blueprint: SEO_BP, phase: 'backlink-review', phaseIndex: 3, skill: 'manual', scope: 'review',
-      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null, override: null
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null
     };
   });
   const before = fs.readFileSync(statePath(), 'utf8');
