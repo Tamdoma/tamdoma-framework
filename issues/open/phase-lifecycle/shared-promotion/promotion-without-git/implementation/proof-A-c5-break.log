@@ -1,23 +1,25 @@
 bun test v1.4.3 (c6da4a4d3)
 
 .claude/hooks/tests/promotion-recheck.test.ts:
-318 |   writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  foreign: true\n');
-319 | 
-320 |   const result = f.runPosttoolSync(SUCCESS_OUTPUT);
-321 |   const output = `${result.stdout}\n${result.stderr}`;
-322 |   expect(output, 'failure notice').toContain('shared-promotion-failed');
-323 |   expect(output, 'notice names the recheck command for this step').toContain('recheck-completion.ts --step promote');
-                                                                         ^
-error: notice names the recheck command for this step
+440 |   writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+441 |   writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+442 |   seedDispatchRecord(f.root, { claimed_at: 1_500, completed_at: 1_600 });
+443 | 
+444 |   const result = f.runRecheck('promote');
+445 |   expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+                                                                                                     ^
+error: recheck exited 1: 
+recheck-completion: completion already passed (step 'promote')
 
-Expected to contain: "recheck-completion.ts --step promote"
-Received: "[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/workspaces/site/logs/test-promote/run.md\n[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)\n[tamdoma][WARN][shared-promotion-failed] Shared deliverable record names a different origin: .spec/shared/deliverables/design/tokens (local root: .spec/workspaces/site/deliverables/design/tokens) Recheck:  skill=test-promote logPath=.spec/workspaces/site/logs…\n[tamdoma][WARN][shared-promotion-recheck] Recheck:  skill=test-promote logPath=.spec/workspaces/site/logs/test-promote/run.md\n\n"
 
-      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:323:68)
-(fail) promotion failure notice names the recheck command for the step [52.01ms]
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:445:96)
+(fail) step blocked by the old staging failure completes on recheck [47.66ms]
 
  0 pass
  16 filtered out
  1 fail
- 2 expect() calls
-Ran 1 test across 1 file. [59.00ms]
+ 1 expect() calls
+Ran 1 test across 1 file. [56.00ms]

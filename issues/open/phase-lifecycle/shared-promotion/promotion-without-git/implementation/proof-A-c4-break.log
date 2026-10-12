@@ -1,51 +1,35 @@
 bun test v1.4.3 (c6da4a4d3)
 
 .claude/hooks/tests/promotion-recheck.test.ts:
-(pass) recheck over a completed promotion keeps consumers entries unchanged [50.66ms]
-523 |   const original: string = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop');
-524 |   writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, original);
-525 |   seedDispatchRecord(f.root, { claimed_at: 1_500 });
-526 |   const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
-527 |   expect(result.status).toBe(0);
-528 |   expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8')).toBe(original);
-                                                                                          ^
-error: expect(received).toBe(expected)
+423 | 
+424 |   const before = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+425 |   const result = f.runRecheck('promote');
+426 |   expect(result.status, `recheck exited ${result.status}: ${result.stderr}`).toBe(0);
+427 |   const after = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+428 |   expect(after, 'promotion.yaml consumers preserved byte-for-byte').toBe(before);
+                                                                          ^
+error: promotion.yaml consumers preserved byte-for-byte
 
   "promoted_from: site
 - promoted_at: 2026-01-01T00:00:00.000Z
-+ promoted_at: 2026-10-12T16:08:45.457Z
++ promoted_at: 2026-10-12T16:14:01.614Z
   promoted_by: shared-promotion-automation
   artifact_kind: directory
   original_path: .spec/workspaces/site/deliverables/design/tokens/
 - consumers: 
 -   - workspace: shop
+-     consumed_at: 2026-01-02T00:00:00.000Z
 + consumers: []
   "
 
-- Expected  - 3
+- Expected  - 4
 + Received  + 2
 
-      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:528:85)
-(fail) recheck preserves a promotion record written before the rename [47.58ms]
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:428:69)
+(fail) recheck over a completed promotion keeps consumers entries unchanged [54.26ms]
 
-.claude/hooks/tests/shared-promotion.test.ts:
-388 |     fs.mkdirSync(path.join(tempRoot, localRoot), { recursive: true });
-389 |     writeFile(`${localRoot}/promoted-to.txt`, 'promoted-to:\n');
-390 | 
-391 |     const before = fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8');
-392 |     const result = promotionModule.promoteSharedDeliverableForHandoff('.spec/workspaces/website/orchestrator/handoffs/consumed.json');
-393 |     expect(result.alreadyPromoted, `Record-matching cut-off state should repair and accept: ${result.error || 'no error'}`).toBe(true);
-                                                                                                                                  ^
-error: Record-matching cut-off state should repair and accept: Could not read handoff: .spec/workspaces/website/orchestrator/handoffs/consumed.json
-
-Expected: true
-Received: false
-
-      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/shared-promotion.test.ts:393:125)
-(fail) shared-promotion-automation > a retry over a cut-off promotion preserves existing consumers entries [1.77ms]
-
- 1 pass
- 23 filtered out
- 2 fail
- 6 expect() calls
-Ran 3 tests across 2 files. [122.00ms]
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [63.00ms]

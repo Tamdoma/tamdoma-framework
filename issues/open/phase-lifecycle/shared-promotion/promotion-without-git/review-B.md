@@ -96,3 +96,53 @@ Configured check logs on repair head:
 Selftest retry output is also saved as `implementation/repair-B-selftest-retry.log`. Required regression reds are in their individual F1–F3 logs and were not compared as unrelated failures. Verification does not close F4.
 
 Selftest retry: 3713 pass / 0 fail. Removed the newly created renderer directories listed by the first-run checkout guard and the new Python __pycache__ from test_changed. Tracked worktree is clean and diff whitespace check passed. Next requested phase: check.fix for A to complete F4.
+
+## check.review re-check — 2026-10-12
+
+Verdict: fix.
+Prior reviewed base: c4d58d025807cae12dd0ca661ef2abcf6907c00f.
+Prior reviewed head: 90c3216ad97abf671c7e97a42f2ac5d4b4b702f0.
+B repair handoff head: 9e99aa788a0e4bdf845376532752a0dd473bae06.
+Reviewed head: db34a05bba10a16125d2b576b1dbc25e8e4ced29.
+No branch refresh was recorded or observed. Reviewed only the repair diff and new proof. No code changes or commits were made during re-check.
+
+### Earlier findings
+
+- F1 resolved: metadata writes remain conditional on absence, with the current pre-rename record regression green.
+- F2 resolved: invalid moved destinations still emit the read-only diagnostic with both canonical roots; its regression is green.
+- F3 resolved: lookup, eligibility, completion and success inspection remain inside one lease lock; concurrent replay regression is green.
+- F4 partially resolved, still blocking: current criterion 1 base-red/head-green evidence, the real blocked-completion-to-recheck sequence, and deliberate-break evidence for criteria 2, 3 and 6 are present. The two remaining gaps follow.
+
+### F4 remaining acceptance-proof gaps
+
+Criterion/check source remains the original F4 finding and standing design's deliberate-break requirement for each new-behavior criterion. No new product defect is being added on re-check.
+
+1. Criterion 4 requires consumer entries on an already completed promotion to survive recheck. `implementation/proof-A-c4-break.log` shows `recheck over a completed promotion keeps consumers entries unchanged` still PASSING under the break. The relevant failure is the pre-rename-record regression, which proves D3/F1 instead of the completed shared-record repair path. Its other failure is `Could not read handoff: .../consumed.json`, a fixture/setup failure, not consumer rewriting. The report's claim that two consumers-preservation cases went red therefore does not prove criterion 4. Required: a break that actually violates byte-preserving repair of the existing shared promotion record and makes its current consumer-preservation test red, followed by restored green evidence.
+2. Criterion 5 requires a completion blocked by the old staging failure (completed_at present, no completion_outcome stamp, artifacts/record/marker already shared) to advance on recheck. `implementation/proof-A-c5-break.log` instead blanks the recovery notice command and fails `promotion failure notice names the recheck command for the step`. That proves the notice part of criterion 6. Required: a deliberate break of legacy-record recovery that turns the current `step blocked by the old staging failure completes on recheck` test red, then restored green evidence.
+
+These are unresolved parts of F4, not missing proof machinery or operator actions. They remain verification work for A.
+
+### Repair diff and verification evidence
+
+- A's only new code commit is db34a05bba10a16125d2b576b1dbc25e8e4ced29, adding the real first completion blocked by an occupied destination, clearing the obstruction, and running the real recheck against that record. It adds assertions without changing old expectations. Its Test-Change trailer cites criterion 2 and that real completion boundary. Accepted.
+- Also confirmed B repair trailers: e83a7349c cites F1's interrupted pre-rename record, 4d56e960e cites F2/criterion 3's invalid moved destination, and 587791660 cites F3's overlapping operator commands. Each adds a reproduction test with a cited source; no old expectation is weakened or removed.
+- `proof-A-c1-base-red.log` includes the unchanged criterion-1 failure and diagnostic evidence identifying ignored .spec staging on base. `proof-A-c1-green.log` proves that case on head.
+- `proof-A-c2-break.log` fails the new actual blocked-completion-to-recheck sequence on a refused blocked record. `proof-A-c3-break.log` fails the required conflict-path assertion. `proof-A-c6-break.log` fails already-passed refusal. Accepted as evidence for those criteria.
+- `proof-A-all-green.log`: 26 pass / 0 fail, both leaf test files. `proof-A-selftest.log`: 3714 pass / 0 fail, full planned hooks:selftest command. These logs postdate the new test commit. No additional rerun was needed to assess the two evidence gaps.
+- Tracked worktree is clean; repair diff whitespace check passes. No AREA.md, docs, runner configuration or lesson removals in this repair. Prior documented behavior is unchanged. No reusable Nit or operator action.
+
+Requested destination: check.repair, with only F4's remaining acceptance proof to hand back to A.
+
+## check.repair handoff — 2026-10-12
+
+Head: db34a05bba10a16125d2b576b1dbc25e8e4ced29. Read the latest re-check entry: F4 is the only open Fix. No doable B product repair, missing evidence machinery, or operator action exists. No code, test, plan or design file was changed, and no commit was made.
+
+### Handed to A
+
+- F4: repeated missing acceptance proof, handed to A under the plan-correction/required-planned-proof rule. Reconcile the criterion-to-proof mapping in the report: criterion 4 needs an actual break of existing shared-record consumer preservation, and criterion 5 needs an actual break of unstamped legacy completion recovery. Run the respective current boundary test red under each break, restore product code, then record green results and accurate proof descriptions. The previous re-check entry names the misleading logs and exact missing outcomes. Already accepted proof for the other criteria need not be repeated.
+
+### Verification
+
+No source change since the reviewed head. Reused current `proof-A-all-green.log` (26 pass / 0 fail) and `proof-A-selftest.log` (3714 pass / 0 fail); these do not close the two F4 deliberate-break gaps. No test or check rerun was warranted for this artifact-only handoff. Tracked worktree is clean. No reusable Nit remains, and no merge_checks command was run.
+
+Requested destination: check.fix.

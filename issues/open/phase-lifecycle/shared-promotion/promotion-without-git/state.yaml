@@ -7,13 +7,13 @@ blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#217"
 busy_since:
-  A: 2026-10-12T16:05:39.937Z
+  A: 2026-10-12T16:13:40.257Z
 busy_notified: {}
 attempts:
   A: 0
   B: 0
 done: []
-fix_rounds: 1
+fix_rounds: 2
 verdict: {}
 tab: wA:tDH
 worktree: /home/ivan/.akrogon/worktrees/framework/promotion-without-git
@@ -25,7 +25,7 @@ pane:
 prompted:
   A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-promotion-without-git--/2026-10-12T13-31-01-208Z_01a1304f-3ad8-77dc-9885-59bb8a9eaf52.jsonl
 prompted_at:
-  A: 2026-10-12T16:05:39.937Z
+  A: 2026-10-12T16:13:40.257Z
 delivery_error: {}
 frozen:
   .claude/hooks/tests/promotion-recheck.test.ts: a47b89ac84f7bb0539345bb84905a148e519629a
