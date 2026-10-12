@@ -2102,10 +2102,13 @@ test('offer-walk: a real walk to completed leaves a receipt with every dispatch 
   const preRecords = wsDispatches();
   expect(Object.keys(preRecords).length).toBe(2);
   const minOpened = Math.min(...(Object.values(preRecords) as Array<any>).map((d) => d.opened_at));
-  // Each completed dispatch and the manifest close each left a step commit.
+  // The manifest close ran its step-commit attempt; this fixture has no git
+  // repo, so the commit cannot land and no key is marked — a key is recorded
+  // only after a real commit under the baseline contract. The receipt carries
+  // whatever step_commits state exists.
+  expect(close.stdout).toContain('[step-commit]');
   const preStepCommits = (wsHookState().step_commits ?? []) as string[];
-  expect(preStepCommits).toContain('phase:test-adv-offer:u1:' + String(enteredAt));
-  expect(preStepCommits.filter((key) => key.startsWith('phase:'))).toHaveLength(1);
+  expect(preStepCommits).toEqual([]);
 
   const reEntry = enter(['test-adv-offer', '--bind', 'offer_slug=offer-b']);
   expect(reEntry.status).toBe(0);
