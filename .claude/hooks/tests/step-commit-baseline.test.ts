@@ -380,6 +380,64 @@ test('C3b: advance-phase close holds drift and ignores post-completion files', (
   expect(readStatePhase(), 'phase advanced').toBe('after');
 });
 
+test('C3c: SKIP at a checkpoint commits the frozen list through the same entry approval uses', () => {
+  writeBlueprintState('gate-phase', 1);
+  const { rel, handoff } = makeHandoff('c3c', { blueprint: BLUEPRINT, phase: 'gate-phase', deliverableDir: 'out-c3c' });
+  admit(rel, handoff);
+  write('out-c3c/f.txt', 'step f\n');
+  write('out-c3c/g.txt', 'step g\n');
+  writeLog(logPathOf(handoff));
+
+  const dispatch = dispatchRecord(rel);
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  expect(committedFiles().sort(), 'completion committed the frozen list').toEqual(['out-c3c/f.txt', 'out-c3c/g.txt']);
+
+  // Drift and a post-completion file before the checkpoint skip commit.
+  write('out-c3c/f.txt', 'drifted after completion\n');
+  write('out-c3c/late.txt', 'created after completion\n');
+
+  const lines = captureStdout(() => {
+    const resolution = resolveCheckpointGate({ action: 'skip' });
+    expect(resolution.status, 'gate resolves').toBe('resolved');
+    expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
+  });
+
+  expect(lines.some((l) => l.includes('out-c3c/f.txt') && l.includes('held')),
+    'drift hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(git(['show', 'HEAD:out-c3c/f.txt']), 'HEAD keeps step bytes').toBe('step f');
+  expect(fs.readFileSync(path.join(project.root, 'out-c3c/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c3c']);
+  expect(status, 'late file never staged').toContain('?? out-c3c/late.txt');
+  expect(status).toContain(' M out-c3c/f.txt');
+  expect(readStatePhase(), 'phase advanced on skip').toBe('par-phase');
+  expect(stepCommits().filter((k) => k.startsWith('phase:')), 'held phase key unmarked').toEqual([]);
+  const outcome = Object.values(readHookState(true).checkpoint_outcomes ?? {}).find((o) => o.phase === 'gate-phase');
+  expect(outcome?.outcome, 'skipped outcome recorded').toBe('skipped');
+});
+
+test('C3d: SKIP at a checkpoint with no worker outputs commits nothing', () => {
+  writeBlueprintState('gate-phase', 1);
+  mutateHookStateStrict((state) => {
+    state.checkpoint_gate = {
+      blueprint: BLUEPRINT, phase: 'gate-phase', phaseIndex: 1, skill: 'manual', scope: null,
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null
+    };
+  });
+  const sha = headSha();
+
+  const lines = captureStdout(() => {
+    const resolution = resolveCheckpointGate({ action: 'skip' });
+    expect(resolution.status, 'gate resolves').toBe('resolved');
+    expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
+  });
+
+  expect(headSha(), 'no commit is made').toBe(sha);
+  expect(stepCommits().filter((k) => k.startsWith('phase:')), 'no phase commit key marked').toEqual([]);
+  expect(readStatePhase(), 'phase advanced on skip').toBe('par-phase');
+  expect(lines.some((l) => l.includes('no completed dispatch outputs')),
+    'skip logged no worker outputs, got: ' + JSON.stringify(lines)).toBe(true);
+});
+
 // ============================================================================
 // C4: overlap with another registered dispatch holds intersecting files
 // ============================================================================

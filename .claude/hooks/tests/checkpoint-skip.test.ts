@@ -1,0 +1,534 @@
+/**
+ * Checkpoint SKIP tests (done-criteria 1-5, 7)
+ *
+ * CHECKPOINT OVERRIDE: SKIP resolves the live checkpoint gate through the
+ * same checked transition approval uses, advances state.md once, records a
+ * durable 'skipped' outcome bound to the phase entry, and refuses with a
+ * reason when approval would refuse, when no matching gate is live, or when
+ * the phase declares approval_required. Driven through the real
+ * UserPromptSubmit entry point against real hook-state and state.md, with
+ * the completion boundary proving the next phase's dispatch is credited.
+ * Harness follows phase-advance-replays.test.ts.
+ */
+
+import { spawnSync, execFileSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { forkPromptEntry } from './harness/paged-prompt';
+import { test, expect, beforeAll, afterAll } from 'bun:test';
+
+const SOURCE_ROOT = process.cwd();
+const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'checkpoint-skip-'));
+const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
+process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
+delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
+delete process.env.CLAUDE_CODE_MODEL;
+
+const { readHookState, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { resetWorkspaceCache } = require('../infrastructure/paths');
+const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
+const { recordDeliverableOutcome } = require('../infrastructure/deliverable-verification');
+
+const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
+const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
+const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
+
+const SESSION = 'session-skip';
+const SKILL = 'test-skip-worker';
+const BP = 'test-skip-bp';
+const SEO_BP = 'seo/backlink-portfolio-audit';
+
+let seq = 0;
+function nextId(prefix: string): string {
+  return prefix + '-' + (++seq) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+function childEnv(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: TEMP_ROOT,
+    TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT
+  };
+}
+
+function runHook(script: string, payload: Record<string, unknown>, timeout = 30000) {
+  return spawnSync('bun', [script], {
+    input: JSON.stringify(payload),
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
+function runPrompt(prompt: string, timeout = 30000) {
+  return runHook(PROMPT_HOOK, {
+    hook_event_name: 'UserPromptSubmit',
+    session_id: SESSION,
+    prompt
+  }, timeout);
+}
+
+function skipCheckpoint(): ReturnType<typeof runPrompt> {
+  // A completed batch dispatch leaves a notice_pending line; the first
+  // UserPromptSubmit drains it, so the control prompt lands on the second.
+  runPrompt('continue');
+  return runPrompt('CHECKPOINT OVERRIDE: SKIP');
+}
+
+// ============================================================================
+// Fixture seeding
+// ============================================================================
+
+const BP_DIR = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global', 'blueprints');
+
+function writeBlueprint(file: string, frontmatter: string): void {
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BP_DIR, file), '---\n' + frontmatter + '---\n# body\n');
+}
+
+let previousCwd = '';
+
+beforeAll(() => {
+  previousCwd = process.cwd();
+  process.chdir(TEMP_ROOT);
+
+  fs.cpSync(path.join(SOURCE_ROOT, '.claude', 'schemas'), path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', 'workflow', '.spec-template'),
+    path.join(TEMP_ROOT, '.claude', 'workflow', '.spec-template'),
+    { recursive: true }
+  );
+  const lensDir = path.join(TEMP_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data');
+  fs.mkdirSync(lensDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json'),
+    path.join(lensDir, 'lens-connector-handoff.schema.json')
+  );
+
+  // Git-backed temp repo so checkpoint step commits run for real.
+  execFileSync('git', ['init', TEMP_ROOT], { stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.email', 'test@test.com'], { cwd: TEMP_ROOT, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: TEMP_ROOT, stdio: 'pipe' });
+  fs.writeFileSync(path.join(TEMP_ROOT, 'README.md'), '# test\n');
+  execFileSync('git', ['add', '.'], { cwd: TEMP_ROOT, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'initial'], { cwd: TEMP_ROOT, stdio: 'pipe' });
+
+  const pkgDir = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+
+  // The real seo package for the approval_required proof (criterion 5).
+  fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'workspaces', 'seo'), { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'workspaces', 'seo', 'manifest.yaml'),
+    path.join(TEMP_ROOT, '.claude', 'workspaces', 'seo', 'manifest.yaml')
+  );
+  fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'workspaces', 'seo', 'blueprints'), { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'workspaces', 'seo', 'blueprints', 'backlink-portfolio-audit.md'),
+    path.join(TEMP_ROOT, '.claude', 'workspaces', 'seo', 'blueprints', 'backlink-portfolio-audit.md')
+  );
+
+  const skillDir = path.join(TEMP_ROOT, '.claude', 'skills', SKILL);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
+    '---',
+    'name: ' + SKILL,
+    'description: skip fixture skill',
+    'model: claude-opus-5-5',
+    'effort: medium',
+    'argument-kind: handoff',
+    'output-type: log',
+    '---',
+    '# ' + SKILL,
+    ''
+  ].join('\n'));
+
+  writeBlueprint(BP + '.md', [
+    'name: ' + BP,
+    'version: "1.0.0"',
+    'type: blueprint',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: worker_gate',
+    '    skill: ' + SKILL,
+    '    checkpoint: true',
+    '  - name: manual_gate',
+    '    skill: manual',
+    '    checkpoint: true',
+    '  - name: free',
+    '    skill: ' + SKILL,
+    ''
+  ].join('\n'));
+
+  resetWorkspaceCache();
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+  resetWorkspaceCache();
+});
+
+// ============================================================================
+// State helpers
+// ============================================================================
+
+function orchestratorDir(): string {
+  return path.join(TEST_SPEC_ROOT, 'orchestrator');
+}
+
+function statePath(): string {
+  return path.join(orchestratorDir(), 'state.md');
+}
+
+function resetAll(): void {
+  fs.rmSync(TEST_SPEC_ROOT, { recursive: true, force: true });
+  fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
+  resetWorkspaceCache();
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "tamdoma-framework/1.0.0"',
+    'mode: direct',
+    'started: null',
+    '---',
+    '# Project Configuration',
+    ''
+  ].join('\n'));
+  fs.writeFileSync(path.join(orchestratorDir(), 'git-config.yaml'), 'git_automation:\n  enabled: true\n');
+}
+
+function blueprintState(blueprintName: string, phase: string, index: number, enteredAt?: number): void {
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(statePath(), '---\n' +
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'workflow_state: ready\n' +
+    'phase: ' + phase + '\n' +
+    'current_phase_index: ' + index + '\n' +
+    'phase_entered_at: ' + (enteredAt ?? Date.now()) + '\n' +
+    'blueprint_bindings: {}\n' +
+    'selected_extension_ids: []\n' +
+    '---\n# state\n');
+}
+
+function readState(): any {
+  return parseWorkspaceStateSnapshot(fs.readFileSync(statePath(), 'utf8'), statePath());
+}
+
+function hookState(): any {
+  return readHookState(true);
+}
+
+function dispatches(): Record<string, any> {
+  return hookState().skill_dispatches ?? {};
+}
+
+function checkpointOutcomes(): Record<string, any> {
+  return hookState().checkpoint_outcomes ?? {};
+}
+
+let handoffSeq = 0;
+function phaseHandoff(skill: string, phase: string, blueprintName: string, extraOutputs: Record<string, string> = {}) {
+  const n = ++handoffSeq;
+  const handoff: Record<string, any> = {
+    $schema: 'handoff-v1',
+    id: 'h-' + n,
+    mode: 'blueprint',
+    skill,
+    blueprint: blueprintName,
+    phase,
+    objective: 'phase ' + phase + ' work',
+    inputs: {},
+    outputs: { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md', ...extraOutputs }
+  };
+  const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
+  return { abs, handoff };
+}
+
+function writeHandoff(abs: string, handoff: Record<string, unknown>): void {
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(handoff, null, 2));
+}
+
+function handoffArg(handoffAbs: string): string {
+  return '/.spec/' + path.relative(TEST_SPEC_ROOT, handoffAbs).split(path.sep).join('/');
+}
+
+function dispatchKey(handoffAbs: string): string {
+  return '.spec/' + path.relative(TEST_SPEC_ROOT, handoffAbs).split(path.sep).join('/');
+}
+
+function admit(skill: string, handoffAbs: string, toolUseId: string) {
+  const r = runHook(SKILL_HOOK, {
+    hook_event_name: 'PreToolUse',
+    session_id: SESSION,
+    tool_name: 'Skill',
+    tool_use_id: toolUseId,
+    tool_input: { skill, args: handoffArg(handoffAbs) }
+  });
+  if (r.status !== 0) {
+    throw new Error('pretool refused ' + skill + ': ' + r.stderr + r.stdout);
+  }
+  return r;
+}
+
+function forkedReceipt(agentId: string, skill: string, handoffAbs: string, toolUseId: string) {
+  return runHook(POST_HOOK, {
+    hook_event_name: 'PostToolUse',
+    session_id: SESSION,
+    tool_name: 'Skill',
+    tool_use_id: toolUseId,
+    tool_input: { skill, args: handoffArg(handoffAbs) },
+    tool_response: { status: 'forked', agentId, result: 'running' }
+  });
+}
+
+function forkTranscript(agentId: string, pin: { model: string; effort: string }): string {
+  const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(forkPromptEntry(agentId, SESSION)) + '\n' + JSON.stringify({
+    type: 'assistant',
+    agentId,
+    sessionId: SESSION,
+    version: '2.1.280',
+    effort: pin.effort,
+    message: { role: 'assistant', model: pin.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'work' }] }
+  }) + '\n');
+  return abs;
+}
+
+function defaultStopEvidence(agentId: string): Record<string, unknown> {
+  const dispatch = (Object.values(dispatches()) as Array<any>).find((d) => d.agent_id === agentId);
+  const pin = dispatch?.expected_pin as { model: string; effort: string } | undefined;
+  if (!pin) return {};
+  return { agent_transcript_path: forkTranscript(agentId, pin) };
+}
+
+function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
+  return runHook(STOP_HOOK, {
+    hook_event_name: 'SubagentStop',
+    session_id: SESSION,
+    agent_id: agentId,
+    agent_type: 'worker',
+    last_assistant_message: 'done',
+    ...defaultStopEvidence(agentId),
+    ...extra
+  });
+}
+
+function specRel(logPath: string): string {
+  return logPath.startsWith('/.spec/')
+    ? path.join(TEST_SPEC_ROOT, logPath.slice('/.spec/'.length))
+    : path.join(TEMP_ROOT, logPath);
+}
+
+function writeLogFor(handoff: Record<string, any>): void {
+  const abs = specRel(handoff.outputs.log_path);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '---\nskill: ' + handoff.skill + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
+}
+
+/** Full admitted lifecycle: pretool -> write log -> forked receipt -> stop -> complete. */
+function completeDispatch(skill: string, phase: string, blueprintName: string, extraOutputs: Record<string, string> = {}) {
+  const { abs, handoff } = phaseHandoff(skill, phase, blueprintName, extraOutputs);
+  writeHandoff(abs, handoff);
+  const toolUseId = nextId('tu');
+  const agentId = nextId('agent');
+  admit(skill, abs, toolUseId);
+  writeLogFor(handoff);
+  const rec = forkedReceipt(agentId, skill, abs, toolUseId);
+  if (rec.status !== 0) throw new Error('receipt failed: ' + rec.stderr + rec.stdout);
+  const stop = stopAgent(agentId);
+  if (stop.status !== 0) throw new Error('stop failed: ' + stop.stderr + stop.stdout);
+  return { abs, handoff };
+}
+
+// ============================================================================
+// C1/C2/C4/C7: SKIP advances through the checked transition
+// ============================================================================
+
+test('SKIP advances the gated phase once, records skipped, and the next phase is credited', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  const enteredAt = readState().phaseEnteredAt;
+
+  // Worker dispatch completes at the checkpoint phase; posttool arms the gate.
+  const first = completeDispatch(SKILL, 'worker_gate', BP);
+  const gate = hookState().checkpoint_gate;
+  expect(gate, 'checkpoint gate armed after worker completion').toBeDefined();
+  expect(gate.phase).toBe('worker_gate');
+
+  const reply = skipCheckpoint();
+  expect(reply.status).toBe(0);
+
+  // C7: success reply names the move only after it happened.
+  expect(String(reply.stdout)).toContain('worker_gate');
+  expect(String(reply.stdout)).toContain('manual_gate');
+  expect(String(reply.stdout)).not.toContain('approved');
+
+  // C1: the blueprint moved through the checked transition; the next manual
+  // gate is armed awaiting a new command.
+  expect(readState().phase).toBe('manual_gate');
+  expect(readState().currentPhaseIndex).toBe(1);
+  const armed = hookState().checkpoint_gate;
+  expect(armed, 'manual gate armed after skip').toBeDefined();
+  expect(armed.phase).toBe('manual_gate');
+  expect(armed.status).toBe('awaiting_user');
+  expect('override' in armed, 'no override flag outlives the command').toBe(false);
+  expect('overrideAt' in armed, 'no override timestamp outlives the command').toBe(false);
+
+  // C2: a durable record bound to blueprint, phase and entry shows skipped.
+  const key = BP + ':0:worker_gate:' + enteredAt;
+  const outcome = checkpointOutcomes()[key];
+  expect(outcome, 'skipped outcome record ' + key + ' got ' + JSON.stringify(checkpointOutcomes())).toBeDefined();
+  expect(outcome.outcome).toBe('skipped');
+  expect(outcome.origin).toBe('user-command');
+  expect(outcome.resolvedAt).toBeDefined();
+  expect(Object.values(checkpointOutcomes()).some((o) => o.phase === 'worker_gate' && o.outcome === 'approved'),
+    'no record shows the phase approved').toBe(false);
+
+  // C4: a second SKIP resolves only the gate now live (manual_gate).
+  const reply2 = skipCheckpoint();
+  expect(reply2.status).toBe(0);
+  expect(readState().phase).toBe('free');
+  expect(hookState().checkpoint_gate, 'no gate remains after the last checkpoint').toBeUndefined();
+
+  // C1: a next-phase dispatch opened after entry completes and is credited.
+  const free = completeDispatch(SKILL, 'free', BP);
+  const rec = dispatches()[dispatchKey(free.abs)];
+  expect(rec, 'free dispatch recorded').toBeDefined();
+  expect(rec.completed_at, 'free dispatch credited').toBeDefined();
+  expect(readState().phase, 'blueprint completed after free').toBe('completed');
+});
+
+// ============================================================================
+// C3/C7: refusals leave state unchanged
+// ============================================================================
+
+test('SKIP with no live gate refuses with a reason and changes nothing', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(String(reply.stdout).length, 'refusal names a reason').toBeGreaterThan(0);
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+});
+
+test('SKIP at a stopped checkpoint refuses and keeps the stopped gate', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  mutateHookStateStrict((state: any) => {
+    state.checkpoint_gate = {
+      blueprint: BP, phase: 'worker_gate', phaseIndex: 0, skill: SKILL, scope: null,
+      status: 'stopped', createdAt: Date.now(), resolvedAt: Date.now(), override: null
+    };
+  });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(hookState().checkpoint_gate.status).toBe('stopped');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+});
+
+test('SKIP on a gate that does not match the current phase refuses unchanged', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  mutateHookStateStrict((state: any) => {
+    state.checkpoint_gate = {
+      blueprint: BP, phase: 'manual_gate', phaseIndex: 9, skill: 'manual', scope: null,
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null, override: null
+    };
+  });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(readState().phase).toBe('worker_gate');
+  expect(hookState().checkpoint_gate, 'stale gate is not resolved').toBeDefined();
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('SKIP refuses while the phase has an open deliverable failure', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  const missing = '/.spec/testing/deliverables/skip-missing-dir';
+  const { abs, handoff } = completeDispatch(SKILL, 'worker_gate', BP, { deliverable_dir: missing });
+  const key = dispatchKey(abs);
+  recordDeliverableOutcome({
+    phase: 'worker_gate',
+    dispatchKey: key,
+    skill: SKILL,
+    logPath: handoff.outputs.log_path,
+    failed: [{ path: missing, source: 'handoff outputs.deliverable_path' }],
+    unknown: []
+  });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = skipCheckpoint();
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout)).toContain('worker_gate');
+  expect(String(reply.stdout)).toContain(missing);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate, 'gate survives the refusal').toBeDefined();
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
+// ============================================================================
+// C5: approval_required refuses SKIP; approve still advances
+// ============================================================================
+
+test('SKIP at backlink-review (approval_required) refuses; approve advances to backlink-promote', () => {
+  resetAll();
+  blueprintState(SEO_BP, 'backlink-review', 3);
+  mutateHookStateStrict((state: any) => {
+    state.checkpoint_gate = {
+      blueprint: SEO_BP, phase: 'backlink-review', phaseIndex: 3, skill: 'manual', scope: 'review',
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null, override: null
+    };
+  });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  const out = String(reply.stdout);
+  expect(out).not.toContain('Next phase may proceed');
+  expect(/approve|stop/i.test(out), 'refusal names approve or stop: ' + out).toBe(true);
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(hookState().checkpoint_gate.status).toBe('awaiting_user');
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+
+  // Approving the same gate still advances to backlink-promote.
+  runPrompt('continue');
+  const approve = runPrompt('APPROVE');
+  expect(approve.status).toBe(0);
+  expect(String(approve.stdout)).toContain('Checkpoint approved');
+  expect(readState().phase).toBe('backlink-promote');
+});
+
+test('approval_required parses from the real blueprint frontmatter', () => {
+  const { parseBlueprintPhases } = require('../infrastructure/phase-actor');
+  const phases = parseBlueprintPhases(SEO_BP);
+  const review = phases?.find((p: any) => p.name === 'backlink-review');
+  expect(review, 'backlink-review parsed').toBeDefined();
+  expect(review.approval_required, 'backlink-review marked approval_required').toBe(true);
+});
