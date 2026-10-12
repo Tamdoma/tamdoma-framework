@@ -28,7 +28,6 @@ delete process.env.CLAUDE_CODE_MODEL;
 const { readHookState, mutateHookStateStrict } = require('../infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
-const { recordDeliverableOutcome } = require('../infrastructure/deliverable-verification');
 
 const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
 const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
@@ -240,7 +239,7 @@ function checkpointOutcomes(): Record<string, any> {
 }
 
 let handoffSeq = 0;
-function phaseHandoff(skill: string, phase: string, blueprintName: string, extraOutputs: Record<string, string> = {}) {
+function phaseHandoff(skill: string, phase: string, blueprintName: string, extraOutputs: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
   const n = ++handoffSeq;
   const handoff: Record<string, any> = {
     $schema: 'handoff-v1',
@@ -251,7 +250,8 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, extra
     phase,
     objective: 'phase ' + phase + ' work',
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md', ...extraOutputs }
+    outputs: { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md', ...extraOutputs },
+    ...extra
   };
   const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
   return { abs, handoff };
@@ -341,8 +341,8 @@ function writeLogFor(handoff: Record<string, any>): void {
 }
 
 /** Full admitted lifecycle: pretool -> write log -> forked receipt -> stop -> complete. */
-function completeDispatch(skill: string, phase: string, blueprintName: string, extraOutputs: Record<string, string> = {}) {
-  const { abs, handoff } = phaseHandoff(skill, phase, blueprintName, extraOutputs);
+function completeDispatch(skill: string, phase: string, blueprintName: string, extraOutputs: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
+  const { abs, handoff } = phaseHandoff(skill, phase, blueprintName, extraOutputs, extra);
   writeHandoff(abs, handoff);
   const toolUseId = nextId('tu');
   const agentId = nextId('agent');
@@ -470,17 +470,10 @@ test('SKIP on a gate that does not match the current phase refuses unchanged', (
 test('SKIP refuses while the phase has an open deliverable failure', () => {
   resetAll();
   blueprintState(BP, 'worker_gate', 0);
+  // Top-level deliverable_dir (verification check 2) is never created:
+  // pretool mkdirs only outputs.deliverable_dir, so this dir stays missing.
   const missing = '/.spec/testing/deliverables/skip-missing-dir';
-  const { abs, handoff } = completeDispatch(SKILL, 'worker_gate', BP, { deliverable_dir: missing });
-  const key = dispatchKey(abs);
-  recordDeliverableOutcome({
-    phase: 'worker_gate',
-    dispatchKey: key,
-    skill: SKILL,
-    logPath: handoff.outputs.log_path,
-    failed: [{ path: missing, source: 'handoff outputs.deliverable_path' }],
-    unknown: []
-  });
+  completeDispatch(SKILL, 'worker_gate', BP, {}, { deliverable_dir: missing });
   const before = fs.readFileSync(statePath(), 'utf8');
 
   const reply = skipCheckpoint();
