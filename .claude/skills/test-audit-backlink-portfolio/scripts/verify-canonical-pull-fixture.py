@@ -769,7 +769,7 @@ def assert_endpoint_default_context_docs():
         for required in [target, output, endpoint, "CompetitorInvocationContext", "When `competitor_context` is absent"]:
             if required not in text:
                 fail(f"endpoint default-context contract missing {required} in {filename}")
-        competitor_endpoint = f"{endpoint}@competitor:<slug>"
+        competitor_endpoint = f"{endpoint}@competitor:[slug]"
         if competitor_endpoint not in text:
             fail(f"endpoint competitor-context contract missing {competitor_endpoint} in {filename}")
 
