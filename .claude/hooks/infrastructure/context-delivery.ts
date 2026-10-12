@@ -69,6 +69,20 @@ function hasToolResultBlock(entry: TranscriptEntry): boolean {
   );
 }
 
+const SYSTEM_REMINDER_CLOSE = '</system-reminder>';
+// A sidechain user entry whose whole text is one <system-reminder> block is a
+// host-injected notice (#225), not a fork prompt: excluded from candidate
+// counting and first-entry ordering. Any other text or a second block keeps it
+// a candidate.
+function isHostReminder(entry: TranscriptEntry): boolean {
+  const text = promptText(entry);
+  if (text === null) return false;
+  const trimmed = text.trim();
+  return trimmed.startsWith('<system-reminder>')
+    && trimmed.endsWith(SYSTEM_REMINDER_CLOSE)
+    && trimmed.indexOf(SYSTEM_REMINDER_CLOSE) === trimmed.length - SYSTEM_REMINDER_CLOSE.length;
+}
+
 // The host marks the skill-injected first prompt isMeta: true (real transcript
 // shape, context-acceptance near-limit run), so isMeta does not disqualify; only
 // compaction summaries and tool_result entries do.
@@ -108,6 +122,7 @@ function firstPrompt(content: string, agentId: string): { prompt: string } | { v
     // The host marks the skill-injected first prompt isMeta: true; do not skip it.
     if (entry.type !== 'user' || entry.isSidechain !== true || entry.agentId !== agentId) continue;
     if (hasToolResultBlock(entry)) continue;
+    if (isHostReminder(entry)) continue;
     if (firstIdentityLine < 0) firstIdentityLine = lineIndex;
     if (!isPromptCandidate(entry, agentId)) continue;
     if (promptLine < 0) {
