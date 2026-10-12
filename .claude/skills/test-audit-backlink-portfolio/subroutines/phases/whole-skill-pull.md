@@ -7,9 +7,6 @@ description: |
   Dispatch backlink audit pull leaves and return the normalised BacklinkPullResult value.
 inputs:
   required:
-    - key: "handoff"
-      type: "object"
-      description: "Validated handoff-v1 object with inputs.scope=pull and inputs.manifest_path."
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
@@ -30,7 +27,6 @@ Dispatch the backlink audit pull phase in Direct Mode and return the canonical `
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `handoff` | object | Validated handoff-v1 object with `inputs.scope=pull`. |
 | `manifest_path` | path | Path from `handoff.inputs.manifest_path`. |
 
 ## Procedure

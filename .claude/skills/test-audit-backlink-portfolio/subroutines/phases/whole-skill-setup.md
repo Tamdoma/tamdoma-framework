@@ -7,9 +7,6 @@ description: |
   Initialize backlink audit setup state and dispatch the preflight leaves in order.
 inputs:
   required:
-    - key: "handoff"
-      type: "object"
-      description: "Validated handoff-v1 object with inputs.scope=setup and output paths."
     - key: "target_url"
       type: "string"
       description: "Website URL or domain for the backlink audit target."
@@ -63,7 +60,6 @@ Initialize backlink audit setup state and dispatch the preflight leaves in order
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `handoff` | object | Validated handoff-v1 object with inputs.scope=setup and output paths. |
 | `target_url` | string | Website URL or domain for the backlink audit target. |
 
 ## Quota Threshold

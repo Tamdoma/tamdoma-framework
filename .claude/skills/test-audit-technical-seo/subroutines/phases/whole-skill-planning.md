@@ -5,9 +5,6 @@ version: "1.0.0"
 description: Execute SEO planning from IA into metadata, schema, and optional content-cluster deliverables.
 inputs:
   required:
-    - key: handoff
-      type: object
-      description: "Validated handoff-v1 object with scope=planning and ia_path."
     - key: scope
       type: string
       description: "Mode selector; planning path requires scope=planning."

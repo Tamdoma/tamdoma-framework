@@ -8,9 +8,6 @@ description: |
   has produced a target BacklinkPull and optional competitor pulls.
 inputs:
   required:
-    - key: "handoff"
-      type: "object"
-      description: "Validated handoff-v1 object with inputs.scope=analysis."
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
@@ -37,7 +34,6 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 
 | Input | Type | Description |
 |---|---|---|
-| `handoff` | object | Validated handoff-v1 object with `inputs.scope=analysis`. |
 | `manifest_path` | path | Path from `handoff.inputs.manifest_path`. |
 | `backlink_pull_result` | `BacklinkPullResult` | Target and competitor pulls returned by `phases/whole-skill-pull`. |
 

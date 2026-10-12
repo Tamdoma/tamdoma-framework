@@ -4,10 +4,7 @@ parent_skill: test-audit-technical-seo
 version: "1.0.0"
 description: Execute technical SEO validation, findings classification, reporting, and log return.
 inputs:
-  required:
-    - key: handoff
-      type: object
-      description: "Validated handoff-v1 object with validation/full/crawl-only/architecture-only/security-only scope."
+  required: []
   optional:
     - key: prior_meta_mapping
       type: path
