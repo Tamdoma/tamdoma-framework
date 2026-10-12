@@ -494,3 +494,15 @@ test('recheck never progresses a phase whose completion checks fail', () => {
   expect(result.status, 'failed checks refuse progression').toBe(1);
   expect(f.phase(), 'phase unchanged').toBe('promote');
 });
+
+// F1: interruption after metadata creation must preserve that record on replay.
+test('recheck preserves a promotion record written before the rename', () => {
+  const f: Fixture = buildFixture();
+  const original: string = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop');
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, original);
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+  expect(result.status).toBe(0);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8')).toBe(original);
+  expect(f.phase()).toBe('finish');
+});
