@@ -1,0 +1,4 @@
+# Fixture per-run backlink audit manifest.
+# Exists so `inputs.manifest_path` (`type: path`, must resolve on disk) can be
+# exercised by backlink phase handoffs.
+name: fixture-run
