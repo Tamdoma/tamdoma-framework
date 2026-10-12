@@ -142,7 +142,8 @@ export function packageScriptsDelta(
   if (topKeysChanged) return { selectAll: true, names: [] };
   const leaves = new Set(leafScriptNames(after));
   const names = new Set<string>();
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+  const changedKeys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of changedKeys) {
     if (!(key in after)) return { selectAll: true, names: [] };
     if (before[key] !== after[key]) {
       for (const name of reachableScriptNames(after, key)) {
@@ -150,9 +151,11 @@ export function packageScriptsDelta(
       }
     }
   }
-  return names.size === 0
-    ? { selectAll: true, names: [] }
-    : { selectAll: false, names: [...names] };
+  // An edited scripts entry that reaches no leaf still accounts for the
+  // change: nothing it could exercise is runnable. Only an untouched scripts
+  // table fails to account for the diff.
+  const scriptsTouched = [...changedKeys].some((key) => before[key] !== after[key]);
+  return { selectAll: !scriptsTouched, names: [...names] };
 }
 
 export function selectionForChanges(
@@ -287,7 +290,7 @@ function parseArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     repo: defaultRoot(),
     ownership: path.join(__dirname, 'test-changed-ownership.json'),
-    paths: path.join(__dirname, 'test-changed-paths.json'),
+    paths: '',
     pathsProvided: false
   };
   for (let index = 0; index < argv.length; index++) {
@@ -301,6 +304,11 @@ function parseArgs(argv: string[]): CliOptions {
     } else {
       throw new Error(`unknown argument: ${argv[index]}`);
     }
+  }
+  // The default lives beside the script inside the selected repo so fixture
+  // repos do not pick up this checkout's generated map.
+  if (!options.pathsProvided) {
+    options.paths = path.join(options.repo, '.claude', 'workflow', 'scripts', 'test-changed-paths.json');
   }
   return options;
 }
