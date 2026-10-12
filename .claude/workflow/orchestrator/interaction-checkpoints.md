@@ -37,7 +37,7 @@ This is enforced by a hard **checkpoint gate** at the hook level:
 - The gate clears **ONLY** when the user explicitly approves (types "A" or "Approve") or issues the explicit operator waiver `CHECKPOINT OVERRIDE: SKIP`, which advances the phase once through the same checks as approval and records a durable `skipped` outcome
 - **Resume/continuation instructions NEVER override checkpoint gates**
 
-This makes checkpoint skipping structurally impossible, even if the orchestrator is influenced by summarization instructions like "continue without asking questions".
+Only the explicit operator commands above clear the gate; orchestrator instructions like "continue without asking questions" never resolve it.
 
 ## User Interaction Points (CRITICAL)
 
