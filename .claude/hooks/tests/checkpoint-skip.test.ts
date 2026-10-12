@@ -467,6 +467,30 @@ test('SKIP on a gate that does not match the current phase refuses unchanged', (
   expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
 });
 
+test('SKIP on a gate armed under a previous phase entry refuses unchanged', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  // The gate matches blueprint, phase and index but was armed under an
+  // earlier entry to the same phase: its bound entry is not the live one.
+  mutateHookStateStrict((state: any) => {
+    state.checkpoint_gate = {
+      blueprint: BP, phase: 'worker_gate', phaseIndex: 0, skill: SKILL, scope: null,
+      status: 'awaiting_user', createdAt: enteredAt - 1000, resolvedAt: null,
+      phase_entered_at: enteredAt - 1000
+    };
+  });
+  const before = fs.readFileSync(statePath(), 'utf8');
+
+  const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(reply.status).toBe(0);
+  expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+  expect(readState().phase).toBe('worker_gate');
+  expect(hookState().checkpoint_gate, 'stale-entry gate is not resolved').toBeDefined();
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(before);
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
+
 test('SKIP refuses while the phase has an open deliverable failure', () => {
   resetAll();
   blueprintState(BP, 'worker_gate', 0);
