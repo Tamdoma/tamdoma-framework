@@ -13,6 +13,8 @@ import * as path from 'path';
 import * as os from 'os';
 import { afterAll, expect, test } from 'bun:test';
 import type { ParsedHandoff } from '../types';
+import type { FrozenStepFile } from '../infrastructure/hook-state-core';
+import type { StepCommitResult } from '../infrastructure/step-commit';
 
 // Setup temp repo before requiring modules that resolve repoRoot().
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'step-commit-test-'));
@@ -107,6 +109,8 @@ pathsModule.resetWorkspaceCache();
 
 const { commitStepOutputs, resolveStepOutputs, buildStepCommitSubject } =
   require('../infrastructure/step-commit') as typeof import('../infrastructure/step-commit');
+const { sha256Artifact } =
+  require('../infrastructure/step-baseline') as typeof import('../infrastructure/step-baseline');
 
 const batchLane = path.join(tmpDir, '.claude/skills/_shared/scripts/batch-lane.ts');
 
@@ -153,18 +157,24 @@ const baseBranch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
 const headSha = (): string => git(['rev-parse', 'HEAD']);
 const porcelain = (): string[] => git(['status', '--porcelain']).split('\n').filter(Boolean);
 
-interface CommitResult { committed: boolean; sha: string | null }
-
+// Frozen candidate list at commit-state with the current worktree hash,
+// matching what classifyFrozen produces for files new since the baseline.
+// Absent files carry sha256 null (deletion candidates).
 function stepCommit(key: string, outputPaths: string[], extra: Partial<{
   blueprint: string | null; skill: string; step: string; index: number; total: number;
-}> = {}): CommitResult {
+}> = {}): StepCommitResult {
+  const files: FrozenStepFile[] = outputPaths.map((p) => ({
+    path: p,
+    sha256: sha256Artifact(p),
+    state: 'commit'
+  }));
   return commitStepOutputs({
     blueprint: extra.blueprint === undefined ? null : extra.blueprint,
     skill: extra.skill ?? 'meta-review',
     step: extra.step ?? 'phase-a',
     index: extra.index ?? 2,
     total: extra.total ?? 5,
-    outputPaths,
+    files,
     commitKey: key
   });
 }
@@ -226,10 +236,11 @@ test('blocklisted outputs (.spec/, *.token) commit nothing with one stdout line'
   const lines = captureStdout(() => {
     const r = stepCommit('blocklist-commit', ['.spec/orchestrator/never.txt', 'secret.token']);
     expect(r.committed).toBe(false);
+    expect(r.outcome).toBe('nothing-changed');
     expect(r.sha).toBe(null);
   });
   expect(lines.length, 'one stdout line, got: ' + JSON.stringify(lines)).toBe(1);
-  expect(lines[0].includes('no declared outputs'), 'got: ' + lines[0]).toBe(true);
+  expect(lines[0].includes('nothing changed'), 'got: ' + lines[0]).toBe(true);
   expect(headSha(), 'HEAD must not move').toBe(before);
 });
 
@@ -247,9 +258,10 @@ test('empty changes commit nothing with one stdout line', () => {
   const lines = captureStdout(() => {
     const r = stepCommit('empty-commit', ['empty-dir/nothing.txt']);
     expect(r.committed).toBe(false);
+    expect(r.outcome).toBe('nothing-changed');
   });
   expect(lines.length, 'one stdout line, got: ' + JSON.stringify(lines)).toBe(1);
-  expect(lines[0].includes('no changed outputs'), 'got: ' + lines[0]).toBe(true);
+  expect(lines[0].includes('nothing changed'), 'got: ' + lines[0]).toBe(true);
   expect(headSha(), 'HEAD must not move').toBe(before);
 });
 
@@ -330,7 +342,7 @@ test('forced git failure (.git removed): prints command + exit code + stderr, wo
   fs.renameSync(path.join(tmpDir, '.git'), path.join(tmpDir, '.git.bak'));
 
   let lines: string[] = [];
-  let result: CommitResult | undefined;
+  let result: StepCommitResult | undefined;
   try {
     lines = captureStdout(() => {
       result = stepCommit('neg-nogit', ['nogit/f.txt']);
@@ -354,7 +366,7 @@ test('index.lock: bounded retries fail with lock error, work uncommitted', () =>
   fs.writeFileSync(lockPath, 'locked\n');
 
   const started = Date.now();
-  let result: CommitResult | undefined;
+  let result: StepCommitResult | undefined;
   const lines = captureStdout(() => {
     result = stepCommit('neg-lock', ['lockdir/f.txt']);
   });
@@ -382,6 +394,7 @@ test('duplicate delivery: same commitKey commits once', () => {
   const lines = captureStdout(() => {
     const second = stepCommit('dup-key', ['dup/f.txt', 'dup/g.txt']);
     expect(second.committed).toBe(false);
+    expect(second.outcome).toBe('duplicate');
     expect(second.sha).toBe(null);
   });
   expect(lines.some(l => l.includes('already committed')), 'got: ' + JSON.stringify(lines)).toBe(true);
@@ -398,6 +411,7 @@ test('disabled config: runs no git, marks nothing, prints nothing', () => {
   const lines = captureStdout(() => {
     const r = stepCommit('disabled-key', ['disabled/f.txt']);
     expect(r.committed).toBe(false);
+    expect(r.outcome).toBe('disabled');
   });
   expect(lines, 'no stdout while disabled, got: ' + JSON.stringify(lines)).toEqual([]);
   expect(headSha(), 'HEAD must not move').toBe(before);

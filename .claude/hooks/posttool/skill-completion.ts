@@ -40,6 +40,7 @@ import {
   putDeferredProgression,
   recordDispatchFailure,
   releaseSlotDispatch,
+  resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
   setPendingHalt,
@@ -75,7 +76,8 @@ import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
 import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
-import { commitStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
+import { commitStepOutputs, freezeStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
+import { commitSourcesFor } from '../infrastructure/step-baseline';
 import type { ParsedHandoff } from '../types';
 
 // Untyped require: unit-outcomes sits under skills/_shared/scripts, outside
@@ -346,13 +348,23 @@ function commitVerifiedStepOutputs(
     return;
   }
 
+  // Freeze before reading: the passed dispatch is a stale snapshot, so the
+  // record is re-read after the freeze writes.
+  if (dispatch !== null) {
+    freezeStepOutputs(dispatch.window_key);
+  }
+  const sources = commitSourcesFor(
+    dispatch === null ? null : resolveDispatchByWindowKey(dispatch.window_key),
+    resolveStepOutputs(handoff));
+
   commitStepOutputs({
     blueprint: position.blueprint,
     skill: skillName,
     step: position.step,
     index: position.index,
     total: position.total,
-    outputPaths: resolveStepOutputs(handoff),
+    files: sources.files,
+    unproven: sources.unproven,
     commitKey: dispatch
       ? `dispatch:${dispatch.window_key}:${dispatch.opened_at}`
       : `inline:${argsPath}:${openedAt ?? 'none'}`

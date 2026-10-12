@@ -271,7 +271,12 @@ for (const delivery of ['persisted', 'complete'] as const) {
       expect(stepCommits()).toEqual(commitsBefore);
       expect(reconcileSummary(result.stdout).reconciled).toBe(0);
     } else {
-      expect(stepCommits().length).toBeGreaterThan(commitsBefore.length);
+      // step_commits can never grow here (no git repo; keys mark only after
+      // a real commit): the progression observable is the verified verdict
+      // plus the consumed deferred entry.
+      const dispatchId = SESSION + ':' + dispatch.tool_use_id;
+      expect(reconcileSummary(result.stdout).results[dispatchId], 'reconcile upgrades to verified').toBe('verified');
+      expect(hookState().deferred_progressions?.[dispatchId], 'progression applied: deferred entry consumed').toBeUndefined();
       expect(reconcileSummary(result.stdout).reconciled).toBe(1);
     }
   });
@@ -343,7 +348,6 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel('deferred'), status: 'unverified', record_id: 'legacy' });
   // The fork transcript finished after the lagging record: append end_turn.
   fs.appendFileSync(truncated, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n', 'utf8');
-  const commitsBefore = stepCommits();
 
   const first = runReconcile();
   expect(first.status, 'reconcile exit: ' + first.stderr).toBe(0);
@@ -355,7 +359,10 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(records[1].supersedes).toBe(records[0].record_id);
   expect(hookState().effort_failures ?? {}, 'verified clears the failure').toEqual({});
   expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
-  expect(stepCommits().length, 'progression applied').toBeGreaterThan(commitsBefore.length);
+  // step_commits can never grow here (no git repo; keys mark only after a
+  // real commit): the commit step's own stdout line is the observable that
+  // the deferred completion ran to the step commit.
+  expect(first.stdout, 'progression reached the step commit').toContain('[step-commit]');
 
   const commitsAfterFirst = stepCommits();
   const second = runReconcile();

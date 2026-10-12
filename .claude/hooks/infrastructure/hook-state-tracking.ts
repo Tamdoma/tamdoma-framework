@@ -36,9 +36,11 @@ import type {
 
   SkillDispatch,
   SlotDispatch,
+  StepBaseline,
   TriageBuildBinding,
   TriageProblem
 } from './hook-state-core';
+import { intersectRoots, resolveStepOutputs } from './step-baseline';
 import type { ParsedHandoff } from '../types';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
@@ -78,6 +80,9 @@ export interface DispatchIdentity {
   tool_use_id?: string;
   skill: string;
   log_path: string;
+  // Admission baseline captured by the pretool caller (git automation only);
+  // stored verbatim on the new record. Absent for callers without capture.
+  baseline?: StepBaseline;
 }
 
 export function openDeclaredOutputWindow(
@@ -116,10 +121,57 @@ export function openDeclaredOutputWindow(
       if (dispatch.tool_use_id !== undefined) {
         record.tool_use_id = dispatch.tool_use_id;
       }
+      if (dispatch.baseline !== undefined) {
+        record.baseline = dispatch.baseline;
+      }
       if (existing !== undefined) preserveAttemptRecord(state, normalizedHandoffPath, existing);
       state.skill_dispatches[normalizedHandoffPath] = record;
+      stampOverlapRoots(state, record);
     }
   });
+}
+
+// Declared roots for overlap evidence: the record's baseline when captured,
+// else best-effort from its handoff (records that bypassed capture).
+function recordDeclaredRoots(record: SkillDispatch): string[] {
+  if (record.baseline !== undefined) {
+    return record.baseline.roots;
+  }
+  if (record.handoff_path === '') {
+    return [];
+  }
+  return resolveStepOutputs(parseHandoffFile(record.handoff_path)?.handoff ?? null);
+}
+
+function appendUnique(list: string[] | undefined, additions: string[]): string[] | undefined {
+  if (additions.length === 0) {
+    return list;
+  }
+  const merged = [...(list ?? [])];
+  for (const root of additions) {
+    if (!merged.includes(root)) {
+      merged.push(root);
+    }
+  }
+  return merged;
+}
+
+// Stamp intersection roots on the new record and on every other uncompleted
+// record whose declared roots intersect (equal, ancestor, descendant). Runs
+// inside the admission mutation so the evidence survives record expiry.
+function stampOverlapRoots(state: HookStateData, record: SkillDispatch): void {
+  const newRoots = recordDeclaredRoots(record);
+  for (const [key, other] of Object.entries(state.skill_dispatches ?? {})) {
+    if (key === record.window_key || other.completed_at !== undefined) {
+      continue;
+    }
+    const intersections = intersectRoots(newRoots, recordDeclaredRoots(other));
+    if (intersections.length === 0) {
+      continue;
+    }
+    other.overlap_roots = appendUnique(other.overlap_roots, intersections);
+    record.overlap_roots = appendUnique(record.overlap_roots, intersections);
+  }
 }
 
 // Whether the record's handoff parses as blueprint-mode.

@@ -1,7 +1,9 @@
 import type { ParsedHandoff } from '../types';
 import { emit } from '../infrastructure/hook-logger';
+import { loadGitConfig } from '../infrastructure/git-config';
 import { buildDeclaredOutputAuthority, openDeclaredOutputWindow } from '../infrastructure/hook-state';
 import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
+import { captureStepBaseline } from '../infrastructure/step-commit';
 
 export { buildDeclaredOutputAuthority } from '../infrastructure/hook-state';
 
@@ -17,6 +19,11 @@ export function openDeclaredOutputAuthority(
   identity?: DispatchIdentityInput
 ): void {
   try {
+    // Baseline capture runs before the state mutation: git subprocesses stay
+    // outside the strict lock. Skipped entirely when git automation is off.
+    const baseline = identity !== undefined && loadGitConfig().enabled
+      ? captureStepBaseline(handoff)
+      : undefined;
     openDeclaredOutputWindow(
       normalizePath(handoffPath),
       buildDeclaredOutputAuthority(handoffPath, handoff),
@@ -25,7 +32,8 @@ export function openDeclaredOutputAuthority(
         session_id: identity.sessionId ?? '',
         skill: identity.skillName,
         log_path: typeof handoff.outputs?.log_path === 'string' ? handoff.outputs.log_path : '',
-        tool_use_id: identity.toolUseId
+        tool_use_id: identity.toolUseId,
+        baseline
       } : undefined
     );
   } catch (error) {

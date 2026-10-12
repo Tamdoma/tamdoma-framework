@@ -1,0 +1,319 @@
+/**
+ * STEP BASELINE — Ownership diff for step commits
+ *
+ * Pure module (no hook-state imports): declared-root resolution, root
+ * intersection, admission baseline capture, and the freeze-time diff. State
+ * mutation lives in step-commit.ts; this module does the git and file reads.
+ */
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import { execFileSync } from 'child_process';
+import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
+import type { ParsedHandoff } from '../types';
+import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry } from './hook-state-core';
+
+const GIT_TIMEOUT_MS = 2_000;
+
+// .spec/ or .temp/ rooted outputs are never committed by design.
+export const BLOCKLIST_PATTERNS: RegExp[] = [
+  /^\.spec\//,
+  /^\.temp\//,
+  /^\.claude\/\.env$/,
+  /\.token$/,
+  /^node_modules\//,
+  /\.hook-state\.json/
+];
+
+export function isBlocklisted(path: string): boolean {
+  return BLOCKLIST_PATTERNS.some(pat => pat.test(path));
+}
+
+// Literal pathspec: keeps glob metacharacters ('[', '*') in declared output
+// filenames from over-matching sibling paths in git status/add/commit.
+export function literal(path: string): string {
+  return ':(literal)' + path;
+}
+
+// Normalize, blocklist, and dedupe declared output paths. Trailing slashes are
+// stripped after the blocklist test so root-level blocks still apply.
+export function normalizeDeclared(paths: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of paths) {
+    if (typeof raw !== 'string') continue;
+    const normalized = normalizeRepoRelative(raw);
+    if (!normalized || normalized === '.' || isBlocklisted(normalized)) continue;
+    const p = normalized.replace(/\/+$/, '');
+    if (!p || seen.has(p)) continue;
+    seen.add(p);
+    out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Declared outputs of a handoff: work.items[].output_path || path when the
+ * array is non-empty, else outputs.deliverable_dir, else []. log_path is
+ * never included. Returned paths are normalized and blocklist-filtered, so a
+ * handoff rooted under .spec/ or .temp/ resolves to []. Never throws on
+ * malformed handoff shapes.
+ */
+export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
+  if (handoff === null || typeof handoff !== 'object') {
+    return [];
+  }
+  const work = handoff.work;
+  if (typeof work === 'object' && work !== null) {
+    const items = (work as { items?: unknown }).items;
+    if (Array.isArray(items) && items.length > 0) {
+      const paths = items.map((item: unknown) => {
+        if (typeof item !== 'object' || item === null) {
+          return undefined;
+        }
+        const entry = item as { output_path?: unknown; path?: unknown };
+        const value = typeof entry.output_path === 'string' && entry.output_path !== ''
+          ? entry.output_path
+          : entry.path;
+        return typeof value === 'string' && value !== '' ? value : undefined;
+      }).filter((p): p is string => p !== undefined);
+      return normalizeDeclared(paths);
+    }
+  }
+  const dir = handoff.outputs?.deliverable_dir;
+  return normalizeDeclared(typeof dir === 'string' && dir !== '' ? [dir] : []);
+}
+
+// ============================================================================
+// Commit sources
+// ============================================================================
+
+export interface StepCommitSources {
+  files: FrozenStepFile[];
+  unproven: { roots: string[]; reason: string }[];
+}
+
+// The record's commit candidacy: its frozen list, or holds naming why no
+// list proves ownership. declaredRootsFallback derives a legacy record's
+// roots (resolveStepOutputs on the stored handoff) when the baseline — the
+// authoritative roots — is absent.
+export function commitSourcesFor(record: SkillDispatch | null | undefined, declaredRootsFallback: string[]): StepCommitSources {
+  if (record === null || record === undefined) {
+    return { files: [], unproven: [{ roots: declaredRootsFallback, reason: 'baseline-missing' }] };
+  }
+  if (record.baseline === undefined || record.baseline.error !== undefined) {
+    return { files: record.frozen ?? [], unproven: [{ roots: record.baseline?.roots ?? declaredRootsFallback, reason: 'baseline-missing' }] };
+  }
+  if (record.frozen_error !== undefined) {
+    return { files: [], unproven: [{ roots: record.baseline.roots, reason: 'freeze failed: ' + record.frozen_error }] };
+  }
+  if (record.frozen === undefined) {
+    return { files: [], unproven: [{ roots: record.baseline.roots, reason: 'outputs never frozen' }] };
+  }
+  return { files: record.frozen, unproven: [] };
+}
+
+// ============================================================================
+// Roots
+// ============================================================================
+
+/**
+ * Intersection roots between two declared-root sets: for each intersecting
+ * pair (equal, ancestor, or descendant) the deeper, most specific root.
+ * Deduped in order of first appearance.
+ */
+export function intersectRoots(a: string[], b: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const ra of a) {
+    for (const rb of b) {
+      const deeper = ra === rb
+        ? ra
+        : rb.startsWith(ra + '/') ? rb
+        : ra.startsWith(rb + '/') ? ra
+        : null;
+      if (deeper !== null && !seen.has(deeper)) {
+        seen.add(deeper);
+        out.push(deeper);
+      }
+    }
+  }
+  return out;
+}
+
+export function isUnderRoots(path: string, roots: string[]): boolean {
+  return roots.some(root => path === root || path.startsWith(root + '/'));
+}
+
+// ============================================================================
+// Content reads
+// ============================================================================
+
+/**
+ * sha256 of a declared artifact's current worktree bytes, resolved the same
+ * way skill-completion hashes artifacts. null when absent or unreadable.
+ */
+export function sha256Artifact(declared: string): string | null {
+  try {
+    const abs = resolveDeclaredArtifact(declared);
+    if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      return null;
+    }
+    return crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// Baseline capture
+// ============================================================================
+
+interface PorcelainStatus {
+  path: string;
+  status: StepBaselineEntry['status'];
+}
+
+// "XY <path>" or "XY <old> -> <new>" → path + baseline status kind. '??' is
+// untracked; worktree-side D means deleted; everything else is dirty-tracked.
+function parsePorcelainLine(line: string): PorcelainStatus | null {
+  const xy = line.slice(0, 2);
+  let p = line.slice(3);
+  const arrow = p.indexOf(' -> ');
+  if (arrow !== -1) {
+    p = p.slice(arrow + 4);
+  }
+  if (p.startsWith('"')) {
+    try {
+      p = JSON.parse(p) as string;
+    } catch {
+      p = p.slice(1, -1);
+    }
+  }
+  const rel = normalizeRepoRelative(p);
+  if (!rel) {
+    return null;
+  }
+  const status: StepBaselineEntry['status'] = xy === '??' ? 'untracked' : xy[1] === 'D' ? 'deleted' : 'dirty-tracked';
+  return { path: rel, status };
+}
+
+// git status --porcelain -uall with per-line status kinds under the given
+// pathspecs. Local to this module: git-ops' gitStatusPorcelain returns paths
+// only, and baseline capture needs the status kind for each path.
+function gitStatusDetailed(pathspecs: string[]): { ok: boolean; entries: PorcelainStatus[]; error?: string } {
+  try {
+    const output = execFileSync('git', ['status', '--porcelain', '-uall', '--', ...pathspecs], {
+      cwd: repoRoot(),
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: GIT_TIMEOUT_MS
+    });
+    const entries = output
+      .split('\n')
+      .filter(Boolean)
+      .map(parsePorcelainLine)
+      .filter((e): e is PorcelainStatus => e !== null);
+    return { ok: true, entries };
+  } catch (e) {
+    const err = e as Error & { stderr?: string };
+    return { ok: false, entries: [], error: err.stderr?.trim() || err.message };
+  }
+}
+
+/**
+ * Admission baseline over the handoff's declared roots: git status
+ * --porcelain -uall under literal pathspecs records only non-clean paths —
+ * '??' → untracked, ' D' → deleted, anything else → dirty-tracked — with a
+ * content hash (null when the file has no bytes to read). Never throws: git
+ * or read failure lands on baseline.error and the dispatch is still admitted.
+ */
+export function captureStepBaseline(handoff: ParsedHandoff): StepBaseline {
+  const baseline: StepBaseline = { roots: resolveStepOutputs(handoff), captured_at: Date.now(), entries: {} };
+  if (baseline.roots.length === 0) {
+    return baseline;
+  }
+  const status = gitStatusDetailed(baseline.roots.map(literal));
+  if (!status.ok) {
+    baseline.error = status.error ?? 'git status failed';
+    return baseline;
+  }
+  for (const entry of status.entries) {
+    if (isBlocklisted(entry.path)) {
+      continue;
+    }
+    const sha256 = entry.status === 'deleted' ? null : readBaselineBytes(entry.path, baseline);
+    baseline.entries[entry.path] = { status: entry.status, sha256 };
+  }
+  return baseline;
+}
+
+// Baseline content hash; a read failure degrades to baseline.error with the
+// path's sha256 left null.
+function readBaselineBytes(path: string, baseline: StepBaseline): string | null {
+  try {
+    const abs = resolveDeclaredArtifact(path);
+    if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      return null;
+    }
+    return crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+  } catch (e) {
+    baseline.error = `read ${path}: ${e instanceof Error ? e.message : String(e)}`;
+    return null;
+  }
+}
+
+// ============================================================================
+// Freeze diff
+// ============================================================================
+
+/**
+ * Freeze-time diff over the paths git status reports under the baseline
+ * roots:
+ * - not in baseline.entries (clean-tracked or absent at capture) → 'commit'
+ *   with the current hash (null when deleted: a deletion candidate).
+ * - in baseline.entries with identical bytes → dropped (unmoved).
+ * - in baseline.entries with different bytes → 'hold', 'changed since
+ *   baseline: <status>'.
+ * - any surviving entry under overlapRoots → 'hold', 'overlapping dispatch'.
+ * Pure: bytes come from readContent so the diff carries no I/O of its own.
+ */
+export function classifyFrozen(
+  baseline: StepBaseline,
+  changedPaths: string[],
+  overlapRoots: string[],
+  readContent: (path: string) => string | null
+): FrozenStepFile[] {
+  const seen = new Set<string>();
+  const frozen: FrozenStepFile[] = [];
+  for (const p of changedPaths) {
+    if (isBlocklisted(p) || seen.has(p)) {
+      continue;
+    }
+    seen.add(p);
+    const entry = baseline.entries[p];
+    const current = readContent(p);
+    let file: FrozenStepFile | null = null;
+    if (entry === undefined) {
+      file = { path: p, sha256: current, state: 'commit' };
+    } else if (entry.sha256 !== current) {
+      file = { path: p, sha256: current, state: 'hold', reason: `changed since baseline: ${entry.status}` };
+    }
+    if (file !== null) {
+      frozen.push(applyOverlap(file, overlapRoots));
+    }
+  }
+  return frozen;
+}
+
+function applyOverlap(file: FrozenStepFile, overlapRoots: string[]): FrozenStepFile {
+  return isUnderRoots(file.path, overlapRoots)
+    ? { path: file.path, sha256: file.sha256, state: 'hold', reason: 'overlapping dispatch' }
+    : file;
+}
+
+// Stamp overlap holds onto a classified list. Pure and idempotent; run inside
+// the state mutation with the record's live overlap_roots.
+export function applyOverlapHolds(files: FrozenStepFile[], overlapRoots: string[]): FrozenStepFile[] {
+  return files.map(file => applyOverlap(file, overlapRoots));
+}

@@ -81,12 +81,12 @@ test('gitStatusPorcelain: lists changed paths scoped to pathspec', () => {
   expect((both.value ?? []).sort(), 'both files listed').toEqual(['st-a/one.txt', 'st-b/two.txt']);
 });
 
-test('gitStatusPorcelain: directory pathspec reports the collapsed untracked dir', () => {
-  // git collapses untracked directories to "?? dir/" — status surfaces the dir
-  // entry itself, which is what scoped dir-level commits rely on.
+test('gitStatusPorcelain: directory pathspec reports every untracked file', () => {
+  // -uall lists each untracked file rather than the collapsed "?? dir/" entry,
+  // so baselines and candidate scans see per-file paths.
   const dir = gitStatusPorcelain(['st-a']);
   expect(dir.ok, 'status failed: ' + dir.error).toBe(true);
-  expect(dir.value, 'dir pathspec reports st-a/').toEqual(['st-a/']);
+  expect(dir.value, 'dir pathspec reports st-a files').toEqual(['st-a/one.txt']);
 });
 
 test('gitStatusPorcelain: clean pathspec returns empty list', () => {

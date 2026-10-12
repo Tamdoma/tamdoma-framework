@@ -326,6 +326,35 @@ export interface DeferredProgression {
   opened_at: number;
 }
 
+// Non-clean worktree state for one path under the declared roots at
+// dispatch admission. sha256 is null when the file had no bytes to hash
+// (deleted at baseline, or unreadable).
+export interface StepBaselineEntry {
+  status: 'dirty-tracked' | 'untracked' | 'deleted';
+  sha256: string | null;
+}
+
+// Dispatch-admission snapshot of the step's declared output roots. Only
+// non-clean paths are recorded; a path absent from entries was clean tracked
+// or did not exist at capture. error records a capture failure (git or file
+// read); the dispatch is still admitted and its files hold at commit time.
+export interface StepBaseline {
+  roots: string[];
+  captured_at: number;
+  entries: Record<string, StepBaselineEntry>;
+  error?: string;
+}
+
+// One frozen commit candidate: commit what was proven at completion, hold
+// what was not. sha256 null means the file was absent at freeze (deletion
+// candidate or a hold whose bytes could not be read).
+export interface FrozenStepFile {
+  path: string;
+  sha256: string | null;
+  state: 'commit' | 'hold';
+  reason?: string;
+}
+
 export interface SkillDispatch {
   session_id: string;
   tool_use_id?: string;
@@ -344,6 +373,14 @@ export interface SkillDispatch {
   unbound_agent_id?: string;
   unbound_task_id?: string;
   expected_pin?: ExpectedPin;
+  // Step-commit ownership: baseline captured at admission, intersection
+  // roots stamped against every other uncompleted dispatch, and the
+  // completion-frozen candidate list. All absent on records that bypassed
+  // admission; such records hold at commit time.
+  baseline?: StepBaseline;
+  overlap_roots?: string[];
+  frozen?: FrozenStepFile[];
+  frozen_error?: string;
   opened_at: number;
   claimed_at?: number;
   completed_at?: number;
