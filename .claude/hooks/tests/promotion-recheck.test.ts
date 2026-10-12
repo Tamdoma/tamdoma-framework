@@ -506,3 +506,20 @@ test('recheck preserves a promotion record written before the rename', () => {
   expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8')).toBe(original);
   expect(f.phase()).toBe('finish');
 });
+
+// F2: verification must identify the shared conflict when local artifacts moved.
+test('recheck reports both conflicting roots when a moved destination lacks its record', () => {
+  const f: Fixture = buildFixture();
+  moveToShared(f.root);
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const artifactsBefore: string = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8');
+  const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+  const output: string = `${result.stdout}\n${result.stderr}`;
+  expect(result.status).toBe(1);
+  expect(output).toContain(LOCAL_ROOT);
+  expect(output).toContain(SHARED_ROOT);
+  expect(f.phase()).toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT))).toBe(false);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toBe(artifactsBefore);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'))).toBe(false);
+});
