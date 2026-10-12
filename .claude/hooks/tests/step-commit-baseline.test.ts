@@ -490,3 +490,27 @@ test('C6: a dispatch without a captured baseline holds every candidate', () => {
     'hold names the reason, got: ' + JSON.stringify(lines)).toBe(true);
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
+
+test.each([undefined, '.spec/empty-root-output'])('F1: empty roots freeze no unrelated files (%s)', (deliverableDir: string | undefined) => {
+  const label: string = deliverableDir === undefined ? 'absent' : 'excluded';
+  const unrelated: string = 'out-empty-' + label + '/operator.txt';
+  write(unrelated, 'operator-owned before admission\n');
+  const { rel, handoff } = makeHandoff('empty-' + label, { deliverableDir });
+  admit(rel, handoff);
+  expect(dispatchRecord(rel).baseline!.roots).toEqual([]);
+  if (deliverableDir !== undefined) {
+    write(deliverableDir + '/proof.txt', 'excluded output\n');
+  }
+  writeLog(logPathOf(handoff));
+  const before: string = headSha();
+  const statusBefore: string = git(['status', '--porcelain', '-uall', '--', unrelated]);
+  const indexBefore: string = git(['diff', '--cached']);
+
+  completeDispatch(dispatchRecord(rel), { skillName: SKILL, argsPath: rel, handoff });
+
+  expect(dispatchRecord(rel).frozen).toEqual([]);
+  expect(headSha()).toBe(before);
+  expect(git(['status', '--porcelain', '-uall', '--', unrelated])).toBe(statusBefore);
+  expect(git(['diff', '--cached'])).toBe(indexBefore);
+  expect(fs.readFileSync(path.join(project.root, unrelated), 'utf8')).toBe('operator-owned before admission\n');
+});
