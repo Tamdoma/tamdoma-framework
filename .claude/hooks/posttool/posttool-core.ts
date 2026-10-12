@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import { emit } from '../infrastructure/hook-logger';
 import {
   advanceFromChecked,
@@ -23,7 +24,7 @@ import {
 } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
-import { promoteSharedDeliverableForHandoff, resolveEffectiveOwnership, validatedPromotionRoots } from '../infrastructure/shared-promotion';
+import { deriveSharedDeliverableRoots, promoteSharedDeliverableForHandoff, resolveEffectiveOwnership, validatedPromotionRoots } from '../infrastructure/shared-promotion';
 import type { ParsedHandoff } from '../types';
 
 export type VerificationDisposition = 'skip' | 'blocked' | 'finalize-ready';
@@ -227,6 +228,15 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     unknown: verificationResult.unknown
   });
   if (!verificationResult.passed) {
+    const roots = deliverablePath !== null && promotion === undefined
+      ? deriveSharedDeliverableRoots(deliverablePath)
+      : null;
+    if (roots !== null && fs.existsSync(roots.sharedRootPath)) {
+      emit('WARN', 'shared-promotion-conflict', 'Shared destination lacks a matching promotion record', {
+        local_root: roots.localRootRelative,
+        shared_root: roots.sharedRootRelative
+      });
+    }
     return { disposition: 'blocked', blueprintPhases, phaseResolution, verification: verificationResult };
   }
 
