@@ -75,7 +75,7 @@ type Eligibility = { eligible: true } | { eligible: false; reason: string };
 
 function eligibility(match: Match, phaseNow: string | null): Eligibility {
   const { dispatch, phase } = match;
-  if (dispatch.completion_outcome === 'passed') {
+  if (dispatch.completion_outcome === 'passed' || (phase !== null && phaseNow !== phase)) {
     return { eligible: false, reason: 'completion already passed' };
   }
   if (dispatch.completed_at === undefined) {
@@ -87,12 +87,6 @@ function eligibility(match: Match, phaseNow: string | null): Eligibility {
   }
   if (dispatch.completion_outcome === 'blocked') {
     return { eligible: true };
-  }
-  // completed_at with no outcome stamp is the pre-stamp writer: a blueprint
-  // record whose phase already moved on finished; one still on its phase
-  // died mid-completion and replays.
-  if (phase !== null && phaseNow !== phase) {
-    return { eligible: false, reason: 'completion already passed' };
   }
   return { eligible: true };
 }
@@ -112,19 +106,19 @@ function main(): number {
     return 2;
   }
 
-  const match = matchingRecord(step);
-  if (match === null) {
-    console.log(`recheck-completion: unknown step '${step}'`);
-    return 1;
-  }
-  const gate = eligibility(match, workspacePhase());
-  if (!gate.eligible) {
-    console.log(`recheck-completion: ${gate.reason} (step '${step}')`);
-    return 1;
-  }
+  return withLeaseLock(null, (held) => {
+    const match = matchingRecord(step);
+    if (match === null) {
+      console.log(`recheck-completion: unknown step '${step}'`);
+      return 1;
+    }
+    const gate = eligibility(match, workspacePhase());
+    if (!gate.eligible) {
+      console.log(`recheck-completion: ${gate.reason} (step '${step}')`);
+      return 1;
+    }
 
-  const { dispatch, handoff, phase } = match;
-  withLeaseLock(null, (held) => {
+    const { dispatch, handoff, phase } = match;
     completeDispatch(dispatch, {
       skillName: dispatch.skill,
       argsPath: dispatch.window_key,
@@ -132,18 +126,18 @@ function main(): number {
       opened_at: dispatch.opened_at,
       recheck: true
     }, held);
-  });
 
-  const finished = phase !== null
-    ? workspacePhase() !== phase
-    : refreshedRecord(dispatch)?.completion_outcome === 'passed';
-  if (finished) {
-    console.log(`recheck-completion: step '${step}' completed`);
-    return 0;
-  }
-  const evidence = refreshedRecord(dispatch)?.failure_evidence;
-  console.log(`recheck-completion: completion still blocked for step '${step}'${typeof evidence === 'string' && evidence !== '' ? ': ' + evidence : ''}`);
-  return 1;
+    const finished = phase !== null
+      ? workspacePhase() !== phase
+      : refreshedRecord(dispatch)?.completion_outcome === 'passed';
+    if (finished) {
+      console.log(`recheck-completion: step '${step}' completed`);
+      return 0;
+    }
+    const evidence = refreshedRecord(dispatch)?.failure_evidence;
+    console.log(`recheck-completion: completion still blocked for step '${step}'${typeof evidence === 'string' && evidence !== '' ? ': ' + evidence : ''}`);
+    return 1;
+  });
 }
 
 if (import.meta.main) {
