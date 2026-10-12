@@ -69,7 +69,7 @@ The protected core blocks path traversal, every workspace-runtime path when no w
 
 The reachability scan covers declared Write/log contracts. A business `produces` entry counts as reachable only when it is an exact file declared by that skill, outside `from-client/`. The scan does not claim caller identity or observe filesystem writes performed inside a connector process.
 
-Enforcement-bearing Write/Edit and Skill adapters use the required stdin reader and block malformed protocol JSON or their own resolution/classification failures with the original error. Observational PostToolUse remains intentionally fail-open: `posttool-skill.ts` logs processing errors without retroactively failing completed work; `posttool-read.ts` leaves pending-log observation unchanged on parse/runtime errors. Step commits are synchronous and fail-open: a commit failure prints the git command, exit code, and stderr without failing the completed work.
+Enforcement-bearing Write/Edit and Skill adapters use the required stdin reader and block malformed protocol JSON or their own resolution/classification failures with the original error. Observational PostToolUse remains intentionally fail-open: `posttool-skill.ts` logs processing errors without retroactively failing completed work; `posttool-read.ts` leaves pending-log observation unchanged on parse/runtime errors. Step commits are synchronous and fail-open: a commit failure prints the git command, exit code, and stderr without failing the completed work. Only files new or changed since the dispatch-start baseline commit; pre-existing changes, drifted proven files, and paths under unproven or overlapping roots hold uncommitted with their reason printed.
 
 ## Post-Skill Verification
 
