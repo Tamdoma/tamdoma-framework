@@ -189,11 +189,23 @@ function validateFrontmatter(
   }
   const isLegacy = !isResumeState && compareVersions(docVersion, currentVersion) < 0;
 
+  const phaseFields: Record<string, SchemaItemFieldRules> | undefined = schema.fields?.phases?.item_fields;
+  if (phaseFields && Array.isArray(frontmatter.phases)) {
+    for (const [index, phase] of frontmatter.phases.entries()) {
+      if (!phase || typeof phase !== 'object') continue;
+      for (const itemKey of Object.keys(phase)) {
+        if (!Object.hasOwn(phaseFields, itemKey)) {
+          errors.push(`phases[${index}].${itemKey}: unknown phase field`);
+        }
+      }
+    }
+  }
+
   // Compatibility mode for older schema versions: new requirements are not enforced
   if (isLegacy) {
     warnings.push(`[COMPATIBILITY] Document uses schema v${docVersion || 'unknown'}, current is v${currentVersion}`);
     warnings.push(`Your file works but may be missing new features.`);
-    return { errors: [], warnings, isLegacy: true };
+    return { errors, warnings, isLegacy: true };
   }
 
   for (const field of schema.required_fields || []) {
@@ -304,14 +316,6 @@ function validateFrontmatter(
       for (let i = 0; i < (value as unknown[]).length; i++) {
         const item = (value as Record<string, unknown>[])[i];
         if (!item || typeof item !== 'object') continue;
-
-        if (field === 'phases') {
-          for (const itemKey of Object.keys(item)) {
-            if (!(itemKey in itemFields)) {
-              errors.push(`${field}[${i}].${itemKey}: unknown phase field`);
-            }
-          }
-        }
 
         for (const [itemField, itemRules] of Object.entries(itemFields)) {
           const itemValue = item[itemField];
@@ -434,18 +438,18 @@ export function validateYamlFrontmatter(
     schemaFile
   );
 
+  if (errors.length > 0) {
+    return {
+      allowed: false,
+      message: `BLOCKED: Frontmatter validation failed:\n- ${errors.join('\n- ')}`
+    };
+  }
+
   // Legacy documents are allowed with compatibility warnings
   if (isLegacy && warnings.length > 0) {
     return {
       allowed: true,
       message: warnings.join('\n')
-    };
-  }
-
-  if (errors.length > 0) {
-    return {
-      allowed: false,
-      message: `BLOCKED: Frontmatter validation failed:\n- ${errors.join('\n- ')}`
     };
   }
 
