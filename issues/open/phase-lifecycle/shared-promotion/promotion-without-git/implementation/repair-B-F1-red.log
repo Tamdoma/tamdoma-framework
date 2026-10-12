@@ -1,0 +1,34 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+501 |   const original: string = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop');
+502 |   writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, original);
+503 |   seedDispatchRecord(f.root, { claimed_at: 1_500 });
+504 |   const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+505 |   expect(result.status).toBe(0);
+506 |   expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8')).toBe(original);
+                                                                                          ^
+error: expect(received).toBe(expected)
+
+  "promoted_from: site
+- promoted_at: 2026-01-01T00:00:00.000Z
++ promoted_at: 2026-10-12T15:56:48.537Z
+  promoted_by: shared-promotion-automation
+  artifact_kind: directory
+  original_path: .spec/workspaces/site/deliverables/design/tokens/
+- consumers: 
+-   - workspace: shop
++ consumers: []
+  "
+
+- Expected  - 3
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:506:85)
+(fail) recheck preserves a promotion record written before the rename [46.06ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [54.00ms]

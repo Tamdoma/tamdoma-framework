@@ -1,0 +1,98 @@
+# Slot B review — 2026-10-12
+
+Verdict: fix
+Base: c4d58d025807cae12dd0ca661ef2abcf6907c00f
+Reviewed head: 90c3216ad97abf671c7e97a42f2ac5d4b4b702f0
+Initial review, blind. Debate is off, so positions-B.md and rebuttal-B.md are absent as expected. Code worktree was clean and no code was changed or committed during review.
+
+## Fixes
+
+### F1 — Recovery overwrites a record already written before rename
+
+Location: `.claude/hooks/infrastructure/shared-promotion.ts:286`.
+Real source: the new writer writes promotion.yaml before mkdir/rename. An interrupted completion or a filesystem failure between that write and rename leaves its record in the local root, and the operator runs the documented recheck. `ensureSharedPromotion` unconditionally calls `writePromotionMetadata` again.
+Consequence: the original promotion record is replaced, including its timestamp and any existing consumers. This violates plan D3's write-only-if-absent rule and its byte-preserving repair contract.
+Evidence: `implementation/review-B-probes.log`, probe `pre-rename record survives a recovery completion`, exits 0 from the real recheck but changes promoted_at and replaces consumers with `[]`. The consumer fixture illustrates all bytes lost by the same unconditional writer. The reachable interruption alone proves the timestamp overwrite without requiring a producer to invent consumer entries.
+Required change: preserve a promotion.yaml already present in the local root before completing its rename. Add the smallest regression at that recovery boundary.
+
+### F2 — Refusal of a moved destination without a valid record omits its conflicting shared path
+
+Location: `.claude/hooks/posttool/posttool-core.ts:215-234`.
+Criterion source: brief criterion 3 expressly includes a shared destination whose record is missing or foreign and requires refusal with conflicting paths.
+Consequence: when the local root is gone, the record probe returns null and ordinary local-path verification blocks before promotion's conflict diagnosis runs. The recovery output reports missing local outputs and generic `completion still blocked`, omitting the shared destination and its metadata conflict. The operator cannot identify the conflicting root from the recovery result. Both roots and the phase remain unchanged, but the required diagnostic does not hold.
+Evidence: `implementation/review-B-probes.log`, probe `moved destination without a record reports both conflicting roots`: exit 1, missing local paths, no `.spec/shared/deliverables/design/tokens`. Reproduce by moving the fixture's artifact directory to the shared root without promotion.yaml, retaining its claimed dispatch, then invoking the real recheck. The existing bare-root case leaves local artifacts present, so it does not catch this criterion scenario.
+Required change: diagnose invalid existing shared destinations with both canonical roots even when local-path verification fails, without accepting or mutating those destinations.
+
+### F3 — Eligibility is checked before the lock, allowing duplicate successful replays
+
+Location: `.claude/hooks/scripts/recheck-completion.ts:115-142`.
+Real source: two operator invocations of the documented recheck for the same failed/cut-off completion overlap. Both read the claimed dispatch and pass eligibility before either acquires the lease lock. The second later calls completeDispatch with the stale record after the first has advanced and pruned it.
+Consequence: completion checks and promotion marker repair run twice, and both commands return success. The second prints `stale-phase-completion` but still returns 0 because the phase differs from its old phase. This violates criterion 6's already-passed refusal with unchanged state and D9's phase-left refusal, and the lease lock does not protect the eligibility decision.
+Evidence: `implementation/review-B-probes.log`, probe `two simultaneous rechecks refuse the already-completed second replay`: statuses `[0, 0]` instead of one success and one refusal. The probe holds the real lease lock while launching two real CLI processes, then releases it to reproduce the scheduling window. The second output contains both stale-phase refusal and `step 'promote' completed`.
+Required change: resolve the current record and evaluate eligibility under the same lease lock as replay, apply the phase-left refusal to every blueprint record, and determine success from this replay's result rather than another invocation's phase change.
+
+### F4 — Required behavior proof is absent for the final tests
+
+Location: `implementation/report.md`, verification evidence and plan/design proof requirements.
+Criterion/check source: standing design requires criterion 1 fail-before/pass-after and a deliberate break proving each new behavior in criteria 2–6. The check-issue test-proof rule requires current proof after fixture/helper changes.
+Consequence: the report contains green commands but no deliberate-break evidence for criteria 2–6. Plan-synthesis reds were captured before the fixture corrections in e4614a239, 32c4cb0d1, and 90c3216ad, so they do not establish current criterion 1 fail-before proof. Also criterion 2's tests seed a claimed record and move directories, rather than exercising the specified real failed/cut-off completion then recheck sequence. These gaps matter to the acceptance proof, as F2 and F3 demonstrate outcomes the green suite misses.
+Required change: record current criterion 1 red on the base and green on the repaired head, plus one deliberate break turning the corresponding current test red for each new behavior criterion. Prove the criterion 2 failed/cut-off completion-to-recheck sequence through the real boundary. Existing proof machinery is present, so this is missing evidence, not a missing-machinery stop.
+
+## Verification and scope
+
+- Read brief.md, plan.md, design.md, implementation/report.md and the skill's ponytail.md before reviewing the full base-to-head diff and affected callers.
+- Read the live verification and invoke-contract documentation. Filesystem promotion and the recheck command are documented. F2 concerns their reachable recovery behavior. No AREA.md changed and no lesson was removed. No merge-check script changed.
+- Ran the configured dependency setup under the install lock successfully.
+- Ran `bun test ./.claude/hooks/tests/promotion-recheck.test.ts ./.claude/hooks/tests/shared-promotion.test.ts` on reviewed head: exit 0, 22 pass, 0 fail, recorded in `implementation/review-B-targeted.log`.
+- Ran the three additional boundary probes through real CLI processes: exit 1, 0 pass, 3 fail, recorded in `implementation/review-B-probes.log`. These failures arise in changed behavior, so no known-red comparison applies. Temporary probe source and fixtures were removed.
+- Inspected saved parity, contracts, test_changed, selftest and cheap evidence. Logs were written after the latest commit; selftest reports 3710 pass / 0 fail. Planned selftest coverage was not skipped or disabled. The report's shared-promotion count says 14, while the current combined run totals 22 with 13 recheck cases. The count mismatch does not independently block.
+- No new configured checks were needed beyond the current boundary rerun and focused concerns. No merge_checks command was run.
+
+## Test-Change trailers in base..HEAD
+
+Rule read from `/home/ivan/Work/infra/akrogon/src/test-files.ts` because this framework checkout has no src/test-files.ts. Both test paths match the rule.
+
+1. ea3f723c1733ea147a6e13d850e8c229adcf958d: `.claude/hooks/tests/shared-promotion.test.ts adds a record-matching cut-off case asserting consumers entries and promotion.yaml bytes survive repair; promotion repair logic unchanged`. Accepted: new case implements brief criterion 4, no old expectation deleted.
+2. e4614a239542e6d3336e101e7358390287bb66f5: `.claude/hooks/tests/promotion-recheck.test.ts seeds .hook-state.json under .spec/workspaces/site/orchestrator (where activeWorkspace() resolves state) plus a session-lease.json entry; previously the dispatch record was invisible to the completer so criterion 1 could never run; no existing expectation changed`. Accepted: actual workspace-state and session-lease contracts require this fixture wiring. It invalidates reliance on earlier fixture proof.
+3. 32c4cb0d12c3d81048428f0f40b0d5dbfdbf5348: `.claude/hooks/tests/promotion-recheck.test.ts drops claimed_at from the two posttool-path seeds (a claimed record is refused by the strict claim gate, so those cases must run the completer on an unclaimed record); no existing expectation changed`. Accepted: claimDispatch is the real first-completion boundary. Outcome assertions remain.
+4. 90c3216ad97abf671c7e97a42f2ac5d4b4b702f0: `.claude/hooks/tests/promotion-recheck.test.ts asserts absence of a newly admitted record instead of claim preservation after the advance prunes the departed phase's record; no existing expectation changed`. Accepted: checkedProgression deletes departed-phase records, so requiring that pruned claim to survive contradicted the live boundary. The revised assertion is weaker, but retaining a deleted record is not a criterion.
+
+No Nits or operator actions. Requested destination: check.repair.
+
+## check.repair — 2026-10-12
+
+Repair start: 90c3216ad97abf671c7e97a42f2ac5d4b4b702f0.
+Repair head: 9e99aa788a0e4bdf845376532752a0dd473bae06.
+Read both initial reviews. Review A has no Fixes. No operator actions are open. No plan or design file was edited.
+
+### Repaired findings
+
+- F1: reproduction commit e83a7349c, fix commit 80d280707. The real recheck preserves the local pre-rename record byte-for-byte by writing metadata only when absent. `bun test ./.claude/hooks/tests/promotion-recheck.test.ts --test-name-pattern 'written before the rename'`: before fix exit 1, 0 pass / 1 fail; after fix exit 0, 1 pass / 0 fail. Evidence: `implementation/repair-B-F1-red.log` and `implementation/repair-B-F1-green.log`.
+- F2: reproduction commit 4d56e960e, fix commit b2df7bd40. Failed verification now emits a read-only shared-conflict diagnostic with both canonical roots when the destination exists without a matching record. Verifier-before-promotion ordering remains as planned. `bun test ./.claude/hooks/tests/promotion-recheck.test.ts --test-name-pattern 'moved destination lacks'`: before fix exit 1, 0 pass / 1 fail; after fix exit 0, 1 pass / 0 fail. The test also proves unchanged roots, artifacts and phase. Evidence: `implementation/repair-B-F2-red.log` and `implementation/repair-B-F2-green.log`.
+- F3: reproduction commit 587791660, fix commit 9e99aa788. Record lookup, eligibility, replay and result inspection now hold the same lease lock. Every blueprint record is refused once its phase has left, including blocked and stale-uncompleted records. The second overlapping command sees the current/pruned record instead of replaying a stale snapshot. `bun test ./.claude/hooks/tests/promotion-recheck.test.ts --test-name-pattern 'concurrent rechecks'`: before fix exit 1, statuses [0, 0]; after fix exit 0, statuses [0, 1]. Evidence: `implementation/repair-B-F3-red.log` and `implementation/repair-B-F3-green.log`.
+
+Each behavior Fix has its own reproduction commit and separate product fix commit. Each changed existing test file carries a Test-Change trailer naming its finding's source. Only reproduction tests were added.
+
+### Handed to A
+
+- F4: missing current fail-before/deliberate-break acceptance proof and the planned real failed/cut-off completion-to-recheck sequence. Required planned proof units belong to A under check.repair. Evidence machinery already exists, so this is not a missing-machinery stop. Complete this on the repaired head, including criterion 1 base-red/current-green and one deliberate break for each new-behavior criterion 2–6, without treating B's regressions as a replacement for acceptance proof.
+
+### Verification
+
+- `bun run hooks:typecheck`: exit 0.
+- `bun test ./.claude/hooks/tests/promotion-recheck.test.ts ./.claude/hooks/tests/shared-promotion.test.ts`: exit 0, 25 pass / 0 fail on repair head; `implementation/repair-B-targeted.log`. This runs current cases for every done-criterion, plus F1–F3. F4's proof gap remains handed to A.
+- Configured checks: parity, contracts, test, cheap and test_changed exited 0. Selftest first exited 1 on an unrelated scratch-isolation unit and checkout guard while test_changed created ignored renderer output. One identical-command retry after the sibling run finished exited 0. Comparison: `comparison-B-selftest.json` records the original command/args/cwd, material scheduling difference, each failing unit and both complete logs. Marked inconsistent; no base run was needed. The leaf diff does not touch that unit, renderer fixtures or the checkout guard. No unrelated test/code fix was made.
+- No merge_checks command was run. No temporary helpers were created. No reusable Nit remains from B's review.
+
+Configured check logs on repair head:
+
+- parity: `implementation/check-parity-1791820719397-1438900.log`.
+- contracts: `implementation/check-contracts-1791820718645-1438897.log`.
+- test: `implementation/check-test-1791820719679-1438898.log`.
+- cheap: `implementation/check-cheap-1791820725767-1438899.log`.
+- selftest: `implementation/check-selftest-1791821089054-1835538.log`.
+- test_changed: `implementation/check-test_changed-1791820994437-1440608.log`.
+
+Selftest retry output is also saved as `implementation/repair-B-selftest-retry.log`. Required regression reds are in their individual F1–F3 logs and were not compared as unrelated failures. Verification does not close F4.
+
+Selftest retry: 3713 pass / 0 fail. Removed the newly created renderer directories listed by the first-run checkout guard and the new Python __pycache__ from test_changed. Tracked worktree is clean and diff whitespace check passed. Next requested phase: check.fix for A to complete F4.

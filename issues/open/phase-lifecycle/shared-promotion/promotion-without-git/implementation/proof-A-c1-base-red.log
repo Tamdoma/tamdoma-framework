@@ -1,0 +1,57 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+301 |   const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+302 |   expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+303 | 
+304 |   // Promotion finished the step instead of blocking with
+305 |   // shared-promotion-failed, and it never touched the index.
+306 |   expect(f.phase(), 'phase advanced past promote').toBe('finish');
+                                                         ^
+error: phase advanced past promote
+
+Expected: "finish"
+Received: "promote"
+
+      at <anonymous> (/tmp/pwg-base-c1/.claude/hooks/tests/promotion-recheck.test.ts:306:52)
+(fail) completion promotes shared deliverable with the git index and status unchanged [54.75ms]
+
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [62.00ms]
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck-debug.test.ts:
+POSTOUT [tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/workspaces/site/logs/test-promote/run.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+[tamdoma][WARN][shared-promotion-failed] Shared promotion failed for .spec/workspaces/site/deliverables/design/tokens: The following paths are ignored by one of your .gitignore files:
+.spec
+hint: Use -f if you really want to add them.
+hint: Disable this messa…
+[tamdoma][WARN][shared-promotion-failed] The following paths are ignored by one of your .gitignore files:
+.spec
+hint: Use -f if you really want to add them.
+hint: Disable this message with "git config set advice.addIgnoredFile false" skill=test-promote logPat…
+ 
+301 |   const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+302 |   expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+303 | 
+304 |   // Promotion finished the step instead of blocking with
+305 |   // shared-promotion-failed, and it never touched the index.
+306 |   console.log("POSTOUT", result.stdout, result.stderr); expect(f.phase(), "phase advanced past promote").toBe("finish");
+                                                                                                               ^
+error: phase advanced past promote
+
+Expected: "finish"
+Received: "promote"
+
+      at <anonymous> (/tmp/pwg-base-c1/.claude/hooks/tests/promotion-recheck-debug.test.ts:306:106)
+(fail) completion promotes shared deliverable with the git index and status unchanged [54.73ms]
+
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [62.00ms]

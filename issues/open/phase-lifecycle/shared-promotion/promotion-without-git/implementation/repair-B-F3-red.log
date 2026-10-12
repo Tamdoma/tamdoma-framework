@@ -1,0 +1,29 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+543 |   const second: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(args, { cwd: f.root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+544 |   await Bun.sleep(400);
+545 |   fs.unlinkSync(lock);
+546 |   const statuses: number[] = await Promise.all([first.exited, second.exited]);
+547 |   const outputs: string[] = await Promise.all([new Response(first.stdout).text(), new Response(second.stdout).text()]);
+548 |   expect(statuses.sort()).toEqual([0, 1]);
+                                ^
+error: expect(received).toEqual(expected)
+
+  [
+    0,
+-   1,
++   0,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:548:27)
+(fail) concurrent rechecks complete once and refuse the second replay [500.04ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [507.00ms]

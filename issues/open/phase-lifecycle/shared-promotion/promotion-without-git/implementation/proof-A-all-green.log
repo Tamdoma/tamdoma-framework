@@ -1,0 +1,42 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+(pass) completion promotes shared deliverable with the git index and status unchanged [56.39ms]
+(pass) promotion failure notice names the recheck command for the step [47.99ms]
+(pass) recheck repairs a cut-off promotion (renamed, marker missing) and advances the phase [47.11ms]
+(pass) recheck finishes a cut-off promotion with an empty local root and partial marker [44.45ms]
+(pass) shared root with a record naming another local root refuses with paths and changes nothing [48.24ms]
+(pass) bare shared root folder (no record) is never proof: refusal with paths [46.25ms]
+(pass) record match with a required artifact missing refuses with paths [44.82ms]
+(pass) recheck over a completed promotion keeps consumers entries unchanged [48.21ms]
+(pass) step blocked by the old staging failure completes on recheck [44.25ms]
+(pass) a completion blocked at promotion finishes through recheck once the shared root clears [90.17ms]
+(pass) recheck refuses a step whose completion already passed [38.84ms]
+(pass) recheck refuses an unknown step [37.05ms]
+(pass) recheck refuses a completion still running (fresh claim) [40.30ms]
+(pass) recheck never progresses a phase whose completion checks fail [42.00ms]
+(pass) recheck preserves a promotion record written before the rename [45.31ms]
+(pass) recheck reports both conflicting roots when a moved destination lacks its record [45.60ms]
+(pass) concurrent rechecks complete once and refuse the second replay [489.47ms]
+
+.claude/hooks/tests/shared-promotion.test.ts:
+(pass) a satellite handoff selecting that subroutine resolves workspace ownership from the subroutine [4.74ms]
+(pass) the same skill on the default route keeps shared ownership for the client-brand dispatch [0.14ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as shared from subroutine handoff=.spec/workspaces/website/orchestrator/handoffs/shared.json ownership=shared source=subroutine
+(pass) shared-promotion-automation > subroutine ownership wins over explicit handoff and skill manifest output scope [1.28ms]
+[tamdoma][WARN][cross-entry-ownership-conflict] Selected subroutines declare conflicting output ownership; handoff ownership was not changed handoff=.spec/workspaces/website/orchestrator/handoffs/conflict.json
+(pass) shared-promotion-automation > cross-entry ownership conflict is detected without writeback [0.71ms]
+[tamdoma][INFO][shared-promotion-complete] Promoted shared deliverable .spec/workspaces/website/deliverables/design/brand-tokens -> .spec/shared/deliverables/design/brand-tokens handoff=.spec/workspaces/website/orchestrator/handoffs/shared.json local_root=.sp…
+(pass) shared-promotion-automation > promoteSharedDeliverableForHandoff moves canonical deliverable to shared and leaves markers [0.54ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as shared from subroutine handoff=.spec/workspaces/website/orchestrator/handoffs/direct-shared.json ownership=shared source=subroutine
+[tamdoma][INFO][shared-promotion-complete] Promoted shared deliverable .spec/workspaces/website/deliverables/design/direct-brand-tokens -> .spec/shared/deliverables/design/direct-brand-tokens handoff=.spec/workspaces/website/orchestrator/handoffs/direct-share…
+(pass) shared-promotion-automation > default route subroutine ownership resolves and auto-promotes [1.62ms]
+(pass) shared-promotion-automation > explicit handoff ownership is ignored in favor of route subroutine ownership [0.10ms]
+(pass) shared-promotion-automation > a retry over a cut-off promotion preserves existing consumers entries [0.52ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=.spec/workspaces/website/orchestrator/handoffs/workspace-default.json ownership=workspace source=default
+(pass) shared-promotion-automation > workspace-owned outputs remain local when no output scope is declared [0.10ms]
+
+ 26 pass
+ 0 fail
+ 97 expect() calls
+Ran 26 tests across 2 files. [1289.00ms]

@@ -1,0 +1,41 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+(pass) completion promotes shared deliverable with the git index and status unchanged [53.45ms]
+(pass) promotion failure notice names the recheck command for the step [48.06ms]
+(pass) recheck repairs a cut-off promotion (renamed, marker missing) and advances the phase [45.24ms]
+(pass) recheck finishes a cut-off promotion with an empty local root and partial marker [45.44ms]
+(pass) shared root with a record naming another local root refuses with paths and changes nothing [47.12ms]
+(pass) bare shared root folder (no record) is never proof: refusal with paths [45.46ms]
+(pass) record match with a required artifact missing refuses with paths [45.72ms]
+(pass) recheck over a completed promotion keeps consumers entries unchanged [43.16ms]
+(pass) step blocked by the old staging failure completes on recheck [46.93ms]
+(pass) recheck refuses a step whose completion already passed [40.61ms]
+(pass) recheck refuses an unknown step [36.91ms]
+(pass) recheck refuses a completion still running (fresh claim) [40.21ms]
+(pass) recheck never progresses a phase whose completion checks fail [43.01ms]
+(pass) recheck preserves a promotion record written before the rename [46.44ms]
+(pass) recheck reports both conflicting roots when a moved destination lacks its record [43.60ms]
+(pass) concurrent rechecks complete once and refuse the second replay [488.10ms]
+
+.claude/hooks/tests/shared-promotion.test.ts:
+(pass) a satellite handoff selecting that subroutine resolves workspace ownership from the subroutine [4.33ms]
+(pass) the same skill on the default route keeps shared ownership for the client-brand dispatch [0.14ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as shared from subroutine handoff=.spec/workspaces/website/orchestrator/handoffs/shared.json ownership=shared source=subroutine
+(pass) shared-promotion-automation > subroutine ownership wins over explicit handoff and skill manifest output scope [1.12ms]
+[tamdoma][WARN][cross-entry-ownership-conflict] Selected subroutines declare conflicting output ownership; handoff ownership was not changed handoff=.spec/workspaces/website/orchestrator/handoffs/conflict.json
+(pass) shared-promotion-automation > cross-entry ownership conflict is detected without writeback [0.58ms]
+[tamdoma][INFO][shared-promotion-complete] Promoted shared deliverable .spec/workspaces/website/deliverables/design/brand-tokens -> .spec/shared/deliverables/design/brand-tokens handoff=.spec/workspaces/website/orchestrator/handoffs/shared.json local_root=.sp…
+(pass) shared-promotion-automation > promoteSharedDeliverableForHandoff moves canonical deliverable to shared and leaves markers [0.49ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as shared from subroutine handoff=.spec/workspaces/website/orchestrator/handoffs/direct-shared.json ownership=shared source=subroutine
+[tamdoma][INFO][shared-promotion-complete] Promoted shared deliverable .spec/workspaces/website/deliverables/design/direct-brand-tokens -> .spec/shared/deliverables/design/direct-brand-tokens handoff=.spec/workspaces/website/orchestrator/handoffs/direct-share…
+(pass) shared-promotion-automation > default route subroutine ownership resolves and auto-promotes [1.50ms]
+(pass) shared-promotion-automation > explicit handoff ownership is ignored in favor of route subroutine ownership [0.09ms]
+(pass) shared-promotion-automation > a retry over a cut-off promotion preserves existing consumers entries [0.49ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=.spec/workspaces/website/orchestrator/handoffs/workspace-default.json ownership=workspace source=default
+(pass) shared-promotion-automation > workspace-owned outputs remain local when no output scope is declared [0.10ms]
+
+ 25 pass
+ 0 fail
+ 90 expect() calls
+Ran 25 tests across 2 files. [1191.00ms]

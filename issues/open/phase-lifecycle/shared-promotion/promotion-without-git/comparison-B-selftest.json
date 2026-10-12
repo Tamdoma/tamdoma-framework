@@ -1,0 +1,56 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "selftest",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/promotion-without-git",
+  "scope": "entire .claude/hooks/tests folder, configured selftest",
+  "material": "Same repair head, checkout, pinned Bun, frozen dependencies and inherited environment. First run overlapped configured test_changed, which created motion-runtime/test-results and rendered-variant-review ignored entries. Retry will run after that sibling check finishes to avoid shared-checkout contention. No source change has a plausible causal path to these entries.",
+  "leaf_revision": "9e99aa788a0e4bdf845376532752a0dd473bae06",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/shared-promotion/promotion-without-git/implementation/check-selftest-1791820861425-1440607.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/shared-promotion/promotion-without-git/implementation/repair-B-selftest-retry.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": [
+    {
+      "runner": "bun test --isolate --parallel=8",
+      "file": ".claude/hooks/tests/driver-failure-mode.test.ts",
+      "name": "record-mockup-video.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/shared-promotion/promotion-without-git/implementation/check-selftest-1791820861425-1440607.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/shared-promotion/promotion-without-git/implementation/repair-B-selftest-retry.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "run-with-checkout-guard.ts",
+      "file": ".claude/hooks/scripts/run-with-checkout-guard.ts",
+      "name": "checkout guard: newly gained .temp/homepage-variant-process/rendered-variant-review entries",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/shared-promotion/promotion-without-git/implementation/check-selftest-1791820861425-1440607.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/shared-promotion/promotion-without-git/implementation/repair-B-selftest-retry.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

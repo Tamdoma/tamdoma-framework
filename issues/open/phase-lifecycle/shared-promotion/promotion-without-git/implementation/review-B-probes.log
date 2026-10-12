@@ -1,0 +1,82 @@
+bun test v1.4.3 (c6da4a4d3)
+
+../../../../../../tmp/akr-1000/6855/250bc836/promotion-review-67rx8ndf/review.test.ts:
+pre-rename status 0
+296 |   const original = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop');
+297 |   writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, original);
+298 |   seedDispatchRecord(f.root, { claimed_at: 1500 });
+299 |   const result = f.runRecheck('promote');
+300 |   console.log('pre-rename status', result.status);
+301 |   expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8')).toBe(original);
+                                                                                          ^
+error: expect(received).toBe(expected)
+
+  "promoted_from: site
+- promoted_at: 2026-01-01T00:00:00.000Z
++ promoted_at: 2026-10-12T15:54:21.517Z
+  promoted_by: shared-promotion-automation
+  artifact_kind: directory
+  original_path: .spec/workspaces/site/deliverables/design/tokens/
+- consumers: 
+-   - workspace: shop
++ consumers: []
+  "
+
+- Expected  - 3
++ Received  + 2
+
+      at <anonymous> (/tmp/akr-1000/6855/250bc836/promotion-review-67rx8ndf/review.test.ts:301:85)
+(fail) review: pre-rename record survives a recovery completion [59.75ms]
+missing-record status 1 [tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/workspaces/site/logs/test-promote/run.md
+[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: output.deliverable_dir: Output not found: .spec/workspaces/site/deliverables/design/tokens/; output.tokens_file: Output not found: .spec/workspaces/site/deliverables/design/toke…
+recheck-completion: completion still blocked for step 'promote'
+ 
+304 |   const f = buildFixture();
+305 |   moveToShared(f.root);
+306 |   seedDispatchRecord(f.root, { claimed_at: 1500 });
+307 |   const result = f.runRecheck('promote');
+308 |   console.log('missing-record status', result.status, result.stdout, result.stderr);
+309 |   expect(`${result.stdout}\n${result.stderr}`).toContain(SHARED_ROOT);
+                                                     ^
+error: expect(received).toContain(expected)
+
+Expected to contain: ".spec/shared/deliverables/design/tokens"
+Received: "[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/workspaces/site/logs/test-promote/run.md\n[tamdoma][WARN][deliverable-verification-failed] Deliverable verification failed: output.deliverable_dir: Output not found: .spec/workspaces/site/deliverables/design/tokens/; output.tokens_file: Output not found: .spec/workspaces/site/deliverables/design/toke…\nrecheck-completion: completion still blocked for step 'promote'\n\n"
+
+      at <anonymous> (/tmp/akr-1000/6855/250bc836/promotion-review-67rx8ndf/review.test.ts:309:48)
+(fail) review: moved destination without a record reports both conflicting roots [56.99ms]
+concurrent statuses [ 0, 0 ] [tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/workspaces/site/logs/test-promote/run.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+[step-commit] dispatch:.spec/workspaces/site/orchestrator/handoffs/promote.json:2000 no declared outputs, skipping
+[tamdoma][INFO][phase-auto-advanced] Phase promote completed, advanced to finish
+recheck-completion: step 'promote' completed
+ [tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (4 checks)
+[step-commit] dispatch:.spec/workspaces/site/orchestrator/handoffs/promote.json:2000 already committed, skipping
+[tamdoma][INFO][stale-phase-completion] Refusing stale phase completion: dispatched "promote" is not the current phase "finish" or did not open after it was entered dispatchedPhase=promote currentPhase=finish opened_at=2000 phase_entered_at=1791820462041
+recheck-completion: step 'promote' completed
+
+321 |   const b = Bun.spawn(args, { cwd: f.root, env, stdout: 'pipe', stderr: 'pipe' });
+322 |   await Bun.sleep(400);
+323 |   fs.unlinkSync(lock);
+324 |   const codes = await Promise.all([a.exited, b.exited]);
+325 |   console.log('concurrent statuses', codes, await new Response(a.stdout).text(), await new Response(b.stdout).text());
+326 |   expect(codes.sort()).toEqual([0, 1]);
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    0,
+-   1,
++   0,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/tmp/akr-1000/6855/250bc836/promotion-review-67rx8ndf/review.test.ts:326:24)
+(fail) review: two simultaneous rechecks refuse the already-completed second replay [515.16ms]
+
+ 0 pass
+ 3 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [644.00ms]

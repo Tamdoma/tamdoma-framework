@@ -1,0 +1,33 @@
+slug: promotion-without-git
+phase: check.fix
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#217"
+busy_since:
+  A: 2026-10-12T16:05:39.937Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tDH
+worktree: /home/ivan/.akrogon/worktrees/framework/promotion-without-git
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pT8
+  B: wA:pT9
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-promotion-without-git--/2026-10-12T13-31-01-208Z_01a1304f-3ad8-77dc-9885-59bb8a9eaf52.jsonl
+prompted_at:
+  A: 2026-10-12T16:05:39.937Z
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/promotion-recheck.test.ts: a47b89ac84f7bb0539345bb84905a148e519629a
+  .claude/hooks/tests/shared-promotion.test.ts: fef5963ccddc1e7105fb28195fb54f1fb9d8972b
+frozen_cited: []

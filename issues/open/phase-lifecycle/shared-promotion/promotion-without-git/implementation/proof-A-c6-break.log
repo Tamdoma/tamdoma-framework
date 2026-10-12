@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+478 |   writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+479 |   seedDispatchRecord(f.root, { claimed_at: 1_500, completed_at: 1_600, completion_outcome: 'passed' });
+480 |   const stateBefore = fs.readFileSync(stateFile(f.root), 'utf8');
+481 | 
+482 |   const result = f.runRecheck('promote');
+483 |   expect(result.status, 'recheck refuses a passed completion').toBe(1);
+                                                                     ^
+error: recheck refuses a passed completion
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/promotion-without-git/.claude/hooks/tests/promotion-recheck.test.ts:483:64)
+(fail) recheck refuses a step whose completion already passed [50.37ms]
+
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [58.00ms]

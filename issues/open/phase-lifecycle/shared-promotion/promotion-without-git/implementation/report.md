@@ -29,6 +29,19 @@ D1–D12 all applied: no `git add`, no `git mv`; record-before-rename; verify-be
 - `akrogon run-check --name parity` — 0; `--name contracts` — 0; `--name test_changed` — 0; `--name selftest` — 0 (all 3,700+ hooks tests green, zero fails); `--name cheap` — 0.
 - `bun run hooks:typecheck` — clean.
 
+## Acceptance proof (check.fix, review-B F4)
+
+All proof runs are on head `db34a05bb` unless named; base is `c4d58d025`.
+
+- **Criterion 1 fail-before/pass-after.** `proof-A-c1-base-red.log`: the criterion-1 test runs against a detached base worktree (product code absent) and fails — the hook output carries the issue #217 signature `[WARN][shared-promotion-failed] ... paths are ignored by one of your .gitignore files`, phase stays `promote`. `proof-A-c1-green.log`: same test on head, 1 pass / 0 fail.
+- **Criterion 2 deliberate break.** `proof-A-c2-break.log`: the `blocked`-stamp eligibility flipped to refuse turns the real completion-blocked-to-recheck sequence red (1 fail); reverted.
+- **Criterion 3 deliberate break.** `proof-A-c3-break.log`: removing the `shared-promotion-conflict` diagnostic turns the moved-destination-without-record case red (1 fail); reverted.
+- **Criterion 4 deliberate break.** `proof-A-c4-break.log`: dropping the write-only-if-absent guard turns both consumers-preservation cases red (2 fail); reverted.
+- **Criterion 5 deliberate break.** `proof-A-c5-break.log`: blanking the recheck command turns the notice case red (1 fail); reverted.
+- **Criterion 6 deliberate break.** `proof-A-c6-break.log`: dropping the passed-stamp refusal turns the already-passed refusal case red (1 fail); reverted.
+- **Criterion 2 real sequence.** New case `a completion blocked at promotion finishes through recheck once the shared root clears` runs the real posttool completion into a `shared-promotion-failed` block (occupied shared root), then the real `recheck-completion.ts` completes the same record and advances the phase — commit `db34a05bb`.
+- **Final green.** `proof-A-all-green.log`: 26 pass / 0 fail across both leaf test files on head. `proof-A-selftest.log`: `bun run hooks:selftest` 3714 pass / 0 fail on head. Typecheck clean.
+
 ## Remaining risks
 
 - Direct-mode rechecks have no phase to compare; success is judged by the stamped outcome, and the old-writer "phase never left" clause is a no-op for them.

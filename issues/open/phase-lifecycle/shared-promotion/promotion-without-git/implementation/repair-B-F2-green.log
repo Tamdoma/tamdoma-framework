@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/promotion-recheck.test.ts:
+(pass) recheck reports both conflicting roots when a moved destination lacks its record [47.17ms]
+
+ 1 pass
+ 14 filtered out
+ 0 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [54.00ms]
