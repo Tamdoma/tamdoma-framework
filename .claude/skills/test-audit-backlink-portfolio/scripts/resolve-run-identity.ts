@@ -79,7 +79,7 @@ const parseArgs = (argv: string[]): Map<string, string> => {
 const canonicalizeTargetHost = (input: string): string => {
   let candidate = input.trim();
   if (candidate.startsWith("//")) candidate = `https:${candidate}`;
-  else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) candidate = `https://${candidate}`;
+  else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(candidate)) candidate = `https://${candidate}`;
   const authority = candidate.slice(candidate.indexOf("://") + 3).split(/[/?#]/)[0];
   const hostPort = authority.split("@").pop() ?? "";
   if (hostPort.startsWith("[")) throw new RunnerHalt("INVALID_TARGET_URL", input);
