@@ -136,7 +136,7 @@ Closest-key hints are diagnostic only. Build a run-local cache shaped as `Map<ki
 
 Scope is narrow: rendered unsupported Ahrefs spam score claims fail. This validator does not re-run [15], [16], [11], or report rendering.
 
-1. Read normalized link-grade findings from `<run_root>/link-grades.json` when present; otherwise read `link_grade_findings` from fixture `input.json`.
+1. Read normalized link-grade findings from `[run_root]/link-grades.json` when present; otherwise read `link_grade_findings` from fixture `input.json`.
 2. Join rendered link rows to `LinkGradeFinding.link.source_url`. Phase 1 found [15] is still a planning issue, so no live `link.normalized_url` contract exists yet.
 3. For rendered `spam_score_raw` or explicitly labelled CSV-enrichment values, confirm the same value exists on the joined finding or its source link row.
 4. Fail only invented null-source values with `VENDOR_SIGNAL_UNSUPPORTED`.
@@ -146,8 +146,8 @@ Scope is narrow: rendered unsupported Ahrefs spam score claims fail. This valida
 
 Scope is narrow: prove the rendered and manifest-backed disavow surfaces do not turn a single detector into a Google upload line.
 
-1. Read `manifest.disavow_summary` from `<run_root>/manifest.json` when present; otherwise read `disavow_summary` from fixture `input.json`.
-2. Read rendered `disavow.txt` lines when present under `<run_root>/disavow.txt`; otherwise read fixture `disavow_outputs.disavow_txt`.
+1. Read `manifest.disavow_summary` from `[run_root]/manifest.json` when present; otherwise read `disavow_summary` from fixture `input.json`.
+2. Read rendered `disavow.txt` lines when present under `[run_root]/disavow.txt`; otherwise read fixture `disavow_outputs.disavow_txt`.
 3. Every rendered non-comment `domain:` or URL line must join to one `disavow_summary.rendered_candidates[]` record with the same normalized entry.
 4. Each rendered candidate must carry at least two distinct `detector_ids` drawn from `toxicity-tiering`, `ahrefs-spam-signals`, and `patent-source-topicality`.
 5. Each rendered candidate must carry provenance entries for the detector IDs it claims.
@@ -188,7 +188,7 @@ Any failure blocks the phase.
 
 ## Procedure
 
-1. Validate `report_team_path`, `report_client_path`, and `run_root`; otherwise HALT `MISSING_INPUT: <key>`.
+1. Validate `report_team_path`, `report_client_path`, and `run_root`; otherwise HALT `MISSING_INPUT: [key]`.
 2. Load `libraries/citation-resolver-contract.md`.
 3. Load live kit indexes and fixture-local mock indexes for the current fixture when present.
 4. Validate `report-team.md` and `report-client.md` independently.
@@ -209,7 +209,7 @@ Phase 1 audit, 2026-05-04:
 - `libraries/caveat-banner-contract.md` binds the disavow caveat key to `disavow-justification-stance` through `kit/disavow-rules/INDEX.md`.
 - Live kit roots at execution time are `patent-reference`, `data-studies`, `ahrefs-signal-reference`, `disavow-rules`, `humanizer-contract`, and `fixtures`. Live roots for `toxicity-rules` and `spam-signals` are absent; fixture-local mocks are used.
 - `meta-update-skill-subroutines` exists as a local Claude skill at `.claude/skills/meta-update-skill-subroutines/`, but there is no shell command on PATH. Registration for this implementation is the `SKILL.md` dispatch table edit.
-- The implementation brief named a nested `source-citation-check/SUBROUTINE.md` target, but the live dispatcher and `meta-update-skill-subroutines` contract require `subroutines/<partition>/<name>.md`. This subroutine is therefore written at `subroutines/validation/source-citation-check.md`.
+- The implementation brief named a nested `source-citation-check/SUBROUTINE.md` target, but the live dispatcher and `meta-update-skill-subroutines` contract require `subroutines/[partition]/[name].md`. This subroutine is therefore written at `subroutines/validation/source-citation-check.md`.
 - [15] is still a planning issue in this worktree. It defines `LinkGradeFinding.link.source_url` and `link.target_url`, but no live `link.normalized_url` implementation. This validator pins `link.source_url` for fixture joins and documents that future [15] implementation may tighten this to its eventual normalized key.
 - The renderer subroutines halt on resolver errors and do not define a successful unresolved-citation placeholder. The hard-reject list above covers likely placeholder leaks from renderer or manual back-edits.
 - Existing fixture convention is artifact-driven: `INDEX.md`, `input.json`, expected artifacts, and report markdown. No per-fixture verifier script convention was found.
@@ -234,5 +234,5 @@ Phase 1 audit, 2026-05-04:
 
 ## HALT Conditions
 
-- `HALT: MISSING_INPUT: <key>`
+- `HALT: MISSING_INPUT: [key]`
 - `HALT: VALIDATION_FAIL: source-citation-check`

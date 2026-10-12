@@ -19,9 +19,9 @@ inputs:
       type: "path"
       description: "Current run root where pass-2 note files are written."
 outputs_written:
-  - path: "<run_root>/pass-2-note-team.md"
+  - path: "[run_root]/pass-2-note-team.md"
     type: "Markdown"
-  - path: "<run_root>/pass-2-note-client.md"
+  - path: "[run_root]/pass-2-note-client.md"
     type: "Markdown"
 outputs: []
 ---
@@ -95,8 +95,8 @@ Activation condition: replace the HALT-mode fixture proof with a runtime-capture
 Pass 2 writes notes for both reports regardless of pass or fail:
 
 ```text
-<run_root>/pass-2-note-team.md
-<run_root>/pass-2-note-client.md
+[run_root]/pass-2-note-team.md
+[run_root]/pass-2-note-client.md
 ```
 
 ## Pass 2 Prompt
@@ -179,7 +179,7 @@ Any failure blocks the phase.
 
 ## Procedure
 
-1. Validate `report_team_path`, `report_client_path`, and `run_root`; otherwise HALT `MISSING_INPUT: <key>`.
+1. Validate `report_team_path`, `report_client_path`, and `run_root`; otherwise HALT `MISSING_INPUT: [key]`.
 2. Load `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`.
 3. Load all pass-1 rule files and validate their shape.
 4. Run pass 1 against both reports independently.
@@ -207,7 +207,7 @@ Phase 1 audit, 2026-05-04:
 - Density-capped rules requiring calibration at execution time were `em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, and `formatting-tells`.
 - Live kit roots at execution time are `patent-reference`, `data-studies`, `disavow-rules`, `humanizer-contract`, and `fixtures`. Live roots for `ahrefs-signal-reference`, `toxicity-rules`, and `spam-signals` are absent; fixture-local mocks are used by source-citation fixtures.
 - `meta-update-skill-subroutines` exists as a local Claude skill at `.claude/skills/meta-update-skill-subroutines/`, but there is no shell command on PATH. Registration for this implementation is the `SKILL.md` dispatch table edit.
-- The implementation brief named a nested `anti-ai-smell/SUBROUTINE.md` target, but the live dispatcher and `meta-update-skill-subroutines` contract require `subroutines/<partition>/<name>.md`. This subroutine is therefore written at `subroutines/validation/anti-ai-smell.md`.
+- The implementation brief named a nested `anti-ai-smell/SUBROUTINE.md` target, but the live dispatcher and `meta-update-skill-subroutines` contract require `subroutines/[partition]/[name].md`. This subroutine is therefore written at `subroutines/validation/anti-ai-smell.md`.
 - Existing fixture convention is artifact-driven: `INDEX.md`, `input.json`, expected artifacts, and report markdown. No per-fixture verifier script convention was found.
 - No per-fixture sibling-surface metadata convention was found. Cross-cutting sibling provenance is centralized in `kit/fixtures/validation/INDEX.md`.
 - No local historical sample run artifact was found; no dedicated Metro regression fixture is created.
@@ -226,6 +226,6 @@ Phase 1 audit, 2026-05-04:
 
 ## HALT Conditions
 
-- `HALT: MISSING_INPUT: <key>`
+- `HALT: MISSING_INPUT: [key]`
 - `HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output`
 - `HALT: VALIDATION_FAIL: anti-ai-smell`

@@ -155,7 +155,7 @@ For each competitor `BacklinkPull`, populate `manifest.target_site_tokens` field
 | Field | Source for competitor `BacklinkPull` |
 |---|---|
 | `domain_tokens` | Derived from the competitor host using `libraries/url-normalisation.md`, including apex and `www.` variant. |
-| `brand_tokens` | API mode: registrable-domain second-level label plus first salient noun phrase from SERP title when enabled. CSV mode: optional `raw/competitors/<slug>/manifest.json.brand_tokens`, fallback to the registrable-domain second-level label. |
+| `brand_tokens` | API mode: registrable-domain second-level label plus first salient noun phrase from SERP title when enabled. CSV mode: optional `raw/competitors/[slug]/manifest.json.brand_tokens`, fallback to the registrable-domain second-level label. |
 | `location_tokens` | Inherit from audit target `target_site_tokens.location_tokens`. |
 | `service_tokens` | Inherit from audit target `target_site_tokens.service_tokens`. |
 | `competitor_domain_tokens` | Empty `[]`. |
@@ -203,15 +203,15 @@ canonical_to_aliases:
 ## Procedure
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT`.
-2. Read the manifest and resolve `raw_dir` as `seo/<site_slug>/backlink-pulls/<run_id>/raw/` from manifest fields.
+2. Read the manifest and resolve `raw_dir` as `seo/[site_slug]/backlink-pulls/[run_id]/raw/` from manifest fields.
 3. Load `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`; HALT with the matching per-file missing condition when absent.
-4. Read each header row and resolve aliases to canonical names using the closed alias map above. Preserve unknown headers under each row's `extra` and record them under `manifest.unknown_headers.<source-file>`.
+4. Read each header row and resolve aliases to canonical names using the closed alias map above. Preserve unknown headers under each row's `extra` and record them under `manifest.unknown_headers.[source_file]`.
 5. HALT `HEADER_REQUIRED_COLUMN_MISSING` when any required canonical column is still absent after alias resolution. The HALT must include the filename and the missing canonical column names.
 6. Parse `AnchorSummaryRow[]`, `ReferringDomainRow[]`, and `BacklinkRow[]`, coercing numbers and boolean-or-null values exactly at this boundary.
 7. For each `BacklinkRow`, compute `link_id = sha1(url_from + "|" + url_to + "|" + anchor)`. Prefer explicit `is_nofollow` when present; otherwise derive `rel_attributes.nofollow = !is_dofollow`. Preserve raw `is_dofollow` in `extra`.
 8. Build the target `BacklinkPull`.
 9. If `raw/competitors/` exists, walk each direct child folder in stable slug order. For each slug, load its `anchors.csv`, `referring-domains.csv`, and `backlinks.csv` with the same alias-resolution, required-column validation, row parsing, `extra`, and `unknown_headers` rules as the target.
-10. For each competitor pull, set `manifest.competitor_slug = <slug>`, retain the shared run metadata from the target manifest, and populate competitor `target_site_tokens` using the field-by-field rule above.
+10. For each competitor pull, set `manifest.competitor_slug = [slug]`, retain the shared run metadata from the target manifest, and populate competitor `target_site_tokens` using the field-by-field rule above.
 11. Return `BacklinkPullResult = { target: <target BacklinkPull>, competitors: Record<string, BacklinkPull> }`.
 
 ## Outputs

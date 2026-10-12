@@ -13,15 +13,15 @@ inputs:
       type: "path"
       description: "Per-run backlink audit manifest. Source of site_slug and run_root."
 outputs_written:
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/report-team.md"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/report-client.md"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/findings.json"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/classification.csv"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/cluster.csv"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/competitor-benchmark.csv"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/diff.json"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/link-grades.json"
-  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/toxic-links-summary.json"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/report-team.md"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/report-client.md"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/findings.json"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/classification.csv"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/cluster.csv"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/competitor-benchmark.csv"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/diff.json"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/link-grades.json"
+  - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/toxic-links-summary.json"
 outputs:
   - key: "promotion_summary"
     type: "object"
@@ -69,12 +69,12 @@ These artifacts are never promoted:
 
 ## Procedure
 
-1. Read `site_slug`, `run_root`, and `run_id` from `manifest_path`. Derive `target_path := .spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/`. HALT `site-slug-mismatch` if the manifest slug and derived target disagree.
+1. Read `site_slug`, `run_root`, and `run_id` from `manifest_path`. Derive `target_path := .spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/`. HALT `site-slug-mismatch` if the manifest slug and derived target disagree.
 2. Confirm all nine allowlisted artifacts exist at `run_root`. HALT `missing-source-artifact` with the missing artifact names on any miss.
 3. Create `target_path` when absent. Create a fresh `target_path/.staging/`. HALT `target-locked` if the staging directory already exists or cannot be created.
 4. Copy the nine allowlisted artifacts into `.staging/`. Verify every staged artifact exists. On any miss, remove `.staging/` and HALT `staging-incomplete`.
 5. Snapshot the prior canonical pack from `target_path` into `target_path/.staging-prior/`, excluding `.staging/` and `.staging-prior/`.
-6. Flip the staged artifacts into `target_path`. Recommended Windows-safe mechanic: same-volume per-artifact rename from `.staging/<artifact>` to `<artifact>`. Any equivalent implementation is acceptable only if it preserves the outcome contract: prior target restored on failure, no mixed final state.
+6. Flip the staged artifacts into `target_path`. Recommended Windows-safe mechanic: same-volume per-artifact rename from `.staging/[artifact]` to `[artifact]`. Any equivalent implementation is acceptable only if it preserves the outcome contract: prior target restored on failure, no mixed final state.
 7. Verify `target_path` contains all nine allowlisted artifacts.
 8. Verify none of the explicit exclusions landed at `target_path`.
 9. Enumerate top-level files at `run_root`. Subtract the nine allowlisted artifacts and the explicit top-level exclusions. Ignore `raw/` as an excluded subtree. HALT `unknown-top-level-artifact` if any remaining top-level analytical file exists.

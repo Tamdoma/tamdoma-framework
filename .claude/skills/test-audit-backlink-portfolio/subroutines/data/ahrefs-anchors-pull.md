@@ -15,9 +15,9 @@ inputs:
       type: "CompetitorInvocationContext"
       description: "Bundled competitor pull override; omit for target pull behaviour."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/anchors.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/anchors.csv"
     description: "Canonical Ahrefs v3 anchors CSV."
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/competitors/<slug>/anchors.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/competitors/[slug]/anchors.csv"
     description: "Canonical Ahrefs v3 anchors CSV for a competitor when competitor_context is present."
   - path: "[manifest_path]"
     description: "Manifest updated with quota-cost pull metadata."
@@ -50,16 +50,16 @@ interface CompetitorInvocationContext {
 }
 ```
 
-When `competitor_context` is absent, use `manifest.target_url`, write `raw/anchors.csv`, and record the endpoint line item as `data/ahrefs-anchors-pull`. When it is present, require the full bundle, call Ahrefs with `target=competitor_context.target_override`, write `competitor_context.output_dir_override/anchors.csv`, and record the line item as `data/ahrefs-anchors-pull@competitor:<slug>`, where `<slug>` is the final directory name in `output_dir_override`.
+When `competitor_context` is absent, use `manifest.target_url`, write `raw/anchors.csv`, and record the endpoint line item as `data/ahrefs-anchors-pull`. When it is present, require the full bundle, call Ahrefs with `target=competitor_context.target_override`, write `competitor_context.output_dir_override/anchors.csv`, and record the line item as `data/ahrefs-anchors-pull@competitor:[slug]`, where `[slug]` is the final directory name in `output_dir_override`.
 
 ## Procedure
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT`.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH` unless `manifest.input_source == "ahrefs-api"`.
-3. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts anchors --manifest <manifest_path>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env` and HALTs `MISSING_ENV` when absent.
+3. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts anchors --manifest [manifest_path]` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env` and HALTs `MISSING_ENV` when absent.
 4. Resolve pull context:
-   - Default target context: `target = manifest.target_url`, `output_dir = seo/<site_slug>/backlink-pulls/<run_id>/raw/`, `endpoint = data/ahrefs-anchors-pull`.
-   - Competitor context: `target = competitor_context.target_override`, `output_dir = competitor_context.output_dir_override`, `endpoint = data/ahrefs-anchors-pull@competitor:<slug>`.
+   - Default target context: `target = manifest.target_url`, `output_dir = seo/[site_slug]/backlink-pulls/[run_id]/raw/`, `endpoint = data/ahrefs-anchors-pull`.
+   - Competitor context: `target = competitor_context.target_override`, `output_dir = competitor_context.output_dir_override`, `endpoint = data/ahrefs-anchors-pull@competitor:[slug]`.
 5. HALT `WORKSPACE_NOT_FOUND` if `output_dir` is absent.
 6. Call `GET https://api.ahrefs.com/v3/site-explorer/anchors` with the scope-keyed profile from `scripts/libraries/ahrefs-cost.ts`: target scope uses `limit=50`, competitor scope uses `limit=25`, both use `mode=subdomains`, `order_by=refdomains:desc`, and `select=anchor,links_to_target,refdomains,refpages,dofollow_links,top_domain_rating,first_seen,last_seen,is_spam`. On non-200, HALT `API_ERROR` with status and response body.
 7. Write `anchors.csv` in the resolved `output_dir` with canonical headers: `anchor,links_to_target,refdomains,refpages,dofollow_links,top_domain_rating,first_seen,last_seen,is_spam`. Use a temp file in `output_dir` followed by atomic rename.
@@ -70,7 +70,7 @@ When `competitor_context` is absent, use `manifest.target_url`, write `raw/ancho
 
 | Output | Location | Description |
 |--------|----------|-------------|
-| anchors_csv | `seo/<site-slug>/backlink-pulls/<run_id>/raw/anchors.csv` | Canonical Ahrefs v3 anchors CSV. |
+| anchors_csv | `seo/[site_slug]/backlink-pulls/[run_id]/raw/anchors.csv` | Canonical Ahrefs v3 anchors CSV. |
 
 ## Verification
 
@@ -78,7 +78,7 @@ After completion, verify:
 
 - [ ] `raw/anchors.csv` exists and includes every required [04] header: `anchor`, `links_to_target`, `refdomains`, `refpages`.
 - [ ] Default-absent `competitor_context` uses `manifest.target_url`, writes `raw/anchors.csv`, and records `data/ahrefs-anchors-pull`.
-- [ ] Present `competitor_context` uses the bundled target and output directory together and records `data/ahrefs-anchors-pull@competitor:<slug>`.
+- [ ] Present `competitor_context` uses the bundled target and output directory together and records `data/ahrefs-anchors-pull@competitor:[slug]`.
 - [ ] The request includes a scope-keyed `limit` and `order_by` from `scripts/libraries/ahrefs-cost.ts`; no default anchors request is unbounded.
 - [ ] A response that reaches the active profile `limit` records `manifest.pull_bounds[]`.
 - [ ] API errors include status code and response body in the HALT message.

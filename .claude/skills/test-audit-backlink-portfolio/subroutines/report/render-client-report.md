@@ -45,7 +45,7 @@ inputs:
       type: "DisavowSummary"
       description: "[11] per-run disavow summary."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/report-client.md"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/report-client.md"
     type: "MarkdownReport"
 outputs:
   - key: "report_client_path"
@@ -105,13 +105,13 @@ Render the client-facing markdown audit report. This subroutine composes already
 10. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
 11. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
 12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
-13. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-client.md` after all citation checks pass.
+13. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
 
 ## Outputs
 
 | Output | Location | Description |
 |---|---|---|
-| `report_client_path` | `seo/<site-slug>/backlink-pulls/<run_id>/report-client.md` | Client-facing markdown report. |
+| `report_client_path` | `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` | Client-facing markdown report. |
 
 ## Verification
 

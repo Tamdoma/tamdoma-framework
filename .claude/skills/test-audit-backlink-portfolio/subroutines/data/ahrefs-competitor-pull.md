@@ -11,11 +11,11 @@ inputs:
       type: "path"
       description: "Path to the per-run backlink audit manifest containing manifest.competitors[]."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/competitors/<slug>/anchors.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/competitors/[slug]/anchors.csv"
     description: "Canonical Ahrefs v3 anchors CSV for each completed competitor."
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/competitors/<slug>/referring-domains.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/competitors/[slug]/referring-domains.csv"
     description: "Canonical Ahrefs v3 referring domains CSV for each completed competitor."
-  - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/competitors/<slug>/backlinks.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/competitors/[slug]/backlinks.csv"
     description: "Canonical Ahrefs v3 backlinks CSV for each completed competitor."
   - path: "[manifest_path]"
     description: "Manifest updated with quota line items, competitor pull failures, pull-cap exclusions, and realised count."
@@ -57,10 +57,10 @@ Pass this bundle as `competitor_context` to each endpoint leaf. Do not pass targ
 3. Read `manifest.competitors[]`; if absent or empty, set `manifest.discovery.realised_count = 0`, preserve `manifest.discovery.discovery_cap` and `manifest.discovery.competitor_pull_cap`, write the manifest through temp-file plus atomic rename, and return.
 4. Legacy path: sort `manifest.competitors[]` by `discovery_rank`, then `competitor_slug`; apply `manifest.discovery.competitor_pull_cap` after dedupe (default 3) as a run-total cap. Record excluded competitors in `manifest.discovery.pull_excluded[]` with `reason: competitor_pull_cap`.
 5. Segmented path (`manifest.discovery.cohorts` present): iterate cohorts by ascending `cluster_id`; within each cohort sort `members[]` by competitor `discovery_rank`, then `competitor_slug`; each cohort contributes up to `manifest.discovery.competitor_pull_cap` members to the deduped pull set. A competitor selected by multiple cohorts is pulled once. Members beyond a cohort's cap are recorded in `manifest.discovery.pull_excluded[]` with `reason: competitor_pull_cap` and `source_cluster_id`.
-6. For each selected `DiscoveredCompetitor`, create `raw/competitors/<competitor_slug>/`.
-7. Build `CompetitorInvocationContext` with `target_override = host`, `output_dir_override = raw/competitors/<competitor_slug>/`, and `pull_scope = "competitor"`.
-8. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-pull --manifest <manifest_path>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env` and executes the anchors, referring-domains, and backlinks operations with the bundled competitor context.
-9. Each endpoint records quota in `manifest.pulls[]` using `endpoint = "<endpoint_name>@competitor:<slug>"` and the same `cost` / `cost_warning` semantics as target pulls.
+6. For each selected `DiscoveredCompetitor`, create `raw/competitors/[competitor_slug]/`.
+7. Build `CompetitorInvocationContext` with `target_override = host`, `output_dir_override = raw/competitors/[competitor_slug]/`, and `pull_scope = "competitor"`.
+8. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-pull --manifest [manifest_path]` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env` and executes the anchors, referring-domains, and backlinks operations with the bundled competitor context.
+9. Each endpoint records quota in `manifest.pulls[]` using `endpoint = "[endpoint_name]@competitor:[slug]"` and the same `cost` / `cost_warning` semantics as target pulls.
 10. If one competitor leaf HALTs, record `manifest.discovery.competitor_pull_failures[]` with slug, endpoint, and halt reason. Continue to the next competitor; do not raise a top-level HALT for per-competitor failures.
 11. Count a competitor as realised only when all three CSVs were written. Update `manifest.discovery.realised_count` to that completed count.
 12. Write the manifest through read-modify-write via a temp file in the same directory, then atomic rename over `manifest.json`.
@@ -69,9 +69,9 @@ Pass this bundle as `competitor_context` to each endpoint leaf. Do not pass targ
 
 | Output | Location | Description |
 |--------|----------|-------------|
-| anchors_csv | `raw/competitors/<slug>/anchors.csv` | Competitor anchors CSV. |
-| referring_domains_csv | `raw/competitors/<slug>/referring-domains.csv` | Competitor referring domains CSV. |
-| backlinks_csv | `raw/competitors/<slug>/backlinks.csv` | Competitor backlinks CSV. |
+| anchors_csv | `raw/competitors/[slug]/anchors.csv` | Competitor anchors CSV. |
+| referring_domains_csv | `raw/competitors/[slug]/referring-domains.csv` | Competitor referring domains CSV. |
+| backlinks_csv | `raw/competitors/[slug]/backlinks.csv` | Competitor backlinks CSV. |
 | manifest_path | `[manifest_path]` | Updated manifest with pull accounting and realised count. |
 
 ## Verification
@@ -79,7 +79,7 @@ Pass this bundle as `competitor_context` to each endpoint leaf. Do not pass targ
 After completion, verify:
 
 - [ ] The three existing endpoint subroutines are used through `CompetitorInvocationContext`.
-- [ ] Competitor raw files are written under `raw/competitors/<slug>/`.
+- [ ] Competitor raw files are written under `raw/competitors/[slug]/`.
 - [ ] `manifest.pulls[]` contains endpoint names like `data/ahrefs-backlinks-pull@competitor:acme-services-com`.
 - [ ] `manifest.discovery.competitor_pull_cap` defaults to 3 and caps competitor count, not endpoint row count.
 - [ ] Legacy runs keep run-total cap semantics.

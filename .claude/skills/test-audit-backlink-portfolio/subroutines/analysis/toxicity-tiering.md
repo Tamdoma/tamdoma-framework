@@ -12,7 +12,7 @@ inputs:
   required:
     - key: "run_root"
       type: "path"
-      description: "Path shaped as seo/<site-slug>/backlink-pulls/<timestamp>/."
+      description: "Path shaped as seo/[site_slug]/backlink-pulls/[run_id]/."
     - key: "manifest_path"
       type: "path"
       description: "Run manifest containing target_site_tokens and toxicity_window_days."
@@ -20,9 +20,9 @@ inputs:
       type: "BacklinkPull"
       description: "Canonical target BacklinkPull from data/csv-normalise."
 outputs_written:
-  - path: "seo/<site-slug>/backlink-pulls/<timestamp>/raw/toxic-links.csv"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links.csv"
     type: "text/csv"
-  - path: "seo/<site-slug>/backlink-pulls/<timestamp>/raw/toxic-links-summary.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links-summary.json"
     type: "ToxicLinkSummary"
   - path: "[manifest_path]"
     description: "Manifest updated with toxicity_summary."
@@ -52,7 +52,7 @@ It does not write disavow files, make upload decisions, or consume competitor pu
 
 | Input | Type | Description |
 |---|---|---|
-| `run_root` | path | Existing run folder shaped as `seo/<site-slug>/backlink-pulls/<timestamp>/`. |
+| `run_root` | path | Existing run folder shaped as `seo/[site_slug]/backlink-pulls/[run_id]/`. |
 | `manifest_path` | path | Manifest produced by setup with `target_site_tokens` and `toxicity_window_days`. |
 | `backlink_pull` | `BacklinkPull` | Canonical target pull from `data/csv-normalise`. |
 
