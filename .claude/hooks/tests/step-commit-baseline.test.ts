@@ -491,6 +491,39 @@ test('C6: a dispatch without a captured baseline holds every candidate', () => {
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
 
+test('C6b: a failed baseline capture holds every candidate, even after the failure is repaired', () => {
+  // A baseline path whose bytes cannot be read during admission persists
+  // baseline.error on the record. Even after the failing condition is gone
+  // the completion holds every candidate — a persisted capture error is never
+  // retried silently and never falls back to scanning the declared folder.
+  write('out-c6e/locked.txt', 'pre-existing bytes\n');
+  fs.chmodSync(path.join(project.root, 'out-c6e/locked.txt'), 0o000);
+  const { rel, handoff } = makeHandoff('c6e', { deliverableDir: 'out-c6e' });
+  admit(rel, handoff);
+  fs.chmodSync(path.join(project.root, 'out-c6e/locked.txt'), 0o644);
+  const record = dispatchRecord(rel);
+  expect(record.baseline?.error, 'capture error persisted: ' + JSON.stringify(record.baseline)).toContain('locked.txt');
+
+  const before = headSha();
+  const indexBefore = git(['diff', '--cached']);
+  write('out-c6e/f.txt', 'step f\n');
+  writeLog(logPathOf(handoff));
+  const lines = captureStdout(() => {
+    completeDispatch(dispatchRecord(rel), { skillName: SKILL, argsPath: rel, handoff });
+  });
+
+  const after = dispatchRecord(rel);
+  expect(after.frozen_error, 'freeze reports the persisted capture failure').toContain('baseline capture failed');
+  expect(headSha(), 'nothing commits after a failed baseline').toBe(before);
+  const status = git(['status', '--porcelain', '-uall', '--', 'out-c6e']);
+  expect(status, 'pre-existing file stays uncommitted').toContain('?? out-c6e/locked.txt');
+  expect(status, 'step file stays uncommitted').toContain('?? out-c6e/f.txt');
+  expect(git(['diff', '--cached']), 'index untouched').toBe(indexBefore);
+  expect(lines.some((l) => l.includes('held') && l.includes('baseline-missing')),
+    'hold names the baseline reason, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(after.completed_at, 'completion still finalizes despite the hold').not.toBeUndefined();
+});
+
 test.each([undefined, '.spec/empty-root-output'])('F1: empty roots freeze no unrelated files (%s)', (deliverableDir: string | undefined) => {
   const label: string = deliverableDir === undefined ? 'absent' : 'excluded';
   const unrelated: string = 'out-empty-' + label + '/operator.txt';
