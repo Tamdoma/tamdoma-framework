@@ -166,7 +166,7 @@ The promoted pack never contains:
 
 ## Handoffs
 
-The orchestrator binds run identity before every dispatch through `bun .claude/skills/test-audit-backlink-portfolio/scripts/resolve-run-identity.ts`. Before the setup dispatch it runs `--root <workspace root> --target-url <url>` and writes the returned `site_slug` and `run_id` into `handoff.inputs`, adding `resume` only for an explicit resume. Before the pull, analysis, and review dispatches it runs `--manifest <manifest_path>` so each handoff carries the manifest-recorded `site_slug` and `run_id` plus `manifest_path`.
+The orchestrator binds run identity before every dispatch through `bun .claude/skills/test-audit-backlink-portfolio/scripts/resolve-run-identity.ts`. Before a new setup dispatch it runs `--root <workspace root> --target-url <url>` and writes the returned `site_slug` and `run_id` into `handoff.inputs`. For an explicit setup resume it instead runs `--manifest <manifest_path>` against the existing run manifest, writes the returned identity into `handoff.inputs`, keeps setup's required `target_url`, and sets `resume: true`. Before the pull, analysis, and review dispatches it runs `--manifest <manifest_path>` so each handoff carries the manifest-recorded `site_slug` and `run_id` plus `manifest_path`.
 
 ### Preflight -> Pull
 - `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` into the pull dispatch handoff.
