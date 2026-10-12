@@ -32,11 +32,13 @@ import type {
   SignalOrigin,
   SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
+import type { FrozenStepFile } from '../../hooks/infrastructure/hook-state-core';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
 import { createHash } from 'node:crypto';
-import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { normalizeRepoRelative, resolveDeclaredArtifact, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { buildCurrent } from '../../hooks/infrastructure/residue-triage';
 import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
+import { commitSourcesFor } from '../../hooks/infrastructure/step-baseline';
 import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
 import {
   computePhaseSlots,
@@ -88,7 +90,7 @@ function unitOutcomes(): OutcomesApi {
 }
 
 type AdvanceDecision =
-  | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitOutputs: string[]; commitKey: string }
+  | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitFiles: FrozenStepFile[]; commitUnproven: { roots: string[]; reason: string }[]; commitKey: string }
   | { status: 'already-left'; from: string; current: string }
   | { status: 'cohort-waiting'; from: string; waitingOn: string[] }
   | { status: 'refused'; message: string };
@@ -204,20 +206,6 @@ function isRepairRecord(handoff: ParsedHandoff): boolean {
   } catch {
     return false;
   }
-}
-
-// batch-lane.ts resolveOutdir: '' resolves to the manifest directory, a
-// leading '/' resolves repo-root-relative, anything else is manifest-dir
-// relative.
-function resolveManifestOutdir(manifest: Record<string, unknown>, manifestDir: string): string {
-  const outputDir = manifest.output_dir;
-  if (typeof outputDir !== 'string' || outputDir === '') {
-    return manifestDir;
-  }
-  if (outputDir.startsWith('/')) {
-    return path.join(repoRoot(), outputDir.replace(/^\/+/, ''));
-  }
-  return path.join(manifestDir, outputDir);
 }
 
 // A failed record is excused when every triage problem attributed to it is
@@ -349,22 +337,6 @@ function originUnitIds(origin: SignalOrigin | null | undefined): string[] | null
   if (handoff === null) return null;
   const ids = handoffUnitIds(handoff);
   return ids.length > 0 ? ids : null;
-}
-
-// Repo-relative unit output paths of a passed manifest: each unit's `path`
-// resolved under the manifest outdir, per the sync coverage rule.
-function manifestUnitOutputPaths(manifestArg: string): string[] {
-  const manifestAbs = resolveRepoPathField(manifestArg);
-  const parsed: unknown = loadYaml(fs.readFileSync(manifestAbs, 'utf8'));
-  const manifest = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-    ? parsed
-    : {}) as Record<string, unknown>;
-  const units = Array.isArray(manifest.units) ? (manifest.units as Record<string, unknown>[]) : [];
-  const outdirAbs = resolveManifestOutdir(manifest, path.dirname(manifestAbs));
-  return units
-    .filter((unit): unit is Record<string, unknown> & { path: string } => typeof unit.path === 'string' && unit.path !== '')
-    .map((unit) => normalizeRepoRelative(path.relative(repoRoot(), path.join(outdirAbs, unit.path))))
-    .filter((rel) => rel !== '');
 }
 
 // Manifest rule: the passed path must equal inputs.manifest_path of at least
@@ -844,31 +816,17 @@ function decide(
     }
   }
 
-  // Commit context for the closing phase, captured before the write applies.
-  // Manifest closes commit their unit files (manifest paths resolved under
-  // the manifest outdir); gate closes commit the gate handoff's declared
-  // outputs.
-  const commitOutputs: string[] = [];
-  if (args.manifest !== null) {
-    commitOutputs.push(...manifestUnitOutputPaths(args.manifest));
-  }
-  if (args.gateHandoff !== null) {
-    const gateHandoff = parseHandoffFile(args.gateHandoff)?.handoff ?? null;
-    if (gateHandoff !== null) {
-      commitOutputs.push(...resolveStepOutputs(gateHandoff));
-    }
-  }
-  if (args.manifest === null && args.gateHandoff === null) {
-    const seen = new Set<string>();
-    for (const entry of records) {
-      if (entry.record.completed_at === undefined) continue;
-      for (const output of resolveStepOutputs(entry.handoff)) {
-        if (!seen.has(output)) {
-          seen.add(output);
-          commitOutputs.push(output);
-        }
-      }
-    }
+  // Commit context for the closing phase, captured before the write
+  // applies: every completed record's frozen list is the candidacy source,
+  // with unproven holds when no frozen list proves ownership. Covers
+  // manifest, gate-handoff, and plain closes alike.
+  const commitFiles: FrozenStepFile[] = [];
+  const commitUnproven: { roots: string[]; reason: string }[] = [];
+  for (const entry of records) {
+    if (entry.record.completed_at === undefined) continue;
+    const sources = commitSourcesFor(entry.record, resolveStepOutputs(entry.handoff));
+    commitFiles.push(...sources.files);
+    commitUnproven.push(...sources.unproven);
   }
   const enteredIndex = phases.findIndex((phase) => phase.name === advancement.to);
   const armed = enteredIndex < 0
@@ -883,7 +841,8 @@ function decide(
       skill: fromPhase.skill,
       commitIndex: phases.indexOf(fromPhase) + 1,
       commitTotal: phases.length,
-      commitOutputs,
+      commitFiles,
+      commitUnproven,
       commitKey: `phase:${blueprint}:${advancement.from}:${enteredAt}`
     },
     write: (c: string) => {
@@ -922,7 +881,8 @@ function main(): void {
           step: decision.from,
           index: decision.commitIndex,
           total: decision.commitTotal,
-          outputPaths: decision.commitOutputs,
+          files: decision.commitFiles,
+          unproven: decision.commitUnproven,
           commitKey: decision.commitKey
         });
       } catch (error) {

@@ -11,6 +11,7 @@ import * as path from 'path';
 import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { commitStepOutputs, resolveStepOutputs } from './step-commit';
+import { commitSourcesFor } from './step-baseline';
 import {
   computePhaseSlots,
   getSlotForPhaseIndex,
@@ -26,7 +27,7 @@ import {
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
 import { preserveAttemptRecord } from './hook-state-tracking';
-import type { CheckpointGateState, HookStateData, SkillDispatch } from './hook-state-core';
+import type { CheckpointGateState, FrozenStepFile, HookStateData, SkillDispatch } from './hook-state-core';
 import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
 import { evaluatePhotoIntakeGate, PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from '../validation/validate-photo-intake';
@@ -249,7 +250,8 @@ function approveCheckpoint(): CheckpointResolutionResult {
     resolution: CheckpointResolutionResult;
     clearedGate: CheckpointGateState | null;
     blueprint: string | null;
-    commitOutputs: string[];
+    commitFiles: FrozenStepFile[];
+    commitUnproven: { roots: string[]; reason: string }[];
     commitKey: string | null;
     commitIndex: number;
     commitTotal: number;
@@ -258,7 +260,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
     const liveGate = state.checkpoint_gate;
     if (!liveGate) {
       return {
-        result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+        result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
         write: null
       };
     }
@@ -267,12 +269,12 @@ function approveCheckpoint(): CheckpointResolutionResult {
       liveGate.status = 'approved';
       liveGate.resolvedAt = Date.now();
       delete state.checkpoint_gate;
-      return { resolution: { status: 'resolved', gate: liveGate, advancement: null }, clearedGate: liveGate, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
+      return { resolution: { status: 'resolved', gate: liveGate, advancement: null }, clearedGate: liveGate, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
     };
 
     const phaseResolution = parseEffectivePhases(snapshot);
     if (phaseResolution.status === 'invalid-selection') {
-      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
+      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
     }
     if (phaseResolution.status === 'unavailable') {
       return {
@@ -294,7 +296,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
           },
           clearedGate: null,
           blueprint: null,
-          commitOutputs: [],
+          commitFiles: [], commitUnproven: [],
           commitKey: null,
           commitIndex: 0,
           commitTotal: 0
@@ -308,14 +310,14 @@ function approveCheckpoint(): CheckpointResolutionResult {
       const intake = evaluatePhotoIntakeGate(state);
       if (!intake.approved) {
         return {
-          result: { resolution: { status: 'invalid-gate', message: intake.message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+          result: { resolution: { status: 'invalid-gate', message: intake.message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
           write: null
         };
       }
       const videoIntake = evaluateVideoIntakeGate(state);
       if (!videoIntake.approved) {
         return {
-          result: { resolution: { status: 'invalid-gate', message: videoIntake.message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+          result: { resolution: { status: 'invalid-gate', message: videoIntake.message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
           write: null
         };
       }
@@ -325,15 +327,18 @@ function approveCheckpoint(): CheckpointResolutionResult {
         ? advancement.message
         : 'Checkpoint phase could not advance from the current effective sequence';
       return {
-        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
         write: null
       };
     }
 
     // Step-commit context, captured before the phase's dispatch records are
-    // deleted: outputs come from the latest completed record's handoff.
-    const commitHandoff = latestCompletedPhaseHandoff(state, phaseResolution.blueprint, liveGate.phase);
-    const commitOutputs = commitHandoff === null ? [] : resolveStepOutputs(commitHandoff);
+    // deleted: candidates come from the latest completed record's frozen
+    // list, with unproven holds when no frozen list proves ownership.
+    const commitEntry = latestCompletedPhaseRecord(state, phaseResolution.blueprint, liveGate.phase);
+    const sources = commitSourcesFor(
+      commitEntry?.record ?? null,
+      commitEntry === null ? [] : resolveStepOutputs(commitEntry.handoff));
     const commitKey = `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
 
     if (advancement.to !== 'completed') {
@@ -355,7 +360,8 @@ function approveCheckpoint(): CheckpointResolutionResult {
         },
         clearedGate: liveGate,
         blueprint: phaseResolution.blueprint,
-        commitOutputs,
+        commitFiles: sources.files,
+        commitUnproven: sources.unproven,
         commitKey,
         commitIndex: liveGate.phaseIndex + 1,
         commitTotal: phaseResolution.phases.length
@@ -373,7 +379,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
   if (outcome.clearedGate && outcome.blueprint &&
       outcome.resolution.status === 'resolved' &&
       outcome.resolution.advancement?.status === 'advanced') {
-    if (outcome.commitKey === null || outcome.commitOutputs.length === 0) {
+    if (outcome.commitKey === null || (outcome.commitFiles.length === 0 && outcome.commitUnproven.length === 0)) {
       console.log(`[hook-state] checkpoint approve: no completed dispatch outputs for ${outcome.blueprint}:${outcome.clearedGate.phase}; skipping step commit`);
     } else {
       try {
@@ -383,7 +389,8 @@ function approveCheckpoint(): CheckpointResolutionResult {
           step: outcome.clearedGate.phase,
           index: outcome.commitIndex,
           total: outcome.commitTotal,
-          outputPaths: outcome.commitOutputs,
+          files: outcome.commitFiles,
+          unproven: outcome.commitUnproven,
           commitKey: outcome.commitKey
         });
       } catch (commitE) {
@@ -560,14 +567,15 @@ function upsertProgressionField(frontmatter: string, key: string, renderedValue:
   return out.join('\n');
 }
 
-// Latest completed dispatch record's handoff for a blueprint phase, or
-// null when no completed record exists.
-function latestCompletedPhaseHandoff(
+// Latest completed dispatch record for a blueprint phase, or null when no
+// completed record exists. The handoff rides along so callers can derive a
+// legacy record's declared roots for unproven reporting.
+function latestCompletedPhaseRecord(
   state: HookStateData,
   blueprint: string,
   phase: string
-): ParsedHandoff | null {
-  let latest: { handoff: ParsedHandoff; openedAt: number } | null = null;
+): { record: SkillDispatch; handoff: ParsedHandoff } | null {
+  let latest: { record: SkillDispatch; handoff: ParsedHandoff; openedAt: number } | null = null;
   for (const record of Object.values(state.skill_dispatches ?? {})) {
     if (record.completed_at === undefined) {
       continue;
@@ -575,10 +583,10 @@ function latestCompletedPhaseHandoff(
     const handoff = blueprintHandoffForRecord(record);
     if (handoff && handoff.blueprint === blueprint && handoff.phase === phase &&
         (latest === null || record.opened_at > latest.openedAt)) {
-      latest = { handoff, openedAt: record.opened_at };
+      latest = { record, handoff, openedAt: record.opened_at };
     }
   }
-  return latest === null ? null : latest.handoff;
+  return latest === null ? null : { record: latest.record, handoff: latest.handoff };
 }
 
 /**

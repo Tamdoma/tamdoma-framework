@@ -11,7 +11,7 @@ import * as fs from 'fs';
 import { execFileSync } from 'child_process';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
 import type { ParsedHandoff } from '../types';
-import type { FrozenStepFile, StepBaseline, StepBaselineEntry } from './hook-state-core';
+import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry } from './hook-state-core';
 
 const GIT_TIMEOUT_MS = 2_000;
 
@@ -82,6 +82,35 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
   }
   const dir = handoff.outputs?.deliverable_dir;
   return normalizeDeclared(typeof dir === 'string' && dir !== '' ? [dir] : []);
+}
+
+// ============================================================================
+// Commit sources
+// ============================================================================
+
+export interface StepCommitSources {
+  files: FrozenStepFile[];
+  unproven: { roots: string[]; reason: string }[];
+}
+
+// The record's commit candidacy: its frozen list, or holds naming why no
+// list proves ownership. declaredRootsFallback derives a legacy record's
+// roots (resolveStepOutputs on the stored handoff) when the baseline — the
+// authoritative roots — is absent.
+export function commitSourcesFor(record: SkillDispatch | null | undefined, declaredRootsFallback: string[]): StepCommitSources {
+  if (record === null || record === undefined) {
+    return { files: [], unproven: [{ roots: declaredRootsFallback, reason: 'baseline-missing' }] };
+  }
+  if (record.baseline === undefined || record.baseline.error !== undefined) {
+    return { files: record.frozen ?? [], unproven: [{ roots: record.baseline?.roots ?? declaredRootsFallback, reason: 'baseline-missing' }] };
+  }
+  if (record.frozen_error !== undefined) {
+    return { files: [], unproven: [{ roots: record.baseline.roots, reason: 'freeze failed: ' + record.frozen_error }] };
+  }
+  if (record.frozen === undefined) {
+    return { files: [], unproven: [{ roots: record.baseline.roots, reason: 'outputs never frozen' }] };
+  }
+  return { files: record.frozen, unproven: [] };
 }
 
 // ============================================================================
