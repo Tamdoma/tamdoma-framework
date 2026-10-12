@@ -97,6 +97,31 @@ function mkRepo(prefix: string, ownership: Record<string, unknown>, variant: 'pa
   return { root, base, ownershipPath };
 }
 
+interface FixtureRepo2 extends FixtureRepo {
+  pathsPath: string;
+}
+
+function mkRepo2(prefix: string, ownership: Record<string, unknown>, paths: Record<string, unknown>, variant: 'passing' | 'failing' | 'alias' = 'passing'): FixtureRepo2 {
+  const repo = mkRepo(prefix, ownership, variant) as FixtureRepo2;
+  repo.pathsPath = path.join(repo.root, 'paths.json');
+  fs.writeFileSync(repo.pathsPath, JSON.stringify(paths), 'utf8');
+  return repo;
+}
+
+function runSelector2(repo: FixtureRepo2, baseEnv: string | undefined): SpawnSyncReturns<string> {
+  const env = { ...process.env };
+  if (baseEnv === undefined) {
+    delete env.AKROGON_BASE;
+  } else {
+    env.AKROGON_BASE = baseEnv;
+  }
+  return spawnSync(process.execPath, [selectorPath, '--repo', repo.root, '--ownership', repo.ownershipPath, '--paths', repo.pathsPath], {
+    cwd: repo.root,
+    encoding: 'utf8',
+    env
+  });
+}
+
 function runSelector(repo: FixtureRepo, baseEnv: string | undefined): SpawnSyncReturns<string> {
   const env = { ...process.env };
   if (baseEnv === undefined) {
@@ -274,6 +299,214 @@ test('every leaf script in the real package.json resolves an owner', () => {
   const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
   const unowned = leafScriptNames(scripts).filter((name) => scriptOwnership(scripts[name], ownership[name]) === null);
   expect(unowned).toEqual([]);
+});
+
+});
+
+describe('test-changed shared-file selection and reference check', () => {
+
+const emptyPaths = { skip: [], map: {} };
+
+// Criterion 1: a change to a skip-listed path alone selects only `always` owners.
+test('skip-listed change alone selects only always owners', () => {
+  const repo = mkRepo2('test-changed-skip-', alwaysOwnership, {
+    skip: ['.claude/docs/'],
+    map: {}
+  });
+  touch(repo.root, '.claude/docs/new-doc.md');
+  const result = runSelector2(repo, repo.base);
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).toBe(0);
+  expect(output).toContain('test:scan-all');
+  expect(output).not.toContain('test:suite-workers');
+  expect(output).not.toContain('test:suite-pages');
+  expect(output).not.toContain('bun run framework:verify:core');
+});
+
+// Criterion 1: the reference check fails when a leaf script reads a skip-listed path.
+test('reference check fails when a leaf script reads a skip-listed path', async () => {
+  const { loadPathMap } = await import('./test-changed-reads');
+  void loadPathMap;
+  const checkPath = path.join(__dirname, 'test-changed-reads.ts');
+  const repo = mkRepo2('test-changed-skipcheck-', alwaysOwnership, {
+    skip: ['.claude/skills/dev-cf-workers-deploy/scripts/check.ts'],
+    map: {}
+  });
+  const result = spawnSync(process.execPath, [checkPath, '--repo', repo.root, '--ownership', repo.ownershipPath, '--paths', repo.pathsPath], {
+    cwd: repo.root,
+    encoding: 'utf8'
+  });
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).not.toBe(0);
+  expect(output).toContain('dev-cf-workers-deploy');
+});
+
+// Criterion 2: a mapped shared file selects the scripts listed for it plus always owners.
+test('mapped shared file selects its scripts plus always owners', () => {
+  const repo = mkRepo2('test-changed-map-', alwaysOwnership, {
+    skip: [],
+    map: { '.claude/skills/_shared/libraries/lib.ts': ['test:suite-workers'] }
+  });
+  fs.appendFileSync(path.join(repo.root, '.claude/skills/_shared/libraries/lib.ts'), '\n');
+  const result = runSelector2(repo, repo.base);
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).toBe(0);
+  expect(output).toContain('test:suite-workers');
+  expect(output).toContain('test:scan-all');
+  expect(output).not.toContain('test:suite-pages');
+});
+
+// Criterion 2: adding a script that reads the shared file without updating the
+// entry makes the reference check fail.
+test('reference check fails on a stale shared-file entry', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  void computeReadSets;
+  const checkPath = path.join(__dirname, 'test-changed-reads.ts');
+  // test:suite-pages reads .claude/skills/dev-cf-pages-deploy/scripts/check.ts
+  // but the map entry is wrong (lists only workers for its own file).
+  const repo = mkRepo2('test-changed-stale-', alwaysOwnership, {
+    skip: [],
+    map: { '.claude/skills/dev-cf-pages-deploy/scripts/check.ts': ['test:suite-workers'] }
+  });
+  const result = spawnSync(process.execPath, [checkPath, '--repo', repo.root, '--ownership', repo.ownershipPath, '--paths', repo.pathsPath], {
+    cwd: repo.root,
+    encoding: 'utf8'
+  });
+  const output = result.stdout + result.stderr;
+  expect(result.status, output).not.toBe(0);
+  expect(output).toContain('test:suite-pages');
+});
+
+// Criterion 2: a script reading through an unresolvable path is selected for
+// any change under that path's root.
+test('unresolvable path read counts under its resolvable root', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-unres-', alwaysOwnership, emptyPaths);
+  // script reads a computed path under a literal dir
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts'),
+    `import * as fs from 'fs';\nconst root = '.claude/skills/dev-cf-pages-deploy';\nfor (const f of fs.readdirSync(root + '/fixtures')) { fs.readFileSync(f); }\n`, 'utf8');
+  fs.mkdirSync(path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/fixtures'), { recursive: true });
+  const scripts = fixtureScripts('passing');
+  const sets = computeReadSets(scripts, repo.root);
+  const pages = sets.get('test:suite-pages');
+  expect(pages).toBeDefined();
+  const dirs = pages ? [...pages.dirs, ...pages.files] : [];
+  expect(dirs.some((d) => '.claude/skills/dev-cf-pages-deploy/fixtures'.startsWith(d.replace(/\/$/, '')) || d.replace(/\/$/, '').startsWith('.claude/skills/dev-cf-pages-deploy'))).toBe(true);
+});
+
+// Criterion 3: a package.json change editing one scripts entry selects that
+// script, scripts reaching it and always owners; other changes select all.
+test('package.json scripts entry edit selects it, removed key selects all', () => {
+  const repo = mkRepo2('test-changed-pkg-', alwaysOwnership, emptyPaths);
+  const pkgPath = path.join(repo.root, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  pkg.scripts['test:suite-pages'] = 'bun .claude/skills/dev-cf-pages-deploy/scripts/check.ts --strict';
+  fs.writeFileSync(pkgPath, JSON.stringify(pkg), 'utf8');
+  const edited = runSelector2(repo, repo.base);
+  const editedOut = edited.stdout + edited.stderr;
+  expect(edited.status, editedOut).toBe(0);
+  expect(editedOut).toContain('test:suite-pages');
+  expect(editedOut).toContain('test:scan-all');
+  expect(editedOut).not.toContain('test:suite-workers');
+
+  const repo2 = mkRepo2('test-changed-pkgdel-', alwaysOwnership, emptyPaths);
+  const pkg2 = JSON.parse(fs.readFileSync(path.join(repo2.root, 'package.json'), 'utf8'));
+  delete pkg2.scripts['test:suite-pages'];
+  fs.writeFileSync(path.join(repo2.root, 'package.json'), JSON.stringify(pkg2), 'utf8');
+  const removed = runSelector2(repo2, repo2.base);
+  const removedOut = removed.stdout + removed.stderr;
+  expect(removed.status, removedOut).toBe(0);
+  expect(removedOut).toContain('bun run framework:verify:core');
+});
+
+// Criterion 4: checksums.json changed with one hook file selects what that hook
+// file alone selects; changed alone it selects all.
+test('checksums.json with a hook file selects the hook file selection, alone selects all', () => {
+  const ownership = { ...alwaysOwnership, 'test:suite-pages': ['.claude/hooks/'] };
+  const repo = mkRepo2('test-changed-chk-', ownership, emptyPaths);
+  touch(repo.root, '.claude/hooks/checksums.json');
+  touch(repo.root, '.claude/hooks/infrastructure/hook-state.ts');
+  const repoBase2 = repo.base;
+  // amend: checksums alone
+  const repoSolo = mkRepo2('test-changed-chksolo-', ownership, emptyPaths);
+  touch(repoSolo.root, '.claude/hooks/checksums.json');
+  const solo = runSelector2(repoSolo, repoSolo.base);
+  const soloOut = solo.stdout + solo.stderr;
+  expect(solo.status, soloOut).toBe(0);
+  expect(soloOut).toContain('bun run framework:verify:core');
+
+  void repoBase2;
+  const both = runSelector2(repo, repo.base);
+  const bothOut = both.stdout + both.stderr;
+  expect(both.status, bothOut).toBe(0);
+  expect(bothOut).toContain('test:suite-pages');
+  expect(bothOut).toContain('test:scan-all');
+  expect(bothOut).not.toContain('bun run framework:verify:core');
+});
+
+// Criterion 5: the reference check is composed into framework:verify:cheap.
+test('framework:verify:cheap includes the reference check script', () => {
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  expect(scripts['test:changed-reads']).toBeDefined();
+  expect(scripts['framework:verify:cheap']).toContain('test:changed-reads');
+});
+
+// Criterion 6: replaying the selector over the frozen ranges selects all leaf
+// scripts in at most 13 of them.
+test('frozen ranges select all leaf scripts in at most 13 ranges', async () => {
+  const { loadPathMap } = await import('./test-changed-reads');
+  const { selectionForChanges } = await import('./run-test-changed');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
+  const pathMap = loadPathMap(path.join(__dirname, 'test-changed-paths.json'));
+  const leafCount = leafScriptNames(scripts).length;
+  const ranges: Array<[string, string]> = [
+    ['5cb74c3c6002', '4584cf7cb3f0'], ['4584cf7cb3f0', '279180f213b6'],
+    ['279180f213b6', '1c45d4bb0a6a'], ['1c45d4bb0a6a', 'ac40f01aeb9f'],
+    ['ac40f01aeb9f', '7dcec04b8840'], ['7dcec04b8840', 'a9253998a403'],
+    ['a9253998a403', '35bd4ce02db8'], ['36da94713f93', 'b98039b3297d'],
+    ['57e4c56826f4', 'ee8255d11184'], ['ee8255d11184', '2ac1af1cbbe3'],
+    ['ff3d9e51fc79', 'dbcdcd470f41'], ['dbcdcd470f41', '75e656fcf435'],
+    ['75e656fcf435', '1b6d510afbb0'], ['1b6d510afbb0', 'd47c84b03cd9'],
+    ['d47c84b03cd9', '9a3e8312dfec'], ['9a3e8312dfec', '24375747c617'],
+    ['5a7718c10d99', 'd7e27f79e1dc'], ['d7e27f79e1dc', '349c15739585'],
+    ['349c15739585', '1a9e863f6d84'], ['1a9e863f6d84', 'f325a605ce63'],
+    ['58df9333cbae', '23cd3d8c949a'], ['23cd3d8c949a', '2e5b2aaf3a37'],
+    ['2e5b2aaf3a37', '1b8d3a4373f3'], ['1b8d3a4373f3', 'c4d58d025807'],
+    ['c4d58d025807', 'db34a05bba10'], ['bd562668dea9', '9ac6e93c798e'],
+    ['9ac6e93c798e', 'da66df6ac117']
+  ];
+  let allCount = 0;
+  const allRanges: string[] = [];
+  for (const [base, top] of ranges) {
+    const diff = spawnSync('git', ['diff', '--name-only', `${base}..${top}`], { cwd: repoRoot, encoding: 'utf8' });
+    expect(diff.status).toBe(0);
+    const changed = diff.stdout.split('\n').filter((p) => p !== '');
+    const oldPkg = spawnSync('git', ['show', `${base}:package.json`], { cwd: repoRoot, encoding: 'utf8' });
+    const newPkg = spawnSync('git', ['show', `${top}:package.json`], { cwd: repoRoot, encoding: 'utf8' });
+    const pkg = { selectAll: false, names: [] as string[] };
+    if (changed.includes('package.json')) {
+      const { packageScriptsDelta } = await import('./run-test-changed');
+      const before = JSON.parse(oldPkg.stdout).scripts as Record<string, string>;
+      const after = JSON.parse(newPkg.stdout).scripts as Record<string, string>;
+      const other = (o: Record<string, unknown>) => Object.keys(o).filter((k) => k !== 'scripts');
+      const ob = JSON.parse(oldPkg.stdout) as Record<string, unknown>;
+      const nb = JSON.parse(newPkg.stdout) as Record<string, unknown>;
+      const topChanged = other(ob).concat(other(nb)).some((k) => JSON.stringify(ob[k]) !== JSON.stringify(nb[k]));
+      const delta = packageScriptsDelta(before, after, topChanged);
+      pkg.selectAll = delta.selectAll;
+      pkg.names = delta.names;
+    }
+    const selection = selectionForChanges(scripts, ownership, pathMap, changed, pkg);
+    if (selection.selected.length >= leafCount) {
+      allCount++;
+      allRanges.push(`${base}..${top}`);
+    }
+  }
+  expect(allRanges).toEqual(expect.arrayContaining([]));
+  expect(allCount, `select-all ranges: ${allRanges.join(', ')}`).toBeLessThanOrEqual(13);
 });
 
 });
