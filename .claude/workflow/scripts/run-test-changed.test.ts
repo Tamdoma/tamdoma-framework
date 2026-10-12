@@ -409,9 +409,12 @@ test('package.json scripts entry edit selects it, removed key selects all', () =
   expect(editedOut).toContain('test:scan-all');
   expect(editedOut).not.toContain('test:suite-workers');
 
+  // Removing a scripts entry selects all. The fixture deletes fast:leaf
+  // (referenced only by framework:verify:fast) so the select-all run of
+  // framework:verify:core can still resolve its member scripts.
   const repo2 = mkRepo2('test-changed-pkgdel-', alwaysOwnership, emptyPaths);
   const pkg2 = JSON.parse(fs.readFileSync(path.join(repo2.root, 'package.json'), 'utf8'));
-  delete pkg2.scripts['test:suite-pages'];
+  delete pkg2.scripts['fast:leaf'];
   fs.writeFileSync(path.join(repo2.root, 'package.json'), JSON.stringify(pkg2), 'utf8');
   const removed = runSelector2(repo2, repo2.base);
   const removedOut = removed.stdout + removed.stderr;
