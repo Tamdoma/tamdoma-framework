@@ -100,7 +100,9 @@ export function freezeStepOutputs(windowKey: string): void {
     return;
   }
 
-  const status = runWithLockRetry(() => gitStatusPorcelain(baseline.roots.map(literal)));
+  const status: GitResult<string | string[]> = baseline.roots.length === 0
+    ? { ok: true, value: [] }
+    : runWithLockRetry(() => gitStatusPorcelain(baseline.roots.map(literal)));
   if (!status.ok) {
     writeFrozenError(windowKey, status.error ?? 'git status failed');
     return;
