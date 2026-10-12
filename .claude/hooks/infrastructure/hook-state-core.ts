@@ -54,8 +54,15 @@ export interface CheckpointGateState {
   status: string;
   createdAt: number;
   resolvedAt: number | null;
-  override?: string | null;
-  overrideAt?: number;
+}
+
+export interface CheckpointOutcome {
+  blueprint: string;
+  phase: string;
+  phaseIndex: number;
+  outcome: 'approved' | 'skipped';
+  origin: 'user-command';
+  resolvedAt: number;
 }
 
 export interface PendingHaltState {
@@ -438,6 +445,7 @@ export interface HookStateData {
   pending_log_read?: PendingLogReadState;
   notices?: Record<string, NoticeEntry>;
   checkpoint_gate?: CheckpointGateState;
+  checkpoint_outcomes?: Record<string, CheckpointOutcome>;
   pending_halt?: PendingHaltState;
   parallel_override?: ParallelOverrideState;
   cohort_tracker?: CohortTracker;

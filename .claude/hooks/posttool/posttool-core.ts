@@ -411,8 +411,7 @@ function checkedProgression(
       scope: (ctx.scope ?? progression.matchedPhase.scope) ?? null,
       status: 'awaiting_user',
       createdAt: Date.now(),
-      resolvedAt: null,
-      override: null
+      resolvedAt: null
     };
     state.checkpoint_gate = gate;
     return {

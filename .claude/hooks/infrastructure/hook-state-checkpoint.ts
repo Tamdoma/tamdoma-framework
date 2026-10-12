@@ -27,7 +27,7 @@ import {
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
 import { preserveAttemptRecord } from './hook-state-tracking';
-import type { CheckpointGateState, FrozenStepFile, HookStateData, SkillDispatch } from './hook-state-core';
+import type { CheckpointGateState, CheckpointOutcome, FrozenStepFile, HookStateData, SkillDispatch } from './hook-state-core';
 import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
 import { evaluatePhotoIntakeGate, PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } from '../validation/validate-photo-intake';
@@ -165,10 +165,9 @@ export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope }
     phaseIndex,
     skill,
     scope: scope || null,  // For duplicate-skill disambiguation
-    status: 'awaiting_user', // awaiting_user | reviewing | changes_requested | approved | stopped
+    status: 'awaiting_user', // awaiting_user | reviewing | changes_requested | approved | skipped | stopped
     createdAt: Date.now(),
-    resolvedAt: null,
-    override: null  // Set by UserPromptSubmit when user explicitly overrides
+    resolvedAt: null
   };
   mutateHookStateStrict((state) => {
     state.checkpoint_gate = gate;
@@ -230,8 +229,7 @@ function armManualCheckpointGateForPhase(
     scope: null,
     status: 'awaiting_user',
     createdAt: Date.now(),
-    resolvedAt: null,
-    override: null
+    resolvedAt: null
   };
   state.checkpoint_gate = gate;
   return gate;
@@ -245,18 +243,29 @@ export function getCheckpointGate(): CheckpointGateState | null {
   return state.checkpoint_gate || null;
 }
 
-function approveCheckpoint(): CheckpointResolutionResult {
-  interface ApprovalOutcome {
-    resolution: CheckpointResolutionResult;
-    clearedGate: CheckpointGateState | null;
-    blueprint: string | null;
-    commitFiles: FrozenStepFile[];
-    commitUnproven: { roots: string[]; reason: string }[];
-    commitKey: string | null;
-    commitIndex: number;
-    commitTotal: number;
-  }
-  const outcome = withLeaseLock(null, () => withProgression<ApprovalOutcome>((state, snapshot, content): ProgressionOutcome<ApprovalOutcome> => {
+interface GateTransitionOutcome {
+  resolution: CheckpointResolutionResult;
+  clearedGate: CheckpointGateState | null;
+  blueprint: string | null;
+  commitFiles: FrozenStepFile[];
+  commitUnproven: { roots: string[]; reason: string }[];
+  commitKey: string | null;
+  commitIndex: number;
+  commitTotal: number;
+}
+
+function emptyTransitionOutcome(resolution: CheckpointResolutionResult): GateTransitionOutcome {
+  return { resolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
+}
+
+/**
+ * The checked gate transition shared by approve and skip. Runs the same
+ * validation, phase advance, next-gate arming and pending-checkpoint
+ * state.md rewrite; outcome names the durable checkpoint_outcomes record
+ * written on success.
+ */
+function resolveGateTransition(outcome: CheckpointOutcome['outcome']): CheckpointResolutionResult {
+  const result = withLeaseLock(null, () => withProgression<GateTransitionOutcome>((state, snapshot, content): ProgressionOutcome<GateTransitionOutcome> => {
     const liveGate = state.checkpoint_gate;
     if (!liveGate) {
       return {
@@ -265,7 +274,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
       };
     }
 
-    const clearGate = (): ApprovalOutcome => {
+    const clearGate = (): GateTransitionOutcome => {
       liveGate.status = 'approved';
       liveGate.resolvedAt = Date.now();
       delete state.checkpoint_gate;
@@ -277,6 +286,17 @@ function approveCheckpoint(): CheckpointResolutionResult {
       return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
     }
     if (phaseResolution.status === 'unavailable') {
+      // Approval keeps the legacy clear: a gate whose next phase cannot be
+      // computed still resolves. Skip must not clear what it cannot advance.
+      if (outcome === 'skipped') {
+        return {
+          result: emptyTransitionOutcome({
+            status: 'invalid-gate',
+            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} cannot skip: ${phaseResolution.reason}`
+          }),
+          write: null
+        };
+      }
       return {
         result: clearGate(),
         write: (c: string) => clearPendingCheckpointFromStateContent(c)
@@ -289,20 +309,33 @@ function approveCheckpoint(): CheckpointResolutionResult {
         gatedPhase?.name !== liveGate.phase ||
         snapshot.phase !== liveGate.phase) {
       return {
-        result: {
-          resolution: {
-            status: 'invalid-gate',
-            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
-          },
-          clearedGate: null,
-          blueprint: null,
-          commitFiles: [], commitUnproven: [],
-          commitKey: null,
-          commitIndex: 0,
-          commitTotal: 0
-        },
+        result: emptyTransitionOutcome({
+          status: 'invalid-gate',
+          message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
+        }),
         write: null
       };
+    }
+
+    if (outcome === 'skipped') {
+      if (liveGate.status === 'stopped') {
+        return {
+          result: emptyTransitionOutcome({
+            status: 'invalid-gate',
+            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} is stopped; type RESUME to continue`
+          }),
+          write: null
+        };
+      }
+      if ((gatedPhase as ParsedPhase & { approval_required?: boolean } | undefined)?.approval_required === true) {
+        return {
+          result: emptyTransitionOutcome({
+            status: 'invalid-gate',
+            message: `Phase "${liveGate.phase}" is approval_required; approve or stop, SKIP is refused`
+          }),
+          write: null
+        };
+      }
     }
 
     const advancement = advanceFromChecked(liveGate.phase, phaseResolution.phases, snapshot, content);
@@ -339,14 +372,28 @@ function approveCheckpoint(): CheckpointResolutionResult {
     const sources = commitSourcesFor(
       commitEntry?.record ?? null,
       commitEntry === null ? [] : resolveStepOutputs(commitEntry.handoff));
-    const commitKey = `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
+    // No completed record means no frozen list proves ownership; a null key
+    // skips the commit tail and logs the no-outputs line.
+    const commitKey = commitEntry === null
+      ? null
+      : `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
 
     if (advancement.to !== 'completed') {
       deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, liveGate.phase);
     }
-    liveGate.status = 'approved';
+    liveGate.status = outcome;
     liveGate.resolvedAt = Date.now();
     delete state.checkpoint_gate;
+    const outcomeKey = `${phaseResolution.blueprint}:${liveGate.phaseIndex}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
+    state.checkpoint_outcomes = state.checkpoint_outcomes ?? {};
+    state.checkpoint_outcomes[outcomeKey] = {
+      blueprint: phaseResolution.blueprint,
+      phase: liveGate.phase,
+      phaseIndex: liveGate.phaseIndex,
+      outcome,
+      origin: 'user-command',
+      resolvedAt: liveGate.resolvedAt
+    };
     const enteredIndex = phaseResolution.phases.findIndex((p) => p.name === advancement.to);
     const armed = enteredIndex < 0
       ? null
@@ -376,29 +423,37 @@ function approveCheckpoint(): CheckpointResolutionResult {
     };
   }));
 
-  if (outcome.clearedGate && outcome.blueprint &&
-      outcome.resolution.status === 'resolved' &&
-      outcome.resolution.advancement?.status === 'advanced') {
-    if (outcome.commitKey === null || (outcome.commitFiles.length === 0 && outcome.commitUnproven.length === 0)) {
-      console.log(`[hook-state] checkpoint approve: no completed dispatch outputs for ${outcome.blueprint}:${outcome.clearedGate.phase}; skipping step commit`);
+  if (result.clearedGate && result.blueprint &&
+      result.resolution.status === 'resolved' &&
+      result.resolution.advancement?.status === 'advanced') {
+    if (result.commitKey === null || (result.commitFiles.length === 0 && result.commitUnproven.length === 0)) {
+      console.log(`[hook-state] checkpoint resolve: no completed dispatch outputs for ${result.blueprint}:${result.clearedGate.phase}; skipping step commit`);
     } else {
       try {
         commitStepOutputs({
-          blueprint: outcome.blueprint,
-          skill: outcome.clearedGate.skill,
-          step: outcome.clearedGate.phase,
-          index: outcome.commitIndex,
-          total: outcome.commitTotal,
-          files: outcome.commitFiles,
-          unproven: outcome.commitUnproven,
-          commitKey: outcome.commitKey
+          blueprint: result.blueprint,
+          skill: result.clearedGate.skill,
+          step: result.clearedGate.phase,
+          index: result.commitIndex,
+          total: result.commitTotal,
+          files: result.commitFiles,
+          unproven: result.commitUnproven,
+          commitKey: result.commitKey
         });
       } catch (commitE) {
         console.log(`[hook-state] step commit warning: ${(commitE as Error).message}`);
       }
     }
   }
-  return outcome.resolution;
+  return result.resolution;
+}
+
+function approveCheckpoint(): CheckpointResolutionResult {
+  return resolveGateTransition('approved');
+}
+
+function skipCheckpoint(): CheckpointResolutionResult {
+  return resolveGateTransition('skipped');
 }
 
 /**
@@ -420,6 +475,9 @@ export function resolveCheckpointGate({ action }: {
 
   if (action === 'approve') {
     return approveCheckpoint();
+  }
+  if (action === 'skip') {
+    return skipCheckpoint();
   }
 
   const updatedGate = mutateHookStateStrict((state) => {
@@ -448,20 +506,6 @@ export function clearCheckpointGate(): void {
 
   // Sync to state.md - clear pending_checkpoint
   syncPendingCheckpointToStateMd(null);
-}
-
-/**
- * Set checkpoint override from explicit user command
- * ONLY accept overrides from UserPromptSubmit, not from Agent prompts
- */
-export function setCheckpointOverride(overrideType: string): CheckpointGateState | null {
-  return mutateHookStateStrict((state) => {
-    if (!state.checkpoint_gate) return null;
-
-    state.checkpoint_gate.override = overrideType;
-    state.checkpoint_gate.overrideAt = Date.now();
-    return state.checkpoint_gate;
-  });
 }
 
 /**
