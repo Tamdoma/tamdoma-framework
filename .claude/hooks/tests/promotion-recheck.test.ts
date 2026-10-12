@@ -446,6 +446,28 @@ test('step blocked by the old staging failure completes on recheck', () => {
   expect(f.phase(), 'phase advanced after required artifacts checked').toBe('finish');
 });
 
+// Criterion 2 through the real boundary: the first completion fails at
+// promotion, then the recheck finishes the same record after the obstruction
+// clears — no re-dispatch, no manual advance.
+test('a completion blocked at promotion finishes through recheck once the shared root clears', () => {
+  const f = buildFixture();
+  // A bare folder occupies the shared destination, so the first completion
+  // fails at promotion the way the old staging failure did.
+  writeIn(f.root, `${SHARED_ROOT}/stray.txt`, 'occupied\n');
+  const first = f.runPosttoolSync('done');
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion failed at promotion').toContain('shared-promotion-failed');
+  expect(f.phase()).toBe('promote');
+  expect(f.dispatchRecord()?.completion_outcome, 'blocked stamp targets the recheck').toBe('blocked');
+
+  fs.rmSync(path.join(f.root, SHARED_ROOT), { recursive: true, force: true });
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'))).toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'))).toBe(true);
+});
+
 // ── Criterion 6: refusal rules ──
 
 test('recheck refuses a step whose completion already passed', () => {
