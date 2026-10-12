@@ -15,6 +15,10 @@
  *   prompt, null agentId, prompt that is not the first non-tool_result entry)
  * - scanning is bounded: a second candidate after the first assistant entry
  *   does not disqualify the prompt
+ * - a recorded host-injected <system-reminder> entry counts neither as a
+ *   prompt candidate nor as the first user entry (issue #225, criteria 1-5 of
+ *   host-reminder-delivery); a reminder plus other text, two blocks, or two
+ *   real prompts still refuse, and fingerprint/page refusals are unchanged
  */
 
 import * as fs from 'fs';
@@ -224,4 +228,117 @@ test('isMeta flag on the first prompt does not disqualify it (real host shape)',
 test('classifyDelivery is exported for direct prompt checks', () => {
   const verdict = classifyDelivery('line\n<persisted-output>\nrest');
   expectFail(verdict, 'persisted', 'bashOutputMaxChars');
+});
+
+// --- host-reminder-delivery (issue #225) ---
+// Hand-written edge inputs carrying a recorded host shape: the prompt is the
+// first line of the committed batch-slot recording (expected verdict 'ok',
+// isMeta: true); the reminder is the recorded Claude Code 2.1.274 host entry
+// copied verbatim under fixtures/context-delivery/, with only agentId and
+// sessionId rebound so the walk sees one agent.
+const RECORDING_DIR = path.join(import.meta.dir, 'fixtures', 'context-delivery');
+
+function recordedPromptEntry(): Record<string, unknown> {
+  const firstLine = fs.readFileSync(path.join(RECORDING_DIR, 'recordings', 'batch-slot', 'transcript.jsonl'), 'utf8').split('\n')[0];
+  return JSON.parse(firstLine) as Record<string, unknown>;
+}
+
+function hostReminderEntry(agentId: string, sessionId: string): Record<string, unknown> {
+  const entry = JSON.parse(
+    fs.readFileSync(path.join(RECORDING_DIR, 'host-reminder-entry.jsonl'), 'utf8').trim()
+  ) as Record<string, unknown>;
+  entry.agentId = agentId;
+  entry.sessionId = sessionId;
+  return entry;
+}
+
+function reminderContent(entry: Record<string, unknown>): string {
+  const message = entry.message as { content: string };
+  return message.content;
+}
+
+test('host reminder after the prompt returns the same verdict as without it', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const assistant = { ...assistantEntry(agentId), sessionId };
+  const without = writeTranscript([prompt, assistant]);
+  const withReminder = writeTranscript([prompt, hostReminderEntry(agentId, sessionId), assistant]);
+  const baseline = checkContextDelivery({ transcriptPath: without, agentId });
+  expect(baseline).toEqual({ status: 'ok' });
+  expect(checkContextDelivery({ transcriptPath: withReminder, agentId })).toEqual(baseline);
+});
+
+test('host reminder before the prompt is not the first user entry', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const assistant = { ...assistantEntry(agentId), sessionId };
+  const transcript = writeTranscript([hostReminderEntry(agentId, sessionId), prompt, assistant]);
+  expect(checkContextDelivery({ transcriptPath: transcript, agentId })).toEqual({ status: 'ok' });
+});
+
+test('two real prompts before the first assistant entry still refuse with a reminder between', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const second = { ...promptEntry('a real second prompt', agentId), sessionId };
+  const assistant = { ...assistantEntry(agentId), sessionId };
+  const without = writeTranscript([prompt, second, assistant]);
+  const between = writeTranscript([prompt, hostReminderEntry(agentId, sessionId), second, assistant]);
+  expectFail(checkContextDelivery({ transcriptPath: without, agentId }), 'prompt-ambiguous', 'more than one candidate');
+  expectFail(checkContextDelivery({ transcriptPath: between, agentId }), 'prompt-ambiguous', 'more than one candidate');
+});
+
+test('a reminder block plus other text is still a prompt candidate', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const reminder = hostReminderEntry(agentId, sessionId);
+  (reminder.message as { content: string }).content = reminderContent(reminder) + '\nMore text from the worker.';
+  const transcript = writeTranscript([prompt, reminder, { ...assistantEntry(agentId), sessionId }]);
+  expectFail(checkContextDelivery({ transcriptPath: transcript, agentId }), 'prompt-ambiguous', 'more than one candidate');
+});
+
+test('an entry holding two reminder blocks is still a prompt candidate', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const reminder = hostReminderEntry(agentId, sessionId);
+  (reminder.message as { content: string }).content = reminderContent(reminder) + '\n' + reminderContent(reminder);
+  const transcript = writeTranscript([prompt, reminder, { ...assistantEntry(agentId), sessionId }]);
+  expectFail(checkContextDelivery({ transcriptPath: transcript, agentId }), 'prompt-ambiguous', 'more than one candidate');
+});
+
+test('corrupt fingerprints with the reminder present keep the same refusal', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const corrupt = JSON.parse(JSON.stringify(prompt)) as Record<string, unknown>;
+  const message = corrupt.message as { content: string };
+  message.content = message.content.replace(/sha256=([0-9a-f])/, (_m, c: string) => `sha256=${c === 'a' ? 'b' : 'a'}`);
+  const assistant = { ...assistantEntry(agentId), sessionId };
+  const without = writeTranscript([corrupt, assistant]);
+  const withReminder = writeTranscript([corrupt, hostReminderEntry(agentId, sessionId), assistant]);
+  const baseline = checkContextDelivery({ transcriptPath: without, agentId });
+  expect(baseline.status).toBe('fail');
+  expect(baseline.status === 'fail' ? baseline.evidence : '').toContain('pages-differ');
+  expect(checkContextDelivery({ transcriptPath: withReminder, agentId })).toEqual(baseline);
+});
+
+test('missing pages with the reminder present keep the same refusal', () => {
+  const prompt = recordedPromptEntry();
+  const agentId = prompt.agentId as string;
+  const sessionId = prompt.sessionId as string;
+  const missingPage = JSON.parse(JSON.stringify(prompt)) as Record<string, unknown>;
+  const message = missingPage.message as { content: string };
+  // Drop one whole fingerprint line plus its body: an 'incomplete' verdict.
+  message.content = message.content.replace(/\n<!-- tamdoma-context page 3 of 10 [^\n]*-->\n/, '\n');
+  const assistant = { ...assistantEntry(agentId), sessionId };
+  const without = writeTranscript([missingPage, assistant]);
+  const withReminder = writeTranscript([missingPage, hostReminderEntry(agentId, sessionId), assistant]);
+  const baseline = checkContextDelivery({ transcriptPath: without, agentId });
+  expect(baseline.status).toBe('fail');
+  expect(baseline.status === 'fail' ? baseline.evidence : '').toContain('incomplete');
+  expect(checkContextDelivery({ transcriptPath: withReminder, agentId })).toEqual(baseline);
 });

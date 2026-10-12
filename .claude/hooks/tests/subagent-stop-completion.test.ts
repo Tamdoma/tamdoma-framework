@@ -1850,6 +1850,76 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
   expect(getEffortFailures(), 'verified re-run clears the mismatch failure').toEqual({});
 }, { timeout: 120000 });
 
+test('delivery-checkpoint: forked completion with the recorded host reminder arms the checkpoint gate', () => {
+  clearStateArtifacts();
+  const checkpointBp = 'test-checkpoint-bp';
+  const handoff = '/.spec/orchestrator/handoffs/stop-checkpoint.json';
+  const log = '/.spec/testing/logs/' + SKILL + '/stop-checkpoint.md';
+  const sessionId = 'sess-checkpoint';
+  const toolUseId = 'tu-checkpoint';
+
+  // Blueprint fixtures: a global package holding one blueprint whose first
+  // phase is checkpoint: true; state.md enters it before the dispatch opens.
+  writeFile(path.join(TEMP_ROOT, '.claude', 'workspaces', 'global', 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_artifact_root: null\ndefault_planning_root: .spec/workspaces/global/\n');
+  writeFile(path.join(TEMP_ROOT, '.claude', 'workspaces', 'global', 'blueprints', checkpointBp + '.md'),
+    '---\nname: ' + checkpointBp + '\nversion: "1.0.0"\ntype: blueprint\nworkspace_package: global\nworkspace_scope: global\nartifact_root: host-reminder-test/\nplanning_root: .spec/workspaces/global/\nphases:\n  - name: phase-a\n    skill: ' + SKILL + '\n    checkpoint: true\n  - name: phase-b\n    skill: ' + SKILL + '\n    checkpoint: false\n---\n\n# fixture blueprint\n');
+  writeFile(path.join(STATE_DIR, 'state.md'),
+    '---\nmode: blueprint\nblueprint: ' + checkpointBp + '\nworkflow_state: ready\nphase: phase-a\ncurrent_phase_index: 0\nphase_entered_at: 1000\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n');
+
+  writeFile(
+    path.join(TEMP_ROOT, handoff.replace(/^\/+/, '')),
+    JSON.stringify({
+      $schema: 'handoff-v1',
+      id: 'stop-checkpoint',
+      mode: 'blueprint',
+      blueprint: checkpointBp,
+      phase: 'phase-a',
+      skill: SKILL,
+      objective: 'prove host reminder does not break checkpoint delivery',
+      inputs: {},
+      outputs: { log_path: log },
+      user_confirmation: { proceed: true }
+    }, null, 2) + '\n'
+  );
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+  writeSuccessLog(log);
+
+  // The fork transcript carries the recorded 2.1.274 host reminder between the
+  // skill-injected prompt and the first assistant entry (the #225 shape); only
+  // agentId/sessionId are rebound to this run.
+  const reminder = JSON.parse(
+    fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'context-delivery', 'host-reminder-entry.jsonl'), 'utf8').trim()
+  ) as Record<string, unknown>;
+  reminder.agentId = 'a1';
+  reminder.sessionId = sessionId;
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-checkpoint.jsonl');
+  fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
+  fs.writeFileSync(forkTranscript, [
+    JSON.stringify(forkPromptEntry('a1', sessionId)),
+    JSON.stringify(reminder),
+    JSON.stringify({
+      type: 'assistant', agentId: 'a1', sessionId, version: '2.1.280', effort: 'medium',
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] }
+    })
+  ].join('\n') + '\n', 'utf8');
+
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const gate = readState().checkpoint_gate;
+  expect(gate?.phase, 'checkpoint gate armed for phase-a').toBe('phase-a');
+  expect(gate?.status, 'gate awaiting user').toBe('awaiting_user');
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'dispatch claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'dispatch completed').toBe(true);
+  expect(String(dispatch?.failure_evidence ?? ''), 'no context-delivery failure evidence').not.toMatch(/^context-delivery/);
+  expect(windowOpen(handoff), 'window closed').toBe(false);
+}, { timeout: 120000 });
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
