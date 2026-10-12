@@ -58,6 +58,7 @@ interface WriterCase {
   stdin?: string;
   env?: NodeJS.ProcessEnv;
   note?: string;
+  timeoutMs?: number;
 }
 
 interface ChildRun {
@@ -366,6 +367,42 @@ const writers: readonly WriterCase[] = [
     note: 'kept evidence: the default artifact holder stays by design; the fabricated transcript fails the check',
   },
   {
+    name: 'test-audit-design-impeccable review-variants.mjs --self-test',
+    args: ['./.claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs', '--self-test'],
+    prefixes: ['rendered-variant-review-'],
+    timeoutMs: 480000,
+    note: 'self-test output must route under the private TMPDIR, never repo .temp',
+  },
+  {
+    name: 'dev-build-astro verify-motion-coverage.js --self-test',
+    args: ['./.claude/skills/dev-build-astro/scripts/verify-motion-coverage.js', '--self-test'],
+    prefixes: ['motion-runtime-results-'],
+    timeoutMs: 480000,
+    note: 'motion-runtime trace roots must route under the private TMPDIR, never kit fixtures/test-results',
+  },
+  {
+    name: 'workspaces/seo/satellite-network run-fixture-network.ts',
+    args: ['./.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts'],
+    prefixes: ['fixture-network-runs-'],
+    timeoutMs: 480000,
+    note: 'RUNS_DIR must route under the private TMPDIR, never repo .temp',
+  },
+  {
+    name: 'dev-build-emdash route-cli launch fixture',
+    args: ['test', './.claude/skills/dev-build-emdash/test/route-cli.test.ts', '-t', 'route-cli launch writes launch.json'],
+    prefixes: ['route-cli-launch-'],
+  },
+  {
+    name: 'dev-build-emdash launch-sequence fixture',
+    args: ['test', './.claude/skills/dev-build-emdash/test/launch-sequence.test.ts', '-t', 'runLaunch orders stubs and passes gated headers'],
+    prefixes: ['launch-seq-'],
+  },
+  {
+    name: 'integrations lens-closure-proof repo temp root',
+    args: ['test', './integrations/tests/lens-closure-proof.test.ts', '-t', 'pins the fingerprint recipe'],
+    prefixes: ['tamdoma-lens-proof-'],
+  },
+  {
     name: 'check-effort-guard-live.ts defaults --artifact to a kept mkdtemp holder',
     argsFor: (scratch: string): readonly string[] => [
       './.claude/workflow/scripts/check-effort-guard-live.ts',
@@ -634,7 +671,7 @@ for (const writer of writers) {
         rmSync(scratch, { recursive: true, force: true });
       }
     },
-    writer.name.startsWith('test-satellite-network-blueprint') ? 480000 : 180000,
+    writer.timeoutMs ?? (writer.name.startsWith('test-satellite-network-blueprint') ? 480000 : 180000),
   );
 }
 
