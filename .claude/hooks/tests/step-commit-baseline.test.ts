@@ -1,0 +1,492 @@
+/**
+ * step-commit-baseline Test (done-criteria 1-6)
+ *
+ * Step commits take ownership from a dispatch-start baseline, not the whole
+ * declared folder: a baseline captured at admission, a frozen candidate list
+ * at verified completion, and holds for anything unproven (pre-existing file
+ * edited by the step, post-completion drift, overlapping dispatch roots,
+ * missing baseline). Drives the real admission (openDeclaredOutputAuthority),
+ * completion (completeDispatch), checkpoint approval (resolveCheckpointGate)
+ * and advance-phase.ts spawn against a temp git repo; isolation follows
+ * step-commit-disposition.test.ts and phase-advance-replays.test.ts.
+ */
+
+import { execFileSync, spawnSync } from 'child_process';
+import { createHash } from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { mutateHookStateStrict, readHookState, resolveCheckpointGate } from '../infrastructure/hook-state';
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import { invalidateGitConfigCache } from '../infrastructure/git-config';
+import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
+import { completeDispatch } from '../posttool/skill-completion';
+import { commitStepOutputs } from '../infrastructure/step-commit';
+import type { ParsedHandoff } from '../types';
+
+const SOURCE_ROOT = path.resolve(__dirname, '../../..');
+const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
+const SESSION = 'sess-baseline';
+const SKILL = 'test-baseline-worker';
+const BLUEPRINT = 'test-baseline-bp';
+
+let project: TempProjectRoot;
+let previousCwd = '';
+let handoffSeq = 0;
+
+beforeAll(() => {
+  project = createTempProjectRoot('step-commit-baseline-');
+  resetWorkspaceCache();
+  previousCwd = process.cwd();
+  process.chdir(project.root);
+
+  execFileSync('git', ['init', project.root], { stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.email', 'test@test.com'], { cwd: project.root, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: project.root, stdio: 'pipe' });
+  fs.writeFileSync(path.join(project.root, 'README.md'), '# Test\n');
+  execFileSync('git', ['add', '.'], { cwd: project.root, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'initial'], { cwd: project.root, stdio: 'pipe' });
+
+  fs.mkdirSync(path.dirname(specPath('orchestrator', 'git-config.yaml')), { recursive: true });
+  fs.writeFileSync(specPath('orchestrator', 'git-config.yaml'), 'git_automation:\n  enabled: true\n');
+  invalidateGitConfigCache();
+
+  const skillDir = path.join(project.root, '.claude', 'skills', SKILL);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+  );
+
+  const pkgDir = path.join(project.root, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(path.join(pkgDir, 'blueprints'), { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+  fs.writeFileSync(
+    path.join(pkgDir, 'blueprints', BLUEPRINT + '.md'),
+    '---\nname: ' + BLUEPRINT + '\nversion: "1.0.0"\ntype: blueprint\nworkspace_package: global\nworkspace_scope: global\nartifact_root: test-baseline/\nplanning_root: .spec/workspaces/global/\nphases:\n' +
+    '  - name: auto-phase\n    skill: ' + SKILL + '\n' +
+    '  - name: gate-phase\n    skill: ' + SKILL + '\n    checkpoint: true\n' +
+    '  - name: par-phase\n    skill: ' + SKILL + '\n    parallelizable: true\n' +
+    '  - name: after\n    skill: ' + SKILL + '\n' +
+    '---\n\n# ' + BLUEPRINT + '\n'
+  );
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  project.cleanup();
+  resetWorkspaceCache();
+  invalidateGitConfigCache();
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
+  // Handoff-skill dispatches are lease-scoped; seed the session lease.
+  fs.mkdirSync(path.dirname(specPath('orchestrator', 'session-lease.json')), { recursive: true });
+  fs.writeFileSync(specPath('orchestrator', 'session-lease.json'), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
+});
+
+function git(args: string[]): string {
+  return execFileSync('git', args, { cwd: project.root, encoding: 'utf8' }).trim();
+}
+
+function headSha(): string {
+  return git(['rev-parse', 'HEAD']);
+}
+
+function committedFiles(sha = 'HEAD'): string[] {
+  const out = git(['show', '--format=', '--name-only', sha]);
+  return out === '' ? [] : out.split('\n').filter(Boolean);
+}
+
+function stepCommits(): string[] {
+  return readHookState(true).step_commits ?? [];
+}
+
+function sha256Of(rel: string): string {
+  return createHash('sha256').update(fs.readFileSync(path.join(project.root, rel))).digest('hex');
+}
+
+function captureStdout(fn: () => void): string[] {
+  const lines: string[] = [];
+  const orig = console.log;
+  console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
+  try {
+    fn();
+  } finally {
+    console.log = orig;
+  }
+  return lines;
+}
+
+interface HandoffOpts {
+  blueprint?: string;
+  phase?: string;
+  deliverableDir?: string;
+  items?: Array<{ unit_id: string; path?: string; output_path?: string }>;
+  manifestPath?: string;
+}
+
+function makeHandoff(label: string, opts: HandoffOpts = {}): { abs: string; rel: string; handoff: ParsedHandoff } {
+  const n = ++handoffSeq;
+  const rel = '.spec/orchestrator/handoffs/bl-' + label + '-' + n + '.json';
+  const outputs: Record<string, unknown> = { log_path: '.spec/testing/logs/' + SKILL + '/' + label + '-' + n + '.md' };
+  if (opts.deliverableDir !== undefined) {
+    outputs.deliverable_dir = opts.deliverableDir;
+  }
+  const handoff: Record<string, unknown> = {
+    $schema: 'handoff-v1',
+    id: 'bl-' + label + '-' + n,
+    skill: SKILL,
+    mode: opts.blueprint === undefined ? 'direct' : 'blueprint',
+    inputs: opts.manifestPath === undefined ? {} : { manifest_path: opts.manifestPath },
+    outputs,
+    user_confirmation: { proceed: true }
+  };
+  if (opts.blueprint !== undefined) {
+    handoff.blueprint = opts.blueprint;
+    handoff.phase = opts.phase;
+  }
+  if (opts.items !== undefined) {
+    handoff.work = { items: opts.items };
+  }
+  const abs = path.join(project.root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(handoff, null, 2));
+  return { abs, rel, handoff: handoff as unknown as ParsedHandoff };
+}
+
+/** Real admission: opens the declared-output window and the dispatch record.
+ * handoffPath is repo-relative, matching the pretool caller's normalized path. */
+function admit(handoffPath: string, handoff: ParsedHandoff): void {
+  openDeclaredOutputAuthority(handoffPath, handoff, {
+    sessionId: SESSION,
+    skillName: SKILL,
+    toolUseId: 'tu-' + (++handoffSeq)
+  });
+}
+
+function dispatchRecord(rel: string): SkillDispatch {
+  const record = readHookState(true).skill_dispatches?.[normalizeRepoRelative(rel)];
+  expect(record, 'dispatch record for ' + rel).toBeDefined();
+  return record!;
+}
+
+function logPathOf(handoff: ParsedHandoff): string {
+  return (handoff.outputs as Record<string, unknown>).log_path as string;
+}
+
+function writeLog(logPath: string): void {
+  const abs = path.join(project.root, logPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+}
+
+/** Log with per-unit facts so the unit-outcome evaluator proves completions. */
+function writeFactsLog(logPath: string, unitIds: string[]): void {
+  const fm = [
+    'skill: ' + SKILL,
+    'result: DONE',
+    'coverage: complete',
+    'units:',
+    ...unitIds.flatMap((id) => [
+      '  - unit_id: ' + id,
+      '    result: done',
+      '    outputs: []',
+      '    findings: []'
+    ])
+  ].join('\n');
+  const abs = path.join(project.root, logPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '---\n' + fm + '\n---\n\n# log\n');
+}
+
+function writeBlueprintState(phase: string, index: number): void {
+  fs.mkdirSync(path.dirname(specPath('orchestrator', 'state.md')), { recursive: true });
+  fs.writeFileSync(
+    specPath('orchestrator', 'state.md'),
+    '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\nphase: ' + phase +
+    '\ncurrent_phase_index: ' + index + '\nphase_entered_at: 1\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n'
+  );
+}
+
+function readStatePhase(): string {
+  const content = fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8');
+  return (content.match(/^phase: (.+)$/m) ?? [])[1] ?? '';
+}
+
+function write(rel: string, content: string): void {
+  const abs = path.join(project.root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content);
+}
+
+// ============================================================================
+// C1: commit exactly the files new or changed since the dispatch baseline
+// ============================================================================
+
+test('C1: commit holds only files new or changed since baseline; pre-existing files stay uncommitted', () => {
+  write('out-c1/pre.txt', 'pre-existing untracked\n');
+  write('out-c1/stale.txt', 'stale v1\n');
+  write('out-c1/clean.txt', 'clean v1\n');
+  execFileSync('git', ['add', 'out-c1/stale.txt', 'out-c1/clean.txt'], { cwd: project.root });
+  execFileSync('git', ['commit', '-m', 'seed'], { cwd: project.root });
+  write('out-c1/stale.txt', 'stale modified before dispatch\n');
+
+  const { rel, handoff } = makeHandoff('c1', { deliverableDir: 'out-c1' });
+  admit(rel, handoff);
+
+  // The step writes two new files and edits the previously clean tracked file.
+  write('out-c1/a.txt', 'step a\n');
+  write('out-c1/b.txt', 'step b\n');
+  write('out-c1/clean.txt', 'clean v2 edited by step\n');
+  writeLog(logPathOf(handoff));
+
+  const dispatch = dispatchRecord(rel);
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+
+  const files = committedFiles();
+  expect(files.sort(), 'commit holds exactly the step files').toEqual(['out-c1/a.txt', 'out-c1/b.txt', 'out-c1/clean.txt'].sort());
+  expect(git(['show', 'HEAD:out-c1/clean.txt']), 'clean.txt committed at step bytes').toBe('clean v2 edited by step');
+  const status = git(['status', '--porcelain', '--', 'out-c1']);
+  expect(status, 'pre-existing untracked file stays uncommitted').toContain('?? out-c1/pre.txt');
+  expect(status, 'pre-existing modified file stays uncommitted').toContain(' M out-c1/stale.txt');
+  expect(fs.readFileSync(path.join(project.root, 'out-c1/pre.txt'), 'utf8'), 'pre bytes unchanged').toBe('pre-existing untracked\n');
+  expect(fs.readFileSync(path.join(project.root, 'out-c1/stale.txt'), 'utf8'), 'stale bytes unchanged').toBe('stale modified before dispatch\n');
+});
+
+// ============================================================================
+// C2: a pre-existing untracked/dirty file changed by the step is held
+// ============================================================================
+
+test('C2: a pre-existing file the step changed is held; proven siblings commit; phase still progresses', () => {
+  write('out-c2/pre.txt', 'pre-existing\n');
+  write('out-c2/stale.txt', 'stale v1\n');
+  execFileSync('git', ['add', 'out-c2/stale.txt'], { cwd: project.root });
+  execFileSync('git', ['commit', '-m', 'seed'], { cwd: project.root });
+  write('out-c2/stale.txt', 'stale modified before dispatch\n');
+
+  writeBlueprintState('auto-phase', 0);
+  const { rel, handoff } = makeHandoff('c2', { blueprint: BLUEPRINT, phase: 'auto-phase', deliverableDir: 'out-c2' });
+  admit(rel, handoff);
+
+  // The step edits both pre-existing files and writes a proven new one.
+  write('out-c2/pre.txt', 'pre-existing edited by step\n');
+  write('out-c2/stale.txt', 'stale edited by step\n');
+  write('out-c2/new.txt', 'step new\n');
+  writeLog(logPathOf(handoff));
+
+  const dispatch = dispatchRecord(rel);
+  const lines = captureStdout(() => {
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  });
+
+  expect(committedFiles(), 'only the proven new file commits').toEqual(['out-c2/new.txt']);
+  const status = git(['status', '--porcelain', '--', 'out-c2']);
+  expect(status).toContain('?? out-c2/pre.txt');
+  expect(status).toContain(' M out-c2/stale.txt');
+  expect(fs.readFileSync(path.join(project.root, 'out-c2/pre.txt'), 'utf8'), 'held file keeps step bytes').toBe('pre-existing edited by step\n');
+  expect(fs.readFileSync(path.join(project.root, 'out-c2/stale.txt'), 'utf8'), 'held file keeps step bytes').toBe('stale edited by step\n');
+  expect(lines.some((l) => l.includes('out-c2/pre.txt') && l.includes('held')),
+    'hold names the file and reason, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(lines.some((l) => l.includes('out-c2/stale.txt')),
+    'hold names the dirty-tracked file, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
+});
+
+// ============================================================================
+// C3: commits after completion only consider the frozen list
+// ============================================================================
+
+test('C3a: checkpoint approval holds drift and ignores post-completion files', () => {
+  writeBlueprintState('gate-phase', 1);
+  const { rel, handoff } = makeHandoff('c3a', { blueprint: BLUEPRINT, phase: 'gate-phase', deliverableDir: 'out-c3a' });
+  admit(rel, handoff);
+  write('out-c3a/f.txt', 'step f\n');
+  write('out-c3a/g.txt', 'step g\n');
+  writeLog(logPathOf(handoff));
+
+  const dispatch = dispatchRecord(rel);
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  expect(committedFiles().sort(), 'completion committed the frozen list').toEqual(['out-c3a/f.txt', 'out-c3a/g.txt']);
+
+  // Drift and a post-completion file before the checkpoint approval commit.
+  write('out-c3a/f.txt', 'drifted after completion\n');
+  write('out-c3a/late.txt', 'created after completion\n');
+  const shaBeforeApprove = headSha();
+
+  const lines = captureStdout(() => {
+    const resolution = resolveCheckpointGate({ action: 'approve' });
+    expect(resolution.status, 'gate resolves').toBe('resolved');
+    expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
+  });
+
+  expect(lines.some((l) => l.includes('out-c3a/f.txt') && l.includes('held')),
+    'drift hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(git(['show', 'HEAD:out-c3a/f.txt']), 'HEAD keeps step bytes').toBe('step f');
+  expect(fs.readFileSync(path.join(project.root, 'out-c3a/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
+  const status = git(['status', '--porcelain', '--', 'out-c3a']);
+  expect(status, 'late file never staged').toContain('?? out-c3a/late.txt');
+  expect(status).toContain(' M out-c3a/f.txt');
+  expect(readStatePhase(), 'phase advanced on approval').toBe('par-phase');
+  expect(stepCommits().filter((k) => k.startsWith('phase:')), 'held phase key unmarked').toEqual([]);
+});
+
+test('C3b: advance-phase close holds drift and ignores post-completion files', () => {
+  const manifestRel = '.spec/orchestrator/handoffs/manifest-c3b.yaml';
+  write(manifestRel, 'units:\n  - unit_id: u1\n    path: u1.md\noutput_dir: /out-c3b\n');
+
+  writeBlueprintState('par-phase', 2);
+  const { rel, handoff } = makeHandoff('c3b', {
+    blueprint: BLUEPRINT,
+    phase: 'par-phase',
+    items: [
+      { unit_id: 'u1', path: '/out-c3b/u1.md' },
+      { unit_id: 'u2', path: '/out-c3b/extra.md' }
+    ],
+    manifestPath: '/' + manifestRel
+  });
+  admit(rel, handoff);
+  write('out-c3b/u1.md', 'unit file\n');
+  write('out-c3b/extra.md', 'extra output\n');
+  writeFactsLog(logPathOf(handoff), ['u1', 'u2']);
+
+  const dispatch = dispatchRecord(rel);
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  expect(committedFiles().sort(), 'completion committed the frozen list').toEqual(['out-c3b/extra.md', 'out-c3b/u1.md']);
+
+  write('out-c3b/extra.md', 'drifted after completion\n');
+  write('out-c3b/late.md', 'created after completion\n');
+
+  const result = spawnSync('bun', [ADVANCE_CLI, '--from', 'par-phase', '--manifest', '/' + manifestRel], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: path.join(project.root, '.spec') },
+    cwd: project.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  expect(result.status, 'advance-phase closes: ' + result.stderr + result.stdout).toBe(0);
+  expect(result.stdout + result.stderr, 'drift hold names the file').toContain('out-c3b/extra.md');
+  expect(git(['show', 'HEAD:out-c3b/extra.md']), 'HEAD keeps step bytes').toBe('extra output');
+  const status = git(['status', '--porcelain', '--', 'out-c3b']);
+  expect(status, 'late file never staged').toContain('?? out-c3b/late.md');
+  expect(status).toContain(' M out-c3b/extra.md');
+  expect(readStatePhase(), 'phase advanced').toBe('after');
+});
+
+// ============================================================================
+// C4: overlap with another registered dispatch holds intersecting files
+// ============================================================================
+
+test('C4: files under roots intersecting another open dispatch hold, including after it is gone', () => {
+  const a = makeHandoff('c4a', { deliverableDir: 'out-c4' });
+  admit(a.rel, a.handoff);
+  const b = makeHandoff('c4b', { deliverableDir: 'out-c4/deep' });
+  admit(b.rel, b.handoff);
+
+  // B does its work and completes before A finishes.
+  write('out-c4/deep/b.txt', 'b work\n');
+  writeLog(logPathOf(b.handoff));
+  completeDispatch(dispatchRecord(b.rel), { skillName: SKILL, argsPath: b.rel, handoff: b.handoff });
+
+  // B's record is gone entirely (completed, expired or deleted) before A commits.
+  mutateHookStateStrict((state) => {
+    delete state.skill_dispatches?.[normalizeRepoRelative(b.rel)];
+    delete state.active_declared_output_windows?.[normalizeRepoRelative(b.rel)];
+  });
+
+  // A writes inside and outside the intersection.
+  write('out-c4/solo.txt', 'a own\n');
+  write('out-c4/deep/a-deep.txt', 'a inside intersection\n');
+  writeLog(logPathOf(a.handoff));
+
+  const lines = captureStdout(() => {
+    completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
+  });
+
+  expect(committedFiles(), 'only the file outside the intersection commits').toEqual(['out-c4/solo.txt']);
+  const status = git(['status', '--porcelain', '--', 'out-c4']);
+  expect(status).toContain('?? out-c4/deep/a-deep.txt');
+  expect(lines.some((l) => l.includes('out-c4/deep/a-deep.txt') && l.includes('held')),
+    'overlap hold names the file, got: ' + JSON.stringify(lines)).toBe(true);
+});
+
+// ============================================================================
+// C5: a hold is a distinct outcome and does not consume the commit key
+// ============================================================================
+
+test('C5: held outcome is distinct, prints reason and paths, and never marks the commit key', () => {
+  write('out-c5/drifted.txt', 'frozen bytes\n');
+  write('out-c5/clean.txt', 'committed bytes\n');
+  const frozen = [
+    { path: 'out-c5/drifted.txt', sha256: sha256Of('out-c5/drifted.txt'), state: 'commit' as const },
+    { path: 'out-c5/clean.txt', sha256: sha256Of('out-c5/clean.txt'), state: 'commit' as const }
+  ];
+
+  // Drift the first file after the freeze.
+  write('out-c5/drifted.txt', 'drifted bytes\n');
+
+  let first: ReturnType<typeof commitStepOutputs> | undefined;
+  const lines = captureStdout(() => {
+    first = commitStepOutputs({
+      blueprint: null, skill: SKILL, step: 'phase-x', index: 1, total: 2,
+      files: frozen, commitKey: 'c5-key'
+    });
+  });
+
+  expect(first!.outcome, 'held is a distinct outcome').toBe('held');
+  expect(first!.committed, 'proven sibling committed').toBe(true);
+  expect(first!.holds.map((h) => h.path), 'hold names the drifted path').toEqual(['out-c5/drifted.txt']);
+  expect(lines.some((l) => l.includes('out-c5/drifted.txt') && l.includes('held')),
+    'stdout names the hold, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(stepCommits(), 'held attempt must not mark the key').not.toContain('c5-key');
+  expect(committedFiles(), 'only the proven file committed').toEqual(['out-c5/clean.txt']);
+
+  // A later attempt with the same key and the same frozen list is not refused
+  // as a duplicate: the drifted file, restored to its frozen bytes, commits.
+  write('out-c5/drifted.txt', 'frozen bytes\n');
+  const second = commitStepOutputs({
+    blueprint: null, skill: SKILL, step: 'phase-x', index: 1, total: 2,
+    files: frozen, commitKey: 'c5-key'
+  });
+  expect(second.outcome, 'retry is not refused as duplicate').toBe('committed');
+  expect(second.committed, 'retry commits the remainder').toBe(true);
+  expect(stepCommits()).toContain('c5-key');
+  expect(committedFiles(), 'drifted file joins the earlier commit').toEqual(['out-c5/drifted.txt']);
+});
+
+// ============================================================================
+// C6: a missing or failed baseline holds; no fallback scan
+// ============================================================================
+
+test('C6: a dispatch without a captured baseline holds every candidate', () => {
+  // A record with no baseline at all (legacy shape) completes; its commit must
+  // hold rather than fall back to scanning the declared folder.
+  writeBlueprintState('auto-phase', 0);
+  const { rel, handoff } = makeHandoff('c6', { blueprint: BLUEPRINT, phase: 'auto-phase', deliverableDir: 'out-c6' });
+  admit(rel, handoff);
+  mutateHookStateStrict((state) => {
+    const record = state.skill_dispatches?.[normalizeRepoRelative(rel)];
+    if (record) delete (record as unknown as Record<string, unknown>).baseline;
+  });
+  const before = headSha();
+
+  write('out-c6/f.txt', 'step f\n');
+  writeLog(logPathOf(handoff));
+  const dispatch = dispatchRecord(rel);
+  const lines = captureStdout(() => {
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  });
+
+  expect(headSha(), 'nothing commits without a baseline').toBe(before);
+  expect(git(['status', '--porcelain', '--', 'out-c6']), 'file stays uncommitted').toContain('?? out-c6/f.txt');
+  expect(lines.some((l) => l.includes('out-c6') && (l.includes('baseline') || l.includes('held'))),
+    'hold names the reason, got: ' + JSON.stringify(lines)).toBe(true);
+  expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
+});
