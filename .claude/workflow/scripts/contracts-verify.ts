@@ -63,6 +63,7 @@ export interface ContractsReport {
     firstDiffLine: number | null;
   };
   subroutineWarnings: string[];
+  handoffInputDeclarations: string[];
   singularReferenceHits: string[];
   skillFrontmatter: string[];
   coverageFindings: CoverageFinding[];
@@ -259,6 +260,62 @@ function collectSubroutineConformanceWarnings(root: string): string[] {
 
   walk(skillsDir);
   return warnings;
+}
+
+function collectHandoffInputDeclarations(root: string): string[] {
+  const declarations: string[] = [];
+  const skillsDir = path.join(root, '.claude', 'skills');
+  const templateRoot = path.join(skillsDir, '_template');
+
+  function walk(dirPath: string): void {
+    if (!fs.existsSync(dirPath)) return;
+    if (dirPath.startsWith(templateRoot)) return;
+
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+      const fullPath = path.join(dirPath, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith('.md') && fullPath.includes(`${path.sep}subroutines${path.sep}`)) {
+        checkHandoffInputs(fullPath);
+      }
+    }
+  }
+
+  function checkHandoffInputs(filePath: string): void {
+    const fm = extractFrontmatter(fs.readFileSync(filePath, 'utf8'));
+    if (!fm || isFrontmatterError(fm)) return;
+
+    const inputs = fm.inputs;
+    if (!inputs || typeof inputs !== 'object') return;
+
+    const rel = nativePathForWarning(root, filePath);
+    const inputsRecord = inputs as Record<string, unknown>;
+
+    const checkEntries = (entries: unknown, section: string): void => {
+      if (!Array.isArray(entries)) return;
+      for (const entry of entries) {
+        if (entry && typeof entry === 'object' && (entry as Record<string, unknown>).key === 'handoff') {
+          declarations.push(`${rel} declares 'handoff' in inputs.${section} — the dispatch envelope is not an input`);
+        }
+      }
+    };
+
+    checkEntries(inputsRecord.required, 'required');
+    checkEntries(inputsRecord.optional, 'optional');
+
+    const variants = inputsRecord.variants;
+    if (Array.isArray(variants)) {
+      for (let i = 0; i < variants.length; i++) {
+        const variant = variants[i] as Record<string, unknown> | undefined;
+        if (variant && typeof variant === 'object') {
+          checkEntries(variant.required, `variants[${i}].required`);
+        }
+      }
+    }
+  }
+
+  walk(skillsDir);
+  return declarations;
 }
 
 const SCRIPT_LANE_SKILLS = new Set([
@@ -1118,11 +1175,14 @@ export function verifyContracts(
     ...collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList, overrides?.operator29List, overrides?.operator1007List)
   ];
 
+  const handoffInputDeclarations = collectHandoffInputDeclarations(root);
+
   if (!fs.existsSync(depsPath)) {
     return {
       skillDependencies: { skipped: true, stale: false, firstDiffLine: null },
       logFactsContract,
       subroutineWarnings: [],
+      handoffInputDeclarations,
       singularReferenceHits: [],
       skillFrontmatter,
       coverageFindings
@@ -1145,6 +1205,7 @@ export function verifyContracts(
     },
     logFactsContract,
     subroutineWarnings: collectSubroutineConformanceWarnings(root),
+    handoffInputDeclarations,
     singularReferenceHits: collectLiveSingularSubroutineReferences(root),
     skillFrontmatter,
     coverageFindings
@@ -1154,6 +1215,7 @@ export function verifyContracts(
 export function toExitCode(report: ContractsReport): number {
   if (report.skillDependencies.stale) return 1;
   if (report.logFactsContract.stale) return 1;
+  if (report.handoffInputDeclarations.length > 0) return 1;
   if (report.singularReferenceHits.length > 0) return 1;
   if (report.skillFrontmatter.length > 0) return 1;
   if (report.coverageFindings.length > 0) return 1;
@@ -1187,6 +1249,13 @@ function runCli(): void {
       console.error(`First differing line: ${report.logFactsContract.firstDiffLine}`);
     }
     console.error('Regenerate: write renderLogFactsContract() from .claude/hooks/infrastructure/log-facts.ts to .claude/skills/_shared/log-facts-contract.md');
+  }
+
+  if (report.handoffInputDeclarations.length > 0) {
+    console.error('contracts: verify failed - subroutines declaring handoff as an input');
+    for (const declaration of report.handoffInputDeclarations) {
+      console.error(` - ${declaration}`);
+    }
   }
 
   if (report.singularReferenceHits.length > 0) {
