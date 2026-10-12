@@ -316,7 +316,6 @@ test('promotion failure notice names the recheck command for the step', () => {
   // A foreign record at the shared root makes promotion refuse with paths.
   writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/'));
   writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  foreign: true\n');
-  seedDispatchRecord(f.root, { claimed_at: 1_500 });
 
   const result = f.runPosttoolSync(SUCCESS_OUTPUT);
   const output = `${result.stdout}\n${result.stderr}`;
@@ -366,6 +365,8 @@ test('shared root with a record naming another local root refuses with paths and
   writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/'));
   writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  foreign: true\n');
   const stateBefore = fs.existsSync(stateFile(f.root)) ? fs.readFileSync(stateFile(f.root), 'utf8') : '';
+  // The completion runs on the seeded unclaimed record (claimed_at absent:
+  // the completer claims it itself).
 
   const result = f.runPosttoolSync(SUCCESS_OUTPUT);
   const output = `${result.stdout}\n${result.stderr}`;

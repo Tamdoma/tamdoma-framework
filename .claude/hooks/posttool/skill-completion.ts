@@ -154,14 +154,10 @@ interface EffortCompletionEvidence {
 }
 
 export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): void {
-  if (dispatch && ctx.recheck !== true) {
-    // A completed record is the completion-once boundary: a recheck re-entry
-    // (ctx.recheck) or a replay of a claimed-but-unfinished record continues,
-    // while a second completion on a finished record is a no-op.
-    if (dispatch.completed_at !== undefined) {
-      return;
-    }
-    if (dispatch.claimed_at === undefined && !claimDispatch(dispatch.window_key)) {
+  if (dispatch) {
+    // The recheck path re-enters only a claimed record; every other caller
+    // must win the claim.
+    if (ctx.recheck === true ? dispatch.claimed_at === undefined : !claimDispatch(dispatch.window_key)) {
       return;
     }
   }
