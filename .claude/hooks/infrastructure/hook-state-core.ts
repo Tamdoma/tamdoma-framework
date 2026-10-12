@@ -347,6 +347,9 @@ export interface SkillDispatch {
   opened_at: number;
   claimed_at?: number;
   completed_at?: number;
+  // Stamped at finalize: 'passed' only when the completion reached a
+  // non-blocked verification disposition; a later recheck refuses on it.
+  completion_outcome?: 'passed' | 'blocked';
   failure_evidence?: string;
   notice_pending?: boolean;
   notice_line?: string;
