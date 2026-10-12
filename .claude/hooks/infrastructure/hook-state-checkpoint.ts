@@ -327,7 +327,7 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
           write: null
         };
       }
-      if ((gatedPhase as ParsedPhase & { approval_required?: boolean } | undefined)?.approval_required === true) {
+      if (gatedPhase?.approval_required === true) {
         return {
           result: emptyTransitionOutcome({
             status: 'invalid-gate',
