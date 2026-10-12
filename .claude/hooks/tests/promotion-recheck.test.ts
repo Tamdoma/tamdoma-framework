@@ -339,9 +339,10 @@ test('recheck repairs a cut-off promotion (renamed, marker missing) and advances
   expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'marker repaired').toBe(true);
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml')), 'artifact checked at shared root').toBe(true);
   expect(f.phase(), 'phase advanced by the recheck').toBe('finish');
-  // No worker: the recheck consumed the existing record, not a new dispatch.
+  // No worker and no re-admission: the departed phase's record is pruned by
+  // the advance and nothing new is admitted under the handoff key.
   const record = f.dispatchRecord();
-  expect(record?.claimed_at, 'original claim stands (no re-admission)').toBe(1_500);
+  expect(record === null || record.opened_at === 2_000, 'no fresh dispatch record was admitted').toBe(true);
 });
 
 test('recheck finishes a cut-off promotion with an empty local root and partial marker', () => {

@@ -26,7 +26,7 @@
  */
 
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state';
+import { readHookState } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import { withLeaseLock } from '../infrastructure/session-lease';
@@ -98,30 +98,11 @@ function eligibility(match: Match, phaseNow: string | null): Eligibility {
 }
 
 // The record after the replay, matched by identity fields rather than the
-// state-map key.
+// state-map key. An advance deletes the departed phase's records, so a
+// missing record after a phase move is the expected shape.
 function refreshedRecord(dispatch: SkillDispatch): SkillDispatch | undefined {
   return Object.values(readHookState(true).skill_dispatches ?? {})
     .find((record) => record.window_key === dispatch.window_key && record.opened_at === dispatch.opened_at);
-}
-
-// A successful replay can advance the phase, and the progression deletes the
-// departed phase's dispatch records inside the same state write. The recheck
-// is a re-entry of that record, not a new dispatch: put the record back so
-// the original claim still stands for later inspection. A surviving record
-// is never overwritten.
-function restoreReplayedRecord(dispatch: SkillDispatch): void {
-  mutateHookStateStrict((state) => {
-    const stillLive = Object.values(state.skill_dispatches ?? {})
-      .some((record) => record.window_key === dispatch.window_key && record.opened_at === dispatch.opened_at);
-    if (stillLive) return;
-    const attempt = state.attempt_records?.[`${dispatch.window_key}:${dispatch.opened_at}`];
-    state.skill_dispatches = state.skill_dispatches ?? {};
-    state.skill_dispatches[dispatch.window_key] = {
-      ...dispatch,
-      completed_at: attempt?.completed_at ?? dispatch.completed_at,
-      failure_evidence: attempt?.failure_evidence ?? dispatch.failure_evidence
-    };
-  });
 }
 
 function main(): number {
@@ -151,7 +132,6 @@ function main(): number {
       opened_at: dispatch.opened_at,
       recheck: true
     }, held);
-    restoreReplayedRecord(dispatch);
   });
 
   const finished = phase !== null
