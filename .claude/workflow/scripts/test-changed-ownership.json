@@ -13,16 +13,12 @@
   "test:font-inputs": "always",
   "integrations:verify": "integrations/",
   "test:integrations": "integrations/",
-  "test:satellite-network-blueprint": [
-    ".claude/workspaces/seo/satellite-network/",
-    ".claude/skills/admin-satellite-approve/",
-    ".claude/skills/admin-satellite-reject/"
-  ],
+  "test:satellite-network-blueprint": "always",
   "test:satellite-network-paths": [
     ".claude/workspaces/seo/satellite-network/",
     ".claude/skills/cast-satellite-status-report/"
   ],
-  "test:satellite-network": ".claude/workspaces/seo/satellite-network/",
+  "test:satellite-network": "always",
   "test:satellite-fixture-network": ".claude/workspaces/seo/satellite-network/",
   "test:satellite-vocabulary-enums": ".claude/workspaces/seo/satellite-network/",
   "test:satellite-ledger-write-paths": ".claude/workspaces/seo/satellite-network/",
@@ -37,28 +33,23 @@
     ".claude/skills/test-audit-technical-seo/",
     ".claude/skills/test-verify/"
   ],
-  "test:redirect-continuity:tsc": [
-    ".claude/skills/dev-build-redirects/",
-    ".claude/skills/test-audit-technical-seo/",
-    ".claude/skills/test-verify/"
-  ],
-  "test:redirect-continuity:fixtures": [
-    ".claude/skills/test-verify/"
-  ],
-  "test:csp-spine": [
-    ".claude/skills/_shared/libraries/csp/",
-    ".claude/hooks/tests/"
-  ],
-  "test:migrate-deploy-workers:typecheck": [
-    ".claude/skills/_shared/libraries/cf-workers-deploy/",
-    ".claude/skills/dev-cf-pages-deploy/",
-    ".claude/skills/dev-cf-workers-deploy/",
-    ".claude/skills/admin-satellite-network-decommission/"
-  ],
+  "test:redirect-continuity:tsc": "always",
+  "test:redirect-continuity:fixtures": "always",
+  "test:csp-spine": "always",
+  "test:migrate-deploy-workers:typecheck": "always",
   "test:data-led-pr-campaign": ".claude/workspaces/seo/data-led-pr-campaign/",
   "test:file-route": ".claude/skills/_shared/libraries/file-route/",
   "test:variant-review": [
     ".claude/skills/test-audit-design-impeccable/",
     ".claude/skills/design-create-mockup/"
-  ]
+  ],
+  "test:cf-workers-deploy": "always",
+  "test:audit-satellite-network": "always",
+  "test:analytics-id-gate": "always",
+  "test:lens-connector": "always",
+  "test:satellite-update-discard": "always",
+  "test:satellite-content": "always",
+  "test:cf-domain-purchase:unit": "always",
+  "test:proper-noun-consistency": "always",
+  "test:audit-design-impeccable": "always"
 }
