@@ -25,6 +25,7 @@ phases:
   - name: backlink-review
     skill: manual
     checkpoint: true
+    approval_required: true
     actor: user
     scope: review
   - name: backlink-promote

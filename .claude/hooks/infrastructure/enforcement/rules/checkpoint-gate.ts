@@ -6,8 +6,8 @@
  * - STOP status: Block ALL spawns until RESUME
  * - Pending status: Block spawns to later phases until approved
  *
- * SECURITY: Override only accepted via hook-state (set by UserPromptSubmit),
- * NOT from Agent prompt content (which orchestrator can spoof).
+ * SKIP resolves the gate through UserPromptSubmit (CHECKPOINT OVERRIDE:
+ * SKIP), never from Agent prompt content (which orchestrator can spoof).
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
@@ -62,12 +62,6 @@ const rule: Rule = {
       pushBlock(result, 'checkpoint-stopped',
         `Workflow stopped for phase "${checkpointGate.phase}". Type RESUME to continue workflow.`,
         { gatedPhase: checkpointGate.phase, gatedSkill: checkpointGate.skill });
-      return result;
-    }
-
-    // Check if override was set via UserPromptSubmit (not spoofable from prompt)
-    const hasValidOverride = checkpointGate.override === 'skip' && checkpointGate.overrideAt;
-    if (hasValidOverride) {
       return result;
     }
 

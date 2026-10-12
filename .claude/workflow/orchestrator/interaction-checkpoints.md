@@ -34,10 +34,10 @@ This prevents over-prompting when the orchestrator has sufficient context from `
 This is enforced by a hard **checkpoint gate** at the hook level:
 - When a skill completes for a phase with `checkpoint: true`, the PostTool hook sets a `checkpoint_gate`
 - While `checkpoint_gate` is unresolved, the PreTool hook **BLOCKS** any Skill invocation that targets a later blueprint phase
-- The gate clears **ONLY** when the user explicitly approves (types "A" or "Approve")
+- The gate clears **ONLY** when the user explicitly approves (types "A" or "Approve") or issues the explicit operator waiver `CHECKPOINT OVERRIDE: SKIP`, which advances the phase once through the same checks as approval and records a durable `skipped` outcome
 - **Resume/continuation instructions NEVER override checkpoint gates**
 
-This makes checkpoint skipping structurally impossible, even if the orchestrator is influenced by summarization instructions like "continue without asking questions".
+Only the explicit operator commands above clear the gate; orchestrator instructions like "continue without asking questions" never resolve it.
 
 ## User Interaction Points (CRITICAL)
 
@@ -274,7 +274,7 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
 
    **HARD ENFORCEMENT:** For phases with `checkpoint: true`, a hook-level `checkpoint_gate` is set automatically when the skill completes. This gate:
    - Blocks any Skill invocation that targets a later phase
-   - Clears ONLY on explicit user approval (A/Approve)
+   - Clears ONLY on explicit user approval (A/Approve) or an explicit `CHECKPOINT OVERRIDE: SKIP` waiver
    - Persists across sessions (crash/resume safe)
    - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
 
@@ -283,6 +283,7 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
    - `B` or `Review` -> Gate stays active (status: reviewing)
    - `C` or `Changes` -> Gate stays active (status: changes_requested)
    - `D` or `Stop` -> Gate stays active (status: stopped)
+   - `CHECKPOINT OVERRIDE: SKIP` -> Gate advances once through the same checked transition as approval, recording a durable `skipped` outcome bound to the phase entry; refused with a reason when approval would refuse (deliverable failures open, stale gate, stopped gate, no computable next phase, gate armed under a different phase entry) and always refused at phases marked `approval_required`, whose reply names approve or stop as the alternatives
 
 6. **Update state.md** (after user responds):
 

@@ -33,4 +33,4 @@ Common placements:
 
 ## Checkpoints
 
-If a phase has `checkpoint: true`, the orchestrator sets `checkpoint_gate` after the phase work and any adjacent verification phases that belong before user review.
+If a phase has `checkpoint: true`, the orchestrator sets `checkpoint_gate` after the phase work and any adjacent verification phases that belong before user review. `approval_required: true` on a checkpoint phase makes it approval-only: `CHECKPOINT OVERRIDE: SKIP` is refused.

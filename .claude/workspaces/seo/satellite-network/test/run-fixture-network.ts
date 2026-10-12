@@ -850,7 +850,7 @@ const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
           throw new Error('GATE_ADVANCE_REFUSED: ' + advancement.status + ' from network-review-verify');
         }
         const enteredIndex = resolution.phases.findIndex((phase) => phase.name === advancement.to);
-        const armed = hooks.armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex);
+        const armed = hooks.armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex, advancement.enteredAt);
         if (armed === null) {
           throw new Error('GATE_NOT_ARMED: entered index ' + enteredIndex + ' (' + advancement.to + ') is not the manual checkpoint');
         }

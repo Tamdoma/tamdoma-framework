@@ -831,7 +831,7 @@ function decide(
   const enteredIndex = phases.findIndex((phase) => phase.name === advancement.to);
   const armed = enteredIndex < 0
     ? null
-    : armManualCheckpointGate(state, blueprint, phases, enteredIndex);
+    : armManualCheckpointGate(state, blueprint, phases, enteredIndex, advancement.enteredAt);
   return {
     result: {
       status: 'advanced',
