@@ -1,5 +1,5 @@
 name: extension-schema
-version: "1.0.1"
+version: "1.0.2"
 description: Validates extension manifests. An extension is a named, declarative blueprint composition unit with ordinary phase entries and explicit target-phase contributions.
 
 required_fields:
@@ -51,6 +51,10 @@ fields:
       checkpoint:
         type: boolean
         description: "Whether this phase requires user approval before proceeding"
+      approval_required:
+        type: boolean
+        required: false
+        description: "Marks the phase approval-only: SKIP cannot bypass its checkpoint."
       actor:
         type: enum
         values: ["user", "system", "skill"]

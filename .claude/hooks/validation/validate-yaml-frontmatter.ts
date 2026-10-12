@@ -305,6 +305,14 @@ function validateFrontmatter(
         const item = (value as Record<string, unknown>[])[i];
         if (!item || typeof item !== 'object') continue;
 
+        if (field === 'phases') {
+          for (const itemKey of Object.keys(item)) {
+            if (!(itemKey in itemFields)) {
+              errors.push(`${field}[${i}].${itemKey}: unknown phase field`);
+            }
+          }
+        }
+
         for (const [itemField, itemRules] of Object.entries(itemFields)) {
           const itemValue = item[itemField];
 
