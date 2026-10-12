@@ -265,7 +265,7 @@ function replayAdvance(): AdvanceOutcome {
     const enteredIndex = resolution.phases.findIndex((phase) => phase.name === advancement.to);
     const armed = enteredIndex < 0
       ? null
-      : armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex);
+      : armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex, advancement.enteredAt);
     return {
       result: { status: 'advanced', from: advancement.from, to: advancement.to },
       write: (c: string) => {
@@ -473,7 +473,7 @@ test('re-arming the same manual checkpoint entry returns null and keeps createdA
   expect(first?.phase).toBe('gate-a');
 
   const rearmed = withProgression<null | { createdAt: number }>((state) => ({
-    result: armManualCheckpointGate(state, 'test-manual-chain', parseBlueprintPhases('test-manual-chain')!, 0)
+    result: armManualCheckpointGate(state, 'test-manual-chain', parseBlueprintPhases('test-manual-chain')!, 0, entry.enteredAt)
       ? { createdAt: state.checkpoint_gate!.createdAt }
       : null,
     write: null

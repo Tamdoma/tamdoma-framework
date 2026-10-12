@@ -420,7 +420,8 @@ test('C3d: SKIP at a checkpoint with no worker outputs commits nothing', () => {
   mutateHookStateStrict((state) => {
     state.checkpoint_gate = {
       blueprint: BLUEPRINT, phase: 'gate-phase', phaseIndex: 1, skill: 'manual', scope: null,
-      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null,
+      phase_entered_at: 1
     };
   });
   const sha = headSha();

@@ -34,7 +34,7 @@ import { evaluatePhotoIntakeGate, PHOTO_INTAKE_BLUEPRINTS, PHOTO_INTAKE_PHASE } 
 import { evaluateVideoIntakeGate } from '../validation/validate-video-intake';
 
 export type PhaseAdvanceResult =
-  | { status: 'advanced'; from: string; to: string }
+  | { status: 'advanced'; from: string; to: string; enteredAt: number }
   | { status: 'noop' }
   | { status: 'missing-entry-time'; message: string }
   | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
@@ -152,12 +152,13 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
  * Forces orchestrator to wait for explicit user approval before next phase
  * NO TTL - checkpoint gates persist until user resolves
  */
-export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope }: {
+export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope, phaseEnteredAt }: {
   blueprint: string;
   phase: string;
   phaseIndex: number;
   skill: string;
   scope?: string;
+  phaseEnteredAt?: number;
 }): void {
   const gate: CheckpointGateState = {
     blueprint,
@@ -167,7 +168,8 @@ export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope }
     scope: scope || null,  // For duplicate-skill disambiguation
     status: 'awaiting_user', // awaiting_user | reviewing | changes_requested | approved | skipped | stopped
     createdAt: Date.now(),
-    resolvedAt: null
+    resolvedAt: null,
+    phase_entered_at: phaseEnteredAt ?? null
   };
   mutateHookStateStrict((state) => {
     state.checkpoint_gate = gate;
@@ -194,9 +196,10 @@ export function armManualCheckpointGate(
   state: HookStateData,
   blueprint: string,
   phases: ParsedPhase[],
-  enteredIndex: number
+  enteredIndex: number,
+  enteredAt: number
 ): CheckpointGateState | null {
-  return armManualCheckpointGateForPhase(state, blueprint, phases[enteredIndex], enteredIndex);
+  return armManualCheckpointGateForPhase(state, blueprint, phases[enteredIndex], enteredIndex, enteredAt);
 }
 
 /**
@@ -208,7 +211,8 @@ function armManualCheckpointGateForPhase(
   state: HookStateData,
   blueprint: string,
   entered: ParsedPhase | undefined,
-  enteredIndex: number
+  enteredIndex: number,
+  enteredAt: number
 ): CheckpointGateState | null {
   if (!entered || entered.skill !== 'manual' || entered.checkpoint !== true) {
     return null;
@@ -218,7 +222,8 @@ function armManualCheckpointGateForPhase(
       live.blueprint === blueprint &&
       live.phase === entered.name &&
       live.phaseIndex === enteredIndex &&
-      live.skill === 'manual') {
+      live.skill === 'manual' &&
+      live.phase_entered_at === enteredAt) {
     return null;
   }
   const gate: CheckpointGateState = {
@@ -229,7 +234,8 @@ function armManualCheckpointGateForPhase(
     scope: null,
     status: 'awaiting_user',
     createdAt: Date.now(),
-    resolvedAt: null
+    resolvedAt: null,
+    phase_entered_at: enteredAt
   };
   state.checkpoint_gate = gate;
   return gate;
@@ -336,6 +342,15 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
           write: null
         };
       }
+      if (liveGate.phase_entered_at !== snapshot.phaseEnteredAt) {
+        return {
+          result: emptyTransitionOutcome({
+            status: 'invalid-gate',
+            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} was armed under a different phase entry (${liveGate.phase_entered_at ?? 'unbound'} vs ${snapshot.phaseEnteredAt ?? 'none'}); SKIP is refused`
+          }),
+          write: null
+        };
+      }
     }
 
     const advancement = advanceFromChecked(liveGate.phase, phaseResolution.phases, snapshot, content);
@@ -397,13 +412,13 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
     const enteredIndex = phaseResolution.phases.findIndex((p) => p.name === advancement.to);
     const armed = enteredIndex < 0
       ? null
-      : armManualCheckpointGate(state, phaseResolution.blueprint, phaseResolution.phases, enteredIndex);
+      : armManualCheckpointGate(state, phaseResolution.blueprint, phaseResolution.phases, enteredIndex, advancement.enteredAt);
     return {
       result: {
         resolution: {
           status: 'resolved',
           gate: liveGate,
-          advancement: { status: 'advanced', from: advancement.from, to: advancement.to }
+          advancement: { status: 'advanced', from: advancement.from, to: advancement.to, enteredAt: advancement.enteredAt }
         },
         clearedGate: liveGate,
         blueprint: phaseResolution.blueprint,
@@ -704,6 +719,7 @@ export function advanceFromChecked(
     status: 'advanced',
     from,
     to: nextPhase,
+    enteredAt,
     write: (c: string) => rewriteFrontmatter(c, (frontmatter) => {
       let rewritten = frontmatter
         .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
@@ -818,15 +834,15 @@ export function enterBlueprintChecked(
     delete state.skill_dispatches;
   }
   delete state.checkpoint_gate;
+  const entryPhase = entry.phase;
+  const enteredAt = Date.now();
   const armed = armManualCheckpointGateForPhase(
     state,
     input.blueprint,
     entry.phase,
-    entry.phaseIndex
+    entry.phaseIndex,
+    enteredAt
   );
-
-  const entryPhase = entry.phase;
-  const enteredAt = Date.now();
   const bindingsRendered = renderBlueprintBindings(input.bindings);
   const managedFields: Array<[string, string]> = [
     ['_schema_version', '"1.1.1"'],

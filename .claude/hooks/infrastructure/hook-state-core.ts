@@ -54,6 +54,8 @@ export interface CheckpointGateState {
   status: string;
   createdAt: number;
   resolvedAt: number | null;
+  /** state.md phase_entered_at the gate was armed under; SKIP refuses a gate armed under a different entry */
+  phase_entered_at?: number | null;
 }
 
 export interface CheckpointOutcome {

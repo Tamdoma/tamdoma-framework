@@ -411,7 +411,8 @@ function checkedProgression(
       scope: (ctx.scope ?? progression.matchedPhase.scope) ?? null,
       status: 'awaiting_user',
       createdAt: Date.now(),
-      resolvedAt: null
+      resolvedAt: null,
+      phase_entered_at: enteredAt
     };
     state.checkpoint_gate = gate;
     return {
@@ -470,7 +471,7 @@ function checkedProgression(
   const enteredIndex = progression.phases.findIndex((phase) => phase.name === advancement.to);
   const armed = enteredIndex < 0
     ? null
-    : armManualCheckpointGate(state, progression.blueprintName, progression.phases, enteredIndex);
+    : armManualCheckpointGate(state, progression.blueprintName, progression.phases, enteredIndex, advancement.enteredAt);
   return {
     result: { status: 'advanced', from: advancement.from, to: advancement.to },
     write: (c: string) => {
