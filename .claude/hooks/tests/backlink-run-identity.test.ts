@@ -43,12 +43,8 @@ const resolver = path.join(
   '.claude/skills/test-audit-backlink-portfolio/scripts/resolve-run-identity.ts'
 );
 const SKILL = 'test-audit-backlink-portfolio';
-const FIXTURE_MANIFEST = path.join(
-  repoRoot,
-  '.claude/hooks/tests/fixtures/backlink-run-identity/seo/fixture-run.test/backlink-pulls/2026-04-29T12-00-00Z/manifest.json'
-);
-const FIXTURE_SITE_SLUG = 'fixture-run.test';
-const FIXTURE_RUN_ID = '2026-04-29T12-00-00Z';
+const FIXTURE_MANIFEST_REL = '.claude/hooks/tests/fixtures/backlink-run-identity/seo/fixture-run.test/backlink-pulls/2026-04-29T12-00-00Z/manifest.json';
+const FIXTURE_MANIFEST = path.join(repoRoot, FIXTURE_MANIFEST_REL);
 
 // seo/... deliverable paths are admitted only under an active named workspace
 // artifact root (path-security isActiveNamedWorkspaceArtifactPath); seed the
@@ -140,7 +136,7 @@ test('pull handoff carrying resolver resume output is admitted', () => {
   const identity = resumeIdentity();
   assertAdmitted(
     'pull',
-    { scope: 'pull', manifest_path: FIXTURE_MANIFEST, ...identity },
+    { scope: 'pull', manifest_path: FIXTURE_MANIFEST_REL, ...identity },
     `seo/${identity.site_slug}/backlink-pulls/${identity.run_id}/`
   );
 });
@@ -149,7 +145,7 @@ test('analysis handoff carrying resolver resume output is admitted', () => {
   const identity = resumeIdentity();
   assertAdmitted(
     'analysis',
-    { scope: 'analysis', manifest_path: FIXTURE_MANIFEST, backlink_pull_result: {}, ...identity },
+    { scope: 'analysis', manifest_path: FIXTURE_MANIFEST_REL, backlink_pull_result: {}, ...identity },
     `seo/${identity.site_slug}/backlink-pulls/${identity.run_id}/`
   );
 });
@@ -158,7 +154,7 @@ test('review handoff carrying resolver resume output is admitted at its shared d
   const identity = resumeIdentity();
   assertAdmitted(
     'review',
-    { scope: 'review', manifest_path: FIXTURE_MANIFEST, ...identity },
+    { scope: 'review', manifest_path: FIXTURE_MANIFEST_REL, ...identity },
     `.spec/shared/deliverables/seo/backlink-portfolio-audit/${identity.site_slug}/`
   );
 });
