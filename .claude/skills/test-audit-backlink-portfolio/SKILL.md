@@ -231,7 +231,7 @@ Orchestrator spawns the testing agent with this skill when:
 - Review approval should promote the curated canonical backlink audit pack.
 
 ## Dispatch
-This skill dispatches setup, pull, analysis, and review through the subroutine table below. A resolved route with entries still executes exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches setup, pull, analysis, and review through the subroutine table below. Before each dispatch the orchestrator binds `site_slug` and `run_id` into `handoff.inputs` through `scripts/resolve-run-identity.ts` (see the blueprint `## Handoffs` section), so dispatched phases consume them verbatim. A resolved route with entries still executes exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Subroutines
 
@@ -257,10 +257,10 @@ This skill dispatches setup, pull, analysis, and review through the subroutine t
 | `data/ahrefs-referring-domains-pull` | Pull Ahrefs v3 aggregate referring-domain rows and write `raw/referring-domains.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/referring-domains.csv, quota metadata |
 | `data/csv-normalise` | Normalise raw Ahrefs CSVs into the canonical in-memory `BacklinkPullResult`. | Pull scope runs in API mode after pulls, or in CSV mode directly with optional competitor folders. | ordered-only | manifest_path | BacklinkPullResult |
 | `finalize/promote-deliverable` | Promote exactly the curated nine-artifact analytical pack to the shared deliverables tree. | Review is approved and the run is ready to become the prior pack for future audits. | ordered-only | manifest_path | promotion_summary |
-| `phases/whole-skill-analysis` | Dispatch backlink audit analysis leaves in canonical order. | The handoff requests `scope=analysis` for detector, reporting, validation, and promotion-readiness work. | ordered-only | handoff, manifest_path, BacklinkPullResult | analysis_summary |
-| `phases/whole-skill-pull` | Dispatch backlink audit pull leaves and return the normalised `BacklinkPullResult`. | The handoff requests `scope=pull` for backlink data ingest. | ordered-only | handoff, manifest_path | BacklinkPullResult |
-| `phases/whole-skill-review` | Dispatch approved review promotion through finalize/promote-deliverable. | The handoff requests `scope=review` after user approval. | ordered-only | handoff, manifest_path | promotion_summary |
-| `phases/whole-skill-setup` | Initialize backlink audit setup state and dispatch the preflight leaves in order. | The handoff requests `scope=setup` for backlink audit preflight. | ordered-only | handoff, target_url, min_quota_threshold (API mode) | manifest.json, setup checkpoint |
+| `phases/whole-skill-analysis` | Dispatch backlink audit analysis leaves in canonical order. | The handoff requests `scope=analysis` for detector, reporting, validation, and promotion-readiness work. | ordered-only | handoff, manifest_path, backlink_pull_result, site_slug, run_id | analysis_summary |
+| `phases/whole-skill-pull` | Dispatch backlink audit pull leaves and return the normalised `BacklinkPullResult`. | The handoff requests `scope=pull` for backlink data ingest. | ordered-only | handoff, manifest_path, site_slug, run_id | BacklinkPullResult |
+| `phases/whole-skill-review` | Dispatch approved review promotion through finalize/promote-deliverable. | The handoff requests `scope=review` after user approval. | ordered-only | handoff, manifest_path, site_slug | promotion_summary |
+| `phases/whole-skill-setup` | Initialize backlink audit setup state and dispatch the preflight leaves in order. | The handoff requests `scope=setup` for backlink audit preflight. | ordered-only | handoff, target_url, site_slug, run_id, resume (explicit resume), min_quota_threshold (API mode) | manifest.json, setup checkpoint |
 | `prep/ahrefs-credentials-doctor` | Validate Ahrefs API credentials and competitor-aware quota readiness without running backlink data pulls. | The setup manifest selected `input_source=ahrefs-api`. | ordered-only | manifest_path, min_quota_threshold | preflight_doctor_status |
 | `prep/csv-ingest-doctor` | Verify user-supplied Ahrefs CSV exports are present and have required headers. | The setup manifest selected `input_source=user-csv`. | ordered-only | manifest_path | preflight_doctor_status |
 | `prep/input-source-select` | Select and record the backlink audit input source without inferring from filesystem state. | Setup preflight needs the analyst to choose API mode or CSV mode. | ordered-only | manifest_path | input_source |
@@ -289,11 +289,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 ### Required Inputs (from handoff)
 - `scope` - one of `setup`, `pull`, `analysis`, or `review`
 - `target_url` - required when `scope` is `setup`
+- `site_slug` - required for every scope; bound by `scripts/resolve-run-identity.ts`
+- `run_id` - required when `scope` is `setup`, `pull`, or `analysis`; bound by `scripts/resolve-run-identity.ts`
+- `manifest_path` - per-run backlink audit manifest; required when `scope` is `pull`, `analysis`, or `review`
+- `backlink_pull_result` - canonical target plus optional competitor pulls; required when `scope` is `analysis`
 
 ### Optional Inputs (from handoff)
+- `resume` - explicit resume for `scope == setup`; keeps the manifest-recorded run identity
 - `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. Setup supplies `manifest.projected_quota_cost` from the `project-cost` runner operation. CSV mode does not require or use this value.
-- `manifest_path` - per-run backlink audit manifest; required when `scope == pull`, `scope == analysis`, or `scope == review`.
-- `backlink_pull_result` - canonical target plus optional competitor pulls; required when `scope == analysis`.
 
 **Note:** This skill receives resolved inputs. It does not search for missing inputs. If required inputs are missing, it must halt.
 
@@ -318,6 +321,8 @@ See: `/.claude/skills/_shared/common-boilerplate.md#input-validation`
 Required inputs for this skill:
 - `scope`: one of `setup`, `pull`, `analysis`, or `review`
 - `target_url`: required when `scope == setup`
+- `site_slug`: required for every scope
+- `run_id`: required when `scope == setup`, `scope == pull`, or `scope == analysis`
 - `manifest_path`: required when `scope == pull`, `scope == analysis`, or `scope == review`
 - `backlink_pull_result`: required when `scope == analysis`
 
@@ -333,13 +338,13 @@ Confirm the requested scope belongs to the parent blueprint's phase set.
 ### 3. Dispatch Setup, Pull, Analysis, Review, or Explicit Targets
 If the resolved route carries entries, read each `subroutines/<partition>/<name>.md` target in the supplied order, execute only those targets inline, write the execution log for the explicit target set, and return `DONE`. Do not continue into the setup, pull, analysis, or review scope dispatch branches. Do not reorder, skip, replace, or infer sibling targets.
 
-If `scope == setup`, read `subroutines/phases/whole-skill-setup.md` and execute it inline with the validated handoff, `target_url`, and optional `min_quota_threshold`.
+If `scope == setup`, read `subroutines/phases/whole-skill-setup.md` and execute it inline with the validated handoff, `target_url`, `site_slug`, `run_id`, optional `resume`, and optional `min_quota_threshold`.
 
-If `scope == pull`, read `subroutines/phases/whole-skill-pull.md` and execute it inline with the validated handoff and `manifest_path`.
+If `scope == pull`, read `subroutines/phases/whole-skill-pull.md` and execute it inline with the validated handoff, `manifest_path`, `site_slug`, and `run_id`.
 
-If `scope == analysis`, read `subroutines/phases/whole-skill-analysis.md` and execute it inline with the validated handoff, `manifest_path`, and `backlink_pull_result`.
+If `scope == analysis`, read `subroutines/phases/whole-skill-analysis.md` and execute it inline with the validated handoff, `manifest_path`, `backlink_pull_result`, `site_slug`, and `run_id`.
 
-If `scope == review`, read `subroutines/phases/whole-skill-review.md` and execute it inline with the validated handoff and `manifest_path`.
+If `scope == review`, read `subroutines/phases/whole-skill-review.md` and execute it inline with the validated handoff, `manifest_path`, and `site_slug`.
 
 ### 4. Write Log Entry
 For setup, write the checkpoint generated by `phases/whole-skill-setup` to `handoff.outputs.log_path`.

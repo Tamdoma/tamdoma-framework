@@ -135,7 +135,7 @@ Canonical analysis order:
 ### backlink-promote
 - Runs `test-audit-backlink-portfolio` with `scope: review` only after `backlink-review` approval.
 - Dispatches `phases/whole-skill-review`.
-- Promotes exactly the curated nine-artifact analytical pack to `.spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/`.
+- Promotes exactly the curated nine-artifact analytical pack to `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/`.
 
 ## Promotion Contract
 
@@ -166,19 +166,24 @@ The promoted pack never contains:
 
 ## Handoffs
 
+The orchestrator binds run identity before every dispatch through `bun .claude/skills/test-audit-backlink-portfolio/scripts/resolve-run-identity.ts`. Before the setup dispatch it runs `--root <workspace root> --target-url <url>` and writes the returned `site_slug` and `run_id` into `handoff.inputs`, adding `resume` only for an explicit resume. Before the pull, analysis, and review dispatches it runs `--manifest <manifest_path>` so each handoff carries the manifest-recorded `site_slug` and `run_id` plus `manifest_path`.
+
 ### Preflight -> Pull
+- `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` into the pull dispatch handoff.
 - `manifest.json` exists.
 - `input_source` is `ahrefs-api` or `user-csv`.
 - `site_slug`, `target_url`, `target_site_tokens`, `toxicity_window_days`, and `disavow_justification` are recorded.
 - Source doctor status is recorded for the selected input mode.
 
 ### Pull -> Analysis
+- `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` into the analysis dispatch handoff.
 - `manifest_path` is passed explicitly.
 - `BacklinkPullResult` contains one target pull and zero or more competitor pulls.
 - API mode has written target raw CSVs and competitor raw CSVs under the run root.
 - CSV mode has normalized the analyst-supplied CSV bundle.
 
 ### Analysis -> Review
+- `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` for the review-scope dispatch that follows approval.
 - `findings.json`, `report-team.md`, `report-client.md`, `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`, `diff.json`, `link-grades.json`, and `toxic-links-summary.json` exist at the run path.
 - `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` exist at the raw run path when disavow candidates exist.
 - `validation/source-citation-check` and `validation/anti-ai-smell` have cleared.
@@ -186,6 +191,7 @@ The promoted pack never contains:
 
 ### Review -> Promotion
 - User approval is recorded.
+- `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` into the promote dispatch handoff.
 - `manifest_path` is passed explicitly.
 - `finalize/promote-deliverable` promotes the curated pack transactionally.
 
