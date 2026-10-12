@@ -366,6 +366,38 @@ beforeAll(() => {
     expect(resolved.source, 'Ownership source').toBe('subroutine');
   });
 
+  test('a retry over a cut-off promotion preserves existing consumers entries', () => {
+    const localRoot = '.spec/workspaces/website/deliverables/design/consumed-tokens';
+    const sharedRoot = '.spec/shared/deliverables/design/consumed-tokens';
+    writeDesignSkillHandoff('.spec/workspaces/website/orchestrator/handoffs/consumed.json', 'consumed-tokens');
+
+    // Cut-off state: the folder was renamed to the shared root carrying its
+    // record (with consumers), and the local root holds only a partial marker.
+    writeFile(`${sharedRoot}/tokens.yaml`, 'meta:\n  project: consumed\n');
+    writeFile(`${sharedRoot}/promotion.yaml`, [
+      'promoted_from: website',
+      'promoted_at: 2026-01-01T00:00:00.000Z',
+      'promoted_by: shared-promotion-automation',
+      'artifact_kind: directory',
+      `original_path: ${localRoot}/`,
+      'consumers:',
+      '  - workspace: shop',
+      '    consumed_at: 2026-01-02T00:00:00.000Z',
+      ''
+    ].join('\n'));
+    fs.mkdirSync(path.join(tempRoot, localRoot), { recursive: true });
+    writeFile(`${localRoot}/promoted-to.txt`, 'promoted-to:\n');
+
+    const before = fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8');
+    const result = promotionModule.promoteSharedDeliverableForHandoff('.spec/workspaces/website/orchestrator/handoffs/consumed.json');
+    expect(result.alreadyPromoted, `Record-matching cut-off state should repair and accept: ${result.error || 'no error'}`).toBe(true);
+    const after = fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8');
+    expect(after, 'promotion.yaml must not be rewritten on repair').toBe(before);
+    expect(after, 'consumers entries survive').toContain('workspace: shop');
+    expect(fs.readFileSync(path.join(tempRoot, localRoot, 'promoted-to.txt'), 'utf8'), 'marker repaired')
+      .toContain(`promoted-to: ${sharedRoot}/`);
+  });
+
   test('workspace-owned outputs remain local when no output scope is declared', () => {
     writeFile('.spec/workspaces/website/deliverables/design/workspace-brand-tokens/tokens.yaml', 'meta:\n  project: workspace\n');
     writeWorkspaceDefaultHandoff('.spec/workspaces/website/orchestrator/handoffs/workspace-default.json', 'workspace-brand-tokens');
