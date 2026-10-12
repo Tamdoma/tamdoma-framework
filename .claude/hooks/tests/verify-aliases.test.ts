@@ -22,7 +22,9 @@ const fastBaseline = [
   'test:schema-version-bumps',
   'validators:verify-secret-env',
   'validators:verify-secret-env-index',
-  'test:sb-offer-forms'
+  'test:sb-offer-forms',
+  'test:backlink-canonical-pull-fixture',
+  'test:backlink-toxicity-spam-kits'
 ];
 
 interface PackageManifest {
