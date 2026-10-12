@@ -97,6 +97,21 @@ function stepCommits(): string[] {
   return readHookState(true).step_commits ?? [];
 }
 
+function dispatchOf(windowKey: string): SkillDispatch | undefined {
+  return readHookState(true).skill_dispatches?.[windowKey];
+}
+
+// This fixture has no git repo: step_commits is always empty now that a key
+// marks only after a real commit. Claimed + finalized with no failure
+// evidence is the observable that the completion ran to progression.
+function expectProgressed(dispatch: SkillDispatch): void {
+  const stored = dispatchOf(dispatch.window_key);
+  expect(stored?.claimed_at, 'dispatch claimed').not.toBeUndefined();
+  expect(stored?.completed_at, 'dispatch finalized').not.toBeUndefined();
+  expect(stored?.failure_evidence, 'progressing path records no failure').toBeUndefined();
+  expect(stepCommits(), 'no git repo marks no step_commits').toEqual([]);
+}
+
 function handoffFor(logPath: string, phase?: string): ParsedHandoff {
   return {
     id: 'handoff-' + logPath,
@@ -385,7 +400,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records[0].status).toBe('verified');
     expect(records[0].dispatch_id).toBe(SESSION + ':tu-verified');
     expect(listEffortFailures()).toEqual({});
-    expect(stepCommits()).not.toEqual([]);
+    expectProgressed(dispatch);
   });
 
   test('mismatch writes an effort failure and blocks progression', () => {
@@ -479,7 +494,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records.length).toBe(1);
     expect(records[0].status).toBe('no-model-request');
     expect(listEffortFailures()).toEqual({});
-    expect(stepCommits()).not.toEqual([]);
+    expectProgressed(dispatch);
   });
 
   test('verified re-run clears only the matching failure entries', () => {
@@ -530,7 +545,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records[0].status).toBe('unverified');
     expect(records[0].reason).toBe('missing-evidence-input');
     expect(listEffortFailures()).toEqual({});
-    expect(stepCommits()).not.toEqual([]);
+    expectProgressed(dispatch);
   });
 
   test('sync-finished fork with an incomplete child transcript allows an unrelated dispatch', () => {

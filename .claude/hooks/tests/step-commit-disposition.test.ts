@@ -14,9 +14,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
-import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state';
+import { readHookState } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
+import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
@@ -99,22 +100,22 @@ function commitKeyOf(dispatch: SkillDispatch): string {
   return 'dispatch:' + dispatch.window_key + ':' + dispatch.opened_at;
 }
 
-function seedDispatch(label: string): SkillDispatch {
+// Real admission: the handoff JSON must exist at its repo-relative path
+// before openDeclaredOutputAuthority opens the window, so the record carries
+// the captured baseline; files the step writes come after admission.
+function seedDispatch(label: string, handoff: ParsedHandoff): SkillDispatch {
   const handoffPath = '.spec/orchestrator/handoffs/sc-' + label + '.json';
-  const dispatch: SkillDispatch = {
-    session_id: SESSION,
-    tool_use_id: 'tu-' + label,
-    skill: SKILL,
-    handoff_path: handoffPath,
-    log_path: '.spec/testing/logs/' + SKILL + '/sc-' + label + '.md',
-    window_key: normalizeRepoRelative(handoffPath),
-    opened_at: Date.now() - 1000
-  };
-  mutateHookStateStrict((state) => {
-    state.skill_dispatches = state.skill_dispatches || {};
-    state.skill_dispatches[dispatch.window_key] = dispatch;
+  const absolute = path.join(project.root, handoffPath);
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, JSON.stringify(handoff, null, 2));
+  openDeclaredOutputAuthority(handoffPath, handoff, {
+    sessionId: SESSION,
+    skillName: SKILL,
+    toolUseId: 'tu-' + label
   });
-  return dispatch;
+  const dispatch = readHookState(true).skill_dispatches?.[normalizeRepoRelative(handoffPath)];
+  expect(dispatch, 'dispatch record for ' + handoffPath).toBeDefined();
+  return dispatch!;
 }
 
 function writeLog(logPath: string): void {
@@ -167,7 +168,9 @@ function writeBlueprintState(phase: string): void {
 describe('step commit gated on verification disposition (F1)', () => {
   test('blocked direct completion commits nothing and leaves the key unmarked', () => {
     // deliverable_dir missing on disk fails runDeliverableVerification -> blocked.
-    const dispatch = seedDispatch('blocked-direct');
+    const logPath = '.spec/testing/logs/' + SKILL + '/sc-blocked-direct.md';
+    const handoff = directHandoff(logPath, 'out-blocked/real.txt', 'missing-dir/out');
+    const dispatch = seedDispatch('blocked-direct', handoff);
     writeLog(dispatch.log_path);
     fs.mkdirSync(path.join(project.root, 'out-blocked'), { recursive: true });
     fs.writeFileSync(path.join(project.root, 'out-blocked', 'real.txt'), 'real\n');
@@ -176,7 +179,7 @@ describe('step commit gated on verification disposition (F1)', () => {
     completeDispatch(dispatch, {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
-      handoff: directHandoff(dispatch.log_path, 'out-blocked/real.txt', 'missing-dir/out')
+      handoff
     });
 
     expect(headSha(), 'HEAD must not move on blocked disposition').toBe(before);
@@ -185,7 +188,9 @@ describe('step commit gated on verification disposition (F1)', () => {
   });
 
   test('passing direct control commits the declared output', () => {
-    const dispatch = seedDispatch('pass-direct');
+    const logPath = '.spec/testing/logs/' + SKILL + '/sc-pass-direct.md';
+    const handoff = directHandoff(logPath, 'out-pass/real.txt');
+    const dispatch = seedDispatch('pass-direct', handoff);
     writeLog(dispatch.log_path);
     fs.mkdirSync(path.join(project.root, 'out-pass'), { recursive: true });
     fs.writeFileSync(path.join(project.root, 'out-pass', 'real.txt'), 'real\n');
@@ -194,7 +199,7 @@ describe('step commit gated on verification disposition (F1)', () => {
     completeDispatch(dispatch, {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
-      handoff: directHandoff(dispatch.log_path, 'out-pass/real.txt')
+      handoff
     });
 
     expect(headSha(), 'passing completion commits').not.toBe(before);
@@ -203,7 +208,9 @@ describe('step commit gated on verification disposition (F1)', () => {
   });
 
   test('blocked blueprint completion (handoff blueprint mismatch) commits nothing', () => {
-    const dispatch = seedDispatch('blocked-bp');
+    const logPath = '.spec/testing/logs/' + SKILL + '/sc-blocked-bp.md';
+    const handoff = blueprintHandoff(logPath, 'bp-blocked/real.txt', OTHER_BLUEPRINT);
+    const dispatch = seedDispatch('blocked-bp', handoff);
     writeLog(dispatch.log_path);
     writeBlueprintState('phase-a');
     fs.mkdirSync(path.join(project.root, 'bp-blocked'), { recursive: true });
@@ -213,7 +220,7 @@ describe('step commit gated on verification disposition (F1)', () => {
     completeDispatch(dispatch, {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
-      handoff: blueprintHandoff(dispatch.log_path, 'bp-blocked/real.txt', OTHER_BLUEPRINT)
+      handoff
     });
 
     expect(headSha(), 'HEAD must not move on blueprint mismatch').toBe(before);
@@ -222,7 +229,9 @@ describe('step commit gated on verification disposition (F1)', () => {
   });
 
   test('passing blueprint control commits at the resolved position', () => {
-    const dispatch = seedDispatch('pass-bp');
+    const logPath = '.spec/testing/logs/' + SKILL + '/sc-pass-bp.md';
+    const handoff = blueprintHandoff(logPath, 'bp-pass/real.txt', BLUEPRINT);
+    const dispatch = seedDispatch('pass-bp', handoff);
     writeLog(dispatch.log_path);
     writeBlueprintState('phase-a');
     fs.mkdirSync(path.join(project.root, 'bp-pass'), { recursive: true });
@@ -231,7 +240,7 @@ describe('step commit gated on verification disposition (F1)', () => {
     completeDispatch(dispatch, {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
-      handoff: blueprintHandoff(dispatch.log_path, 'bp-pass/real.txt', BLUEPRINT)
+      handoff
     });
 
     expect(committedFiles(), 'exactly the declared output').toEqual(['bp-pass/real.txt']);

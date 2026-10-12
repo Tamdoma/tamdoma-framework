@@ -87,6 +87,18 @@ function stepCommits(): string[] {
   return readState().step_commits ?? [];
 }
 
+// This fixture has no git repo: step_commits is always empty now that a key
+// marks only after a real commit. A claimed + finalized dispatch record with
+// no failure evidence is the observable that the completion ran to
+// progression.
+function expectProgressed(handoffPath: string): void {
+  const dispatch = getDispatches()[normalizeRepoRelative(handoffPath)];
+  expect(dispatch?.claimed_at, 'dispatch claimed').not.toBe(undefined);
+  expect(dispatch?.completed_at, 'dispatch finalized').not.toBe(undefined);
+  expect(dispatch?.failure_evidence, 'progressing path records no failure').toBe(undefined);
+  expect(stepCommits(), 'no git repo marks no step_commits').toEqual([]);
+}
+
 function windowOpen(handoffPath: string): boolean {
   return readState().active_declared_output_windows?.[normalizeRepoRelative(handoffPath)] !== undefined;
 }
@@ -440,7 +452,7 @@ test('2b: SubagentStop closes its own window, sibling stays open', () => {
   expect(done?.completed_at !== undefined, 'completed dispatch completed').toBe(true);
   expect(live?.claimed_at, 'sibling dispatch unclaimed').toBe(undefined);
   expect(pendingLogPaths().some((p) => p.includes('sibling-a')), 'completed log read recorded').toBe(true);
-  expect(stepCommits(), 'direct-mode progression records a step commit').not.toEqual([]);
+  expectProgressed(first.handoff);
 }, { timeout: 120000 });
 
 test('2c: reversed order holds stop then drains on receipt', () => {
@@ -469,7 +481,7 @@ test('2c: reversed order holds stop then drains on receipt', () => {
   expect(dispatch?.claimed_at !== undefined, 'drained dispatch claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'drained dispatch completed').toBe(true);
   expect(getPendingStops()[sessionId + ':a1'], 'held stop drained').toBe(undefined);
-  expect(stepCommits(), 'drained completion progresses').not.toEqual([]);
+  expectProgressed(handoff);
 }, { timeout: 120000 });
 
 test('2d: duplicated SubagentStop is a no-op', () => {
@@ -491,7 +503,7 @@ test('2d: duplicated SubagentStop is a no-op', () => {
   const completedAt = getDispatches()[normalizeRepoRelative(handoff)]?.completed_at;
   const commitsAfterFirst = stepCommits();
   expect(completedAt !== undefined, 'first stop completes').toBe(true);
-  expect(commitsAfterFirst, 'first stop progresses').not.toEqual([]);
+  expectProgressed(handoff);
 
   const second = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' });
   expect(second.status, 'second stop exit: ' + second.stderr).toBe(0);
@@ -632,7 +644,7 @@ test('2i: synchronous return keeps today terminal path', () => {
 
   expect(windowOpen(handoff), 'sync return closes window').toBe(false);
   expect(pendingLogPaths().some((p) => p.includes('sync')), 'sync return sets pending log read').toBe(true);
-  expect(stepCommits(), 'sync return progresses').not.toEqual([]);
+  expectProgressed(handoff);
 }, { timeout: 120000 });
 
 test('delivery-a: persisted first prompt records failure and skips progression', () => {
@@ -1025,7 +1037,7 @@ test('live-a: recorded reversed receipt without background drains held stop', ()
   expect(dispatch?.claimed_at !== undefined, 'live drained claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'live drained completed').toBe(true);
   expect(getPendingStops()[sessionId + ':' + agentId], 'live held stop drained').toBe(undefined);
-  expect(stepCommits(), 'live drained progresses').not.toEqual([]);
+  expectProgressed(handoff);
 }, { timeout: 120000 });
 
 test('live-a2: recorded normal receipt with background completes via stop', () => {
@@ -1061,7 +1073,7 @@ test('live-a2: recorded normal receipt with background completes via stop', () =
   expect(dispatch?.claimed_at !== undefined, 'live stop claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'live stop completed').toBe(true);
   expect(pendingLogPaths().some((p) => p.includes('live-001')), 'live stop records log read').toBe(true);
-  expect(stepCommits(), 'live stop progresses').not.toEqual([]);
+  expectProgressed(handoff);
 }, { timeout: 120000 });
 
 test('live-b: recorded launch failure closes without progression', () => {
@@ -1411,7 +1423,7 @@ test('effort-a: verified fork records verified evidence and releases the slot', 
   expectSlotReleased(run);
   expect(windowOpen(run.handoff), 'verified fork closes window').toBe(false);
   expect(getEffortFailures(), 'verified fork writes no failure').toEqual({});
-  expect(stepCommits(), 'verified fork progresses').not.toEqual([]);
+  expectProgressed(run.handoff);
 }, { timeout: 120000 });
 
 test('effort-b: multi-block verified fork records one verified record', () => {
@@ -1436,7 +1448,7 @@ test('effort-b: multi-block verified fork records one verified record', () => {
   expect(record.observed.assistant_messages).toBe(3);
   expect(record.observed.models).toEqual(['claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5']);
   expectSlotReleased(run);
-  expect(stepCommits(), 'multi-block verified fork progresses').not.toEqual([]);
+  expectProgressed(run.handoff);
 }, { timeout: 120000 });
 
 test('effort-c: effort mismatch records mismatch, writes failure and releases the slot', () => {
@@ -1618,7 +1630,7 @@ test('effort-h: early stop drains through the receipt with verified evidence', (
   expect(records[0].dispatch_id).toBe(sessionId + ':' + toolUseId);
   expect(getPendingStops()[sessionId + ':' + agentId], 'held stop drained').toBe(undefined);
   expect(getSlotDispatches()[sessionId + ':' + EFFORT_SLOT], 'slot released on drain').toBe(undefined);
-  expect(stepCommits(), 'drained completion progresses').not.toEqual([]);
+  expectProgressed(handoff);
 }, { timeout: 120000 });
 
 test('effort-i: TaskStop with a derived transcript records verified and releases the slot', () => {
@@ -1647,7 +1659,7 @@ test('effort-i: TaskStop with a derived transcript records verified and releases
   expect(record.transcript_path).toBe(derived);
   expectSlotReleased(run);
   expect(windowOpen(run.handoff), 'TaskStop closes window').toBe(false);
-  expect(stepCommits(), 'verified TaskStop completion progresses').not.toEqual([]);
+  expectProgressed(run.handoff);
 }, { timeout: 120000 });
 
 test('effort-j: TaskStop without a derived transcript records unverified without deferring', () => {

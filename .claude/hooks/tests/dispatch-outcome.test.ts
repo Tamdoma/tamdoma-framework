@@ -275,8 +275,13 @@ describe('completeDispatch outcome evaluator', () => {
 
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
 
-    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
-    expect(stepCommits()).not.toEqual([]);
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toBeUndefined();
+    // No git repo and no declared outputs: a step commit legitimately never
+    // happens (keys mark only after a real commit). Claimed + finalized is
+    // the observable that the completion path ran to progression.
+    expect(stored?.claimed_at, 'clean run claimed').not.toBeUndefined();
+    expect(stored?.completed_at, 'clean run finalized after progression').not.toBeUndefined();
   });
 
   test('unverified effort with failed delivery records its failure without deferred progression', () => {
