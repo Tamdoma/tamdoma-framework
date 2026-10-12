@@ -25,6 +25,8 @@ export interface PathMap { skip: string[]; map: Record<string, string[]> }
 
 type Res =
   | { t: 'path'; rel: string }
+  | { t: 'ppath'; rel: string }
+  | { t: 'punder'; rel: string }
   | { t: 'under'; rel: string }
   | { t: 'root' }
   | { t: 'external' }
@@ -43,6 +45,15 @@ const SKIP_CALL_NAMES = new Set(['if', 'for', 'while', 'switch', 'catch', 'retur
 const ROOT_FUNC_NAMES = new Set(['repoRoot', 'detectRepoRoot', 'rootSpecDir', 'workspaceSpecDir', 'specDir', 'specRoot', 'rootSpec', 'projectRoot', 'repoDir']);
 const DIR_FUNC_PATHS: Record<string, string> = { claudeDir: '.claude', claudePath: '.claude', businessDir: '.spec/shared/business', workflowDir: '.claude/workflow', hooksDir: '.claude/hooks', skillsDir: '.claude/skills', workspacesDir: '.claude/workspaces' };
 const JOIN_BASE_FUNCS: Record<string, string> = { resolveInRepo: '', resolveInClaude: '.claude', resolveInWorkspace: '.claude/workspaces' };
+// Point-check fs calls: a resolved arg records the exact path only. A dir arg
+// records the dir itself, never its subtree; unresolvable args still widen.
+const POINT_READ_NAMES = new Set([
+  'existsSync', 'statSync', 'stat', 'lstatSync', 'lstat',
+  'accessSync', 'access', 'realpathSync', 'realpath',
+  'readlinkSync', 'readlink', 'readFileSync', 'readFile',
+  'openSync', 'createReadStream', 'copyFileSync',
+  'appendFileSync', 'writeFileSync', 'Bun.file'
+]);
 
 interface FuncDef {
   name: string;
@@ -61,6 +72,7 @@ interface CallSite {
 interface DeferredRead {
   func: string;
   expr: string;
+  point: boolean;
 }
 
 interface FileScan {
@@ -68,7 +80,7 @@ interface FileScan {
   env: Map<string, string>;
   envCache: Map<string, Res>;
   resolvedFiles: Set<string>;
-  resolvedDirs: Set<string>;
+  claimedDirs: Set<string>;
   imports: string[];
   reads: Res[];
   deferredReads: DeferredRead[];
@@ -303,7 +315,6 @@ class Resolver {
         if (isSource(imp)) enqueueAbs(path.join(this.repoRoot, imp));
       }
       for (const f of scan.resolvedFiles) { if (!f.startsWith('..')) out.files.add(f); }
-      for (const d of scan.resolvedDirs) { if (d !== '' && d !== '/' && !d.startsWith('..')) out.dirs.add(`${d}/`); }
       for (const res of scan.reads) this.record(res, scan, out);
       for (const deferred of scan.deferredReads) pendingParams.push(deferred);
     }
@@ -317,20 +328,37 @@ class Resolver {
       if (res.rel === '' || res.rel.startsWith('/')) { out.repoAll = true; return; }
       const abs = path.join(this.repoRoot, res.rel);
       if (fs.existsSync(abs)) {
-        if (fs.statSync(abs).isDirectory()) out.dirs.add(`${res.rel}/`);
+        if (fs.statSync(abs).isDirectory()) { out.dirs.add(`${res.rel}/`); scan.claimedDirs.add(res.rel); }
         else out.files.add(res.rel);
       } else {
         this.record({ t: 'under', rel: res.rel }, scan, out);
       }
       return;
     }
+    if (res.t === 'ppath') {
+      if (res.rel === '' || res.rel.startsWith('/')) { out.repoAll = true; return; }
+      if (fs.existsSync(path.join(this.repoRoot, res.rel))) {
+        out.files.add(res.rel);
+      } else {
+        this.record({ t: 'under', rel: res.rel }, scan, out);
+      }
+      return;
+    }
+    if (res.t === 'punder' && res.rel !== '' && !res.rel.startsWith('/')) {
+      // Point call over an under-resolution: the resolvable prefix records
+      // the dir itself, never its subtree.
+      const dir = this.existingDirPrefix(res.rel);
+      if (dir !== '') { out.files.add(dir); return; }
+    }
+    if (res.t === 'punder' && res.rel === '') { return; }
     if (res.t === 'under' && res.rel !== '' && !res.rel.startsWith('/')) {
       const dir = this.existingDirPrefix(res.rel);
-      if (dir !== '') { out.dirs.add(`${dir}/`); return; }
+      if (dir !== '') { out.dirs.add(`${dir}/`); scan.claimedDirs.add(dir); return; }
     }
     if (res.t === 'root') { out.repoAll = true; return; }
     if (res.t === 'unknown' || res.t === 'under') {
-      const dirs = new Set<string>([...scan.resolvedDirs].filter((d) => !d.startsWith('..')));
+      // Fallback union (unchanged): dirs this file resolved through reads.
+      const dirs = new Set<string>([...scan.claimedDirs].filter((d) => !d.startsWith('..')));
       for (const f of scan.resolvedFiles) {
         const parent = path.posix.dirname(f);
         if (parent !== '.' && parent !== '' && !parent.startsWith('..')) dirs.add(parent);
@@ -363,7 +391,8 @@ class Resolver {
     }
     if (bad) { this.record(UNKNOWN, ownerScan, out); return; }
     const res = this.resolveExpr(deferred.expr, ownerScan.env, ownerScan.envCache, ownerScan.dir, binds, new Set());
-    this.record(res.t === 'pbound' ? UNKNOWN : res, ownerScan, out);
+    const tagged = this.pointTag(res, deferred.point);
+    this.record(tagged.t === 'pbound' ? UNKNOWN : tagged, ownerScan, out);
   }
 
   // Fixpoint over call sites: a function's path parameter domain is the union
@@ -463,7 +492,7 @@ class Resolver {
       env: new Map(),
       envCache: new Map(),
       resolvedFiles: new Set(),
-      resolvedDirs: new Set(),
+      claimedDirs: new Set(),
       imports: [],
       reads: [],
       deferredReads: [],
@@ -480,12 +509,7 @@ class Resolver {
   private markResolved(res: Res, scan: FileScan): void {
     if (res.t === 'path' && res.rel !== '' && !res.rel.startsWith('/')) {
       const abs = path.join(this.repoRoot, res.rel);
-      if (fs.existsSync(abs)) {
-        if (fs.statSync(abs).isDirectory()) scan.resolvedDirs.add(res.rel);
-        else scan.resolvedFiles.add(res.rel);
-      }
-    } else if (res.t === 'under' && res.rel !== '') {
-      scan.resolvedDirs.add(res.rel);
+      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) scan.resolvedFiles.add(res.rel);
     }
   }
 
@@ -518,7 +542,6 @@ class Resolver {
       if (rel === null) continue;
       const abs = path.join(this.repoRoot, rel);
       if (fs.existsSync(abs) && fs.statSync(abs).isFile()) scan.imports.push(rel);
-      else scan.resolvedDirs.add(rel);
     }
     for (const match of text.matchAll(/(['"])((?:(?!\1)[^'"\n])*)\1/g)) {
       const s = match[2];
@@ -526,10 +549,7 @@ class Resolver {
       const rel = normalizeRel(s);
       if (rel === '' || rel.startsWith('..')) continue;
       const abs = path.join(this.repoRoot, rel);
-      if (fs.existsSync(abs)) {
-        if (fs.statSync(abs).isDirectory()) scan.resolvedDirs.add(rel);
-        else scan.resolvedFiles.add(rel);
-      }
+      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) scan.resolvedFiles.add(rel);
     }
   }
 
@@ -589,7 +609,7 @@ class Resolver {
       }
       const first = args[0];
       if (first === undefined) continue;
-      this.readArg(first, scan, owner ?? null);
+      this.readArg(first, scan, owner ?? null, POINT_READ_NAMES.has(name));
     }
     for (const match of text.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) {
       const name = match[1];
@@ -602,19 +622,26 @@ class Resolver {
     }
   }
 
-  private readArg(argExpr: string, scan: FileScan, owner: FuncDef | null): void {
+  private readArg(argExpr: string, scan: FileScan, owner: FuncDef | null, point: boolean): void {
     const expr = argExpr.trim();
     if (owner !== null && owner.params.length > 0 && owner.params.some((p) => new RegExp(`\\b${p}\\b`).test(expr))) {
       const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
       if (res.t === 'unknown' || res.t === 'pbound' || res.t === 'root') {
-        scan.deferredReads.push({ func: owner.name, expr });
+        scan.deferredReads.push({ func: owner.name, expr, point });
         return;
       }
-      scan.reads.push(res);
+      scan.reads.push(this.pointTag(res, point));
       return;
     }
     const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
-    scan.reads.push(res);
+    scan.reads.push(this.pointTag(res, point));
+  }
+
+  private pointTag(res: Res, point: boolean): Res {
+    if (!point) return res;
+    if (res.t === 'path') return { t: 'ppath', rel: res.rel };
+    if (res.t === 'under') return { t: 'punder', rel: res.rel };
+    return res;
   }
 
   private scanSpawnArgs(args: string[], scan: FileScan): void {
@@ -918,11 +945,13 @@ export function loadPathMap(filePath: string): PathMap {
   return out;
 }
 
+// A leaf covers a map key when one of its read roots is the key itself or a
+// dir key sits inside a claimed subtree. A leaf claiming a deeper subtree
+// does not cover the shallower key: changes there do not reach it.
 function coveredBy(rs: ReadSet, key: string): boolean {
   if (rs.repoAll) return true;
   const roots = [...rs.files, ...rs.dirs];
   return roots.some((root) => root === key
-    || (key.endsWith('/') && root.startsWith(key))
     || (root.endsWith('/') && key.startsWith(root)));
 }
 
