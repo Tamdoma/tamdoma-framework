@@ -1,10 +1,1 @@
-{
-  "verdict": "blocked",
-  "validator": "validation/anti-ai-smell",
-  "halt": {
-    "case": "VALIDATION_BLOCKED",
-    "message": "HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output",
-    "coverage": "Clean pass-1 surface; pass 2 starts in HALT mode until a structured-output runtime is available."
-  },
-  "failures": []
-}
+{"verdict": "pass", "validator": "validation/anti-ai-smell", "failures": []}
