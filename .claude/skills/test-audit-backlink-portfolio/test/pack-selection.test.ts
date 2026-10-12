@@ -26,7 +26,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 
-const repoRoot = resolve(import.meta.dir, "../../../../..");
+const repoRoot = resolve(import.meta.dir, "../../../..");
 const selectScript = join(repoRoot, ".claude/skills/test-audit-backlink-portfolio/scripts/select-technical-pack.ts");
 const initScript = join(repoRoot, ".claude/skills/test-audit-backlink-portfolio/scripts/init-run-manifest.ts");
 
