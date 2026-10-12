@@ -523,3 +523,29 @@ test('recheck reports both conflicting roots when a moved destination lacks its 
   expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toBe(artifactsBefore);
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'))).toBe(false);
 });
+
+// F3: concurrent operator commands must decide eligibility under the lease lock.
+test('concurrent rechecks complete once and refuse the second replay', async () => {
+  const f: Fixture = buildFixture();
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const lock: string = leaseFile(f.root) + '.lock';
+  fs.writeFileSync(lock, String(process.pid));
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: f.root,
+    TAMDOMA_TEST_MODE: 'true',
+    TAMDOMA_TEST_SPEC_ROOT: path.join(f.root, '.spec')
+  };
+  const args: string[] = ['bun', path.join(SOURCE_ROOT, RECHECK_SCRIPT), '--step', 'promote'];
+  const first: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(args, { cwd: f.root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+  const second: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(args, { cwd: f.root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+  await Bun.sleep(400);
+  fs.unlinkSync(lock);
+  const statuses: number[] = await Promise.all([first.exited, second.exited]);
+  const outputs: string[] = await Promise.all([new Response(first.stdout).text(), new Response(second.stdout).text()]);
+  expect(statuses.sort()).toEqual([0, 1]);
+  expect(outputs.filter((output: string) => output.includes('step \'promote\' completed'))).toHaveLength(1);
+  expect(f.phase()).toBe('finish');
+}, 10000);
