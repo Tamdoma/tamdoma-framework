@@ -1,0 +1,22 @@
+{
+  "site": "https://page-inventory.ref.test/",
+  "site_slug": "page-inventory-ref-test",
+  "crawl_start": "2026-04-20T11-38-30Z",
+  "crawl_end": "2026-04-20T11-40-45Z",
+  "vps_host_alias": "fixture",
+  "sf_version": "unknown",
+  "config_profile": "default",
+  "export_tier": "extended",
+  "export_format": "csv",
+  "files": [
+    {
+      "name": "internal_all.csv",
+      "type": "export-tab",
+      "source": "internal all",
+      "rows": 425
+    }
+  ],
+  "status": "complete",
+  "url_count": 425,
+  "error_count": 7
+}
