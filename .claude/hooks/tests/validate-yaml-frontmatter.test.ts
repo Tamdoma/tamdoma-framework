@@ -29,6 +29,20 @@ function validateBlueprint(content: string): ReturnType<typeof validateYamlFront
   return validateYamlFrontmatter(BLUEPRINT_PATH, content);
 }
 
+test('backlink review rejects a misspelled approval requirement without a current schema pin', () => {
+  const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/backlink-portfolio-audit.md');
+  const content = fs.readFileSync(blueprintPath, 'utf8');
+  const typo = content.replace('approval_required: true', 'approval_requred: true');
+  const versions: string[] = ['', '_schema_version: "1.0.1"\n', '_schema_version: "1.0.2"\n'];
+  for (const version of versions) {
+    expect(validateYamlFrontmatter(blueprintPath, content.replace('---\n', `---\n${version}`)).allowed).toBe(true);
+    const result: ReturnType<typeof validateYamlFrontmatter> = validateYamlFrontmatter(
+      blueprintPath, typo.replace('---\n', `---\n${version}`));
+    expect(result.allowed).toBe(false);
+    expect(result.message).toContain('phases[3].approval_requred');
+  }
+});
+
 console.log('\nBlueprint Extension Points Tests');
 console.log('='.repeat(50));
 
