@@ -4,17 +4,21 @@ parent_skill: test-audit-backlink-portfolio
 version: "1.0.0"
 subroutine_kind: "analysis"
 description: |
-  Classify canonical backlink anchor summaries into the five audit buckets and return in-memory classified rows.
+  Invoke the rebuild entry to classify canonical backlink anchor summaries into the five audit buckets; classification runs in scripts/lib/pull-rebuild.ts.
 inputs:
   required:
-    - key: "backlink_pull"
-      type: "object"
-      description: "Canonical in-memory BacklinkPull value from data/csv-normalise with target_site_tokens present."
-outputs_written: []
+    - key: "manifest_path"
+      type: "path"
+      description: "Path to the per-run backlink audit manifest."
+outputs_written:
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/classification.csv"
+    description: "Target bucket,count rows written by the rebuild entry."
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/shares.json"
+    description: "Referring-domain bucket, cluster, and brand shares for the target pull."
 outputs:
   - key: "classified_anchors"
     type: "array"
-    description: "AnchorSummaryRow values extended with bucket, evidence, confidence, and typed spam discriminator."
+    description: "ClassifiedAnchorSummaryRow values carried on each pull inside the RebuildResult."
 ---
 
 # Subroutine: analysis/anchor-classification
@@ -29,13 +33,21 @@ Classify `BacklinkPull.anchors` into the public five-bucket taxonomy:
 - `generic`
 - `other-spam`
 
-The classifier consumes the shared `libraries/free-text-stripping.md` result as evidence. The canonical top-down evaluation order decides the bucket.
+The classifier consumes the shared `libraries/free-text-stripping.md` rules as evidence. The canonical top-down evaluation order decides the bucket.
+
+The agent does not classify by hand. Classification is code in `scripts/lib/pull-rebuild.ts`, invoked through the same rebuild entry as `data/csv-normalise`:
+
+```text
+bun .claude/skills/test-audit-backlink-portfolio/scripts/rebuild-analysis-inputs.ts --manifest <manifest_path>
+```
+
+The subroutine consumes the entry's stdout `RebuildResult`; every pull carries its `classified_anchors`. A refusal exits non-zero with `CODE: <path>` on stderr and is propagated.
 
 ## Required Inputs
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `backlink_pull` | object | Canonical `BacklinkPull` from `data/csv-normalise` with `manifest.target_site_tokens` present. |
+| `manifest_path` | path | Path to the per-run backlink audit manifest; `manifest.target_site_tokens` must be present. |
 
 ## Bucket Rules
 
@@ -74,7 +86,7 @@ The day-1 spam signal set is standalone:
 - anchor text containing off-topic toxic commercial terms such as `casino`, `crypto trading signals`, or `essay writing`
 - anchor text containing explicit spam directory terms such as `spam directory`
 
-[16] toxicity tiering invokes the same free-text-stripping library for toxic-tail classification. This subroutine keeps the five anchor buckets independent from [16]'s Tier 0/1/2/3 output.
+[16] toxicity tiering applies the same free-text-stripping rules for toxic-tail classification. This subroutine keeps the five anchor buckets independent from [16]'s Tier 0/1/2/3 output.
 
 ## Output Shape
 
@@ -95,13 +107,13 @@ interface ClassifiedAnchorSummaryRow extends AnchorSummaryRow {
 
 `other_spam_kind` is present only when `bucket === "other-spam"`.
 
-## Library Invocation Contract
+## Free-Text Stripping Contract
 
-For every anchor, call `libraries/free-text-stripping.md` with:
+Free-text stripping is module data inside `scripts/lib/pull-rebuild.ts` implementing `libraries/free-text-stripping.md`. For every anchor, the code applies those rules with:
 
 - `anchor`
-- `backlink_pull.manifest.target_site_tokens.domain_tokens`
-- `backlink_pull.manifest.target_site_tokens.brand_tokens`
+- the pull's `manifest.target_site_tokens.domain_tokens`
+- the pull's `manifest.target_site_tokens.brand_tokens`
 
 Branded, Generic, and Exact Match rules may use `free_text_residual` and `strip_evidence` as evidence. Bucket selection still follows the canonical classification order above.
 
@@ -136,15 +148,15 @@ Do not emit free-form prose.
 
 ## Procedure
 
-1. Validate `backlink_pull`; otherwise HALT `MISSING_INPUT: backlink_pull`.
-2. Require `backlink_pull.manifest.target_site_tokens`; otherwise HALT `MISSING_TARGET_SITE_TOKENS`.
-3. For each `AnchorSummaryRow`, invoke `libraries/free-text-stripping.md`.
-4. Apply the classification order exactly once per row.
-5. Return `ClassifiedAnchorSummaryRow[]` to the caller.
+1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT: manifest_path`.
+2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/rebuild-analysis-inputs.ts --manifest <manifest_path>`.
+3. The entry runs the classification pass over every pull in the rebuild per the contract above; `manifest.target_site_tokens` must be present or the run refuses.
+4. Consume the entry's stdout `RebuildResult`; `classified_anchors` is attached to each pull.
+5. Propagate any refusal (`CODE: <path>` on stderr, non-zero exit) unchanged.
 
 ## Outputs
 
-Returns `classified_anchors` to the caller. Does not write the value to disk.
+Writes `seo/[site_slug]/backlink-pulls/[run_id]/classification.csv` (`bucket,count`; count = referring-domain count, snake_case bucket names) and `seo/[site_slug]/backlink-pulls/[run_id]/analysis/shares.json` (`{ schema_version: 1, refdomains_total, bucket_shares, cluster_shares, brand_share }`, all shares = referring-domain count / `refdomains_total`) for the target pull. Returns `classified_anchors` inside the `RebuildResult`; the classified rows are not persisted per-anchor to disk.
 
 ## Verification
 
@@ -155,9 +167,12 @@ After completion, verify:
 - [ ] Free-text stripping order remains URL, bare-domain, brand, whitespace, lowercase.
 - [ ] `ServiceCo core service` resolves to `branded`, not `exact-match`.
 - [ ] Fallthrough rows resolve to `other-spam` with `other_spam_kind: "other"`.
-- [ ] No disk artifact is written.
+- [ ] Target `classification.csv` and `analysis/shares.json` are written at the run path; no competitor files are written.
 
-## HALT Conditions
+## Refusal Conditions
 
-- `HALT: MISSING_INPUT: backlink_pull` - Required input missing.
-- `HALT: MISSING_TARGET_SITE_TOKENS` - `backlink_pull.manifest.target_site_tokens` missing.
+The entry exits non-zero with `CODE: <path>` on stderr and writes no outputs. Codes:
+
+- `MISSING_INPUT: manifest_path` - Required input missing.
+- `MISSING_TARGET_SITE_TOKENS` - `manifest.target_site_tokens` missing.
+- Every refusal documented in `data/csv-normalise` propagates unchanged from the same entry.

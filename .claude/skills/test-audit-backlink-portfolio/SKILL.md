@@ -25,9 +25,6 @@ inputs:
     - key: manifest_path
       type: path
       description: "Per-run backlink audit manifest produced by setup; required when scope is pull, analysis, or review."
-    - key: backlink_pull_result
-      type: object
-      description: "Canonical BacklinkPullResult returned by pull; required when scope is analysis."
   variants:
     - when:
         scope: setup
@@ -222,7 +219,7 @@ routes:
 # Backlink Portfolio Audit
 
 ## Purpose
-Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope records source choice, canonical target identity, mode-specific doctor status, and disavow justification. Pull scope dispatches source-agnostic target and competitor ingest and returns the in-memory `BacklinkPullResult`. Analysis scope dispatches canonical detector, diff, disavow, reporting, and validation leaves. Review scope promotes the approved nine-artifact analytical pack.
+Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope records source choice, canonical target identity, mode-specific doctor status, and disavow justification. Pull scope dispatches source-agnostic target and competitor ingest and returns the normalized rebuild result from the entry's stdout. Analysis scope dispatches canonical detector, diff, disavow, reporting, and validation leaves. Review scope promotes the approved nine-artifact analytical pack.
 
 ## When This Skill Is Used
 Orchestrator spawns the testing agent with this skill when:
@@ -238,8 +235,8 @@ This skill dispatches setup, pull, analysis, and review through the subroutine t
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `analysis/ahrefs-spam-signals` | Grade target and competitor backlinks against documented Ahrefs link-quality signals. | Downstream reporting and disavow consensus need per-link vendor-signal findings from [15]. | ordered-only | BacklinkPull, Record<string, BacklinkPull> | LinkGradeFinding[], LinkGradeSummary[], analysis/link-grades.json |
-| `analysis/anchor-classification` | Classify canonical anchor summaries into the five audit buckets. | Downstream analysis needs branded, naked-url, exact-match, generic, and typed other-spam anchor rows. | ordered-only | BacklinkPull | ClassifiedAnchorSummaryRow[] |
-| `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | ClassifiedAnchorSummaryRow[], BacklinkPull | ClusteredAnchorSummaryRow[] |
+| `analysis/anchor-classification` | Classify canonical anchor summaries into the five audit buckets via the rebuild entry. | Downstream analysis needs branded, naked-url, exact-match, generic, and typed other-spam anchor rows. | ordered-only | manifest_path | ClassifiedAnchorSummaryRow[] in RebuildResult, classification.csv, analysis/shares.json |
+| `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors via the rebuild entry. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | manifest_path | ClusteredAnchorSummaryRow[] in RebuildResult, cluster.csv, analysis/clustered-anchors.json |
 | `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark \| SegmentedCompetitorBenchmark, analysis/competitor-benchmark.json, competitor-benchmark.csv |
 | `analysis/competitor-discovery` | Discover API-mode SERP competitors for top exact-match clusters. | API-mode pull has a normalised target pull and clustered exact-match anchors. | ordered-only | manifest_path, ClusteredAnchorSummaryRow[], AHREFS_API_KEY | DiscoveryArtifact, manifest.competitors[] |
 | `analysis/diff-vs-prior-run` | Produce a deterministic RunDiff against the prior canonical pack. | Downstream reports need baseline or run-over-run diff facts for [12]. | ordered-only | RunArtifacts, site_slug | RunDiff, analysis/diff.json |
@@ -255,10 +252,10 @@ This skill dispatches setup, pull, analysis, and review through the subroutine t
 | `data/ahrefs-backlinks-pull` | Pull Ahrefs v3 per-link backlink rows and write `raw/backlinks.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/backlinks.csv, quota metadata |
 | `data/ahrefs-competitor-pull` | Pull Ahrefs raw CSVs for discovered competitors through the existing endpoint leaves. | API-mode discovery has populated `manifest.competitors[]`. | ordered-only | manifest_path, AHREFS_API_KEY | raw/competitors/<slug>/*.csv, quota metadata |
 | `data/ahrefs-referring-domains-pull` | Pull Ahrefs v3 aggregate referring-domain rows and write `raw/referring-domains.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/referring-domains.csv, quota metadata |
-| `data/csv-normalise` | Normalise raw Ahrefs CSVs into the canonical in-memory `BacklinkPullResult`. | Pull scope runs in API mode after pulls, or in CSV mode directly with optional competitor folders. | ordered-only | manifest_path | BacklinkPullResult |
+| `data/csv-normalise` | Invoke the rebuild entry to normalise raw Ahrefs CSVs and write the target analysis artifacts. | Pull scope runs in API mode after pulls, or in CSV mode directly with optional competitor folders. | ordered-only | manifest_path | RebuildResult (stdout), classification.csv, cluster.csv, analysis/shares.json, analysis/clustered-anchors.json |
 | `finalize/promote-deliverable` | Promote exactly the curated nine-artifact analytical pack to the shared deliverables tree. | Review is approved and the run is ready to become the prior pack for future audits. | ordered-only | manifest_path | promotion_summary |
-| `phases/whole-skill-analysis` | Dispatch backlink audit analysis leaves in canonical order. | The handoff requests `scope=analysis` for detector, reporting, validation, and promotion-readiness work. | ordered-only | handoff, manifest_path, backlink_pull_result, site_slug, run_id | analysis_summary |
-| `phases/whole-skill-pull` | Dispatch backlink audit pull leaves and return the normalised `BacklinkPullResult`. | The handoff requests `scope=pull` for backlink data ingest. | ordered-only | handoff, manifest_path, site_slug, run_id | BacklinkPullResult |
+| `phases/whole-skill-analysis` | Dispatch backlink audit analysis leaves in canonical order. | The handoff requests `scope=analysis` for detector, reporting, validation, and promotion-readiness work. | ordered-only | handoff, manifest_path, site_slug, run_id | analysis_summary |
+| `phases/whole-skill-pull` | Dispatch backlink audit pull leaves and return the normalized rebuild result. | The handoff requests `scope=pull` for backlink data ingest. | ordered-only | handoff, manifest_path, site_slug, run_id | rebuild_result |
 | `phases/whole-skill-review` | Dispatch approved review promotion through finalize/promote-deliverable. | The handoff requests `scope=review` after user approval. | ordered-only | handoff, manifest_path, site_slug | promotion_summary |
 | `phases/whole-skill-setup` | Initialize backlink audit setup state and dispatch the preflight leaves in order. | The handoff requests `scope=setup` for backlink audit preflight. | ordered-only | handoff, target_url, site_slug, run_id, resume (explicit resume), min_quota_threshold (API mode) | manifest.json, setup checkpoint |
 | `prep/ahrefs-credentials-doctor` | Validate Ahrefs API credentials and competitor-aware quota readiness without running backlink data pulls. | The setup manifest selected `input_source=ahrefs-api`. | ordered-only | manifest_path, min_quota_threshold | preflight_doctor_status |
@@ -292,7 +289,6 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `site_slug` - required for every scope; bound by `scripts/resolve-run-identity.ts`
 - `run_id` - required when `scope` is `setup`, `pull`, or `analysis`; bound by `scripts/resolve-run-identity.ts`
 - `manifest_path` - per-run backlink audit manifest; required when `scope` is `pull`, `analysis`, or `review`
-- `backlink_pull_result` - canonical target plus optional competitor pulls; required when `scope` is `analysis`
 
 ### Optional Inputs (from handoff)
 - `resume` - explicit resume for `scope == setup`; keeps the manifest-recorded run identity
@@ -324,7 +320,6 @@ Required inputs for this skill:
 - `site_slug`: required for every scope
 - `run_id`: required when `scope == setup`, `scope == pull`, or `scope == analysis`
 - `manifest_path`: required when `scope == pull`, `scope == analysis`, or `scope == review`
-- `backlink_pull_result`: required when `scope == analysis`
 
 If any required input is missing:
 `HALT: MISSING_INPUT: scope`
@@ -342,14 +337,14 @@ If `scope == setup`, read `subroutines/phases/whole-skill-setup.md` and execute 
 
 If `scope == pull`, read `subroutines/phases/whole-skill-pull.md` and execute it inline with the validated handoff, `manifest_path`, `site_slug`, and `run_id`.
 
-If `scope == analysis`, read `subroutines/phases/whole-skill-analysis.md` and execute it inline with the validated handoff, `manifest_path`, `backlink_pull_result`, `site_slug`, and `run_id`.
+If `scope == analysis`, read `subroutines/phases/whole-skill-analysis.md` and execute it inline with the validated handoff, `manifest_path`, `site_slug`, and `run_id`.
 
 If `scope == review`, read `subroutines/phases/whole-skill-review.md` and execute it inline with the validated handoff, `manifest_path`, and `site_slug`.
 
 ### 4. Write Log Entry
 For setup, write the checkpoint generated by `phases/whole-skill-setup` to `handoff.outputs.log_path`.
 
-For pull, write a checkpoint that records the manifest path, input source, raw CSV paths checked or written, and the returned `BacklinkPullResult` target and competitor row counts.
+For pull, write a checkpoint that records the manifest path, input source, raw CSV paths checked or written, and the returned rebuild result target and competitor row counts.
 
 For analysis, write a checkpoint that records the manifest path, target and competitor analysis counts, report paths, validator status, and promotion readiness.
 

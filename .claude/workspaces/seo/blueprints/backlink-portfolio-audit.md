@@ -84,7 +84,7 @@ Canonical preflight order:
 ### backlink-pull
 - Runs `test-audit-backlink-portfolio` with `scope: pull`.
 - Dispatches `phases/whole-skill-pull`.
-- Produces the canonical `BacklinkPullResult` for target and optional competitors.
+- Returns the normalized rebuild result for target and optional competitors; no persisted pull handoff object is produced.
 - When optional discovery segmentation inputs are present, preserves the flat competitor pull list while carrying `manifest.discovery.cohorts` as the benchmark authority.
 
 API-mode pull order:
@@ -92,16 +92,16 @@ API-mode pull order:
 1. `data/ahrefs-anchors-pull`
 2. `data/ahrefs-referring-domains-pull`
 3. `data/ahrefs-backlinks-pull`
-4. `data/csv-normalise` for target
-5. `analysis/anchor-classification` for target discovery support
-6. `analysis/anchor-cluster-keywords` for target discovery support
-7. `analysis/competitor-discovery`
+4. `data/csv-normalise` (rebuilds, writes target artifacts)
+5. `analysis/anchor-classification`
+6. `analysis/anchor-cluster-keywords`
+7. `analysis/competitor-discovery` (reads `analysis/clustered-anchors.json`)
 8. `data/ahrefs-competitor-pull`
-9. `data/csv-normalise` for target plus competitors
+9. `data/csv-normalise` with `--record-pulled-at` (returns target + competitors, stamps `manifest.pulled_at`)
 
 CSV-mode pull order:
 
-1. `data/csv-normalise`
+1. `data/csv-normalise` with `--record-pulled-at`
 
 ### backlink-analysis
 - Runs `test-audit-backlink-portfolio` with `scope: analysis`.
@@ -179,7 +179,8 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 ### Pull -> Analysis
 - `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` into the analysis dispatch handoff.
 - `manifest_path` is passed explicitly.
-- `BacklinkPullResult` contains one target pull and zero or more competitor pulls.
+- Analysis rebuilds pull inputs in memory by invoking `bun .claude/skills/test-audit-backlink-portfolio/scripts/rebuild-analysis-inputs.ts --manifest <manifest_path>` (no flag) on the run's raw CSVs plus manifest; classified and clustered anchor rows come back attached to each pull, so no pull result object crosses the handoff.
+- The manifest records `pulled_at` (pull-completion time stamped by the pull phase's `--record-pulled-at` invocation) and each competitor's discovery `host`.
 - API mode has written target raw CSVs and competitor raw CSVs under the run root.
 - CSV mode has normalized the analyst-supplied CSV bundle.
 
@@ -246,7 +247,7 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 |---|---|---|---|---|---|
 | backlink-preflight | test-audit-backlink-portfolio | Exists | High | scope, target_url | None |
 | backlink-pull | test-audit-backlink-portfolio | Exists | High | scope, manifest_path | None |
-| backlink-analysis | test-audit-backlink-portfolio | Exists | High | scope, manifest_path, BacklinkPullResult | None |
+| backlink-analysis | test-audit-backlink-portfolio | Exists | High | scope, manifest_path | None |
 | backlink-review | manual | Exists | High | review approval | None |
 | backlink-promote | test-audit-backlink-portfolio | Exists | High | scope, manifest_path | None |
 
