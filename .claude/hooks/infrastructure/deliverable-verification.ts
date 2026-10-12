@@ -65,10 +65,31 @@ export function resolveRepoRelativePath(inputPath: string): string {
   return resolveInRepo(inputPath.replace(/^[/\\]+/, ''));
 }
 
-interface DeclaredObligation {
+export interface DeclaredObligation {
   path: string;
   source: string;
   directory: boolean;
+}
+
+/** Canonical local->shared root pair backed by a matching promotion record. */
+export interface PromotionRoots {
+  localRootRelative: string;
+  sharedRootRelative: string;
+}
+
+function remappedObligationPath(normalizedPath: string, promotion?: PromotionRoots): string {
+  if (!promotion) {
+    return normalizedPath;
+  }
+  const localRoot = normalizeDeclaredOutputPath(promotion.localRootRelative);
+  const sharedRoot = normalizeDeclaredOutputPath(promotion.sharedRootRelative);
+  if (normalizedPath === localRoot) {
+    return sharedRoot;
+  }
+  if (normalizedPath.startsWith(localRoot + '/')) {
+    return sharedRoot + '/' + normalizedPath.slice(localRoot.length + 1);
+  }
+  return normalizedPath;
 }
 
 function collectRouteObligations(
@@ -176,6 +197,25 @@ function collectLogFactsObligations(
   }
 }
 
+/**
+ * The single declared-obligation set: route outputs_written, handoff work
+ * items, and log-facts unit outputs plus inventory. The deliverable verifier
+ * and shared promotion share this collector; unknowns surface unresolved or
+ * unreadable obligation sources.
+ */
+export function collectObligations(
+  logPath: string | null,
+  handoff: Record<string, unknown> | null | undefined,
+  skillName: string
+): { obligations: DeclaredObligation[]; unknown: ObligationUnknown[] } {
+  const route = collectRouteObligations(handoff, skillName);
+  const dynamics = collectLogFactsObligations(logPath, handoff, skillName);
+  return {
+    obligations: [...route.obligations, ...collectUnitObligations(handoff), ...dynamics.obligations],
+    unknown: [...route.unknown, ...dynamics.unknown]
+  };
+}
+
 function findPlaceholderPattern(content: string): string | null {
   if (content.includes('[TODO]')) {
     return '[TODO]';
@@ -192,8 +232,10 @@ function findPlaceholderPattern(content: string): string | null {
   return null;
 }
 
-function obligationSatisfied(obligation: DeclaredObligation): boolean {
-  const resolved = resolveRepoRelativePath(normalizeDeclaredOutputPath(obligation.path));
+export function obligationSatisfied(obligation: DeclaredObligation, promotion?: PromotionRoots): boolean {
+  const resolved = resolveRepoRelativePath(
+    remappedObligationPath(normalizeDeclaredOutputPath(obligation.path), promotion)
+  );
   if (!fs.existsSync(resolved)) {
     return false;
   }
@@ -206,12 +248,15 @@ function obligationSatisfied(obligation: DeclaredObligation): boolean {
  * @param logPath - Path to the execution log
  * @param handoff - The handoff object (may contain deliverable_dir, outputs, work, route)
  * @param skillName - The completing skill, resolving route entries and log-facts context
+ * @param promotion - Validated local->shared roots; obligation paths under the
+ *   local root resolve under the shared root instead
  * @returns Result with pass/fail, individual check details, and structured failures
  */
 export function runDeliverableVerification(
   logPath: string | null,
   handoff: Record<string, unknown> | null | undefined,
-  skillName: string
+  skillName: string,
+  promotion?: PromotionRoots
 ): DeliverableVerificationResult {
   const checks: DeliverableVerificationResult['checks'] = [];
   const failed: ObligationFailure[] = [];
@@ -243,7 +288,9 @@ export function runDeliverableVerification(
   // Check 2: deliverable_dir exists and is non-empty
   if (handoff?.deliverable_dir && typeof handoff.deliverable_dir === 'string') {
     try {
-      const resolved = resolveInRepo(handoff.deliverable_dir);
+      const resolved = resolveInRepo(
+        remappedObligationPath(normalizeDeclaredOutputPath(handoff.deliverable_dir), promotion)
+      );
       if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
         const files = fs.readdirSync(resolved);
         if (files.length > 0) {
@@ -271,7 +318,7 @@ export function runDeliverableVerification(
       }
       if (typeof value === 'string' && (value.includes('/') || value.includes('\\'))) {
         try {
-          const resolved = resolveInRepo(value);
+          const resolved = resolveInRepo(remappedObligationPath(normalizeDeclaredOutputPath(value), promotion));
           if (fs.existsSync(resolved)) {
             checks.push({ name: `output.${key}`, passed: true, detail: 'Output exists' });
           } else {
@@ -286,11 +333,10 @@ export function runDeliverableVerification(
   }
 
   // Check 4: resolved route, unit, and log-facts obligations exist
-  const route = collectRouteObligations(handoff, skill);
-  const dynamics = collectLogFactsObligations(logPath, handoff, skill);
-  unknown.push(...route.unknown, ...dynamics.unknown);
+  const collected = collectObligations(logPath, handoff, skill);
+  unknown.push(...collected.unknown);
   const seen = new Set<string>();
-  for (const obligation of [...route.obligations, ...collectUnitObligations(handoff), ...dynamics.obligations]) {
+  for (const obligation of collected.obligations) {
     const key = normalizeDeclaredOutputPath(obligation.path);
     if (seen.has(key)) {
       continue;
@@ -298,7 +344,7 @@ export function runDeliverableVerification(
     seen.add(key);
     let satisfied = false;
     try {
-      satisfied = obligationSatisfied(obligation);
+      satisfied = obligationSatisfied(obligation, promotion);
     } catch (error) {
       checks.push({
         name: 'obligation',
@@ -326,7 +372,7 @@ export function runDeliverableVerification(
 
   // Check 5: existing obligation files do not contain placeholder content
   for (const key of seen) {
-    const resolved = resolveRepoRelativePath(key);
+    const resolved = resolveRepoRelativePath(remappedObligationPath(key, promotion));
     if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
       continue;
     }

@@ -14,9 +14,11 @@ After a non-manual, non-internal skill phase completes, hooks verify the run's d
 3. output paths declared in the handoff exist on disk
 4. resolved route `outputs_written`, `work.items[].output_path`, and log-facts unit outputs plus inventory exist on disk (a directory obligation proves the directory, not its contents)
 5. existing obligation files do not contain the literal tokens `[TODO]`, `[PLACEHOLDER]`, or `[Your `, or a case-insensitive `lorem ipsum` match
-6. shared outputs promote successfully before progression
+6. shared outputs promote successfully before progression; promotion is a filesystem rename, no git staging happens
 
 If these checks fail, the failure is recorded in triage and the background notice says verification failed; progression does not advance, and checkpoint approval is refused until the failure clears on rechecked evidence or scoped acceptance.
+
+A `shared-promotion-failed` step is finished with `bun .claude/hooks/scripts/recheck-completion.ts --step <phase>`; it replays the completion, never re-runs the worker.
 
 This token check does not judge authored completion. `test-audit-deliverable` owns that judgment, including whether text is quoted client copy or unfinished authored content.
 

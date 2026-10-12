@@ -427,12 +427,16 @@ export function claimDispatch(windowKey: string, now: number = Date.now()): bool
 export function finalizeDispatch(
   windowKey: string,
   notice?: { notice_line: string },
-  now: number = Date.now()
+  now: number = Date.now(),
+  outcome?: 'passed' | 'blocked'
 ): void {
   mutateHookStateStrict((state) => {
     const dispatch = state.skill_dispatches?.[windowKey];
     if (!dispatch) return;
     dispatch.completed_at = now;
+    if (outcome !== undefined) {
+      dispatch.completion_outcome = outcome;
+    }
     if (notice) {
       dispatch.notice_pending = true;
       dispatch.notice_line = notice.notice_line;

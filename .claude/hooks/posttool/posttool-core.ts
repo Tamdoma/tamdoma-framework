@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import { emit } from '../infrastructure/hook-logger';
 import {
   advanceFromChecked,
@@ -23,7 +24,7 @@ import {
 } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
-import { promoteSharedDeliverableForHandoff, resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
+import { deriveSharedDeliverableRoots, promoteSharedDeliverableForHandoff, resolveEffectiveOwnership, validatedPromotionRoots } from '../infrastructure/shared-promotion';
 import type { ParsedHandoff } from '../types';
 
 export type VerificationDisposition = 'skip' | 'blocked' | 'finalize-ready';
@@ -204,7 +205,20 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     return { disposition: 'skip', blueprintPhases, phaseResolution };
   }
 
-  const verificationResult = runDeliverableVerification(params.logPath, params.handoff, skillName);
+  // For shared-ownership outputs the validated promotion record is probed
+  // before verification so obligation paths under the local root resolve at
+  // the shared root after a promotion move.
+  const isSharedOutput = params.handoff !== null && params.handoff !== undefined
+    && resolveEffectiveOwnership(params.handoff).ownership === 'shared';
+  const deliverablePath = isSharedOutput && typeof params.handoff?.outputs?.deliverable_dir === 'string'
+    && params.handoff.outputs.deliverable_dir.trim() !== ''
+    ? params.handoff.outputs.deliverable_dir
+    : null;
+  const promotion = isSharedOutput && deliverablePath !== null
+    ? validatedPromotionRoots(deliverablePath) ?? undefined
+    : undefined;
+
+  const verificationResult = runDeliverableVerification(params.logPath, params.handoff, skillName, promotion);
   recordDeliverableOutcome({
     phase: typeof params.handoff?.phase === 'string' ? params.handoff.phase : 'direct-mode',
     dispatchKey: params.handoffPath === null || params.handoffPath === undefined ? null : normalizeRepoRelative(params.handoffPath),
@@ -214,11 +228,18 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     unknown: verificationResult.unknown
   });
   if (!verificationResult.passed) {
+    const roots = deliverablePath !== null && promotion === undefined
+      ? deriveSharedDeliverableRoots(deliverablePath)
+      : null;
+    if (roots !== null && fs.existsSync(roots.sharedRootPath)) {
+      emit('WARN', 'shared-promotion-conflict', 'Shared destination lacks a matching promotion record', {
+        local_root: roots.localRootRelative,
+        shared_root: roots.sharedRootRelative
+      });
+    }
     return { disposition: 'blocked', blueprintPhases, phaseResolution, verification: verificationResult };
   }
 
-  const isSharedOutput = params.handoff !== null && params.handoff !== undefined
-    && resolveEffectiveOwnership(params.handoff).ownership === 'shared';
   if (isSharedOutput) {
     if (!params.handoffPath) {
       emit('WARN', 'shared-promotion-missing-handoff', 'Shared output promotion requires a handoff path', {
@@ -228,9 +249,19 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
       return { disposition: 'blocked', blueprintPhases, phaseResolution };
     }
 
-    const promotionResult = promoteSharedDeliverableForHandoff(params.handoffPath);
+    const promotionResult = promoteSharedDeliverableForHandoff(params.handoffPath, params.logPath ?? undefined);
     if (!promotionResult.promoted && !promotionResult.alreadyPromoted) {
-      emit('WARN', 'shared-promotion-failed', promotionResult.error || 'Shared promotion failed', {
+      const recheckStep = typeof params.handoff?.phase === 'string' && params.handoff.phase !== ''
+        ? params.handoff.phase
+        : skillName;
+      const recheckCommand = `bun .claude/hooks/scripts/recheck-completion.ts --step ${recheckStep}`;
+      emit('WARN', 'shared-promotion-failed', `${promotionResult.error || 'Shared promotion failed'} Recheck: ${recheckCommand}`, {
+        skill: skillName,
+        logPath: params.logPath
+      });
+      // The failure paths already fill the line budget (emit truncates at
+      // MAX_CHARS), so the recovery command gets its own line to survive.
+      emit('WARN', 'shared-promotion-recheck', `Recheck: ${recheckCommand}`, {
         skill: skillName,
         logPath: params.logPath
       });
