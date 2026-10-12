@@ -283,7 +283,9 @@ function ensureSharedPromotion(roots: CanonicalDeliverableRoots): Error | null {
     return new Error(`Shared deliverable root already exists: ${roots.sharedRootRelative}`);
   }
 
-  writePromotionMetadata(roots.localRootPath, roots.localRootRelative);
+  if (!fs.existsSync(path.join(roots.localRootPath, 'promotion.yaml'))) {
+    writePromotionMetadata(roots.localRootPath, roots.localRootRelative);
+  }
   fs.mkdirSync(path.dirname(roots.sharedRootPath), { recursive: true });
   fs.renameSync(roots.localRootPath, roots.sharedRootPath);
   writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
