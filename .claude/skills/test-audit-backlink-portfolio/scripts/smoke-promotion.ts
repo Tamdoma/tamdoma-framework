@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   copyFileSync,
   cpSync,
@@ -281,6 +282,14 @@ function createRun(root: string, name: string, justified: boolean): string {
   write(join(runRoot, "disavow-cumulative.txt"), `${justified ? "" : `${caveat}\n`}domain:spam.test\n`);
   write(join(runRoot, "pass-2-note-team.md"), "validator note\n");
   write(join(runRoot, "pass-2-note-client.md"), "validator note\n");
+  for (const side of ["team", "client"] as const) {
+    const report = `report-${side}.md`;
+    const reportSha256 = createHash("sha256").update(readFileSync(join(runRoot, report))).digest("hex");
+    const result = { report, status: "pass", findings: [], report_sha256: reportSha256 };
+    for (const stem of ["validation-pass-1", "source-citation"]) {
+      write(join(runRoot, "analysis", `${stem}-${side}.json`), `${JSON.stringify(result, null, 2)}\n`);
+    }
+  }
   return runRoot;
 }
 
