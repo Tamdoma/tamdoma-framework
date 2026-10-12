@@ -44,6 +44,16 @@ function git(...args: string[]): GitResult<string> {
 }
 
 function gitWithTimeout(timeoutMs: number, ...args: string[]): GitResult<string> {
+  const result = gitRun(timeoutMs, ...args);
+  if (result.value !== undefined) {
+    result.value = result.value.trim();
+  }
+  return result;
+}
+
+// Untrimmed variant for outputs where leading whitespace carries meaning
+// (porcelain XY status lines begin with a space for worktree-side changes).
+function gitRun(timeoutMs: number, ...args: string[]): GitResult<string> {
   try {
     const output = execFileSync('git', args, {
       cwd: repoRoot(),
@@ -51,7 +61,7 @@ function gitWithTimeout(timeoutMs: number, ...args: string[]): GitResult<string>
       stdio: ['pipe', 'pipe', 'pipe'],
       timeout: timeoutMs
     });
-    return { ok: true, value: output.trim() };
+    return { ok: true, value: output };
   } catch (e) {
     // execFileSync failures carry the child's stderr (a string under encoding: 'utf8') and exit status on the thrown Error
     const err = e as Error & { stderr?: string; status?: number };
@@ -69,10 +79,11 @@ function gitWithTimeout(timeoutMs: number, ...args: string[]): GitResult<string>
 
 /**
  * List changed paths (tracked modified + untracked) under the given
- * repo-relative pathspecs. Returns parsed file paths, never throws.
+ * repo-relative pathspecs. -uall enumerates untracked files individually,
+ * never as collapsed directories. Returns parsed file paths, never throws.
  */
 export function gitStatusPorcelain(paths: string[]): GitResult<string[]> {
-  const result = gitWithTimeout(2_000, 'status', '--porcelain', '--', ...paths);
+  const result = gitRun(2_000, 'status', '--porcelain', '-uall', '--', ...paths);
   if (!result.ok) {
     return { ok: false, error: result.error, exitCode: result.exitCode };
   }
@@ -85,6 +96,7 @@ export function gitStatusPorcelain(paths: string[]): GitResult<string[]> {
 }
 
 // Extract the path from a porcelain line ("XY <path>" or "XY <old> -> <new>").
+// The path starts at offset 3: bytes 0-1 are the XY status, byte 2 a space.
 // C-quoted paths are unquoted; unparseable lines return null.
 function parsePorcelainPath(line: string): string | null {
   let p = line.slice(3);
