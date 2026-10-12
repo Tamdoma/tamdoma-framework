@@ -485,7 +485,7 @@ test('C6: a dispatch without a captured baseline holds every candidate', () => {
   });
 
   expect(headSha(), 'nothing commits without a baseline').toBe(before);
-  expect(git(['status', '--porcelain', '--', 'out-c6']), 'file stays uncommitted').toContain('?? out-c6/f.txt');
+  expect(git(['status', '--porcelain', '--', 'out-c6']), 'file stays uncommitted').toContain('?? out-c6/');
   expect(lines.some((l) => l.includes('out-c6') && (l.includes('baseline') || l.includes('held'))),
     'hold names the reason, got: ' + JSON.stringify(lines)).toBe(true);
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
