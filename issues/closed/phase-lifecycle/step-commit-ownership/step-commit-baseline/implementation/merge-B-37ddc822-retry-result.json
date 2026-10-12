@@ -1,0 +1,14 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "exit_code": 0,
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/merge-B-37ddc822-retry.log"
+}

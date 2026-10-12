@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t55
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/opus-effort-pins
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9X
   B: wA:p9Y

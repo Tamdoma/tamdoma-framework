@@ -37,7 +37,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t5Q
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/legacy-scoped-style
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pA0
   B: wA:pB1

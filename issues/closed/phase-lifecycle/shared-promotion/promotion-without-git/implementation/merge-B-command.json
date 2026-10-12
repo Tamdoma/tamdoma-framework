@@ -1,0 +1,16 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "head": "db34a05bba10a16125d2b576b1dbc25e8e4ced29",
+  "base": "c4d58d025807cae12dd0ca661ef2abcf6907c00f",
+  "attempt": "1cce574a-6888-4b47-959d-3ae3cd2d4dc0",
+  "exit": 0
+}

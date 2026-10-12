@@ -26,7 +26,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tBZ
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/excluded-worker-stop
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQ6
   B: wA:pQ7

@@ -29,7 +29,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tB4
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/declared-surfaces-contrast
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pP7
   B: wA:pNB

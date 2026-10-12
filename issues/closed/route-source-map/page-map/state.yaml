@@ -21,7 +21,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t60
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/page-map
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDN
   B: wA:pDP

@@ -1,0 +1,19 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/prereq-fails.test.ts:
+(pass) brief criterion 1: each required proof fails naming the missing prerequisite > run-fixtures headless-chrome case fails MISSING_PREREQ with no Chrome on PATH [226.48ms]
+(pass) brief criterion 1: each required proof fails naming the missing prerequisite > csp-spine stage-1 suite fails MISSING_PREREQ when the recording is absent [614.55ms]
+(pass) brief criterion 1: each required proof fails naming the missing prerequisite > manifest-enforcement symlink case fails MISSING_PREREQ when symlink creation is denied [54.26ms]
+(pass) brief criterion 1: each required proof fails naming the missing prerequisite > lens-closure symlink case fails MISSING_PREREQ when symlink creation is denied [57.99ms]
+(pass) brief criterion 1: each required proof fails naming the missing prerequisite > variant-count replay fails MISSING_PREREQ when recordings are absent [26.92ms]
+(pass) brief criterion 2: each proof runs and passes with the prerequisite present > run-fixtures headless-chrome case passes with Chrome on PATH [18869.85ms]
+(pass) brief criterion 2: each proof runs and passes with the prerequisite present > csp-spine stage-1 suite passes with the committed recording [347.28ms]
+(pass) brief criterion 2: each proof runs and passes with the prerequisite present > variant-count replay passes with the committed recordings [20.16ms]
+(pass) brief criterion 3: real-cloudflare.test.ts leaves merge coverage with the reason recorded > test:cf-pages-deploy lists every test file except the smoke file, never the directory or smoke path [1.04ms]
+(pass) brief criterion 3: real-cloudflare.test.ts leaves merge coverage with the reason recorded > the smoke file carries the reason it is out of merge coverage [0.07ms]
+(pass) brief criterion 4: routing skips to a required separate runner stay > the lighthouse routing skip and the CF_SMOKE_TEST gate are unchanged [0.28ms]
+
+ 11 pass
+ 0 fail
+ 39 expect() calls
+Ran 11 tests across 1 file. [20.24s]

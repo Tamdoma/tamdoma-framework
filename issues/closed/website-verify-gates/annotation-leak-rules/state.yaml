@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T00:30:02.788Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t1J
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/annotation-leak-rules
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2Y
   B: wA:p2Z
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

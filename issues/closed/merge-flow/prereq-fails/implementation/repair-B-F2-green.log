@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/prereq-fails-repair.test.ts:
+(pass) fixture filtering reports unexecuted cases as SKIP without PASS [128.03ms]
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [139.00ms]

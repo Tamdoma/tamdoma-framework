@@ -1,0 +1,92 @@
+[
+  {
+    "name": "parity",
+    "command": [
+      "akrogon",
+      "run-check",
+      "--name",
+      "parity",
+      "--",
+      "sh",
+      "-c",
+      "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:parity'"
+    ],
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/repair-B-check-parity.log"
+  },
+  {
+    "name": "contracts",
+    "command": [
+      "akrogon",
+      "run-check",
+      "--name",
+      "contracts",
+      "--",
+      "sh",
+      "-c",
+      "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run contracts:verify'"
+    ],
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/repair-B-check-contracts.log"
+  },
+  {
+    "name": "test",
+    "command": [
+      "akrogon",
+      "run-check",
+      "--name",
+      "test",
+      "--",
+      "sh",
+      "-c",
+      "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:parity && bun run contracts:verify'"
+    ],
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/repair-B-check-test.log"
+  },
+  {
+    "name": "test_changed",
+    "command": [
+      "akrogon",
+      "run-check",
+      "--name",
+      "test_changed",
+      "--",
+      "sh",
+      "-c",
+      "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"
+    ],
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/repair-B-check-test_changed.log"
+  },
+  {
+    "name": "selftest",
+    "command": [
+      "akrogon",
+      "run-check",
+      "--name",
+      "selftest",
+      "--",
+      "sh",
+      "-c",
+      "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+    ],
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/repair-B-check-selftest.log"
+  },
+  {
+    "name": "cheap",
+    "command": [
+      "akrogon",
+      "run-check",
+      "--name",
+      "cheap",
+      "--",
+      "sh",
+      "-c",
+      "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify:cheap'"
+    ],
+    "exit_code": 0,
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/repair-B-check-cheap.log"
+  }
+]

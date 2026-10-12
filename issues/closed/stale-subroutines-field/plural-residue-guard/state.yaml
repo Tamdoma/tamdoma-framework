@@ -7,7 +7,6 @@ blocked-by:
   - strip-removed-field
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T23:23:43.111Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t2N
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/plural-residue-guard
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p53
   B: wA:p54
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

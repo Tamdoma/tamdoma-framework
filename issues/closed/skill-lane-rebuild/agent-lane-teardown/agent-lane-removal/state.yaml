@@ -8,7 +8,6 @@ blocked-by:
   - orchestrator-docs-skill-lane
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T06:10:14.404Z
 busy_notified: 
@@ -22,9 +21,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1S
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/agent-lane-removal
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p3C
   B: wA:p3D
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

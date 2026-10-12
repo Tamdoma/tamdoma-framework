@@ -1,0 +1,71 @@
+max_active: 20
+slots: 
+  a: 
+    harness: pi
+    model: devin/swe-2-max
+    effort: high
+  b: 
+    harness: codex
+    model: gpt-6.1-sol
+    effort: medium
+harnesses: 
+  claude: "claude --model {model} --effort {effort} --settings '{\"env\":{\"CLAUDE_CODE_SUBAGENT_MODEL\":\"{model}\",\"CLAUDE_CODE_SUBAGENT_MODEL_FORCE\":\"1\"}}' --dangerously-skip-permissions"
+  codex: "codex -m {model} -c model_reasoning_effort={effort} -a never -s danger-full-access"
+  pi: "pi --model {model} --thinking {effort} -a --exclude-tools request_user_input"
+toolkits: 
+  typescript: bun:test
+repos: 
+  akrogon: /home/ivan/Work/infra/akrogon
+  framework: /home/ivan/Work/infra/tamdoma/framework
+  pi-extensions: /home/ivan/.pi/agent/extensions
+  mdcny-ghl-data-pulls: /home/ivan/Work/personal/MDConsultingNY/mdcny-ghl-data-pulls
+  boulevard-automation: /home/ivan/Work/personal/MDConsultingNY/boulevard-automation
+  clinique-la-roya: /home/ivan/Work/personal/MDConsultingNY/clinique-la-roya
+  lens: /home/ivan/Work/infra/tamdoma/lens
+  Himne: /home/ivan/Work/personal/Himne
+  lingua-relay: /home/ivan/Work/personal/lingua-relay
+  blepsis: /home/ivan/Work/infra/blepsis
+remote: origin
+default_branch: main
+rebuttal: true
+direct: false
+fix_rounds: 8
+implement: subagents
+batch_limit: 4
+setup: bun install --frozen-lockfile --backend=copyfile
+checks: 
+  parity: "akrogon run-check --name 'parity' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\''bun run hooks:parity'\\'''"
+  contracts: "akrogon run-check --name 'contracts' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\''bun run contracts:verify'\\'''"
+  test: "akrogon run-check --name 'test' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\''bun run hooks:parity && bun run contracts:verify'\\'''"
+  test_changed: "akrogon run-check --name 'test_changed' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\'': \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify'\\'''"
+  selftest: "akrogon run-check --name 'selftest' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\''bun run hooks:selftest'\\'''"
+  cheap: "akrogon run-check --name 'cheap' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\''bun run framework:verify:cheap'\\'''"
+merge_checks: 
+  verify: "akrogon run-check --name 'verify' -- sh -c 'flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\\''bun install --frozen-lockfile --backend=copyfile'\\'' && akrogon guard own-modules && sh -c '\\''bun run framework:verify'\\'''"
+merge_covers: 
+  - parity
+  - contracts
+  - test
+  - test_changed
+  - selftest
+  - cheap
+advisory: 
+  []
+env: 
+  []
+pass_env: 
+  - DISPLAY
+  - WAYLAND_DISPLAY
+  - XDG_RUNTIME_DIR
+tools: 
+  []
+grounding: 
+  index: docs/reference-index.md
+broadcast: 
+  discord: 
+    webhook_env: 
+      - DISCORD_WEBHOOK_URL_1
+      - DISCORD_WEBHOOK_URL_2
+repo: framework
+worktree_store: /home/ivan/.akrogon/worktrees/framework
+AKROGON_BASE: 1b6d510afbb0ac498ec7578b5aef30f379d66b42

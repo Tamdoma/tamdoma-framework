@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T00:14:35.316Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1H
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/compositions-rules
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2W
   B: wA:p2X
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

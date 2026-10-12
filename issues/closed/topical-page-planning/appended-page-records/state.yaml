@@ -22,7 +22,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t6Q
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/appended-page-records
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pD4
   B: wA:pD5

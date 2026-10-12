@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#9"
-failed_notified: false
 busy_since: 
   A: 2026-09-16T08:21:27.036Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t3T
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/scripted-round-evidence
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p78
   B: wA:p79
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

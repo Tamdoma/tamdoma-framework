@@ -21,7 +21,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t79
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/site-nav
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pE7
   B: wA:pE8

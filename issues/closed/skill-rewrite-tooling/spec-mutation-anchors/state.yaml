@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9W
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/spec-mutation-anchors
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pJX
   B: wA:pJY

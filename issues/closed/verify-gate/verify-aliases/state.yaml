@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t92
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verify-aliases
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pH8
   B: wA:pH9

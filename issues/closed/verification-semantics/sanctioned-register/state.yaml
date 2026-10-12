@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T22:30:53.867Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t15
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/sanctioned-register
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p24
   B: wA:p25
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -1,0 +1,39 @@
+slug: checkout-sensor
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  - check-scratch
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tD8
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSP
+  B: wA:pSQ
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T10:59:25.453Z
+frozen: 
+  .claude/hooks/tests/run-with-checkout-guard.test.ts: 0d8fc00872024970eb668b35a12b85fb8b2e3191
+frozen_cited: 
+  []

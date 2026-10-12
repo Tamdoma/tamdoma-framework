@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T21:03:19.493Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t24
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/retire-issue-scripts
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p42
   B: wA:p43
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

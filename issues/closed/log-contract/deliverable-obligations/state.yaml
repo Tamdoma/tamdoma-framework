@@ -24,7 +24,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tC5
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deliverable-obligations
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQK
   B: wA:pQM

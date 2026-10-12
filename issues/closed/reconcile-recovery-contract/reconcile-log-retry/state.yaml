@@ -7,7 +7,6 @@ blocked-by:
   - liveness-two-fields
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T20:48:37.112Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tV
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/reconcile-log-retry
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p1G
   B: wA:p1H
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

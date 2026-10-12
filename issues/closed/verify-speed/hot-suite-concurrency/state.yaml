@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tC1
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/hot-suite-concurrency
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQA
   B: wA:pQB

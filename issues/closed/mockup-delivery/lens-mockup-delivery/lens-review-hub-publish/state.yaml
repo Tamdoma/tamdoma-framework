@@ -24,7 +24,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:tBC
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/lens-review-hub-publish
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pP8
   B: wA:pNV

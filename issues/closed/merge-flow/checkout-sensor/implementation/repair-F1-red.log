@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/run-with-checkout-guard.test.ts:
+73 |   withCheckoutRepo((repo) => {
+74 |     fs.writeFileSync(path.join(repo.root, 'tracked.txt'), 'pre-modified');
+75 | 
+76 |     const result = runCheckoutGuard(repo, `require('child_process').execFileSync('git',['restore','tracked.txt'])`);
+77 | 
+78 |     expect(result.status, 'restored tracked file guard status').toBe(1);
+                                                                     ^
+error: restored tracked file guard status
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/checkout-sensor/.claude/hooks/tests/run-with-checkout-guard.test.ts:78:65)
+      at withCheckoutRepo (/home/ivan/.akrogon/worktrees/framework/checkout-sensor/.claude/hooks/tests/run-with-checkout-guard.test.ts:29:5)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/checkout-sensor/.claude/hooks/tests/run-with-checkout-guard.test.ts:73:3)
+(fail) checkout-guard > restoring an already modified tracked file fails and names the path [47.68ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [57.00ms]

@@ -1,0 +1,41 @@
+slug: source-fields
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tD9
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSR
+  B: wA:pSS
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T13:10:22.745Z
+frozen: 
+  .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts: 9f51c2bb0d14b91135f586b8326647b95a8b5fc7
+  .claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts: 3057884541b7d083235c2f08f0678a7f05f4ab35
+  .claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts: 023e2d6fe6d1e125ff8ce1c2f6673a4a81b64b16
+frozen_cited: 
+  []

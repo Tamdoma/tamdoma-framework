@@ -1,0 +1,58 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/context-acceptance-consumer-lock.test.ts:
+(pass) concurrent builders preserve exclusive consumer use after a stale PID lock [1398.94ms]
+(pass) killing the holder releases the consumer lock for its waiting successor [467.76ms]
+(pass) consumer archive excludes the issues/ tree committed in the source [22.50ms]
+(pass) dispose empties the consumer dir, frees the lane lock and is idempotent [39.71ms]
+(pass) checkConsumerTrust holds before build and after dispose [21.25ms]
+(pass) a failed bun install rethrows, empties the consumer dir and frees the lane lock [29.17ms]
+(pass) sweepAbandonedLanes empties only free-flocked lanes and skips non-lane siblings [10.82ms]
+(pass) different lanes at the same revision cannot unlink each other's archive [42.82ms]
+
+.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:
+(pass) classifyCallLog counts methods and collects entries [0.10ms]
+(pass) classifyCallLog flags unparseable lines [0.05ms]
+(pass) empty log satisfies the zero expectation [0.04ms]
+(pass) zero expectation fails on any line [0.02ms]
+(pass) get-only expectation passes on GETs and fails on mutations [0.02ms]
+(pass) pending-create allows one POST and one PATCH only [0.03ms]
+(pass) get-plus-one-patch allows a single PATCH with GETs [0.02ms]
+(pass) parseProvisionHalt reads a DONE log and captures the result JSON [0.10ms]
+(pass) parseProvisionHalt reads a HALT line and its code [0.01ms]
+(pass) parseProvisionHalt counts WARN lines without halting
+(pass) parseProvisionHalt reports unknown on an empty log
+(pass) verifyFormKeys accepts the written form-keys-v1 map [1.00ms]
+(pass) verifyFormKeys fails on wrong form_id and missing route [0.11ms]
+(pass) verifyFormKeys fails when a key entry is absent [0.08ms]
+(pass) verifyFormKeys enforces owner scope and botpoison_public_key [0.11ms]
+(pass) verifyFormKeys fails on schema mismatch and unparseable text [0.31ms]
+(pass) verdictCase passes a clean ready-path case [0.12ms]
+(pass) verdictCase fails on missing dispatch, log and form-keys [0.06ms]
+(pass) verdictCase enforces the expected halt code [0.10ms]
+(pass) verdictCase rejects form-keys on a no-form case and enforces WARN minimum [0.08ms]
+(pass) buildReport aggregates verdicts into pass and failed_cases [0.07ms]
+(pass) a hook-refused declaration in the log cannot replace forms.yaml [0.26ms]
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+
+Default Browser Policy Tests
+==================================================
+    default-browser-policy: 0 violations across 2707 files scanned, 0 migration findings
+(pass) repo tree has zero default-browser-policy violations [320.56ms]
+(pass) fixture path stays excluded during the normal scan [314.04ms]
+(pass) fixture is flagged when its allowlist entry is force-disabled for the selftest [317.55ms]
+(pass) synthetic root discovers every added scanner surface and both MCP schemas [1.61ms]
+(pass) literal WebFetch declarations and prescriptions are allowed [0.84ms]
+(pass) non-executable docs context and evidenced carve-outs remain clean [0.38ms]
+(pass) MCP boundary failures name the source registry path [0.13ms]
+(pass) each scan root is walked exactly once on the live repo and at most once on fixtures [342.38ms]
+(pass) fixture scans match the captured file set and violation signatures [1.10ms]
+(pass) consumer scan routes consumer-only relay docs to migration findings and keeps shipped-file hits blocking [20.33ms]
+(pass) consumer scan without a readable installed-release marker throws ReleaseIdentityMissing [16.61ms]
+(pass) consumer scan with an unreadable marker throws ReleaseIdentityMissing [3.87ms]
+
+ 42 pass
+ 0 fail
+ 140 expect() calls
+Ran 42 tests across 3 files. [3.42s]

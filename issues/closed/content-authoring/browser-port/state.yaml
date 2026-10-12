@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T21:54:26.778Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tX
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/browser-port
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p1M
   B: wA:p1N
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

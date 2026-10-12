@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9Z
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/size-fixture-boundary
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pK3
   B: wA:pK4

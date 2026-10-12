@@ -29,7 +29,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tAM
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/section-content-authority
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pM9
   B: wA:pMA

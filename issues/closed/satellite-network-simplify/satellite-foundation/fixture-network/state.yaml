@@ -37,7 +37,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t5R
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/fixture-network
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pB2
   B: wA:pB3

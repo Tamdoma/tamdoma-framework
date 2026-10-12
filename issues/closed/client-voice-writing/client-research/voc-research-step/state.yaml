@@ -22,7 +22,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tCD
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/voc-research-step
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pR3
   B: wA:pR4

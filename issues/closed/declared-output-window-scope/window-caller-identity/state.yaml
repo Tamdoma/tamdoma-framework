@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#32"
-failed_notified: false
 busy_since: 
   A: 2026-09-19T09:29:16.961Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4S
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/window-caller-identity
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p95
   B: wA:p96
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

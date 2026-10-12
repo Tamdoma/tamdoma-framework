@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t40
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/content-weave-ban-inputs
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9K
   B: wA:p9M

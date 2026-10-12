@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t7D
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/inline-effort-unpin
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pEF
   B: wA:pEG

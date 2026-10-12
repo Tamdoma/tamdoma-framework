@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T01:44:32.380Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t2S
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/locked-state-mutations
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p59
   B: wA:p5A
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

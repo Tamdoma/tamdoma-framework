@@ -7,7 +7,6 @@ blocked-by:
   - remaining-module-tests
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T22:14:40.253Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t18
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/resume-gate-skill-lane
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2A
   B: wA:p2B
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

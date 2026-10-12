@@ -1,0 +1,50 @@
+$ bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test
+PASS pass (5.4s)
+PASS overflow-360 (4.8s)
+PASS js-off-hidden (4.8s)
+PASS reduced-motion-hidden (4.7s)
+PASS console-error (4.8s)
+PASS root-absolute (4.7s)
+PASS low-contrast (4.7s)
+PASS no-motion (4.7s)
+PASS approved-nav (7.3s)
+PASS two-actions (6.5s)
+PASS two-variants (9.0s)
+PASS stray-html-skipped (4.7s)
+PASS probe-pass (12.0s)
+PASS probe-no-effect (15.8s)
+PASS probe-unmapped (12.8s)
+PASS playback-content (7.0s)
+PASS playback-background-reduced-motion (9.3s)
+PASS playback-corrupt (14.4s)
+PASS playback-no-map (5.1s)
+PASS missing-output (0.0s)
+PASS single-no-requirements (0.0s)
+PASS missing-browser (0.0s)
+self-test ok: 22 cases, slowest probe-no-effect 15.8s, artifacts in /home/ivan/.akrogon/worktrees/framework/probe-waits/.temp/homepage-variant-process/rendered-variant-review
+PASS all-3-present-accepted
+PASS shared-hard-requirement-section-accepted
+PASS isolated-repair-recheck
+PASS repaired-then-converged-halted
+PASS single-variant-not-applicable-accepted
+PASS single-variant-distinct-rejected
+PASS two-variant-not-applicable-rejected
+PASS zero-variants
+PASS probe-null-accepted
+PASS probe-path-accepted
+PASS probe-empty-string-rejected
+PASS playback-probe-null-accepted
+PASS playback-probe-path-accepted
+PASS playback-probe-empty-string-rejected
+PASS accepted-mismatch
+PASS second-repair-per-variant
+PASS repaired-then-converged-not-halted
+PASS clean
+PASS edited-html
+PASS edited-dep
+PASS deleted-dep
+PASS final-exempt
+PASS summary-not-accepted
+PASS no-summary
+PASS fresh-review
+check-refine-freshness self-test: 8 cases pass

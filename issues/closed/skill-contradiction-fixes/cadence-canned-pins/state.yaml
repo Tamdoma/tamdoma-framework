@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tA4
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/cadence-canned-pins
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pKD
   B: wA:pKE

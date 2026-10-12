@@ -7,7 +7,6 @@ blocked-by:
   - batch-scripts
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T17:05:06.371Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tE
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-skills
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pS
   B: wA:pT
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

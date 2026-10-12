@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t8V
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-fleet-backup
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pGT
   B: wA:pGV

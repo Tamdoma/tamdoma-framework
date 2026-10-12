@@ -7,7 +7,6 @@ blocked-by:
   - test-runner-and-prune
 sources: 
   - "Tamdoma/tamdoma-framework#3"
-failed_notified: false
 busy_since: 
   A: 2026-09-12T19:06:17.963Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tJ
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/handoff-schema-tests
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p0
   B: wA:p11
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

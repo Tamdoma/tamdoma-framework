@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T04:28:34.748Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t17
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/astro-prep-and-extraction
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p28
   B: wA:p29
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

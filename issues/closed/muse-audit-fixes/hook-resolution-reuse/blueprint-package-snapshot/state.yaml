@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T00:54:38.975Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t2W
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/blueprint-package-snapshot
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p5F
   B: wA:p5G
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

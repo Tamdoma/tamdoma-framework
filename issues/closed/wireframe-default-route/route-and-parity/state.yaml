@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#5"
-failed_notified: false
 busy_since: 
   A: 2026-09-16T08:49:38.207Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t3N
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/route-and-parity
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p6Y
   B: wA:p6Z
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

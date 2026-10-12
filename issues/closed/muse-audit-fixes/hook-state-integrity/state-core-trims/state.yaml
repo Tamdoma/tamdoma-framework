@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T00:44:16.683Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t2T
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/state-core-trims
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p5B
   B: wA:p5C
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

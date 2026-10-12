@@ -23,7 +23,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tB2
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/dist-root-binding
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pN7
   B: wA:pN8

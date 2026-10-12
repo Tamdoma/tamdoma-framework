@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9B
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-prep-refusal
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pHT
   B: wA:pHV

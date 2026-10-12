@@ -1,0 +1,35 @@
+slug: copyfile-install
+phase: merged
+created: 2026-10-10
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#221"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 3
+verdict: 
+  {}
+tab: wA:tCZ
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pS5
+  B: wA:pS6
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T07:47:35.811Z

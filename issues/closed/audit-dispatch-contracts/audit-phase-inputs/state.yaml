@@ -1,0 +1,43 @@
+slug: audit-phase-inputs
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#216"
+  - "Tamdoma/tamdoma-framework#222"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tDE
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pT2
+  B: wA:pT3
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-12T08:47:18.621Z
+frozen: 
+  .claude/hooks/tests/audit-phase-inputs.test.ts: 29895c96824670b2c2b33c96ae1e1ffa767772a4
+  .claude/hooks/tests/fixtures/audit-phase-inputs/ia.md: 24b8a9506c0799a5916946f4e343fcd0a4af11bb
+  .claude/hooks/tests/fixtures/audit-phase-inputs/manifest.yaml: 2633a5f4d56e0626e6b621a24895404ed93297dc
+  .claude/hooks/tests/handoff-input-contract.test.ts: 71bb4d5b6de85d99dc1027e3de9604902ddb9003
+frozen_cited: 
+  []

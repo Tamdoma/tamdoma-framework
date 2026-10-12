@@ -23,7 +23,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tCX
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/spawn-deadlines
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pS1
   B: wA:pS2

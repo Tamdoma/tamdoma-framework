@@ -1,0 +1,29 @@
+slug: step-commit-baseline
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#224"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tDG
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pT6
+  B: wA:pT7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-12T16:45:10.997Z
+frozen:
+  .claude/hooks/tests/step-commit-baseline.test.ts: 9bdfeec9fe55f5e1a14ba9ec6662ec80d3bde418
+frozen_cited: []

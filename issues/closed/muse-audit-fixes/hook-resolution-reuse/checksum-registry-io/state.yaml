@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T00:54:40.238Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t20
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/checksum-registry-io
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p5Q
   B: wA:p5R
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

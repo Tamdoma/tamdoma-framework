@@ -25,7 +25,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tBA
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/unit-outcome-evaluator
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pPA
   B: wA:pNQ

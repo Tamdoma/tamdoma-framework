@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t59
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/rendered-variant-review
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pA5
   B: wA:pA6

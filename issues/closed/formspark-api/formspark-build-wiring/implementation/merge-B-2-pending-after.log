@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) join prep halts FORM_RECEIPT_NOT_READY naming the pending key [74.76ms]
+
+ 1 pass
+ 275 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [314.00ms]

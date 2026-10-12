@@ -1,0 +1,22 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "bun",
+    "run",
+    "hooks:selftest"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/step-commit-baseline",
+  "scope": "entire hook test folder, same hooks:selftest command and runner arguments",
+  "material": "Same worktree and head, full hooks:selftest runner, real git, frozen dependencies installed and ownership guard passed. Original first-run exit 1; B whole-command retry exit 0. Per failing unit: capture-failure-mode.test.ts | capture-landing.ts --case stop keeps named failure evidence at the caller holder | first: fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-first.log) | retry: pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-retry.log)\ncapture-failure-mode.test.ts | capture-landing.ts --case stop names the default evidence root as the failure holder | first: fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-first.log) | retry: pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-retry.log)\ndriver-failure-mode.test.ts | record-mockup-video.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock | first: fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-first.log) | retry: pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-retry.log)\n../scripts/run-with-checkout-guard.ts | checkout guard gained ignored entries | first: fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-first.log) | retry: pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-retry.log). All 3724 tests and the checkout guard pass on retry. No base run and no known-red/base-defect claim; units[] is empty because this inconsistent record introduces no known-red units.",
+  "leaf_revision": "9ac6e93c798e0c7a43cd64f58ef172c1ba64d4e3",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-first.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/step-commit-ownership/step-commit-baseline/implementation/recheck-B-selftest-retry.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": []
+}

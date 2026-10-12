@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t8Z
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/capture-asset-bytes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pH2
   B: wA:pH3

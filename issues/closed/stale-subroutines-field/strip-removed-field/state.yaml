@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T23:00:08.775Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t2J
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/strip-removed-field
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p4Y
   B: wA:p4Z
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

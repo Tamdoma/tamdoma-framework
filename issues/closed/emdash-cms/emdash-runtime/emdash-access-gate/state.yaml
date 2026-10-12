@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t81
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-access-gate
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pFK
   B: wA:pFM

@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/prereq-fails-repair.test.ts:
+(pass) variant hooks proof names the prerequisite when its recording directory is absent [17.62ms]
+
+.claude/hooks/tests/variant-count-proofs.test.ts:
+(pass) variant-count-proofs check > replays committed evidence and re-derives verdicts [23.60ms]
+(pass) variant-count-proofs check > recording dir with corrupted evidence fails [22.79ms]
+(pass) variant-count-proofs check > conflict recording with the report stripped fails [23.16ms]
+
+ 4 pass
+ 0 fail
+ 12 expect() calls
+Ran 4 tests across 2 files. [106.00ms]

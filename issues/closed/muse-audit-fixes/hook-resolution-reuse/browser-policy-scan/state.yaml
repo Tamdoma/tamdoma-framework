@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T01:19:55.892Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t31
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/browser-policy-scan
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p5S
   B: wA:p5T
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

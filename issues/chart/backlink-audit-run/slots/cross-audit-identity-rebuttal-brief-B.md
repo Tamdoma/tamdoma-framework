@@ -1,0 +1,3 @@
+# Cross-audit identity rebuttal, Slot B
+
+Read `issues/chart/backlink-audit-run/slots/cross-audit-identity-merged.md` and `slots/cross-audit-identity-A.md`. Write disagreements only, with evidence, to `issues/chart/backlink-audit-run/slots/cross-audit-identity-rebuttal-B.md`. Cover: any line mis-tagged to you, and A's pick combined with your content check (reader calls the writer's naming function, then validates the pack's recorded `site` against the backlink target and records path and fingerprint). Does that leave any failure your explicit-input option prevents? Also say whether your Q4 belongs in this chart or elsewhere. No edits outside that file. No outside calls.

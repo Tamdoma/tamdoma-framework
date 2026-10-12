@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tA2
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/ia-contradictions
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pK9
   B: wA:pKA

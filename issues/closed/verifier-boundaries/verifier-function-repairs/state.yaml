@@ -23,7 +23,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tBB
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verifier-function-repairs
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pP9
   B: wA:pNS

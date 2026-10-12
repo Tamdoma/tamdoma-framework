@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t97
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-site-build
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pHJ
   B: wA:pHK

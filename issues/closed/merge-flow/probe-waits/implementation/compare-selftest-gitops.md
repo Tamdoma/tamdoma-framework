@@ -1,0 +1,11 @@
+# Comparison record: hooks:selftest gitCommitOnly red
+
+- Command: `bun run hooks:selftest` (resolves `bun test --timeout=30000 --isolate ./.claude/hooks/tests`)
+- Args/scope: whole-folder selftest, cwd `/home/ivan/.akrogon/worktrees/framework/probe-waits`
+- Material conditions: leaf head `ef796094c`, deps installed via `bun install --frozen-lockfile --backend=copyfile`, system chromium on PATH, no other lane running
+- Leaf run (first): exit 1, 3545 pass / 1 fail, log `/tmp/probe-waits-selftest-final.log`
+- Failing unit: runner bun:test --isolate; file `.claude/hooks/tests/git-ops.test.ts`; test `gitCommitOnly: commits only the listed files, returns sha`; outcome `Expected: true / Received: false` at :141 (`expect(add.ok ...)` — the `gitStageFiles` add failed inside a shared-process isolate run)
+- Diff-cause check: `git diff 83e0a1a21..HEAD` touches only `motion-probe.mjs`, `playback-probe.mjs`, `rendered-variant-review.md`, `playback-probe.test.ts`, and two new fixtures; git-ops.ts and its test are untouched, the test runs git in a mkdtemp repo with no shared surface with the leaf diff.
+- Isolated rerun (diagnostic, not the recorded retry): `bun test ./.claude/hooks/tests/git-ops.test.ts` → 11 pass / 0 fail in 43 ms. Consistent with the 2026-09-26 lesson `bun-test-shared-process-ordering` (module-scope state leaks across files in one process).
+- Retry (rule limit: one): `bun run hooks:selftest` → exit 1, 3545 pass / 1 fail, log `/tmp/probe-waits-selftest-retry.log`. The gitCommitOnly unit passed on retry; the new red was the leaf's own `real recorded background controls...` with `paused_persists: true` (Expected false). Classification of the gitCommitOnly unit: **inconsistent** (passed on retry; no diff cause). The new red was a different unit — the leaf's own criterion — and was repaired in commit `082d57539` (fixture reveal gates on NotAllowedError + probe settle/before-wait fixes), verified by the green final selftest (3546/0) and 20/20 load runs.
+- Final state: `bun run hooks:selftest` at head `082d57539` → exit 0, 3546 pass / 0 fail, log `implementation/selftest-final.log`. Disposition: check `inconsistent` — no `known-red` units, no `--compare` file submitted. First-run log `implementation/selftest-first.log`, retry `implementation/selftest-retry.log`.

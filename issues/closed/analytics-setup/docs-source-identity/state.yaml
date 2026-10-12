@@ -21,7 +21,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tA0
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/docs-source-identity
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pN3
   B: wA:pN4

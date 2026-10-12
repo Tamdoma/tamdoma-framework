@@ -10,7 +10,6 @@ sources:
   - "Tamdoma/tamdoma-framework#25"
   - "Tamdoma/tamdoma-framework#26"
   - "Tamdoma/tamdoma-framework#27"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T22:28:05.827Z
 busy_notified: 
@@ -24,11 +23,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4J
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-log-contract
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8Q
   B: wA:p8R
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

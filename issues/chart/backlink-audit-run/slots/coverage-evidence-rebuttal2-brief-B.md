@@ -1,0 +1,3 @@
+# Coverage evidence second rebuttal, Slot B
+
+Slot C's notes were added after the first merge. Read `issues/chart/backlink-audit-run/slots/coverage-evidence-merged.md` and `slots/coverage-evidence-B.md`, `-C.md`, `-A.md`. Write disagreements only, with evidence, to `issues/chart/backlink-audit-run/slots/coverage-evidence-rebuttal2-B.md`. Cover any line mis-tagged to you, and take a position with evidence on the two open points: page assignment (agent judgment from title/H1/URL vs deterministic URL phrase match) and recommendations (none from counts vs keep add-page for a qualifying zero). If you have none, write "No disagreements." No edits outside that file. No outside calls.

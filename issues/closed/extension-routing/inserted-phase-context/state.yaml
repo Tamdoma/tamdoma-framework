@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t7N
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/inserted-phase-context
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pEZ
   B: wA:pE0

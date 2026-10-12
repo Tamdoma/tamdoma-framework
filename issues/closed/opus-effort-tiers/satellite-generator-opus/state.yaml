@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t56
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-generator-opus
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9Z
   B: wA:p90

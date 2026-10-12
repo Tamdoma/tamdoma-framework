@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6N
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/body-link-host
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pC0
   B: wA:pD1

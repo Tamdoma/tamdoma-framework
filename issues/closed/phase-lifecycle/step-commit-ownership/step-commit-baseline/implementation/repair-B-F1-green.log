@@ -1,0 +1,39 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/step-commit-baseline.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-baseline-worker/c1-1.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] committed 1400555: test-baseline-worker: done
+(pass) C1: commit holds only files new or changed since baseline; pre-existing files stay uncommitted [21.54ms]
+(pass) C2: a pre-existing file the step changed is held; proven siblings commit; phase still progresses [15.17ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-baseline-worker/c3a-5.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] committed 8a1031e: test-baseline-bp: gate-phase done (2/4)
+[tamdoma][INFO][checkpoint-gate-set] Checkpoint gate activated phase=gate-phase skill=test-baseline-worker phaseIndex=1
+(pass) C3a: checkpoint approval holds drift and ignores post-completion files [13.03ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-baseline-worker/c3b-7.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] committed 9a754a0: test-baseline-bp: par-phase done (3/4)
+[tamdoma][INFO][parallel-worker-done] Parallel worker completed for phase par-phase; orchestrator closes it via advance-phase --from par-phase --manifest
+(pass) C3b: advance-phase close holds drift and ignores post-completion files [54.49ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-baseline-worker/c4b-11.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (3 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/bl-c4b-11.json:1791822371701 held: overlapping dispatch — out-c4/deep/b.txt
+[step-commit] dispatch:.spec/orchestrator/handoffs/bl-c4b-11.json:1791822371701: 1 held, nothing committed
+(pass) C4: files under roots intersecting another open dispatch hold, including after it is gone [11.53ms]
+[step-commit] committed af5b8cf: test-baseline-worker: done
+(pass) C5: held outcome is distinct, prints reason and paths, and never marks the commit key [10.16ms]
+(pass) C6: a dispatch without a captured baseline holds every candidate [5.47ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-baseline-worker/empty-absent-15.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/bl-empty-absent-15.json:1791822371726 nothing changed, skipping
+(pass) F1: empty roots freeze no unrelated files (%s) [4.84ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-baseline-worker/empty-excluded-17.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (3 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/bl-empty-excluded-17.json:1791822371731 nothing changed, skipping
+(pass) F1: empty roots freeze no unrelated files (.spec/empty-root-output) [6.21ms]
+
+ 9 pass
+ 0 fail
+ 73 expect() calls
+Ran 9 tests across 1 file. [177.00ms]

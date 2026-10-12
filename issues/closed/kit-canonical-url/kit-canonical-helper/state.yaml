@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t7G
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/kit-canonical-helper
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pEN
   B: wA:pEP

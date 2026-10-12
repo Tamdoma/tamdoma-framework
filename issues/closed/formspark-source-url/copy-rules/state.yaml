@@ -1,0 +1,39 @@
+slug: copy-rules
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tDA
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pST
+  B: wA:pSV
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T12:31:09.286Z
+frozen: 
+  {}
+frozen_cited: 
+  []

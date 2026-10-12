@@ -37,7 +37,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t5X
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/design-tokens
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pBC
   B: wA:pBD

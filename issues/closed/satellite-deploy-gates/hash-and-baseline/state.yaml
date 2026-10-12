@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T07:53:01.858Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1W
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/hash-and-baseline
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p3J
   B: wA:p3K
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

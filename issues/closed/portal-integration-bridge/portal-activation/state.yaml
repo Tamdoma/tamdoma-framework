@@ -9,7 +9,6 @@ blocked-by:
   - portal-pull-and-catalog
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T05:27:58.116Z
   B: 2026-09-12T22:03:26.118Z
@@ -24,9 +23,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1A
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/portal-activation
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2E
   B: wA:p2F
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

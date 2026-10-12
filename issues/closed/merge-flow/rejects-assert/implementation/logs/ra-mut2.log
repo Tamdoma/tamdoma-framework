@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+6492 |   try {
+6493 |     await runPrep(fixture.prepHandoffPath);
+6494 |   } catch (error) {
+6495 |     thrown = error;
+6496 |   }
+6497 |   expect(thrown).toMatchObject({
+                        ^
+error: expect(received).toMatchObject(expected)
+
+Matcher error: received value must be a non-null object
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/rejects-assert/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:6497:18)
+(fail) join prep refuses an emdash hub when a protected live-built route is dropped [4429.50ms]
+
+ 0 pass
+ 273 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.72s]

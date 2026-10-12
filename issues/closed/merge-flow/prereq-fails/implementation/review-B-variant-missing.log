@@ -1,0 +1,49 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/variant-count-proofs.test.ts:
+131 |       errno: EINVAL,
+132 |       code: "EINVAL"
+133 |     });
+134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };
+135 | }
+136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);
+                                                                                                                                                            ^
+error: ENOENT: no such file or directory, lstat '/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/workflow/scripts/recordings/variant-count-proofs'
+      at getStatsSync (internal:fs/cp-sync:136:151)
+      at checkPathsSync (internal:fs/cp-sync:98:43)
+      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)
+      at cpSync (node:fs:342:48)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/variant-count-proofs.test.ts:34:5)
+(fail) variant-count-proofs check > replays committed evidence and re-derives verdicts [0.93ms]
+131 |       errno: EINVAL,
+132 |       code: "EINVAL"
+133 |     });
+134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };
+135 | }
+136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);
+                                                                                                                                                            ^
+error: ENOENT: no such file or directory, lstat '/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/workflow/scripts/recordings/variant-count-proofs'
+      at getStatsSync (internal:fs/cp-sync:136:151)
+      at checkPathsSync (internal:fs/cp-sync:98:43)
+      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)
+      at cpSync (node:fs:342:48)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/variant-count-proofs.test.ts:45:5)
+(fail) variant-count-proofs check > recording dir with corrupted evidence fails [0.17ms]
+131 |       errno: EINVAL,
+132 |       code: "EINVAL"
+133 |     });
+134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };
+135 | }
+136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);
+                                                                                                                                                            ^
+error: ENOENT: no such file or directory, lstat '/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/workflow/scripts/recordings/variant-count-proofs'
+      at getStatsSync (internal:fs/cp-sync:136:151)
+      at checkPathsSync (internal:fs/cp-sync:98:43)
+      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)
+      at cpSync (node:fs:342:48)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/variant-count-proofs.test.ts:58:5)
+(fail) variant-count-proofs check > conflict recording with the report stripped fails [0.09ms]
+
+ 0 pass
+ 3 fail
+Ran 3 tests across 1 file. [12.00ms]

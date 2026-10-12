@@ -8,7 +8,6 @@ blocked-by:
   - empty-park-shape
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T06:58:28.076Z
 busy_notified: 
@@ -22,9 +21,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t1E
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/resume-state-retention
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2P
   B: wA:p2Q
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

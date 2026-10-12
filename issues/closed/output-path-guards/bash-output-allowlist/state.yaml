@@ -9,7 +9,6 @@ sources:
   - "Tamdoma/tamdoma-framework#28"
   - "Tamdoma/tamdoma-framework#31"
   - "Tamdoma/tamdoma-framework#33"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T22:57:15.319Z
 busy_notified: 
@@ -23,11 +22,15 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t4N
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/bash-output-allowlist
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8X
   B: wA:p8Y
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

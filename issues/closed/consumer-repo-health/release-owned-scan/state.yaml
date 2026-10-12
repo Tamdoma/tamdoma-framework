@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tAQ
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/release-owned-scan
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pMF
   B: wA:pMG

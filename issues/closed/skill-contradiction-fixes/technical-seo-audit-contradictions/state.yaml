@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tA7
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pKK
   B: wA:pKM

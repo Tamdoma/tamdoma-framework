@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tA1
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pagetype-forms
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pK7
   B: wA:pK8

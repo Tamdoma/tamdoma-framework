@@ -21,7 +21,9 @@ fix_rounds: 3
 verdict: 
   {}
 tab: wA:t84
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/offer-analytics-join
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pFR
   B: wA:pFS

@@ -1,0 +1,26 @@
+$ bun .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js
+motion-probe: playwright spec...
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › motion-probe.spec.ts:77:1 › reveal: data-animate below the fold becomes visible after scroll (1.8s)
+  ✓  2 [chromium] › motion-probe.spec.ts:93:1 › accordion: panel hidden until its button toggles it open (1.6s)
+  ✓  3 [chromium] › motion-probe.spec.ts:109:1 › drawer: panel hidden by display:none ancestor until control opens it (1.6s)
+  ✓  4 [chromium] › motion-probe.spec.ts:124:1 › disconnected: button with no handler leaves the panel hidden (1.6s)
+
+  4 passed (7.1s)
+motion-probe: blepsis probe stage...
+probed reveal.html -> /tmp/motion-probe-69DfLC/probe-records/reveal-probe.json
+page-measure: runtime /tmp/page-measure-hSHrmv
+page-measure: runtime removed /tmp/page-measure-hSHrmv
+probed accordion.html -> /tmp/motion-probe-69DfLC/probe-records/accordion-probe.json
+page-measure: runtime /tmp/page-measure-eRvQ8J
+page-measure: runtime removed /tmp/page-measure-eRvQ8J
+probed drawer.html -> /tmp/motion-probe-69DfLC/probe-records/drawer-probe.json
+page-measure: runtime /tmp/page-measure-SAL2Do
+page-measure: runtime removed /tmp/page-measure-SAL2Do
+probed disconnected.html -> /tmp/motion-probe-69DfLC/probe-records/disconnected-probe.json
+page-measure: runtime /tmp/page-measure-4Wn9Ue
+page-measure: runtime removed /tmp/page-measure-4Wn9Ue
+motion-probe: comparing probe records to playwright observations...
+motion-probe: ok — probe records match playwright observations on 4 pages

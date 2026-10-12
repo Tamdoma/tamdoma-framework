@@ -7,7 +7,6 @@ blocked-by:
   - remaining-module-tests
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T23:24:31.086Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1D
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/phase-skip-record
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2M
   B: wA:p2N
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

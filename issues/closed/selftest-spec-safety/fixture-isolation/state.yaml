@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#7"
-failed_notified: false
 busy_since: 
   A: 2026-09-16T09:03:41.715Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t3S
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/fixture-isolation
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p76
   B: wA:p77
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

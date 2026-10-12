@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T21:31:20.861Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tY
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/humanizer-exemptions
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p1P
   B: wA:p1Q
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

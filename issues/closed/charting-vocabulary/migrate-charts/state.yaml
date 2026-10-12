@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   {}
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t26
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/migrate-charts
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p46
   B: wA:p47
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4Y
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/frontmatter-kind-enum
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9F
   B: wA:p9G

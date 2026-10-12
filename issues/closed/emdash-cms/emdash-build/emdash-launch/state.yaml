@@ -23,7 +23,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8F
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pGB
   B: wA:pGC

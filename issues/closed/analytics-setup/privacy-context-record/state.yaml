@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tAJ
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/privacy-context-record
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pM5
   B: wA:pM6

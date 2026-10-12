@@ -1,0 +1,42 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "selftest",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/skip-advances-phase",
+  "scope": "whole .claude/hooks/tests folder plus checkout guard",
+  "material": "Same pinned Bun and dependencies. Initial run overlapped test_changed/cheap; retry ran alone after completion and removal of eight generated files listed by checkout guard. First run: 3731 tests pass, guard fails. Retry: tests and guard pass. Leaf diff does not touch browser output generation.",
+  "leaf_revision": "f786ef9c0f64544c644e99d48167432f14f6e178",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/checkpoint-skip/skip-advances-phase/implementation/check-selftest-1791829209965-2086466.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/checkpoint-skip/skip-advances-phase/implementation/check-selftest-1791829423997-2404977.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": [
+    {
+      "runner": "checkout-guard",
+      "file": ".claude/hooks/scripts/run-with-checkout-guard.ts",
+      "name": "new ignored entries under checkout",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/checkpoint-skip/skip-advances-phase/implementation/check-selftest-1791829209965-2086466.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/phase-lifecycle/checkpoint-skip/skip-advances-phase/implementation/check-selftest-1791829423997-2404977.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

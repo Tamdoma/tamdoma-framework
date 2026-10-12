@@ -23,7 +23,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tC4
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deferred-gates-enable
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQG
   B: wA:pQH

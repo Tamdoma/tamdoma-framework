@@ -9,6 +9,7 @@ Grouping approved by operator 2026-10-10 ("1a").
 - GitHub: Tamdoma/tamdoma-framework#184
 - GitHub: Tamdoma/tamdoma-framework#185
 - GitHub: Tamdoma/tamdoma-framework#193
+- GitHub: Tamdoma/tamdoma-framework#213
 - Operator: 2026-10-10 chart-issues door, "Let's chart out the remaining issues that haven't been charted out yet."
 
 ## Source: Tamdoma/tamdoma-framework#184
@@ -143,6 +144,42 @@ Every satellite site's canonical tags point at redirecting URLs, and every inter
 ## Source: operator 2026-10-10
 1a | 2a | 3b | 4a - seed it in blepsis and move the issue there. | My comments, you need to take the systems thinking approach to all of these problems. We want to fix these issues from a systemic level, even if it reuires a deeper die or dive or a bigger rewrite to make sure that everything works. Look at the stock and flow analysis of every problem and see whether the reinforcing loops are reinforcing bad behavior if we continue like this with the current system, or if the balancing loops are balancing from for wrong targets and are not optimizing the system. Consult with slot B and C both are active in this herdr tab.
 
+## Source: Tamdoma/tamdoma-framework#213
+# dev-cf-pages-deploy preflight calls `wrangler whoami --json`, which pinned wrangler 4.54.0 does not support
+
+Source: Tamdoma/tamdoma-framework#213
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/213
+
+Unverified intake.
+
+## Observation
+The dev-cf-pages-deploy preflight runs `wrangler whoami --json` (`.claude/skills/dev-cf-pages-deploy/subroutines/validation/preflight/index.ts:87` at framework release `99989318d`). The pinned wrangler 4.54.0 has no `--json` flag on `whoami`. `npx wrangler whoami --help` lists only `--account`.
+
+As reported, every real deploy halts at preflight on every site. The test shim `test/_helpers/wrangler-shim.mjs` answers `whoami --json`, so the tests pass while real runs fail.
+
+Upstream already noted this risk in `issues/chart/satellite-network-operations/slots/map-B.md` P4 ("verify the flag exists on the pinned Wrangler version"), but the release still ships the flag. A consumer project (comfort-first, commit `772bca615`) previously worked around it by parsing the `wrangler whoami` account table and changing the shim to print the real table.
+
+## Location
+Skill `dev-cf-pages-deploy`, validation/preflight subroutine (`assertWhoami`), plus its test shim `test/_helpers/wrangler-shim.mjs`.
+
+## Reproduction
+1. Use the pinned wrangler 4.54.0.
+2. Run a real per-site deploy through dev-cf-pages-deploy.
+3. Preflight calls `wrangler whoami --json` and halts. Reported to happen every time, on every site.
+
+`npx wrangler whoami --help` shows that the flag is missing.
+
+## Expected behavior
+Preflight resolves the account ID with a command the pinned wrangler version supports, and the test shim matches the real CLI output.
+
+## Urgency
+High. Deploys cannot run on any site. Workaround: the consumer can patch preflight locally to parse the `wrangler whoami` table, but under the snapshot updater that local edit blocks future framework updates.
+
+## Source: operator 2026-10-12
+1a | 2a |
+
 ## Agent findings
 Opening map by A, B and C at abf845de2, 2026-10-10: [map-merged](slots/map-merged.md), [map-A](slots/map-A.md), [map-B](slots/map-B.md), [map-C](slots/map-C.md), rebuttals [B](slots/map-rebuttal-B.md) and [C](slots/map-rebuttal-C.md) (C arrived late, read 2026-10-10 after the systems round).
 Systems pass A, B, C 2026-10-10: [merged](../shared-contracts/slots/systems-merged.md), rebuttals [B](../shared-contracts/slots/systems-rebuttal-B.md) and [C](../shared-contracts/slots/systems-rebuttal-C.md). Cross-chart decision: [systemic structure](../shared-contracts/forks/systemic-structure.md).
+
+2026-10-12 (A,B): #213 repeats #185's command, pin and failure (`preflight/index.ts:86`, `data/wrangler-version.txt:1`). Closed on GitHub 2026-10-12 by `akrogon close` as duplicate of #185, operator answer 2a. Map: [map-merged](../audit-dispatch-contracts/slots/map-merged.md).

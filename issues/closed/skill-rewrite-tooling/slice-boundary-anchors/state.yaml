@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9Y
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pK1
   B: wA:pK2

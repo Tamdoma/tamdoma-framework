@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T02:10:52.266Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t1P
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/script-execution-gate
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p36
   B: wA:p37
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

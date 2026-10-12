@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#4"
-failed_notified: false
 busy_since: 
   A: 2026-09-16T08:32:24.703Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t3P
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/readiness-by-operation
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p60
   B: wA:p71
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-18T23:23:35.680Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t4H
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/single-skill-factory-update
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8N
   B: wA:p8P
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -24,7 +24,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:tCC
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-asset-bundle
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pR1
   B: wA:pR2

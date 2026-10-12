@@ -24,7 +24,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t8Y
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-upgrade-route
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pG0
   B: wA:pH1

@@ -28,7 +28,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tC7
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/phase-close-obligations
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQQ
   B: wA:pQR

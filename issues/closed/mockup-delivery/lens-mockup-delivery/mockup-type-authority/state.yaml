@@ -24,7 +24,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tBY
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mockup-type-authority
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQ4
   B: wA:pQ5

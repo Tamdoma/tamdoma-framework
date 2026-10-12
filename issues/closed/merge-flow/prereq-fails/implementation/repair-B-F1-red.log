@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/prereq-fails-repair.test.ts:
+15 |     const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [
+16 |       'test', './.claude/hooks/tests/variant-count-proofs.test.ts',
+17 |     ], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
+18 |     const output: string = String(result.stdout) + String(result.stderr);
+19 |     expect(result.status).toBe(1);
+20 |     expect(output).toContain('MISSING_PREREQ(variant-count recordings)');
+                        ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "MISSING_PREREQ(variant-count recordings)"
+Received: "bun test v1.4.2 (744846f84)\n\n.claude/hooks/tests/variant-count-proofs.test.ts:\n131 |       errno: EINVAL,\n132 |       code: \"EINVAL\"\n133 |     });\n134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };\n135 | }\n136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);\n                                                                                                                                                            ^\nerror: ENOENT: no such file or directory, lstat '/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/workflow/scripts/recordings/variant-count-proofs'\n      at getStatsSync (internal:fs/cp-sync:136:151)\n      at checkPathsSync (internal:fs/cp-sync:98:43)\n      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)\n      at cpSync (node:fs:342:48)\n      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/variant-count-proofs.test.ts:34:5)\n(fail) variant-count-proofs check > replays committed evidence and re-derives verdicts [1.60ms]\n131 |       errno: EINVAL,\n132 |       code: \"EINVAL\"\n133 |     });\n134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };\n135 | }\n136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);\n                                                                                                                                                            ^\nerror: ENOENT: no such file or directory, lstat '/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/workflow/scripts/recordings/variant-count-proofs'\n      at getStatsSync (internal:fs/cp-sync:136:151)\n      at checkPathsSync (internal:fs/cp-sync:98:43)\n      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)\n      at cpSync (node:fs:342:48)\n      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/variant-count-proofs.test.ts:45:5)\n(fail) variant-count-proofs check > recording dir with corrupted evidence fails [1.22ms]\n131 |       errno: EINVAL,\n132 |       code: \"EINVAL\"\n133 |     });\n134 |   return { __proto__: null, srcStat, destStat, skipped: !1 };\n135 | }\n136 |   let destStat, statFunc = opts.dereference ? (file) => statSync(file, { bigint: !0 }) : (file) => lstatSync(file, { bigint: !0 }), srcStat = statFunc(src);\n                                                                                                                                                            ^\nerror: ENOENT: no such file or directory, lstat '/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/workflow/scripts/recordings/variant-count-proofs'\n      at getStatsSync (internal:fs/cp-sync:136:151)\n      at checkPathsSync (internal:fs/cp-sync:98:43)\n      at tryNativeFastPathSync (internal:fs/cp-sync:169:31)\n      at cpSync (node:fs:342:48)\n      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/variant-count-proofs.test.ts:58:5)\n(fail) variant-count-proofs check > conflict recording with the report stripped fails [0.91ms]\n\n 0 pass\n 3 fail\nRan 3 tests across 1 file. [31.00ms]\n"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prereq-fails/.claude/hooks/tests/prereq-fails-repair.test.ts:20:20)
+(fail) variant hooks proof names the prerequisite when its recording directory is absent [39.78ms]
+
+ 0 pass
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [58.00ms]

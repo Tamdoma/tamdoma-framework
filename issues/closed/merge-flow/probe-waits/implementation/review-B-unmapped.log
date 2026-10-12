@@ -1,0 +1,24 @@
+{
+  "schema": "motion-probe-v1",
+  "artifact": {
+    "path": "drawer.html",
+    "sha256": "7996492585a5f341d520207311ce291a7e8886a76648e1f034dcc5ee1bb89c3a"
+  },
+  "items": [
+    {
+      "id": "promo-video",
+      "source": "requirement:promo video autoplays",
+      "status": "unknown",
+      "status_reason": "unmapped",
+      "wait_ms": 0,
+      "checks": {},
+      "controls": [],
+      "loads": {
+        "initial": "unknown",
+        "reduced_motion": "unknown",
+        "js_off": "unknown"
+      },
+      "next_action": "no video element in markup; confirm requirement or add target selector"
+    }
+  ]
+}

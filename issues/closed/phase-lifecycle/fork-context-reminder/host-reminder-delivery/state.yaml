@@ -1,0 +1,43 @@
+slug: host-reminder-delivery
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#225"
+  - "Tamdoma/tamdoma-framework#223"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tDJ
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pTA
+  B: wA:pTB
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-12T14:00:53.582Z
+frozen: 
+  .claude/hooks/tests/context-delivery.test.ts: 690dbc9cf582421471fed42ac94eb1e66f6a4db2
+  .claude/hooks/tests/fixtures/context-delivery/host-reminder-entry.jsonl: 9fb5f17fd7ecdfacc1de6444d7d6306ca9a1a7ef
+  .claude/hooks/tests/fixtures/context-delivery/host-reminder-entry.md: bc2c60aae10a16c0c90bbf0d1f37e3f9b5a60dd4
+  .claude/hooks/tests/subagent-stop-completion.test.ts: 482ffc529215d13bce4388ea7d24f602f359f918
+frozen_cited: 
+  []

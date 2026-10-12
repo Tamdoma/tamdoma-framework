@@ -24,7 +24,9 @@ fix_rounds: 3
 verdict: 
   {}
 tab: wA:tC6
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/photo-intake-optimizer
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQN
   B: wA:pQP

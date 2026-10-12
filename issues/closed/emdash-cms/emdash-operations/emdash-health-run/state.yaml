@@ -22,7 +22,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8X
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-health-run
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pGY
   B: wA:pGZ

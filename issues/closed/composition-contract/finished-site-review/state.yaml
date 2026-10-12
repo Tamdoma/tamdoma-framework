@@ -29,7 +29,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:tB5
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/finished-site-review
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pPB
   B: wA:pND

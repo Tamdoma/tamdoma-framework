@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T01:26:07.186Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t2F
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/frontmatter-evidence-inputs
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p4R
   B: wA:p4S
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

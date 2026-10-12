@@ -1,0 +1,25 @@
+bun test v1.4.3 (c6da4a4d3)
+
+../../../../../../tmp/akr-1000/6855/bfec2033/skip-review-h4d87dns/probe.test.ts:
+459 |   const before = fs.readFileSync(statePath(), 'utf8');
+460 | 
+461 |   const reply = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+462 |   expect(reply.status).toBe(0);
+463 |   expect(String(reply.stdout)).not.toContain('Next phase may proceed');
+464 |   expect(readState().phase).toBe('worker_gate');
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "worker_gate"
+Received: "manual_gate"
+
+      at <anonymous> (/tmp/akr-1000/6855/bfec2033/skip-review-h4d87dns/probe.test.ts:464:29)
+(fail) SKIP on a gate that does not match the current phase refuses unchanged [26.43ms]
+
+ 0 pass
+ 6 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [50.00ms]
+
+Exit: 1

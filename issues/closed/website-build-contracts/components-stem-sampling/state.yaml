@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T00:13:58.959Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t1G
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/components-stem-sampling
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2T
   B: wA:p2V
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

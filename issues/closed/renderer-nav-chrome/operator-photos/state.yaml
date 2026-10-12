@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t6M
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/operator-photos
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pCY
   B: wA:pCZ

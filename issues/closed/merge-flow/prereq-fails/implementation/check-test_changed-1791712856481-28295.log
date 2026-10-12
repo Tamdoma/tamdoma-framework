@@ -1,0 +1,14 @@
+bun install v1.4.2 (744846f84)
+
+Checked 630 installs across 732 packages (no changes) [19.00ms]
+$ bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts
+Error: Bun's postinstall script was not run.
+
+This occurs when using --ignore-scripts during installation, or when using a
+package manager like pnpm that does not run postinstall scripts by default.
+
+To fix this, run the postinstall script manually:
+  cd node_modules/bun && node install.js
+
+Or reinstall bun without the --ignore-scripts flag.
+error: script "hooks:parity" exited with code 1

@@ -24,7 +24,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tBF
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-count-and-briefs
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pP4
   B: wA:pP1

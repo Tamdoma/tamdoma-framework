@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T02:12:58.535Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1Q
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slot-and-hero-fields
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p38
   B: wA:p39
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

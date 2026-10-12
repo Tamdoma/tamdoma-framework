@@ -24,7 +24,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tBD
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/motion-coverage-probes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pP2
   B: wA:pNX

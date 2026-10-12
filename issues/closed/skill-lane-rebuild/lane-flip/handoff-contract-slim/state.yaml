@@ -7,7 +7,6 @@ blocked-by:
   - injector-and-routes
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T10:04:28.519Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t7
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/handoff-contract-slim
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pB
   B: wA:pC
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

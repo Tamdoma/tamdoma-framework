@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t7B
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/subject-allowlist
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pEB
   B: wA:pEC

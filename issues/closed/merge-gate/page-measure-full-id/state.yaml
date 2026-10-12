@@ -23,7 +23,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCY
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/page-measure-full-id
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pS3
   B: wA:pS4

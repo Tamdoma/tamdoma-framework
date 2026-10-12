@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T01:03:21.417Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t33
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/safe-require-removal
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p5X
   B: wA:p5Y
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

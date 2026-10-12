@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#17"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T11:16:56.505Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t48
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-submission-owner
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p84
   B: wA:p85
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

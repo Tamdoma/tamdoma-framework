@@ -1,0 +1,43 @@
+slug: backlink-run-identity
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: 
+  - audit-phase-inputs
+sources: 
+  - "Tamdoma/tamdoma-framework#216"
+  - "Tamdoma/tamdoma-framework#222"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:tDF
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pT4
+  B: wA:pT5
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-12T10:02:07.497Z
+frozen: 
+  .claude/hooks/tests/backlink-run-identity.test.ts: 4c0466e946425ad8ee3d2c9899e8c774d9137ed8
+  .claude/hooks/tests/fixtures/backlink-run-identity/seo/fixture-run.test/backlink-pulls/2026-04-29T12-00-00Z/manifest.json: 6d63deb6add4b8b5622f9d897feb6f0820edf6ec
+  .claude/skills/test-audit-backlink-portfolio/scripts/test/init-run-manifest.test.ts: 2655509e7a2bd313471de62ee20be9be2b561014
+  .claude/skills/test-audit-backlink-portfolio/scripts/test/run-identity.test.ts: 85fc7541d1f7a0a1983b19e0698041b0ee4d9f5b
+frozen_cited: 
+  []

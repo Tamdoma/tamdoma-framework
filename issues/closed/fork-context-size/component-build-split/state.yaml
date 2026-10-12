@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t9G
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/component-build-split
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pJ5
   B: wA:pJ6

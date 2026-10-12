@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T01:46:35.128Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t1N
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/render-census-and-meta
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p34
   B: wA:p35
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

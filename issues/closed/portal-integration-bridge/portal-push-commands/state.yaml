@@ -7,7 +7,6 @@ blocked-by:
   - portal-skeleton-doctor
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T21:35:29.360Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t13
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/portal-push-commands
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p10
   B: wA:p21
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -1,0 +1,17 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/playback-probe.test.ts:
+page-measure: runtime /tmp/page-measure-335qgh
+page-measure: runtime removed /tmp/page-measure-335qgh
+(pass) real recorded background controls must be reachable to prove visitor pause [8335.33ms]
+page-measure: runtime /tmp/page-measure-7Usmqk
+page-measure: runtime removed /tmp/page-measure-7Usmqk
+(pass) autoplay rejection records the reason instead of passing the toggle proof [14260.10ms]
+page-measure: runtime /tmp/page-measure-eDfZ6U
+page-measure: runtime removed /tmp/page-measure-eDfZ6U
+(pass) a page with no matching video records unknown with a reason and wait time [6256.81ms]
+
+ 3 pass
+ 0 fail
+ 15 expect() calls
+Ran 3 tests across 1 file. [28.87s]

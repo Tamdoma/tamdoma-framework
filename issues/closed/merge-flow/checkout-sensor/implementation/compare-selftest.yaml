@@ -1,0 +1,48 @@
+state: compared
+command:
+  - bun
+  - test
+  - ./.claude/hooks/tests/capture-failure-mode.test.ts
+  - ./.claude/hooks/tests/hooks-selftest-hermeticity.test.ts
+cwd: /home/ivan/.akrogon/worktrees/framework/checkout-sensor
+scope: single-file retry of the two red test files from the leaf checks selftest run
+material: leaf head 93fb5c6ac in the leaf worktree; bun install --frozen-lockfile --backend=copyfile completed; real checkout, git unmocked; base counterpart is a detached sparse worktree of 7100f918c
+leaf_revision: 93fb5c6acffc141d65bb69b72a8f5dd1d20f76ca
+counterpart_revision: 7100f918cd8bcc3af89b92d063aec9e89bac4ecf
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/selftest-retry.log
+run:
+  complete: true
+retry:
+  log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/selftest-retry2.log
+  complete: true
+  outcome: fail
+base:
+  log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/base-fdc1fea1-1b52-43e3-a80a-2664a02c0279.log
+  complete: true
+units:
+  - runner: bun test
+    file: .claude/hooks/tests/capture-failure-mode.test.ts
+    name: capture-stage-4-pitch.ts --case accept keeps named failure evidence at the caller holder
+    leaf:
+      outcome: fail
+      log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/selftest-retry.log
+    retry:
+      outcome: fail
+      log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/selftest-retry2.log
+    base:
+      outcome: fail
+      log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/base-fdc1fea1-1b52-43e3-a80a-2664a02c0279.log
+    verdict: known-red
+  - runner: bun test
+    file: .claude/hooks/tests/capture-failure-mode.test.ts
+    name: capture-stage-4-pitch.ts --case accept names the default evidence root as the failure holder
+    leaf:
+      outcome: fail
+      log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/selftest-retry.log
+    retry:
+      outcome: fail
+      log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/selftest-retry2.log
+    base:
+      outcome: fail
+      log: /home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/base-fdc1fea1-1b52-43e3-a80a-2664a02c0279.log
+    verdict: known-red

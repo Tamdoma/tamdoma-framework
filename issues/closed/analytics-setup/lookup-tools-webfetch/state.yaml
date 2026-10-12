@@ -21,7 +21,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tAH
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/lookup-tools-webfetch
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pM3
   B: wA:pM4

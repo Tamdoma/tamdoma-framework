@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6X
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/comparison-log
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDF
   B: wA:pDG

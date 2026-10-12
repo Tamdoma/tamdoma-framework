@@ -25,7 +25,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tAX
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/point-fixes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pMX
   B: wA:pMY

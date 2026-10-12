@@ -8,7 +8,6 @@ blocked-by:
   - astro-baseline-migration
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-18T23:12:49.853Z
 busy_notified: 
@@ -22,11 +21,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t4Q
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/docs-lookup-points
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p91
   B: wA:p92
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

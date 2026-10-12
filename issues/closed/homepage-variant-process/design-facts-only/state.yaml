@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t57
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/design-facts-only
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pA1
   B: wA:pA2

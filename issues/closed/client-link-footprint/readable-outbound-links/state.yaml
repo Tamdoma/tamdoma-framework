@@ -24,7 +24,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t6E
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/readable-outbound-links
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pCJ
   B: wA:pCK

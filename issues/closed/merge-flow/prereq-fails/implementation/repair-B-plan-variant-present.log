@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/variant-count-proofs.test.ts:
+(pass) variant-count-proofs check > replays committed evidence and re-derives verdicts [18.51ms]
+(pass) variant-count-proofs check > recording dir with corrupted evidence fails [18.74ms]
+(pass) variant-count-proofs check > conflict recording with the report stripped fails [17.66ms]
+
+ 3 pass
+ 0 fail
+ 9 expect() calls
+Ran 3 tests across 1 file. [64.00ms]

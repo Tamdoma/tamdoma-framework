@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+The following filters did not match any test files:
+ .claude/hooks/tests/context-acceptance-consumer-lock.test.ts .claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts .claude/hooks/tests/default-browser-policy.test.ts
+13806 files were searched [33.00ms]
+
+note: Tests need ".test", "_test_", ".spec" or "_spec_" in the filename (ex: "MyApp.test.ts")
+note: To treat the ".claude/hooks/tests/context-acceptance-consumer-lock.test.ts" filter as a path, run "bun test ./.claude/hooks/tests/context-acceptance-consumer-lock.test.ts"
+
+Learn more about bun test: https://bun.com/docs/cli/test

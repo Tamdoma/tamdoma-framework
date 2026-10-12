@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t8C
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/team-data-relocation
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pG5
   B: wA:pG6

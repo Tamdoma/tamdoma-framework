@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t51
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/layout-plan-retirement
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9N
   B: wA:p9P

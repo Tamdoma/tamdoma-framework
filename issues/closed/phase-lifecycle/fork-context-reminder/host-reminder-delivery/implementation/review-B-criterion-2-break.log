@@ -1,0 +1,33 @@
+Reviewed head: c4d58d025807cae12dd0ca661ef2abcf6907c00f
+Mutation: criterion-2
+Command: ['bun', 'test', '/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-2.test.ts', '-t', 'host reminder before']
+Exit: 1
+bun test v1.4.2 (744846f84)
+
+../../../../../../tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-2.test.ts:
+273 |   const prompt = recordedPromptEntry();
+274 |   const agentId = prompt.agentId as string;
+275 |   const sessionId = prompt.sessionId as string;
+276 |   const assistant = { ...assistantEntry(agentId), sessionId };
+277 |   const transcript = writeTranscript([hostReminderEntry(agentId, sessionId), prompt, assistant]);
+278 |   expect(checkContextDelivery({ transcriptPath: transcript, agentId })).toEqual({ status: 'ok' });
+                                                                              ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "status": "ok",
++   "evidence": "context-delivery prompt-ambiguous (first prompt is not the first non-tool_result user entry)",
++   "status": "fail",
+  }
+
+- Expected  - 1
++ Received  + 2
+
+      at <anonymous> (/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-2.test.ts:278:73)
+(fail) host reminder before the prompt is not the first user entry [1.83ms]
+
+ 0 pass
+ 30 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

@@ -26,7 +26,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCB
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/video-intake-optimizer
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQZ
   B: wA:pQ0

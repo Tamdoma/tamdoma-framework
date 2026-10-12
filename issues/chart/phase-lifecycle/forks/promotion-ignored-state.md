@@ -1,0 +1,28 @@
+# Promotion and ignored state
+
+## Question
+Q1. Should shared promotion honor the `.spec/` ignore policy (move files, skip or separate staging), or force-track the promoted state?
+
+### Carries
+- [systemic structure](../../shared-contracts/forks/systemic-structure.md) Taken 2a (writer outputs paired with readers on one shared schema, checked before merge), 3a (fakes of pinned outside tools replay recorded real answers; what a recording cannot prove gets a real test at its owning chart), 4a (check what exists outside the route before any real change)
+- `.gitignore:3` ignores `.spec/` as consumer runtime state; step commits exclude `.spec/` `.claude/hooks/infrastructure/step-commit.ts:31`
+
+## Findings
+- Promotion moves files, writes metadata and a marker, then runs `git add -A -- <local> <shared>` without `-f` `.claude/hooks/infrastructure/shared-promotion.ts:273`, `:282`, `:285`; failure blocks progression `.claude/hooks/posttool/posttool-core.ts:231-237` (A,B).
+- Reproduced: the exact git shape exits 1 for ignored paths in a disposable repo (B, E4).
+- Retry after the partial move returns `alreadyPromoted` from the marker test without retrying staging `shared-promotion.ts:319`, which can mask the first failure (B).
+- B recommends honoring the ignore policy; force-add creates a new versioning policy (B).
+- Round 2026-10-12: notes [A](../slots/promotion-ignored-state-A.md), [B](../slots/promotion-ignored-state-B.md), [merged](../slots/promotion-ignored-state-merged.md), [B rebuttal](../slots/promotion-ignored-state-rebuttal-B.md).
+- Agreed (A,B): filesystem-only promotion with no `git add` and no `git mv`. Both roots are under ignored `.spec/` (`shared-promotion.ts:165-190`, `.gitignore:3-4`, shipped consumer block `admin-factory-update/scripts/root-files.ts:20-23`). Step commits exclude `.spec/`. Readers use the disk marker (`paths.ts:109-144`). Akrogon has no reader.
+- Retry (A, B F1): metadata goes into the local root before one atomic rename. Retry must also recognize an empty local root or partial marker (`shared-promotion.ts:250-255`) and still check the required artifacts, since `original_path` proves location, not contents.
+- B F3: verification runs before promotion (`posttool-core.ts:207-217,231`). An interrupted promotion must be reconciled before verification, or verification must find artifacts through validated provenance. Otherwise retry is circular.
+- B F2: manual advance is not a general recovery. It refuses checkpoint phases (`advance-phase.ts:757-758`) and never repairs markers. A changed position: complete legacy promotions should be accepted by the fixed path.
+- Operator alternative 2026-10-12, verbatim: "1 - it's fine to remove that folder from .gitignore if it poses a problem, the only reason why I had it was because sometimes big videos and images are in there, and I don't know if Github will accept them. Consult with slot B". B's [focused check](../slots/promotion-ignored-state-final-check-B.md): `.spec/` also holds hook state, handoffs, logs and client media (one consumer 716 MiB, largest file 59.2 MiB). Shared deliverables total 13 MB across 163 files, largest 4.6 MB. GitHub warns above 50 MiB, blocks above 100 MiB and recommends repos under 1 GB (better-than-training, https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github, read 2026-10-12). Un-ignoring does not fix the bug, since nothing commits `.spec/` and the local marker stays ignored.
+
+## Taken
+Operator 2026-10-12: "1a 2a 3a" (after asking where files move and which files; answer: the existing move from `.spec/workspaces/<ws>/deliverables/<category>/<name>/` to `.spec/shared/deliverables/<category>/<name>/`, unchanged).
+1. 1a: promotion is filesystem-only. Remove `git add` and the `git mv` branch (`shared-promotion.ts:273-285`). `.gitignore` is unchanged. Versioning promoted results in git (deliverables-only un-ignore plus a commit owner and size check) is a separate future chart if wanted. Binding: the leaf test runs under the shipped `.spec/` ignore rule and shows the git index unchanged.
+2. 2a: write `promotion.yaml` with `original_path` into the local root before one atomic rename, then the marker. On retry, a destination whose record matches this local root is finished: required artifacts are checked, and a missing, empty or partial marker or local root is repaired. A destination that does not match is refused with paths. An interrupted promotion is reconciled before deliverable verification runs, or verification finds artifacts through the validated record, so retry is never circular. Existing `consumers` entries are never rewritten. A bare destination folder is never proof.
+3. 3a: a legacy promotion with artifacts, metadata and marker present (the #217 state) is accepted after its artifacts are checked, and the step completes on its next completion run. A partial legacy state stops with paths. No bulk migration. Manual advance is not the recovery path.
+
+Leaf review, operator 2026-10-12: "1a | 2a" (question 1a, after B's leaf review F2 showed no completion re-entry exists, `skill-completion.ts:152-155`). Retry and "next completion run" mean a recheck command for one step: it reruns that step's completion checks and promotion repair through the shared completer, progresses the phase on success and never starts the worker. The failure notice names it. Rejected: full step rerun (repeats paid calls, collides with the moved folder), fixing only new promotions. One rule covers old and new cut-off states (F3): a shared record naming this local root plus present required artifacts is repaired, otherwise refused with paths. B final check: no disagreement (slots/leaf-review-final-check-B.md).

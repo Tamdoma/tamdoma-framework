@@ -8,7 +8,6 @@ blocked-by:
   - skill-frontmatter-sweep
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T11:07:08.061Z
 busy_notified: 
@@ -22,9 +21,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/skill-dispatch-rule
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pF
   B: wA:pG
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

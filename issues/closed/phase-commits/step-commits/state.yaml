@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t73
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/step-commits
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDV
   B: wA:pDW

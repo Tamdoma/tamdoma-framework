@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#13"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T09:08:47.239Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t43
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/dedicated-profile
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p7T
   B: wA:p7V
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

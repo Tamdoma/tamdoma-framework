@@ -38,7 +38,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t50
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-build
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pBJ
   B: wA:pBK

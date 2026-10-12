@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/motion-probe-reasons.test.ts:
+21 |   expect(item.wait_ms, message).toBe(0);
+22 |   const states: readonly LoadState[] = ['initial', 'reduced_motion', 'js_off'];
+23 |   for (const state of states) {
+24 |     expect(item.loads[state], message).toBe('unknown');
+25 |     const reason: string = item.loads[`${state}_reason`];
+26 |     expect(reason, message).toEqual(expect.any(String));
+                                 ^
+error: {"schema":"motion-probe-v1","artifact":{"path":"drawer.html","sha256":"7996492585a5f341d520207311ce291a7e8886a76648e1f034dcc5ee1bb89c3a"},"items":[{"id":"promo-video","source":"requirement:promo video autoplays","status":"unknown","status_reason":"unmapped","wait_ms":0,"checks":{},"controls":[],"loads":{"initial":"unknown","reduced_motion":"unknown","js_off":"unknown"},"next_action":"no video element in markup; confirm requirement or add target selector"}]}
+
+Expected: Any<String>
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/probe-waits/.claude/hooks/tests/motion-probe-reasons.test.ts:26:29)
+(fail) unmapped motion requirements explain every unknown load state [0.58ms]
+
+ 0 pass
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [16.00ms]

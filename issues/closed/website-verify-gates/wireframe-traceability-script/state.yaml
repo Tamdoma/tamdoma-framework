@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T02:31:14.137Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t1R
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/wireframe-traceability-script
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p3A
   B: wA:p3B
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

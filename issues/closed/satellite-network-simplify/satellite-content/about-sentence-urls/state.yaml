@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t78
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/about-sentence-urls
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pE5
   B: wA:pE6

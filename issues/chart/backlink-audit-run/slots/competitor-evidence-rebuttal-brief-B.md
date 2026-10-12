@@ -1,0 +1,3 @@
+# Competitor evidence rebuttal, Slot B
+
+Read `issues/chart/backlink-audit-run/slots/competitor-evidence-merged.md` and `slots/competitor-evidence-A.md`. Write disagreements only, with evidence, to `issues/chart/backlink-audit-run/slots/competitor-evidence-rebuttal-B.md`. Cover: any line mis-tagged to you, and A's rule tested read-only on all C and R competitor anchors.csv files (what it catches, what it wrongly marks branded, especially exact-match domains such as raleighheatingandair or precisionheatingoil where service anchors could match). Say whether A's rule plus operator aliases, without SERP titles, is enough. No edits outside that file. No outside calls.

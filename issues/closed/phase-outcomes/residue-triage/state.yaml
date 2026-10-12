@@ -25,7 +25,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:tB0
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/residue-triage
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQ8
   B: wA:pQ9

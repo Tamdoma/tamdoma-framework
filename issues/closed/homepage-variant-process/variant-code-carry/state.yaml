@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t5A
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-code-carry
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pA7
   B: wA:pA8

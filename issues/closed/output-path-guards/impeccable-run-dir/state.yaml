@@ -9,7 +9,6 @@ sources:
   - "Tamdoma/tamdoma-framework#28"
   - "Tamdoma/tamdoma-framework#31"
   - "Tamdoma/tamdoma-framework#33"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T22:21:12.359Z
 busy_notified: 
@@ -23,11 +22,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t4P
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/impeccable-run-dir
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8Z
   B: wA:p80
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

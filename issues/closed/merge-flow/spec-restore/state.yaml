@@ -1,0 +1,39 @@
+slug: spec-restore
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tD6
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSJ
+  B: wA:pSK
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T10:09:34.008Z
+frozen: 
+  .claude/hooks/tests/spec-sandbox-paths.test.ts: 2f7dfe821b4da42de35dbc80432136b410a3db82
+frozen_cited: 
+  []

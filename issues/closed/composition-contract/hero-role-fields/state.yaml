@@ -29,7 +29,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tC3
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/hero-role-fields
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQE
   B: wA:pQF

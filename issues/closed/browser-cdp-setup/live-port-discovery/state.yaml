@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T21:39:24.774Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t2D
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/live-port-discovery
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p4M
   B: wA:p4N
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

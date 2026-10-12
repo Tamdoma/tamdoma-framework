@@ -1,0 +1,69 @@
+{
+  "state": "compared",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "selftest",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/checkout-sensor",
+  "scope": "whole hooks suite under hooks:selftest checkout guard",
+  "material": "Frozen setup completed for all runs; real Git; constructed run-check environment with private per-run TMPDIR; whole hooks suite with identical command and arguments; leaf cwd is checkout-sensor, counterpart cwd is isolated base-5eb77060-3a3a-482f-b983-d66c63e4d24e at repository root; missing pitch fixture in both worktrees; all three runs reached their terminal summaries.",
+  "leaf_revision": "357cdf3bbfc72665ad8c71b4bed1754c23bdcbee",
+  "counterpart_revision": "7100f918cd8bcc3af89b92d063aec9e89bac4ecf",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/repair-check-selftest.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/repair-selftest-retry.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "units": [
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/capture-failure-mode.test.ts",
+      "name": "capture-stage-4-pitch.ts --case accept keeps named failure evidence at the caller holder",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/repair-check-selftest.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/repair-selftest-retry.log"
+      },
+      "base": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/base-5eb77060-3a3a-482f-b983-d66c63e4d24e.log"
+      },
+      "verdict": "known-red"
+    },
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/capture-failure-mode.test.ts",
+      "name": "capture-stage-4-pitch.ts --case accept names the default evidence root as the failure holder",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/repair-check-selftest.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/repair-selftest-retry.log"
+      },
+      "base": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/base-5eb77060-3a3a-482f-b983-d66c63e4d24e.log"
+      },
+      "verdict": "known-red"
+    }
+  ],
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-flow/checkout-sensor/implementation/base-5eb77060-3a3a-482f-b983-d66c63e4d24e.log",
+    "complete": true
+  }
+}

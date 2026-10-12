@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T21:41:45.683Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t27
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/nested-substitution-scan
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p48
   B: wA:p49
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -1,0 +1,72 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/backlink-run-identity.test.ts:
+(pass) setup handoff built from resolver new-audit output is admitted [40.46ms]
+(pass) pull handoff carrying resolver resume output is admitted [10.19ms]
+(pass) analysis handoff carrying resolver resume output is admitted [9.58ms]
+(pass) review handoff carrying resolver resume output is admitted at its shared destination [10.77ms]
+(pass) setup handoff missing site_slug is refused naming the key [9.14ms]
+(pass) setup handoff missing run_id is refused naming the key [8.93ms]
+(pass) no outputs_written path in test-audit-backlink-portfolio contains an angle-bracket placeholder [4.57ms]
+(pass) setup, pull and analysis declare site_slug and run_id required; review declares site_slug [0.38ms]
+
+.claude/skills/test-audit-backlink-portfolio/scripts/test/ahrefs-runner.test.ts:
+(pass) Ahrefs REST resolves the key once and redacts error bodies [0.84ms]
+(pass) Ahrefs REST malformed success JSON halts API_ERROR [0.11ms]
+(pass) missing API key uses the shared MISSING_ENV halt [0.05ms]
+(pass) credentials doctor halts below the quota threshold [0.46ms]
+(pass) credentials doctor accepts unlimited quota [0.22ms]
+(pass) credentials doctor rejects the legacy limits envelope [0.18ms]
+(pass) runner writes target CSV and manifest quota line items [0.40ms]
+(pass) Ahrefs REST builds bounded target and competitor profile params [0.38ms]
+(pass) Ahrefs REST SERP overview uses v3 contract and filters organic positions [0.20ms]
+(pass) runner records profile bound hits in the manifest [0.43ms]
+(pass) runner projects cost without resolving Ahrefs credentials [0.69ms]
+(pass) runner reconciles actual cost against projection [0.33ms]
+(pass) runner records absent cost headers as manifest warnings [0.24ms]
+(pass) runner records competitor failures without top-level halt [4004.03ms]
+(pass) runner caps competitor pulls by discovery rank and records exclusions [1.12ms]
+(pass) project-cost competitor pull cap option drives projection and later exclusions [0.47ms]
+(pass) segmented project-cost multiplies pull projection by active cohorts [0.45ms]
+(pass) segmented project-cost excludes declared-only cohorts from SERP discovery projection [0.21ms]
+(pass) segmented project-cost halts above max discovery units [0.18ms]
+(pass) segmented competitor pull applies the cap within each cohort [0.68ms]
+(pass) runner halts API_ERROR for malformed SERP rows [0.83ms]
+(pass) runner discovers competitors with self filtering and slug dedupe [0.45ms]
+(pass) runner falls back to location token when query location is absent [0.31ms]
+(pass) runner persists declared competitor cohorts and skips SERP for declared lines [0.65ms]
+(pass) runner persists empty SERP cohort for targeted line outside selected clusters [0.28ms]
+(pass) runner records national-brand default filter exclusions [0.28ms]
+(pass) runner records override filter provenance [0.28ms]
+(pass) runner preserves notes and records multi-segment TLD discovery notes [0.26ms]
+
+.claude/skills/test-audit-backlink-portfolio/scripts/test/fixture-runner-aggregation.test.ts:
+(pass) verify-diff-fixture names two failing cases and exits non-zero [16.91ms]
+(pass) verify-disavow-tail-build names two failing cases and exits non-zero [13.64ms]
+(pass) kit-smoke-check names two failing kit entries and exits non-zero [20.03ms]
+(pass) kit-smoke-check rejects duplicate resolver rows in the root index [48.82ms]
+(pass) verify-single-cohort names both changed byte pairs and exits non-zero [27.56ms]
+(pass) verify-single-cohort reports a byte pair and analysis failure together [22.41ms]
+
+.claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts:
+(pass) merge verification reaches retained content and audit suites [0.45ms]
+
+.claude/skills/test-audit-backlink-portfolio/scripts/test/run-identity.test.ts:
+(pass) new audit prints site_slug and run_id; same slug across calls, fresh run_ids [19.39ms]
+(pass) new audit normalizes a bare domain with a port [8.49ms]
+(pass) new audit accepts a multi-segment-TLD site_slug override [17.45ms]
+(pass) new audit refuses a run folder that already holds a manifest [8.82ms]
+(pass) resume mode returns the identity recorded in the manifest [9.16ms]
+(pass) resume mode refuses a manifest whose recorded identity disagrees with its path [16.91ms]
+(pass) missing vocabulary exits non-zero before dispatch, prints path and template, tree unchanged [8.39ms]
+
+.claude/skills/test-audit-backlink-portfolio/scripts/test/init-run-manifest.test.ts:
+(pass) init creates run folder, raw dir and skeleton manifest bound to the identity [8.37ms]
+(pass) init refuses an existing manifest and leaves it byte-identical [7.70ms]
+(pass) explicit --resume keeps the recorded identity and writes nothing [8.15ms]
+(pass) --resume refuses when bound inputs disagree with the recorded identity [7.69ms]
+
+ 54 pass
+ 0 fail
+ 198 expect() calls
+Ran 54 tests across 6 files. [4.44s]

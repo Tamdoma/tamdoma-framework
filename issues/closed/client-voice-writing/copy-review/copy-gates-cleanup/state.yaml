@@ -21,7 +21,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCM
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/copy-gates-cleanup
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pRF
   B: wA:pRG

@@ -37,7 +37,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t5W
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/plan-script
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pBA
   B: wA:pBB

@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T21:32:36.630Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t29
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mandatory-rule-loading
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p4C
   B: wA:p4D
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

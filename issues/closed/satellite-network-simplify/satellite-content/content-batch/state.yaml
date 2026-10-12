@@ -39,7 +39,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t61
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/content-batch
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pBM
   B: wA:pBN

@@ -22,7 +22,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t5G
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-lane-module
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pAK
   B: wA:pAM

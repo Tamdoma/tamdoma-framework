@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6S
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-geometry
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pD7
   B: wA:pD8

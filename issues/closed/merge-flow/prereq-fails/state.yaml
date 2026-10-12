@@ -1,0 +1,40 @@
+slug: prereq-fails
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tD7
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSM
+  B: wA:pSN
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T10:38:43.306Z
+frozen: 
+  .claude/hooks/tests/harness/deny-symlink-preload.ts: bd67327f56179a283661a9a3a1bab5ed89e3d77a
+  .claude/hooks/tests/prereq-fails.test.ts: c6fb123266f38f7b85734c1d5643a87903bd6082
+frozen_cited: 
+  []

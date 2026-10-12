@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t7K
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/canonical-gates
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pEV
   B: wA:pEW

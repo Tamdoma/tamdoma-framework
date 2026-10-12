@@ -20,7 +20,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t9R
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pJN
   B: wA:pJP

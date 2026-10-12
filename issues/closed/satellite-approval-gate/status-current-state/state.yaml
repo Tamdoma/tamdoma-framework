@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6V
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/status-current-state
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDB
   B: wA:pDC

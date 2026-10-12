@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6T
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/manual-gate-entry
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pD9
   B: wA:pDA

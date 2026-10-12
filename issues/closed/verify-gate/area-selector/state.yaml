@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9A
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/area-selector
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pHR
   B: wA:pHS

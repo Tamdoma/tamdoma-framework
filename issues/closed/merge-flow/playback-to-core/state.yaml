@@ -1,0 +1,40 @@
+slug: playback-to-core
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  - probe-waits
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tDB
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSW
+  B: wA:pSX
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T15:33:37.591Z
+frozen: 
+  .claude/hooks/tests/playback-lane.test.ts: cfbbf84e29d0aefddc8ba1f0ef23f90eb14defff
+  .claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts: 0606481911b4c70511dd67d7a3d221b239594556
+frozen_cited: 
+  []

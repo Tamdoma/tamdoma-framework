@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t7P
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/sonnet-slot-group
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pF1
   B: wA:pF2

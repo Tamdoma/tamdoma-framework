@@ -1,0 +1,12 @@
+[WebServer] (node:856787) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:856860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › formspark.spec.ts:56:5 › static unprotected navigates exactly once (166ms)
+  ✓  2 [chromium] › formspark.spec.ts:69:5 › static botpoison: SDK sole submitter, navigates once with _botpoison (171ms)
+  ✓  3 [chromium] › formspark.spec.ts:84:5 › static botpoison: SDK submits the seven source fields (177ms)
+
+  3 passed (939ms)

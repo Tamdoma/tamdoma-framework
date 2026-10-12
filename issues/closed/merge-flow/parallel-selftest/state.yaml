@@ -1,0 +1,40 @@
+slug: parallel-selftest
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  - check-scratch
+  - playback-to-core
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 3
+verdict: 
+  {}
+tab: wA:tDD
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pS0
+  B: wA:pT1
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T19:13:51.304Z
+frozen: 
+  .claude/hooks/tests/parallel-selftest-exit.test.ts: 0375ffac84419811a8a0bbaa7b2992683366993d
+frozen_cited: 
+  []

@@ -7,7 +7,6 @@ blocked-by:
   - astro-mpa-generation
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-18T21:33:19.491Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 3
 verdict: 
   {}
 tab: wA:t4B
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/astro-baseline-migration
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8A
   B: wA:p8B
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

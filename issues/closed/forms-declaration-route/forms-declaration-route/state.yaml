@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#14"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T09:37:37.395Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t41
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/forms-declaration-route
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p7P
   B: wA:p7Q
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

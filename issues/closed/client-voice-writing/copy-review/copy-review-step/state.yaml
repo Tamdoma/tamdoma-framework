@@ -23,7 +23,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCE
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/copy-review-step
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pR5
   B: wA:pR6

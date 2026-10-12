@@ -1,0 +1,43 @@
+Reviewed head: c4d58d025807cae12dd0ca661ef2abcf6907c00f
+Mutation: criterion-4
+Command: ['bun', 'test', '/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-4.test.ts', '-t', 'reminder block plus other text|two reminder blocks']
+Exit: 1
+bun test v1.4.2 (744846f84)
+
+../../../../../../tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-4.test.ts:
+92 |   const transcriptPath = writeTranscript([promptEntry(prompt), ...(opts.entries ?? [])]);
+93 |   return checkContextDelivery({ transcriptPath, agentId: opts.agentId === undefined ? AGENT : opts.agentId });
+94 | }
+95 | 
+96 | function expectFail(verdict: { status: string; evidence?: string }, reason: string, detail: string): void {
+97 |   expect(verdict.status).toBe('fail');
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "fail"
+Received: "ok"
+
+      at expectFail (/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-4.test.ts:97:26)
+      at <anonymous> (/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-4.test.ts:300:3)
+(fail) a reminder block plus other text is still a prompt candidate [2.13ms]
+92 |   const transcriptPath = writeTranscript([promptEntry(prompt), ...(opts.entries ?? [])]);
+93 |   return checkContextDelivery({ transcriptPath, agentId: opts.agentId === undefined ? AGENT : opts.agentId });
+94 | }
+95 | 
+96 | function expectFail(verdict: { status: string; evidence?: string }, reason: string, detail: string): void {
+97 |   expect(verdict.status).toBe('fail');
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "fail"
+Received: "ok"
+
+      at expectFail (/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-4.test.ts:97:26)
+      at <anonymous> (/tmp/akr-1000/6855/0fc98372/review-B-delivery-24z9lxm1/criterion-4.test.ts:310:3)
+(fail) an entry holding two reminder blocks is still a prompt candidate [2.35ms]
+
+ 0 pass
+ 29 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [15.00ms]

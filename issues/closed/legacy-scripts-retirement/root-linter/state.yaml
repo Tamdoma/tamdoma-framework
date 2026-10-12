@@ -7,7 +7,6 @@ blocked-by:
   - retire-issue-scripts
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T21:48:15.383Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t25
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/root-linter
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p44
   B: wA:p45
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

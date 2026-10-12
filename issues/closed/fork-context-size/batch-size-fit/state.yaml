@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t9P
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-size-fit
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pJH
   B: wA:pJJ

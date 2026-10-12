@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tB1
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/internal-gate-function
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pN5
   B: wA:pN6

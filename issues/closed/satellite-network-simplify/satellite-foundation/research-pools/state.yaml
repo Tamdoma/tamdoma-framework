@@ -37,7 +37,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t5Y
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/research-pools
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pBE
   B: wA:pBF

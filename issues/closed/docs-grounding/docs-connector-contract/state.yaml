@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-18T11:47:38.856Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t47
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/docs-connector-contract
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p82
   B: wA:p83
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

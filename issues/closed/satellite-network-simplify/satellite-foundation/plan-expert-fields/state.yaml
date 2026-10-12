@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6P
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/plan-expert-fields
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pD2
   B: wA:pD3

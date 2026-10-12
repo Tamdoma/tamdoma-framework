@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t77
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/chrome-copy
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pE3
   B: wA:pE4

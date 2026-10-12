@@ -23,7 +23,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tCW
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/dist-capture-disk
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pRZ
   B: wA:pR0

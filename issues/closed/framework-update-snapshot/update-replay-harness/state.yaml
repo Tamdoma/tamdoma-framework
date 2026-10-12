@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4X
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/update-replay-harness
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9D
   B: wA:p9E

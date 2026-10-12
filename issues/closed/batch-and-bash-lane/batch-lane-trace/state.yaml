@@ -23,7 +23,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t5T
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-lane-trace
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pB6
   B: wA:pB7

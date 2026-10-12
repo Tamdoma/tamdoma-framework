@@ -1,0 +1,41 @@
+slug: probe-waits
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 4
+verdict: 
+  {}
+tab: wA:tD4
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSE
+  B: wA:pSF
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T13:46:35.386Z
+frozen: 
+  .claude/hooks/tests/fixtures/mockup-video/regressions/variant-01-autoplay-rejected.html: 45b6cf3723e1a4fe944e8a95999b7f01075535de
+  .claude/hooks/tests/fixtures/mockup-video/regressions/variant-01-no-video.html: 4404a065c6fc4d3bc300fc60833ff1aa74579ab0
+  .claude/hooks/tests/playback-probe.test.ts: 5485e42a3dc04387ddad26cecba736d52fa677ed
+frozen_cited: 
+  []

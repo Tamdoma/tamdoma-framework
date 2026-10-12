@@ -1,0 +1,3 @@
+# Disavow scope rebuttal, Slot B
+
+Read `issues/chart/backlink-audit-run/slots/disavow-scope-merged.md` and `slots/disavow-scope-A.md`. Write disagreements only, with evidence (path:line or source and date), to `issues/chart/backlink-audit-run/slots/disavow-scope-rebuttal-B.md`. Cover: any line mis-tagged to you, and A's revised Q1 rule (same normalized long anchor on many distinct referring domains is Tier 3 even when it names the target). Check that rule against the Robert run CSVs read-only: what false positives it could catch (syndication, directories, widgets), and what length and domain-count floors you would set. No edits outside that file. No outside calls.

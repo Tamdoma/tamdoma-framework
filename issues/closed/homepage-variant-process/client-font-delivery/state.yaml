@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t5B
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/client-font-delivery
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pA9
   B: wA:pAA

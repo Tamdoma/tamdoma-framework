@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T06:21:24.483Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t3D
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/unit-specs-lane
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p6J
   B: wA:p6K
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

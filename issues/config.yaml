@@ -9,7 +9,7 @@ checks:
   parity: bun run hooks:parity
   contracts: bun run contracts:verify
   test: bun run hooks:parity && bun run contracts:verify
-  test_changed: ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify"
+  test_changed: bun run test:changed
   selftest: bun run hooks:selftest
   cheap: bun run framework:verify:cheap
 merge_checks:

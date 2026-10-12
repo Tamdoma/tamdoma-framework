@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t6Z
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/unit-spec-yaml
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDK
   B: wA:pDM

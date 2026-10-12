@@ -1,0 +1,26 @@
+$ bun .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js
+motion-probe: playwright spec...
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › motion-probe.spec.ts:77:1 › reveal: data-animate below the fold becomes visible after scroll (2.1s)
+  ✓  2 [chromium] › motion-probe.spec.ts:93:1 › accordion: panel hidden until its button toggles it open (2.0s)
+  ✓  3 [chromium] › motion-probe.spec.ts:109:1 › drawer: panel hidden by display:none ancestor until control opens it (1.9s)
+  ✓  4 [chromium] › motion-probe.spec.ts:124:1 › disconnected: button with no handler leaves the panel hidden (1.9s)
+
+  4 passed (8.7s)
+motion-probe: blepsis probe stage...
+probed reveal.html -> /home/ivan/.akrogon/scratch/framework/probe-waits-ee6423cb6307/motion-probe-TeHivf/probe-records/reveal-probe.json
+page-measure: runtime /tmp/page-measure-YGYFB5
+page-measure: runtime removed /tmp/page-measure-YGYFB5
+probed accordion.html -> /home/ivan/.akrogon/scratch/framework/probe-waits-ee6423cb6307/motion-probe-TeHivf/probe-records/accordion-probe.json
+page-measure: runtime /tmp/page-measure-tEjYzo
+page-measure: runtime removed /tmp/page-measure-tEjYzo
+probed drawer.html -> /home/ivan/.akrogon/scratch/framework/probe-waits-ee6423cb6307/motion-probe-TeHivf/probe-records/drawer-probe.json
+page-measure: runtime /tmp/page-measure-SjLEJp
+page-measure: runtime removed /tmp/page-measure-SjLEJp
+probed disconnected.html -> /home/ivan/.akrogon/scratch/framework/probe-waits-ee6423cb6307/motion-probe-TeHivf/probe-records/disconnected-probe.json
+page-measure: runtime /tmp/page-measure-abcPve
+page-measure: runtime removed /tmp/page-measure-abcPve
+motion-probe: comparing probe records to playwright observations...
+motion-probe: ok — probe records match playwright observations on 4 pages

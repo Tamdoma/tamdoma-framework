@@ -9,7 +9,6 @@ sources:
   - "Tamdoma/tamdoma-framework#6"
   - "Tamdoma/tamdoma-framework#10"
   - "Tamdoma/tamdoma-framework#11"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T10:13:45.827Z
 busy_notified: 
@@ -23,11 +22,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t30
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/argument-kind-frontmatter
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p7M
   B: wA:p7N
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

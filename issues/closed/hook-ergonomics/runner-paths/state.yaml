@@ -7,7 +7,6 @@ blocked-by:
   - remaining-module-tests
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T23:49:17.981Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1F
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/runner-paths
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2R
   B: wA:p2S
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

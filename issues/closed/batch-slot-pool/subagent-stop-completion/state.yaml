@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#15"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T10:08:04.577Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t3Z
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/subagent-stop-completion
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p7J
   B: wA:p7K
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

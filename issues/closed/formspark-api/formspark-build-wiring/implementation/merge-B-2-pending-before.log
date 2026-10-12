@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+6587 |   } catch (error) {
+6588 |     thrown = error;
+6589 |   }
+6590 |   expect(thrown).toBeInstanceOf(DeployHalt);
+6591 |   const haltError = thrown as DeployHalt;
+6592 |   expect(haltError.code).toBe("FORM_RECEIPT_NOT_READY");
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "FORM_RECEIPT_NOT_READY"
+Received: "INVALID_HANDOFF"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/formspark-build-wiring/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:6592:26)
+(fail) join prep halts FORM_RECEIPT_NOT_READY naming the pending key [20.54ms]
+
+ 0 pass
+ 275 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [368.00ms]

@@ -7,7 +7,6 @@ blocked-by:
   - state-authority
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-13T09:20:09.735Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t22
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/republish-route
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p3Y
   B: wA:p3Z
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

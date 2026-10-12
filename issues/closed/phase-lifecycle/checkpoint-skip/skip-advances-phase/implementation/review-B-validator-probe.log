@@ -1,0 +1,3 @@
+Command: bun -e 'import {readFileSync} from "node:fs"; import {validateYamlFrontmatter} from "./.claude/hooks/validation/validate-yaml-frontmatter"; const file = ".claude/workspaces/seo/blueprints/backlink-portfolio-audit.md"; const content = readFileSync(file,"utf8").replace("approval_required: true", "approval_requred: true"); console.log(JSON.stringify(validateYamlFrontmatter(file,content)));'
+{"allowed":true,"message":"[COMPATIBILITY] Document uses schema vunknown, current is v1.0.2\nYour file works but may be missing new features."}
+Exit: 0

@@ -7,7 +7,6 @@ blocked-by:
   - handoff-contract-slim
 sources: 
   - "Tamdoma/tamdoma-framework#3"
-failed_notified: false
 busy_since: 
   A: 2026-09-12T14:49:03.925Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tC
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-runner-and-prune
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pN
   B: wA:pP
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

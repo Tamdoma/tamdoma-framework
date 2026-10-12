@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tBM
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/business-output-authority
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pPJ
   B: wA:pPK

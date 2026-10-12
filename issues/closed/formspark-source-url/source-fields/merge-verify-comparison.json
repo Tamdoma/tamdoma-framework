@@ -1,0 +1,28 @@
+{
+  "state": "inconsistent",
+  "attempt": "14e2a3bf-c9b8-4cc4-b8d2-5f2c98a2b10b",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/source-fields",
+  "scope": "Full configured framework:verify; first run terminated red in fast, retry completed fast and core green",
+  "material": "Same worktree, HEAD, configured locked setup and guard, inherited environment and whole-command scope. First-run Bun reports timed-out schema-spine build unit; no files in its isolated fixture or buildSite mechanism are changed by the stack. Unit hooks:selftest/.claude/hooks/tests/schema-spine.test.ts: stages 8-9: real astro build, published record, post-build gate > astro build emits every planned route plus the build records: first run failed with 30000ms timeout; retry passed. Both runs reached complete terminal results (first exit 1, retry exit 0).",
+  "leaf_revision": "d7e27f79e1dc25dfd0c67778ce39fb78ddf3c07b",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/formspark-source-url/source-fields/implementation/check-verify-1791724766575-1577427.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/formspark-source-url/source-fields/implementation/check-verify-1791725426515-2164120.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": []
+}

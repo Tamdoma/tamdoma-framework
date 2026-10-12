@@ -1,0 +1,35 @@
+slug: formspark-build-wiring
+phase: merged
+created: 2026-10-10
+repo: framework
+debate: "no"
+blocked-by: 
+  - formspark-integration
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 4
+verdict: 
+  {}
+tab: wA:tCQ
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pRN
+  B: wA:pRP
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T10:41:42.516Z

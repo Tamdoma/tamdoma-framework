@@ -25,7 +25,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tAT
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/apply-change-routes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pMN
   B: wA:pMP

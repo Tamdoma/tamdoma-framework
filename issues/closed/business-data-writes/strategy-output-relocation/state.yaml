@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8A
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/strategy-output-relocation
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pG1
   B: wA:pG2

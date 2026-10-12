@@ -8,7 +8,6 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#18"
   - "Tamdoma/tamdoma-framework#20"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T11:53:44.448Z
 busy_notified: 
@@ -22,11 +21,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t49
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/gtm-import-boundary
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p86
   B: wA:p87
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

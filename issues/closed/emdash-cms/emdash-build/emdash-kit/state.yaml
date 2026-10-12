@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t70
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-kit
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pFH
   B: wA:pFJ

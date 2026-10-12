@@ -32,7 +32,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tC2
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/agent-content-extraction
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pQC
   B: wA:pQD

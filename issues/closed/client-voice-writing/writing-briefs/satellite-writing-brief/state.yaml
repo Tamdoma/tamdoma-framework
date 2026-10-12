@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tBQ
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pPR
   B: wA:pPS

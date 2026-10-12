@@ -7,7 +7,6 @@ blocked-by:
   - test-runner-and-prune
 sources: 
   - "Tamdoma/tamdoma-framework#3"
-failed_notified: false
 busy_since: 
   A: 2026-09-12T15:34:41.747Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:tK
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/browser-tests
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p12
   B: wA:p13
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

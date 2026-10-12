@@ -9,7 +9,6 @@ sources:
   - "Tamdoma/tamdoma-framework#28"
   - "Tamdoma/tamdoma-framework#31"
   - "Tamdoma/tamdoma-framework#33"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T21:48:46.746Z
 busy_notified: 
@@ -23,11 +22,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4M
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/content-quality-report-dir
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8V
   B: wA:p8W
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

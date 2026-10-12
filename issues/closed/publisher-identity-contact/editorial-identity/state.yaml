@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t6J
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/editorial-identity
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pCT
   B: wA:pCV

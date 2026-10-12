@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t8B
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/media-manifest-relocation
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pG3
   B: wA:pG4

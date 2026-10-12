@@ -23,7 +23,9 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:tB9
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/schema-machine-plan
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pP5
   B: wA:pNN

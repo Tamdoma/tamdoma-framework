@@ -1,0 +1,122 @@
+$ bun test ./.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts ./.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts ./.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts ./.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts ./.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts ./.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts ./.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts
+bun test v1.4.3-canary.1 (620b50f6a)
+
+.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:
+(pass) dry run writes shaped deploy log and leaves ledger domain_ready [60.18ms]
+(pass) canonical satellite handoff path fields resolve under the repo root [2.35ms]
+(pass) successful deploy redacts token output and advances ledger live [27.19ms]
+(pass) pitch deploy writes evidence without satellite ledger mutation [10.31ms]
+(pass) canonical pitch handoff path fields resolve under the repo root [7.28ms]
+(pass) pitch subfolder deploy verifies liveness at target path [5.59ms]
+(pass) skip liveness preserves deploy directory and leaves ledger deploying [18.96ms]
+(pass) liveness follow-up after skip advances ledger without upload [22.65ms]
+(pass) liveness follow-up rejects non-liveness-skipped deploying state [2.87ms]
+(pass) liveness follow-up boundary rejects wrong account and incomplete prior log [4.58ms]
+(pass) planned site halts with ledger state contract violation [1.11ms]
+(pass) schema halt enum matches runtime halt codes [0.22ms]
+(pass) skill contract preserves deploy-mode implementation fields [0.09ms]
+(pass) wrangler version parser handles real prefixed output [0.02ms]
+(pass) project names truncate deterministically [0.07ms]
+(pass) illegal ledger transitions halt [0.03ms]
+(pass) deploy error schema accepts liveness skip evidence [0.06ms]
+(pass) deploy log schema rejects non-dry run without deployment evidence [0.07ms]
+(pass) legacy Pages deploy evidence schemas remain valid [0.08ms]
+(pass) sticky strategy requires a configured hosting label [1.40ms]
+(pass) missing env halts before external mutation [1.28ms]
+(pass) account fingerprint mismatch halts during preflight [13.48ms]
+(pass) pool account drift halts on sticky resume [1.65ms]
+(pass) wrangler deploy retries transient failure then succeeds [1027.76ms]
+(pass) wrangler deploy retry exhaustion uses deploy halt code [1031.07ms]
+(pass) wrangler quota exhaustion uses quota halt code [18.46ms]
+(pass) project quota projection halts before mutation [13.03ms]
+(pass) worker deploy writes wrangler config outside immutable dist [16.27ms]
+(pass) worker deploy does not require deployment id evidence [18.11ms]
+(pass) stale build and baseline drift halt during preflight [5.67ms]
+(pass) deploy write preserves the recorded ledger schema version [46.18ms]
+(pass) invalid handoff missing site root preserves invalid handoff halt [1.83ms]
+(pass) domain readiness variants halt during preflight [4.75ms]
+{"event":"cf_workers_api_retry","method":"GET","url":"https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts","status":429,"attempt":0}
+(pass) workers api helper retries rate limit then succeeds [0.22ms]
+(pass) liveness settle timeout writes deploy error and ledger failure [17.74ms]
+(pass) liveness retry exhaustion halts after retriable fetch failures [16.33ms]
+(pass) corrupt deploy-index halts with deploy-index code [1.68ms]
+(pass) liveness rejects non-html success responses [17.64ms]
+(pass) atomic ledger updates preserve concurrent different-site patches [52.39ms]
+(pass) deploy-index updates preserve concurrent site entries [52.42ms]
+(pass) deploy-index update upgrades legacy Pages rows before Workers write [2.04ms]
+(pass) deploy-index update rejects unsupported schema versions [1.38ms]
+(pass) pitch deploy to matching workers.dev host enables workers_dev and clears routes [7.20ms]
+(pass) pitch deploy to custom-domain host keeps workers_dev false with custom route [7.46ms]
+(pass) pitch deploy rejects workers.dev host whose first label differs from project name [2.12ms]
+
+.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:
+(pass) satellite-network deploys every domain-ready affected site in order and renders STATUS [269.54ms]
+(pass) unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE [209.36ms]
+(pass) a site failure appends a failed entry and completes no network [240.47ms]
+(pass) rerun skips sites already deployed at their current dist hash [424.29ms]
+(pass) post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url [227.42ms]
+(pass) deploying site without pending record fails instead of blind redeploy [184.66ms]
+(pass) network dry-run mutates no ledger, pending record, or remote state [162.31ms]
+(pass) a STATUS render failure is recorded in the run log instead of claiming the artifact [260.27ms]
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+(pass) offline cloudflare seam > install refuses when state exists and controls rewrite is honored [14.24ms]
+(pass) offline cloudflare seam > wrangler version and deploy round-trip [21.26ms]
+(pass) offline cloudflare seam > version tag round-trips through status and versions view [18.23ms]
+(pass) offline cloudflare seam > preload answers api, liveness and dns; unmatched requests are recorded and fail [6.64ms]
+(pass) offline cloudflare seam > wrangler delete removes a worker [9.87ms]
+(pass) offline cloudflare seam > kill_parent_after kills the spawning deploy process after the command succeeds [16.85ms]
+
+.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:
+(pass) redeploy deploys only the open-cycle site via tagged versions; peers byte-unchanged [266.86ms]
+(pass) preflight failure on a live redeploy returns the site to live [220.21ms]
+(pass) hash-identical update publishes the snapshot and closes without any wrangler call [180.06ms]
+(pass) kill after versions deploy reconciles the receipt with no second upload or deploy [412.61ms]
+(pass) kill between upload and deploy returns to prior state and deploys once [401.90ms]
+(pass) unrelated active version halts DEPLOY_RECONCILE_UNRELATED_VERSION naming both ids [212.67ms]
+(pass) liveness 503 leaves pending; a 200 rerun finishes without redeploy [450.11ms]
+(pass) dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED [243.23ms]
+(pass) recorded-id first publication reconciles; unrecorded and foreign ones halt UNRESOLVED [618.07ms]
+(pass) pending with no deployment resets and publishes normally [217.81ms]
+(pass) post-step crashes rerun the remaining finishing steps with no second deploy [845.81ms]
+(pass) edited source with missing snapshot halts SNAPSHOT_SOURCE_CHANGED naming the input [215.89ms]
+(pass) clean rerun republishes a missing snapshot and reports already_deployed [165.77ms]
+(pass) interrupted first build resumes unfinished sites only [270.86ms]
+(pass) a reconcile-halted site is captured while remaining sites still deploy [324.55ms]
+(pass) a reconcile-halted pending holder outside the affected set forces NETWORK_INCOMPLETE [286.44ms]
+(pass) skip-liveness halt rerun performs liveness without the flag and re-halts with it [706.98ms]
+
+.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts:
+(pass) concurrent ledger writes keep valid JSON on Windows [18.36ms]
+
+.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:
+(pass) renderer build record accepted by deploy preflight [2.32ms]
+(pass) renderer site with already_anonymized summary and no record is refused [1.82ms]
+(pass) legacy site with a build record and no summary is refused [1.22ms]
+(pass) dist byte changed after build is refused STALE_BUILD_DETECTED [1.75ms]
+(pass) tampered build-record dist hash is refused STALE_BUILD_DETECTED [1.55ms]
+(pass) ledger without a completed site-render entry halts MISSING_RECORDED_HASH [1.52ms]
+(pass) tokens changed after build is refused naming tokens [1.58ms]
+(pass) variant assignment changed after build is refused naming variant_assignment [1.63ms]
+(pass) page schema changed after build is refused naming page_schema [1.64ms]
+(pass) content page changed after build is refused naming content [1.62ms]
+(pass) one image byte changed after build is refused naming images [1.62ms]
+(pass) ledger domain changed after build is refused naming site_url [2.17ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts:
+(pass) round-robin chooses the lowest prior assignment count [0.09ms]
+(pass) sticky strategy requires explicit label [0.02ms]
+(pass) existing sticky assignment wins over rotation [0.02ms]
+(pass) ten-site round-robin assignment uses at least two accounts [0.11ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+(pass) liveness requires text/html title [0.15ms]
+(pass) liveness rejects non-html response [0.06ms]
+(pass) liveness settles after lookup failures then probes once [0.10ms]
+(pass) liveness settle timeout halts before any fetch [0.05ms]
+(pass) liveness honors configured attempts [0.05ms]
+
+ 98 pass
+ 0 fail
+ 436 expect() calls
+Ran 98 tests across 8 files. [10.72s]

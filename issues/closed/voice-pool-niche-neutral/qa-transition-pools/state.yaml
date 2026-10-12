@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4Z
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/qa-transition-pools
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p9H
   B: wA:p9J

@@ -23,7 +23,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tAP
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/bash-guard-removal
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pMD
   B: wA:pME

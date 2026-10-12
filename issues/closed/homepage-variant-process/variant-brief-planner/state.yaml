@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t58
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-brief-planner
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pA3
   B: wA:pA4

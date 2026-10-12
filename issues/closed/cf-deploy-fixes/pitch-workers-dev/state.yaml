@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t71
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-workers-dev
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDQ
   B: wA:pDR

@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T06:12:00.870Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 2
 verdict: 
   {}
 tab: wA:t4
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/injector-and-routes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p6
   B: wA:p7
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

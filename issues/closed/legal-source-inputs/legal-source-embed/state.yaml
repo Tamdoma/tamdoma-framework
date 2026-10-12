@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#29"
-failed_notified: false
 busy_since: 
   A: 2026-09-19T09:19:26.741Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t4T
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/legal-source-embed
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p97
   B: wA:p98
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t96
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-satellite
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pHG
   B: wA:pHH

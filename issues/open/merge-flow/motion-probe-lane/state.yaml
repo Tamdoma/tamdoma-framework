@@ -1,7 +1,0 @@
-slug: motion-probe-lane
-phase: plan.synthesis
-created: '2026-10-11'
-repo: framework
-debate: 'no'
-blocked-by: [probe-waits, rejects-assert]
-sources: []

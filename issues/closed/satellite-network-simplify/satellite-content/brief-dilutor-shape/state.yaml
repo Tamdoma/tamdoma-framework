@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t69
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/brief-dilutor-shape
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pC4
   B: wA:pC5

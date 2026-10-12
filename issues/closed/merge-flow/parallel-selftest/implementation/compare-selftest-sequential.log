@@ -1,0 +1,22 @@
+bun test v1.4.3-canary.1 (620b50f6a)
+
+.claude/hooks/tests/capture-failure-mode.test.ts:
+(pass) capture-landing.ts --case stop keeps named failure evidence at the caller holder [249.19ms]
+(pass) capture-landing.ts --case stop names the default evidence root as the failure holder [236.08ms]
+(pass) capture-local.ts --case sab keeps named failure evidence at the caller holder [271.62ms]
+(pass) capture-local.ts --case sab names the default evidence root as the failure holder [264.19ms]
+(pass) capture-research.ts --case build keeps named failure evidence at the caller holder [242.64ms]
+(pass) capture-research.ts --case build names the default evidence root as the failure holder [233.17ms]
+(pass) capture-website.ts --case stop keeps named failure evidence at the caller holder [235.06ms]
+(pass) capture-website.ts --case stop names the default evidence root as the failure holder [232.41ms]
+(pass) capture-stage-4-pitch.ts --case accept keeps named failure evidence at the caller holder [229.34ms]
+(pass) capture-stage-4-pitch.ts --case accept names the default evidence root as the failure holder [237.46ms]
+(pass) capture-review.ts --case record keeps named failure evidence at the caller holder [269.09ms]
+(pass) capture-review.ts --case record names the default evidence root as the failure holder [290.08ms]
+(pass) capture-verify.ts --case record keeps named failure evidence at the caller holder [274.13ms]
+(pass) capture-verify.ts --case record names the default evidence root as the failure holder [267.01ms]
+
+ 14 pass
+ 0 fail
+ 63 expect() calls
+Ran 14 tests across 1 file. [3.54s]

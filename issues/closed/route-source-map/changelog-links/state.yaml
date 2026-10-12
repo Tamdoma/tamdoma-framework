@@ -21,7 +21,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t75
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/changelog-links
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pDZ
   B: wA:pD0

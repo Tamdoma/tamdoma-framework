@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-14T01:31:52.712Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t39
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deliverable-spec-root
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p69
   B: wA:p6A
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

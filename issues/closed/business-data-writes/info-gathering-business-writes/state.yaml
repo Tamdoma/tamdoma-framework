@@ -22,7 +22,9 @@ fix_rounds: 3
 verdict: 
   {}
 tab: wA:t8E
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/info-gathering-business-writes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pG9
   B: wA:pGA

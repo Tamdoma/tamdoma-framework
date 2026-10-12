@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T20:27:55.741Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:tS
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/bun-only-lockfile
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p1C
   B: wA:p1D
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}

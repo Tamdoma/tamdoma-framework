@@ -40,7 +40,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t63
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/blueprint-route
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pBR
   B: wA:pBS

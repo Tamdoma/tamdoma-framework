@@ -8,7 +8,6 @@ blocked-by:
   - argument-kind-frontmatter
 sources: 
   - "Tamdoma/tamdoma-framework#15"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T13:01:04.735Z
 busy_notified: 
@@ -22,11 +21,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t45
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slot-pool-dispatch
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p7Y
   B: wA:p7Z
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

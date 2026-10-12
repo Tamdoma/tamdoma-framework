@@ -20,7 +20,9 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8D
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-content-fixes
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pG7
   B: wA:pG8

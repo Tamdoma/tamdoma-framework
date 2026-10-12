@@ -1,0 +1,40 @@
+slug: motion-probe-lane
+phase: merged
+created: 2026-10-11
+repo: framework
+debate: "no"
+blocked-by: 
+  - probe-waits
+  - rejects-assert
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tDC
+env_names: 
+  []
+env_generation: 0
+pane: 
+  A: wA:pSY
+  B: wA:pSZ
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-11T17:57:08.357Z
+frozen: 
+  .claude/hooks/tests/verify-aliases.test.ts: ee15423962ab47a8537eaeb8206c3f806945cbb6
+frozen_cited: 
+  []

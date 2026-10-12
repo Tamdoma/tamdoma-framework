@@ -7,7 +7,6 @@ blocked-by:
   []
 sources: 
   - "Tamdoma/tamdoma-framework#23"
-failed_notified: false
 busy_since: 
   A: 2026-09-18T19:10:09.953Z
 busy_notified: 
@@ -21,11 +20,15 @@ fix_rounds: 1
 verdict: 
   {}
 tab: wA:t4F
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/thank-you-lead-trigger
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p8J
   B: wA:p8K
 prompted: 
   {}
 prompted_at: 
+  {}
+delivery_error: 
   {}

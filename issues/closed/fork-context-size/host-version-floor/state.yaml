@@ -20,7 +20,9 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t9J
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/host-version-floor
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:pJ9
   B: wA:pJA

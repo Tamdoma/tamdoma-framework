@@ -1,0 +1,30 @@
+slug: promotion-without-git
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#217"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tDH
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pT8
+  B: wA:pT9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-12T16:15:22.607Z
+frozen:
+  .claude/hooks/tests/promotion-recheck.test.ts: a47b89ac84f7bb0539345bb84905a148e519629a
+  .claude/hooks/tests/shared-promotion.test.ts: fef5963ccddc1e7105fb28195fb54f1fb9d8972b
+frozen_cited: []

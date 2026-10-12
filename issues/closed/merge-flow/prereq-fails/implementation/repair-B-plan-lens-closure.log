@@ -1,0 +1,63 @@
+bun test v1.4.2 (744846f84)
+
+integrations/tests/lens-closure-proof.test.ts:
+(pass) Lens closure proof parser > authorizes only an applied entry from the latest round and preserves the producer fingerprint [0.69ms]
+(pass) Lens closure proof parser > pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation [0.17ms]
+(pass) Lens closure proof parser > all-round audit lookup finds historic applied proof without weakening authorization [0.21ms]
+(pass) Lens closure proof parser > rejects malformed JSON [0.09ms]
+(pass) Lens closure proof parser > rejects wrong schema [0.02ms]
+(pass) Lens closure proof parser > rejects empty rounds
+(pass) Lens closure proof parser > rejects invalid entry [0.01ms]
+(pass) Lens closure proof parser > rejects duplicate ids [0.02ms]
+(pass) Lens closure proof parser > rejects a non-hex fingerprint [0.01ms]
+(pass) Lens closure proof parser > rejects a non-hex previous_fingerprint
+(pass) Lens closure proof parser > rejects an empty present array [0.02ms]
+(pass) Lens closure proof parser > rejects a traversal evidence path [0.07ms]
+(pass) Lens closure proof parser > rejects an absolute evidence path [0.02ms]
+(pass) Lens closure proof parser > rejects a backslash evidence path [0.01ms]
+(pass) Lens closure proof parser > rejects an evidence path outside touched_files [0.01ms]
+(pass) Lens closure proof parser > rejects applied_content evidence that omits the rendered surface [0.04ms]
+(pass) Lens closure proof parser > rejects applied_content evidence with no non-rendered surface [0.02ms]
+(pass) Lens closure proof parser > rejects applied_content present that does not carry applied_text verbatim [0.02ms]
+(pass) Lens closure proof parser > rejects an applied entry with an empty absent array [0.02ms]
+(pass) Lens closure proof parser > rejects an applied entry omitting absent entirely [0.01ms]
+(pass) Lens closure proof parser > rejects an empty present literal that would match every file
+(pass) Lens closure proof parser > rejects an empty absent literal that would fail every file
+(pass) Lens closure proof parser > rejects a whitespace-only present literal [0.01ms]
+(pass) Lens closure proof parser > rejects an empty evidence path [0.02ms]
+(pass) Lens closure proof parser > rejects an absent literal subsumed by a present literal [0.02ms]
+(pass) Lens closure proof parser > parses a built-site round whose touched_files carry no rendered surface [0.06ms]
+(pass) Lens closure proof parser > a text-extension edit authorizes once its absent anchor is widened past the replacement [0.05ms]
+(pass) Lens closure proof parser > a legacy manifest with no edit_evidence still parses; only authorization refuses it [0.07ms]
+(pass) Lens closure proof parser > a needs_operator entry may carry no edit_evidence and still parses [0.03ms]
+(pass) Lens closure proof parser > the mockup producer reference round parses and authorizes against its own deliverable bytes [0.35ms]
+(pass) Lens closure proof parser > rejects missing and non-applied latest-round ids without falling back to an older round [0.14ms]
+(pass) Lens closure substance verifier > matches a present literal against the entity-decoded view of a rendered surface [0.05ms]
+(pass) Lens closure substance verifier > fails an asserted-present literal that occurs in no listed path [0.02ms]
+(pass) Lens closure substance verifier > fails an asserted-absent literal that survives escaped on the rendered surface [0.02ms]
+(pass) Lens closure substance verifier > fails rather than passing vacuously when a listed path has no observed content [0.02ms]
+(pass) Lens resolve closure boundary > requires a manifest before project lookup or PATCH [0.72ms]
+(pass) Lens resolve closure boundary > requires a deliverable directory with the existing required-flag shape [0.31ms]
+(pass) Lens resolve closure boundary > rejects invalid proof before project lookup or PATCH [0.43ms]
+(pass) Lens resolve closure boundary > retains the annotation id and resolved path for an unreadable proof manifest [0.31ms]
+(pass) Lens resolve closure boundary > names the offending path and issues no PATCH when an evidence file is missing [0.67ms]
+(pass) Lens resolve closure boundary > refuses an undecodable evidence file rather than silently dropping it from the candidate set [0.59ms]
+(pass) Lens resolve closure boundary > refuses a resolve whose asserted-present literal is absent from the deliverable, and issues no PATCH [0.45ms]
+(pass) Lens resolve closure boundary > refuses a content edit whose escaped original survives on the rendered surface [0.43ms]
+(pass) Lens resolve closure boundary > refuses a design edit whose escaped query-string asset URL survives on the rendered surface [0.41ms]
+(pass) Lens resolve closure boundary > authorizes an applied_text carrying & and " that landed escaped on HTML and raw in the writer deliverable [0.75ms]
+(pass) Lens resolve closure boundary > refuses a symlinked evidence path that escapes the deliverable root before reading it [0.58ms]
+(pass) Lens resolve closure boundary > refuses a fingerprint that does not survive snapshot recomputation, and issues no PATCH [0.54ms]
+(pass) Lens resolve closure boundary > requires the durable annotations snapshot [0.36ms]
+(pass) Lens resolve closure boundary > PATCHes only after proof and returns the exact proof reference [0.47ms]
+(pass) Lens resolve closure boundary > reports an unreachable served surface without converting a passing resolve into a failure [0.75ms]
+(pass) Lens resolve closure boundary > passes one canonical resolve through the runner with PATCH proof [9.92ms]
+(pass) Lens resolve closure boundary > canonical runner rejects a bare-id resolve after auth and before PATCH [0.62ms]
+(pass) Lens closure scripted round > authorizes a scripted round with a three-file content correction plus an image swap [0.17ms]
+(pass) Lens closure scripted round > refuses a scripted content correction whose present literal occurs in none of its paths [0.12ms]
+(pass) Lens closure scripted round > refuses a scripted content correction whose absent literal survives in one path [0.10ms]
+
+ 55 pass
+ 0 fail
+ 192 expect() calls
+Ran 55 tests across 1 file. [55.00ms]

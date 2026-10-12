@@ -7,7 +7,6 @@ blocked-by:
   - remaining-module-tests
 sources: 
   []
-failed_notified: false
 busy_since: 
   A: 2026-09-12T23:19:01.217Z
 busy_notified: 
@@ -21,9 +20,15 @@ fix_rounds: 0
 verdict: 
   {}
 tab: wA:t1C
-worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pending-log-semantics
+env_names: 
+  []
+env_generation: 0
 pane: 
   A: wA:p2J
   B: wA:p2K
 prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
   {}
