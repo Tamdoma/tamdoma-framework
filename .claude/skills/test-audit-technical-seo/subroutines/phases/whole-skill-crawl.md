@@ -4,10 +4,7 @@ parent_skill: test-audit-technical-seo
 version: "1.0.0"
 description: Execute remote SEO Spider crawl and verify crawl artifacts.
 inputs:
-  required:
-    - key: handoff
-      type: object
-      description: "Validated handoff-v1 object with scope=crawl and target_url."
+  required: []
 outputs:
   - key: crawl_dir
     type: path

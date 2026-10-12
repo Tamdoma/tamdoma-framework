@@ -4,10 +4,7 @@ parent_skill: test-audit-technical-seo
 version: "1.0.0"
 description: Execute SEO Spider doctor-first setup and preflight readiness.
 inputs:
-  required:
-    - key: handoff
-      type: object
-      description: "Validated handoff-v1 object with scope=setup."
+  required: []
   optional:
     - key: target_url
       type: string

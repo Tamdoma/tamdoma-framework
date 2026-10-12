@@ -4,10 +4,7 @@ parent_skill: meta-create-skill
 version: "1.0.0"
 description: Execute the full skill-creation pipeline for omitted-target Direct Mode.
 inputs:
-  required:
-    - key: handoff
-      type: object
-      description: "Validated handoff-v1 object with skill creation inputs."
+  required: []
 outputs:
   - key: skill_folder
     type: path
