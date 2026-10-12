@@ -536,9 +536,21 @@ async function probeBackground(browser, url, item, requests) {
       const beforeWait = await waitForState(browser, target, item.selector, (s) => s.paused === false);
       waitMs += beforeWait.wait_ms;
       if (beforeWait.snap.paused === false) {
+        // One click does not prove a pause: coords resolved before scroll
+        // churn can miss the toggle and leave the video playing, which the
+        // old flow recorded as pause_not_persisted. Verify the pause and
+        // re-click with a freshly resolved point, bounded at two retries;
+        // an observed pause (or a toggle no longer reachable) ends it.
         await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
-        const pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
+        let pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
         waitMs += pausedWait.wait_ms;
+        for (let retry = 0; retry < 2 && !pausedWait.hit; retry++) {
+          const p = await evalOnPage(browser, target, TOGGLE_POINT_EXPR(toggleSel));
+          if (p.state !== 'reachable') break;
+          await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(p.x)), String(Math.round(p.y))]);
+          pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
+          waitMs += pausedWait.wait_ms;
+        }
         rec.paused_persists = false;
         rec.paused_persists_reason = 'pause_not_persisted';
         if (pausedWait.snap.paused === true) {

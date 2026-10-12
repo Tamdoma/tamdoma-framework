@@ -48,14 +48,25 @@ const SCROLL_SETTLE_MS = 3000;
 // consumes (100 ms interval, one total deadline, last observed state kept
 // on expiry). Exported for playback-probe.mjs (wave 2).
 export const WAIT_DEADLINE_MS = 5000;
+// Yield via a MessageChannel task, not setTimeout: a hidden tab throttles
+// timers to once per second (Chrome can pause them entirely), so a
+// timer-driven poll can sit inside one Runtime.evaluate past the CDP
+// timeout. Task-queue messages are not timer-throttled.
 export const POLL_HELPER = 'function __ppPoll(d, f) {'
   + ' const t0 = Date.now();'
+  + ' const mc = new MessageChannel();'
+  + ' const yieldTask = () => new Promise((r) => {'
+  + '   mc.port1.onmessage = () => r();'
+  + '   mc.port2.postMessage(0);'
+  + ' });'
   + ' return (async () => {'
   + '   let s = f();'
   + '   while (!s.hit && Date.now() - t0 < d) {'
-  + '     await new Promise((r) => setTimeout(r, 100));'
+  + '     await yieldTask();'
   + '     s = f();'
   + '   }'
+  + '   mc.port1.close();'
+  + '   mc.port2.close();'
   + '   return { hit: s.hit === true, wait_ms: Date.now() - t0, state: s };'
   + ' })();'
   + '}';

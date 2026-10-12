@@ -111,28 +111,23 @@ test('pause persistence observes the page re-entry callback inside the window', 
     await navigateTab(browser, target, server.origin + '/page.html');
     // Headless re-hides the tab between ops and a hidden document gets no
     // IntersectionObserver delivery (same note as the probe's scrolled
-    // pass). Poll in-page while the tab is active: activate, then one
-    // bounded eval poll per round, so autoplay startup survives slow
-    // decode under a loaded selftest lane instead of a long Node-side
-    // poll on a hidden tab.
+    // pass). Poll Node-side: activate, then one instant-condition eval per
+    // round with a Node sleep between, under a wall-clock deadline — the
+    // probe's waitForState pattern. An in-page wait loop parks inside one
+    // Runtime.evaluate while hidden-tab timer throttling starves its
+    // setTimeout ticks, blowing the 15 s CDP timeout.
     // tsc does not keep `let` narrowing inside closures; a const captured
     // after launch keeps the poll helpers typed without touching behavior.
     const b: IsolatedBrowser = browser;
     const pagePoll = async (cond: string, scroll = true): Promise<Record<string, unknown>> => {
-      const expr = '(async () => {'
+      const expr = '(() => {'
         + ' const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
         + ' if (!v) return JSON.stringify({ hit: false, found: false });'
         + (scroll ? ' v.scrollIntoView({ block: "center" });' : '')
-        // Wall-clock bound, not an iteration count: throttled timers under a
-        // loaded lane must not push one eval past the 15s CDP timeout.
-        + ' const end = Date.now() + 5000;'
-        + ' while (Date.now() < end) {'
-        + '   if (' + cond + ') return JSON.stringify({ hit: true });'
-        + '   await new Promise((r) => setTimeout(r, 100));'
-        + ' }'
-        + ' return JSON.stringify({ hit: false });'
+        + ' return JSON.stringify(' + cond + ' ? { hit: true } : { hit: false });'
         + '})()';
-      for (let round = 0; round < 6; round++) {
+      const deadline: number = Date.now() + 15000;
+      while (Date.now() < deadline) {
         await activateTab(b.port, target);
         const r = await evalOnPage(b, target, expr) as Record<string, unknown>;
         if (r.hit === true) return r;
@@ -145,13 +140,22 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // Same reachable-toggle-point logic the probe uses: scroll, viewport
     // clamp, and elementFromPoint containment so the real click lands on
     // the button even when a label span covers its center.
-    const point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]')) as Record<string, unknown>;
+    let point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]')) as Record<string, unknown>;
     expect(point.state, JSON.stringify(point)).toBe('reachable');
     await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x as number)), String(Math.round(point.y as number))]);
     // No scroll here: bringing the video back into view lets the page's
     // IO re-entry play() immediately erase the pause before the poll sees
     // it — the same re-entry behavior the persist step measures.
-    const paused = await pagePoll('v.paused === true', false);
+    let paused = await pagePoll('v.paused === true', false);
+    // One click does not prove a pause: a missed or mis-targeted click
+    // leaves the video playing. Verify the outcome and re-click a freshly
+    // resolved point, bounded at two retries; an observed pause ends it.
+    for (let retry = 0; retry < 2 && paused.hit !== true; retry++) {
+      point = await evalOnPage(browser, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]')) as Record<string, unknown>;
+      if (point.state !== 'reachable') break;
+      await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x as number)), String(Math.round(point.y as number))]);
+      paused = await pagePoll('v.paused === true', false);
+    }
     expect(paused.hit === true, 'click did not pause the video').toBe(true);
     await activateTab(browser.port, target);
     const out = await evalOnPage(browser, target,

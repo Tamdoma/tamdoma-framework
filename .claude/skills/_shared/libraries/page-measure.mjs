@@ -391,7 +391,18 @@ export async function launchIsolatedBrowser() {
     if (requested) fail(requested, requestedVar + '=' + requested + ' does not exist');
     fail(null, 'no browser binary resolved (probed ' + BROWSER_NAMES.join(', ') + ' on PATH)');
   }
-  const launched = await launchBrowser(binary, runtimeDir);
+  // Transient launch failures (the browser exits mid-start or never writes
+  // DevToolsActivePort before the timeout) get one retry with a fresh
+  // profile dir; a persistent failure reports the second attempt's
+  // diagnostics unchanged.
+  const transient = (d) => /exited -?\d+ during launch/.test(d)
+    || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d);
+  let launched = await launchBrowser(binary, runtimeDir);
+  if (launched.diagnostic !== undefined && transient(launched.diagnostic)) {
+    process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retrying once\n');
+    rmSync(join(runtimeDir, 'browser-profile'), { recursive: true, force: true });
+    launched = await launchBrowser(binary, runtimeDir);
+  }
   if (launched.blepsisMissing === true) fail(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
   if (launched.diagnostic !== undefined) fail(binary, binary + ' ' + launched.diagnostic);
   return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
