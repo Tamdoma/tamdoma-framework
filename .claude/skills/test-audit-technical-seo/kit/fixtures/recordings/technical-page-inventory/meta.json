@@ -1,0 +1,22 @@
+{
+  "case": "technical-page-inventory",
+  "stage": "01-ingest",
+  "skill": "test-audit-technical-seo",
+  "capture_command": "bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts",
+  "source_revision": "1d6dabe89d6e8e7723c3aaca5c49ca170783eda1",
+  "recorded_at": "2026-10-12T23:12:42.264Z",
+  "claude_version": "2.1.296 (Claude Code)",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \".temp/technical-page-inventory/handoff.json\". Then stop."
+  },
+  "child_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+  },
+  "session_id": "c9b9a906-9842-4ecc-9700-16d4f2157863",
+  "total_cost_usd": null,
+  "wall_seconds": 336
+}

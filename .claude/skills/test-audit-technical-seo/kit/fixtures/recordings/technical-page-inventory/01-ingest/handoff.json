@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "technical-page-inventory-ingest",
+  "skill": "test-audit-technical-seo",
+  "mode": "direct",
+  "route": "analysis",
+  "objective": "Run the analysis route for the scrubbed crawl export: ingest the Screaming Frog bundle into findings.json and triage it into remediation-plan.md.",
+  "inputs": {
+    "scope": "analysis",
+    "manifest_path": ".claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json",
+    "site_slug": "page-inventory-ref-test",
+    "deliverable_dir": ".temp/technical-page-inventory/deliverable/",
+    "findings_path": ".temp/technical-page-inventory/deliverable/findings.json"
+  },
+  "verified_inputs": [
+    "scope",
+    "manifest_path",
+    "site_slug",
+    "deliverable_dir",
+    "findings_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/technical-page-inventory/deliverable/",
+    "log_path": ".temp/technical-page-inventory/logs/ingest.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
