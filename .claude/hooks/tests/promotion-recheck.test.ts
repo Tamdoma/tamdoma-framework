@@ -55,8 +55,19 @@ function writeIn(root: string, relativePath: string, content: string): void {
   fs.writeFileSync(full, content, 'utf8');
 }
 
+// Hook state lives under the workspace spec dir once a workspace is active;
+// the session lease lives under the root spec dir.
 function stateFile(root: string): string {
-  return path.join(root, '.spec', 'orchestrator', '.hook-state.json');
+  return path.join(root, '.spec', 'workspaces', WORKSPACE, 'orchestrator', '.hook-state.json');
+}
+
+function leaseFile(root: string): string {
+  return path.join(root, '.spec', 'orchestrator', 'session-lease.json');
+}
+
+function seedLease(root: string, sessionId: string): void {
+  writeIn(root, '.spec/orchestrator/session-lease.json',
+    JSON.stringify({ session_id: sessionId, last_seen: Date.now() }) + '\n');
 }
 
 function readState(root: string): Record<string, any> {
@@ -88,6 +99,7 @@ function seedDispatchRecord(root: string, overrides: Record<string, unknown> = {
   const state = fs.existsSync(statePath) ? readState(root) : {};
   state.skill_dispatches = { ...(state.skill_dispatches ?? {}), [HANDOFF]: record };
   fs.writeFileSync(statePath, JSON.stringify(state, null, 2), 'utf8');
+  seedLease(root, 'recheck-session');
 }
 
 function buildFixture(): Fixture {
@@ -185,6 +197,8 @@ function buildFixture(): Fixture {
   );
   writeIn(root, LOG_PATH, `---\nskill: ${SKILL}\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\n`);
   writeIn(root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: fixture\n');
+  seedDispatchRecord(root);
+  seedLease(root, 'recheck-session');
 
   spawnSync('git', ['add', '.gitignore', '.claude'], { cwd: root, stdio: 'ignore' });
   spawnSync('git', ['commit', '-qm', 'fixture'], { cwd: root, stdio: 'ignore' });
