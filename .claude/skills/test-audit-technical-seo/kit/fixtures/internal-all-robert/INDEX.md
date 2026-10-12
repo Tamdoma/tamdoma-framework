@@ -9,7 +9,7 @@ Recorded real `Internal:All` export for the technical page inventory tests.
 
 ## Source
 
-- Crawl: `seo/robertbpayne-com/crawls/2026.04.20.04.38.43/` under the Robert B Payne client checkout (`/home/ivan/Work/mutual/United Comfort Group/Robert B Payne/`). Screaming Frog "Internal: All" tab, export tier `extended`.
+- Crawl: `seo/robertbpayne-com/crawls/2026.04.20.04.38.43/` under the Robert B Payne client checkout. Screaming Frog "Internal: All" tab, export tier `extended`.
 - Recorded: 2026-10-12.
 - Writer: `scripts/generate-internal-all-robert-fixture.ts`, run once with `--source <crawl root> --dest <this folder>`. Regenerating produces byte-identical output from the same source.
 
