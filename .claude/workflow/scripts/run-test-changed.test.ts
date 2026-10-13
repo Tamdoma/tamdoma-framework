@@ -307,6 +307,18 @@ describe('test-changed shared-file selection and reference check', () => {
 
 const emptyPaths = { skip: [], map: {} };
 
+test('reference check rejects directory skips containing leaf file reads', async () => {
+  const { computeReadSets, expectedPathMap, checkPathsFile } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-directory-skip-', alwaysOwnership, emptyPaths);
+  const scripts = fixtureScripts('passing');
+  const sets = computeReadSets(scripts, repo.root);
+  const map = expectedPathMap(scripts, sets, alwaysOwnership);
+  for (const skip of ['.claude/skills/dev-cf-pages-deploy/', '.claude/skills/dev-cf-pages-deploy']) {
+    const violations = checkPathsFile(scripts, alwaysOwnership, { skip: [skip], map }, sets, repo.root);
+    expect(violations).toContain(`skip entry covered by leaf test:suite-pages: ${skip}`);
+  }
+});
+
 test('computed point reads cover descendants and trailing-comma paths stay exact', async () => {
   const { computeReadSets, expectedPathMap, checkPathsFile } = await import('./test-changed-reads');
   const { selectionForChanges } = await import('./run-test-changed');
