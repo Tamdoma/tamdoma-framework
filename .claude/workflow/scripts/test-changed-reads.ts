@@ -1008,7 +1008,8 @@ export function checkPathsFile(
   for (const skip of [...pathMap.skip].sort()) {
     for (const name of nonAlways) {
       const rs = readSets.get(name);
-      if (rs !== undefined && coveredBy(rs, skip)) {
+      if (rs !== undefined && (coveredBy(rs, skip)
+        || [...rs.files, ...rs.dirs].some((root) => root.startsWith(`${skip.replace(/\/$/, '')}/`)))) {
         violations.push(`skip entry covered by leaf ${name}: ${skip}`);
       }
     }
