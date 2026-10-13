@@ -139,7 +139,7 @@ function letterSvg(
 	fill: string,
 ): string {
 	const codePoint = letter.codePointAt(0) as number;
-	const glyph = font.getGlyph(codePoint);
+	const glyph = font.glyphForCodePoint(codePoint);
 	const width = glyph.bbox.maxX - glyph.bbox.minX;
 	const height = glyph.bbox.maxY - glyph.bbox.minY;
 	const target = size * 0.45;
