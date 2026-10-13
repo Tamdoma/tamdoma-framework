@@ -101,6 +101,44 @@ const expectFailNaming = (name: string, namedPath: string, mutate: (runRoot: str
   rmSync(runRoot, { recursive: true, force: true });
 };
 
+type ValidationFinding = {
+  target_report: string;
+  line: number;
+  case: string;
+  matched_text: string;
+  detail: Record<string, string>;
+  rule_id?: string;
+};
+
+const expectFindingDetails = (): void => {
+  const cases: readonly { stem: string; fixture: string }[] = [
+    { stem: "validation-pass-1", fixture: "anti-ai-smell/06-team-chatbot-artifact" },
+    { stem: "source-citation", fixture: "source-citation-check/02-team-citation-miss" },
+  ];
+  for (const { stem, fixture } of cases) {
+    const { failures: findings } = JSON.parse(
+      readFileSync(join(skillRoot, "kit", "fixtures", "validation", fixture, "expected.json"), "utf8"),
+    ) as { failures: ValidationFinding[] };
+    const runRoot: string = buildRun((root: string): void => {
+      const target: string = join(root, "analysis", `${stem}-team.json`);
+      const result = JSON.parse(readFileSync(target, "utf8")) as {
+        report: string; status: string; findings: ValidationFinding[]; report_sha256: string;
+      };
+      writeFileSync(target, `${JSON.stringify({ ...result, status: "fail", findings })}\n`);
+    });
+    const { status, output } = runChecker(runRoot);
+    if (status !== 1) fail(`${stem} finding: expected exit 1, got ${status}`);
+    for (const finding of findings) {
+      const values: string[] = [finding.target_report, String(finding.line), finding.case, finding.matched_text, ...Object.values(finding.detail)];
+      if (finding.rule_id !== undefined) values.push(finding.rule_id);
+      for (const value of values) {
+        if (!output.includes(value)) fail(`${stem} finding: output omits ${value}: ${output.trim()}`);
+      }
+    }
+    rmSync(runRoot, { recursive: true, force: true });
+  }
+};
+
 const scanSurfaces = (): void => {
   for (const surface of scannedSurfaces) {
     if (!existsSync(surface)) {
@@ -123,6 +161,7 @@ const main = (): void => {
     process.exit(1);
   }
   expectPass();
+  expectFindingDetails();
   expectFailNaming("fail status", "analysis/validation-pass-1-team.json", (root) => {
     const target = join(root, "analysis/validation-pass-1-team.json");
     const data = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
