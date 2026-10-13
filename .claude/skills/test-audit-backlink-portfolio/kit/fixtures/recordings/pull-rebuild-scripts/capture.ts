@@ -131,6 +131,13 @@ async function main(): Promise<void> {
       copyFile(path.join(FIXTURE, rel), path.join(runDir, rel));
     }
 
+    // deliverable_dir may target the active named workspace artifact root
+    // derived from .spec/orchestrator/state.md; name the seo workspace so
+    // seo/<site>/backlink-pulls/<run>/ passes output-path policy.
+    const stateMd = path.join(consumer.root, '.spec', 'orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(stateMd), { recursive: true });
+    fs.writeFileSync(stateMd, '---\nworkspace: seo\n---\n');
+
     const manifestRel = path.join(RUN_REL, 'manifest.json');
     const handoffRel = path.join('.temp', 'pull-rebuild-capture', 'handoff.json');
     const logRel = path.join('.temp', 'pull-rebuild-capture', 'csv-normalise.log.md');
@@ -149,7 +156,7 @@ async function main(): Promise<void> {
       },
       verified_inputs: ['scope', 'manifest_path', 'site_slug', 'run_id'],
       // The handoff validator requires deliverable_dir to cover the route's
-      // outputs_written — the run dir is exactly that.
+      // outputs_written — the run dir under the seo workspace is exactly that.
       outputs: { log_path: logRel, deliverable_dir: RUN_REL },
       user_confirmation: { proceed: true },
     };
