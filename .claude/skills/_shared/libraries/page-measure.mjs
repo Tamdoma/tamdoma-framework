@@ -1,6 +1,8 @@
 // Shared headless-browser page measurement (satellite-review design.md, D3).
 // Callers: launchIsolatedBrowser() once per run, then capturePage() or
-// measurePage() per served URL per width, then closeBrowser(). The probe
+// measurePage() per served URL per width, then closeBrowser().
+// openCaseBrowser()/closeCaseBrowser() give each case an isolated CDP
+// browser context on one shared launch (shared-test-browser). The probe
 // contract: callers serving HTML must pass probeTransform to serveStatic;
 // callers serving final bytes pass null and probe fields come back empty.
 // Page ops spawn `blepsis` from PATH (BLEPSIS_RUNTIME_DIR pins the daemon's
@@ -26,6 +28,10 @@ const LAUNCH_TIMEOUT_MS = 15000;
 // binary or its extensions ever enter a test profile.
 const CHROME_NAMES = ['google-chrome-stable', 'google-chrome'];
 const STDERR_TAIL_BYTES = 8192;
+
+// Successful launchIsolatedBrowser launches; callers sharing one launch
+// read this to detect a hidden per-caller relaunch.
+export const launchStats = { launches: 0 };
 
 export class BrowserUnavailableError extends Error {
   constructor(binary, diagnostic) {
@@ -496,6 +502,11 @@ export async function launchIsolatedBrowser() {
   }
   if (launched.blepsisMissing === true) fail(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
   if (launched.diagnostic !== undefined) fail(binary, binary + ' ' + launched.diagnostic);
+  // Chrome opens a startup about:blank page for the spawn-time URL arg;
+  // close it so a launch leaves zero page targets behind.
+  const startup = (await pageList(launched.port)).find((p) => p.type === 'page');
+  if (startup) await closePageTarget(launched.port, startup.id);
+  launchStats.launches += 1;
   return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
 }
 
@@ -504,6 +515,68 @@ export async function closeBrowser(browser) {
   await stopBrowser(browser.child);
   rmSync(browser.runtimeDir, { recursive: true, force: true });
   process.stderr.write('page-measure: runtime removed ' + browser.runtimeDir + '\n');
+}
+
+// ---------------------------------------------------------------------------
+// Browser-level CDP + case browsers
+// ---------------------------------------------------------------------------
+
+// Minimal browser-level CDP client: lazy GET /json/version for the browser
+// websocket, one socket per call (case ops are rare), JSON-RPC by id.
+async function cdpBrowser(port, method, params = {}) {
+  const res = await fetch('http://127.0.0.1:' + port + '/json/version');
+  if (!res.ok) throw new Error('CDP /json/version failed: HTTP ' + res.status);
+  const { webSocketDebuggerUrl } = await res.json();
+  const ws = new WebSocket(webSocketDebuggerUrl);
+  try {
+    await once(ws, 'open');
+    return await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('CDP ' + method + ' timed out')), OP_TIMEOUT_MS);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.id !== 1) return;
+        clearTimeout(timer);
+        if (msg.error) reject(new Error('CDP ' + method + ': ' + msg.error.message));
+        else resolve(msg.result);
+      };
+      ws.send(JSON.stringify({ id: 1, method, params }));
+    });
+  } finally {
+    ws.close();
+  }
+}
+
+async function pageList(port) {
+  const res = await fetch('http://127.0.0.1:' + port + '/json/list');
+  if (!res.ok) throw new Error('CDP /json/list failed: HTTP ' + res.status);
+  return res.json();
+}
+
+// Raw CDP close: blepsis `stop <target>` detaches the daemon but the tab
+// stays open, so closing a tab target goes through the browser endpoint.
+async function closePageTarget(port, targetId) {
+  await cdpBrowser(port, 'Target.closeTarget', { targetId });
+}
+
+/**
+ * One isolated CDP browser context per case on a shared launchIsolatedBrowser:
+ * cookies, storage and service workers are invisible across cases even on the
+ * same origin (the mechanism Playwright newContext uses). Returns a handle
+ * with the IsolatedBrowser fields plus browserContextId; every tab op accepts
+ * either handle.
+ */
+export async function openCaseBrowser(browser) {
+  const { browserContextId } = await cdpBrowser(browser.port, 'Target.createBrowserContext');
+  return { ...browser, browserContextId };
+}
+
+/** Dispose a case context; an already-disposed context is tolerated. */
+export async function closeCaseBrowser(caseBrowser) {
+  try {
+    await cdpBrowser(caseBrowser.port, 'Target.disposeBrowserContext', { browserContextId: caseBrowser.browserContextId });
+  } catch (e) {
+    if (!(e instanceof Error && /not found/i.test(e.message))) throw e;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -524,6 +597,13 @@ export async function activateTab(port, targetPrefix) {
 
 /** Open a blank tab and bring it to the front. Returns the target id. */
 export async function openBlankTab(browser) {
+  // blepsis cannot address a non-default browser context, so case tabs are
+  // created over raw CDP and blepsis attaches by the returned target id.
+  if (browser.browserContextId) {
+    const { targetId } = await cdpBrowser(browser.port, 'Target.createTarget', { url: 'about:blank', browserContextId: browser.browserContextId, background: false });
+    await activateTab(browser.port, targetId);
+    return targetId;
+  }
   const opened = await bcOk(browser.runtimeDir, ['open_tab', 'about:blank']);
   const target = opened.match(/Opened new tab: (\S+)/)[1];
   if (!/^[0-9A-F]{32}$/i.test(target)) {
@@ -547,6 +627,13 @@ export async function openPage(browser, url) {
 
 export async function closePage(browser, target) {
   await bc(browser.runtimeDir, ['stop', target]);
+  try {
+    await closePageTarget(browser.port, target);
+  } catch (e) {
+    // A target already gone needs no close; other failures propagate or the
+    // caller's tab stays open unaccounted.
+    if (!(e instanceof Error && /not found/i.test(e.message))) throw e;
+  }
 }
 
 export async function setViewport(browser, target, width, height = 800) {
