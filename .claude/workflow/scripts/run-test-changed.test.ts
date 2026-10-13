@@ -307,6 +307,29 @@ describe('test-changed shared-file selection and reference check', () => {
 
 const emptyPaths = { skip: [], map: {} };
 
+test('computed point reads cover descendants and trailing-comma paths stay exact', async () => {
+  const { computeReadSets, expectedPathMap, checkPathsFile } = await import('./test-changed-reads');
+  const { selectionForChanges } = await import('./run-test-changed');
+  const repo = mkRepo2('test-changed-point-read-', alwaysOwnership, emptyPaths);
+  const sharedDir = '.claude/skills/_shared/libraries';
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts'),
+    `import * as fs from 'fs'; import * as path from 'path'; fs.readFileSync(path.join('${sharedDir}', getName()), 'utf8');`, 'utf8');
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-workers-deploy/scripts/check.ts'),
+    `import * as fs from 'fs'; fs.readFileSync('${sharedDir}/lib.ts', 'utf8');`, 'utf8');
+  const scripts = fixtureScripts('passing');
+  const sets = computeReadSets(scripts, repo.root);
+  const sharedFile = `${sharedDir}/lib.ts`;
+  const pathMap = { skip: [], map: expectedPathMap(scripts, sets, alwaysOwnership) };
+  expect(checkPathsFile(scripts, alwaysOwnership, pathMap, sets, repo.root)).toEqual([]);
+  const selection = selectionForChanges(scripts, alwaysOwnership, pathMap, [sharedFile], { selectAll: false, names: [] });
+  expect(selection.selected).toContain('test:suite-pages');
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-workers-deploy/scripts/check.ts'),
+    `import * as fs from 'fs'; import * as path from 'path'; const file = path.join('${sharedDir}', 'lib.ts',); fs.readFileSync(file, 'utf8');`, 'utf8');
+  const trailingCommaSets = computeReadSets(scripts, repo.root);
+  expect(trailingCommaSets.get('test:suite-workers')!.files).toContain(sharedFile);
+  expect(trailingCommaSets.get('test:suite-workers')!.dirs).not.toContain(`${sharedDir}/`);
+});
+
 test('repository-root computed reads remain repoAll across direct, deferred and subprocess reads', async () => {
   const { computeReadSets } = await import('./test-changed-reads');
   const repo = mkRepo2('test-changed-root-read-', alwaysOwnership, emptyPaths);
