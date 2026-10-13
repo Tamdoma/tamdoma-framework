@@ -15,7 +15,7 @@ const LIB_DIR: string = dirname(fileURLToPath(import.meta.url));
 const HELPER: string = join(LIB_DIR, 'index.mjs');
 const HELPER_URL: string = pathToFileURL(HELPER).href;
 const PAGE_MEASURE_URL: string = pathToFileURL(join(LIB_DIR, '..', 'page-measure.mjs')).href;
-const RUN_CHANGED_URL: string = pathToFileURL(join(LIB_DIR, '..', '..', '..', 'workflow', 'scripts', 'run-test-changed.ts')).href;
+const RUN_CHANGED_URL: string = pathToFileURL(join(LIB_DIR, '..', '..', '..', '..', 'workflow', 'scripts', 'run-test-changed.ts')).href;
 const REPO_ROOT: string = join(LIB_DIR, '..', '..', '..', '..', '..');
 
 const spawned: Subprocess[] = [];
