@@ -18,25 +18,25 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import {
-	writeAtomic,
-	writeJsonAtomic,
-} from "../../_shared/libraries/atomic-write";
+	type AccentName,
+	drawFaviconPng,
+	drawFaviconSvg,
+	type FaviconDrawInput,
+	type FaviconRecipe,
+	faviconFontSha256,
+	faviconToolVersions,
+	markCandidates,
+	type ShapeName,
+} from "../../../shared/favicon-marks/draw";
 import { siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import type {
 	NetworkLedger,
 	SatelliteNetworkConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import {
-	type AccentName,
-	type FaviconDrawInput,
-	type FaviconRecipe,
-	drawFaviconPng,
-	drawFaviconSvg,
-	faviconFontSha256,
-	faviconToolVersions,
-	markCandidates,
-	type ShapeName,
-} from "../../../shared/favicon-marks/draw";
+	writeAtomic,
+	writeJsonAtomic,
+} from "../../_shared/libraries/atomic-write";
 import { RenderNetworkHalt } from "./render-sites";
 import { parseTokensYaml } from "./tokens-css";
 
@@ -76,14 +76,20 @@ const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	"..",
 );
-const MARKS_DIR = path.resolve(SKILL_DIR, "..", "..", "shared", "favicon-marks");
+const MARKS_DIR = path.resolve(
+	SKILL_DIR,
+	"..",
+	"..",
+	"shared",
+	"favicon-marks",
+);
 const ASSIGNMENT_SCHEMA = JSON.parse(
 	readFileSync(path.join(MARKS_DIR, "favicon-assignment.schema.json"), "utf8"),
 ) as object;
 const MARKS_VERSION = (
-	JSON.parse(
-		readFileSync(path.join(MARKS_DIR, "version.json"), "utf8"),
-	) as { version: string }
+	JSON.parse(readFileSync(path.join(MARKS_DIR, "version.json"), "utf8")) as {
+		version: string;
+	}
 ).version;
 
 export const faviconRecordPath = (siteRoot: string): string =>
@@ -130,19 +136,14 @@ interface RecordedMark {
 
 // null when absent, "corrupt" when present but unreadable: a damaged record
 // must halt as drift, never be silently re-assigned over.
-function readRecordedMark(
-	recordPath: string,
-): RecordedMark | "corrupt" | null {
+function readRecordedMark(recordPath: string): RecordedMark | "corrupt" | null {
 	if (!existsSync(recordPath)) return null;
 	try {
 		const record = JSON.parse(readFileSync(recordPath, "utf8")) as {
 			mark_id?: unknown;
 			letter?: unknown;
 		};
-		if (
-			typeof record.mark_id === "string" &&
-			typeof record.letter === "string"
-		)
+		if (typeof record.mark_id === "string" && typeof record.letter === "string")
 			return { mark_id: record.mark_id, letter: record.letter };
 		return "corrupt";
 	} catch {
@@ -185,7 +186,9 @@ export function planFavicons(input: {
 	for (const site of input.config.sites) {
 		if (archivedIds.has(site.site_id)) continue;
 		liveIds.push(site.site_id);
-		const recorded = readRecordedMark(faviconRecordPath(siteRoot(site.site_id)));
+		const recorded = readRecordedMark(
+			faviconRecordPath(siteRoot(site.site_id)),
+		);
 		if (recorded === "corrupt") {
 			corruptIds.push(site.site_id);
 		} else if (recorded !== null) {
@@ -228,7 +231,9 @@ export function planFavicons(input: {
 		const recorded = recordedMark.get(siteId);
 		if (recorded !== undefined && !isReassign) continue; // keeps its mark
 		const letter =
-			recorded !== undefined ? recorded.letter : letterFor(siteId, siteRoot(siteId));
+			recorded !== undefined
+				? recorded.letter
+				: letterFor(siteId, siteRoot(siteId));
 		const exclude = isReassign ? (recorded?.mark_id ?? "") : "";
 		const pick = markCandidates(letter).find(
 			(mark) => !heldMarks.has(mark) && mark !== exclude,
@@ -333,7 +338,9 @@ export async function commitFavicon(input: {
 		await writeAtomic(path.join(input.distDir, "favicon.png"), png);
 		return { href: "/favicon.png", sha256: sha256Hex(png) };
 	}
-	const tokens = parseTokensYaml(readFileSync(tokensPath(input.siteRoot), "utf8"));
+	const tokens = parseTokensYaml(
+		readFileSync(tokensPath(input.siteRoot), "utf8"),
+	);
 	const palette =
 		tokens.schemes[tokens.themeMode === "both" ? "light" : tokens.themeMode];
 	const tools = faviconToolVersions();

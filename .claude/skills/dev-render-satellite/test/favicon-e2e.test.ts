@@ -7,20 +7,23 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import Ajv2020 from "ajv/dist/2020";
 import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
-	readdirSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import Ajv2020 from "ajv/dist/2020";
+import {
+	drawFaviconPng,
+	type FaviconDrawInput,
+} from "../../../shared/favicon-marks/draw";
 import { parseTokensYaml } from "../scripts/tokens-css";
-import { drawFaviconPng, type FaviconDrawInput } from "../../../shared/favicon-marks/draw";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -149,7 +152,9 @@ describe("favicon e2e", () => {
 				expect(meta.format).toBe("png");
 				expect(meta.width).toBe(96);
 				expect(meta.height).toBe(96);
-				const fresh = await drawFaviconPng(record as unknown as FaviconDrawInput);
+				const fresh = await drawFaviconPng(
+					record as unknown as FaviconDrawInput,
+				);
 				expect(fresh.equals(png)).toBe(true);
 				const { createHash } = await import("node:crypto");
 				expect(createHash("sha256").update(png).digest("hex")).toBe(

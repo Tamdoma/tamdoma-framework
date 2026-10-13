@@ -64,9 +64,9 @@ import {
 	loadVariantModuleTable,
 	parseVariantAssignment,
 	readSiteSeed,
-	variantAssignmentPath,
-	VariantAssignmentHalt,
 	VARIANT_SLOTS,
+	VariantAssignmentHalt,
+	variantAssignmentPath,
 } from "./variant-assignment";
 
 export const RENDERER_VERSION = "1.7.0";
@@ -281,7 +281,10 @@ async function renderSiteRecorded(input: {
 	now?: string;
 	favicon: FaviconPlanEntry | undefined;
 }): Promise<
-	RenderedSite & { inputHashes: BuildInputHashes | null; faviconCommitted: boolean }
+	RenderedSite & {
+		inputHashes: BuildInputHashes | null;
+		faviconCommitted: boolean;
+	}
 > {
 	const seed = readSiteSeed(input.siteRoot, input.siteId);
 	// Favicon records render only on the current renderer; older pins ship no
@@ -518,7 +521,8 @@ export async function renderSites(
 		await ensureNetworkAssignments({
 			networkId,
 			configSiteIds: config.sites.map((site) => site.site_id).sort(),
-			siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
+			siteRootFor: (siteId: string): string =>
+				siteArtifactRoot(networkId, siteId),
 			targets: targets
 				.filter((siteId) => versionBySiteId.has(siteId))
 				.map((siteId) => ({
@@ -531,7 +535,11 @@ export async function renderSites(
 		// The pre-pass only handles resolvable versions; an unknown version
 		// falls through so the loop's versionDirFor halts per-site with site
 		// context, exactly as before the pre-pass existed.
-		if (!(error instanceof VariantAssignmentHalt) || error.code !== "RENDERER_VERSION_UNAVAILABLE") throw error;
+		if (
+			!(error instanceof VariantAssignmentHalt) ||
+			error.code !== "RENDERER_VERSION_UNAVAILABLE"
+		)
+			throw error;
 	}
 	const configPath = networkConfigPath(networkId);
 	const ledgerPath = networkLedgerPath(networkId);
@@ -544,7 +552,11 @@ export async function renderSites(
 		const siteUrl = siteUrlFor(ledger, config, siteId);
 		const rendererVersion = versionBySiteId.get(siteId) as string;
 		if (!devSource && upgrade?.site_ids.includes(siteId) === true) {
-			await migrateVariantAssignment({ siteId, siteRoot, toVersion: rendererVersion });
+			await migrateVariantAssignment({
+				siteId,
+				siteRoot,
+				toVersion: rendererVersion,
+			});
 		}
 		const started = options.frozen_time_iso ?? new Date().toISOString();
 		let rendered: RenderedSite & {
@@ -712,8 +724,7 @@ export async function renderSites(
 		} catch (error) {
 			networkBuildFailed = {
 				siteId: null,
-				message:
-					"check network-comparison failed: " + (error as Error).message,
+				message: "check network-comparison failed: " + (error as Error).message,
 			};
 		}
 	}

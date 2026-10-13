@@ -44,8 +44,8 @@ import {
 	copyTree,
 	linkOrSandboxClaude,
 	makeRunRoot,
-	readJson,
 	type RunRoot,
+	readJson,
 	sha256,
 	siteRootOf,
 	walk,
@@ -270,10 +270,6 @@ function fabricateHeldSites(
 	const template = config.sites.find(
 		(site) => site.site_id === "site-4",
 	) as Record<string, unknown>;
-	const ledgerPath = join(ctx.controlRoot, "ledger.json");
-	const ledger = readJson<{
-		sites: Array<{ site_id: string; current_state: string }>;
-	}>(ledgerPath);
 	const maxId = Math.max(
 		...config.sites.map((site) => {
 			const match = /^site-(\d+)$/.exec(String(site.site_id));
@@ -286,8 +282,7 @@ function fabricateHeldSites(
 	const distribution = (
 		config.strategy as { site_type_distribution: Record<string, number> }
 	).site_type_distribution;
-	distribution.info_or_blog =
-		(distribution.info_or_blog ?? 0) + marks.length;
+	distribution.info_or_blog = (distribution.info_or_blog ?? 0) + marks.length;
 	const held: Record<string, string> = {};
 	marks.forEach((mark, index) => {
 		const fakeId = `site-${maxId + 1 + index}`;
@@ -321,10 +316,7 @@ function archiveHeldSite(ctx: RunRoot, fakeId: string): void {
 	const template = ledger.sites.find(
 		(site) => site.site_id === "site-4",
 	) as Record<string, unknown>;
-	const row = JSON.parse(JSON.stringify(template)) as Record<
-		string,
-		unknown
-	>;
+	const row = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
 	row.site_id = fakeId;
 	row.current_state = "archived";
 	row.artifact_root = `seo/satellite-network/${NETWORK_ID}/${fakeId}`;
@@ -1237,7 +1229,9 @@ async function main(): Promise<void> {
 			const mode = satelliteThemeMode(id);
 			const suffixes = "0123456789abcdef".split("");
 			const suffix = suffixes.find(
-				(char) => satelliteThemeMode(`${id.slice(0, -1)}${char}`) === mode && char !== id.slice(-1),
+				(char) =>
+					satelliteThemeMode(`${id.slice(0, -1)}${char}`) === mode &&
+					char !== id.slice(-1),
 			);
 			if (suffix === undefined)
 				throw new Error(`no same-theme persona_id suffix for ${id}`);
