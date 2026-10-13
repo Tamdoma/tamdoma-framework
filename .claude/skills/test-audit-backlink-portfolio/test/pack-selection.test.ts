@@ -365,3 +365,23 @@ test("init --resume honors a recorded absence when a matching pack was promoted 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("init --resume verifies the recorded pack by itself from a different cwd", () => {
+  const root = workspace();
+  try {
+    const packDir = writePack(join(root, ".spec", "shared", "deliverables", "seo", "technical-seo-audit"), recordedHost, recordedFindings());
+    const first = init(root, ["--technical-pack", packDir]);
+    expect(first.code, `init failed: ${first.stderr}`).toBe(0);
+    // Resume without --technical-pack: checkResume resolves the recorded
+    // root-relative path against --root and re-verifies host and sha256.
+    // The setup subroutine supplies no --technical-pack on resume.
+    const resumed = init(root, ["--resume"]);
+    expect(resumed.code, `resume failed: ${resumed.stderr}`).toBe(0);
+    const manifest = JSON.parse(readFileSync(manifestPath(root), "utf8")) as {
+      technical_pack?: { root?: string };
+    };
+    expect(manifest.technical_pack?.root).toBe(relative(root, packDir));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
