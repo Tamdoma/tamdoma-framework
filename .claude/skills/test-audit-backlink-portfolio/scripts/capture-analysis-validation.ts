@@ -163,7 +163,8 @@ async function main(): Promise<void> {
     verifyArtifacts(runDir);
 
     const recDir = RECORDINGS;
-    fs.rmSync(recDir, { recursive: true, force: true });
+    fs.rmSync(path.join(recDir, 'run-artifacts'), { recursive: true, force: true });
+    fs.rmSync(path.join(recDir, 'input'), { recursive: true, force: true });
     for (const rel of ARTIFACTS) {
       copyFile(path.join(runDir, rel), path.join(recDir, 'run-artifacts', rel));
     }

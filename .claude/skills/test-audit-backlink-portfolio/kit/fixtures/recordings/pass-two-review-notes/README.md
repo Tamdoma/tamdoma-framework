@@ -27,6 +27,8 @@ path is fresh). The scratch run root lived at
   `report_sha256`-bound to the seeded reports.
 - `session.json` — argv, cwd, session id, dispatch list (empty: prompt
   stage).
+- `transcript-parent.jsonl` — the copied `~/.claude/projects` transcript
+  for the recorded session id.
 - `meta.json` — source, revision, captured_at, command, claude version,
   consumer root, launch parameters.
 
