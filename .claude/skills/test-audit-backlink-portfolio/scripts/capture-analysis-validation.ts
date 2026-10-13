@@ -172,11 +172,12 @@ async function main(): Promise<void> {
     writeJson(path.join(recDir, 'session.json'), session);
     const parentTranscript = path.join(
       process.env.HOME ?? '/nonexistent',
-      '.claude', 'projects', CONSUMER.split('/').join('-'), session.session_id + '.jsonl',
+      '.claude', 'projects', CONSUMER.replace(/[^A-Za-z0-9_-]/g, '-'), session.session_id + '.jsonl',
     );
-    if (fs.existsSync(parentTranscript)) {
-      copyFile(parentTranscript, path.join(recDir, 'transcript-parent.jsonl'));
+    if (!fs.existsSync(parentTranscript)) {
+      throw new Error(`parent transcript missing: ${parentTranscript}`);
     }
+    copyFile(parentTranscript, path.join(recDir, 'transcript-parent.jsonl'));
     writeJson(path.join(recDir, 'meta.json'), {
       source: 'live claude -p prompt session over the seeded 01-clean-both-reports run root',
       revision: consumer.revision,
