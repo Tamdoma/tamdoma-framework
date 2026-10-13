@@ -344,19 +344,13 @@ class Resolver {
       }
       return;
     }
-    if (res.t === 'punder' && res.rel !== '' && !res.rel.startsWith('/')) {
-      // Point call over an under-resolution: the resolvable prefix records
-      // the dir itself, never its subtree.
-      const dir = this.existingDirPrefix(res.rel);
-      if (dir !== '') { out.files.add(dir); return; }
-    }
-    if (res.t === 'punder' && res.rel === '') { return; }
-    if (res.t === 'under' && res.rel !== '' && !res.rel.startsWith('/')) {
+    if ((res.t === 'under' || res.t === 'punder') && res.rel === '') { out.repoAll = true; return; }
+    if ((res.t === 'under' || res.t === 'punder') && res.rel !== '' && !res.rel.startsWith('/')) {
       const dir = this.existingDirPrefix(res.rel);
       if (dir !== '') { out.dirs.add(`${dir}/`); scan.claimedDirs.add(dir); return; }
     }
     if (res.t === 'root' || res.t === 'pbound') { out.repoAll = true; return; }
-    if (res.t === 'unknown' || res.t === 'under') {
+    if (res.t === 'unknown' || res.t === 'under' || res.t === 'punder') {
       // Fallback union (unchanged): dirs this file resolved through reads.
       const dirs = new Set<string>([...scan.claimedDirs].filter((d) => !d.startsWith('..')));
       for (const f of scan.resolvedFiles) {
@@ -710,7 +704,7 @@ class Resolver {
     if (/^(?:path\.(?:posix\.)?)?(join|resolve)$/.test(head) && e.endsWith(')')) {
       const group = parenGroup(e, openIdx);
       if (group !== null && group.end === e.length) {
-        return this.concatRes(splitTop(group.inner, ',').map((p) => this.segmentRes(p, env, envCache, dir, binds, resolving)));
+        return this.concatRes(splitTop(group.inner, ',').filter((p) => p !== '').map((p) => this.segmentRes(p, env, envCache, dir, binds, resolving)));
       }
     }
     if (/^(?:path\.(?:posix\.)?)?(dirname|basename)$/.test(head) && e.endsWith(')')) {
