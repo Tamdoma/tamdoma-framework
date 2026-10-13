@@ -274,7 +274,22 @@ function seedStageRun(stage: Stage, consumerRoot: string): Record<string, unknow
     extra.link_grade_summary = { grade_counts: { clean: 0, low: 0, medium: 0, high: 0, critical: 0, ungraded: 0 } };
     extra.toxic_links_csv = path.join(RUN_REL, 'raw', 'toxic-links.csv');
     extra.toxic_links_summary = { tier_counts: { 'Tier 0': 0, 'Tier 1': 0, 'Tier 2': 0, 'Tier 3': 1 } };
-    extra.competitor_benchmark = null;
+    extra.competitor_benchmark = {
+      schema_version: 2,
+      target_slug: SITE,
+      cohorts: {
+        'sig-alpha': {
+          cluster_id: 'sig-alpha',
+          cohort_source: 'serp',
+          target: { branded: 0, naked_url: 0, exact_match: 0, generic: 0, other_spam: 0, total: 0 },
+          competitors: {},
+          cluster_shape: {},
+          observations: [],
+          competitor_count: 0,
+          lens: { service_tokens: [], cluster_taxonomy: {}, location_tokens: [], body_scrape_sentinels: [] },
+        },
+      },
+    };
     extra.disavow_summary = { per_domain_count: 0, url_count: 0, tld_aggressive_count: 0, cumulative_count: 0, rendered_candidates: [], single_detector_candidates: [] };
   } else if (stage.name === 'whole-skill-analysis') {
     seedBaseRun(consumerRoot);

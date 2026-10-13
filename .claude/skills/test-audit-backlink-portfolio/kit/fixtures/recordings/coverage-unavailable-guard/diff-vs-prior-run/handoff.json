@@ -1,0 +1,34 @@
+{
+  "$schema": "handoff-v1",
+  "id": "coverage-guard-diff-vs-prior-run",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "diff-vs-prior-run",
+  "objective": "Execute the resolved route diff-vs-prior-run for the seeded coverage-unavailable-guard run: read the routed subroutine doc(s), invoke the scripted entry they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
+    "site_slug": "fixture-heating.test",
+    "run_id": "2026-10-13T00-00-00Z",
+    "current_run_artifacts": {
+      "run_root": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z",
+      "findings_json": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/findings.json",
+      "classification_csv": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/classification.csv",
+      "cluster_csv": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/cluster.csv",
+      "competitor_benchmark_csv": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/competitor-benchmark.csv",
+      "toxic_links_summary": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/raw/toxic-links-summary.json"
+    }
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "site_slug",
+    "run_id",
+    "current_run_artifacts"
+  ],
+  "outputs": {
+    "log_path": ".temp/coverage-guard-capture/diff-vs-prior-run.log.md",
+    "deliverable_dir": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

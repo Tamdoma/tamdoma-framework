@@ -1,0 +1,25 @@
+{
+  "session_id": "4dfc9a32-e2ea-44fc-9632-534b0266d3f2",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-Btowse-consumer/4dfc9a32-e2ea-44fc-9632-534b0266d3f2.jsonl",
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer",
+  "prompt_id": "27af3636-aa37-464b-9cee-dee3ad28b271",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/service-page-coverage-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a31e269ab067f4347",
+    "result": "DONE\n\nThe route ran its one target, `analysis/service-page-coverage`. I ran `service-page-coverage.ts` with `--manifest` and `--shared-pack-root .temp/capture-pack`, since the handoff set that override. It exited 0 and made no network calls.\n\nIt wrote 7 findings, one per row in `cluster.csv`, sorted by `cluster_signature`. All 7 have the same status:\n- `coverage_status` and `source_used` are both `unavailable`.\n- `service_page_urls` is empty.\n- `severity` and `recommendation_seed` are left out.\n- `unavailable_reason` is `shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json`.\n\nThat reason fits the pack. Its `findings.json` reads without errors and has no `page_inventory` key. A script check against the written file passed every item on the subroutine's verification list.\n\nThe log records `result: DONE` and `coverage: complete`, with the one unit marked `done`.\n\nFiles are in /tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer/:\n- seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/coverage-findings.json\n- .temp/coverage-guard-capture/service-page-coverage.log.md\n\nLog: .temp/coverage-guard-capture/service-page-coverage.log.md"
+  },
+  "tool_use_id": "toolu_01CpM34VQR2U2s325BUwDYGE",
+  "duration_ms": 28709
+}

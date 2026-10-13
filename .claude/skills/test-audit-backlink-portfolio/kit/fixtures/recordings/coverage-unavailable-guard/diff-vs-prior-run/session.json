@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-backlink-portfolio\" and args \".temp/coverage-guard-capture/diff-vs-prior-run-handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer",
+  "session_id": "98d15511-6d98-41d2-a6db-cc8547d4e4f2",
+  "dispatches": [
+    {
+      "session_id": "98d15511-6d98-41d2-a6db-cc8547d4e4f2",
+      "skill": "test-audit-backlink-portfolio",
+      "handoff_path": ".temp/coverage-guard-capture/diff-vs-prior-run-handoff.json",
+      "tool_use_id": "toolu_016HJ9uK1tG8Bn2ghERGQw2a",
+      "agent_id": "a482c422dd73f2690",
+      "child_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-Btowse-consumer/98d15511-6d98-41d2-a6db-cc8547d4e4f2/subagents/agent-a482c422dd73f2690.jsonl",
+      "dispatched_at": "2026-10-13T15:55:44.840Z",
+      "stopped_at": "2026-10-13T15:56:27.272Z"
+    }
+  ]
+}

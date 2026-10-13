@@ -1,0 +1,19 @@
+{
+  "session_id": "98d15511-6d98-41d2-a6db-cc8547d4e4f2",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-Btowse-consumer/98d15511-6d98-41d2-a6db-cc8547d4e4f2.jsonl",
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer",
+  "prompt_id": "314cf9fe-23f8-4563-90d9-be54324069b7",
+  "permission_mode": "auto",
+  "agent_id": "a482c422dd73f2690",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer/.temp/coverage-guard-capture/diff-vs-prior-run.log.md",
+    "content": "---\nskill: test-audit-backlink-portfolio\nresult: DONE\nstatus: success\ncoverage: complete\ninventory:\n  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/diff.json\nlocal_plans:\n  - analysis/diff-vs-prior-run\n---\n\n# diff-vs-prior-run\n\nRoute: `analysis/diff-vs-prior-run` (explicit route, executed alone).\n\n## Procedure trace\n\n1. Prior pack: `.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/` exists.\n2. Current `findings.json` carries `run_id=2026-10-13T00-00-00Z`.\n3. Prior pack holds all required artifacts (findings.json, classification.csv, cluster.csv, competitor-benchmark.csv, diff.json).\n4. Both competitor-benchmark.csv files are blended (no leading `cluster_id`). No migration baseline.\n5. Prior findings.json `schema_version=1` matches expected 1.\n6. Six dimensions computed with the skill's reference diff logic (`scripts/verify-diff-fixture.py` `build_diff`). The fixture verifier passes on all ten kit cases.\n\n## Result\n\n- `baseline: false`, `prior_run_id: run-001`.\n- Buckets: total 12 to 14. Brand share 0.416667 to 0.428571.\n- Clusters: added `sig-now-unavailable`, removed `sig-old-unmeasured`, `sig-alpha` 10 to 12.\n- Surges: one new (2025-W48 tier 4), one resolved (2025-W47 tier 3).\n- Toxic tail: new `new-toxic.test`, no longer `old-toxic.test`, persistent `persistent-toxic.test`.\n- Service-page coverage: every row has `current_state: unavailable` and `changed: false`. `sig-alpha` prior `one`, `sig-old-unmeasured` prior `zero` (current entry missing, reported unavailable, not zero), `sig-now-unavailable` both sides unavailable.\n\n## Handoff Notes\n\n- Toxic-tail sets come from `patent-source-topicality` flagged domains in findings.json, as the reference logic does. Procedure step 7 names `raw/toxic-links-summary.json`, but that file holds only `{\"tier_counts\": {}}` with no domain lists. The doc and the reference logic disagree on the source.\n- No audit data was invented. Only `analysis/diff.json` was written.\n"
+  },
+  "tool_use_id": "toolu_01DyXjg2Wa2qxbY3j75J8qDp"
+}

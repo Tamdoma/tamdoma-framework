@@ -1,0 +1,25 @@
+{
+  "session_id": "98d15511-6d98-41d2-a6db-cc8547d4e4f2",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-Btowse-consumer/98d15511-6d98-41d2-a6db-cc8547d4e4f2.jsonl",
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer",
+  "prompt_id": "314cf9fe-23f8-4563-90d9-be54324069b7",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/diff-vs-prior-run-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a482c422dd73f2690",
+    "result": "DONE. The diff ran against the prior pack. It was not a first-run baseline (`baseline: false`, prior run `run-001`). The coverage-unavailable guard held. Log: `.temp/coverage-guard-capture/diff-vs-prior-run.log.md`\n\nThe subroutine doc names no script, so I followed its procedure. I computed the diff with `build_diff` from `.claude/skills/test-audit-backlink-portfolio/scripts/verify-diff-fixture.py`, which is the skill's existing diff code. That verifier also passes on all 10 kit cases.\n\nNone of the HALT conditions triggered:\n- The prior pack is complete.\n- Both `competitor-benchmark.csv` files use the old blended format, so no migration baseline was needed.\n- Both `findings.json` files have `schema_version=1`.\n- The current `findings.json` has its `run_id`.\n\n**Coverage guard:**\n- Every coverage row has `current_state: unavailable` and `changed: false`.\n- `sig-old-unmeasured` has no entry in the current run. It is reported as `unavailable`, not `zero`, as the contract requires.\n\n**Other changes from the prior run:**\n- **Anchors:** total went from 12 to 14, and brand share from 0.4167 to 0.4286.\n- **Clusters:** `sig-now-unavailable` is new, `sig-old-unmeasured` is gone, and `sig-alpha` went from 10 to 12 links.\n- **Surges:** one new and one resolved.\n- **Toxic domains:** `new-toxic.test` is newly flagged, `old-toxic.test` is no longer flagged, and `persistent-toxic.test` is still flagged.\n\n**Problem to fix:** the doc and the diff code disagree on where toxic domains come from. Step 7 of the doc says `raw/toxic-links-summary.json`, but in this run that file only holds `{\"tier_counts\": {}}` and lists no domains. The diff code reads them from the off-topic-source findings (`patent-source-topicality`) in `findings.json` instead. I used the code's source and noted the conflict in the log. Either the doc or the code needs to change to match the other.\n\nOutput written: `/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer/seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/diff.json`"
+  },
+  "tool_use_id": "toolu_016HJ9uK1tG8Bn2ghERGQw2a",
+  "duration_ms": 42342
+}
