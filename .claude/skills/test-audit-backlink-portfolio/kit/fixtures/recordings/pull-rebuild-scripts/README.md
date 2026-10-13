@@ -48,8 +48,12 @@ artifacts), `meta.json` (source, revision_hint, captured_at, command).
 - `competitor-discovery` — route `competitor-discovery` with
   `clustered_anchors` bound inline (as whole-skill-analysis binds it) and
   `analysis/clustered-anchors.json` pre-materialized. The consumer has no
-  `AHREFS_API_KEY`; the stage opens the repaired `<run_root>` path then
-  halts on the credential — no paid SERP call. `output/` may be empty.
+  `AHREFS_API_KEY`; the stage invokes the repaired `<run_root>` path and
+  the runner halts `MISSING_ENV` while creating the client — before the
+  clustered file is opened — so no paid SERP call occurs. `output/` is
+  near-empty; the replay re-executes the recorded invocation against the
+  recorded inputs with the key stripped and asserts the same halt plus an
+  unchanged manifest.
 
 `pull-rebuild.test.ts` replays each `input/` through the committed
 `rebuild-analysis-inputs.ts` and asserts the stage's entry-owned outputs

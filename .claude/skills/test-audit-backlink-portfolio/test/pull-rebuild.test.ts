@@ -286,6 +286,36 @@ describe("rebuild-analysis-inputs", () => {
     { name: "competitor-discovery", route: "competitor-discovery", tokens: ["competitor-discovery", "clustered-anchors.json"], entryOwned: [] },
   ];
 
+  const RUN_AHREFS = join(skillRoot, "scripts", "run-ahrefs.ts");
+
+  // Pull the runner invocation the recorded child actually executed out of
+  // its transcript, then rebind every seo/... path into the temp workspace.
+  const recordedRunnerCommand = (transcriptPath: string): { manifest: string; clusteredAnchors: string } => {
+    const lines = readFileSync(transcriptPath, "utf8").split("\n").filter((l) => l.trim() !== "");
+    const commands: string[] = [];
+    for (const line of lines) {
+      const entry = JSON.parse(line) as { message?: { content?: unknown } };
+      const content = entry.message?.content;
+      if (!Array.isArray(content)) continue;
+      for (const block of content) {
+        if (typeof block === "object" && block !== null && (block as { type?: unknown }).type === "tool_use") {
+          const input = (block as { input?: { command?: unknown } }).input;
+          if (typeof input?.command === "string" && input.command.includes("competitor-discovery")) {
+            commands.push(input.command);
+          }
+        }
+      }
+    }
+    const cmd = commands.find((c) => c.includes("run-ahrefs.ts competitor-discovery"));
+    if (cmd === undefined) throw new Error("recorded transcript has no run-ahrefs.ts competitor-discovery invocation");
+    const flag = (name: string): string => {
+      const m = cmd.match(new RegExp(name + "\\s+(\\S+)"));
+      if (m === null) throw new Error("recorded invocation missing " + name);
+      return m[1];
+    };
+    return { manifest: flag("--manifest"), clusteredAnchors: flag("--clustered-anchors-json") };
+  };
+
   const collect = (dir: string): string[] =>
     !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? collect(join(dir, d.name)).map((p) => join(d.name, p)) : [d.name],
@@ -320,7 +350,37 @@ describe("rebuild-analysis-inputs", () => {
         expect(typeof meta[key]).toBe("string");
       }
 
-      if (stage.entryOwned.length === 0) return;
+      if (stage.name === "competitor-discovery") {
+        // The recorded run ended in a credential HALT before any API call;
+        // replay executes the recorded invocation against the recorded inputs
+        // with AHREFS_API_KEY stripped and asserts the same halt plus an
+        // unchanged manifest. The halt fires while the client is created —
+        // before the clustered file is opened — matching the recorded session.
+        const recRoot = mkdtempSync(join(tmpdir(), "pull-rebuild-replay-"));
+        tempRoots.push(recRoot);
+        const runDir = join(recRoot, "seo", SITE, "backlink-pulls", RUN);
+        mkdirSync(runDir, { recursive: true });
+        cpSync(inputDir, runDir, { recursive: true });
+        const { manifest, clusteredAnchors } = recordedRunnerCommand(join(rec, "transcript-child.jsonl"));
+        const rebind = (p: string): string => {
+          expect(p.startsWith("seo/")).toBe(true);
+          const rebound = join(recRoot, p);
+          expect(existsSync(rebound)).toBe(true);
+          return rebound;
+        };
+        const manifestBefore = readFileSync(rebind(manifest), "utf8");
+        rebind(clusteredAnchors);
+        const env = { ...process.env };
+        delete env.AHREFS_API_KEY;
+        const replay = Bun.spawnSync(
+          ["bun", RUN_AHREFS, "competitor-discovery", "--manifest", rebind(manifest), "--clustered-anchors-json", rebind(clusteredAnchors)],
+          { cwd: recRoot, env, stdout: "pipe", stderr: "pipe" },
+        );
+        expect(replay.exitCode).not.toBe(0);
+        expect(`${replay.stdout}\n${replay.stderr}`).toContain("AHREFS_API_KEY");
+        expect(readFileSync(rebind(manifest), "utf8")).toBe(manifestBefore);
+        return;
+      }
 
       const runRoot = join(mkdtempSync(join(tmpdir(), "pull-rebuild-replay-")), "run");
       tempRoots.push(runRoot);
