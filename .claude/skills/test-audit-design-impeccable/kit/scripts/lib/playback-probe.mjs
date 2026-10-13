@@ -712,11 +712,25 @@ async function probeItem(browser, url, item, requests) {
  * Returns the playback-probe-v1 record (artifact identity copied from the
  * map; the caller verifies binding via assertMapBinding first).
  */
+// A daemon-side browser respawn drops every open tab: any target-bound op
+// inside one item then fails target_not_found. The item's measurement is
+// invalid at that point, so the whole item re-runs once on a fresh tab
+// rather than surviving as a wrong record.
+const TARGET_GONE = /target_not_found|No open page with target ID/;
+
 export async function runPlaybackProbe(browser, url, map, requests = null) {
   const errs = validatePlaybackMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
-  for (const item of map.items) items.push(await probeItem(browser, url, item, requests));
+  for (const item of map.items) {
+    try {
+      items.push(await probeItem(browser, url, item, requests));
+    } catch (e) {
+      if (!TARGET_GONE.test(String(e && e.message || e))) throw e;
+      process.stderr.write('playback-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
+      items.push(await probeItem(browser, url, item, requests));
+    }
+  }
   return {
     schema: RECORD_SCHEMA,
     artifact: { path: map.artifact.path, sha256: map.artifact.sha256 },

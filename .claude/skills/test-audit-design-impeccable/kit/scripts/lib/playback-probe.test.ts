@@ -126,7 +126,9 @@ test('pause persistence observes the page re-entry callback inside the window', 
         + (scroll ? ' v.scrollIntoView({ block: "center" });' : '')
         + ' return JSON.stringify(' + cond + ' ? { hit: true } : { hit: false });'
         + '})()';
-      const deadline: number = Date.now() + 15000;
+      // 15s starved under load ~95 (rep evidence: video never reached
+      // playing inside the window); 60s bounds without masking a real stall.
+      const deadline: number = Date.now() + 60000;
       while (Date.now() < deadline) {
         await activateTab(b.port, target);
         const r = await evalOnPage(b, target, expr) as Record<string, unknown>;

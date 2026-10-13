@@ -499,11 +499,23 @@ async function probeItem(browser, url, item) {
  * browser. Returns the motion-probe-v1 record (artifact identity copied
  * from the map; the caller verifies binding via assertMapBinding first).
  */
+// Same respawn class as playback-probe: a dropped tab fails every
+// target-bound op with target_not_found, so the item re-runs once.
+const TARGET_GONE = /target_not_found|No open page with target ID/;
+
 export async function runMotionProbe(browser, url, map) {
   const errs = validateProbeMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
-  for (const item of map.items) items.push(await probeItem(browser, url, item));
+  for (const item of map.items) {
+    try {
+      items.push(await probeItem(browser, url, item));
+    } catch (e) {
+      if (!TARGET_GONE.test(String(e && e.message || e))) throw e;
+      process.stderr.write('motion-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
+      items.push(await probeItem(browser, url, item));
+    }
+  }
   return {
     schema: RECORD_SCHEMA,
     artifact: { path: map.artifact.path, sha256: map.artifact.sha256 },
