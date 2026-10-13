@@ -100,7 +100,7 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
    16. Sources
 7. Render full tables for analyst review. Escape markdown table cells by replacing `|` with `\|`, converting embedded newlines to `<br>`, and wrapping embedded backticks in code-safe text before table insertion.
 8. In section 7, legacy `CompetitorBenchmark` renders the existing blended benchmark table. `SegmentedCompetitorBenchmark` renders one cohort table per `cluster_id` in ascending order, including `cohort_source`, `competitor_count`, and the lens fields (`service_tokens`, `cluster_taxonomy`, `location_tokens`, `body_scrape_sentinels`) before the cohort observations.
-9. In section 9, a `coverage_status: "unavailable"` finding renders one row showing `cluster_id` and `unavailable_reason` verbatim; no `service_page_urls`, no `recommendation_seed`, no `severity`, and no action or add-page wording. When every coverage finding is `unavailable`, the section may render one line naming that state.
+9. In section 9, a `coverage_status: "unavailable"` finding renders one row showing `cluster_id` and `unavailable_reason` verbatim; no `service_page_urls`, no `recommendation_seed`, no `severity`, and no action or add-page wording. Every unavailable cluster renders its own row even when every coverage finding is `unavailable`.
 10. Keep [15] vocabulary separate from [16] vocabulary. [15] grades are `clean`, `low`, `medium`, `high`, `critical`, and `ungraded`; [16] tiers are `Tier 0`, `Tier 1`, `Tier 2`, and `Tier 3`.
 11. In section 12, render the [15] link quality audit with:
    - one grade-summary table from `link_grade_summary` counts;

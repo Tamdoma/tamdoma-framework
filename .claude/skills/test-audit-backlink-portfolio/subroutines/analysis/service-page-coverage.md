@@ -69,7 +69,7 @@ interface CoverageFinding {
 }
 ```
 
-`cluster_id`, `cluster_signature`, and `cluster_anchor_count` come from the `normalized_label`, `cluster_signature`, and `link_count` columns of `cluster.csv`. `unavailable_reason` is populated only when `source_used === "unavailable"`. `recommendation_seed` is populated only for `zero` and `one` findings from the phrase set `add-service-page-small-cluster`, `add-service-page-medium-cluster`, `add-service-page-large-cluster`, `expand-thin-coverage-small-cluster`, `expand-thin-coverage-medium-cluster`, `expand-thin-coverage-large-cluster`. Both `severity` and `recommendation_seed` are omitted on `unavailable` findings.
+`cluster_id`, `cluster_signature`, and `cluster_anchor_count` come from the `normalized_label`, `cluster_signature`, and `link_count` columns of `cluster.csv`, the canonical cluster file produced by `analysis/anchor-cluster-keywords`. `unavailable_reason` is populated only when `source_used === "unavailable"`. `recommendation_seed` is populated only for `zero` and `one` findings from the phrase set `add-service-page-small-cluster`, `add-service-page-medium-cluster`, `add-service-page-large-cluster`, `expand-thin-coverage-small-cluster`, `expand-thin-coverage-medium-cluster`, `expand-thin-coverage-large-cluster`. Both `severity` and `recommendation_seed` are omitted on `unavailable` findings.
 
 ## Severity
 
@@ -97,7 +97,7 @@ interface CoverageFinding {
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT: manifest_path`.
 2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/service-page-coverage.ts --manifest <manifest_path>`; pass `--shared-pack-root <shared_pack_root>` only when the override is bound.
-3. The entry reads `<run_root>/cluster.csv` (the manifest's directory), probes the shared pack, writes `<run_root>/analysis/coverage-findings.json` with one `CoverageFinding` per cluster row sorted by `cluster_signature`, and prints the same array on stdout.
+3. The entry reads `<run_root>/cluster.csv` (the manifest's directory; owned and written by `analysis/anchor-cluster-keywords`), probes the shared pack, writes `<run_root>/analysis/coverage-findings.json` with one `CoverageFinding` per cluster row sorted by `cluster_signature`, and prints the same array on stdout.
 4. Read `<run_root>/analysis/coverage-findings.json` and return it as `coverage_findings`.
 5. Propagate any refusal (`CODE: <path>` on stderr, non-zero exit) unchanged.
 

@@ -207,12 +207,33 @@ describe("coverage-unavailable-guard recordings", () => {
   });
 
   for (const report of ["report-team.md", "report-client.md"]) {
-    test(`recorded ${report} shows the unavailable reason and no build advice`, () => {
+    test(`recorded ${report} shows each unavailable cluster with its reason and no build advice`, () => {
       const stage = report === "report-team.md" ? "render-team-report" : "render-client-report";
       const text = readFileSync(join(recordings, stage, "output", report), "utf8");
       expect(text).toMatch(/unavailable/i);
       expect(text).toContain("page_inventory");
+      const coverage = JSON.parse(
+        readFileSync(join(recordings, stage, "input", "analysis", "coverage-findings.json"), "utf8"),
+      ) as Array<Record<string, unknown>>;
+      for (const finding of coverage) {
+        expect(text).toContain(`${finding.cluster_id}`);
+        expect(text).toContain(`${finding.unavailable_reason}`);
+      }
       for (const seed of SEED_PHRASES) expect(text).not.toContain(seed);
     });
   }
+
+  test("recorded integrated reports show each unavailable cluster with its reason", () => {
+    const coverage = JSON.parse(
+      readFileSync(join(recordings, "whole-skill-analysis", "output", "analysis", "coverage-findings.json"), "utf8"),
+    ) as Array<Record<string, unknown>>;
+    expect(coverage.length).toBeGreaterThan(0);
+    for (const report of ["report-team.md", "report-client.md"]) {
+      const text = readFileSync(join(recordings, "whole-skill-analysis", "output", report), "utf8");
+      for (const finding of coverage) {
+        expect(text).toContain(`${finding.cluster_id}`);
+        expect(text).toContain(`${finding.unavailable_reason}`);
+      }
+    }
+  });
 });
