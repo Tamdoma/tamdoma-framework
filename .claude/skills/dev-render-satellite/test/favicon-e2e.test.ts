@@ -283,6 +283,38 @@ describe("favicon e2e", () => {
 	);
 
 	test(
+		"multiple reassignments use marks outside every held site's previous assignment",
+		() => {
+			const { result } = runChild("fav-reassign-multiple", [
+				"--sites",
+				"site-1,site-2",
+				"--rerender",
+				"--favicon-reassign",
+				"site-1",
+				"--favicon-reassign",
+				"site-2",
+			]);
+			expect(result.first.ok).toBe(true);
+			expect(result.second?.ok).toBe(true);
+			const priorIds: Set<string> = new Set(
+				Object.values(result.favicons as Record<string, FaviconEntry>).map(
+					(entry: FaviconEntry): string => entry.record.mark_id,
+				),
+			);
+			const newIds: string[] = ["site-1", "site-2"].map(
+				(siteId: string): string =>
+					(result.secondFavicons as Record<string, FaviconEntry>)[siteId].record
+						.mark_id,
+			);
+			expect(new Set(newIds).size).toBe(2);
+			for (const mark of newIds) {
+				expect(priorIds.has(mark)).toBe(false);
+			}
+		},
+		TIMEOUT,
+	);
+
+	test(
 		"--favicon-reassign of a non-target halts before any write (criterion 4)",
 		() => {
 			const { result } = runChild("fav-reassign-off", [
