@@ -148,7 +148,7 @@ async function main(): Promise<void> {
         run_id: RUN_ID,
       },
       verified_inputs: ['scope', 'manifest_path', 'site_slug', 'run_id'],
-      outputs: { log_path: logRel },
+      outputs: { log_path: logRel, deliverable_dir: path.join('.temp', 'pull-rebuild-capture', 'out') },
       user_confirmation: { proceed: true },
     };
     writeJson(path.join(consumer.root, handoffRel), handoff);
@@ -160,6 +160,16 @@ async function main(): Promise<void> {
     let session: SessionRecord;
     try {
       session = await launchSkillSession({ consumer: consumer.root, prompt, ...LAUNCH });
+    } catch (error) {
+      // Preserve the hook captures so a failed session can be diagnosed after
+      // the consumer dir is removed.
+      const captureDir = path.join(consumer.root, '.temp', 'hook-capture');
+      if (fs.existsSync(captureDir)) {
+        for (const name of fs.readdirSync(captureDir)) {
+          copyFile(path.join(captureDir, name), path.join(REC_DIR, 'debug', name));
+        }
+      }
+      throw error;
     } finally {
       restore();
     }
