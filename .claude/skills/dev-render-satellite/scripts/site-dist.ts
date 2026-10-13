@@ -787,8 +787,15 @@ async function runPipeline(input: {
 					logo: "../logo.svg",
 					background: "../background.svg",
 					ogCard: "../og-card-template.svg",
+					favicon: null,
 				}
-			: { stylesheet: "", logo: "", background: "", ogCard: "" },
+			: {
+					stylesheet: "",
+					logo: "",
+					background: "",
+					ogCard: "",
+					favicon: "/favicon.png",
+				},
 		rendererVersion,
 	};
 
@@ -839,6 +846,7 @@ async function runPipeline(input: {
 			"og-card",
 			siteId,
 		),
+		favicon: "/favicon.png",
 	};
 	ctx.photos = photos.map(({ filePath, ext, ...photo }) => ({
 		...photo,

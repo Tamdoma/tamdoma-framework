@@ -26,6 +26,7 @@ export interface SiteAssets {
   logo: string;
   background: string;
   ogCard: string;
+  favicon: string | null; // '/favicon.png' on dist pages, null on photo-gate previews
 }
 
 export interface PlacedPhoto {

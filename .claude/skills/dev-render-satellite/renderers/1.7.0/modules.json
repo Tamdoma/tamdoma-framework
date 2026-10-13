@@ -1,0 +1,27 @@
+{
+  "renderer_version": "1.7.0",
+  "variant_modules": {
+    "header_nav": [
+      "brand-left",
+      "brand-center",
+      "nav-minimal"
+    ],
+    "hero": [
+      "hero-lede",
+      "hero-split",
+      "hero-plain"
+    ],
+    "hierarchy": [
+      "standard",
+      "deep-nav"
+    ],
+    "columns": [
+      "single",
+      "two-col"
+    ],
+    "footer": [
+      "single-line",
+      "grid"
+    ]
+  }
+}
