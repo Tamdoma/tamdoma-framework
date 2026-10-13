@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,55 @@ test("review-variants imports page-measure and reaches its own arg validation", 
   expect(run.stderr).toContain("Usage: review-variants.mjs");
 });
 
-test("launchIsolatedBrowser halts BROWSER_UNAVAILABLE with an empty PATH probe", () => {
+test("launchIsolatedBrowser resolves Playwright-managed Chromium with extensions disabled", async () => {
+  const managed = pageMeasure.managedChromiumPath();
+  expect(managed === null || existsSync(managed)).toBe(true);
+  const browser = await pageMeasure.launchIsolatedBrowser();
+  try {
+    expect(browser.binaryPath).toBe(managed);
+    expect(browser.child.spawnargs).toContain("--disable-extensions");
+    expect(browser.child.spawnargs[0]).toBe(browser.binaryPath);
+  } finally {
+    await pageMeasure.closeBrowser(browser);
+  }
+}, 120000);
+
+// Criterion 2: lanes run on a machine with no desktop Chrome-family binary.
+// A PATH holding only node + blepsis contains no browser name, so a launch
+// that succeeds proves resolution never consulted PATH.
+test("launchIsolatedBrowser launches with no browser binary on PATH", () => {
+  const bin = mkdtempSync(join(tmpdir(), "page-measure-nobin-"));
+  try {
+    for (const tool of ["node", "blepsis"]) {
+      const target = spawnSync("which", [tool], { encoding: "utf8" }).stdout.trim();
+      expect(target, tool + " resolvable for restricted-PATH bin").not.toBe("");
+      symlinkSync(target, join(bin, tool));
+    }
+    const moduleUrl = join(LIB_DIR, "page-measure.mjs");
+    const script =
+      "import(" + JSON.stringify(moduleUrl) + ").then(async (m) => {" +
+      " const browser = await m.launchIsolatedBrowser();" +
+      " process.stdout.write(browser.binaryPath);" +
+      " await m.closeBrowser(browser);" +
+      "})";
+    const run = spawnSync(process.execPath, ["-e", script], {
+      encoding: "utf8",
+      timeout: 120000,
+      env: { ...process.env, PATH: bin, CDP_BROWSER_BINARY: "", CHROME_PATH: "" },
+    });
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe(pageMeasure.managedChromiumPath());
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+}, 120000);
+
+// Criterion 2's named failure: with no managed Playwright browser resolvable
+// the launch halts BROWSER_UNAVAILABLE and names the missing path. The env
+// var redirects the Playwright browser root to a directory that does not
+// exist, so no literal cache path appears in the test.
+test("launchIsolatedBrowser halts BROWSER_UNAVAILABLE when the managed browser is missing", () => {
   const moduleUrl = join(LIB_DIR, "page-measure.mjs");
   const run = spawnSync(
     process.execPath,
@@ -47,7 +95,7 @@ test("launchIsolatedBrowser halts BROWSER_UNAVAILABLE with an empty PATH probe",
       timeout: 60000,
       env: {
         ...process.env,
-        PATH: "",
+        PLAYWRIGHT_BROWSERS_PATH: join(tmpdir(), "ms-playwright-missing-e2e"),
         CDP_BROWSER_BINARY: "",
         CHROME_PATH: "",
       },
@@ -55,16 +103,8 @@ test("launchIsolatedBrowser halts BROWSER_UNAVAILABLE with an empty PATH probe",
   );
   expect(run.status).not.toBe(0);
   expect(run.stderr).toContain("BROWSER_UNAVAILABLE");
+  expect(run.stderr).toContain("ms-playwright-missing-e2e");
 });
-
-// ---------------------------------------------------------------------------
-// Nav-chrome capture ops (site-nav plan D8) against a synthetic fixture page
-// with real Chromium (CHROME_PATH honoured; falls back to /usr/bin/chromium).
-// ---------------------------------------------------------------------------
-
-const CHROME =
-  process.env.CHROME_PATH ??
-  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
 
 const FIXTURE_HTML = [
   "<!doctype html><html><head><style>",
@@ -104,8 +144,9 @@ const FIXTURE_HTML = [
   "</main></body></html>",
 ].join("\n");
 
-if (CHROME !== undefined) {
-  process.env.CHROME_PATH = CHROME;
+// Nav-chrome capture ops (site-nav plan D8) run unconditionally on the
+// managed browser; a missing Playwright browser fails the launch naming it.
+{
   test("nav-chrome ops measure a synthetic fixture page", async () => {
     const root = mkdtempSync(join(tmpdir(), "page-measure-fixture-"));
     const browser = await pageMeasure.launchIsolatedBrowser();
@@ -242,9 +283,6 @@ if (CHROME !== undefined) {
       rmSync(root, { recursive: true, force: true });
     }
   }, 120000);
-} else {
-  test.skip("nav-chrome ops measure a synthetic fixture page", () => {});
-  test.skip("a fragment arrival under the pinned header still reports covered", () => {});
 }
 
 

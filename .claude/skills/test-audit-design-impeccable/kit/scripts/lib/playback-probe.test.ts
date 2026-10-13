@@ -6,13 +6,22 @@ import path from 'node:path';
 import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
 import {
   activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
-  navigateTab, openBlankTab, setViewport,
+  navigateTab, openBlankTab, preferRealChrome, setViewport,
   type IsolatedBrowser,
 } from '../../../../_shared/libraries/page-measure.mjs';
 import { PAUSE_AWAY_EXPR, TOGGLE_POINT_EXPR, measurePausePersist, runPlaybackProbe } from './playback-probe.mjs';
 
 const FIXTURES: string = path.join(import.meta.dir, '../../../../../hooks/tests/fixtures/mockup-video');
 const SELECTOR: string = 'video[data-use-id="bg-loop"]';
+
+// This is the one real-Chrome lane (codec cases): the browser must be a real
+// google-chrome, never the Playwright-managed Chromium other lanes use. When
+// no override is preset and no Chrome exists on PATH, CDP_BROWSER_BINARY is
+// pointed at a name that cannot exist so the run fails BROWSER_UNAVAILABLE
+// naming the binary instead of silently riding the managed Chromium.
+if (preferRealChrome() === null && !(process.env.CDP_BROWSER_BINARY ?? '').trim()) {
+  process.env.CDP_BROWSER_BINARY = 'google-chrome-stable';
+}
 
 interface ProbeCase { source: string; artifact: string }
 
@@ -29,6 +38,8 @@ async function withProbeSite(
   let browser: IsolatedBrowser | undefined;
   try {
     browser = await launchIsolatedBrowser();
+    expect(path.basename(browser.binaryPath), 'codec lane must launch real Chrome').toMatch(/^google-chrome(-stable)?$/);
+    expect(browser.binaryPath).toBe((process.env.CDP_BROWSER_BINARY ?? '').trim());
     await run(async (entry: ProbeCase) => {
       const map = {
         schema: 'playback-probe-map-v1',
@@ -106,6 +117,7 @@ test('pause persistence observes the page re-entry callback inside the window', 
   let browser: IsolatedBrowser | undefined;
   try {
     browser = await launchIsolatedBrowser();
+    expect(path.basename(browser.binaryPath), 'codec lane must launch real Chrome').toMatch(/^google-chrome(-stable)?$/);
     const target: string = await openBlankTab(browser);
     await setViewport(browser, target, 360);
     await navigateTab(browser, target, server.origin + '/page.html');

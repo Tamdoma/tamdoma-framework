@@ -3064,7 +3064,7 @@ async function run(): Promise<CaseResult[]> {
       const { networkId, controlRoot } = reviewNet('nobrowser-2026-q2');
       try {
         await writeReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
-        const env = { ...process.env, PATH: '', CDP_BROWSER_BINARY: '', CHROME_PATH: '', TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT };
+        const env = { ...process.env, PATH: '', CDP_BROWSER_BINARY: '', CHROME_PATH: '', PLAYWRIGHT_BROWSERS_PATH: join(tmpdir(), 'ms-playwright-absent-e2e'), TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT };
         delete env.SATELLITE_REVIEW_CAPTURE_STUB;
         const run = spawnSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'),
@@ -3078,7 +3078,7 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await captureCase('rendered-review prep captures real pages through headless chrome', async () => {
       const chromeBinary = resolveBrowserBinary(process.env);
-      if (chromeBinary === null) fail('MISSING_PREREQ(headless Chrome): browser binary not found via CDP_BROWSER_BINARY or CHROME_PATH env, then PATH lookup of google-chrome-stable / google-chrome / chromium / chromium-browser / brave-browser / microsoft-edge. Provide it: install one of those browsers or set CHROME_PATH to a Chrome binary path');
+      if (chromeBinary === null) fail('MISSING_PREREQ(headless Chrome): browser binary not found via CDP_BROWSER_BINARY or CHROME_PATH env, then the Playwright-managed Chromium from @playwright/test. Provide it: set CHROME_PATH to a Chrome binary path or run bun playwright install chromium');
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('chrome-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [{
