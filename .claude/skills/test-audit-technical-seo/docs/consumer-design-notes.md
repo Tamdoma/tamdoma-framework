@@ -11,6 +11,12 @@ This document defines the downstream contract for the SEO audit pack promoted fr
 
 These files co-promote as one shared deliverable pack.
 
+## Provenance
+
+`findings.json` carries a root object `provenance`. Its first member is `provenance.target_host`: the lowercase host of the crawl manifest `site` URL, with one leading `www.` stripped and any trailing dot stripped (e.g. `https://mdconsultingny.com` → `mdconsultingny.com`). It is never a folder slug. The object stays open for later members.
+
+Packs written before this contract carry no `provenance` and are legacy: do not identify their host by folder spelling.
+
 ## Finding Schema
 
 Required fields:
