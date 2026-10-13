@@ -14,6 +14,7 @@ const fastBaseline = [
   'bun:verify-pin',
   'hooks:parity',
   'contracts:verify',
+  'test:changed-reads',
   'hooks:typecheck',
   'hooks:typecheck:state-fixtures',
   'skills:typecheck',
