@@ -100,6 +100,25 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(ingest).toContain('a genuinely empty export may emit the legitimate confirmed-zero coverage note');
   });
 
+  test('ingest discovers crawl-root run artifacts and never treats run metadata as an export', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    const triage = fs.readFileSync(triagePath, 'utf8');
+
+    expect(ingest).toContain('### Run Artifacts');
+    expect(ingest).toContain('Handler | File | Shape | Output Categories | Extraction Notes');
+    expect(ingest).toContain('provenance.json');
+    expect(ingest).toContain('manifest.json');
+    expect(ingest).toContain('never handler candidates');
+    expect(ingest).toContain('Read each crawl-root file listed in the Run Artifacts table');
+    expect(triage).toContain('Run Artifacts table');
+
+    const runArtifactsSection = ingest.split('### Run Artifacts')[1].split(/\n## /)[0];
+    const tableRows = runArtifactsSection
+      .split(/\r?\n/)
+      .filter((line) => line.trim().startsWith('|') && !/^\|[-\s|]+$/.test(line.trim()) && !line.includes('Handler | File'));
+    expect(tableRows).toEqual([]);
+  });
+
   test('triage preserves severity expectations for the previously handled finding types', () => {
     const triage = fs.readFileSync(triagePath, 'utf8');
 
