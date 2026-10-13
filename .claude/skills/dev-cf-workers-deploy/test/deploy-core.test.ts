@@ -8013,7 +8013,7 @@ test("captureSite runs on the injected browser and opens a fresh context per rou
     expect(Object.keys(capture.routes).sort()).toEqual(["/", "/two"]);
     expect(launchSpy).not.toHaveBeenCalled();
     expect(ctxSpy).toHaveBeenCalledTimes(2);
-    ctxSpy.mock.calls.forEach((call) => expect(call).toEqual([]));
+    for (const call of ctxSpy.mock.calls) expect(call).toEqual([]);
   } finally {
     launchSpy.mockRestore();
     ctxSpy.mockRestore();
