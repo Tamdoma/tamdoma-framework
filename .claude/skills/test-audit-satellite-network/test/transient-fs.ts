@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync, type Dirent } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, statSync, type Dirent } from 'node:fs';
 import { join } from 'node:path';
 
 function isEnoent(error: unknown): boolean {
@@ -37,8 +37,11 @@ export function readFileTolerant(path: string): string | null {
  * Recursive file walk that skips entries deleted during the walk.
  * A dangling symlink or concurrently-removed file/directory is skipped;
  * only ENOENT is swallowed, anything else still throws.
+ * Directory symlinks are followed once per realpath target so scratch trees
+ * built from per-entry links (run-fixtures' .claude) traverse like real dirs
+ * without looping on cycles.
  */
-export function walkFiles(root: string): string[] {
+export function walkFiles(root: string, seenDirs: Set<string> = new Set()): string[] {
   const out: string[] = [];
   let entries: Dirent[];
   try {
@@ -50,11 +53,20 @@ export function walkFiles(root: string): string[] {
   for (const entry of entries) {
     const fullPath = join(root, entry.name);
     if (entry.isDirectory()) {
-      out.push(...walkFiles(fullPath));
+      out.push(...walkFiles(fullPath, seenDirs));
       continue;
     }
     try {
-      if (statSync(fullPath).isFile()) out.push(fullPath);
+      const stat = statSync(fullPath);
+      if (stat.isFile()) {
+        out.push(fullPath);
+      } else if (stat.isDirectory()) {
+        const realPath = realpathSync(fullPath);
+        if (!seenDirs.has(realPath)) {
+          seenDirs.add(realPath);
+          out.push(...walkFiles(fullPath, seenDirs));
+        }
+      }
     } catch (error) {
       if (!isEnoent(error)) throw error;
     }

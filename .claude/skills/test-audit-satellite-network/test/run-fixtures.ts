@@ -66,8 +66,8 @@ declare const Bun: {
 
 // checkoutRoot holds the real .claude; scratchRoot is the scratch repo the
 // fixture runs inside (CLAUDE_PROJECT_DIR + cwd) so .temp, seo/ and .spec
-// writes never touch the checkout. The .claude symlink keeps file-relative
-// skill asset reads working.
+// writes never touch the checkout. Per-entry .claude links keep file-relative
+// skill asset reads working while keeping writes inside the scratch.
 const checkoutRoot = process.cwd();
 const tempRootName = Bun.argv.includes('--selfcheck') ? 'test-audit-satellite-network-selfcheck'
   : Bun.argv.includes('--integration') ? 'test-audit-satellite-network-integration' : 'test-audit-satellite-network';
@@ -75,7 +75,19 @@ const scratchRoot = mkdtempSync(join(tmpdir(), tempRootName + '-'));
 const tempRoot = join('.temp', tempRootName);
 process.env.CLAUDE_PROJECT_DIR = scratchRoot;
 process.env.TAMDOMA_TEST_SPEC_ROOT = join(scratchRoot, '.spec');
-symlinkSync(join(checkoutRoot, '.claude'), join(scratchRoot, '.claude'), 'dir');
+// .claude and .claude/skills are real dirs so the synthetic
+// _enum-inventory-synthetic write lands in the scratch, not through a
+// whole-dir symlink into the checkout. Every other committed .claude child is
+// linked individually to preserve the read surface.
+const scratchClaude = join(scratchRoot, '.claude');
+mkdirSync(join(scratchClaude, 'skills'), { recursive: true });
+for (const entry of readdirSync(join(checkoutRoot, '.claude'), { withFileTypes: true })) {
+  if (entry.name === 'skills') continue;
+  symlinkSync(join(checkoutRoot, '.claude', entry.name), join(scratchClaude, entry.name), entry.isDirectory() ? 'dir' : 'file');
+}
+for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills'), { withFileTypes: true })) {
+  symlinkSync(join(checkoutRoot, '.claude', 'skills', entry.name), join(scratchClaude, 'skills', entry.name), entry.isDirectory() ? 'dir' : 'file');
+}
 symlinkSync(join(checkoutRoot, 'node_modules'), join(scratchRoot, 'node_modules'), 'dir');
 execFileSync('git', ['init', '-q'], { cwd: scratchRoot });
 resetRepoRootCache();
