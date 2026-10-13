@@ -281,8 +281,33 @@ function bc(runtimeDir, args) {
   });
 }
 
-export async function bcOk(runtimeDir, args) {
+// Any blepsis op can trigger a daemon-side browser respawn; when the
+// browser dies mid-start blepsis reports a retryable browser_launch_failed
+// envelope and the op itself never ran, so a single retry is safe.
+function bcLaunchRetryable(result) {
+  if (result.status === 0 || result.spawnError === true) return false;
+  for (const line of String(result.stderr).split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{')) continue;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && parsed.retryable === true && parsed.code === 'browser_launch_failed') return true;
+    } catch {
+      // not an envelope line
+    }
+  }
+  return false;
+}
+
+async function bcOnceOnLaunch(runtimeDir, args) {
   const r = await bc(runtimeDir, args);
+  if (!bcLaunchRetryable(r)) return r;
+  process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' launch failure; retrying once\n');
+  return bc(runtimeDir, args);
+}
+
+export async function bcOk(runtimeDir, args) {
+  const r = await bcOnceOnLaunch(runtimeDir, args);
   if (r.status !== 0) {
     throw new Error('blepsis ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
   }
@@ -337,7 +362,7 @@ async function launchBrowser(binary, runtimeDir) {
       const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
       if (lines[0] && lines[1]) {
         const port = Number(lines[0]);
-        const pin = await bc(runtimeDir, ['--port', String(port), 'list_tabs']);
+        const pin = await bcOnceOnLaunch(runtimeDir, ['--port', String(port), 'list_tabs']);
         if (pin.status === 0) return { child, port, blepsisMissing: false };
         if (pin.spawnError === true) {
           await stopBrowser(child);
