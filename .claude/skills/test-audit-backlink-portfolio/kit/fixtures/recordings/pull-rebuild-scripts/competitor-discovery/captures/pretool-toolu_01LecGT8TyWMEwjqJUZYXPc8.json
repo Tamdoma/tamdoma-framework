@@ -1,0 +1,17 @@
+{
+  "session_id": "56f6f9b2-eddb-4521-8c6c-72615faed2ed",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-U2MKW8-consumer/56f6f9b2-eddb-4521-8c6c-72615faed2ed.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-U2MKW8/consumer",
+  "prompt_id": "b5d0fe77-778a-4809-b89e-f10265a6d0c0",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/pull-rebuild-capture/competitor-discovery-handoff.json"
+  },
+  "tool_use_id": "toolu_01LecGT8TyWMEwjqJUZYXPc8"
+}

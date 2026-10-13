@@ -1,0 +1,7 @@
+{
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route competitor-discovery",
+  "revision_hint": "5ae0151f6348c1a836782489652a7e7072e657cf",
+  "captured_at": "2026-10-13T06:43:45.231Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pull-rebuild-scripts/capture.ts --stage competitor-discovery",
+  "consumer_root": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-U2MKW8/consumer"
+}
