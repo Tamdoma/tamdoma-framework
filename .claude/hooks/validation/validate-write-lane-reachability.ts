@@ -368,8 +368,12 @@ function collectBlueprintProbes(counted: { value: number }): WriteLaneProbe[] {
     const blueprintsDir = path.join(workspacesDir, entry.name, 'blueprints');
     if (!fs.existsSync(blueprintsDir)) return [];
     return fs.readdirSync(blueprintsDir)
-      .filter((name) => name.endsWith('.md') && name !== '_template.md')
+      .filter((name) => name.endsWith('.md'))
       .flatMap((name) => {
+        if (name === '_template.md') {
+          counted.value += 1;
+          return [];
+        }
         const file = path.join(blueprintsDir, name);
         const relFile = `.claude/workspaces/${entry.name}/blueprints/${name}`;
         const contract: WriteLaneContract = {
