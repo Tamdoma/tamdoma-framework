@@ -150,7 +150,7 @@
     "rationale": "fixture seed"
   },
   "toxicity_summary": {
-    "generated_at": "2026-10-13T00:00:00Z",
+    "generated_at": "2026-10-13T20:08:00Z",
     "toxicity_window_days": 90,
     "total_in_window": 0,
     "by_tier": {
@@ -189,7 +189,7 @@
     "single_detector_candidates": [
       {
         "entry_type": "domain",
-        "entry": "src-073.test",
+        "entry": "domain:src-073.test",
         "source_ids": [
           "ahrefs-domain-rating",
           "ahrefs-link-attributes",
@@ -197,7 +197,7 @@
           "ahrefs-url-rating"
         ],
         "rule_ids": [
-          "link-grade-target-scope-consensus"
+          "high-multi-weak-source-followed"
         ],
         "detector_ids": [
           "ahrefs-spam-signals"
@@ -206,14 +206,53 @@
           {
             "detector_id": "ahrefs-spam-signals",
             "source_ids": [
-              "457b93ea20a0a13f8486ec65f91e4bdc59f673ba",
-              "97dbf98993e0c3611882e28759267b63a2092e82",
-              "f988367c5ea5ee430605f9ca3ea77b5abe25500d"
+              "ahrefs-url-rating",
+              "ahrefs-domain-rating",
+              "ahrefs-traffic",
+              "ahrefs-link-attributes"
             ],
             "rule_ids": [
               "high-multi-weak-source-followed"
             ],
-            "source_scope": "target"
+            "source_scope": "target",
+            "grade": "high",
+            "source_url": "https://src-073.test/",
+            "target_url": "http://fixture-heating.test/",
+            "link_type": "image"
+          },
+          {
+            "detector_id": "ahrefs-spam-signals",
+            "source_ids": [
+              "ahrefs-url-rating",
+              "ahrefs-domain-rating",
+              "ahrefs-traffic",
+              "ahrefs-link-attributes"
+            ],
+            "rule_ids": [
+              "high-multi-weak-source-followed"
+            ],
+            "source_scope": "target",
+            "grade": "high",
+            "source_url": "https://src-073.test/",
+            "target_url": "https://www.fixture-heating.test/",
+            "link_type": "image"
+          },
+          {
+            "detector_id": "ahrefs-spam-signals",
+            "source_ids": [
+              "ahrefs-url-rating",
+              "ahrefs-domain-rating",
+              "ahrefs-traffic",
+              "ahrefs-link-attributes"
+            ],
+            "rule_ids": [
+              "high-multi-weak-source-followed"
+            ],
+            "source_scope": "target",
+            "grade": "high",
+            "source_url": "https://src-073.test/",
+            "target_url": "https://fixture-heating.test/",
+            "link_type": "image"
           }
         ],
         "confidence": "candidate-only",

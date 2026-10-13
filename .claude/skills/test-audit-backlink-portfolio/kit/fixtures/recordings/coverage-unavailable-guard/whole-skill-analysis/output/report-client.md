@@ -1,105 +1,96 @@
-# Backlink audit report: fixture-heating.test
+# Client Backlink Audit Report
 
-## Report header
+## Report Header
 
-Site: fixture-heating.test. Run: 2026-10-13T00-00-00Z. Data source: Ahrefs API pull of 2026-10-13T00:00:00Z.
+Site: fixture-heating.test
 
-## Executive summary
+Run: 2026-10-13T00-00-00Z
 
-We reviewed 60 backlinks to fixture-heating.test. Three links from one site graded high on Ahrefs quality signals, but one signal alone does not justify a disavow, so none is recommended this run [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic].
+## Executive Summary
 
-## What we reviewed
+This first review sets the baseline for future runs. We found one burst of new links in July 2022 [us-8407231] and three weak links from a single site [ahrefs-domain-rating]. Neither result justifies a disavow upload today [disavow-justification-stance]. We could not check service-page coverage because the technical audit pack has no page inventory yet.
 
-We reviewed the site's backlinks, anchor text, and referring domains. Competitor data was not available for this run, so the report has no competitor comparison.
+## What We Reviewed
 
-## Diff vs prior run
+We reviewed 60 backlinks, 60 referring domains and 45 anchor texts pulled for fixture-heating.test. No competitor data was available for this run.
 
-This is the first audit for fixture-heating.test, so there is no earlier run to compare against.
+## Diff vs Prior Run
 
-## Portfolio health snapshot
+Baseline run: no prior canonical pack was available for comparison.
 
-| Bucket | Referring domains |
+## Portfolio Health Snapshot
+
+| signal | summary |
 |---|---|
-| branded | 16 |
-| exact_match | 21 |
-| generic | 10 |
-| naked_url | 34 |
-| other_spam | 8 |
+| anchor mix | 10 of 37 legitimate anchor texts use the brand name [us-6285999] |
+| link quality | 2 clean, 4 low, 51 medium, 3 high, 0 critical [ahrefs-domain-rating] |
+| recent toxic links | 0 links first seen in the last 90 days [toxicity-tier-0] |
+| disavow file | no upload lines this run [disavow-justification-stance] |
 
 ### Finding 1
 
-In July 2022 the site gained 18 new links in 14 days after a quiet 90-day period [us-8407231] [us-8577893]. Most came from one image source. A burst like this is a pattern to know about, not proof of a problem [us-8407231].
+Between 2022-07-04 and 2022-07-17, 18 new links appeared, against a usual rate of near zero. A burst like this is worth a look, but the patent behind this check does not treat every spike as harmful [us-8407231].
 
 ### Finding 2
 
-Three image links from src-073.test have low URL Rating, low Domain Rating, and little traffic [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic]. No second detector confirms them, so they stay on a review list and are not disavowed.
+51 of 60 links come from pages with low URL Rating or a low Domain Rating. These are graded medium and marked for monitoring, not removal [ahrefs-url-rating].
 
 ### Finding 3
 
-Branded anchors make up 10 of 37 legitimate anchor rows [us-6285999]. The patent behind this signal does not set a target mix [us-6285999].
+Three links from src-073.test are graded high: the site has Domain Rating 8 and very little traffic. Only one check flagged them, so they stay off the disavow file until a second check agrees [ahrefs-domain-rating].
 
 ### Finding 4
 
-No additional material finding identified for this slot.
+Brand-name anchors make up 10 of 37 legitimate anchor texts. We report this as context. The source patent sets no target mix [us-6285999].
 
 ### Finding 5
 
 No additional material finding identified for this slot.
 
-## Link quality and toxicity
+## Link Quality and Toxicity
 
-Link quality reference frame: 60 links graded, 2 clean, 4 low, 51 medium, 3 high, 0 critical, 0 ungraded [ahrefs-no-spam-score-note].
+Link quality reference frame: 60 graded links, 2 clean, 4 low, 51 medium, 3 high, 0 critical and 0 ungraded [ahrefs-url-rating].
 
-No link was first seen in the last 90 days, so the toxic-link review has nothing to classify [toxicity-tier-0].
+Toxic-link tiers: no link was first seen inside the 90-day review window, so every tier count is 0 [toxicity-tier-0].
 
-## Pages needing support
+## Pages Needing Support
 
-No page recommendation this run. Service-page data was not available.
+We could not evaluate service-page coverage this run. The Limitations section lists each affected service cluster and the reason.
 
-## Disavow review
+## Disavow Review
+
+No disavow candidates identified this run.
+
+## Recommended Actions
 
 No disavow candidates identified this run.
 
-## Recommended actions
-
-No disavow candidates identified this run.
+Check the three src-073.test pages by hand before any disavow decision [disavow-justification-stance].
 
 ## Limitations
 
-Service-page coverage could not be checked: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json.
+Service-page coverage is unavailable for these clusters:
 
-Competitor backlinks were not in the run folder, so no competitor comparison was made.
+- unavailable: heat pump: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+- unavailable: generator: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+- unavailable: ductless mini split: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+- unavailable: ac repair: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+- unavailable: hvac maintenance: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+- unavailable: cooling: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+- unavailable: plumbing: shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json
+
+This is a baseline run, so it has no trend data. Competitor data was not pulled into this run folder, so we made no competitor comparison.
 
 ## Sources
-
-### patent-reference
 
 [us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
 
 [us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria
 
-[us-8577893] US 8,577,893 B1 — Ranking based on reference contexts
-
-### ahrefs-signal-reference
-
 [ahrefs-domain-rating] Ahrefs, Domain Rating, retrieved 2026-05-04
-
-[ahrefs-is-spam-field] Ahrefs, All backlinks API is_spam field, retrieved 2026-05-04
-
-[ahrefs-link-attributes] Ahrefs, All backlinks API link attributes, retrieved 2026-05-04
-
-[ahrefs-no-spam-score-note] Ahrefs, No predefined numeric spam score note, retrieved 2026-05-04
-
-[ahrefs-traffic] Ahrefs, Organic traffic metrics, retrieved 2026-05-04
 
 [ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04
 
-### toxicity-rules
-
 [toxicity-tier-0] Toxicity Rules, Tier 0 clean residual, backlink audit tiering contract
 
-[toxicity-tier-1] Toxicity Rules, Tier 1 exact-match keyword review, backlink audit tiering contract
-
-[toxicity-tier-2] Toxicity Rules, Tier 2 programmatic concatenation review, backlink audit tiering contract
-
-[toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract
+[disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03
