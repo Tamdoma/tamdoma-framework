@@ -148,7 +148,9 @@ async function main(): Promise<void> {
         run_id: RUN_ID,
       },
       verified_inputs: ['scope', 'manifest_path', 'site_slug', 'run_id'],
-      outputs: { log_path: logRel, deliverable_dir: path.join('.temp', 'pull-rebuild-capture', 'out') },
+      // The handoff validator requires deliverable_dir to cover the route's
+      // outputs_written — the run dir is exactly that.
+      outputs: { log_path: logRel, deliverable_dir: RUN_REL },
       user_confirmation: { proceed: true },
     };
     writeJson(path.join(consumer.root, handoffRel), handoff);
