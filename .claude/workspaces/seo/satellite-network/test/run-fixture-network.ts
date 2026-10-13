@@ -14,7 +14,8 @@
 //   bun ... --child <absRunRoot>   (internal: executes one run inside root)
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { siteRegion } from '../lib/pool-paths';
@@ -22,7 +23,8 @@ import { siteRegion } from '../lib/pool-paths';
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
 const FIXTURE_ROOT = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
-const RUNS_DIR = join(REPO, '.temp', 'fixture-network-runs');
+export const RUNS_DIR = mkdtempSync(join(tmpdir(), 'fixture-network-runs-'));
+process.once('exit', () => rmSync(RUNS_DIR, { recursive: true, force: true }));
 const FROZEN = '2026-05-10T12:00:00.000Z';
 
 interface SiteSpec { site_id: string; site_type: string; city: string; region: string; country: string; domain: string }
@@ -778,6 +780,7 @@ export const seedRun = (ctx: RunCtx) => {
   rmSync(ctx.runRoot, { recursive: true, force: true });
   mkdirSync(ctx.runRoot, { recursive: true });
   symlinkSync(join(REPO, '.claude'), join(ctx.runRoot, '.claude'), 'dir');
+  symlinkSync(join(REPO, 'node_modules'), join(ctx.runRoot, 'node_modules'), 'dir');
   mkdirSync(ctx.controlRoot, { recursive: true });
   mkdirSync(ctx.artifactRoot, { recursive: true });
   copyFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), join(ctx.controlRoot, 'satellite-network-config.json'));
@@ -947,8 +950,6 @@ if (!import.meta.main) {
     process.exit(1);
   }
 } else {
-  rmSync(RUNS_DIR, { recursive: true, force: true });
-  mkdirSync(RUNS_DIR, { recursive: true });
   const reports: any[] = [];
   for (const n of [1, 2]) {
     const root = join(RUNS_DIR, 'run-' + n);

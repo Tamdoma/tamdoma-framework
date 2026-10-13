@@ -47,7 +47,11 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..', '..');
 const FIXTURES_DIR = join(REPO_ROOT, '.claude', 'skills', 'test-audit-design-impeccable', 'test', 'variant-review-fixtures');
 const LANDING_PLAN = join(FIXTURES_DIR, '_variant-assignments-landing.yaml');
-const SELF_TEST_OUT = join(REPO_ROOT, '.temp', 'homepage-variant-process', 'rendered-variant-review');
+let selfTestOut;
+const SELF_TEST_OUT = () => {
+  if (selfTestOut === undefined) selfTestOut = mkdtempSync(join(tmpdir(), 'rendered-variant-review-'));
+  return selfTestOut;
+};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -540,7 +544,7 @@ function casePlanPath(c, caseDir) {
     delete plan.section_ids;
     for (const v of variants) delete v.section_ids;
   }
-  const planPath = join(SELF_TEST_OUT, c.name + '.plan.yaml');
+  const planPath = join(SELF_TEST_OUT(), c.name + '.plan.yaml');
   writeFileSync(planPath, dumpYaml(plan));
   return planPath;
 }
@@ -577,7 +581,7 @@ function runCaseChild(argv, opts, timeoutMs) {
 async function runSelfTestCase(c, noState) {
   const started = Date.now();
   const caseDir = c.setup ? c.setup() : (c.dir ?? join(FIXTURES_DIR, c.name));
-  const outDir = join(SELF_TEST_OUT, c.name);
+  const outDir = join(SELF_TEST_OUT(), c.name);
   rmSync(outDir, { recursive: true, force: true });
   if (c.seed) { mkdirSync(outDir, { recursive: true }); c.seed(outDir); }
   try {
@@ -615,9 +619,9 @@ async function runSelfTestCase(c, noState) {
 async function selfTest() {
   // Pin --state to a nonexistent file so a live workspace selection record can
   // never contaminate the self-test.
-  const noState = join(SELF_TEST_OUT, 'no-state.md');
+  const noState = join(SELF_TEST_OUT(), 'no-state.md');
   const log = [];
-  mkdirSync(SELF_TEST_OUT, { recursive: true });
+  mkdirSync(SELF_TEST_OUT(), { recursive: true });
 
   // Missing-browser case: explicit nonexistent binary must yield BROWSER_UNAVAILABLE and no files.
   const specs = [...SELF_TEST_CASES, {
@@ -638,7 +642,7 @@ async function selfTest() {
     }
   }
   await Promise.all(Array.from({ length: Math.min(SELF_TEST_CONCURRENCY, specs.length) }, worker));
-  writeFileSync(join(SELF_TEST_OUT, 'self-test.log'), log.join('\n') + '\n');
+  writeFileSync(join(SELF_TEST_OUT(), 'self-test.log'), log.join('\n') + '\n');
   let failed = 0;
   let slowest = results[0];
   for (const r of results) {
@@ -648,7 +652,8 @@ async function selfTest() {
   }
   if (failed > 0) fail('self-test failures: ' + failed, 1);
   process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name
-    + ' ' + slowest.elapsed.toFixed(1) + 's, artifacts in ' + SELF_TEST_OUT + '\n');
+    + ' ' + slowest.elapsed.toFixed(1) + 's, artifacts in ' + SELF_TEST_OUT() + '\n');
+  rmSync(SELF_TEST_OUT(), { recursive: true, force: true });
 }
 
 // ---------------------------------------------------------------------------

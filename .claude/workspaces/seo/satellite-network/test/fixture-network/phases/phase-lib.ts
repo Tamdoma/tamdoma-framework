@@ -11,6 +11,7 @@ import {
   trap,
   NETWORK_ID,
   REPO,
+  RUNS_DIR,
   type Ctx,
   type FixtureStep
 } from '../../run-fixture-network';
@@ -20,7 +21,7 @@ import { siteRegion } from '../../../lib/pool-paths';
 export { NETWORK_ID, REPO };
 export type { Ctx, FixtureStep };
 export const FIXTURE_ROOT = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
-export const PHASE_RUNS = join(REPO, '.temp', 'fixture-network-phases');
+export const PHASE_RUNS = join(RUNS_DIR, 'phases');
 
 export interface FixtureSite {
   site_id: string;
