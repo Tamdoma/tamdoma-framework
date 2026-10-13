@@ -288,6 +288,10 @@ function bc(runtimeDir, args) {
 // bounded retry applies the daemon's own classification.
 function bcRetryable(result) {
   if (result.status === 0 || result.spawnError === true) return false;
+  // A nonzero exit with no output at all is the engine dying silently
+  // under load (signal kill, OOM): nothing classifiable, the op never
+  // ran, retry once.
+  if (String(result.stderr).trim() === '' && String(result.stdout).trim() === '') return true;
   for (const line of String(result.stderr).split('\n')) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{')) continue;
@@ -304,7 +308,7 @@ function bcRetryable(result) {
 async function bcOnceOnLaunch(runtimeDir, args) {
   const r = await bc(runtimeDir, args);
   if (!bcRetryable(r)) return r;
-  process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure; retrying once\n');
+  process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure (exit ' + r.status + '); retrying once\n');
   return bc(runtimeDir, args);
 }
 
