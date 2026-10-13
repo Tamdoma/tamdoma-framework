@@ -405,11 +405,11 @@ async function measureLoads(browser, url, item) {
     ['js_off', 'set_script_enabled', 'false', 'set_script_enabled', 'true', true],
   ];
   for (const [key, op, arg, restoreOp, restoreArg, sync] of modes) {
-    const target = await openBlankTab(browser);
+    let target = await openBlankTab(browser);
     try {
       await setViewport(browser, target, PROBE_WIDTH);
       await bcOk(browser.runtimeDir, [op, target, arg]);
-      await navigateTab(browser, target, url);
+      target = await navigateTab(browser, target, url);
       const state = await loadState(browser, target, item, sync);
       loads[key] = state.status;
       waitMs += state.wait_ms;
@@ -440,7 +440,7 @@ async function probeItem(browser, url, item) {
     };
   }
 
-  const target = await openBlankTab(browser);
+  let target = await openBlankTab(browser);
   const itemRecord = {
     id: item.id,
     source: item.source,
@@ -452,7 +452,7 @@ async function probeItem(browser, url, item) {
   };
   try {
     await setViewport(browser, target, PROBE_WIDTH);
-    await navigateTab(browser, target, url);
+    target = await navigateTab(browser, target, url);
     const beforeRes = await measureTarget(browser, target, item.target, false);
     itemRecord.wait_ms += beforeRes.wait_ms;
     const before = beforeRes.snap;

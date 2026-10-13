@@ -471,16 +471,27 @@ export async function openBlankTab(browser) {
   return target;
 }
 
-/** Navigate an open tab. Split from openPage so callers can set viewport first. */
+/** Navigate an open tab. Split from openPage so callers can set viewport
+ * first. Returns the target id actually navigated: when a daemon-side
+ * browser respawn dropped the tab the navigate gets target_not_found, so
+ * a fresh tab is opened and navigated once and its id is returned. */
 export async function navigateTab(browser, target, url) {
-  await bcOk(browser.runtimeDir, ['navigate', target, url]);
+  try {
+    await bcOk(browser.runtimeDir, ['navigate', target, url]);
+    return target;
+  } catch (e) {
+    if (!/target_not_found|No open page with target ID/.test(String(e && e.message || e))) throw e;
+    process.stderr.write('page-measure: target ' + target + ' gone after respawn; reopening tab\n');
+    const reopened = await openBlankTab(browser);
+    await bcOk(browser.runtimeDir, ['navigate', reopened, url]);
+    return reopened;
+  }
 }
 
 /** Open a tab on url and bring it to the front. Returns the target id. */
 export async function openPage(browser, url) {
   const target = await openBlankTab(browser);
-  await navigateTab(browser, target, url);
-  return target;
+  return navigateTab(browser, target, url);
 }
 
 export async function closePage(browser, target) {
@@ -632,10 +643,10 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
   // scroll-margin) must resolve at final layout. Navigating first and
   // resizing after reflows content under a settled scroll position and
   // misplaces the target under the sticky header (live-replay #18).
-  const target = await openBlankTab(browser);
+  let target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, width, height);
-    await navigateTab(browser, target, url + '#' + anchorId);
+    target = await navigateTab(browser, target, url + '#' + anchorId);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {

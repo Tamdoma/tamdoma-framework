@@ -420,12 +420,12 @@ async function reducedMotionPass(browser, url, item, requests) {
     reduced_motion_matches: null,
   };
   let waitMs = 0;
-  const target = await openBlankTab(browser);
+  let target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'reduced-motion']);
     const base = Array.isArray(requests) ? requests.length : -1;
-    await navigateTab(browser, target, url);
+    target = await navigateTab(browser, target, url);
     const rm = await evalOnPage(browser, target, RM_STATE_EXPR(item.selector));
     waitMs += rm.wait_ms;
     const state = rm.snap;
@@ -470,10 +470,10 @@ async function probeBackground(browser, url, item, requests) {
     decode_failure: false,
   };
   let waitMs = 0;
-  const target = await openBlankTab(browser);
+  let target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
-    await navigateTab(browser, target, url);
+    target = await navigateTab(browser, target, url);
     const initWait = await waitForState(browser, target, item.selector, (s) => s.found === true);
     waitMs += initWait.wait_ms;
     const initial = initWait.snap;
@@ -591,10 +591,10 @@ async function probeContent(browser, url, item) {
     decode_failure: false,
   };
   let waitMs = 0;
-  const target = await openBlankTab(browser);
+  let target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
-    await navigateTab(browser, target, url);
+    target = await navigateTab(browser, target, url);
     const initWait = await waitForState(browser, target, item.selector, (s) => s.found === true);
     waitMs += initWait.wait_ms;
     const initial = initWait.snap;
