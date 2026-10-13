@@ -24,32 +24,23 @@ type Manifest = {
 type FixtureManifest = {
   run_id: string;
   site_slug: string;
-  target_site_tokens: {
-    brand_tokens: string[];
-    domain_tokens: string[];
-    service_tokens: string[];
-  };
+  target_url: string;
+  run_root?: string;
+  competitors?: { competitor_slug: string; host: string }[];
+  [key: string]: unknown;
 };
 
-type CanonicalAnchor = {
-  anchor: string;
-  links_to_target: number;
-  extra: {
-    source_cluster: string;
-  };
-};
-
-type CanonicalLink = {
+type RebuildLink = {
   url_from: string;
   anchor: string;
   is_spam: boolean | null;
   spam_score_raw?: string;
 };
 
-type CanonicalPull = {
-  manifest: FixtureManifest;
-  anchors: CanonicalAnchor[];
-  links: CanonicalLink[];
+type RebuildResult = {
+  target: {
+    links: RebuildLink[];
+  };
 };
 
 type ToxicSummary = {
@@ -191,7 +182,7 @@ function promote(manifestPath: string, workspaceRoot: string): void {
   assert(!existsSync(join(target, "toxic-links.csv")), "raw/toxic-links.csv leaked at target root");
 
   const unknown = readdirSync(manifest.run_root).filter((entry) => {
-    return !allowlist.includes(entry) && !topLevelExclusions.includes(entry) && entry !== "raw";
+    return !allowlist.includes(entry) && !topLevelExclusions.includes(entry) && entry !== "raw" && entry !== "analysis";
   });
   assert(unknown.length === 0, `unknown top-level artifact: ${unknown.join(", ")}`);
 
@@ -225,54 +216,9 @@ function assertDiffReadyPack(packPath: string): void {
   assert(toxicSummary.total_in_window > 0, "diff-ready pack has empty toxic summary");
 }
 
-function bucketForAnchor(anchor: string, manifest: FixtureManifest): string {
-  const lower = anchor.toLowerCase();
-  const brandTokens = manifest.target_site_tokens.brand_tokens.map((token) => token.toLowerCase());
-  const domainTokens = manifest.target_site_tokens.domain_tokens.map((token) => token.toLowerCase());
-  const serviceTokens = manifest.target_site_tokens.service_tokens.map((token) => token.toLowerCase());
-
-  if (brandTokens.includes(lower)) {
-    return "branded";
-  }
-  if (domainTokens.includes(lower) || lower.startsWith("http")) {
-    return "naked_url";
-  }
-  if (["click here", "read more", "website", "this article"].includes(lower)) {
-    return "generic";
-  }
-  if (serviceTokens.some((token) => lower.includes(token))) {
-    return "exact_match";
-  }
-  return "other_spam";
-}
-
-function csvRows(header: string, rows: readonly string[]): string {
-  return `${header}\n${rows.join("\n")}\n`;
-}
-
-function createClassification(pull: CanonicalPull): string {
-  const counts = new Map<string, number>();
-  for (const anchor of pull.anchors) {
-    const bucket = bucketForAnchor(anchor.anchor, pull.manifest);
-    counts.set(bucket, (counts.get(bucket) ?? 0) + anchor.links_to_target);
-  }
-  const rows = [...counts.entries()].sort().map(([bucket, count]) => `${bucket},${count}`);
-  return csvRows("bucket,count", rows);
-}
-
-function createClusterCsv(pull: CanonicalPull): string {
-  const counts = new Map<string, number>();
-  for (const anchor of pull.anchors) {
-    const cluster = anchor.extra.source_cluster;
-    counts.set(cluster, (counts.get(cluster) ?? 0) + anchor.links_to_target);
-  }
-  const rows = [...counts.entries()].sort().map(([cluster, count]) => `${cluster},${count}`);
-  return csvRows("cluster_signature,link_count", rows);
-}
-
-function createLinkGrades(pull: CanonicalPull): object[] {
-  const graded = pull.links.filter((link) => link.spam_score_raw !== undefined).slice(0, 6);
-  assert(graded.length === 6, "canonical fixture must provide six spam-score rows for link grades");
+function createLinkGrades(links: RebuildLink[]): object[] {
+  const graded = links.filter((link) => link.spam_score_raw !== undefined).slice(0, 6);
+  assert(graded.length === 6, "rebuilt fixture links must provide six spam-score rows for link grades");
   return graded.map((link) => ({
     link: {
       source_url: link.url_from,
@@ -296,11 +242,22 @@ function assertCanonicalFixtureEvidence(): void {
 
 function createRun(root: string, name: string, justified: boolean): string {
   assertCanonicalFixtureEvidence();
-  const pull = readJson<CanonicalPull>(join(canonicalFixtureRoot, "expected-normalised.json"));
   const fixtureManifest = readJson<FixtureManifest>(join(canonicalFixtureRoot, "manifest.json"));
   const runRoot = join(root, "seo", fixtureManifest.site_slug, "backlink-pulls", name);
   mkdirSync(runRoot, { recursive: true });
   cpSync(join(canonicalFixtureRoot, "raw"), join(runRoot, "raw"), { recursive: true });
+
+  const manifestPath = join(runRoot, "manifest.json");
+  const manifest: FixtureManifest = {
+    ...fixtureManifest,
+    run_id: name,
+    run_root: runRoot,
+  };
+  write(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+
+  const rebuilt = spawnSync("bun", [join(scriptDir, "rebuild-analysis-inputs.ts"), "--manifest", manifestPath], { cwd: skillRoot, encoding: "utf8" });
+  assert(rebuilt.status === 0, `rebuild-analysis-inputs failed: status=${rebuilt.status}\n${rebuilt.stderr}`);
+  const rebuildResult = JSON.parse(rebuilt.stdout) as RebuildResult;
 
   const reportSuffix = justified ? "" : `\n${caveat}\n`;
   const findings: Findings = {
@@ -311,27 +268,19 @@ function createRun(root: string, name: string, justified: boolean): string {
     patent_findings: [],
     service_page_coverage: [],
   };
-  const manifest: Manifest = {
-    run_id: name,
-    site_slug: fixtureManifest.site_slug,
-    run_root: runRoot,
-  };
 
   write(join(runRoot, "report-team.md"), `# Team report\n${reportSuffix}`);
   write(join(runRoot, "report-client.md"), `# Client report\n${reportSuffix}`);
   write(join(runRoot, "findings.json"), `${JSON.stringify(findings, null, 2)}\n`);
-  write(join(runRoot, "classification.csv"), createClassification(pull));
-  write(join(runRoot, "cluster.csv"), createClusterCsv(pull));
   write(join(runRoot, "competitor-benchmark.csv"), "competitor,links\nacme-services-test,3\nnorthside-services-test,3\n");
   write(join(runRoot, "diff.json"), `${JSON.stringify({ baseline: name === "clean", current_run_id: name }, null, 2)}\n`);
-  write(join(runRoot, "link-grades.json"), `${JSON.stringify(createLinkGrades(pull), null, 2)}\n`);
+  write(join(runRoot, "link-grades.json"), `${JSON.stringify(createLinkGrades(rebuildResult.target.links), null, 2)}\n`);
   copyFileSync(join(runRoot, "raw", "toxic-links-summary.json"), join(runRoot, "toxic-links-summary.json"));
   write(join(runRoot, "disavow.txt"), `${justified ? "" : `${caveat}\n`}domain:spam.test\n`);
   write(join(runRoot, "disavow-tld-aggressive.txt"), `${justified ? "" : `${caveat}\n`}domain:zip\n`);
   write(join(runRoot, "disavow-cumulative.txt"), `${justified ? "" : `${caveat}\n`}domain:spam.test\n`);
   write(join(runRoot, "pass-2-note-team.md"), "validator note\n");
   write(join(runRoot, "pass-2-note-client.md"), "validator note\n");
-  write(join(runRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   return runRoot;
 }
 

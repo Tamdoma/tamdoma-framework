@@ -1,0 +1,25 @@
+{
+  "session_id": "6facbda9-b116-487c-836e-072b72408bcc",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-4RjDdY-consumer/6facbda9-b116-487c-836e-072b72408bcc.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-4RjDdY/consumer",
+  "prompt_id": "461ae0c3-08fd-455d-973b-624c36b66377",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/pull-rebuild-capture/anchor-classification-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "ac47a3c0cc87f4b16",
+    "result": "DONE\nLog: /tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-4RjDdY/consumer/.temp/pull-rebuild-capture/anchor-classification.log.md\n\nI ran the rebuild entry on the manifest. It exited 0 with nothing on stderr, so there was no refusal to pass on.\n\n**Classified anchors** (from the entry's output):\n\n| Pull | Rows | branded | naked-url | exact-match | generic | other-spam |\n|---|---|---|---|---|---|---|\n| target | 45 | 10 | 5 | 15 | 7 | 8 |\n| fixture-rival-test | 30 | 0 | 0 | 7 | 2 | 21 |\n\n**Files written** in `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`:\n- `classification.csv` counts referring domains per bucket: branded 16, exact_match 21, generic 10, naked_url 34, other_spam 8.\n- `analysis/shares.json` has 89 referring domains in total, a brand share of 0.18, and 7 cluster shares.\n- The same entry also wrote `cluster.csv` and `analysis/clustered-anchors.json`, which belong to the cluster step. I listed them in the log because this run produced them.\n\n**Checks that passed:**\n- Every row uses one of the five buckets.\n- `other_spam_kind` is set on every other-spam row and missing on all other rows.\n- Evidence strings use the required `bucket=;rule=;matched=;residual=` format.\n- No competitor files were written at the run folder's top level.\n\nThe classified rows are not saved to disk anywhere. They exist only in the entry's output, so later steps have to run the entry again to get them."
+  },
+  "tool_use_id": "toolu_01EBhYcboEfb2Fa87YMJvego",
+  "duration_ms": 30466
+}

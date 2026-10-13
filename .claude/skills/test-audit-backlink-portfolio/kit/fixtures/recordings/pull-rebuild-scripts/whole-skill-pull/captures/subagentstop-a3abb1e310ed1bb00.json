@@ -1,0 +1,18 @@
+{
+  "session_id": "2170fbc7-2204-470b-a5f6-6de4ea2934b5",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-RLrPcA-consumer/2170fbc7-2204-470b-a5f6-6de4ea2934b5.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-RLrPcA/consumer",
+  "prompt_id": "93586fc2-473d-4a7d-94a4-8218dee7990c",
+  "permission_mode": "auto",
+  "agent_id": "a3abb1e310ed1bb00",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-RLrPcA-consumer/2170fbc7-2204-470b-a5f6-6de4ea2934b5/subagents/agent-a3abb1e310ed1bb00.jsonl",
+  "last_assistant_message": "DONE\nLog: `.temp/pull-rebuild-capture/whole-skill-pull.log.md`\n\nThe manifest's input source is `user-csv`, so the pull ran only `data/csv-normalise` with `--record-pulled-at`. The rebuild entry exited 0 with nothing on stderr, so there was no refusal or HALT.\n\n| pull | anchors | referring domains | links | classified | clustered |\n|---|---|---|---|---|---|\n| target | 45 | 60 | 60 | 45 | 45 |\n| competitor `fixture-rival-test` | 30 | 30 | 30 | 30 | 30 |\n\n- **Files written** under `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`: `classification.csv`, `cluster.csv`, `analysis/shares.json` and `analysis/clustered-anchors.json`.\n- **Target bucket counts:** branded 16, exact_match 21, generic 10, naked_url 34, other_spam 8.\n- **`manifest.pulled_at`** was stamped once and is now `2026-10-13T06:32:39.878Z`. The seeded value was `2026-10-13T00:00:00Z`.",
+  "background_tasks": [],
+  "session_crons": []
+}

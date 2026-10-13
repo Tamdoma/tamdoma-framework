@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-backlink-portfolio\" and args \".temp/pull-rebuild-capture/csv-normalise-handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-nddoyN/consumer",
+  "session_id": "70664d6f-f114-4aa1-b73f-b3682be0278c",
+  "dispatches": [
+    {
+      "session_id": "70664d6f-f114-4aa1-b73f-b3682be0278c",
+      "skill": "test-audit-backlink-portfolio",
+      "handoff_path": ".temp/pull-rebuild-capture/csv-normalise-handoff.json",
+      "tool_use_id": "toolu_01R6YQajUJvu3YsLWRumCinS",
+      "agent_id": "a7df3709faeb36ebf",
+      "child_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-nddoyN-consumer/70664d6f-f114-4aa1-b73f-b3682be0278c/subagents/agent-a7df3709faeb36ebf.jsonl",
+      "dispatched_at": "2026-10-13T06:27:16.550Z",
+      "stopped_at": "2026-10-13T06:27:48.423Z"
+    }
+  ]
+}

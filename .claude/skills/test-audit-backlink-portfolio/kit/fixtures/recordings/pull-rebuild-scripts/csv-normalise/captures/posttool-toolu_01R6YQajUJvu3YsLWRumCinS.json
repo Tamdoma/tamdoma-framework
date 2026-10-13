@@ -1,0 +1,25 @@
+{
+  "session_id": "70664d6f-f114-4aa1-b73f-b3682be0278c",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-nddoyN-consumer/70664d6f-f114-4aa1-b73f-b3682be0278c.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-nddoyN/consumer",
+  "prompt_id": "1fd29841-ee01-4672-be69-9b1df1cfff06",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/pull-rebuild-capture/csv-normalise-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a7df3709faeb36ebf",
+    "result": "DONE\nLog: `/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-nddoyN/consumer/.temp/pull-rebuild-capture/csv-normalise.log.md`\n\nThe `csv-normalise` route finished with no refusal or HALT. I ran `rebuild-analysis-inputs.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`. It exited 0 with nothing on stderr.\n\n- **Target pull:** 45 anchors, 60 referring domains and 60 links. All 45 anchors were classified and clustered. No unknown headers.\n- **Competitor `fixture-rival-test`:** 30 anchors, 30 referring domains and 30 links, all classified and clustered. It has its own brand tokens (\"Fixture Rival\") and does not reuse the target's.\n- **Files written to `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`:**\n  - `classification.csv`: branded 16, exact_match 21, generic 10, naked_url 34, other_spam 8\n  - `cluster.csv`\n  - `analysis/shares.json`: 89 referring domains in total\n  - `analysis/clustered-anchors.json`\n\nThe log records `result: DONE`, `coverage: complete` and `local_plans: [data/csv-normalise]`.\n\nDecision for you: I did not pass `--record-pulled-at`, so the manifest's `pulled_at` was not re-stamped. The route ran only this one step, not the full pull phase, and the manifest already has `pulled_at: 2026-10-13T00:00:00Z`. If you want this run to count as the pull-completion stamp, rerun the same command with that flag added."
+  },
+  "tool_use_id": "toolu_01R6YQajUJvu3YsLWRumCinS",
+  "duration_ms": 31801
+}

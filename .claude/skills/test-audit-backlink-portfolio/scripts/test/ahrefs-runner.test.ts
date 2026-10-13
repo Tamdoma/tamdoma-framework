@@ -564,6 +564,31 @@ test("runner discovers competitors with self filtering and slug dedupe", async (
   }
 });
 
+test("runner sends no SERP query for rows without cluster_id", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-discovery-unclustered-"));
+  try {
+    const manifestPath = manifestFor(root);
+    const clusteredAnchorsPath = join(root, "clusters.json");
+    writeFileSync(clusteredAnchorsPath, `${JSON.stringify([
+      { anchor: "repair service", bucket: "exact-match", cluster_id: "repair", refdomains: 30, links_to_target: 10 },
+      { anchor: "mystery anchor", bucket: "exact-match", refdomains: 50, links_to_target: 40 },
+      { anchor: "another stray", bucket: "exact-match", refdomains: 20, links_to_target: 15 },
+    ], null, 2)}\n`, "utf8");
+    await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
+    const serpRequests = requests.filter((request) => request.url.includes("serp-overview"));
+    expect(serpRequests).toHaveLength(1);
+    const serpUrl = new URL(serpRequests[0].url);
+    expect(serpUrl.searchParams.get("keyword")).not.toContain("undefined");
+    expect(serpUrl.searchParams.get("keyword")).toBe("repair service local repair");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      pulls: Array<{ endpoint: string; cost: number }>;
+    };
+    expect(manifest.pulls.every((pull) => !pull.endpoint.includes("cluster:undefined"))).toBe(true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("runner falls back to location token when query location is absent", async () => {
   const root = mkdtempSync(join(tmpdir(), "ahrefs-discovery-location-token-"));
   try {

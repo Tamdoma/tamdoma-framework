@@ -2,5 +2,6 @@
   "brand_tokens": [
     "Acme Services",
     "Acme"
-  ]
+  ],
+  "target_url": "https://acme-services.test/"
 }

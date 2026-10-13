@@ -4,24 +4,44 @@ parent_skill: test-audit-backlink-portfolio
 version: "1.0.0"
 subroutine_kind: "data"
 description: |
-  Normalise raw Ahrefs CSVs from API mode or user CSV mode into the canonical in-memory BacklinkPullResult contract.
+  Invoke the rebuild entry to normalise raw Ahrefs CSVs from API mode or user CSV mode into the canonical RebuildResult contract, with classify, cluster, and shares executed by the same code.
 inputs:
   required:
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
-outputs_written: []
+outputs_written:
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/classification.csv"
+    description: "Target bucket,count rows written by the rebuild entry."
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/cluster.csv"
+    description: "Target cluster rows (cluster_signature,normalized_label,member_anchor_set,link_count) written by the rebuild entry."
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/shares.json"
+    description: "Referring-domain bucket, cluster, and brand shares for the target pull."
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/clustered-anchors.json"
+    description: "Target clustered anchor rows feeding analysis/competitor-discovery."
+  - path: "[manifest_path]"
+    description: "Manifest updated by the entry; --record-pulled-at stamps manifest.pulled_at."
 outputs:
-  - key: "backlink_pull_result"
-    type: "BacklinkPullResult"
-    description: "Canonical in-memory BacklinkPullResult value."
+  - key: "rebuild_result"
+    type: "RebuildResult"
+    description: "Canonical RebuildResult value parsed from the entry's stdout."
 ---
 
 # Subroutine: data/csv-normalise
 
 ## Purpose
 
-Read `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`, resolve known Ahrefs export aliases to canonical Ahrefs v3 field names, and return one canonical in-memory `BacklinkPullResult` value. When `raw/competitors/` exists, each direct child folder is normalised into a competitor `BacklinkPull` with the same row contracts as the target.
+Read `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`, resolve known Ahrefs export aliases to canonical Ahrefs v3 field names, and return one canonical `RebuildResult` value ({ target, competitors } where each pull carries `classified_anchors` and `clustered_anchors`). When `raw/competitors/` exists, each direct child folder is normalised into a competitor `BacklinkPull` with the same row contracts as the target.
+
+The agent does not normalise by hand. This subroutine invokes the rebuild entry, which implements the contract below in code:
+
+```text
+bun .claude/skills/test-audit-backlink-portfolio/scripts/rebuild-analysis-inputs.ts --manifest <manifest_path>
+```
+
+On success the entry prints the `RebuildResult` JSON to stdout; the subroutine consumes that stdout as its return value. On refusal the entry exits non-zero, prints `CODE: <path>` on stderr naming the refusing input, and writes no outputs; the subroutine propagates the refusal as the matching HALT.
+
+`--record-pulled-at`: pull-completion stamp. Passing `bun .claude/skills/test-audit-backlink-portfolio/scripts/rebuild-analysis-inputs.ts --manifest <manifest_path> --record-pulled-at` additionally stamps `manifest.pulled_at` at the end of the run. Only the pull phase passes this flag; analysis invocations omit it so a rebuild never rewrites pull-completion time.
 
 ## Caveats
 
@@ -43,10 +63,10 @@ The required-column set is derived from Ahrefs API v3 response-schema field name
 
 Validate required-column presence only. Do not validate order, exact full-header equality, row counts, or row content in this doctor.
 
-## BacklinkPull Contract
+## RebuildResult Contract
 
 ```typescript
-interface BacklinkPullResult {
+interface RebuildResult {
   target: BacklinkPull;
   competitors: Record<string, BacklinkPull>;
 }
@@ -83,6 +103,8 @@ interface BacklinkPull {
   anchors: AnchorSummaryRow[];
   referring_domains: ReferringDomainRow[];
   links: BacklinkRow[];
+  classified_anchors?: ClassifiedAnchorSummaryRow[];
+  clustered_anchors?: ClusteredAnchorSummaryRow[];
 }
 
 interface AnchorSummaryRow {
@@ -164,6 +186,8 @@ For each competitor `BacklinkPull`, populate `manifest.target_site_tokens` field
 
 Never reuse the audit target's `brand_tokens` for a competitor.
 
+The competitor host resolves in this order: `manifest.competitors[].host` keyed by `competitor_slug`, else `raw/competitors/[slug]/manifest.json.target_url` host, else refusal `MISSING_COMPETITOR_HOST: [slug]`. Folder slugs are never de-hyphenated into hosts.
+
 ## Alias Map
 
 ```yaml
@@ -200,30 +224,33 @@ canonical_to_aliases:
   spam_score_raw: ["Spam Score", SS, "Spam Score (0-100)"]
 ```
 
-## Procedure
+## Code Contract
 
-1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT`.
+The contract this file documents is implemented by `scripts/lib/pull-rebuild.ts` behind `scripts/rebuild-analysis-inputs.ts`. The contract requires the code to:
+
+1. Validate `--manifest <manifest_path>`; otherwise refuse `MISSING_INPUT`.
 2. Read the manifest and resolve `raw_dir` as `seo/[site_slug]/backlink-pulls/[run_id]/raw/` from manifest fields.
-3. Load `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`; HALT with the matching per-file missing condition when absent.
+3. Load `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`; refuse with the matching per-file missing condition when absent.
 4. Read each header row and resolve aliases to canonical names using the closed alias map above. Preserve unknown headers under each row's `extra` and record them under `manifest.unknown_headers.[source_file]`.
-5. HALT `HEADER_REQUIRED_COLUMN_MISSING` when any required canonical column is still absent after alias resolution. The HALT must include the filename and the missing canonical column names.
+5. Refuse `HEADER_REQUIRED_COLUMN_MISSING` when any required canonical column is still absent after alias resolution. The refusal must include the filename and the missing canonical column names.
 6. Parse `AnchorSummaryRow[]`, `ReferringDomainRow[]`, and `BacklinkRow[]`, coercing numbers and boolean-or-null values exactly at this boundary.
 7. For each `BacklinkRow`, compute `link_id = sha1(url_from + "|" + url_to + "|" + anchor)`. Prefer explicit `is_nofollow` when present; otherwise derive `rel_attributes.nofollow = !is_dofollow`. Preserve raw `is_dofollow` in `extra`.
 8. Build the target `BacklinkPull`.
 9. If `raw/competitors/` exists, walk each direct child folder in stable slug order. For each slug, load its `anchors.csv`, `referring-domains.csv`, and `backlinks.csv` with the same alias-resolution, required-column validation, row parsing, `extra`, and `unknown_headers` rules as the target.
 10. For each competitor pull, set `manifest.competitor_slug = [slug]`, retain the shared run metadata from the target manifest, and populate competitor `target_site_tokens` using the field-by-field rule above.
-11. Return `BacklinkPullResult = { target: <target BacklinkPull>, competitors: Record<string, BacklinkPull> }`.
+11. Classify and cluster every pull's anchors (`analysis/anchor-classification`, `analysis/anchor-cluster-keywords`), compute target shares, and write the declared target outputs only after every target and competitor input validates, so a refusal never leaves partial files.
+12. Print `RebuildResult = { target: <target BacklinkPull>, competitors: Record<string, BacklinkPull> }` to stdout.
 
 ## Outputs
 
-Returns `BacklinkPullResult` to the caller; does not write the value to disk. The fixture's `expected-normalised.json` remains a target-pull oracle, not a runtime artifact.
+Writes `seo/[site_slug]/backlink-pulls/[run_id]/classification.csv` (`bucket,count`; count = referring-domain count, snake_case bucket names), `seo/[site_slug]/backlink-pulls/[run_id]/cluster.csv` (`cluster_signature,normalized_label,member_anchor_set,link_count`; `link_count` = referring-domain count), `seo/[site_slug]/backlink-pulls/[run_id]/analysis/shares.json` (`{ schema_version: 1, refdomains_total, bucket_shares, cluster_shares, brand_share }`, all shares = referring-domain count / `refdomains_total`), and `seo/[site_slug]/backlink-pulls/[run_id]/analysis/clustered-anchors.json` (target clustered anchor rows consumed by `analysis/competitor-discovery`). When `--record-pulled-at` is passed, writes `manifest.pulled_at` to `[manifest_path]`. Returns `RebuildResult` on stdout; the JSON result is not persisted as a run artifact. Competitor classify and cluster run in memory only; no competitor CSV or JSON is written, and target output bytes are identical with and without competitor folders. The fixture's `expected-normalised.json` remains a target-pull oracle, not a runtime artifact.
 
 ## Verification
 
 After completion, verify:
 
 - [ ] Required CSV columns match `prep/csv-ingest-doctor.md`.
-- [ ] Missing required canonical headers HALT `HEADER_REQUIRED_COLUMN_MISSING` after alias resolution.
+- [ ] Missing required canonical headers refuse `HEADER_REQUIRED_COLUMN_MISSING` after alias resolution.
 - [ ] Known alias headers resolve cleanly and do not populate `manifest.unknown_headers`.
 - [ ] Unknown headers are preserved in row `extra` and named in `manifest.unknown_headers`.
 - [ ] `is_spam` parses to `boolean | null`; `spam_score_raw` remains optional string enrichment.
@@ -231,15 +258,19 @@ After completion, verify:
 - [ ] Target-only runs return `{ target, competitors: {} }`.
 - [ ] CSV-mode competitor folders produce one `BacklinkPull` per direct child folder.
 - [ ] Competitor `target_site_tokens` uses competitor-owned `domain_tokens` and `brand_tokens`, inherited comparison fields, empty `competitor_domain_tokens`, and nested `cluster_taxonomy`.
+- [ ] The declared outputs are written at the run path, competitor folders leave target output bytes identical, and `--record-pulled-at` stamps `manifest.pulled_at`.
 
-## HALT Conditions
+## Refusal Conditions
 
-- `HALT: MISSING_INPUT: manifest_path` - Required input missing.
-- `HALT: MISSING_ANCHORS_CSV: [raw_dir]/anchors.csv` - Anchors CSV missing.
-- `HALT: MISSING_REFERRING_DOMAINS_CSV: [raw_dir]/referring-domains.csv` - Referring domains CSV missing.
-- `HALT: MISSING_BACKLINKS_CSV: [raw_dir]/backlinks.csv` - Backlinks CSV missing.
-- `HALT: HEADER_REQUIRED_COLUMN_MISSING: [file, columns]` - One or more required canonical columns missing.
-- `HALT: MISSING_COMPETITOR_ANCHORS_CSV: [slug]` - Competitor anchors CSV missing.
-- `HALT: MISSING_COMPETITOR_REFERRING_DOMAINS_CSV: [slug]` - Competitor referring domains CSV missing.
-- `HALT: MISSING_COMPETITOR_BACKLINKS_CSV: [slug]` - Competitor backlinks CSV missing.
-- `HALT: COMPETITOR_HEADER_REQUIRED_COLUMN_MISSING: [slug, file, columns]` - One or more required competitor columns missing.
+The entry exits non-zero with `CODE: <path>` on stderr and writes no outputs. Codes:
+
+- `MISSING_INPUT: manifest_path` - Required input missing.
+- `MISSING_ANCHORS_CSV: [raw_dir]/anchors.csv` - Anchors CSV missing.
+- `MISSING_REFERRING_DOMAINS_CSV: [raw_dir]/referring-domains.csv` - Referring domains CSV missing.
+- `MISSING_BACKLINKS_CSV: [raw_dir]/backlinks.csv` - Backlinks CSV missing.
+- `HEADER_REQUIRED_COLUMN_MISSING: [file, columns]` - One or more required canonical columns missing.
+- `MISSING_COMPETITOR_ANCHORS_CSV: [slug]` - Competitor anchors CSV missing.
+- `MISSING_COMPETITOR_REFERRING_DOMAINS_CSV: [slug]` - Competitor referring domains CSV missing.
+- `MISSING_COMPETITOR_BACKLINKS_CSV: [slug]` - Competitor backlinks CSV missing.
+- `COMPETITOR_HEADER_REQUIRED_COLUMN_MISSING: [slug, file, columns]` - One or more required competitor columns missing.
+- `MISSING_COMPETITOR_HOST: [slug]` - Competitor folder has no host in `manifest.competitors[].host` or `raw/competitors/[slug]/manifest.json.target_url`.

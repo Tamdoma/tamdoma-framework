@@ -244,7 +244,7 @@ def normalise_pull(raw_root, manifest, competitor_slug_value=None, csv_overrides
         manifest["competitor_slug"] = competitor_slug_value
         sidecar = raw_root / "manifest.json"
         target_tokens = manifest["target_site_tokens"]
-        sidecar_tokens = json.loads(sidecar.read_text(encoding="utf-8"))["brand_tokens"] if sidecar.exists() else None
+        sidecar_tokens = json.loads(sidecar.read_text(encoding="utf-8")).get("brand_tokens") if sidecar.exists() else None
         manifest["target_site_tokens"] = {
             "domain_tokens": domain_tokens(competitor_slug_value),
             "brand_tokens": sidecar_tokens or [second_level_label(competitor_slug_value)],
