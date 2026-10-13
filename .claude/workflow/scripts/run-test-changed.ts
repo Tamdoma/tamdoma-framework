@@ -130,10 +130,41 @@ function loadPathMap(filePath: string): PathMap {
     Object.entries(entries).map(([key, names]) => [normalizeRepoPath(key), names])) };
 }
 
+// Scripts that reach `target` over `bun run` edges, including `target` itself:
+// the reverse of reachableScriptNames. An edited key affects every script that
+// can invoke it, not the scripts it invokes.
+export function reacherScriptNames(scripts: Record<string, string>, target: string): Set<string> {
+  const callers = new Map<string, string[]>();
+  for (const [name, command] of Object.entries(scripts)) {
+    for (const match of command.matchAll(/\bbun\s+run\b([^&|;]*)/g)) {
+      for (const token of match[1].split(/\s+/)) {
+        if (token !== '' && !token.startsWith('--')) {
+          const list = callers.get(token) ?? [];
+          list.push(name);
+          callers.set(token, list);
+        }
+      }
+    }
+  }
+  const reachers = new Set<string>([target]);
+  const queue = [target];
+  while (queue.length > 0) {
+    const name = queue.shift() as string;
+    for (const caller of callers.get(name) ?? []) {
+      if (!reachers.has(caller)) {
+        reachers.add(caller);
+        queue.push(caller);
+      }
+    }
+  }
+  return reachers;
+}
+
 // package.json script-delta rule: a changed top-level key outside scripts, or a
 // removed scripts key, selects all. Edited or added keys select the leaves
-// reachable from them in the new manifest. A scripts parse that finds no leaf
-// cannot account for the diff, so it also selects all.
+// that reach them in the new manifest (the key itself plus its callers). A
+// scripts parse that finds no leaf cannot account for the diff, so it also
+// selects all.
 export function packageScriptsDelta(
   before: Record<string, string>,
   after: Record<string, string>,
@@ -146,7 +177,7 @@ export function packageScriptsDelta(
   for (const key of changedKeys) {
     if (!(key in after)) return { selectAll: true, names: [] };
     if (before[key] !== after[key]) {
-      for (const name of reachableScriptNames(after, key)) {
+      for (const name of reacherScriptNames(after, key)) {
         if (leaves.has(name)) names.add(name);
       }
     }
