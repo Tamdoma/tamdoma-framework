@@ -14,6 +14,8 @@ fs.cpSync(
 
 const { preWriteValidation } = require('../index') as typeof import('../index');
 const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+const { PREFIX_TO_CATEGORY } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const LOG_CATEGORIES: ReadonlySet<string> = new Set(Object.values(PREFIX_TO_CATEGORY));
 
 afterAll(() => {
   project.cleanup();
@@ -46,8 +48,8 @@ function failedResult(result: { allowed: boolean; results: any[] }): any {
 }
 
 test('registry path is admitted, sibling shared infrastructure path is blocked', () => {
-  expect(decideSpecPath(REGISTRY_PATH, null).allowed).toBe(true);
-  expect(decideSpecPath('.spec/shared/infrastructure/other.yaml', null).allowed).toBe(false);
+  expect(decideSpecPath(REGISTRY_PATH, null, LOG_CATEGORIES).allowed).toBe(true);
+  expect(decideSpecPath('.spec/shared/infrastructure/other.yaml', null, LOG_CATEGORIES).allowed).toBe(false);
 });
 
 test('schema-complete registry document is allowed', () => {

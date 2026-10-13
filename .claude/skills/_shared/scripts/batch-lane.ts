@@ -32,6 +32,7 @@ import * as yaml from 'js-yaml';
 import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/validation/validate-spec-path';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
+import { getSkillRegistry } from '../../../hooks/infrastructure/skill-registry';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { validateBatchReads } from './check-batch-reads';
 import { parseRepairsEnvelope, resolveUnitsPerBatch } from './repairs-envelope';
@@ -73,7 +74,8 @@ const laneCheck = (logPath: string): boolean => {
   if (!normalized) return false;
   const ws = activeWorkspace();
   if (specPathFamily(normalized, ws) !== 'logs') return false;
-  return decideSpecPath(normalized, ws).allowed;
+  const categories: ReadonlySet<string> = new Set(getSkillRegistry().skills.map((skill) => skill.category));
+  return decideSpecPath(normalized, ws, categories).allowed;
 };
 
 const fail = (msg: string): never => {

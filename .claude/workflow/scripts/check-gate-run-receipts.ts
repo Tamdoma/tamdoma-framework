@@ -317,6 +317,10 @@ function buildReplayRoot(receipt: GateReceiptFile): ReplayRoot {
   const workerDir = path.join(temp, '.claude', 'skills', receipt.repair_worker ?? REPAIR_WORKER);
   fs.mkdirSync(workerDir, { recursive: true });
   fs.copyFileSync(WORKER_SKILL_MD, path.join(workerDir, 'SKILL.md'));
+  // The log-lane registry check needs a test-* skill for the testing lane.
+  const verifierDir = path.join(temp, '.claude', 'skills', 'test-verify');
+  fs.mkdirSync(verifierDir, { recursive: true });
+  fs.copyFileSync(SKILL_MD, path.join(verifierDir, 'SKILL.md'));
   const constantsDir = path.join(temp, '.claude', 'skills', '_shared', 'constants');
   fs.mkdirSync(constantsDir, { recursive: true });
   fs.copyFileSync(SLOT_POOL, path.join(constantsDir, 'batch-slot-pool.json'));
