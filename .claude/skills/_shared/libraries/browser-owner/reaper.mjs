@@ -8,7 +8,7 @@
 // second time after 500 ms to catch respawns, then removes each killed
 // process's TAMDOMA_BROWSER_DIR (else its --user-data-dir= cmdline value) when
 // that path sits under os.tmpdir(). Stdlib only; no pkill/pgrep.
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { sep } from 'node:path';
 
@@ -70,7 +70,7 @@ function userDataDir(pid) {
   return arg === undefined ? null : arg.slice('--user-data-dir='.length);
 }
 
-function sweep() {
+function scan(kill) {
   const dirs = [];
   for (const entry of readdirSync('/proc')) {
     const pid = Number(entry);
@@ -83,20 +83,33 @@ function sweep() {
     }
     if (!matchTag(env)) continue;
     const dir = envEntry(env, 'TAMDOMA_BROWSER_DIR') ?? userDataDir(pid);
-    try {
-      process.kill(pid, 'SIGKILL');
-    } catch {
-      continue;
-    }
     if (dir !== null) dirs.push(dir);
+    if (kill) {
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch { /* gone */ }
+    }
   }
   return dirs;
 }
 
-while (ownerAlive()) await new Promise((resolve) => setTimeout(resolve, 250));
-const dirs = new Set(sweep());
-await new Promise((resolve) => setTimeout(resolve, 500));
-for (const dir of sweep()) dirs.add(dir);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const dirs = new Set();
+// Dirs are collected while the owner lives: a browser that zombies between
+// the owner's death and the post-death sweep has an empty environ, so its
+// --user-data-dir can only be learned here.
+while (ownerAlive()) {
+  for (const dir of scan(false)) dirs.add(dir);
+  await sleep(250);
+}
+for (const dir of scan(true)) dirs.add(dir);
+await sleep(500);
+for (const dir of scan(true)) dirs.add(dir);
+const deadline = Date.now() + 8000;
 for (const dir of dirs) {
-  if (dir.startsWith(tmpRoot)) rmSync(dir, { recursive: true, force: true });
+  if (!dir.startsWith(tmpRoot)) continue;
+  while (existsSync(dir) && Date.now() < deadline) {
+    rmSync(dir, { recursive: true, force: true });
+    if (existsSync(dir)) await sleep(200);
+  }
 }

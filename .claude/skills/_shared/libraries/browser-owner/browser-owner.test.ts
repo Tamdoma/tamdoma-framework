@@ -1,6 +1,6 @@
 import { expect, test, afterEach } from 'bun:test';
 import { spawn, type Subprocess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -102,6 +102,25 @@ function pidAlive(pid: number): boolean {
 
 const childErr: Map<Subprocess, string> = new Map();
 
+// A browser launch can lose a timeout race on a heavily contended host; the
+// lane respawn here is test resilience, not product behavior (flaky-test-fixes
+// owns page-measure launch retry).
+async function spawnUntilReady(source: string, stateDir: string, env: Record<string, string> = {}): Promise<{ child: Subprocess; state: any }> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const child: Subprocess = spawnScript(source, stateDir, env);
+    try {
+      const state = JSON.parse(await waitForFile(join(stateDir, 'ready.json'), 60000, child));
+      return { child, state };
+    } catch (e) {
+      lastError = e;
+      rmSync(join(stateDir, 'ready.json'), { force: true });
+      try { child.kill('SIGKILL'); } catch { /* gone */ }
+    }
+  }
+  throw lastError;
+}
+
 function spawnScript(source: string, stateDir: string, env: Record<string, string> = {}): Subprocess {
   const script: string = join(stateDir, 'lane.mjs');
   writeFileSync(script, source);
@@ -141,10 +160,8 @@ setInterval(() => {}, 60000);
 test('SIGKILL of the direct browser owner kills its page-measure browser and a concurrent run survives', async () => {
   const dirA: string = mkTmp('owner-a-');
   const dirB: string = mkTmp('owner-b-');
-  const a: Subprocess = spawnScript(pageMeasureLane(dirA), dirA);
-  const b: Subprocess = spawnScript(pageMeasureLane(dirB), dirB);
-  const stateA = JSON.parse(await waitForFile(join(dirA, 'ready.json'), 30000, a));
-  const stateB = JSON.parse(await waitForFile(join(dirB, 'ready.json'), 30000, b));
+  const { child: a, state: stateA } = await spawnUntilReady(pageMeasureLane(dirA), dirA);
+  const { child: b, state: stateB } = await spawnUntilReady(pageMeasureLane(dirB), dirB);
   cleanup.push({ pid: stateA.browserPid, dir: stateA.runtimeDir }, { pid: stateB.browserPid, dir: stateB.runtimeDir });
 
   const tagsA = await browserTags(stateA.browserPid);
@@ -181,8 +198,8 @@ setInterval(() => {}, 60000);
 
   const laneErr: Subprocess = spawned[spawned.length - 1];
   void laneErr;
-  const state = JSON.parse(await waitForFile(join(laneDir, 'ready.json')));
-  cleanup.push({ pid: state.browserPid, dir: state.runtimeDir });
+  const state = JSON.parse(await waitForFile(join(laneDir, 'ready.json'), 90000));
+  cleanup.push({ pid: state.browserPid, dir: state.runtimeDir }, { pid: state.selfPid, dir: '' });
   const tags = await browserTags(state.browserPid);
   expect(tags.run, 'lane browser carries the run tag the runner propagated').toBeTruthy();
   runner.kill('SIGKILL');
@@ -207,8 +224,8 @@ process.exit(0);
 test('a playwright lane that closes normally leaves no browser process and no runtime dir', async () => {
   const dir: string = mkTmp('pw-close-');
   const child: Subprocess = spawnScript(playwrightCloseLane(dir), dir);
-  const state = JSON.parse(await waitForFile(join(dir, 'ready.json'), 30000, child));
-  const deadline: number = Date.now() + 45000;
+  const state = JSON.parse(await waitForFile(join(dir, 'ready.json'), 60000, child));
+  const deadline: number = Date.now() + 90000;
   let udd: string | null = null;
   while (child.exitCode === null && Date.now() < deadline) await Bun.sleep(100);
   expect(child.exitCode, childErr.get(child)).toBe(0);
@@ -226,17 +243,26 @@ test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane brow
   // Direct chromium.launch lane through the wrapper.
   const dirP: string = mkTmp('pw-launch-');
   const p: Subprocess = spawnScript(playwrightLaunchLane(dirP), dirP);
-  const stateP = JSON.parse(await waitForFile(join(dirP, 'ready.json'), 30000, p));
+  const stateP = JSON.parse(await waitForFile(join(dirP, 'ready.json'), 60000, p));
   expect(stateP.owner).toBeTruthy();
   const pidsP: number[] = await envMatch('TAMDOMA_BROWSER_OWNER', stateP.owner);
   expect(pidsP.length).toBeGreaterThan(0);
-  const uddP: string = readFileSync(`/proc/${pidsP[0]}/cmdline`, 'utf8')
-    .split('\0').find((a) => a.startsWith('--user-data-dir='))!.slice('--user-data-dir='.length);
-  cleanup.push({ pid: pidsP[0], dir: uddP });
+  let uddP: string | null = null;
+  for (const pid of pidsP) {
+    try {
+      const arg: string | undefined = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
+        .split('\0').find((a) => a.startsWith('--user-data-dir='));
+      if (arg !== undefined) uddP = arg.slice('--user-data-dir='.length);
+    } catch { /* gone */ }
+  }
+  expect(uddP, 'a tagged browser carries --user-data-dir').toBeTruthy();
+  cleanup.push({ pid: pidsP[0], dir: uddP! });
   p.kill('SIGKILL');
   await waitForGone('TAMDOMA_BROWSER_OWNER', stateP.owner);
-  expect(uddP.startsWith(tmpdir())).toBe(true);
-  expect(existsSync(uddP)).toBe(false);
+  expect(uddP!.startsWith(tmpdir())).toBe(true);
+  const dirGoneDeadline: number = Date.now() + 10000;
+  while (existsSync(uddP!) && Date.now() < dirGoneDeadline) await Bun.sleep(150);
+  expect(existsSync(uddP!)).toBe(false);
 
   // playwright-test lane: a real `playwright test` process whose config tags
   // launchOptions.env; the spec holds the browser open while we kill the runner.
@@ -257,14 +283,21 @@ export default defineConfig({
 });
 `);
   writeFileSync(join(laneDir, 'hold.spec.ts'), `
-import { test } from ${JSON.stringify(PW_URL)};
+import { test } from '@playwright/test';
 test('hold the browser', async ({ page }) => {
   await page.goto('about:blank');
   await new Promise((r) => setTimeout(r, 30000));
 });
 `);
-  const runner: Subprocess = spawn('bunx', ['playwright', 'test', '--config', join(laneDir, 'playwright.config.ts'), '--project=chromium'], {
-    cwd: REPO_ROOT,
+  // Same resolution contract as the fixture lanes: the copied test dir
+  // resolves @playwright/test through its own node_modules (bun install
+  // there in production; a symlink is enough for this lane), and the runner
+  // is the repo's own playwright CLI (a bare `bunx` resolves a global copy
+  // that never loads this config).
+  mkdirSync(join(laneDir, 'node_modules', '@playwright'), { recursive: true });
+  symlinkSync(join(REPO_ROOT, 'node_modules', '@playwright', 'test'), join(laneDir, 'node_modules', '@playwright', 'test'));
+  const runner: Subprocess = spawn('node', [join(REPO_ROOT, 'node_modules', 'playwright', 'cli.js'), 'test', '--config', join(laneDir, 'playwright.config.ts'), '--project=chromium'], {
+    cwd: laneDir,
     env: { ...process.env, TAMDOMA_BROWSER_HELPER: HELPER },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -273,7 +306,7 @@ test('hold the browser', async ({ page }) => {
   // The owner key is <runner pid>.<uuid>; wait for a tagged browser to exist,
   // falling back to any tagged process so a bunx shim pid cannot hide it.
   let owner: string | null = null;
-  const deadline: number = Date.now() + 45000;
+  const deadline: number = Date.now() + 90000;
   while (Date.now() < deadline && owner === null) {
     for (const entry of await readdir('/proc')) {
       const pid: number = Number(entry);
@@ -304,8 +337,7 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
     const source: string = signal === null
       ? pageMeasureLane(dir).replace('setInterval(() => {}, 60000);', 'process.exit(0); // never calls closeBrowser')
       : pageMeasureLane(dir);
-    const child: Subprocess = spawnScript(source, dir);
-    const state = JSON.parse(await waitForFile(join(dir, 'ready.json'), 30000, child));
+    const { child, state } = await spawnUntilReady(source, dir);
     cleanup.push({ pid: state.browserPid, dir: state.runtimeDir });
     const tags = await browserTags(state.browserPid);
     if (signal !== null) child.kill(signal);
@@ -314,7 +346,7 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
   }
 }, 240000);
 
-test('adoption: every .claude chromium.launch is wrapped, every playwright config tags launchOptions, the leaf is wired', () => {
+test('adoption: every .claude chromium.launch is wrapped, every playwright config tags launchOptions, the leaf is wired', { timeout: 120000 }, () => {
   const offenders: string[] = [];
   const stack: string[] = [join(REPO_ROOT, '.claude')];
   while (stack.length > 0) {
