@@ -157,7 +157,7 @@ function dumpDebugCaptures(consumerRoot: string): void {
   }
 }
 
-function verifySession(consumer: ReplayConsumer, session: SessionRecord): void {
+function verifySession(consumer: ReplayConsumer, session: SessionRecord, out: string): void {
   if (session.dispatches.length !== 1 || session.dispatches[0].skill !== SKILL) {
     fail('expected exactly one ' + SKILL + ' dispatch, got ' + JSON.stringify(session.dispatches));
   }
@@ -169,7 +169,7 @@ function verifySession(consumer: ReplayConsumer, session: SessionRecord): void {
     .map((l) => JSON.parse(l) as TranscriptEntry);
   const tier = checkChildTier(dispatch, { path: transcriptAbs, entries }, skillPin(consumer.root, SKILL));
   if (!tier.pass) fail('checkChildTier failed: ' + tier.failure);
-  copyFile(transcriptAbs, path.join(RECORDING, 'transcript-child.jsonl'));
+  copyFile(transcriptAbs, path.join(out, 'transcript-child.jsonl'));
 
   const transcriptText = fs.readFileSync(transcriptAbs, 'utf8');
   for (const needle of TRANSCRIPT_FORBIDDEN) {
@@ -179,7 +179,7 @@ function verifySession(consumer: ReplayConsumer, session: SessionRecord): void {
   }
 }
 
-function collectFindings(consumer: ReplayConsumer): void {
+function collectFindings(consumer: ReplayConsumer, out: string): void {
   const produced = path.join(consumer.root, FINDINGS_REL);
   if (!fs.existsSync(produced)) {
     fail('skill did not write ' + FINDINGS_REL + ' (check session output and log)');
@@ -189,11 +189,11 @@ function collectFindings(consumer: ReplayConsumer): void {
     fail('findings.json provenance.target_host is ' + JSON.stringify(parsed.provenance?.target_host)
       + ', expected ' + EXPECTED_HOST + '; refusing to record a writer output that misses the ingest contract');
   }
-  copyFile(produced, path.join(RECORDING, 'output', 'findings.json'));
+  copyFile(produced, path.join(out, 'output', 'findings.json'));
 }
 
-function writeMetaAndReadme(consumer: ReplayConsumer, prompt: string): void {
-  writeJson(path.join(RECORDING, 'meta.json'), {
+function writeMetaAndReadme(consumer: ReplayConsumer, prompt: string, out: string): void {
+  writeJson(path.join(out, 'meta.json'), {
     source: {
       skill: SKILL,
       route: 'analysis',
@@ -207,7 +207,7 @@ function writeMetaAndReadme(consumer: ReplayConsumer, prompt: string): void {
     command: 'bun .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-pack-selection/scripts/capture.ts',
     deliverable_dir: DELIVERABLE_REL,
   });
-  fs.writeFileSync(path.join(RECORDING, 'README.md'), [
+  fs.writeFileSync(path.join(out, 'README.md'), [
     '# technical-pack-selection recording',
     '',
     'Live claude -p capture of skill ' + SKILL + ' route analysis',
@@ -243,7 +243,8 @@ function writeMetaAndReadme(consumer: ReplayConsumer, prompt: string): void {
 
 async function main(): Promise<void> {
   // Untracked leftovers from a failed run would trip the dirty-tree refusal;
-  // clear them. Committed recordings stay put (the consumer archives HEAD).
+  // clear them. Committed recordings stay put: the consumer archives HEAD,
+  // and its dirty-tree refusal must see the recording dir untouched.
   const recRel = path.relative(ROOT, RECORDING);
   const recStatus = execFileSync('git', ['status', '--porcelain', '--', recRel], { cwd: ROOT, encoding: 'utf8' }).trim();
   if (recStatus !== '') {
@@ -254,9 +255,11 @@ async function main(): Promise<void> {
       fs.rmSync(path.join(ROOT, rel), { recursive: true, force: true });
     }
   }
-  cleanRecordingArtifacts();
 
   const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pack-selection-capture-'));
+  // New evidence stages under evidenceDir; committed artifacts are replaced
+  // only after collectFindings validates the produced findings.json.
+  const pending = path.join(evidenceDir, 'recording');
   let consumer: ReplayConsumer | null = null;
   try {
     consumer = await createReplayConsumer(evidenceDir, { root: ROOT });
@@ -303,7 +306,7 @@ async function main(): Promise<void> {
       user_confirmation: { proceed: true },
     };
     writeJson(path.join(consumer.root, HANDOFF_REL), handoff);
-    writeJson(path.join(RECORDING, 'handoff.json'), handoff);
+    writeJson(path.join(pending, 'handoff.json'), handoff);
 
     const prompt = 'Invoke the Skill tool with skill "' + SKILL + '" and args "' + HANDOFF_REL + '". Then stop.';
     console.log('capture: launching session');
@@ -317,16 +320,20 @@ async function main(): Promise<void> {
     } finally {
       restore();
     }
-    writeJson(path.join(RECORDING, 'session.json'), session);
-    verifySession(consumer, session);
-    copyCaptures(consumer.root, session, path.join(RECORDING, 'captures'));
+    writeJson(path.join(pending, 'session.json'), session);
+    verifySession(consumer, session, pending);
+    copyCaptures(consumer.root, session, path.join(pending, 'captures'));
 
-    collectFindings(consumer);
+    collectFindings(consumer, pending);
 
     const producedLog = path.join(consumer.root, LOG_REL);
-    if (fs.existsSync(producedLog)) copyFile(producedLog, path.join(RECORDING, 'log.md'));
+    if (fs.existsSync(producedLog)) copyFile(producedLog, path.join(pending, 'log.md'));
 
-    writeMetaAndReadme(consumer, prompt);
+    writeMetaAndReadme(consumer, prompt, pending);
+
+    // Validated: swap the staged recording into place over the old evidence.
+    cleanRecordingArtifacts();
+    copyDir(pending, RECORDING);
     console.log('capture: recorded ' + path.join(RECORDING, 'output', 'findings.json'));
   } finally {
     if (consumer !== null) removeTrustKey(consumer.root);
