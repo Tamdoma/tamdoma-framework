@@ -82,6 +82,45 @@ function remoteExit(stdout: string, stderr: string, exitCode: number): SshExecOu
   return { kind: 'remote-exit', stdout, stderr, exitCode };
 }
 
+function decodePs(command: string): string {
+  const match = command.match(/-EncodedCommand\s+(\S+)/);
+  return match ? Buffer.from(match[1], 'base64').toString('utf16le') : command;
+}
+
+function makeProvenance(runId: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    run_id: runId,
+    site: 'https://example.com',
+    crawl_start: '2026-04-04T12-00-00Z',
+    crawl_end: '2026-04-04T12-10-00Z',
+    sf_version: '24.3',
+    config_profile: null,
+    config_sha256: null,
+    export_tier: 'full',
+    auth_config: null,
+    ...overrides
+  };
+}
+
+function fakeRunDownload(
+  remotePath: string,
+  localPath: string,
+  overrides: Record<string, unknown> = {},
+  extraFiles: string[] = []
+): void {
+  const normalized = remotePath.replace(/\\/g, '/');
+  if (normalized.endsWith('/crawl')) {
+    copyFixtureBundle(path.join(localPath, 'crawl'), extraFiles);
+    return;
+  }
+  if (normalized.endsWith('/provenance.json')) {
+    const runId = path.basename(localPath).replace(/^\.staging-/, '');
+    fs.writeFileSync(path.join(localPath, 'provenance.json'), JSON.stringify(makeProvenance(runId, overrides)), 'utf8');
+    return;
+  }
+  throw new Error(`Unexpected scp path: ${remotePath}`);
+}
+
 beforeEach(() => {
   fs.rmSync(getSeoSiteArtifactRoot('example-com'), { recursive: true, force: true });
 });
@@ -317,6 +356,54 @@ describe('seo-spider doctor', () => {
     );
   });
 
+  test('reads the Screaming Frog version from the CLI file product version', async () => {
+    const keyPath = makeTempDir();
+    const keyFile = path.join(keyPath, 'id_ed25519');
+    fs.writeFileSync(keyFile, 'private-key', 'utf8');
+
+    const remoteResults = [
+      remoteExit('connected', '', 0),
+      remoteExit('C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe', '', 0),
+      remoteExit('present', '', 0),
+      remoteExit('accepted', '', 0),
+      remoteExit('24.3', '', 0),
+      remoteExit('4000000', '', 0)
+    ];
+    const decoded: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      commandExists: (command) => command === 'ssh' || command === 'scp',
+      sshExec: async ({ command }) => {
+        decoded.push(decodePs(command));
+        const result = remoteResults.shift();
+        if (!result) {
+          throw new Error(`Unexpected doctor command: ${command}`);
+        }
+        return result;
+      }
+    });
+
+    const result = await doctor(
+      makeContext({
+        apiKey: keyFile,
+        envValues: {
+          SEO_SPIDER_SSH_HOST: 'seo-vps',
+          SEO_SPIDER_SSH_USER: 'crawlbot',
+          SEO_SPIDER_SSH_KEY_PATH: keyFile
+        }
+      })
+    );
+
+    const versionStep = (result.steps as Array<{ name: string; ok: boolean; detail: string }>).find(
+      (step) => step.name === 'version'
+    );
+    expect(result.ok).toBe(true);
+    expect(decoded[4]).toContain('VersionInfo.ProductVersion');
+    expect(decoded[4]).not.toContain('--version');
+    expect(versionStep?.ok).toBe(true);
+    expect(versionStep?.detail).toContain('24.3');
+  });
+
   test('fails doctor when remote disk space is below the supported threshold', async () => {
     const keyPath = makeTempDir();
     const keyFile = path.join(keyPath, 'id_ed25519');
@@ -454,34 +541,21 @@ describe('seo-spider project', () => {
 });
 
 describe('seo-spider pull and resolve', () => {
-  test('preserves streaming crawl execution as a single remote-exit outcome', async () => {
-    const remoteRoot = makeTempDir();
-    const remoteCrawlDir = path.join(remoteRoot, '2026-04-04T11-00-00Z');
-    copyFixtureBundle(remoteCrawlDir);
+  test('pull crawls into an integration-named run folder and downloads exactly that run', async () => {
+    const decoded: string[] = [];
+    const scpCalls: Array<{ remotePath: string; localPath: string }> = [];
     const streamFlags: Array<boolean | undefined> = [];
 
     setSeoSpiderRuntimeForTests({
-      now: (() => {
-        const dates = [new Date('2026-04-04T11:00:00Z'), new Date('2026-04-04T11:04:00Z')];
-        let index = 0;
-        return () => dates[Math.min(index++, dates.length - 1)];
-      })(),
-      sshExec: async ({ stream }) => {
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async ({ command, stream }) => {
         streamFlags.push(stream);
-        if (streamFlags.length === 1) {
-          return remoteExit('', '', 0);
-        }
-        if (streamFlags.length === 2) {
-          return remoteExit(remoteCrawlDir, '', 0);
-        }
-        if (streamFlags.length === 3) {
-          return remoteExit('23.4', '', 0);
-        }
-        throw new Error('Unexpected ssh command');
+        decoded.push(decodePs(command));
+        return remoteExit('', '', 0);
       },
       scpDownload: async ({ remotePath, localPath }) => {
-        const destination = path.join(localPath, path.win32.basename(remotePath.replace(/\//g, '\\')));
-        fs.cpSync(remotePath, destination, { recursive: true });
+        scpCalls.push({ remotePath, localPath });
+        fakeRunDownload(remotePath, localPath);
       }
     });
 
@@ -493,8 +567,99 @@ describe('seo-spider pull and resolve', () => {
       })
     );
 
+    const crawl = result.crawl as { runId: string; path: string; manifestPath: string };
     expect(result.ok).toBe(true);
-    expect(streamFlags).toEqual([true, undefined, undefined]);
+    expect(crawl.runId).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
+    expect(crawl.runId.startsWith('2026-04-04T12-00-00Z-')).toBe(true);
+    expect(streamFlags).toEqual([true]);
+    expect(decoded).toHaveLength(1);
+    expect(scpCalls.map((call) => call.remotePath)).toEqual([
+      `C:/data/crawls/example-com/${crawl.runId}/crawl`,
+      `C:/data/crawls/example-com/${crawl.runId}/provenance.json`
+    ]);
+
+    const script = decoded[0];
+    expect(script).toContain(`\\${crawl.runId}\\crawl`);
+    expect(script).toContain(`\\${crawl.runId}\\profile`);
+    expect(script.indexOf('New-Item')).toBeLessThan(script.indexOf('--crawl'));
+    expect(script).toContain('--output-folder');
+    expect(script).not.toContain('--timestamped-output');
+    expect(script).toContain('VersionInfo.ProductVersion');
+    expect(script).toContain('Get-FileHash');
+    expect(script).toContain('$runRoot\\provenance.json');
+    expect(script).not.toContain('LastWriteTimeUtc');
+    expect(script).not.toContain('--version');
+
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', crawl.runId);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'internal_all.csv'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'provenance.json'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'provenance.json'))).toBe(false);
+
+    const provenance = JSON.parse(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8'));
+    expect(provenance.run_id).toBe(crawl.runId);
+
+    const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8'));
+    for (const field of [
+      'run_id',
+      'site',
+      'crawl_start',
+      'crawl_end',
+      'sf_version',
+      'config_profile',
+      'config_sha256',
+      'export_tier',
+      'auth_config'
+    ]) {
+      expect(manifest[field]).toEqual(provenance[field]);
+    }
+    expect(manifest.site_slug).toBe('example-com');
+    expect(manifest.vps_host_alias).toBe('seo-vps');
+    expect(manifest.files.every((file: { name: string }) => file.name !== 'provenance.json')).toBe(true);
+
+    const latest = JSON.parse(
+      fs.readFileSync(path.join(getSeoSiteArtifactRoot('example-com'), 'latest.json'), 'utf8')
+    );
+    expect(latest.path).toBe(`crawls/${crawl.runId}`);
+    expect(latest.timestamp).toBe(provenance.crawl_end);
+    expect(crawl.path).toBe(`seo/example-com/crawls/${crawl.runId}`);
+  });
+
+  test('pull writes manifest fields from provenance including profile, digest and auth', async () => {
+    const digest = 'a'.repeat(64);
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T15:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: 'technical-audit-v1',
+          config_sha256: digest,
+          auth_config: 'members',
+          export_tier: 'extended'
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          config: 'technical-audit-v1',
+          'auth-config': 'members'
+        }
+      })
+    );
+
+    const crawl = result.crawl as { manifestPath: string };
+    const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8'));
+    const provenance = JSON.parse(
+      fs.readFileSync(path.join(path.dirname(crawl.manifestPath), 'provenance.json'), 'utf8')
+    );
+    expect(manifest.config_profile).toBe('technical-audit-v1');
+    expect(manifest.config_sha256).toBe(digest);
+    expect(manifest.auth_config).toBe('members');
+    expect(manifest.export_tier).toBe('extended');
+    expect(manifest.run_id).toBe(provenance.run_id);
   });
 
   test('preserves pull domain-failure behavior for legitimate remote crawl exits', async () => {
@@ -545,87 +710,225 @@ describe('seo-spider pull and resolve', () => {
     }
   });
 
-  test('pull writes crawl artifacts under the seo workspace root', async () => {
-    const remoteRoot = makeTempDir();
-    const remoteCrawlDir = path.join(remoteRoot, '2026-04-04T12-00-00Z');
-    copyFixtureBundle(remoteCrawlDir);
+  test('pull --skip-crawl <run-id> downloads the named run and writes the manifest from its provenance', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const decoded: string[] = [];
+    const scpCalls: Array<{ remotePath: string; localPath: string }> = [];
 
-    const commands: string[] = [];
     setSeoSpiderRuntimeForTests({
-      now: (() => {
-        const dates = [new Date('2026-04-04T12:00:00Z'), new Date('2026-04-04T12:10:00Z')];
-        let index = 0;
-        return () => dates[Math.min(index++, dates.length - 1)];
-      })(),
       sshExec: async ({ command }) => {
-        commands.push(command);
-        const callIndex = commands.length;
-        if (callIndex === 1) {
-          return remoteExit('', '', 0);
-        }
-        if (callIndex === 2) {
-          return remoteExit(remoteCrawlDir, '', 0);
-        }
-        if (callIndex === 3) {
-          return remoteExit('23.4', '', 0);
-        }
-        throw new Error(`Unexpected ssh command: ${command}`);
+        decoded.push(decodePs(command));
+        return remoteExit('True', '', 0);
       },
       scpDownload: async ({ remotePath, localPath }) => {
-        expect(remotePath).toBe(remoteCrawlDir.replace(/\\/g, '/'));
-        const destination = path.join(localPath, path.win32.basename(remotePath.replace(/\//g, '\\')));
-        fs.cpSync(remotePath, destination, { recursive: true });
+        scpCalls.push({ remotePath, localPath });
+        fakeRunDownload(remotePath, localPath);
       }
     });
 
     const result = await pull(
       makeContext({
         args: {
-          url: 'https://example.com'
+          url: 'https://example.com',
+          'skip-crawl': runId,
+          config: 'not-the-original'
         }
       })
     );
 
-    const crawl = result.crawl as { path: string; manifestPath: string };
-    const siteRoot = getSeoSiteArtifactRoot('example-com');
     expect(result.ok).toBe(true);
-    expect(crawl.path).toBe('seo/example-com/crawls/2026-04-04T12-00-00Z');
-    expect(fs.existsSync(crawl.manifestPath)).toBe(true);
-    expect(JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8')).structured_data_extraction).toBe('not_captured');
-    expect(fs.existsSync(path.join(siteRoot, 'latest.json'))).toBe(true);
-    expect(fs.existsSync(path.join(siteRoot, 'crawls', '2026-04-04T12-00-00Z', 'raw', 'internal_all.csv'))).toBe(true);
-    expect(commands.every((command) => command.includes('-EncodedCommand'))).toBe(true);
+    expect((result.crawl as { skippedCrawl: boolean }).skippedCrawl).toBe(true);
+    expect(decoded).toHaveLength(1);
+    expect(decoded[0]).toContain('Test-Path');
+    expect(decoded[0]).toContain(`${runId}\\provenance.json`);
+    expect(decoded[0]).not.toContain('--crawl');
+    expect(scpCalls.map((call) => call.remotePath)).toEqual([
+      `C:/data/crawls/example-com/${runId}/crawl`,
+      `C:/data/crawls/example-com/${runId}/provenance.json`
+    ]);
+
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    const manifest = JSON.parse(fs.readFileSync(path.join(runDir, 'manifest.json'), 'utf8'));
+    expect(manifest.run_id).toBe(runId);
+    expect(manifest.config_profile).toBeNull();
+    expect(manifest.site).toBe('https://example.com');
+    expect(fs.existsSync(path.join(runDir, 'raw', 'internal_all.csv'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'provenance.json'))).toBe(true);
+
+    const latest = JSON.parse(
+      fs.readFileSync(path.join(getSeoSiteArtifactRoot('example-com'), 'latest.json'), 'utf8')
+    );
+    expect(latest.path).toBe(`crawls/${runId}`);
+  });
+
+  test('pull --skip-crawl fails naming the run id and remote path when the remote provenance is missing', async () => {
+    const scpCalls: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('False', '', 0),
+      scpDownload: async ({ remotePath }) => {
+        scpCalls.push(remotePath);
+      }
+    });
+
+    let message = '';
+    try {
+      await pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            'skip-crawl': '2026-01-01T00-00-00Z-deadbeef'
+          }
+        })
+      );
+      throw new Error('Expected pull to throw');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toContain('2026-01-01T00-00-00Z-deadbeef');
+    expect(message).toContain('provenance.json');
+    expect(scpCalls).toEqual([]);
+  });
+
+  test('pull --skip-crawl without a run id fails before any SSH call', async () => {
+    const sshCalls: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async ({ command }) => {
+        sshCalls.push(command);
+        return remoteExit('', '', 0);
+      }
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            'skip-crawl': true
+          }
+        })
+      )
+    ).rejects.toThrow('--skip-crawl requires a run id: --skip-crawl <run-id>');
+    expect(sshCalls).toEqual([]);
+  });
+
+  test('pull --skip-crawl refuses a run whose local provenance differs and changes nothing', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    fs.mkdirSync(path.join(runDir, 'raw'), { recursive: true });
+    fs.writeFileSync(
+      path.join(runDir, 'provenance.json'),
+      JSON.stringify(makeProvenance(runId, { config_profile: 'different-profile' })),
+      'utf8'
+    );
+    fs.writeFileSync(path.join(runDir, 'sentinel.txt'), 'keep me', 'utf8');
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      }
+    });
+
+    let message = '';
+    try {
+      await pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            'skip-crawl': runId
+          }
+        })
+      );
+      throw new Error('Expected pull to throw');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toContain(runDir);
+    expect(message).toMatch(/C:.data.crawls.example-com/);
+    expect(message).toContain('provenance.json');
+    expect(fs.existsSync(path.join(runDir, 'raw'))).toBe(true);
+    expect(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8')).toContain('different-profile');
+    expect(fs.existsSync(path.join(runDir, 'sentinel.txt'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(false);
+    expect(
+      fs.readdirSync(path.join(getSeoSiteArtifactRoot('example-com'), 'crawls')).filter((entry) => entry.startsWith('.staging'))
+    ).toEqual([]);
+  });
+
+  test('pull --skip-crawl with matching provenance replaces only raw, provenance and manifest', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    fs.mkdirSync(path.join(runDir, 'raw'), { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'raw', 'stale.csv'), 'old', 'utf8');
+    fs.writeFileSync(path.join(runDir, 'provenance.json'), JSON.stringify(makeProvenance(runId)), 'utf8');
+    fs.writeFileSync(path.join(runDir, 'schema-values.json'), '{}', 'utf8');
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': runId
+        }
+      })
+    );
+
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'stale.csv'))).toBe(false);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'internal_all.csv'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'schema-values.json'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(true);
+  });
+
+  test('pull --skip-crawl installs a run that has no local provenance', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    fs.mkdirSync(runDir, { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'schema-values.json'), '{}', 'utf8');
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': runId
+        }
+      })
+    );
+
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'provenance.json'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'schema-values.json'))).toBe(true);
   });
 
   test('resolve always runs a crawl even when skip-crawl is requested', async () => {
-    const remoteRoot = makeTempDir();
-    const remoteCrawlDir = path.join(remoteRoot, '2026-04-04T13-00-00Z');
-    copyFixtureBundle(remoteCrawlDir);
+    const decoded: string[] = [];
 
-    const commands: string[] = [];
     setSeoSpiderRuntimeForTests({
-      now: (() => {
-        const dates = [new Date('2026-04-04T13:00:00Z'), new Date('2026-04-04T13:05:00Z')];
-        let index = 0;
-        return () => dates[Math.min(index++, dates.length - 1)];
-      })(),
+      now: () => new Date('2026-04-04T13:00:00Z'),
       sshExec: async ({ command }) => {
-        commands.push(command);
-        const callIndex = commands.length;
-        if (callIndex === 1) {
-          return remoteExit('', '', 0);
-        }
-        if (callIndex === 2) {
-          return remoteExit(remoteCrawlDir, '', 0);
-        }
-        if (callIndex === 3) {
-          return remoteExit('23.4', '', 0);
-        }
-        throw new Error(`Unexpected ssh command: ${command}`);
+        decoded.push(decodePs(command));
+        return remoteExit('', '', 0);
       },
       scpDownload: async ({ remotePath, localPath }) => {
-        const destination = path.join(localPath, path.win32.basename(remotePath.replace(/\//g, '\\')));
-        fs.cpSync(remotePath, destination, { recursive: true });
+        fakeRunDownload(remotePath, localPath);
       }
     });
 
@@ -633,50 +936,33 @@ describe('seo-spider pull and resolve', () => {
       makeContext({
         args: {
           url: 'https://example.com',
-          'skip-crawl': 'true',
+          'skip-crawl': '2026-01-01T00-00-00Z-deadbeef',
           'agent-acknowledged-write': 'true'
         }
       })
     );
 
     expect(result.ok).toBe(true);
-    expect(commands).toHaveLength(3);
+    expect(decoded).toHaveLength(1);
+    expect(decoded[0]).toContain('--crawl');
+    expect(decoded[0]).not.toContain('Test-Path');
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    expect(crawl.runId).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
+    expect(crawl.runId).not.toBe('2026-01-01T00-00-00Z-deadbeef');
     expect(
-      JSON.parse(fs.readFileSync(path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', '2026-04-04T13-00-00Z', 'manifest.json'), 'utf8'))
-        .structured_data_extraction
+      JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8')).structured_data_extraction
     ).toBe('not_captured');
   });
 
   test('pull preserves full-tier runtime artifacts including URL and hreflang exports', async () => {
-    const remoteRoot = makeTempDir();
-    const remoteCrawlDir = path.join(remoteRoot, '2026-04-04T14-00-00Z');
-    copyFixtureBundle(remoteCrawlDir, ['url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv']);
-    let callIndex = 0;
-
     setSeoSpiderRuntimeForTests({
-      now: (() => {
-        const dates = [new Date('2026-04-04T14:00:00Z'), new Date('2026-04-04T14:08:00Z')];
-        let index = 0;
-        return () => dates[Math.min(index++, dates.length - 1)];
-      })(),
+      now: () => new Date('2026-04-04T14:00:00Z'),
       sshExec: async ({ command }) => {
-        if (callIndex === 0) {
-          callIndex += 1;
-          return remoteExit('', '', 0);
-        }
-        if (callIndex === 1) {
-          callIndex += 1;
-          return remoteExit(remoteCrawlDir, '', 0);
-        }
-        if (callIndex === 2) {
-          callIndex += 1;
-          return remoteExit('23.4', '', 0);
-        }
-        throw new Error(`Unexpected ssh command: ${command}`);
+        expect(decodePs(command)).toContain('URL:All');
+        return remoteExit('', '', 0);
       },
       scpDownload: async ({ remotePath, localPath }) => {
-        const destination = path.join(localPath, path.win32.basename(remotePath.replace(/\//g, '\\')));
-        fs.cpSync(remotePath, destination, { recursive: true });
+        fakeRunDownload(remotePath, localPath, {}, ['url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv']);
       }
     });
 

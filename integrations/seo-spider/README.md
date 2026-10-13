@@ -35,7 +35,7 @@ Runs a crawl on the VPS and downloads the results to your local project. This is
 Options:
 - `--config <name>` — use a saved crawl profile (see [spider-config.md](docs/spider-config.md))
 - `--export-tier <core|extended|full>` — control how much data to export (default: `full`)
-- `--skip-crawl` — download the last crawl without running a new one
+- `--skip-crawl <run-id>` — reuse a named prior run: download that run and write the manifest from its original `provenance.json`; a bare `--skip-crawl` or a missing remote run fails.
 
 ### `bun run integration seo-spider project --url <site>`
 
@@ -101,8 +101,9 @@ seo/
   your-site-com/
     latest.json                          <- points to the most recent crawl
     crawls/
-      2026-04-05T14-30-00Z/
+      <run-id>/
         manifest.json                    <- crawl metadata (date, file list, URL count)
+        provenance.json                  <- run provenance (run id, profile, digest, Screaming Frog version, crawl times)
         raw/
           internal_all.csv               <- the actual crawl data files
           response_codes_client_error_(4xx).csv
@@ -111,6 +112,8 @@ seo/
 ```
 
 The site name in the folder (`your-site-com`) is automatically derived from the URL you pass to `--url`.
+
+Each run id is `<UTC timestamp>-<8 hex>` chosen by the integration, and `provenance.json` records the run id, profile and digest, Screaming Frog version and crawl times.
 
 ## Troubleshooting
 

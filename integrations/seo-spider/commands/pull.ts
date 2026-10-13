@@ -7,10 +7,15 @@ const pull: IntegrationCommand = async (ctx) => {
     throw new Error('pull requires --url <target>');
   }
 
+  const skipCrawlArg = ctx.args['skip-crawl'];
+  if (skipCrawlArg !== undefined && (typeof skipCrawlArg !== 'string' || skipCrawlArg.trim() === '')) {
+    throw new Error('--skip-crawl requires a run id: --skip-crawl <run-id>');
+  }
+
   const result = await executeCrawlAndFetch({
     ctx,
     url,
-    skipCrawl: ctx.args['skip-crawl'] === true || ctx.args['skip-crawl'] === 'true',
+    skipCrawl: typeof skipCrawlArg === 'string' ? skipCrawlArg : false,
     exportTier: resolveExportTier(ctx),
     config: typeof ctx.args.config === 'string' ? ctx.args.config.trim() : undefined,
     authConfig: typeof ctx.args['auth-config'] === 'string' ? ctx.args['auth-config'].trim() : undefined
@@ -29,6 +34,7 @@ const pull: IntegrationCommand = async (ctx) => {
       remotePath: result.remotePath,
       exportTier: result.exportTier,
       skippedCrawl: result.skippedCrawl,
+      runId: result.runId,
       crawlStart: result.crawlStart,
       crawlEnd: result.crawlEnd
     }

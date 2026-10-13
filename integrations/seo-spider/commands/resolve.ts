@@ -29,6 +29,7 @@ const resolve: IntegrationCommand = async (ctx) => {
       remotePath: result.remotePath,
       exportTier: result.exportTier,
       skippedCrawl: false,
+      runId: result.runId,
       crawlStart: result.crawlStart,
       crawlEnd: result.crawlEnd
     }

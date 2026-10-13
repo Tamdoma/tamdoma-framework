@@ -8,6 +8,7 @@ import {
   countCsvRows,
   getSeoWorkspaceArtifactRoot,
   getSeoSpiderSettings,
+  parseRunProvenance,
   repoRoot,
   resolveRemoteSfConfigDir,
   setSeoSpiderRuntimeForTests,
@@ -115,31 +116,102 @@ describe('seo-spider shared helpers', () => {
       path.join(rawDir, 'response_codes_server_error_(5xx).csv')
     );
 
+    const provenance = parseRunProvenance(
+      JSON.stringify({
+        run_id: '2026-04-04T12-00-00Z-3fa9c2d1',
+        site: 'https://example.com',
+        crawl_start: '2026-04-04T12-00-00Z',
+        crawl_end: '2026-04-04T12-10-00Z',
+        sf_version: '24.3',
+        config_profile: 'technical-audit-v1',
+        config_sha256: 'a'.repeat(64),
+        export_tier: 'extended',
+        auth_config: 'members'
+      })
+    );
     const manifest = await writeManifest({
       dir: crawlDir,
-      site: 'https://example.com',
-      siteSlug: 'example-com',
-      crawlStart: '2026-04-04T12-00-00Z',
-      crawlEnd: '2026-04-04T12-10-00Z',
+      provenance,
       vpsHostAlias: 'seo-vps',
-      sfVersion: '23.4',
-      configProfile: 'default',
-      exportTier: 'extended',
       structuredDataExtraction: 'not_captured'
     });
 
     const artifactRoot = makeTempDir();
     await writeLatestPointer({
       artifactRoot,
-      crawlRelPath: 'crawls/2026-04-04T12-00-00Z',
-      timestamp: '2026-04-04T12-10-00Z'
+      crawlRelPath: 'crawls/2026-04-04T12-00-00Z-3fa9c2d1',
+      timestamp: provenance.crawl_end
     });
 
     expect(manifest.url_count).toBe(3);
     expect(manifest.error_count).toBe(2);
     expect(manifest.structured_data_extraction).toBe('not_captured');
+    expect(manifest.run_id).toBe('2026-04-04T12-00-00Z-3fa9c2d1');
+    expect(manifest.site).toBe('https://example.com');
+    expect(manifest.site_slug).toBe('example-com');
+    expect(manifest.crawl_start).toBe('2026-04-04T12-00-00Z');
+    expect(manifest.crawl_end).toBe('2026-04-04T12-10-00Z');
+    expect(manifest.sf_version).toBe('24.3');
+    expect(manifest.config_profile).toBe('technical-audit-v1');
+    expect(manifest.config_sha256).toBe('a'.repeat(64));
+    expect(manifest.auth_config).toBe('members');
+    expect(manifest.export_tier).toBe('extended');
+    expect(manifest.vps_host_alias).toBe('seo-vps');
     expect(fs.existsSync(path.join(crawlDir, 'manifest.json'))).toBe(true);
-    expect(fs.readFileSync(path.join(artifactRoot, 'latest.json'), 'utf8')).toContain('"crawls/2026-04-04T12-00-00Z"');
+    expect(fs.readFileSync(path.join(artifactRoot, 'latest.json'), 'utf8')).toContain('"crawls/2026-04-04T12-00-00Z-3fa9c2d1"');
+  });
+
+  test('writes manifest provenance fields as null when the run used no config or auth', async () => {
+    const crawlDir = makeTempDir();
+    const rawDir = path.join(crawlDir, 'raw');
+    fs.mkdirSync(rawDir, { recursive: true });
+    fs.copyFileSync(path.join(fixtureRoot, 'internal_all.csv'), path.join(rawDir, 'internal_all.csv'));
+
+    const provenance = parseRunProvenance(
+      JSON.stringify({
+        run_id: '2026-04-04T13-00-00Z-ab12cd34',
+        site: 'https://example.com',
+        crawl_start: '2026-04-04T13-00-00Z',
+        crawl_end: '2026-04-04T13-05-00Z',
+        sf_version: '24.3',
+        config_profile: null,
+        config_sha256: null,
+        export_tier: 'full',
+        auth_config: null
+      })
+    );
+    const manifest = await writeManifest({
+      dir: crawlDir,
+      provenance,
+      vpsHostAlias: 'seo-vps',
+      structuredDataExtraction: 'not_captured'
+    });
+
+    expect(manifest.config_profile).toBeNull();
+    expect(manifest.config_sha256).toBeNull();
+    expect(manifest.auth_config).toBeNull();
+    expect(manifest.run_id).toBe('2026-04-04T13-00-00Z-ab12cd34');
+  });
+
+  test('parseRunProvenance returns the nine fields and rejects malformed input', () => {
+    const parsed = parseRunProvenance(
+      JSON.stringify({
+        run_id: 'r1',
+        site: 'https://example.com',
+        crawl_start: 's',
+        crawl_end: 'e',
+        sf_version: '24.3',
+        config_profile: null,
+        config_sha256: 'f'.repeat(64),
+        export_tier: 'core',
+        auth_config: null
+      })
+    );
+    expect(parsed.run_id).toBe('r1');
+    expect(parsed.export_tier).toBe('core');
+
+    expect(() => parseRunProvenance('not json')).toThrow(/provenance/i);
+    expect(() => parseRunProvenance('{}')).toThrow(/run_id/);
   });
 
   test('reads the typed seo-spider settings', () => {
@@ -158,25 +230,27 @@ describe('seo-spider shared helpers', () => {
     expect(getSeoWorkspaceArtifactRoot()).toBe(path.join(repoRoot(), 'seo'));
   });
 
-  test('builds a crawl command that targets the Windows CLI and config directory', () => {
+  test('builds a crawl command that targets the run crawl folder without timestamped output', () => {
     const settings = getSeoSpiderSettings(makeContext().settings);
     const command = buildScreamingFrogCommand({
       settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
-      remoteSiteRoot: 'C:/data/crawls/example-com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/2026-04-04T12-00-00Z-3fa9c2d1/crawl',
       exportTier: 'extended',
       configName: 'default',
       authConfigName: 'members'
     });
 
     expect(command).toContain("& 'C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe'");
-    expect(command).toContain("'C:\\data\\crawls\\example-com'");
+    expect(command).toContain('--output-folder');
+    expect(command).toContain("'C:\\data\\crawls\\example-com\\2026-04-04T12-00-00Z-3fa9c2d1\\crawl'");
     expect(command).toContain("'C:\\Users\\crawlbot\\.ScreamingFrogSEOSpider\\default.seospiderconfig'");
     expect(command).toContain("'C:\\Users\\crawlbot\\.ScreamingFrogSEOSpider\\members.seospiderauthconfig'");
     expect(command).toContain('--save-crawl');
     expect(command).toContain('--export-tabs');
     expect(command).toContain('--save-report');
+    expect(command).not.toContain('--timestamped-output');
     expect(command).not.toContain('--export-format');
   });
 
@@ -187,7 +261,7 @@ describe('seo-spider shared helpers', () => {
       settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
-      remoteSiteRoot: 'C:/data/crawls/example-com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/run-id/crawl',
       exportTier: 'core'
     });
     expect(coreCommand).toContain('Internal:All,Response Codes:Client Error (4xx)');
@@ -199,7 +273,7 @@ describe('seo-spider shared helpers', () => {
       settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
-      remoteSiteRoot: 'C:/data/crawls/example-com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/run-id/crawl',
       exportTier: 'extended'
     });
     expect(extendedCommand).toContain('Page Titles:All');
@@ -217,7 +291,7 @@ describe('seo-spider shared helpers', () => {
       settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
-      remoteSiteRoot: 'C:/data/crawls/example-com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/run-id/crawl',
       exportTier: 'full'
     });
 

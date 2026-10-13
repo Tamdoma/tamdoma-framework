@@ -52,7 +52,7 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 
 ## Governing Rules
 
-- Severity and fixability must be traceable to CSV-backed evidence already present in `findings.json`.
+- Severity and fixability must be traceable to evidence already present in `findings.json`, from the bound run's CSV exports or the JSON files in ingest's Run Artifacts table.
 - If a decision requires missing context such as redirect age, page traffic, business priority, canonical winner choice, or site-specific CSP values, classify it as `review-needed`.
 - Preserve current severity expectations for the already-handled core finding families.
 - Treat runtime classification gaps as visible defects, not quiet downgrades.

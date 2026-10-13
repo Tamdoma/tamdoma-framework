@@ -13,7 +13,7 @@ You are proving 4 things:
 
 1. The `seo` workspace activates correctly.
 2. The crawl lands in the real repo-root SEO workspace:
-   `seo/<site-slug>/crawls/<timestamp>/...`
+   `seo/<site-slug>/crawls/<run-id>/...`
 3. The analysis writes findings into the SEO workspace deliverables area.
 4. After approval, the findings are promoted into shared deliverables for another workspace to use later.
 
@@ -254,12 +254,12 @@ If the slug is slightly different, use whatever folder name actually appeared un
 After a crawl folder appears, inspect it:
 
 ```powershell
-Get-ChildItem seo\example-com\crawls\<timestamp>
-Get-ChildItem seo\example-com\crawls\<timestamp>\raw
-Get-Content seo\example-com\crawls\<timestamp>\manifest.json
+Get-ChildItem seo\example-com\crawls\<run-id>
+Get-ChildItem seo\example-com\crawls\<run-id>\raw
+Get-Content seo\example-com\crawls\<run-id>\manifest.json
 ```
 
-Replace `<timestamp>` with the real folder name.
+Replace `<run-id>` with the real folder name.
 
 What you want to see:
 
