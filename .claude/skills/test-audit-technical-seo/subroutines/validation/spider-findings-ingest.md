@@ -58,16 +58,17 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
 2. Resolve the crawl root as the parent directory of `manifest_path` and the raw export directory as `[crawl-root]/raw/`.
 3. Use `manifest.json` file inventory as the authoritative artifact list when present.
 4. Scan `raw/` and merge in files missing from the manifest so partial manifests do not hide usable exports.
-5. Normalize every candidate filename before matching:
+5. Read each crawl-root file listed in the Run Artifacts table. A listed file that is absent follows its row's conditional rule. Crawl-root `provenance.json` and `manifest.json` are run metadata, never handler candidates.
+6. Normalize every candidate filename before matching:
    - lowercase
    - basename only
    - remove extension
    - replace spaces, hyphens, parentheses, and repeated separators with single underscores
-6. Match handlers in this order:
+7. Match handlers in this order:
    - manifest-declared inventory
    - explicit pattern family from the registry
    - warn instead of guessing when multiple files could satisfy one handler
-7. If a file matches no handler, emit `category: "unrecognized-export"` with the filename and reason.
+8. If a file matches no handler, emit `category: "unrecognized-export"` with the filename and reason.
 
 ## Process
 
@@ -136,6 +137,13 @@ These are not ordinary per-URL tables. Keep their aggregate or chain shape visib
 | `crawl-overview` | `crawl_overview` | site aggregate | `site-overview` | Emit one site-scoped overview finding used for remediation-plan summary context. |
 | `redirect-all` | `redirects`, `redirects_all_redirects` | relationship rows | `redirect` | Emit redirect inventory facts, preserving source and destination. Match the actual saved-report filename `redirects.csv` when present. |
 | `redirect-chains` | `redirect_chains`, `redirects_redirect_chains` | chain rows | `redirect-chain` | Emit chain length, loops, and final-target facts without collapsing the chain. Match the actual saved-report filename `redirect_chains.csv` when present. |
+
+### Run Artifacts
+
+Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `manifest.json` are run metadata and are never handler candidates.
+
+| Handler | File | Shape | Output Categories | Extraction Notes |
+|---------|------|-------|-------------------|------------------|
 
 ## Conditional Handler Rules
 
