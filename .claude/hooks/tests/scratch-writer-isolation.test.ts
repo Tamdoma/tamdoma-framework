@@ -399,7 +399,7 @@ const writers: readonly WriterCase[] = [
   },
   {
     name: 'integrations lens-closure-proof repo temp root',
-    args: ['test', './integrations/tests/lens-closure-proof.test.ts', '-t', 'pins the fingerprint recipe'],
+    args: ['test', './integrations/tests/lens-closure-proof.test.ts', '-t', 'canonical resolve through the runner'],
     prefixes: ['tamdoma-lens-proof-'],
   },
   {
