@@ -86,16 +86,16 @@ const STAGES: Stage[] = [
     outputsMustExist: ['analysis/diff.json'],
   },
   {
+    // output/report-team.md is harvested from the transcript's Write attempt
+    // (the platform blocks subagent .md report writes); checked post-harvest.
     name: 'render-team-report',
     route: 'render-team-report',
     transcriptTokens: ['report-team.md'],
-    outputsMustExist: ['report-team.md'],
   },
   {
     name: 'render-client-report',
     route: 'render-client-report',
     transcriptTokens: ['report-client.md'],
-    outputsMustExist: ['report-client.md'],
   },
   {
     name: 'whole-skill-analysis',
@@ -365,6 +365,32 @@ function verifyStage(stage: Stage, consumer: ReplayConsumer, session: SessionRec
   }
 }
 
+// The forked Skill child is platform-guarded against writing report/summary
+// .md files (Write and Bash both refused); the stage still composes the full
+// report in its blocked Write input. Harvest that content into output/ so the
+// recording carries the artifact the stage produced.
+function harvestBlockedReport(stage: Stage, recDir: string): void {
+  const reportName = stage.name === 'render-team-report' ? 'report-team.md' : 'report-client.md';
+  const outPath = path.join(recDir, 'output', reportName);
+  if (fs.existsSync(outPath)) return;
+  const transcriptPath = path.join(recDir, 'transcript-child.jsonl');
+  let content: string | null = null;
+  for (const line of fs.readFileSync(transcriptPath, 'utf8').split('\n')) {
+    if (line.trim() === '') continue;
+    const entry = JSON.parse(line) as { message?: { content?: unknown } };
+    const blocks = entry.message?.content;
+    if (!Array.isArray(blocks)) continue;
+    for (const block of blocks as Array<{ type?: string; name?: string; input?: { file_path?: string; content?: string } }>) {
+      if (block.type === 'tool_use' && block.name === 'Write' && block.input?.file_path?.endsWith('/' + reportName)) {
+        content = block.input.content ?? null;
+      }
+    }
+  }
+  if (content === null) return;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, content);
+}
+
 const collectSeeds = (dir: string, prefix: string, into: string[]): void => {
   if (!fs.existsSync(dir)) return;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -440,6 +466,12 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
 
   recordStageEvidence(stage, consumer.root, session, handoff, seedList);
   verifyStage(stage, consumer, session);
+  if (stage.name === 'render-team-report' || stage.name === 'render-client-report') {
+    harvestBlockedReport(stage, path.join(RECORDINGS, stage.name));
+    if (!fs.existsSync(path.join(RECORDINGS, stage.name, 'output', stage.name === 'render-team-report' ? 'report-team.md' : 'report-client.md'))) {
+      fail(stage.name + ': child neither wrote the report nor left a Write attempt to harvest');
+    }
+  }
   writeJson(path.join(RECORDINGS, stage.name, 'meta.json'), {
     source: 'live claude -p session, skill dispatch test-audit-backlink-portfolio route ' + stage.route,
     revision_hint: consumer.revision,

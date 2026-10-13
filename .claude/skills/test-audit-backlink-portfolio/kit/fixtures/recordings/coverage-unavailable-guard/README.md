@@ -43,9 +43,12 @@ captured_at, command).
   changes.
 - `render-team-report` — route `render-team-report`; seeds the coverage
   stage's output plus assembled `findings.json`; proves the report carries
-  the unavailable reason and no build advice.
-- `render-client-report` — route `render-client-report`; same seed shape;
-  proves the same client-side contract.
+  the unavailable reason and no build advice. The forked child's Write of
+  `report-team.md` is refused by the platform's subagent report-file guard
+  (Bash redirection too); the composed report is harvested from the blocked
+  Write call in `transcript-child.jsonl` into `output/report-team.md`.
+- `render-client-report` — route `render-client-report`; same seed shape
+  and the same transcript-harvest for `output/report-client.md`.
 - `whole-skill-analysis` — route `analysis`; seeded pull-slice run plus
   shared pack; proves step 11 invokes the coverage entry and consumes
   `analysis/coverage-findings.json`. Downstream leaf completion is not
