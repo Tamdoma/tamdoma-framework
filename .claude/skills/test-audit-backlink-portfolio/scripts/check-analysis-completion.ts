@@ -102,7 +102,7 @@ for (const side of SIDES) {
     if (!Array.isArray(record.findings)) {
       fail("invalid", rel, " (findings is not an array)");
     } else if (record.findings.length > 0) {
-      fail("findings", rel, ` (${record.findings.length} finding(s))`);
+      fail("findings", rel, ` (${JSON.stringify(record.findings)})`);
     }
     const sha = record.report_sha256;
     if (typeof sha !== "string" || !SHA256.test(sha)) {
