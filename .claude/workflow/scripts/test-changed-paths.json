@@ -20,6 +20,18 @@
       "test:report-coverage",
       "test:verify-spec-contracts"
     ],
+    ".claude/hooks/tests/": [
+      "hooks:verify-mojibake",
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
+    ".claude/hooks/tests/scan-mojibake.ts": [
+      "hooks:verify-mojibake",
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
     ".claude/skills/_shared/constants/": [
       "integrations:verify",
       "test:canonical-section-coherence",
@@ -67,8 +79,7 @@
       "test:canonical-section-coherence",
       "test:file-route",
       "test:local-business-coverage",
-      "test:sb-h1-meta",
-      "test:sitemap-shape"
+      "test:sb-h1-meta"
     ],
     ".claude/skills/_shared/libraries/file-route/index.js": [
       "integrations:verify",
@@ -77,6 +88,22 @@
       "test:local-business-coverage",
       "test:sb-h1-meta",
       "test:sitemap-shape"
+    ],
+    ".claude/skills/_shared/libraries/fixture-install/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage",
+      "test:version-migration"
+    ],
+    ".claude/skills/_shared/libraries/fixture-install/index.mjs": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:e2e:hero-small-h1",
+      "test:local-business-coverage",
+      "test:motion-probe",
+      "test:version-migration"
     ],
     ".claude/skills/_shared/libraries/markdown-leak-walker/": [
       "integrations:verify",
@@ -101,6 +128,24 @@
       "test:canonical-section-coherence",
       "test:local-business-coverage",
       "test:sb-h1-meta"
+    ],
+    ".claude/skills/_shared/libraries/motion-vocabulary/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "validators:verify-motion-vocabulary-fixtures"
+    ],
+    ".claude/skills/_shared/libraries/motion-vocabulary/index.js": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "validators:verify-motion-vocabulary-fixtures"
+    ],
+    ".claude/skills/_shared/libraries/motion-vocabulary/scripts/verify-fixtures.ts": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "validators:verify-motion-vocabulary-fixtures"
     ],
     ".claude/skills/_shared/libraries/secret-env/index.ts": [
       "integrations:verify",
@@ -312,8 +357,7 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:hero-check",
-      "test:local-business-coverage",
-      "test:section-content-purity"
+      "test:local-business-coverage"
     ],
     ".claude/skills/design-create-compositions/test/verify-action-check-fixtures.js": [
       "integrations:verify",
@@ -330,6 +374,20 @@
     ".claude/skills/dev-build-astro/kit/": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:sitemap-shape"
+    ],
+    ".claude/skills/dev-build-astro/kit/emdash/local-dev.ts": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage",
+      "test:sitemap-shape"
+    ],
+    ".claude/skills/dev-build-astro/kit/emdash/schema-slug.ts": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
       "test:local-business-coverage",
       "test:sitemap-shape"
     ],
@@ -363,8 +421,14 @@
     ".claude/skills/dev-build-astro/scripts/": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -372,8 +436,14 @@
       "integrations:verify",
       "test:approved-page-data",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -381,45 +451,59 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:check-extracted-entries",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
-      "test:report-coverage",
-      "test:sitemap-shape",
-      "test:verify-spec-contracts"
-    ],
-    ".claude/skills/dev-build-astro/scripts/fixtures/h1-meta-content/": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/fixtures/markdown-leak/": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
       "test:sb-markdown-leak",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/fixtures/nonindexable-archetypes/cases.json": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:nonindexable-archetypes",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/lib/": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
       "test:sb-markdown-leak",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -427,10 +511,15 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:composition-rules",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
       "test:sb-markdown-leak",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -438,11 +527,16 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:composition-rules",
+      "test:file-route",
       "test:hero-check",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
       "test:sb-markdown-leak",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -450,29 +544,44 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:composition-rules",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
       "test:sb-markdown-leak",
       "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/lib/dist-dir.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
       "test:sb-markdown-leak",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/sitemap-slice.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -480,8 +589,14 @@
       "integrations:verify",
       "test:approved-page-data",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -489,18 +604,26 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:check-extracted-entries",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-composition-coverage.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
       "test:image-prop-wiring",
       "test:local-business-coverage",
       "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
       "test:section-content-purity",
       "test:section-required-fields",
       "test:sitemap-shape",
@@ -509,62 +632,99 @@
     ".claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
       "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
       "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-markdown-leak.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
       "test:sb-markdown-leak",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-n1-content-source-fixtures.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
       "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-nonindexable-archetypes.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:nonindexable-archetypes",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-section-content-purity-fixtures.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
       "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
     ".claude/skills/dev-build-astro/scripts/verify-section-required-fields-fixtures.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
       "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
@@ -572,8 +732,14 @@
     ".claude/skills/dev-build-astro/scripts/verify-sitemap.js": [
       "integrations:verify",
       "test:canonical-section-coherence",
+      "test:file-route",
+      "test:image-prop-wiring",
       "test:local-business-coverage",
+      "test:n1-content-source",
       "test:report-coverage",
+      "test:sb-h1-meta",
+      "test:section-content-purity",
+      "test:section-required-fields",
       "test:sitemap-shape",
       "test:verify-spec-contracts"
     ],
@@ -587,6 +753,58 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:check-extracted-entries",
+      "test:local-business-coverage"
+    ],
+    ".claude/skills/dev-build-astro/test/emdash-kit/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage"
+    ],
+    ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage"
+    ],
+    ".claude/skills/dev-build-astro/test/emdash-kit/site/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage",
+      "test:version-migration"
+    ],
+    ".claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/entry-ids.json": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage",
+      "test:version-migration"
+    ],
+    ".claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/security-headers.json": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage",
+      "test:version-migration"
+    ],
+    ".claude/skills/dev-build-astro/test/emdash-kit/site/wrangler.jsonc": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:emdash-kit",
+      "test:local-business-coverage",
+      "test:version-migration"
+    ],
+    ".claude/skills/dev-build-astro/test/hero-small-h1/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:hero-small-h1",
+      "test:local-business-coverage"
+    ],
+    ".claude/skills/dev-build-astro/test/hero-small-h1/run.js": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:e2e:hero-small-h1",
       "test:local-business-coverage"
     ],
     ".claude/skills/dev-build-astro/test/image-prop-wiring/": [
@@ -624,6 +842,18 @@
       "test:canonical-section-coherence",
       "test:local-business-coverage",
       "test:section-required-fields"
+    ],
+    ".claude/skills/dev-build-astro/test/version-migration/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:version-migration"
+    ],
+    ".claude/skills/dev-build-astro/test/version-migration/run.js": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:version-migration"
     ],
     ".claude/skills/dev-cf-domain-purchase/test/run-fixtures-meta.test.mjs": [
       "integrations:verify",
@@ -748,6 +978,7 @@
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
+      "test:motion-probe",
       "test:port-parallel"
     ],
     ".claude/skills/test-audit-journey-strategy/scripts/": [
@@ -887,7 +1118,7 @@
       "test:local-business-coverage",
       "test:report-coverage"
     ],
-    ".claude/skills/write-network-link-plan/": [
+    ".claude/skills/write-network-link-plan/test/": [
       "integrations:verify",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
@@ -956,6 +1187,12 @@
     "README.md": [
       "integrations:verify"
     ],
+    "bunfig.toml": [
+      "test:e2e:emdash-kit",
+      "test:e2e:hero-small-h1",
+      "test:motion-probe",
+      "test:version-migration"
+    ],
     "integrations/": [
       "integrations:verify"
     ],
@@ -988,6 +1225,9 @@
     ],
     "integrations/verify.ts": [
       "integrations:verify"
+    ],
+    "package.json": [
+      "test:version-migration"
     ]
   }
 }

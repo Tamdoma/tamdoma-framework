@@ -375,7 +375,7 @@ class Resolver {
     if (def === undefined) { this.record(UNKNOWN, ownerScan, out); return; }
     const domain = domains.get(deferred.func);
     if (domain === undefined || domain.sites === 0) { this.record(UNKNOWN, ownerScan, out); return; }
-    const exprParams = def.params.filter((p) => new RegExp(`\\b${p}\\b`).test(deferred.expr));
+    const exprParams = [...this.paramRefs(deferred.expr, def, ownerScan.env)];
     const binds = new Map<string, Res>();
     let bad = false;
     for (const param of exprParams) {
@@ -618,11 +618,33 @@ class Resolver {
     }
   }
 
+  // Owner params an expression reaches, counting identifiers bound to const
+  // chains that mention a param (let cur = start; path.join(cur, ...) still
+  // defers). Cycles and depth are bounded.
+  private paramRefs(expr: string, owner: FuncDef, env: Map<string, string>): Set<string> {
+    const found = new Set<string>();
+    const queue = [expr];
+    const seen = new Set<string>();
+    for (let depth = 0; depth < 6 && queue.length > 0; depth++) {
+      const current = queue.shift() as string;
+      for (const ident of current.matchAll(/\b[A-Za-z_$][\w$]*\b/g)) {
+        const name = ident[0];
+        if (seen.has(name)) continue;
+        seen.add(name);
+        if (owner.params.includes(name)) { found.add(name); continue; }
+        const bound = env.get(name);
+        if (bound !== undefined) queue.push(bound);
+      }
+    }
+    return found;
+  }
+
   private readArg(argExpr: string, scan: FileScan, owner: FuncDef | null, point: boolean): void {
     const expr = argExpr.trim();
-    if (owner !== null && owner.params.length > 0 && owner.params.some((p) => new RegExp(`\\b${p}\\b`).test(expr))) {
+    const params = owner === null ? new Set<string>() : this.paramRefs(expr, owner, scan.env);
+    if (owner !== null && params.size > 0) {
       const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
-      if (res.t === 'unknown' || res.t === 'pbound' || res.t === 'root') {
+      if (res.t === 'unknown' || res.t === 'pbound' || res.t === 'root' || res.t === 'under' || res.t === 'punder') {
         scan.deferredReads.push({ func: owner.name, expr, point });
         return;
       }
@@ -719,7 +741,7 @@ class Resolver {
     }
     if (/^(?:path\.(?:posix\.)?)?relative\s*\(/.test(e)) return UNKNOWN;
     if (openIdx > 0 && e.endsWith(')')) {
-      const base = JOIN_BASE_FUNCS[head];
+      const base = Object.hasOwn(JOIN_BASE_FUNCS, head) ? JOIN_BASE_FUNCS[head] : undefined;
       if (base !== undefined) {
         const group = parenGroup(e, openIdx);
         if (group !== null && group.end === e.length) {
@@ -731,7 +753,7 @@ class Resolver {
         const group = parenGroup(e, openIdx);
         if (group !== null && group.inner.trim() === '') return { t: 'root' };
       }
-      if (DIR_FUNC_PATHS[head] !== undefined) {
+      if (Object.hasOwn(DIR_FUNC_PATHS, head)) {
         const group = parenGroup(e, openIdx);
         if (group !== null && group.inner.trim() === '') return { t: 'path', rel: DIR_FUNC_PATHS[head] };
       }
