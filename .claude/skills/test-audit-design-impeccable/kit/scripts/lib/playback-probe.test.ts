@@ -9,7 +9,7 @@ import {
   navigateTab, openBlankTab, setViewport,
   type IsolatedBrowser,
 } from '../../../../_shared/libraries/page-measure.mjs';
-import { PAUSE_AWAY_EXPR, PAUSE_BACK_EXPR, TOGGLE_POINT_EXPR, measurePausePersist, runPlaybackProbe } from './playback-probe.mjs';
+import { PAUSE_AWAY_EXPR, TOGGLE_POINT_EXPR, measurePausePersist, runPlaybackProbe } from './playback-probe.mjs';
 
 const FIXTURES: string = path.join(import.meta.dir, '../../../../../hooks/tests/fixtures/mockup-video');
 const SELECTOR: string = 'video[data-use-id="bg-loop"]';
@@ -137,6 +137,13 @@ test('pause persistence observes the page re-entry callback inside the window', 
       }
       return { hit: false };
     };
+    // Self-synchronize on the page's IO: a tab hidden at load may never
+    // get initial intersection entries (rep evidence: 60s poll starved
+    // with paused:true), and scrollIntoView on an already-intersecting
+    // element emits no event. Scroll out first so the poll's scroll-back
+    // produces the entry that calls play().
+    await evalOnPage(browser, target, PAUSE_AWAY_EXPR(SELECTOR));
+    await activateTab(browser.port, target);
     const playing = await pagePoll('v.paused === false && v.currentTime > 0');
     expect(playing.hit === true, 'video did not start playing').toBe(true);
     // Same reachable-toggle-point logic the probe uses: scroll, viewport
