@@ -23,10 +23,15 @@
  * listed as untested and never counted as passed.
  * Writes parity-report.json, parity.log and one Playwright trace per context
  * under --out. Headless Chromium, trace on, no video. Exit 1 on any failure.
+ *
+ * Shared-browser contract: runParity(opts, { browser }) runs every context on
+ * the injected browser and never closes it; without one it launches its own
+ * via deps.launch and closes it in finally.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LENS_MOCKUP_CONTENT_TYPES as MIME } from '../../../../integrations/lens/mockup-types';
 const { chromium } = await import('@playwright/test');
 const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
@@ -168,7 +173,9 @@ async function hiddenContent(page: Page): Promise<string[]> {
   });
 }
 
-async function runParity(opts: Options): Promise<{ code: number; report: Report }> {
+interface ParityDeps { browser?: Browser; launch?: () => Promise<Browser>; }
+
+export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{ code: number; report: Report }> {
   mkdirSync(opts.out, { recursive: true });
   const logPath = path.join(opts.out, 'parity.log');
   writeFileSync(logPath, '');
@@ -188,7 +195,8 @@ async function runParity(opts: Options): Promise<{ code: number; report: Report 
     for (const sc of entry.scenarios) if (sc.status === 'untested') report.untested.push({ section, scenario: sc.id });
   }
 
-  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
+  const own = deps.browser === undefined;
+  const browser: Browser = deps.browser ?? await (deps.launch ?? (() => launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>)))();
   try {
     for (const mode of ['native', 'forced-fallback'] as const) {
       const checks: Check[] = [];
@@ -251,7 +259,7 @@ async function runParity(opts: Options): Promise<{ code: number; report: Report 
       for (const c of checks) if (c.status === 'fail') report.failures.push(mode + ':' + c.name);
     }
   } finally {
-    await browser.close();
+    if (own) await browser.close();
     variantServer.server.close();
     distServer.server.close();
   }
@@ -271,24 +279,29 @@ async function selfTest(fixturesDir: string): Promise<number> {
   const outRoot = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-selftest-'));
   const names = readdirSync(fixturesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   if (!names.length) { console.error('no fixtures under ' + fixturesDir); return 1; }
+  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
   let failures = 0;
-  for (const name of names) {
-    const dir = path.join(fixturesDir, name);
-    const expectFile = path.join(dir, 'expect.json');
-    const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string };
-    const { code, report } = await runParity({
-      variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
-      code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
-      out: path.join(outRoot, name),
-    });
-    if (exp.expect === 'pass') {
-      if (code === 0) console.log('[PASS] fixture ' + name);
-      else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
-    } else if (code === 0) {
-      console.error('[FAIL] fixture ' + name + ': expected failure, got pass'); failures += 1;
-    } else if (exp.field && !report.failures.every((f) => f.includes(exp.field as string))) {
-      console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
-    } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
+  try {
+    for (const name of names) {
+      const dir = path.join(fixturesDir, name);
+      const expectFile = path.join(dir, 'expect.json');
+      const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string };
+      const { code, report } = await runParity({
+        variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
+        code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
+        out: path.join(outRoot, name),
+      }, { browser });
+      if (exp.expect === 'pass') {
+        if (code === 0) console.log('[PASS] fixture ' + name);
+        else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
+      } else if (code === 0) {
+        console.error('[FAIL] fixture ' + name + ': expected failure, got pass'); failures += 1;
+      } else if (exp.field && !report.failures.every((f) => f.includes(exp.field as string))) {
+        console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
+      } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
+    }
+  } finally {
+    await browser.close();
   }
   console.log('self-test artifacts: ' + outRoot);
   return failures ? 1 : 0;
@@ -330,4 +343,6 @@ async function main(): Promise<void> {
   process.exit(code);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}
