@@ -15,7 +15,7 @@ inputs:
   optional:
     - key: "shared_pack_root"
       type: "path"
-      description: "Override of the default shared pack root for testing. Default: .spec/shared/deliverables/seo/technical-seo-audit/<site_slug>/."
+      description: "The selected technical pack from manifest.technical_pack.root, resolved against the workspace root when recorded."
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/coverage-findings.json"
     description: "Bare CoverageFinding[] array written by the coverage entry."
@@ -49,7 +49,7 @@ Optional input:
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `shared_pack_root` | path | Override of the default shared pack root for testing. Default: `.spec/shared/deliverables/seo/technical-seo-audit/<site_slug>/`. |
+| `shared_pack_root` | path | The selected technical pack from `manifest.technical_pack.root`, resolved against the workspace root when recorded. |
 
 ## Output Shape
 
