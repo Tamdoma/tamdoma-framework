@@ -680,7 +680,7 @@ function buildCrawlRunScript(options: {
     `    export_tier = ${quoteForPowerShell(options.exportTier)}`,
     `    auth_config = ${options.authConfigName ? quoteForPowerShell(options.authConfigName) : '$null'}`,
     '  }',
-    '  [IO.File]::WriteAllText("$runRoot\provenance.json", ($provenance | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))',
+    '  [IO.File]::WriteAllText("$runRoot\\provenance.json", ($provenance | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))',
     '}',
     'exit $exit'
   ];
