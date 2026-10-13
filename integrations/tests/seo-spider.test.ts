@@ -586,7 +586,7 @@ describe('seo-spider pull and resolve', () => {
     expect(script).not.toContain('--timestamped-output');
     expect(script).toContain('VersionInfo.ProductVersion');
     expect(script).toContain('Get-FileHash');
-    expect(script).toContain('provenance.json');
+    expect(script).toContain('$runRoot\\provenance.json');
     expect(script).not.toContain('LastWriteTimeUtc');
     expect(script).not.toContain('--version');
 
