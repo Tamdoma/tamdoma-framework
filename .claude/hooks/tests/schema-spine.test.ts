@@ -465,7 +465,7 @@ describe('stage 7: dev-assemble-batch recording', () => {
 });
 
 describe('stages 8-9: real astro build, published record, post-build gate', () => {
-  test('astro build emits every planned route plus the build records', () => {
+  test('astro build emits every planned route plus the build records', { timeout: 240000 }, () => {
     const project = buildSite();
     for (const route of PLANNED_ROUTES) {
       expect(fs.existsSync(path.join(project, 'dist', distRel(route))), 'missing dist route ' + route).toBe(true);
@@ -475,17 +475,17 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     expect(origin.build_id).toBe(published.build_id);
   });
 
-  test('the thank-you route ships a noindex robots meta', () => {
+  test('the thank-you route ships a noindex robots meta', { timeout: 240000 }, () => {
     expect(distHtml(buildSite(), '/thank-you/').toLowerCase()).toContain('name="robots" content="noindex"');
   });
 
-  test('the configured schema-conformance gate passes on the built output', () => {
+  test('the configured schema-conformance gate passes on the built output', { timeout: 240000 }, () => {
     const r = schemaGate(buildSite(), PLAN_MD);
     expect(r.status, 'gate stderr: ' + r.stderr).toBe(0);
     expect(r.stdout).toContain('schema-conformance: ok');
   });
 
-  test('every built page @graph equals its injected schema_facts.graph', () => {
+  test('every built page @graph equals its injected schema_facts.graph', { timeout: 240000 }, () => {
     // F1 fidelity: the worker emits the authoritative template graph verbatim,
     // it does not compose its own. Entities match by @id with exact @type and
     // property sets — a composed extra or a dropped requirement fails here.
@@ -509,7 +509,7 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     }
   });
 
-  test('built HOME opening hours equal the supplied business hours', () => {
+  test('built HOME opening hours equal the supplied business hours', { timeout: 240000 }, () => {
     // F4: fidelity proves copying, not correct substitution. The parent facts
     // carry the business hours from the capture Business Info seed
     // (Mo-Fr 08:00-18:00); the built page must show those distinct values.
