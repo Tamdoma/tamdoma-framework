@@ -128,11 +128,10 @@ const print = (value: unknown): void => {
 };
 
 const runSelect = (packRoot: string, targetHost: string): number => {
-  if (!existsSync(packRoot)) throw new RunnerHalt("USAGE", `pack root not found: ${packRoot}`);
   const target = normalizeHost(targetHost);
   const matched: { dir: string; sha256: string }[] = [];
   const refused: { pack_root: string; reason: string }[] = [];
-  const dirs = readdirSync(packRoot, { withFileTypes: true })
+  const dirs: string[] = (existsSync(packRoot) ? readdirSync(packRoot, { withFileTypes: true }) : [])
     .filter((entry) => entry.isDirectory())
     .map((entry) => join(packRoot, entry.name))
     .sort((left, right) => left.localeCompare(right));
