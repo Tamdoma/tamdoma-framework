@@ -28,10 +28,10 @@ import {
   launchSkillSession,
   type SessionRecord,
   type TranscriptEntry,
-} from '../../../../../workflow/scripts/lib/session-trace';
-import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
-import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
-import { rebuild, writeTargetOutputs } from '../../../scripts/lib/pull-rebuild';
+} from '../../../../../../workflow/scripts/lib/session-trace';
+import { createReplayConsumer, type ReplayConsumer } from '../../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { extractFrontmatter } from '../../../../../../hooks/infrastructure/frontmatter-utils';
+import { rebuild, writeTargetOutputs } from '../../../../scripts/lib/pull-rebuild';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..', '..');
 const SKILL = 'test-audit-backlink-portfolio';
