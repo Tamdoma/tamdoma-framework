@@ -1,0 +1,56 @@
+{
+  "run_id": "run-001",
+  "schema_version": 1,
+  "brand_share": 0.416667,
+  "patent_findings": [
+    {
+      "finding_id": "surge-prior",
+      "detector_id": "patent-surge-detection",
+      "pattern_name": "fall exact-match surge",
+      "evidence": {
+        "metrics": {
+          "window_start": "2025-11-17",
+          "window_link_count": 8
+        }
+      }
+    },
+    {
+      "finding_id": "toxic-prior",
+      "detector_id": "patent-source-topicality",
+      "pattern_name": "off-topic source",
+      "evidence": {
+        "metrics": {
+          "flagged_referring_domains": [
+            "old-toxic.test",
+            "persistent-toxic.test"
+          ]
+        }
+      }
+    }
+  ],
+  "coverage_findings": [
+    {
+      "detector_id": "service-page-coverage",
+      "cluster_id": "core service",
+      "cluster_signature": "sig-alpha",
+      "cluster_anchor_count": 10,
+      "coverage_status": "one",
+      "service_page_count": 1,
+      "service_page_urls": [
+        "https://fixture-heating.test/core-service/"
+      ],
+      "source_used": "technical-seo-audit",
+      "recommendation_seed": "expand-thin-coverage-medium-cluster"
+    },
+    {
+      "detector_id": "service-page-coverage",
+      "cluster_id": "maintenance service",
+      "cluster_signature": "sig-old-unmeasured",
+      "cluster_anchor_count": 2,
+      "coverage_status": "zero",
+      "service_page_count": 0,
+      "service_page_urls": [],
+      "source_used": "technical-seo-audit"
+    }
+  ]
+}

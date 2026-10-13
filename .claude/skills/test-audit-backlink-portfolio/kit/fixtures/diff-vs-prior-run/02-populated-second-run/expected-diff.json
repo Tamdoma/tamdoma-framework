@@ -66,13 +66,13 @@
       "prior_state": "one"
     },
     "sig-new": {
-      "changed": true,
+      "changed": false,
       "current_state": "one",
-      "prior_state": "zero"
+      "prior_state": "unavailable"
     },
     "sig-old": {
       "changed": false,
-      "current_state": "zero",
+      "current_state": "unavailable",
       "prior_state": "zero"
     }
   },

@@ -20,13 +20,22 @@
       "pattern_name": "off-topic source",
       "evidence": {
         "metrics": {
-          "flagged_referring_domains": ["old-toxic.test", "persistent-toxic.test"]
+          "flagged_referring_domains": [
+            "old-toxic.test",
+            "persistent-toxic.test"
+          ]
         }
       }
     }
   ],
-  "service_page_coverage": [
-    {"cluster_signature": "sig-alpha", "coverage_status": "one"},
-    {"cluster_signature": "sig-old", "coverage_status": "zero"}
+  "coverage_findings": [
+    {
+      "cluster_signature": "sig-alpha",
+      "coverage_status": "one"
+    },
+    {
+      "cluster_signature": "sig-old",
+      "coverage_status": "zero"
+    }
   ]
 }
