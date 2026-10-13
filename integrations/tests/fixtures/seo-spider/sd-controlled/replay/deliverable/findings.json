@@ -1,0 +1,1119 @@
+{
+  "run_id": "2026-10-13T01-49-02Z-sdcontrolled",
+  "site": "http://localhost:18765/",
+  "site_slug": "localhost-18765",
+  "findings": [
+    {
+      "address": "http://localhost:18765/",
+      "category": "http-status",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Status Code 200 (OK)"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "indexability",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Indexability Indexable with empty Indexability Status"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "meta-description",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Meta Description 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "h1",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "H1-1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "canonical",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Canonical Link Element 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café",
+      "category": "http-status",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Status Code 200 (OK)"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café",
+      "category": "indexability",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Indexability Indexable with empty Indexability Status"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café",
+      "category": "meta-description",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Meta Description 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café",
+      "category": "h1",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "H1-1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café",
+      "category": "canonical",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Canonical Link Element 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "http-status",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Status Code 200 (OK)"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "indexability",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Indexability Indexable with empty Indexability Status"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "meta-description",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Meta Description 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "h1",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "H1-1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "canonical",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Canonical Link Element 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "http-status",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Status Code 200 (OK)"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "indexability",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Indexability Indexable with empty Indexability Status"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "meta-description",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Meta Description 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "h1",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "H1-1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "canonical",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Canonical Link Element 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "http-status",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Status Code 200 (OK)"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "indexability",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Indexability Indexable with empty Indexability Status"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "meta-description",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Meta Description 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "h1",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "H1-1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "canonical",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Canonical Link Element 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "category": "http-status",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Status Code 200 (OK)"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "category": "indexability",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Indexability Indexable with empty Indexability Status"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "category": "meta-description",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Meta Description 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "category": "h1",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "H1-1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "category": "canonical",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "facts": [
+          "Canonical Link Element 1 is empty"
+        ],
+        "handler": "internal-all"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-summary",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "facts": [
+          "Errors 2, Warnings 0, Rich Result Errors 6, Rich Result Warnings 16",
+          "Total Types 5, Unique Types 5: AggregateRating, LocalBusiness, Offer, PostalAddress, Product",
+          "Rich Result Features 5: Google Aggregate Rating, Google Local Business Listing, Google Organization, Google Product Merchant Listings, Google Product Snippet"
+        ],
+        "handler": "structured-data"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café",
+      "category": "structured-data-summary",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "facts": [
+          "Errors 0, Warnings 0, Rich Result Errors 0, Rich Result Warnings 0",
+          "Total Types 0, Unique Types 0: none",
+          "Rich Result Features 0: none"
+        ],
+        "handler": "structured-data"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-summary",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "facts": [
+          "Errors 1, Warnings 0, Rich Result Errors 0, Rich Result Warnings 7",
+          "Total Types 3, Unique Types 3: AggregateRating, LocalBusiness, PostalAddress",
+          "Rich Result Features 3: Google Aggregate Rating, Google Local Business Listing, Google Organization"
+        ],
+        "handler": "structured-data"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "structured-data-summary",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "facts": [
+          "Errors 0, Warnings 0, Rich Result Errors 0, Rich Result Warnings 2",
+          "Total Types 2, Unique Types 2: AggregateRating, Product",
+          "Rich Result Features 2: Google Aggregate Rating, Google Product Snippet"
+        ],
+        "handler": "structured-data"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "structured-data-summary",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "facts": [
+          "Errors 0, Warnings 0, Rich Result Errors 0, Rich Result Warnings 1",
+          "Total Types 1, Unique Types 1: Organization",
+          "Rich Result Features 1: Google Organization"
+        ],
+        "handler": "structured-data"
+      }
+    },
+    {
+      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "category": "structured-data-summary",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "facts": [
+          "Errors 0, Warnings 0, Rich Result Errors 0, Rich Result Warnings 0",
+          "Total Types 0, Unique Types 0: none",
+          "Rich Result Features 0: none"
+        ],
+        "handler": "structured-data"
+      }
+    },
+    {
+      "address": "http://localhost:18765/rdfa",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Organization (RDFa) [Google Organization]: 'http://schema.org/address' property is recommended for 'Organization'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Organization",
+        "format": "RDFa",
+        "validation_type": "Google Organization",
+        "issue_message": "'http://schema.org/address' property is recommended for 'Organization'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "PostalAddress (JSON-LD) [Google Organization]: 'http://schema.org/addressCountry' property is recommended for 'PostalAddress'"
+        ],
+        "issue_severity": "Warning",
+        "name": "PostalAddress",
+        "format": "JSON-LD",
+        "validation_type": "Google Organization",
+        "issue_message": "'http://schema.org/addressCountry' property is recommended for 'PostalAddress'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "PostalAddress (JSON-LD) [Google Organization]: 'http://schema.org/postalCode' property is recommended for 'PostalAddress'"
+        ],
+        "issue_severity": "Warning",
+        "name": "PostalAddress",
+        "format": "JSON-LD",
+        "validation_type": "Google Organization",
+        "issue_message": "'http://schema.org/postalCode' property is recommended for 'PostalAddress'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "bogusProperty (JSON-LD) [Schema.org]: 'http://schema.org/bogusProperty' property is not defined by schema.org [version 30.00]"
+        ],
+        "issue_severity": "Error",
+        "name": "bogusProperty",
+        "format": "JSON-LD",
+        "validation_type": "Schema.org",
+        "issue_message": "'http://schema.org/bogusProperty' property is not defined by schema.org [version 30.00]",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/geo' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/geo' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/priceRange' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/priceRange' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/telephone' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/telephone' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/url' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/url' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/about?x=1&y=two",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/openingHoursSpecification' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/openingHoursSpecification' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (Microdata) [Google Product Snippet]: 'http://schema.org/review' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "Microdata",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "'http://schema.org/review' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/micro",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (Microdata) [Google Product Snippet]: 'http://schema.org/offers' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "Microdata",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "'http://schema.org/offers' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Snippet]: Offer must contain either schema:price or schema:priceSpecification/schema:price. in 'Offer'"
+        ],
+        "issue_severity": "Error",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "Offer must contain either schema:price or schema:priceSpecification/schema:price. in 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "PostalAddress (JSON-LD) [Google Organization]: 'http://schema.org/postalCode' property is recommended for 'PostalAddress'"
+        ],
+        "issue_severity": "Warning",
+        "name": "PostalAddress",
+        "format": "JSON-LD",
+        "validation_type": "Google Organization",
+        "issue_message": "'http://schema.org/postalCode' property is recommended for 'PostalAddress'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/availability' property is recommended for 'Offer'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/availability' property is recommended for 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/aggregateRating' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/aggregateRating' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Snippet]: 'http://schema.org/availability' property is recommended for 'Offer'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "'http://schema.org/availability' property is recommended for 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "bogusProperty (JSON-LD) [Schema.org]: 'http://schema.org/bogusProperty' property is not defined by schema.org [version 30.00]"
+        ],
+        "issue_severity": "Error",
+        "name": "bogusProperty",
+        "format": "JSON-LD",
+        "validation_type": "Schema.org",
+        "issue_message": "'http://schema.org/bogusProperty' property is not defined by schema.org [version 30.00]",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/geo' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/geo' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/itemCondition' property is recommended for 'Offer'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/itemCondition' property is recommended for 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/gtin' or 'http://schema.org/gtin8' or 'http://schema.org/gtin12' or 'http://schema.org/gtin13' or 'http://schema.org/gtin14' or 'http://schema.org/isbn' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/gtin' or 'http://schema.org/gtin8' or 'http://schema.org/gtin12' or 'http://schema.org/gtin13' or 'http://schema.org/gtin14' or 'http://schema.org/isbn' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "PostalAddress (JSON-LD) [Google Organization]: 'http://schema.org/addressCountry' property is recommended for 'PostalAddress'"
+        ],
+        "issue_severity": "Warning",
+        "name": "PostalAddress",
+        "format": "JSON-LD",
+        "validation_type": "Google Organization",
+        "issue_message": "'http://schema.org/addressCountry' property is recommended for 'PostalAddress'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/priceCurrency' or 'http://schema.org/priceSpecification' property is required for 'Offer'"
+        ],
+        "issue_severity": "Error",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/priceCurrency' or 'http://schema.org/priceSpecification' property is required for 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/name' property is required for 'Product'"
+        ],
+        "issue_severity": "Error",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/name' property is required for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/image' property is required for 'Product'"
+        ],
+        "issue_severity": "Error",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/image' property is required for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Snippet]: 'http://schema.org/name' property is required for 'Product'"
+        ],
+        "issue_severity": "Error",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "'http://schema.org/name' property is required for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/priceRange' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/priceRange' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/telephone' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/telephone' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Snippet]: 'http://schema.org/aggregateRating' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "'http://schema.org/aggregateRating' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Snippet]: 'http://schema.org/review' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "'http://schema.org/review' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/price' or 'http://schema.org/priceSpecification' property is required for 'Offer'"
+        ],
+        "issue_severity": "Error",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/price' or 'http://schema.org/priceSpecification' property is required for 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Product (JSON-LD) [Google Product Merchant Listings]: 'http://schema.org/description' property is recommended for 'Product'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Product",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Merchant Listings",
+        "issue_message": "'http://schema.org/description' property is recommended for 'Product'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/url' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/url' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "Offer (JSON-LD) [Google Product Snippet]: Offer should contain either schema:priceCurrency or schema:priceSpecification/schema:priceCurrency. in 'Offer'"
+        ],
+        "issue_severity": "Warning",
+        "name": "Offer",
+        "format": "JSON-LD",
+        "validation_type": "Google Product Snippet",
+        "issue_message": "Offer should contain either schema:priceCurrency or schema:priceSpecification/schema:priceCurrency. in 'Offer'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "address": "http://localhost:18765/",
+      "category": "structured-data-detail",
+      "source_file": "structured_data_error_report.csv",
+      "evidence": {
+        "facts": [
+          "LocalBusiness (JSON-LD) [Google Local Business Listing]: 'http://schema.org/openingHoursSpecification' property is recommended for 'LocalBusiness'"
+        ],
+        "issue_severity": "Warning",
+        "name": "LocalBusiness",
+        "format": "JSON-LD",
+        "validation_type": "Google Local Business Listing",
+        "issue_message": "'http://schema.org/openingHoursSpecification' property is recommended for 'LocalBusiness'",
+        "handler": "structured-data-detail"
+      }
+    },
+    {
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "",
+      "evidence": {
+        "facts": [
+          "content export absent"
+        ],
+        "handler": "content",
+        "missing": "content"
+      }
+    },
+    {
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "",
+      "evidence": {
+        "facts": [
+          "pagination export absent"
+        ],
+        "handler": "pagination",
+        "missing": "pagination"
+      }
+    },
+    {
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "",
+      "evidence": {
+        "facts": [
+          "hreflang export absent"
+        ],
+        "handler": "hreflang",
+        "missing": "hreflang"
+      }
+    },
+    {
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "",
+      "evidence": {
+        "facts": [
+          "javascript export absent"
+        ],
+        "handler": "javascript",
+        "missing": "javascript"
+      }
+    },
+    {
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "",
+      "evidence": {
+        "facts": [
+          "pagespeed export absent"
+        ],
+        "handler": "pagespeed",
+        "missing": "pagespeed"
+      }
+    }
+  ],
+  "page_inventory": {
+    "crawl_root": "/home/ivan/.akrogon/worktrees/framework/schema-capture/integrations/tests/fixtures/seo-spider/sd-controlled/replay",
+    "site": "http://localhost:18765/",
+    "crawl_date": "2026-10-13T01-50-04Z",
+    "manifest_status": "complete",
+    "rooted_at_site_root": true,
+    "source_file": "internal_all.csv",
+    "pages": [
+      {
+        "address": "http://localhost:18765/",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": "Home",
+        "h1": null,
+        "incomplete": [
+          "h1"
+        ]
+      },
+      {
+        "address": "http://localhost:18765/café",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": "Cafe",
+        "h1": null,
+        "incomplete": [
+          "h1"
+        ]
+      },
+      {
+        "address": "http://localhost:18765/about?x=1&y=two",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": "About",
+        "h1": null,
+        "incomplete": [
+          "h1"
+        ]
+      },
+      {
+        "address": "http://localhost:18765/micro",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": "Micro",
+        "h1": null,
+        "incomplete": [
+          "h1"
+        ]
+      },
+      {
+        "address": "http://localhost:18765/rdfa",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": "RDFa",
+        "h1": null,
+        "incomplete": [
+          "h1"
+        ]
+      },
+      {
+        "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+        "status_code": 200,
+        "content_type": "text/html; charset=utf-8",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": "Long",
+        "h1": null,
+        "incomplete": [
+          "h1"
+        ]
+      }
+    ]
+  }
+}
