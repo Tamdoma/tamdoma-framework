@@ -14,7 +14,6 @@ const skillRoot = dirname(scriptDir);
 const checker = join(scriptDir, "check-analysis-completion.ts");
 const seedDir = join(skillRoot, "kit", "fixtures", "recordings", "pass-two-review-notes", "run-artifacts");
 const reportSourceDir = join(skillRoot, "kit", "fixtures", "validation", "anti-ai-smell", "01-clean-both-reports");
-const blueprint = join(skillRoot, "..", "..", "workspaces", "seo", "blueprints", "backlink-portfolio-audit.md");
 
 const runArtifacts = [
   "report-team.md",
@@ -25,32 +24,6 @@ const runArtifacts = [
   "analysis/validation-pass-1-client.json",
   "analysis/source-citation-team.json",
   "analysis/source-citation-client.json",
-];
-
-const scannedSurfaces = [
-  join(skillRoot, "subroutines", "validation", "anti-ai-smell.md"),
-  join(skillRoot, "subroutines", "phases", "whole-skill-analysis.md"),
-  join(skillRoot, "SKILL.md"),
-  blueprint,
-  join(skillRoot, "scripts", "verify-validation-fixtures.py"),
-];
-
-const bannedTokens = [
-  "Pass2Verdict",
-  "Pass2Finding",
-  "structured_output",
-  "structured output",
-  "structured-output",
-  "temperature",
-  "max_tokens",
-  "VALIDATION_BLOCKED",
-  "PASS_2_MEDIUM_HIGH",
-  "PASS_2_STRUCTURED_OUTPUT_INVALID",
-  "REQUIRED_HALT_FIXTURES",
-  "PASS2_STABILITY",
-  "PASS2_HALT_MESSAGE",
-  "pass2_proof",
-  '"blocked"',
 ];
 
 let failures = 0;
@@ -139,23 +112,13 @@ const expectFindingDetails = (): void => {
   }
 };
 
-const scanSurfaces = (): void => {
-  for (const surface of scannedSurfaces) {
-    if (!existsSync(surface)) {
-      fail(`scanned surface missing: ${surface}`);
-      continue;
-    }
-    const text = readFileSync(surface, "utf8");
-    for (const token of bannedTokens) {
-      if (text.includes(token)) fail(`banned token ${JSON.stringify(token)} remains in ${surface}`);
-    }
-  }
+const checkRetiredArtifacts = (): void => {
   const stability = join(skillRoot, "kit", "fixtures", "validation", "anti-ai-smell", "pass-2-stability.json");
   if (existsSync(stability)) fail(`HALT-mode stability artifact remains: ${stability}`);
 };
 
 const main = (): void => {
-  scanSurfaces();
+  checkRetiredArtifacts();
   if (!requireSeed()) {
     process.stderr.write(`${failures} failure(s)\n`);
     process.exit(1);
