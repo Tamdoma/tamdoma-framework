@@ -3,7 +3,7 @@
   "site_id": "site-1",
   "renderer_version": "1.7.0",
   "site_url": "https://valleyrouteplumbing.example",
-  "dist_tree_hash": "d471cc6bf9958508355923b14906c4e723b31fe879279fc3fdfcaf6715fef753",
+  "dist_tree_hash": "e8e1a88b6627a886ba36471ddaf1879c693d7f3db21c260ca4d7a9139c196619",
   "input_hashes": {
     "persona": "51f2fe01ca3d37b5ba097731a71914ab5fe50d072eaa15388842ed9ba4b9a315",
     "sitemap": "4cca6d720907beccf0eca5899f628565e617bc9b6b432052b5c5efaeb39687e5",

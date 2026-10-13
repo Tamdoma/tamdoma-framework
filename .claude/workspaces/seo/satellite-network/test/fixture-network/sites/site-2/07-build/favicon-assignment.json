@@ -19,8 +19,8 @@
     "sharp_version": "0.35.4",
     "libvips_version": "8.18.6"
   },
-  "svg_sha256": "d172f2d475251c508d65dd863d5c291c6543badc47964ad753459e7c0951639f",
+  "svg_sha256": "9179685e46456c14d4096f877d4b36d70790d8ea35e2c547185d9265fbe4b2db",
   "png_href": "/favicon.png",
-  "png_sha256": "aa47e4a2ba18023d1b9ded35e9e8a7f5d17974b735c956a33342784786f50e6b",
+  "png_sha256": "bec8c3fce94ac2a0c5c330e17c0b572020d1b21fc1905b1fe58255d1a3964718",
   "png_size": 96
 }
