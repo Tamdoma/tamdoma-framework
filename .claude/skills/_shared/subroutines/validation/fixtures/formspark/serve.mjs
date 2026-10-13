@@ -50,6 +50,14 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('fixture server listening on http://127.0.0.1:' + bound);
 });
 
-// Exit when the launcher's stdin pipe closes so no server outlives its parent.
-if (!process.stdin.isTTY) process.stdin.resume();
+// Exit when the spawning process dies: with stdin piped, 'end' fires once
+// the parent's write end closes. Resume only on a real pipe (FIFO or unix
+// socket) — on a TTY or /dev/null there is no writer to outlive, and
+// resuming /dev/null would fire 'end' at startup and kill the server.
 process.stdin.on('end', () => process.exit(0));
+try {
+  const stdinStat = fs.fstatSync(0);
+  if (stdinStat.isFIFO() || stdinStat.isSocket()) process.stdin.resume();
+} catch {
+  // fd 0 closed entirely: no stdin to watch.
+}
