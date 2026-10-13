@@ -45,8 +45,8 @@ interface RunDiff {
   };
   service_page_coverage: {
     [cluster_signature: string]: {
-      current_state: "zero" | "one" | "covered";
-      prior_state: "zero" | "one" | "covered";
+      current_state: "zero" | "one" | "covered" | "unavailable";
+      prior_state: "zero" | "one" | "covered" | "unavailable";
       changed: boolean;
     };
   };
@@ -71,6 +71,8 @@ interface BucketDelta {
 ```
 
 `SurgeFinding` is the existing `PatentFinding` emitted by `analysis/patent-surge-detection`, filtered to `detector_id === "patent-surge-detection"`.
+
+`service_page_coverage` rows report each side's `coverage_status` verbatim, keyed on the union of cluster signatures present in either side's `coverage_findings`. A side is `"unavailable"` whenever the cluster's coverage entry is unavailable or missing on that side; a missing entry never defaults to `"zero"`. `changed` is `false` whenever either side is `"unavailable"`.
 
 ## Cluster Identity
 

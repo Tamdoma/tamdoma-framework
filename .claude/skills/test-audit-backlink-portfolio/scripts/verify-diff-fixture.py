@@ -88,7 +88,7 @@ def flagged_domains(findings):
 def coverage_states(findings):
     return {
         item["cluster_signature"]: item["coverage_status"]
-        for item in findings.get("service_page_coverage", [])
+        for item in findings.get("coverage_findings", [])
     }
 
 
@@ -190,7 +190,9 @@ def build_diff(current, prior):
     all_clusters = sorted(set(current_clusters) | set(prior_clusters))
     current_surges = surge_findings(current_findings)
     prior_surges = surge_findings(prior_findings)
-    all_coverage = sorted(set(coverage_states(current_findings)) | set(coverage_states(prior_findings)))
+    current_coverage = coverage_states(current_findings)
+    prior_coverage = coverage_states(prior_findings)
+    all_coverage = sorted(set(current_coverage) | set(prior_coverage))
     current_toxic = flagged_domains(current_findings)
     prior_toxic = flagged_domains(prior_findings)
 
@@ -224,9 +226,12 @@ def build_diff(current, prior):
         "prior_run_id": prior_findings["run_id"],
         "service_page_coverage": {
             key: {
-                "changed": coverage_states(current_findings).get(key, "zero") != coverage_states(prior_findings).get(key, "zero"),
-                "current_state": coverage_states(current_findings).get(key, "zero"),
-                "prior_state": coverage_states(prior_findings).get(key, "zero"),
+                "changed": (
+                    current_coverage.get(key, "unavailable") != prior_coverage.get(key, "unavailable")
+                    and "unavailable" not in (current_coverage.get(key, "unavailable"), prior_coverage.get(key, "unavailable"))
+                ),
+                "current_state": current_coverage.get(key, "unavailable"),
+                "prior_state": prior_coverage.get(key, "unavailable"),
             }
             for key in all_coverage
         },
@@ -269,8 +274,8 @@ def verify_case(case_dir):
 
 def main():
     cases = [path for path in sorted(FIXTURE_ROOT.iterdir()) if path.is_dir()]
-    if len(cases) != 9:
-        print(f"FAIL fixture-set: expected nine diff fixture cases, found {len(cases)}", file=sys.stderr)
+    if len(cases) != 10:
+        print(f"FAIL fixture-set: expected ten diff fixture cases, found {len(cases)}", file=sys.stderr)
         return 1
     failures = 0
     for case_dir in cases:
