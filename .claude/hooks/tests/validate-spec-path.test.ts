@@ -302,6 +302,22 @@ workspace: website`);
     expect(otherWorkspace.advisory === undefined || !otherWorkspace.advisory.includes('design'), 'a close name only in another workspace gives no advisory').toBe(true);
   });
 
+  test('registered log categories never receive sibling typo advisories', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'writign', 'logs'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writign'), { recursive: true });
+    for (const logPath of [
+      '.spec/writing/logs/write-content/2026-01-01-task.md',
+      '.spec/workspaces/website/logs/writing/write-content/2026-01-01-task.md'
+    ]) {
+      const result = validateSpecPath(logPath);
+      expect(result.allowed).toBe(true);
+      expect(result.advisory).toBeUndefined();
+    }
+  });
+
   test('missing category parent produces no advisory and never fails', () => {
     ensureSpecExists();
     writeRootState(`last_updated: null
