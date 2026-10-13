@@ -1,0 +1,17 @@
+{
+  "session_id": "26e6335e-9a24-49e6-a1b9-27641bc37362",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-W0UXuN-consumer/26e6335e-9a24-49e6-a1b9-27641bc37362.jsonl",
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-W0UXuN/consumer",
+  "prompt_id": "36be97e6-bff2-4c4b-a462-df5d62d6e9ae",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/render-team-report-handoff.json"
+  },
+  "tool_use_id": "toolu_01SJFuPMQyAYWaHg9gdFkYA1"
+}

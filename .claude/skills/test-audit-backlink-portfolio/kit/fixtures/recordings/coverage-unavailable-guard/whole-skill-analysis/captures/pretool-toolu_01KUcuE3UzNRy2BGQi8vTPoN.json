@@ -1,0 +1,17 @@
+{
+  "session_id": "2b2581c3-ac7a-4e6c-bf7b-b91b4c8f9815",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-W0UXuN-consumer/2b2581c3-ac7a-4e6c-bf7b-b91b4c8f9815.jsonl",
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-W0UXuN/consumer",
+  "prompt_id": "29136978-53c7-4724-9047-8fe45c64894b",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/whole-skill-analysis-handoff.json"
+  },
+  "tool_use_id": "toolu_01KUcuE3UzNRy2BGQi8vTPoN"
+}

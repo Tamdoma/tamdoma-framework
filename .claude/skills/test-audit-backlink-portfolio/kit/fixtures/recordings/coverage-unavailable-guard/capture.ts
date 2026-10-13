@@ -292,8 +292,15 @@ function seedStageRun(stage: Stage, consumerRoot: string): Record<string, unknow
     };
     extra.disavow_summary = { per_domain_count: 0, url_count: 0, tld_aggressive_count: 0, cumulative_count: 0, rendered_candidates: [], single_detector_candidates: [] };
   } else if (stage.name === 'whole-skill-analysis') {
-    seedBaseRun(consumerRoot);
+    const runDir = seedBaseRun(consumerRoot);
     seedPack(consumerRoot);
+    // The pull-slice manifest predates setup-bound keys later analysis
+    // leaves read. Seed what the first missing-input HALTs need so the
+    // stage honestly reaches step 11 (coverage); steps still execute.
+    const manifest = JSON.parse(fs.readFileSync(path.join(runDir, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+    manifest.toxicity_window_days = 90;
+    manifest.disavow_justification = { status: 'justified', actor: 'capture', rationale: 'fixture seed' };
+    writeJson(path.join(runDir, 'manifest.json'), manifest);
     extra.shared_pack_root = CONSUMER_PACK;
   }
   return extra;
