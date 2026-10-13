@@ -348,3 +348,20 @@ test("init --resume refuses replay when the recorded pack's findings bytes chang
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("init --resume honors a recorded absence when a matching pack was promoted later", () => {
+  const root = workspace();
+  try {
+    const first = init(root);
+    expect(first.code, `init failed: ${first.stderr}`).toBe(0);
+    // A technical audit promoted after this run must not reselect: the
+    // recorded absence is the run's identity.
+    writePack(join(root, ".spec", "shared", "deliverables", "seo", "technical-seo-audit"), recordedHost, recordedFindings());
+    const resumed = init(root, ["--resume"]);
+    expect(resumed.code, `resume failed: ${resumed.stderr}`).toBe(0);
+    const manifest = JSON.parse(readFileSync(manifestPath(root), "utf8")) as Record<string, unknown>;
+    expect(manifest.technical_pack).toBeUndefined();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
