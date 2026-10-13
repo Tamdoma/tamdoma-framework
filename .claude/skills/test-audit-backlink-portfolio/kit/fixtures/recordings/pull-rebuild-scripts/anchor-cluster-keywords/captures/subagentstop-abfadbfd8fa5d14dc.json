@@ -1,0 +1,18 @@
+{
+  "session_id": "57efaceb-623b-4914-ab92-7592ad49e8be",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-RLrPcA-consumer/57efaceb-623b-4914-ab92-7592ad49e8be.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-RLrPcA/consumer",
+  "prompt_id": "6d0851ed-362e-4d34-87c2-5d34eb104927",
+  "permission_mode": "auto",
+  "agent_id": "abfadbfd8fa5d14dc",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-RLrPcA-consumer/57efaceb-623b-4914-ab92-7592ad49e8be/subagents/agent-abfadbfd8fa5d14dc.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/pull-rebuild-capture/anchor-cluster-keywords.log.md\n\nI ran the rebuild entry once for the manifest and it exited 0 with nothing on stderr, so there was no refusal to pass on. The cluster names came from the manifest's own `cluster_taxonomy`, not the default list, and their original casing was kept.\n\n- **Target:** 45 anchor rows, 15 of them exact-match. 13 of the exact-match rows got a cluster ID. No other row got one. The clusters are AC Repair 1, Cooling 4, Ductless Mini-Split 1, Generator 1, HVAC Maintenance 3, Heat Pump 2 and Plumbing 1.\n- **Competitor `fixture-rival-test`:** 30 rows came back in the script's output, 4 with a cluster ID. No competitor files were written.\n- **Files written:** `cluster.csv` (7 clusters) and `analysis/clustered-anchors.json` (45 rows), both in `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`. The same run also rewrote `classification.csv` and `analysis/shares.json`.\n- **No cluster match:** 2 exact-match rows got no cluster ID. They stay in the output, and competitor discovery will skip them.\n\nFull log: /tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-RLrPcA/consumer/.temp/pull-rebuild-capture/anchor-cluster-keywords.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}

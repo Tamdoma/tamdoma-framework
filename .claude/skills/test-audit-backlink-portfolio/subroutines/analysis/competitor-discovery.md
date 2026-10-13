@@ -11,7 +11,7 @@ inputs:
       type: "path"
       description: "Path to the per-run backlink audit manifest."
     - key: "clustered_anchors"
-      type: "ClusteredAnchorSummaryRow[]"
+      type: "array"
       description: "Exact-match classified anchors read from analysis/clustered-anchors.json, produced by rebuild-analysis-inputs.ts. Rows without cluster_id stay in the evidence but are excluded from cluster selection and SERP queries."
 outputs_written:
   - path: "[manifest_path]"

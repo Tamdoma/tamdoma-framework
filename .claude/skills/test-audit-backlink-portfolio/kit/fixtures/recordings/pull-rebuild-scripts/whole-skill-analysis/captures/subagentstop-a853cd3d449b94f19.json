@@ -1,0 +1,18 @@
+{
+  "session_id": "471f6c43-b37c-4840-b1c4-0026b80864d5",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-RLrPcA-consumer/471f6c43-b37c-4840-b1c4-0026b80864d5.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-RLrPcA/consumer",
+  "prompt_id": "b2ec2566-fee4-45a7-86b0-8e05bc852484",
+  "permission_mode": "auto",
+  "agent_id": "a853cd3d449b94f19",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-RLrPcA-consumer/471f6c43-b37c-4840-b1c4-0026b80864d5/subagents/agent-a853cd3d449b94f19.jsonl",
+  "last_assistant_message": "The analysis run stopped partway, so I logged it as PARTIAL, not DONE. The rebuild step ran cleanly, but none of the 16 analysis, report or validation steps that follow it ran. No findings, reports, disavow files or diff were made.\n\n**What worked.** I ran `rebuild-analysis-inputs.ts --manifest <manifest_path>` without `--record-pulled-at`. It exited 0 with empty stderr, and I used its output in memory without saving it.\n\n| pull | anchors | referring domains | links | classified | clustered |\n|---|---|---|---|---|---|\n| target | 45 | 60 | 60 | 45 | 45 |\n| fixture-rival-test | 30 | 30 | 30 | 30 | 30 |\n\n**Why the rest did not run.**\n1. Steps 4 to 19 (toxicity tiering through the anti-AI-smell check) have no script to run. Each one is a written procedure to follow by hand, and the handoff only asked me to run the named script and use its output.\n2. The manifest has no `disavow_justification` field. The disavow step and the caveat banner in both reports need it, and setup's justification gate is supposed to write it.\n3. The manifest says `input_source` is `ahrefs-api`, but the earlier pull log says `user-csv`. One of them is wrong.\n\nReview and promotion should not go ahead. A full analysis run needs the justification gate to record the disavow status first, then a manual run of steps 4 to 19.\n\nThe log at `/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-RLrPcA/consumer/.temp/pull-rebuild-capture/whole-skill-analysis.log.md` has `result: PARTIAL`, the 16 skipped steps listed as residue and marked `not_run`, and the rebuild marked `done`.",
+  "background_tasks": [],
+  "session_crons": []
+}

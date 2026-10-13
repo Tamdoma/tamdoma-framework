@@ -1,0 +1,27 @@
+{
+  "$schema": "handoff-v1",
+  "id": "pull-rebuild-whole-skill-pull",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "pull",
+  "objective": "Execute the resolved route pull for the seeded backlink pull-slice run: read the routed subroutine doc(s), invoke the scripted entry/runner they name, consume their outputs, and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "scope": "pull",
+    "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
+    "site_slug": "fixture-heating.test",
+    "run_id": "2026-10-13T00-00-00Z"
+  },
+  "verified_inputs": [
+    "scope",
+    "manifest_path",
+    "site_slug",
+    "run_id"
+  ],
+  "outputs": {
+    "log_path": ".temp/pull-rebuild-capture/whole-skill-pull.log.md",
+    "deliverable_dir": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
