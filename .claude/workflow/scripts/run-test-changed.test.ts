@@ -450,15 +450,25 @@ test('unresolvable path read counts under its resolvable root', async () => {
 test('package.json scripts entry edit selects it, removed key selects all', () => {
   const repo = mkRepo2('test-changed-pkg-', alwaysOwnership, emptyPaths);
   const pkgPath = path.join(repo.root, 'package.json');
+  // Caller proof: amend the base so test:suite-workers invokes test:suite-pages
+  // via bun run. Editing only test:suite-pages must also select its caller.
+  const basePkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  basePkg.scripts['test:suite-workers'] = 'bun .claude/skills/dev-cf-workers-deploy/scripts/check.ts && bun run test:suite-pages';
+  fs.writeFileSync(pkgPath, JSON.stringify(basePkg), 'utf8');
+  git(repo.root, ['-c', 'user.email=fixture@example', '-c', 'user.name=fixture', 'add', 'package.json']);
+  git(repo.root, ['-c', 'user.email=fixture@example', '-c', 'user.name=fixture', 'commit', '--amend', '--no-edit']);
+  const amendedBase = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo.root, encoding: 'utf8' }).stdout.trim();
+
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
   pkg.scripts['test:suite-pages'] = 'bun .claude/skills/dev-cf-pages-deploy/scripts/check.ts --strict';
   fs.writeFileSync(pkgPath, JSON.stringify(pkg), 'utf8');
-  const edited = runSelector2(repo, repo.base);
+  const edited = runSelector2(repo, amendedBase);
   const editedOut = edited.stdout + edited.stderr;
   expect(edited.status, editedOut).toBe(0);
   expect(editedOut).toContain('test:suite-pages');
   expect(editedOut).toContain('test:scan-all');
-  expect(editedOut).not.toContain('test:suite-workers');
+  expect(editedOut).toContain('test:suite-workers');
+  expect(editedOut).not.toContain('test:all');
 
   // Removing a scripts entry selects all. The fixture deletes fast:leaf
   // (referenced only by framework:verify:fast) so the select-all run of
