@@ -1,0 +1,4105 @@
+{
+  "provenance": {
+    "target_host": "mdconsultingny.com"
+  },
+  "site": "https://mdconsultingny.com",
+  "site_slug": "mdconsultingny-com",
+  "manifest_path": ".temp/pack-selection-capture/crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/manifest.json",
+  "crawl": {
+    "crawl_start": "2026-08-11T11-53-45Z",
+    "crawl_end": "2026-08-11T11-54-25Z",
+    "export_tier": "full",
+    "status": "complete",
+    "url_count": 55,
+    "structured_data_extraction": "not_captured"
+  },
+  "artifacts": {
+    "manifest_declared": [
+      "all_inlinks.csv",
+      "all_outlinks.csv",
+      "canonicals_all.csv",
+      "crawl_overview.csv",
+      "directives_all.csv",
+      "h1_all.csv",
+      "h2_all.csv",
+      "hreflang_all.csv",
+      "images_missing_alt_text.csv",
+      "internal_all.csv",
+      "meta_description_all.csv",
+      "page_titles_all.csv",
+      "redirect_chains.csv",
+      "redirection_(3xx)_inlinks.csv",
+      "redirects.csv",
+      "response_codes_client_error_(4xx).csv",
+      "response_codes_server_error_(5xx).csv",
+      "security_all.csv",
+      "sitemaps_all.csv",
+      "structured_data_all.csv",
+      "url_all.csv"
+    ],
+    "raw_only": [],
+    "unmatched": [],
+    "match_warnings": []
+  },
+  "handlers": [
+    {
+      "handler": "internal-all",
+      "source_file": "internal_all.csv",
+      "status": "processed",
+      "rows": 55,
+      "findings": 6
+    },
+    {
+      "handler": "response-codes-4xx",
+      "source_file": "response_codes_client_error_(4xx).csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "response-codes-5xx",
+      "source_file": "response_codes_server_error_(5xx).csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "page-titles",
+      "source_file": "page_titles_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 0
+    },
+    {
+      "handler": "meta-description",
+      "source_file": "meta_description_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 1
+    },
+    {
+      "handler": "h1",
+      "source_file": "h1_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 0
+    },
+    {
+      "handler": "h2",
+      "source_file": "h2_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 0
+    },
+    {
+      "handler": "canonicals",
+      "source_file": "canonicals_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 0
+    },
+    {
+      "handler": "directives",
+      "source_file": "directives_all.csv",
+      "status": "processed",
+      "rows": 55,
+      "findings": 0
+    },
+    {
+      "handler": "images-missing-alt",
+      "source_file": "images_missing_alt_text.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "images-all",
+      "status": "absent"
+    },
+    {
+      "handler": "structured-data",
+      "source_file": "structured_data_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 1
+    },
+    {
+      "handler": "sitemaps",
+      "source_file": "sitemaps_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 0
+    },
+    {
+      "handler": "security",
+      "source_file": "security_all.csv",
+      "status": "processed",
+      "rows": 55,
+      "findings": 1
+    },
+    {
+      "handler": "url",
+      "source_file": "url_all.csv",
+      "status": "processed",
+      "rows": 55,
+      "findings": 0
+    },
+    {
+      "handler": "content",
+      "status": "absent"
+    },
+    {
+      "handler": "pagination",
+      "status": "absent"
+    },
+    {
+      "handler": "hreflang",
+      "source_file": "hreflang_all.csv",
+      "status": "processed",
+      "rows": 26,
+      "findings": 0
+    },
+    {
+      "handler": "javascript",
+      "status": "absent"
+    },
+    {
+      "handler": "pagespeed",
+      "status": "absent"
+    },
+    {
+      "handler": "structured-data-detail",
+      "status": "absent"
+    },
+    {
+      "handler": "links-inlinks",
+      "source_file": "all_inlinks.csv",
+      "status": "processed",
+      "rows": 2025,
+      "findings": 0
+    },
+    {
+      "handler": "links-outlinks",
+      "source_file": "all_outlinks.csv",
+      "status": "processed",
+      "rows": 2055,
+      "findings": 18
+    },
+    {
+      "handler": "redirects-3xx-inlinks",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "status": "processed",
+      "rows": 53,
+      "findings": 53
+    },
+    {
+      "handler": "crawl-overview",
+      "source_file": "crawl_overview.csv",
+      "status": "processed",
+      "rows": 517,
+      "findings": 1
+    },
+    {
+      "handler": "redirect-all",
+      "source_file": "redirects.csv",
+      "status": "processed",
+      "rows": 53,
+      "findings": 53
+    },
+    {
+      "handler": "redirect-chains",
+      "source_file": "redirect_chains.csv",
+      "status": "processed",
+      "rows": 0,
+      "findings": 0
+    }
+  ],
+  "findings": [
+    {
+      "id": "SF-0001",
+      "handler": "content",
+      "category": "data_not_available",
+      "scope": "site",
+      "evidence": {
+        "reason": "conditional export absent from crawl bundle"
+      },
+      "source_file": null
+    },
+    {
+      "id": "SF-0002",
+      "handler": "pagination",
+      "category": "data_not_available",
+      "scope": "site",
+      "evidence": {
+        "reason": "conditional export absent from crawl bundle"
+      },
+      "source_file": null
+    },
+    {
+      "id": "SF-0003",
+      "handler": "javascript",
+      "category": "data_not_available",
+      "scope": "site",
+      "evidence": {
+        "reason": "conditional export absent from crawl bundle"
+      },
+      "source_file": null
+    },
+    {
+      "id": "SF-0004",
+      "handler": "pagespeed",
+      "category": "data_not_available",
+      "scope": "site",
+      "evidence": {
+        "reason": "conditional export absent from crawl bundle"
+      },
+      "source_file": null
+    },
+    {
+      "id": "SF-0005",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://mdconsultingny.com/team/bradi-pell/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 3,
+        "unique_inlinks": 2,
+        "crawl_depth": 2,
+        "linking_pages_excluding_self": [
+          "https://mdconsultingny.com/team/"
+        ],
+        "linking_pages_source_file": "all_inlinks.csv"
+      },
+      "metrics": {
+        "inlinks": 3,
+        "unique_inlinks": 2
+      }
+    },
+    {
+      "id": "SF-0006",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://mdconsultingny.com/team/lucian/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 3,
+        "unique_inlinks": 2,
+        "crawl_depth": 2,
+        "linking_pages_excluding_self": [
+          "https://mdconsultingny.com/team/"
+        ],
+        "linking_pages_source_file": "all_inlinks.csv"
+      },
+      "metrics": {
+        "inlinks": 3,
+        "unique_inlinks": 2
+      }
+    },
+    {
+      "id": "SF-0007",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://mdconsultingny.com/team/christina-dobb/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 3,
+        "unique_inlinks": 2,
+        "crawl_depth": 2,
+        "linking_pages_excluding_self": [
+          "https://mdconsultingny.com/team/"
+        ],
+        "linking_pages_source_file": "all_inlinks.csv"
+      },
+      "metrics": {
+        "inlinks": 3,
+        "unique_inlinks": 2
+      }
+    },
+    {
+      "id": "SF-0008",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 3,
+        "unique_inlinks": 2,
+        "crawl_depth": 2,
+        "linking_pages_excluding_self": [
+          "https://mdconsultingny.com/team/"
+        ],
+        "linking_pages_source_file": "all_inlinks.csv"
+      },
+      "metrics": {
+        "inlinks": 3,
+        "unique_inlinks": 2
+      }
+    },
+    {
+      "id": "SF-0009",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://mdconsultingny.com/team/frank/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 3,
+        "unique_inlinks": 2,
+        "crawl_depth": 2,
+        "linking_pages_excluding_self": [
+          "https://mdconsultingny.com/team/"
+        ],
+        "linking_pages_source_file": "all_inlinks.csv"
+      },
+      "metrics": {
+        "inlinks": 3,
+        "unique_inlinks": 2
+      }
+    },
+    {
+      "id": "SF-0010",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://mdconsultingny.com/team/donna-larocque/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 3,
+        "unique_inlinks": 2,
+        "crawl_depth": 2,
+        "linking_pages_excluding_self": [
+          "https://mdconsultingny.com/team/"
+        ],
+        "linking_pages_source_file": "all_inlinks.csv"
+      },
+      "metrics": {
+        "inlinks": 3,
+        "unique_inlinks": 2
+      }
+    },
+    {
+      "id": "SF-0011",
+      "handler": "meta-description",
+      "category": "meta-description",
+      "address": "https://mdconsultingny.com/team/donna-larocque/",
+      "source_file": "meta_description_all.csv",
+      "evidence": {
+        "facts": [
+          "too_long_pixels"
+        ],
+        "value": "Meet Donna LaRocque — Senior Account Manager at MDConsultingNY with an MBA and 5+ years growing med spas, dermatology, and plastic surgery practices.",
+        "length": 149,
+        "pixel_width": 991,
+        "occurrences": 1,
+        "thresholds": {
+          "chars": [
+            70,
+            155
+          ],
+          "pixels": [
+            400,
+            985
+          ]
+        }
+      },
+      "metrics": {
+        "length": 149,
+        "pixel_width": 991
+      }
+    },
+    {
+      "id": "SF-0012",
+      "handler": "structured-data",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "reason": "structured-data extraction not captured",
+        "manifest_structured_data_extraction": "not_captured",
+        "rows_in_export": 26
+      }
+    },
+    {
+      "id": "SF-0013",
+      "handler": "security",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "security_all.csv",
+      "evidence": {
+        "reason": "Security:All export carries no per-URL header-evidence columns",
+        "columns_present": [
+          "Address",
+          "Content Type",
+          "Status Code",
+          "Status",
+          "HTTP Version",
+          "Indexability",
+          "Indexability Status",
+          "Canonical Link Element 1",
+          "Meta Robots 1",
+          "X-Robots-Tag 1"
+        ]
+      }
+    },
+    {
+      "id": "SF-0014",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://www.drvaesthetics.com/",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "www.drvaesthetics.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[5]/div[4]/div[2]/a[1]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 1,
+        "link_rows": 1
+      }
+    },
+    {
+      "id": "SF-0015",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://facemedstore.com/",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "facemedstore.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[5]/div[4]/div[2]/a[2]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 1,
+        "link_rows": 1
+      }
+    },
+    {
+      "id": "SF-0016",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://jcsignatureaesthetics.com/",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "jcsignatureaesthetics.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[5]/div[4]/div[2]/a[3]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 1,
+        "link_rows": 1
+      }
+    },
+    {
+      "id": "SF-0017",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://newbeautycompany.com/",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "newbeautycompany.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[5]/div[4]/div[2]/a[4]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 1,
+        "link_rows": 1
+      }
+    },
+    {
+      "id": "SF-0018",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://www.facebook.com/mdconsultingny",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "www.facebook.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Footer"
+        ],
+        "link_paths": [
+          "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[1]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0019",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "www.instagram.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "302"
+        ],
+        "statuses": [
+          "Found"
+        ],
+        "link_positions": [
+          "Footer"
+        ],
+        "link_paths": [
+          "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0020",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://www.youtube.com/@MDConsultingNY",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "www.youtube.com",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Footer"
+        ],
+        "link_paths": [
+          "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[3]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0021",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "img.youtube.com",
+        "link_types": [
+          "Image"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[3]/div[3]/div[3]/div[1]/div/img",
+          "//body/main/section[4]/div[3]/div[2]/div[1]/div/img",
+          "//body/main/section[5]/div[2]/div/div[@class='lg:col-span-6'][1]/div/img"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/team/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 3,
+        "link_rows": 3
+      }
+    },
+    {
+      "id": "SF-0022",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "img.youtube.com",
+        "link_types": [
+          "Image"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[3]/div[3]/div[3]/div[2]/div/img",
+          "//body/main/section[4]/div[3]/div[2]/div[2]/div/img"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/our-results/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 2,
+        "link_rows": 2
+      }
+    },
+    {
+      "id": "SF-0023",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://img.youtube.com/vi/aGgEBhDaM28/maxresdefault.jpg",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "img.youtube.com",
+        "link_types": [
+          "Image"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[3]/div[3]/div[3]/div[3]/div/img",
+          "//body/main/section[4]/div[3]/div[2]/div[3]/div/img"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/our-results/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 2,
+        "link_rows": 2
+      }
+    },
+    {
+      "id": "SF-0024",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://img.youtube.com/vi/P9wv9djYOBI/maxresdefault.jpg",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "img.youtube.com",
+        "link_types": [
+          "Image"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[3]/div[3]/div[3]/div[4]/div/img",
+          "//body/main/section[4]/div[3]/div[2]/div[4]/div/img"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/our-results/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 2,
+        "link_rows": 2
+      }
+    },
+    {
+      "id": "SF-0025",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://img.youtube.com/vi/txL5O2OF2zA/maxresdefault.jpg",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "img.youtube.com",
+        "link_types": [
+          "Image"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[4]/div[4]/div[2]/img"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 1,
+        "link_rows": 1
+      }
+    },
+    {
+      "id": "SF-0026",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,400;1,9..144,600;1,9..144,700&family=Outfit:wght@300;400;500;600&display=swap",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "fonts.googleapis.com",
+        "link_types": [
+          "CSS"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Head"
+        ],
+        "link_paths": [
+          "//head/link[7]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0027",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://lens.tamdoma.ai/widget.js",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "lens.tamdoma.ai",
+        "link_types": [
+          "JavaScript"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Head"
+        ],
+        "link_paths": [
+          "//head/script[1]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0028",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "challenges.cloudflare.com",
+        "link_types": [
+          "JavaScript"
+        ],
+        "status_codes": [
+          "302"
+        ],
+        "statuses": [
+          "Found"
+        ],
+        "link_positions": [
+          "Head"
+        ],
+        "link_paths": [
+          "//head/script[5]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0029",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://www.googletagmanager.com/ns.html?id=GTM-522FQG7Q",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "www.googletagmanager.com",
+        "link_types": [
+          "Iframe"
+        ],
+        "status_codes": [
+          "200"
+        ],
+        "statuses": [
+          "OK"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/noscript/iframe"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 26
+      }
+    },
+    {
+      "id": "SF-0030",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://submit-form.com/Za8BamjiD",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "submit-form.com",
+        "link_types": [
+          "Misc"
+        ],
+        "status_codes": [
+          ""
+        ],
+        "statuses": [
+          ""
+        ],
+        "link_positions": [
+          ""
+        ],
+        "link_paths": [
+          ""
+        ],
+        "link_origins": [
+          "Unknown"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/team/bradi-pell/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/lucian/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 26,
+        "link_rows": 27
+      }
+    },
+    {
+      "id": "SF-0031",
+      "handler": "links-outlinks",
+      "category": "external-link",
+      "source_address": "https://mdconsultingny.com/contact/",
+      "destination_address": "https://maps.app.goo.gl/KtSEdqqZKbcP215f8",
+      "source_file": "all_outlinks.csv",
+      "evidence": {
+        "facts": [],
+        "destination_host": "maps.app.goo.gl",
+        "link_types": [
+          "Hyperlink"
+        ],
+        "status_codes": [
+          "302"
+        ],
+        "statuses": [
+          "Found"
+        ],
+        "link_positions": [
+          "Content"
+        ],
+        "link_paths": [
+          "//body/main/section[3]/div/div/a[3]"
+        ],
+        "link_origins": [
+          "HTML"
+        ],
+        "sources": [
+          "https://mdconsultingny.com/contact/"
+        ]
+      },
+      "metrics": {
+        "source_pages": 1,
+        "link_rows": 1
+      }
+    },
+    {
+      "id": "SF-0032",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0033",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/privacy-policy/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0034",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-seo/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0035",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/our-results/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0036",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0037",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0038",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0039",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0040",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-web-design/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0041",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0042",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0043",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/contact/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0044",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0045",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0046",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0047",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0048",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/erica-breining/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0049",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-advertising/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0050",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0051",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0052",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/bradi-pell/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0053",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/lucian/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0054",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/christina-dobb/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0055",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/hope-zajkowski/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0056",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/frank/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0057",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/donna-larocque/",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "JavaScript",
+        "link_position": "Head",
+        "link_path": "//head/script[5]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0058",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0059",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/privacy-policy/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0060",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-seo/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0061",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/our-results/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0062",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0063",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0064",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0065",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0066",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-web-design/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0067",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0068",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0069",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/contact/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0070",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0071",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0072",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0073",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0074",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/erica-breining/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0075",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-advertising/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0076",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0077",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0078",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/bradi-pell/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0079",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/lucian/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0080",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/christina-dobb/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0081",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/hope-zajkowski/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0082",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/frank/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0083",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/team/donna-larocque/",
+      "destination_address": "https://www.instagram.com/mdconsultingny/",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Footer",
+        "link_path": "//body/main/footer/div/div/div[1]/div[@class='lg:col-span-2']/div/a[2]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0084",
+      "handler": "redirects-3xx-inlinks",
+      "category": "redirected-inlink",
+      "source_address": "https://mdconsultingny.com/contact/",
+      "destination_address": "https://maps.app.goo.gl/KtSEdqqZKbcP215f8",
+      "source_file": "redirection_(3xx)_inlinks.csv",
+      "evidence": {
+        "status_code": "302",
+        "status": "Found",
+        "link_type": "Hyperlink",
+        "link_position": "Content",
+        "link_path": "//body/main/section[3]/div/div/a[3]",
+        "destination_internal": false
+      }
+    },
+    {
+      "id": "SF-0085",
+      "handler": "crawl-overview",
+      "category": "site-overview",
+      "scope": "site",
+      "source_file": "crawl_overview.csv",
+      "evidence": {
+        "Header": {
+          "Site Crawled": "https://mdconsultingny.com/",
+          "Start Date": "2026-08-11",
+          "Start Time": "04:53:59",
+          "Last Modified Date": "2026-08-11",
+          "Last Modified Time": "04:54:06",
+          "Elapsed": "00:00:06",
+          "Report Date": "2026-08-11",
+          "Report Time": "04:54:07",
+          "Total URLs Encountered": "72",
+          "Total URLs Crawled": "72",
+          "Total Internal blocked by robots.txt": "0",
+          "Total External blocked by robots.txt": "0",
+          "URLs Displayed": "72",
+          "Total Internal URLs": "55",
+          "Total External URLs": "17",
+          "Total Internal Indexable URLs": "55",
+          "Total Internal Non-Indexable URLs": "0"
+        },
+        "Internal": {
+          "All": "55",
+          "HTML": "26",
+          "JavaScript": "1",
+          "CSS": "1",
+          "Images": "27",
+          "Media": "0",
+          "Fonts": "0",
+          "XML": "0",
+          "PDF": "0",
+          "Plugins": "0",
+          "Other": "0",
+          "Unknown": "0"
+        },
+        "External": {
+          "All": "17",
+          "HTML": "9",
+          "JavaScript": "1",
+          "CSS": "1",
+          "Images": "5",
+          "Media": "0",
+          "Fonts": "0",
+          "XML": "0",
+          "PDF": "0",
+          "Plugins": "0",
+          "Other": "1",
+          "Unknown": "0"
+        },
+        "Security": {
+          "All": "55",
+          "HTTP URLs": "0",
+          "HTTPS URLs": "55",
+          "Mixed Content": "0",
+          "Form URL Insecure": "0",
+          "Form on HTTP URL": "0",
+          "Unsafe Cross-Origin Links": "0",
+          "Protocol-Relative Resource Links": "0",
+          "Missing HSTS Header": "0",
+          "Missing Content-Security-Policy Header": "0",
+          "Missing X-Content-Type-Options Header": "0",
+          "Missing X-Frame-Options Header": "0",
+          "Missing Secure Referrer-Policy Header": "0",
+          "Bad Content Type": "0"
+        },
+        "Response Codes": {
+          "All": "72",
+          "Blocked by Robots.txt": "0",
+          "Blocked Resource": "0",
+          "No Response": "0",
+          "Success (2xx)": "69",
+          "Redirection (3xx)": "3",
+          "Redirection (JavaScript)": "0",
+          "Redirection (Meta Refresh)": "0",
+          "Redirection (HTTP Refresh)": "0",
+          "Client Error (4xx)": "0",
+          "Server Error (5xx)": "0",
+          "Internal All": "55",
+          "Internal Blocked by Robots.txt": "0",
+          "Internal Blocked Resource": "0",
+          "Internal No Response": "0",
+          "Internal Success (2xx)": "55",
+          "Internal Redirection (3xx)": "0",
+          "Internal Redirection (JavaScript)": "0",
+          "Internal Redirection (Meta Refresh)": "0",
+          "Internal Redirection (HTTP Refresh)": "0",
+          "Internal Redirect Chain": "0",
+          "Internal Redirect Loop": "0",
+          "Internal Client Error (4xx)": "0",
+          "Internal Server Error (5xx)": "0",
+          "External All": "17",
+          "External Blocked by Robots.txt": "0",
+          "External Blocked Resource": "0",
+          "External No Response": "0",
+          "External Success (2xx)": "14",
+          "External Redirection (3xx)": "3",
+          "External Redirection (JavaScript)": "0",
+          "External Redirection (Meta Refresh)": "0",
+          "External Redirection (HTTP Refresh)": "0",
+          "External Client Error (4xx)": "0",
+          "External Server Error (5xx)": "0"
+        },
+        "URL": {
+          "All": "55",
+          "Non ASCII Characters": "0",
+          "Underscores": "0",
+          "Uppercase": "0",
+          "Multiple Slashes": "0",
+          "Repetitive Path": "0",
+          "Contains Space": "0",
+          "Internal Search": "0",
+          "Parameters": "0",
+          "Broken Bookmark": "0",
+          "GA Tracking Parameters": "0",
+          "Over 115 Characters": "0"
+        },
+        "Page Titles": {
+          "All": "26",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 60 Characters": "0",
+          "Below 30 Characters": "0",
+          "Over 561 Pixels": "0",
+          "Below 200 Pixels": "0",
+          "Same as H1": "0",
+          "Multiple": "0",
+          "Outside <head>": "0"
+        },
+        "Meta Description": {
+          "All": "26",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 155 Characters": "0",
+          "Below 70 Characters": "0",
+          "Over 985 Pixels": "1",
+          "Below 400 Pixels": "0",
+          "Multiple": "0",
+          "Outside <head>": "0"
+        },
+        "Meta Keywords": {
+          "All": "26",
+          "Missing": "26",
+          "Duplicate": "0",
+          "Multiple": "0"
+        },
+        "H1": {
+          "All": "26",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 70 Characters": "1",
+          "Multiple": "0",
+          "Alt Text in H1": "0",
+          "Non-Sequential": "0"
+        },
+        "H2": {
+          "All": "26",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 70 Characters": "0",
+          "Multiple": "26",
+          "Non-Sequential": "1"
+        },
+        "Content": {
+          "All": "26",
+          "Exact Duplicates": "0",
+          "Near Duplicates": "0",
+          "Semantically Similar": "0",
+          "Low Relevance Content": "0",
+          "Low Content Pages": "0",
+          "Soft 404 Pages": "0",
+          "Spelling Errors": "0",
+          "Grammar Errors": "0",
+          "Readability Difficult": "10",
+          "Readability Very Difficult": "6",
+          "Lorem Ipsum Placeholder": "0"
+        },
+        "Images": {
+          "All": "32",
+          "Over 100 KB": "1",
+          "Missing Alt Text": "0",
+          "Missing Alt Attribute": "0",
+          "Alt Text Over 100 Characters": "0",
+          "Background Images": "0",
+          "Incorrectly Sized Images": "0",
+          "Missing Size Attributes": "0"
+        },
+        "Canonicals": {
+          "All": "26",
+          "Contains Canonical": "26",
+          "Self Referencing": "26",
+          "Canonicalised": "0",
+          "Missing": "0",
+          "Multiple": "0",
+          "Multiple Conflicting": "0",
+          "Non-Indexable Canonical": "0",
+          "Canonical Is Relative": "0",
+          "Unlinked": "0",
+          "Invalid Attribute In Annotation": "0",
+          "Contains Fragment URL": "0",
+          "Outside <head>": "0"
+        },
+        "Pagination": {
+          "All": "26",
+          "Contains Pagination": "0",
+          "First Page": "0",
+          "Paginated 2+ Pages": "0",
+          "Pagination URL Not in Anchor Tag": "0",
+          "Non-200 Pagination URLs": "0",
+          "Unlinked Pagination URLs": "0",
+          "Non-Indexable": "0",
+          "Multiple Pagination URLs": "0",
+          "Pagination Loop": "0",
+          "Sequence Error": "0"
+        },
+        "Directives": {
+          "All": "55",
+          "Index": "0",
+          "Noindex": "0",
+          "Follow": "0",
+          "Nofollow": "0",
+          "None": "0",
+          "NoArchive": "0",
+          "NoSnippet": "0",
+          "Max-Snippet": "0",
+          "Max-Image-Preview": "0",
+          "Max-Video-Preview": "0",
+          "NoODP": "0",
+          "NoYDIR": "0",
+          "NoImageIndex": "0",
+          "NoTranslate": "0",
+          "Unavailable_After": "0",
+          "Refresh": "0",
+          "Outside <head>": "0"
+        },
+        "Hreflang": {
+          "All": "26",
+          "Contains hreflang": "0",
+          "Non-200 hreflang URLs": "0",
+          "Unlinked hreflang URLs": "0",
+          "Missing Return Links": "0",
+          "Inconsistent Language & Region Return Links": "0",
+          "Non-Canonical Return Links": "0",
+          "Noindex Return Links": "0",
+          "Incorrect Language & Region Codes": "0",
+          "Multiple Entries": "0",
+          "Missing Self Reference": "0",
+          "Not Using Canonical": "0",
+          "Missing X-Default": "0",
+          "Missing": "0",
+          "Outside <head>": "0"
+        },
+        "JavaScript": {
+          "All": "26",
+          "Pages with Blocked Resources": "0",
+          "Contains JavaScript Links": "0",
+          "Contains JavaScript Content": "0",
+          "Noindex Only in Original HTML": "0",
+          "Nofollow Only in Original HTML": "0",
+          "Canonical Only in Rendered HTML": "0",
+          "Canonical Mismatch": "0",
+          "Page Title Only in Rendered HTML": "0",
+          "Page Title Updated by JavaScript": "0",
+          "Meta Description Only in Rendered HTML": "0",
+          "Meta Description Updated by JavaScript": "0",
+          "H1 Only in Rendered HTML": "0",
+          "H1 Updated by JavaScript": "0",
+          "Uses Old AJAX Crawling Scheme URLs": "0",
+          "Uses Old AJAX Crawling Scheme Meta Fragment Tag": "0",
+          "Pages with JavaScript Errors": "0",
+          "Pages with JavaScript Warnings": "0",
+          "Pages with Chrome Issues": "0"
+        },
+        "Links": {
+          "All": "26",
+          "Pages With High Crawl Depth": "0",
+          "Pages Without Internal Outlinks": "0",
+          "Internal Nofollow Outlinks": "0",
+          "Internal Outlinks With No Anchor Text": "0",
+          "Non-Descriptive Anchor Text In Internal Outlinks": "0",
+          "Pages With High External Outlinks": "0",
+          "Pages With High Internal Outlinks": "0",
+          "Follow & Nofollow Internal Inlinks To Page": "0",
+          "Internal Nofollow Inlinks Only": "0",
+          "Outlinks To Localhost": "0",
+          "Non-Indexable Page Inlinks Only": "0"
+        },
+        "AMP": {
+          "All": "0",
+          "Non-200 Response": "0",
+          "Missing Non-AMP Return Link": "0",
+          "Missing Canonical to Non-AMP": "0",
+          "Non-Indexable Canonical": "0",
+          "Indexable": "0",
+          "Non-Indexable": "0",
+          "Missing <html amp> Tag": "0",
+          "Missing/Invalid <!doctype html> Tag": "0",
+          "Missing <head> Tag": "0",
+          "Missing <body> Tag": "0",
+          "Missing Canonical": "0",
+          "Missing/Invalid <meta charset> Tag": "0",
+          "Missing/Invalid <meta viewport> Tag": "0",
+          "Missing/Invalid AMP Script": "0",
+          "Missing/Invalid AMP Boilerplate": "0",
+          "Contains Disallowed HTML": "0",
+          "Other Validation Errors": "0"
+        },
+        "Structured Data": {
+          "All": "26",
+          "Contains Structured Data": "0",
+          "Missing": "0",
+          "Validation Errors": "0",
+          "Validation Warnings": "0",
+          "Rich Result Validation Errors": "0",
+          "Rich Result Validation Warnings": "0",
+          "Parse Errors": "0",
+          "Microdata URLs": "0",
+          "JSON-LD URLs": "0",
+          "RDFa URLs": "0",
+          "Rich Result Feature Detected": "0"
+        },
+        "Sitemaps": {
+          "All": "26",
+          "URLs in Sitemap": "0",
+          "URLs not in Sitemap": "0",
+          "Orphan URLs": "0",
+          "Non-Indexable URLs in Sitemap": "0",
+          "URLs in Multiple Sitemaps": "0",
+          "XML Sitemap with over 50k URLs": "0",
+          "XML Sitemap over 50MB": "0"
+        },
+        "PageSpeed": {
+          "All": "26",
+          "Document Request Latency": "0",
+          "LCP Request Discovery": "0",
+          "Render Blocking Requests": "0",
+          "Network Dependency Tree": "0",
+          "Use Efficient Cache Lifetimes": "0",
+          "Layout Shift Culprits": "0",
+          "Optimize DOM Size": "0",
+          "Improve Image Delivery": "0",
+          "Forced Reflow": "0",
+          "Legacy JavaScript": "0",
+          "Duplicated JavaScript": "0",
+          "Font Display": "0",
+          "Avoid Enormous Network Payloads": "0",
+          "Minify CSS": "0",
+          "Minify JavaScript": "0",
+          "Reduce Unused CSS": "0",
+          "Reduce Unused JavaScript": "0",
+          "Reduce JavaScript Execution Time": "0",
+          "Minimize Main-Thread Work": "0",
+          "Request Errors": "0"
+        },
+        "Mobile": {
+          "All": "26",
+          "Viewport Not Set": "0",
+          "Target Size": "0",
+          "Content Not Sized Correctly": "0",
+          "Illegible Font Size": "0",
+          "Contains Unsupported Plugins": "0",
+          "Mobile Alternate Link": "0"
+        },
+        "Accessibility": {
+          "All": "26",
+          "Accessibility Score Poor": "0",
+          "Accessibility Score Needs Improvement": "0",
+          "Accessibility Score Good": "0",
+          "WCAG 2.0 A Violation": "0",
+          "WCAG 2.0 AA Violation": "0",
+          "WCAG 2.0 AAA Violation": "0",
+          "WCAG 2.1 AA Violation": "0",
+          "WCAG 2.2 AA Violation": "0",
+          "Best Practice Violation": "0",
+          "Accesskey Attribute Value Must Be Unique": "0",
+          "Ensure Elements Marked Presentational Are Ignored": "0",
+          "Elements Must Not Have Tabindex Greater Than Zero": "0",
+          "Scrollable Region Requires Keyboard Access": "0",
+          "Skip-link Target Should Exist & Be Focusable": "0",
+          "Required ARIA Attributes Must Be Provided": "0",
+          "Role=text Should Have No Focusable Descendants": "0",
+          "ARIA Attribute Must Be Used As Specified For Role": "0",
+          "ARIA Attributes Require Valid Values": "0",
+          "ARIA Attributes Require Valid Names": "0",
+          "ARIA Commands Require Accessible Name": "0",
+          "ARIA Dialog & Alertdialog Require Accessible Name": "0",
+          "ARIA Input Fields Require Accessible Name": "0",
+          "ARIA Meter Nodes Require Accessible Name": "0",
+          "ARIA Progressbar Nodes Require Accessible Name": "0",
+          "ARIA Role Should Be Appropriate For Element": "0",
+          "ARIA Roles Must Be Contained By Required Parent": "0",
+          "ARIA Roles Require Valid Values": "0",
+          "ARIA Toggle Fields Require Accessible Name": "0",
+          "ARIA Tooltip Nodes Require Accessible Name": "0",
+          "ARIA Treeitem Nodes Require Accessible Name": "0",
+          "Certain ARIA Roles Must Contain Specific Children": "0",
+          "Deprecated ARIA Roles Must Not Be Used": "0",
+          "Aria-braille Require Non-braille Equivalent": "0",
+          "Aria-hidden Elements Contains Focusable Elements": "0",
+          "Aria-hidden=true Must Not Be Used In <body>": "0",
+          "Elements Must Only Use Permitted ARIA Attributes": "0",
+          "Elements Must Use Allowed ARIA Attributes": "0",
+          "IDs Used In ARIA & Labels Must Be Unique": "0",
+          "Page Requires Means To Bypass Repeated Blocks": "0",
+          "All Page Content Must Be Contained By Landmarks": "0",
+          "Page Requires One Main Landmark": "0",
+          "Page Must Not Have More Than One Banner Landmark": "0",
+          "Banner Landmark Must Not Be In Another Landmark": "0",
+          "Page Must Not Have Multiple Contentinfo Landmarks": "0",
+          "Page Requires At Most One Main Landmark": "0",
+          "Complementary Landmarks & Asides Must Be Top Level": "0",
+          "Contentinfo Landmark Must Be Top Level Landmark": "0",
+          "Main Landmark Must Not Be In Another Landmark": "0",
+          "Landmarks Require Unique Role Or Accessible Name": "0",
+          "Form Field Must Not Have Multiple Label Elements": "0",
+          "Form <input> Elements Require Labels": "0",
+          "Form Elements Should Have Visible Label": "0",
+          "Autocomplete Attribute Must Be Used Correctly": "0",
+          "Frames Require Title Attribute": "0",
+          "Frames Require Unique Title Attribute": "0",
+          "Frames Should Be Tested With axe-core": "0",
+          "Frames With Focusable Content Must Not Use tabindex=-1": "0",
+          "Page Must Contain <title>": "0",
+          "Page Must Contain <h1>": "0",
+          "Heading Levels Should Only Increase By One": "0",
+          "Headings Should Not Be Empty": "0",
+          "Meta Viewport Should Allow Zoom & Scale Up to 500%": "0",
+          "Meta Viewport Zoom & Scaling Disabled": "0",
+          "HTML Element Lang Attribute Value Must Be Valid": "0",
+          "HTML Element Requires Lang Attribute": "0",
+          "HTML Lang & XML Lang Value Should Match": "0",
+          "Lang Attribute Requires Valid Value": "0",
+          "Delayed Meta Refresh Must Not Be Used": "0",
+          "Timed Meta Refresh Must Not Exist": "0",
+          "Image Button Requires Alternate Text": "0",
+          "Images Require Alternate Text": "0",
+          "<object> Elements Require Alternate Text": "0",
+          "Active <area> Elements Require Alternate Text": "0",
+          "Alt Text Should Not Be Repeated As Text": "0",
+          "Elements Marked role=img Require Alternate Text": "0",
+          "SVG Images & Graphics Require Accessible Text": "0",
+          "Server-Side Image Maps Must Not Be Used": "0",
+          "<video> Elements Require <track> For Captions": "0",
+          "<video> or <audio> Elements Must Not Auto-play": "0",
+          "Buttons Require Discernible Text": "0",
+          "Input Buttons Require Discernible Text": "0",
+          "Inline Text Spacing Must Be Adjustable": "0",
+          "Links Must Be Distinguishable": "0",
+          "Links Require Discernible Text": "0",
+          "Links With Same Accessible Name": "0",
+          "Select Element Requires Accessible Name": "0",
+          "Summary Elements Require Discernible Text": "0",
+          "Deprecated <marquee> Element Must Not Be Used": "0",
+          "<blink> Elements Deprecated & Must Not Be Used": "0",
+          "Text Requires Higher Color Contrast Ratio": "0",
+          "Text Requires Higher Color Contrast to Background": "0",
+          "Touch Targets Require Sufficient Size & Spacing": "0",
+          "Interactive Controls Must Not Be Nested": "0",
+          "List Items Must Be Contained In List Elements": "0",
+          "Lists Must Only Contain <li> Content Elements": "0",
+          "<dl> Must Only Have Ordered <dt> & <dd> Groups": "0",
+          "<dt> & <dd> Elements Must Be Contained by <dl>": "0",
+          "<th> Element Requires Associated Data Cells": "0",
+          "Table Header Attr Must Refer To Cell In Same Table": "0",
+          "Table Headers Require Discernible Text": "0",
+          "Table With Identical Summary & Caption Text": "0",
+          "Scope Attribute Should Be Used Correctly On Tables": "0"
+        },
+        "Custom Search": {
+          "All": "26"
+        },
+        "Custom Extraction": {
+          "All": "26"
+        },
+        "Custom JavaScript": {
+          "All": "55"
+        },
+        "Analytics": {
+          "All": "26",
+          "Sessions Above 0": "0",
+          "Bounce Rate Above 70%": "0",
+          "No GA Data": "0",
+          "Non-Indexable with GA Data": "0",
+          "Orphan URLs": "0"
+        },
+        "Search Console": {
+          "All": "26",
+          "Clicks Above 0": "0",
+          "No Search Analytics Data": "0",
+          "Non-Indexable with Search Analytics Data": "0",
+          "Orphan URLs": "0",
+          "URL is Not on Google": "0",
+          "Indexable URL Not Indexed": "0",
+          "URL is on Google But Has Issues": "0",
+          "User-Declared Canonical Not Selected": "0",
+          "Page is Not Mobile Friendly": "0",
+          "AMP URL Invalid": "0",
+          "Rich Result Invalid": "0"
+        },
+        "Validation": {
+          "All": "55",
+          "Invalid HTML Elements in <head>": "0",
+          "<body> Element Preceding <html>": "0",
+          "<head> Not First In <html> Element": "0",
+          "Missing <head> Tag": "0",
+          "Multiple <head> Tags": "0",
+          "Missing <body> Tag": "0",
+          "Multiple <body> Tags": "0",
+          "HTML Document Over 2MB": "0",
+          "Resource Over 2MB": "0",
+          "High Carbon Rating": "0"
+        },
+        "Link Metrics": {
+          "All": "26"
+        },
+        "AI": {
+          "All": "55"
+        },
+        "Depth (Clicks from Start URL)": {
+          "0": "1",
+          "1": "19",
+          "2": "6",
+          "3": "0",
+          "4": "0",
+          "5": "0",
+          "6": "0",
+          "7": "0",
+          "8": "0",
+          "9": "0",
+          "10+": "0"
+        },
+        "Inlinks (Top 20 URLs)": {
+          "https://mdconsultingny.com/services/med-spa-web-design/": "26",
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/": "26",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/": "26",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/": "26",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/": "26",
+          "https://mdconsultingny.com/services/med-spa-advertising/": "26",
+          "https://mdconsultingny.com/team/erica-breining/": "26",
+          "https://mdconsultingny.com/services/": "26",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/": "26",
+          "https://mdconsultingny.com/team/": "26",
+          "https://mdconsultingny.com/our-results/": "26",
+          "https://mdconsultingny.com/services/med-spa-seo/": "26",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/": "26",
+          "https://mdconsultingny.com/privacy-policy/": "26",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/": "26",
+          "https://mdconsultingny.com/contact/": "26",
+          "https://mdconsultingny.com/": "26",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/": "26",
+          "https://mdconsultingny.com/expertise/": "26",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/": "26",
+          "1": "55"
+        }
+      }
+    },
+    {
+      "id": "SF-0086",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0087",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/privacy-policy/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0088",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-seo/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0089",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/our-results/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0090",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0091",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0092",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0093",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0094",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-web-design/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0095",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0096",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0097",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/contact/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0098",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0099",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0100",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0101",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0102",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/erica-breining/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0103",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-advertising/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0104",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0105",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0106",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/bradi-pell/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0107",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/lucian/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0108",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/christina-dobb/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0109",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/hope-zajkowski/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0110",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/frank/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0111",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__renderTurnstile",
+      "destination_address": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/donna-larocque/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://challenges.cloudflare.com/turnstile/v0/g/aae2b9a1c261/api.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0112",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0113",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/privacy-policy/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0114",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-seo/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0115",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/our-results/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0116",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0117",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0118",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0119",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0120",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-web-design/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0121",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0122",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0123",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/contact/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0124",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0125",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0126",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0127",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0128",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/erica-breining/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0129",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-advertising/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0130",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0131",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0132",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/bradi-pell/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0133",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/lucian/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0134",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/christina-dobb/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0135",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/hope-zajkowski/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0136",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/frank/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0137",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://www.instagram.com/mdconsultingny/",
+      "destination_address": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/team/donna-larocque/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Fmdconsultingny%2F&is_from_rle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SF-0138",
+      "handler": "redirect-all",
+      "category": "redirect",
+      "source_address": "https://maps.app.goo.gl/KtSEdqqZKbcP215f8",
+      "destination_address": "https://www.google.com/maps/place/MDConsultingNY/@41.6597947,-73.6610902,17z/data=!3m1!4b1!4m6!3m5!1s0x89dd439ed2ecba23:0x4707d7565fa80250!8m2!3d41.6597907!4d-73.6585153!16s%2Fg%2F11lkzy28gk?authuser=0&entry=tts&g_ep=EgoyMDI2MDMxNS4wIPu8ASoASAFQAw%3D%3D&skid=eeecd4d6-2f59-443e-992a-49107a4a53c9",
+      "source_file": "redirects.csv",
+      "evidence": {
+        "linking_page": "https://mdconsultingny.com/contact/",
+        "chain_type": "HTTP Redirect",
+        "number_of_redirects": 1,
+        "loop": "false",
+        "temp_redirect_in_chain": "true",
+        "final_status_code": "",
+        "final_indexability": "Unknown",
+        "final_indexability_status": "Not crawled",
+        "source_internal": false,
+        "hops": [
+          {
+            "status_code": "302",
+            "redirect_type": "HTTP Redirect",
+            "redirect_url": "https://www.google.com/maps/place/MDConsultingNY/@41.6597947,-73.6610902,17z/data=!3m1!4b1!4m6!3m5!1s0x89dd439ed2ecba23:0x4707d7565fa80250!8m2!3d41.6597907!4d-73.6585153!16s%2Fg%2F11lkzy28gk?authuser=0&entry=tts&g_ep=EgoyMDI2MDMxNS4wIPu8ASoASAFQAw%3D%3D&skid=eeecd4d6-2f59-443e-992a-49107a4a53c9"
+          }
+        ]
+      }
+    }
+  ]
+}

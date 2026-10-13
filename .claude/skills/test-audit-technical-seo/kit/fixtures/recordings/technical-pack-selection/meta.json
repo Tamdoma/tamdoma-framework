@@ -1,0 +1,25 @@
+{
+  "source": {
+    "skill": "test-audit-technical-seo",
+    "route": "analysis",
+    "route_entries": [
+      "validation/spider-findings-ingest",
+      "validation/spider-findings-triage"
+    ],
+    "crawl_fixture": ".claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/manifest.json"
+  },
+  "revision_hint": "7fa84ec1300fc4d499b9636c18bf83cdea413d6b",
+  "captured_at": "2026-10-13T15:04:07.800Z",
+  "claude_version": "2.1.296 (Claude Code)",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "allowedTools": [
+      "Skill"
+    ],
+    "prompt": "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \".temp/pack-selection-capture/handoff.json\". Then stop."
+  },
+  "command": "bun .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-pack-selection/scripts/capture.ts",
+  "deliverable_dir": ".spec/workspaces/seo/deliverables/seo/technical-seo-audit/mdconsultingny-com"
+}
