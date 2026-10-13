@@ -1,0 +1,25 @@
+{
+  "session_id": "fe2a8ca3-fb4d-4cdf-93db-59dc6416eddc",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-e03ace47-pull-rebuild-capture-jpwo0Z-consumer/fe2a8ca3-fb4d-4cdf-93db-59dc6416eddc.jsonl",
+  "cwd": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-jpwo0Z/consumer",
+  "prompt_id": "e7f28481-60f6-48b5-a31f-686959c3e69d",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/pull-rebuild-capture/handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a7f7cd9152e783f3c",
+    "result": "DONE\nLog: /tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-jpwo0Z/consumer/.temp/pull-rebuild-capture/csv-normalise.log.md\n\nI ran the rebuild entry once on the manifest. It exited 0 with empty stderr, and I read the RebuildResult from its stdout.\n\n| Pull | anchors | referring domains | links | classified | clustered |\n|---|---|---|---|---|---|\n| target | 45 | 60 | 60 | 45 | 45 |\n| fixture-rival-test | 30 | 30 | 30 | 30 | 30 |\n\nThe input source was `ahrefs-api`. The entry wrote all four declared target outputs under `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`:\n- `classification.csv`\n- `cluster.csv`\n- `analysis/shares.json`\n- `analysis/clustered-anchors.json`\n\nI did not pass `--record-pulled-at`, so `manifest.pulled_at` was not stamped. The handoff asked for the plain rebuild command, and the subroutine says only the full pull phase passes that flag. If this run should count as pull completion, rerun the entry with `--record-pulled-at`."
+  },
+  "tool_use_id": "toolu_0177xk8jyKoU2H9WmcJfZGK2",
+  "duration_ms": 24480
+}
