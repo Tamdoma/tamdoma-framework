@@ -324,9 +324,12 @@ test('adoption: every .claude chromium.launch is wrapped, every playwright confi
   const configDirs: string[] = [
     '.claude/skills/_shared/subroutines/validation/fixtures/formspark',
     '.claude/skills/dev-build-astro/test/action-activation',
+    '.claude/skills/dev-build-astro/test/declared-surfaces',
+    '.claude/skills/dev-build-astro/test/emdash-kit',
     '.claude/skills/dev-build-astro/test/hero-small-h1',
     '.claude/skills/dev-build-astro/test/lead-trigger',
     '.claude/skills/dev-build-astro/test/mpa-navigation',
+    '.claude/skills/dev-build-emdash/test',
     '.claude/skills/test-audit-design-impeccable/test/motion-probe',
     '.claude/workflow/scripts/e2e',
   ];
