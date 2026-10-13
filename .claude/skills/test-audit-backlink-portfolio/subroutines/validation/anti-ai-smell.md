@@ -104,9 +104,12 @@ Notes are never promoted. If a report changes before approval, mechanical checks
 Apply these instructions verbatim to each report:
 
 ```text
-You are validating a finished backlink audit report for AI-writing residue.
-Return only structured findings that match the schema. Judge the report as a
-professional audit deliverable, not as marketing copy.
+You are reviewing a finished backlink audit report for AI-writing residue.
+Judge the report as a professional audit deliverable, not as marketing copy.
+Write one advisory Markdown note: open with a `---` frontmatter block
+carrying `report_sha256: <64-hex of the reviewed report file>`, then list
+each concern with its report location, a short reason, and a suggested
+rewrite, or state an explicit no-concerns conclusion.
 
 Look for:
 - flat repeated sentence rhythm that makes unrelated sections sound templated;
@@ -121,8 +124,7 @@ Do not flag:
 - plain repetition of stable entity names;
 - low-severity style roughness that does not make the report feel generated.
 
-For every concern, record the report location, a short reason, a suggested
-rewrite, and severity. Severity must be one of: low, medium, high.
+Severity must be one of: low, medium, high.
 Medium or high means the report would look machine-shaped to a client or analyst.
 Low means the sentence could be improved but stays advisory either way.
 ```
