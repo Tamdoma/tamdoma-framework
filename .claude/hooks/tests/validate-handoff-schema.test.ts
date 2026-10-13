@@ -1614,7 +1614,20 @@ describe('input-manifest-vocabulary', () => {
     'write-network-link-plan:dilutor_count_range',
     'write-network-link-plan:geography',
     'write-network-link-plan:link_payload_config',
-  ]);
+    'test-audit-backlink-portfolio/analysis/diff-vs-prior-run:current_run_artifacts',
+    'test-audit-backlink-portfolio/report/render-client-report:competitor_benchmark',
+    'test-audit-backlink-portfolio/report/render-client-report:disavow_summary',
+    'test-audit-backlink-portfolio/report/render-client-report:link_grade_summary',
+    'test-audit-backlink-portfolio/report/render-client-report:run_artifacts',
+    'test-audit-backlink-portfolio/report/render-client-report:run_diff',
+    'test-audit-backlink-portfolio/report/render-client-report:toxic_links_summary',
+    'test-audit-backlink-portfolio/report/render-team-report:competitor_benchmark',
+    'test-audit-backlink-portfolio/report/render-team-report:disavow_summary',
+    'test-audit-backlink-portfolio/report/render-team-report:link_grade_summary',
+    'test-audit-backlink-portfolio/report/render-team-report:run_artifacts',
+    'test-audit-backlink-portfolio/report/render-team-report:run_diff',
+    'test-audit-backlink-portfolio/report/render-team-report:toxic_links_summary',
+]);
 
   // Pre-existing subroutine-required keys the owning skill declares only in
   // inputs.optional (D4). _shared subroutines are exempt: no owning manifest.
@@ -1656,6 +1669,7 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-backlink-portfolio/analysis/competitor-discovery:manifest_path',
     'test-audit-backlink-portfolio/analysis/disavow-tail-build:manifest_path',
     'test-audit-backlink-portfolio/analysis/findings-consolidate:manifest_path',
+    'test-audit-backlink-portfolio/analysis/service-page-coverage:manifest_path',
     'test-audit-backlink-portfolio/analysis/toxicity-tiering:manifest_path',
     'test-audit-backlink-portfolio/data/ahrefs-anchors-pull:manifest_path',
     'test-audit-backlink-portfolio/data/ahrefs-backlinks-pull:manifest_path',
